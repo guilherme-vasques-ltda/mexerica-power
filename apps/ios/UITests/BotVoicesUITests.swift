@@ -96,7 +96,127 @@ final class BotVoicesUITests: XCTestCase {
         XCTAssertFalse(app.buttons["botVoices.undo"].waitForExistence(timeout: 2), "Undo runs once")
     }
 
-    private func openVoice(offer: [String: Any]?, requests: URL? = nil) throws -> XCUIApplication {
+    /// The read aloud backup (MEP-1449) on a Bot: hidden without `voice.reserve`, and turned on only by its own
+    /// notice. Made-up Bots, revisions and key endings from tests/fixtures/voice-reserve-responses.json.
+    func testNoBackupWithoutTheOffer() throws {
+        continueAfterFailure = false
+        let app = try openVoice(offer: ["version": 1, "maxBots": 50], voiceExtra: backupVoice(reserve: false), fixtures: "voice-reserve-responses.json")
+        let bot = app.buttons["botVoices.bot.bot-mine-a"]
+        XCTAssertTrue(scrollTo(app, bot))
+        bot.tap()
+        XCTAssertTrue(app.switches["botVoices.enabled"].waitForExistence(timeout: 10))
+        XCTAssertFalse(scrollTo(app, app.buttons["botVoices.backup.provider"]), "No backup where the server does not offer it")
+        XCTAssertFalse(text(app, "Backup voice").exists)
+    }
+
+    func testTheBackupNeedsItsOwnConsent() throws {
+        continueAfterFailure = false
+        let requests = URL.temporaryDirectory.appending(path: "bot-voices-requests-\(UUID()).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: requests) }
+        let app = try openVoice(offer: ["version": 1, "maxBots": 50], voiceExtra: backupVoice(reserve: true),
+                                fixtures: "voice-reserve-responses.json", requests: requests)
+        let bot = app.buttons["botVoices.bot.bot-mine-b"]
+        XCTAssertTrue(scrollTo(app, bot))
+        bot.tap()
+        let provider = app.buttons["botVoices.backup.provider"]
+        XCTAssertTrue(scrollTo(app, provider), "The backup is offered for a Bot on a provider voice")
+        provider.tap()
+        XCTAssertTrue(app.buttons["OpenAI"].waitForExistence(timeout: 5), "Only a provider with a working key of the person's own")
+        app.buttons["OpenAI"].tap()
+        XCTAssertTrue(patches(requests, count: 1, bot: "bot-mine-b").isEmpty, "Picking a backup saves nothing")
+        let confirm = app.buttons["botVoices.backup.confirm"]
+        XCTAssertTrue(scrollTo(app, confirm))
+        shot("bot-voices-backup-picked")
+        confirm.tap()
+        let notice = app.alerts["Turn on the backup voice?"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), "A notice before anything is turned on")
+        XCTAssertTrue(alertSays(notice, "OpenAI"), "The notice names who else gets the text")
+        XCTAssertTrue(alertSays(notice, "billed"), "The notice says the backup may be billed to the person's key")
+        shot("bot-voices-backup-notice")
+        notice.buttons["Cancel"].tap()
+        XCTAssertTrue(patches(requests, count: 1, bot: "bot-mine-b").isEmpty, "Cancel keeps the backup off and sends nothing")
+
+        confirm.tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        notice.buttons["botVoices.backup.allow"].tap()
+        let sent = try XCTUnwrap(patches(requests, count: 1, bot: "bot-mine-b").first?["body"] as? [String: Any], "Allowed, the backup is saved")
+        XCTAssertNil(sent["value"], "Only the backup changes, never the Bot's main voice")
+        XCTAssertEqual(sent["ifRevision"] as? String, "rev-b1")
+        let reserve = try XCTUnwrap(sent["reserve"] as? [String: Any])
+        XCTAssertEqual(reserve["acceptedNoticeVersion"] as? Int, 1, "The notice the person accepted is named")
+        XCTAssertEqual(reserve["primaryProvider"] as? String, "google")
+        XCTAssertEqual((reserve["choice"] as? [String: Any])?["provider"] as? String, "openai")
+    }
+
+    func testUndoNeverTurnsTheBackupOnBySelf() throws {
+        let (app, requests) = try turnOffAndUndo()
+        let ask = app.alerts["Turn the earlier backup on again?"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 5), "The earlier backup is offered back only with a new consent")
+        XCTAssertTrue(alertSays(ask, "OpenAI"), "The notice names the destination")
+        XCTAssertTrue(alertSays(ask, "Ana"), "The notice names the Bots")
+        shot("bot-voices-backup-restore")
+        ask.buttons["botVoices.backup.keepOff"].tap()
+        XCTAssertTrue(text(app, "The earlier backup stays off. You can turn it on again under Backup voice.").waitForExistence(timeout: 5),
+                      "Kept off, the screen says how to turn it on later")
+        XCTAssertEqual(patches(requests, count: 3).count, 2, "Keeping it off sends nothing more")
+    }
+
+    func testUndoRestoresTheBackupAfterConsent() throws {
+        let (app, requests) = try turnOffAndUndo()
+        let ask = app.alerts["Turn the earlier backup on again?"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 5))
+        ask.buttons["botVoices.backup.restore"].tap()
+        let sent = patches(requests, count: 3)
+        let restored = try XCTUnwrap(sent.count == 3 ? sent.last?["body"] as? [String: Any] : nil, "Allowed, the earlier backup is saved again")
+        XCTAssertNil(restored["value"], "Only the backup changes")
+        XCTAssertEqual(restored["ifRevision"] as? String, "rev-a2", "At the revision the undo answered")
+        let reserve = try XCTUnwrap(restored["reserve"] as? [String: Any])
+        XCTAssertEqual(reserve["acceptedNoticeVersion"] as? Int, 1, "Under the notice offered now")
+        XCTAssertEqual((reserve["choice"] as? [String: Any])?["provider"] as? String, "openai", "The same destination as before")
+    }
+
+    /// Bot Ana's backup turned off and the change undone: two changes, neither turning the backup on.
+    private func turnOffAndUndo() throws -> (XCUIApplication, URL) {
+        continueAfterFailure = false
+        let requests = URL.temporaryDirectory.appending(path: "bot-voices-requests-\(UUID()).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: requests) }
+        let app = try openVoice(offer: ["version": 1, "maxBots": 50], voiceExtra: backupVoice(reserve: true),
+                                fixtures: "voice-reserve-responses.json", requests: requests)
+        let bot = app.buttons["botVoices.bot.bot-mine-a"]
+        XCTAssertTrue(scrollTo(app, bot))
+        bot.tap()
+        let off = app.buttons["botVoices.backup.off"]
+        XCTAssertTrue(scrollTo(app, off), "A saved backup can be turned off")
+        off.tap()
+        let first = try XCTUnwrap(patches(requests, count: 1).first?["body"] as? [String: Any])
+        XCTAssertTrue(first["reserve"] is NSNull, "Off removes the backup, with no notice")
+        XCTAssertNil(first["value"])
+        let undo = app.buttons["botVoices.undo"]
+        XCTAssertTrue(scrollTo(app, undo))
+        undo.tap()
+        let sent = patches(requests, count: 2)
+        XCTAssertEqual(sent.count, 2, "Undo is one more change")
+        let back = try XCTUnwrap(sent.last?["body"] as? [String: Any])
+        XCTAssertTrue(back["reserve"] is NSNull, "Undo never turns the backup on by itself")
+        XCTAssertEqual(back["ifRevision"] as? String, "rev-a2")
+        return (app, requests)
+    }
+
+    private func backupVoice(reserve: Bool) -> [String: Any] {
+        var voice: [String: Any] = ["tts": ["google", "openai"], "speechVoices": ["google", "openai"]]
+        if reserve {
+            voice["reserve"] = ["version": 1, "noticeVersion": 1,
+                                "readAloud": ["primary": ["google", "openai"], "secondary": ["google", "openai"]]]
+        }
+        return voice
+    }
+
+    private func alertSays(_ alert: XCUIElement, _ words: String) -> Bool {
+        alert.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch.exists
+    }
+
+    private func openVoice(offer: [String: Any]?, voiceExtra: [String: Any] = [:], fixtures: String? = nil,
+                           requests: URL? = nil) throws -> XCUIApplication {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/channel-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -106,6 +226,7 @@ final class BotVoicesUITests: XCTestCase {
             "relay": ["protocol": 1, "audio": ["pcm16-24k"], "maxCallSeconds": 1800, "providers": ["google"]],
         ]
         if let offer { voice["botVoiceAreas"] = offer }
+        voice.merge(voiceExtra) { _, new in new }
         responses["GET /mexerica-voice/capabilities"] = ["status": 200, "body": ["voice": voice]]
         responses["GET /mexerica-voice/keys"] = ["status": 200, "body": ["keys": [
             ["provider": "google", "last4": "CD34", "status": "ok", "checkedAt": "2026-12-01T00:00:00.000Z"],
@@ -142,6 +263,11 @@ final class BotVoicesUITests: XCTestCase {
         responses["PATCH /mexerica-voice/bots/bot-mine-a/settings/readAloud"] = ["status": 200, "body": [
             "view": view(false, "rev-a2", inherited: false), "before": NSNull(),
         ]]
+        if let fixtures {
+            let extra = fixture.deletingLastPathComponent().appending(path: fixtures)
+            let more = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: extra)) as? [String: Any])
+            responses.merge(more) { _, new in new }
+        }
         let live = URL.temporaryDirectory.appending(path: "bot-voices-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
@@ -162,13 +288,13 @@ final class BotVoicesUITests: XCTestCase {
         return app
     }
 
-    /// The changes sent to the first Bot's read aloud, waiting a little for `count` of them.
-    private func patches(_ file: URL, count: Int) -> [[String: Any]] {
+    /// The changes sent to a Bot's read aloud, the first Bot unless named, waiting a little for `count` of them.
+    private func patches(_ file: URL, count: Int, bot: String = "bot-mine-a") -> [[String: Any]] {
         var found: [[String: Any]] = []
         for _ in 0..<20 {
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
             found = text.split(separator: "\n").compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
-                .filter { ($0["request"] as? String) == "PATCH /mexerica-voice/bots/bot-mine-a/settings/readAloud" }
+                .filter { ($0["request"] as? String) == "PATCH /mexerica-voice/bots/\(bot)/settings/readAloud" }
             if found.count >= count { break }
             Thread.sleep(forTimeInterval: 0.25)
         }

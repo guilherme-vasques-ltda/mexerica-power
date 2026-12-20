@@ -47,9 +47,17 @@ swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/su
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 # Bot voices: the offer, each area's value, views, saves, batches of the Bots shown and undo (MEP-1450).
-swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BotVoiceAreas.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BotVoiceAreas.swift nuphos-ios/Mexerica/Voice/VoiceReserve.swift \
+  nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
   tests/BotVoiceAreasTests.swift -o "$test_dir/bot-voice-areas-tests"
 "$test_dir/bot-voice-areas-tests"
+# Optional backup for reading aloud and dictation: the server's offer, the notice, each save and the marks a run sends (MEP-1449).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BotVoiceAreas.swift nuphos-ios/Mexerica/Voice/VoiceReserve.swift \
+  nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+  tests/VoiceReserveTests.swift -o "$test_dir/voice-reserve-tests"
+"$test_dir/voice-reserve-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift tests/VoiceToTextChoiceTests.swift -o "$test_dir/voice-to-text-choice-tests"
 "$test_dir/read-aloud-text-tests"

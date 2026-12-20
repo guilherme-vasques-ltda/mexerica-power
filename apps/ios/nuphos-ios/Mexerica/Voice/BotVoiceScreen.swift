@@ -16,11 +16,14 @@ struct BotVoicesOfferLoader: ViewModifier {
 /// The settings of every Bot the person owns in the team, one area at a time, and the changes made here.
 @MainActor @Observable
 final class BotVoiceModel {
-    struct Done { let botId: String; let saved: BotVoiceSaved }
+    /// `value`: the change carried the area's value; `backup`: it carried the read aloud backup.
+    struct Done { let botId: String; let saved: BotVoiceSaved; var value = true; var backup = false }
 
     let token: String
     let teamId: String
     let offer: BotVoiceAreasOffer
+    /// The read aloud backup (MEP-1449), nil where the server does not offer it: the routes are then asked as before.
+    let reserveOffer: VoiceReserveOffer?
     private(set) var bots: [AgentConversation] = []
     private(set) var views: [BotVoiceArea: [String: BotVoiceView]] = [:]
     private(set) var unreadable: [BotVoiceArea: Set<String>] = [:]
@@ -30,14 +33,19 @@ final class BotVoiceModel {
     var notice: String?
     /// The last change of each area and whom it touched ("all" or a Bot), so it can be undone once.
     private(set) var undo: [BotVoiceArea: (scope: String, done: [Done])] = [:]
+    /// Earlier backups an undo left off, each waiting for the person to allow it again or keep it off (MEP-1449).
+    private(set) var restore: [VoiceReserveRestore] = []
     private(set) var speechCatalog: [String: SpeechVoiceOffer]?
     private(set) var liveOptions: [String: LiveCallOptions] = [:]
 
-    init(token: String, teamId: String, offer: BotVoiceAreasOffer) {
+    init(token: String, teamId: String, offer: BotVoiceAreasOffer, reserve: VoiceReserveOffer? = nil) {
         self.token = token
         self.teamId = teamId
         self.offer = offer
+        self.reserveOffer = reserve?.readAloud == nil ? nil : reserve
     }
+
+    var reserveOn: Bool { reserveOffer != nil }
 
     var ids: [String] { bots.map(\.sessionId) }
 
@@ -50,7 +58,7 @@ final class BotVoiceModel {
         do {
             for start in stride(from: 0, to: ids.count, by: offer.maxBots) {
                 let part = Array(ids[start..<min(start + offer.maxBots, ids.count)])
-                let read = try await BotVoiceAPI.views(area, ids: part, teamId: teamId, token: token)
+                let read = try await BotVoiceAPI.views(area, ids: part, teamId: teamId, token: token, reserve: reserveOn)
                 fresh.merge(read.views) { _, new in new }
                 bad.formUnion(read.unreadable)
             }
@@ -68,7 +76,8 @@ final class BotVoiceModel {
         busy = true
         defer { busy = false }
         do {
-            let saved = try await BotVoiceAPI.change(area, botId: botId, value: value, ifRevision: view.revision, teamId: teamId, token: token)
+            let saved = try await BotVoiceAPI.change(area, botId: botId, value: value, ifRevision: view.revision, teamId: teamId, token: token,
+                                                     reserve: reserveOn)
             views[area]?[botId] = saved.view
             undo[area] = (botId, [Done(botId: botId, saved: saved)])
             notice = String(localized: "Saved")
@@ -78,9 +87,27 @@ final class BotVoiceModel {
         }
     }
 
+    /// Only the Bot's read aloud backup: turned on with the notice just accepted, or off, which never needs it.
+    func saveReserve(botId: String, _ edit: VoiceReserveEdit<ReadReserve>) async {
+        guard reserveOn, let view = views[.readAloud]?[botId], !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let saved = try await BotVoiceAPI.change(.readAloud, botId: botId, value: nil, ifRevision: view.revision, teamId: teamId, token: token,
+                                                     reserve: true, keepValue: true, backup: edit)
+            views[.readAloud]?[botId] = saved.view
+            undo[.readAloud] = (botId, [Done(botId: botId, saved: saved, value: false, backup: true)])
+            notice = String(localized: "Saved")
+        } catch {
+            alert = BotVoiceAPI.message(for: error)
+            if BotVoiceAPI.isConflict(error) { await load(.readAloud) }
+        }
+    }
+
     /// The same value for the Bots listed, only in this area, each at the revision it was read at. Each Bot is
     /// saved or refused on its own; a refusal undoes nobody else.
-    func applyAll(_ area: BotVoiceArea, value: BotVoiceValue?) async {
+    /// With `backup`, the read aloud backup goes with the value to each Bot listed; a Bot that cannot take it is refused alone.
+    func applyAll(_ area: BotVoiceArea, value: BotVoiceValue?, keepValue: Bool = false, backup: VoiceReserveEdit<ReadReserve> = .keep) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
@@ -91,11 +118,12 @@ final class BotVoiceModel {
         var reload = false
         for part in parts {
             do {
-                for result in try await BotVoiceAPI.batch(area, value: value, bots: part, teamId: teamId, token: token) {
+                for result in try await BotVoiceAPI.batch(area, value: value, bots: part, teamId: teamId, token: token, reserve: reserveOn,
+                                                          keepValue: reserveOn && keepValue, backup: reserveOn ? backup : .keep) {
                     switch result.outcome {
                     case .saved(let saved):
                         views[area]?[result.botId] = saved.view
-                        done.append(Done(botId: result.botId, saved: saved))
+                        done.append(Done(botId: result.botId, saved: saved, value: !(reserveOn && keepValue), backup: reserveOn && backup != .keep))
                     case .refused(let code):
                         refused.append("\(name(result.botId)): \(BotVoiceWords.refusal(code))")
                         if code == "bot_voice_conflict" || code == "not_found" { reload = true }
@@ -119,34 +147,99 @@ final class BotVoiceModel {
         busy = true
         defer { busy = false }
         var refused: [String] = []
-        for group in BotVoiceChange.undoGroups(last.done.map { ($0.botId, $0.saved) }) {
-            for start in stride(from: 0, to: group.bots.count, by: offer.maxBots) {
-                let part = Array(group.bots[start..<min(start + offer.maxBots, group.bots.count)])
-                do {
-                    if part.count == 1, let only = part.first {
-                        let saved = try await BotVoiceAPI.change(area, botId: only.botId, value: group.value, ifRevision: only.ifRevision,
-                                                                 teamId: teamId, token: token)
-                        views[area]?[only.botId] = saved.view
-                    } else {
-                        for result in try await BotVoiceAPI.batch(area, value: group.value, bots: part, teamId: teamId, token: token) {
-                            switch result.outcome {
-                            case .saved(let saved): views[area]?[result.botId] = saved.view
-                            case .refused(let code): refused.append("\(name(result.botId)): \(BotVoiceWords.refusal(code))")
+        // A backup is never turned back on by undoing: one the change set is removed, and an earlier one waits for a new consent.
+        for kind in [(value: true, backup: false), (value: true, backup: true), (value: false, backup: true)] {
+            let backup: VoiceReserveEdit<ReadReserve> = kind.backup ? .clear : .keep
+            let picked = last.done.filter { $0.value == kind.value && $0.backup == kind.backup }
+            for group in BotVoiceChange.undoGroups(picked.map { ($0.botId, $0.saved) }) {
+                for start in stride(from: 0, to: group.bots.count, by: offer.maxBots) {
+                    let part = Array(group.bots[start..<min(start + offer.maxBots, group.bots.count)])
+                    do {
+                        if part.count == 1, let only = part.first {
+                            let saved = try await BotVoiceAPI.change(area, botId: only.botId, value: group.value, ifRevision: only.ifRevision,
+                                                                     teamId: teamId, token: token, reserve: reserveOn, keepValue: !kind.value,
+                                                                     backup: backup)
+                            views[area]?[only.botId] = saved.view
+                        } else {
+                            for result in try await BotVoiceAPI.batch(area, value: group.value, bots: part, teamId: teamId, token: token,
+                                                                      reserve: reserveOn, keepValue: !kind.value, backup: backup) {
+                                switch result.outcome {
+                                case .saved(let saved): views[area]?[result.botId] = saved.view
+                                case .refused(let code): refused.append("\(name(result.botId)): \(BotVoiceWords.refusal(code))")
+                                }
                             }
                         }
+                    } catch {
+                        refused.append(BotVoiceAPI.message(for: error))
                     }
-                } catch {
-                    refused.append(BotVoiceAPI.message(for: error))
                 }
             }
         }
         undo[area] = nil
         if refused.isEmpty {
-            notice = String(localized: "Changes undone.")
+            restore = area == .readAloud && reserveOn ? VoiceReserveRestore.groups(last.done.filter(\.backup).map { done in
+                (botId: done.botId, before: done.saved.beforeReserve, primary: BotVoiceModel.primary(views[area]?[done.botId]))
+            }, offer: reserveOffer) : []
+            notice = restore.isEmpty && last.done.contains { $0.backup && $0.saved.beforeReserve != nil }
+                ? String(localized: "Changes undone. The earlier backup stays off until you confirm it again.")
+                : String(localized: "Changes undone.")
         } else {
             alert = refused.joined(separator: "\n")
             await load(area)
         }
+    }
+
+    /// The provider voice a Bot reads with now, the only main voice a backup can back.
+    static func primary(_ view: BotVoiceView?) -> String? {
+        guard case .readAloud(let read)? = view?.value, read.enabled, case .cloud(let provider, _, _, _)? = read.choice else { return nil }
+        return provider
+    }
+
+    /// The person allowed an earlier backup again, under the notice offered now: only the backup changes, on each Bot
+    /// at the revision the undo answered. A Bot that cannot take it is refused alone.
+    func restoreBackup(_ item: VoiceReserveRestore) async {
+        answered(item)
+        guard reserveOn, let notice = reserveOffer?.noticeVersion, !busy else { return }
+        busy = true
+        defer { busy = false }
+        let edit = VoiceReserveEdit.accept(item.reserve, notice: notice)
+        let bots = item.bots.compactMap { id in views[.readAloud]?[id].map { (botId: id, ifRevision: $0.revision) } }
+        var refused: [String] = []
+        for start in stride(from: 0, to: bots.count, by: offer.maxBots) {
+            let part = Array(bots[start..<min(start + offer.maxBots, bots.count)])
+            do {
+                if part.count == 1, let only = part.first {
+                    let saved = try await BotVoiceAPI.change(.readAloud, botId: only.botId, value: nil, ifRevision: only.ifRevision, teamId: teamId,
+                                                             token: token, reserve: true, keepValue: true, backup: edit)
+                    views[.readAloud]?[only.botId] = saved.view
+                } else {
+                    for result in try await BotVoiceAPI.batch(.readAloud, value: nil, bots: part, teamId: teamId, token: token, reserve: true,
+                                                              keepValue: true, backup: edit) {
+                        switch result.outcome {
+                        case .saved(let saved): views[.readAloud]?[result.botId] = saved.view
+                        case .refused(let code): refused.append("\(name(result.botId)): \(BotVoiceWords.refusal(code))")
+                        }
+                    }
+                }
+            } catch {
+                refused.append(BotVoiceAPI.message(for: error))
+            }
+        }
+        if refused.isEmpty {
+            notice = String(localized: "Saved")
+        } else {
+            alert = refused.joined(separator: "\n")
+            await load(.readAloud)
+        }
+    }
+
+    /// The notice was answered: it is not asked again.
+    func answered(_ item: VoiceReserveRestore) { restore.removeAll { $0 == item } }
+
+    /// The person did not allow it: the backup stays off, and the screen says how to turn it on later.
+    func keepBackupOff(_ item: VoiceReserveRestore) {
+        answered(item)
+        notice = String(localized: "The earlier backup stays off. You can turn it on again under Backup voice.")
     }
 
     func loadCatalog() async {
@@ -216,7 +309,7 @@ struct BotVoiceScreen<Intro: View, Account: View>: View {
         }
         .task(id: "\(token)|\(teamId)") {
             if !store.channelsLoaded { await store.loadChannels() }
-            let fresh = BotVoiceModel(token: token, teamId: teamId, offer: offer)
+            let fresh = BotVoiceModel(token: token, teamId: teamId, offer: offer, reserve: voice.reserve)
             fresh.show(store.bots.filter { $0.ownsChat && ($0.teamId ?? teamId) == teamId })
             model = fresh
         }
@@ -330,6 +423,12 @@ extension BotVoiceWords {
         }
     }
 
+    /// The backup's provider and voice, as a Bot's own voice reads.
+    static func reserveSummary(_ reserve: ReadReserve) -> String {
+        guard case .cloud(let provider, _, let voice, _) = reserve.choice else { return providerName(reserve.destination) }
+        return "\(providerName(provider)) · \(SpeechVoices.label(voice))"
+    }
+
     static func providerName(_ provider: String) -> String {
         VoiceKey.names[provider] ?? ["elevenlabs": "ElevenLabs"][provider] ?? provider
     }
@@ -362,7 +461,16 @@ struct BotVoiceEditor: View {
     @State private var previewing = false
     @State private var player = LivePreviewPlayer()
     @State private var previewFailure: String?
+    /// The read aloud backup being picked (MEP-1449), saved only after its notice is accepted.
+    @State private var backupDraft: ReadReserve?
+    @State private var pendingBackup: PendingBackup?
     private static let previewID = "mexerica-bot-voice-preview"
+
+    /// The notice waiting for the person's answer, and the Bots it covers in "All".
+    struct PendingBackup {
+        let reserve: ReadReserve
+        let bots: [String]
+    }
 
     private var view: BotVoiceView? { botId.flatMap { model.views[area]?[$0] } }
     private var value: BotVoiceValue { draft ?? view?.value ?? BotVoiceEditor.start(area, views: model.views[area] ?? [:], order: model.ids) }
@@ -373,7 +481,11 @@ struct BotVoiceEditor: View {
             if botId == nil {
                 Section {
                     Button(model.busy ? String(localized: "Saving…") : String(localized: "Apply to all")) {
-                        Task { await model.applyAll(area, value: value) }
+                        if let backup = allBackup {
+                            pendingBackup = PendingBackup(reserve: backup, bots: model.ids.filter { model.views[area]?[$0] != nil }.map(model.name))
+                        } else {
+                            Task { await model.applyAll(area, value: value) }
+                        }
                     }
                     .disabled(model.busy || (model.views[area] ?? [:]).isEmpty)
                     .accessibilityIdentifier("botVoices.applyAll")
@@ -409,6 +521,47 @@ struct BotVoiceEditor: View {
         .task { model.notice = nil; await model.loadCatalog() }
         .onDisappear { stopPreview() }
         .modifier(BotVoiceAlerts(model: model))
+        .alert(Text("Turn on the backup voice?"), isPresented: Binding(get: { pendingBackup != nil }, set: { if !$0 { pendingBackup = nil } }),
+               presenting: pendingBackup) { pending in
+            Button("Allow backup") { accept(pending) }
+                .accessibilityIdentifier("botVoices.backup.allow")
+            Button("Cancel", role: .cancel) {}
+        } message: { pending in
+            Text(VoiceReserve.notice(.readAloud, primary: BotVoiceWords.providerName(pending.reserve.primaryProvider),
+                                     destination: BotVoiceWords.providerName(pending.reserve.destination), bots: pending.bots)
+                .joined(separator: "\n\n"))
+        }
+        .alert(Text("Turn the earlier backup on again?"), isPresented: Binding(get: { area == .readAloud && model.restore.first != nil },
+                                                                             set: { _ in }),
+               presenting: model.restore.first) { item in
+            Button("Allow backup") { model.answered(item); Task { await model.restoreBackup(item) } }
+                .accessibilityIdentifier("botVoices.backup.restore")
+            Button("Keep it off", role: .cancel) { model.keepBackupOff(item) }
+                .accessibilityIdentifier("botVoices.backup.keepOff")
+        } message: { item in
+            Text(VoiceReserve.notice(.readAloud, primary: BotVoiceWords.providerName(item.reserve.primaryProvider),
+                                     destination: BotVoiceWords.providerName(item.reserve.destination), bots: item.bots.map(model.name))
+                .joined(separator: "\n\n"))
+        }
+    }
+
+    /// The backup picked in "All", only while it backs the main voice of the draft.
+    private var allBackup: ReadReserve? {
+        guard botId == nil, model.reserveOn, case .readAloud(let read) = value, read.enabled,
+              case .cloud(let primary, _, _, _)? = read.choice, backupDraft?.primaryProvider == primary else { return nil }
+        return backupDraft
+    }
+
+    /// The notice was accepted: a Bot saves only its backup; "All" applies it with the draft to each Bot listed.
+    private func accept(_ pending: PendingBackup) {
+        guard let notice = model.reserveOffer?.noticeVersion else { return }
+        stopPreview()
+        let edit = VoiceReserveEdit.accept(pending.reserve, notice: notice)
+        if let botId {
+            Task { await model.saveReserve(botId: botId, edit); backupDraft = nil }
+        } else {
+            Task { await model.applyAll(area, value: value, backup: edit); backupDraft = nil; draft = nil }
+        }
     }
 
     /// Where "All" starts: the first Bot listed, so applying it changes as little as possible.
@@ -488,6 +641,86 @@ struct BotVoiceEditor: View {
             }
         }
         .listRowBackground(Theme.surface)
+        if model.reserveOn, read.enabled, case .cloud(let primary, _, _, _)? = read.choice {
+            backupSection(primary: primary, catalog: catalog)
+        }
+    }
+
+    /// The read aloud backup (MEP-1449): off until picked here and allowed in its notice. It backs only this main
+    /// provider; the phone's voice or the account's choice never use it.
+    @ViewBuilder
+    private func backupSection(primary: String, catalog: [String: SpeechVoiceOffer]) -> some View {
+        let offered = voice.tts.filter { voice.speechVoices.contains($0) && catalog[$0] != nil }
+        let targets = VoiceReserve.destinations(primary: primary, pair: model.reserveOffer?.readAloud, offered: offered, keys: keys)
+        let saved = view?.reserve
+        let inForce = saved?.inForce(primary: primary, offer: model.reserveOffer, area: .readAloud) == true
+        let picked = backupDraft?.primaryProvider == primary ? backupDraft : nil
+        if !targets.isEmpty || saved != nil {
+            Section {
+                if let saved, picked == nil {
+                    LabeledContent("Backup voice", value: BotVoiceWords.reserveSummary(saved.reserve))
+                    Text(inForce ? String(localized: "On") : String(localized: "Paused until you confirm it again"))
+                        .foregroundStyle(inForce ? .secondary : Theme.attention)
+                    if !inForce, targets.contains(saved.reserve.destination) {
+                        Button("Confirm the backup again") {
+                            pendingBackup = PendingBackup(reserve: ReadReserve(primaryProvider: primary, choice: saved.reserve.choice), bots: [])
+                        }
+                        .accessibilityIdentifier("botVoices.backup.reconfirm")
+                    }
+                    if let botId {
+                        Button("Turn off the backup", role: .destructive) { Task { await model.saveReserve(botId: botId, .clear) } }
+                            .accessibilityIdentifier("botVoices.backup.off")
+                    }
+                }
+                if botId == nil, picked == nil, (model.views[area] ?? [:]).values.contains(where: { $0.reserve != nil }) {
+                    Button("Turn off the backup for all", role: .destructive) {
+                        Task { await model.applyAll(area, value: nil, keepValue: true, backup: .clear) }
+                    }
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("botVoices.backup.offAll")
+                }
+                if !targets.isEmpty {
+                    Picker("Backup provider", selection: Binding(get: { picked?.destination ?? "" }, set: { tag in
+                        stopPreview()
+                        guard let offer = catalog[tag] else { backupDraft = nil; return }
+                        backupDraft = ReadReserve(primaryProvider: primary,
+                                                  choice: .cloud(provider: tag, model: offer.chosen.model, voice: offer.chosen.voice, tuning: nil))
+                    })) {
+                        Text(saved == nil || botId == nil ? LocalizedStringKey("Off") : LocalizedStringKey("Keep as it is")).tag("")
+                        ForEach(targets, id: \.self) { Text(BotVoiceWords.providerName($0)).tag($0) }
+                    }
+                    .accessibilityIdentifier("botVoices.backup.provider")
+                }
+                if let picked, case .cloud(let provider, let chosenModel, let chosenVoice, let tuning) = picked.choice, let offer = catalog[provider] {
+                    let change = { (model: String?, voice: String, tuning: BotReadTuning?) in
+                        backupDraft = ReadReserve(primaryProvider: primary, choice: .cloud(provider: provider, model: model, voice: voice, tuning: tuning))
+                    }
+                    if offer.models.count > 1 {
+                        Picker("Model", selection: Binding(get: { chosenModel ?? "" }, set: { change($0, chosenVoice, nil) })) {
+                            ForEach(offer.models, id: \.self) { Text($0).tag($0) }
+                        }
+                    }
+                    Picker("Voice", selection: Binding(get: { chosenVoice }, set: { change(chosenModel, $0, tuning) })) {
+                        ForEach(offer.voices, id: \.self) { Text(SpeechVoices.label($0)).tag($0) }
+                    }
+                    let controls = BotVoiceAreasOffer.controls(for: provider, model: chosenModel, in: model.offer.readTuning)
+                    tuningRows(controls, tuning: tuning ?? BotReadTuning()) { change(chosenModel, chosenVoice, $0) }
+                    previewButton(id: "botVoices.backup.preview") { preview(picked.choice) }
+                    if botId != nil {
+                        Button("Turn on the backup…") { pendingBackup = PendingBackup(reserve: picked, bots: []) }
+                            .accessibilityIdentifier("botVoices.backup.confirm")
+                    }
+                }
+            } header: {
+                Text("Backup voice")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Off unless you turn it on. If \(BotVoiceWords.providerName(primary)) fails before anything is sent, the server may read once with the backup instead. It never tries again on its own.")
+                    if botId == nil, picked != nil { Text("The backup goes with Apply to all, after you allow it.") }
+                }
+            }
+            .listRowBackground(Theme.surface)
+        }
     }
 
     /// Only the controls the server announces for this provider and model; the rest is not shown.
@@ -613,12 +846,12 @@ struct BotVoiceEditor: View {
 
     // MARK: Preview
 
-    private func previewButton(_ start: @escaping () -> Void) -> some View {
+    private func previewButton(id: String = "botVoices.preview", _ start: @escaping () -> Void) -> some View {
         Group {
             Button(previewing ? String(localized: "Stop preview") : String(localized: "Listen to a preview")) {
                 if previewing { stopPreview() } else { start() }
             }
-            .accessibilityIdentifier("botVoices.preview")
+            .accessibilityIdentifier(id)
             if let previewFailure { Text(previewFailure).foregroundStyle(Theme.attention) }
         }
     }

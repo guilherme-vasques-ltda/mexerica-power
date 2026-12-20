@@ -25,10 +25,15 @@ enum VoiceToText {
 
     /// The text from the chosen provider or this iPhone, or nil to keep the server's own dictation.
     /// The recording is sent once and never kept; picked "this iPhone", it is never sent at all.
-    static func transcribe(_ file: URL, token: String, prompt: String) async throws -> String? {
+    /// `consent`: the session's AI consent now; without it no backup is marked.
+    static func transcribe(_ file: URL, token: String, prompt: String, consent: Bool = false) async throws -> String? {
         guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
         if provider == VoiceToTextChoice.device { return try await OnDeviceSpeech.transcribe(file) }
-        return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
+        let backup = await VoiceReserveStore.shared.dictationMarks(token: token, primary: provider, consent: consent)
+        let answer = try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token,
+                                                   reserve: backup?.marks ?? [:])
+        if answer.reserveUsed, let backup { await VoiceReserveStore.shared.dictated(byBackup: backup.provider, token: token) }
+        return answer.text
     }
 
     static var discardedTake: String { String(localized: "Voice input was discarded because the account or team changed.") }
@@ -36,9 +41,9 @@ enum VoiceToText {
 
     /// A chat without a team: only the person's own key or this iPhone transcribes, never the server's own
     /// dictation, which is billed per team.
-    static func transcribePersonal(_ file: URL, token: String) async throws -> String {
+    static func transcribePersonal(_ file: URL, token: String, consent: Bool = false) async throws -> String {
         let prompt = (UserDefaults.standard.string(forKey: Whisper.promptKey) ?? Whisper.defaultPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let words = try await transcribe(file, token: token, prompt: prompt) else { throw Whisper.Failure(errorDescription: personalNoKey) }
+        guard let words = try await transcribe(file, token: token, prompt: prompt, consent: consent) else { throw Whisper.Failure(errorDescription: personalNoKey) }
         return words
     }
 
@@ -138,6 +143,10 @@ struct VoiceToTextPicker: View {
                 }
             }
             Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
+        }
+        if let voice, voice.reserve?.dictation != nil {
+            VoiceReserveSection(area: .dictation, voice: voice, keys: keys,
+                                primary: lost || shown == VoiceToTextChoice.server || shown == VoiceToTextChoice.device ? nil : shown)
         }
     }
 }

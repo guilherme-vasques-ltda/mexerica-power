@@ -10,6 +10,8 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     static let savedKey = "mexerica.voice.readAloud"
 
     private(set) var readingID: String?
+    /// The reply the backup the person picked read, and its provider (MEP-1449); only from the server's own mark.
+    private(set) var reserveNote: (id: String, provider: String)?
     private let synthesizer = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
     /// The utterance or player being waited on, so a late callback from an earlier one is ignored.
@@ -43,6 +45,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     func toggle(id: String, text: String, session: AuthSession, preview: (provider: String, choice: SpeechChoice)? = nil,
                 bot: BotReadRoute? = nil, onError: @escaping (String) -> Void) {
         if readingID == id { stop(); return }
+        reserveNote = nil
         let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         // Nothing to hear leaves whatever is playing alone.
         guard !parts.isEmpty else { return }
@@ -69,16 +72,22 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
                     guard session.token == token else { throw CancellationError() }
                     if reader == ReadAloudText.device {
                         await speak(part, voice: bot?.deviceVoice)
-                    } else if case .bot(let botId, let teamId) = bot {
+                    } else if case .bot(let botId, let teamId, let backup) = bot {
                         guard let token else { throw CancellationError() }
-                        let audio = try await BotVoiceAPI.speech(botId: botId, text: part, teamId: teamId, token: token)
+                        let answer = try await BotVoiceAPI.speech(botId: botId, text: part, teamId: teamId, token: token, reserveRevision: backup?.revision)
                         try Task.checkCancellation()
-                        try await play(audio)
+                        if answer.reserveUsed, let backup { reserveNote = (id, backup.provider) }
+                        try await play(answer.audio)
                     } else {
                         guard let token else { throw CancellationError() }
                         let audio: Data
                         do {
-                            audio = try await VoiceAPI.speech(text: part, provider: reader, token: token, choice: preview?.choice)
+                            // The account's backup goes only with a read of the provider it backs, never with a preview.
+                            let backup = preview == nil ? await VoiceReserveStore.shared.readAloudMarks(token: token, primary: reader, consent: consent) : nil
+                            let answer = try await VoiceAPI.speech(text: part, provider: reader, token: token, choice: preview?.choice,
+                                                                   reserve: backup?.marks ?? [:])
+                            if answer.reserveUsed, let backup { reserveNote = (id, backup.provider) }
+                            audio = answer.audio
                         } catch let refused as VoiceAPI.Refused where ReadAloudText.goesOnWithDevice(code: refused.code, preview: preview != nil) {
                             // The server stopped reading with this provider: the reply goes on with the phone from this part.
                             reader = ReadAloudText.device
@@ -115,6 +124,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         task?.cancel()
         task = nil
         readingID = nil
+        reserveNote = nil
         synthesizer.stopSpeaking(at: .immediate)
         player?.stop()
         player = nil
@@ -180,7 +190,8 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
 /// provider voice saved for the Bot, read by the server with the person's key.
 enum BotReadRoute: Equatable {
     case device(voice: String?)
-    case bot(id: String, teamId: String)
+    /// `backup`: the Bot's read aloud revision whose backup is in force, and its provider (MEP-1449).
+    case bot(id: String, teamId: String, backup: BotReadBackup? = nil)
 
     var reader: String {
         if case .device = self { return ReadAloudText.device }
@@ -191,6 +202,11 @@ enum BotReadRoute: Equatable {
         if case .device(let voice) = self { return voice }
         return nil
     }
+}
+
+struct BotReadBackup: Equatable {
+    let revision: String
+    let provider: String
 }
 
 /// "Listen" under a Bot's finished reply, shown only while the server offers voice.
@@ -208,16 +224,24 @@ struct ReadAloudButton: View {
             if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted) != nil,
                !ReadAloudText.speakable(text).isEmpty {
                 let reading = reader.readingID == id
-                Button {
-                    tap()
-                } label: {
-                    Image(systemName: reading ? "stop.fill" : "speaker.wave.2")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
+                HStack(spacing: 4) {
+                    Button {
+                        tap()
+                    } label: {
+                        Image(systemName: reading ? "stop.fill" : "speaker.wave.2")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(reading ? Text("Stop reading") : Text("Read aloud"))
+                    if let note = reader.reserveNote, note.id == id {
+                        Text("Read by the backup, \(BotVoiceWords.providerName(note.provider))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("readAloud.backupUsed")
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(reading ? Text("Stop reading") : Text("Read aloud"))
             }
         }
         .task(id: session.token) { await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted) }
@@ -244,8 +268,11 @@ struct ReadAloudButton: View {
                 failure = BotVoiceWords.refusal("unreachable")
             case .offered:
                 guard let token, session.token == token else { return }
+                let reserve = VoiceOffer.shared.capabilities(for: token, consent: session.aiConsentAccepted)?.reserve
                 let view: BotVoiceView
-                do { view = try await BotVoiceAPI.view(.readAloud, botId: bot.id, teamId: bot.teamId, token: token) } catch {
+                do {
+                    view = try await BotVoiceAPI.view(.readAloud, botId: bot.id, teamId: bot.teamId, token: token, reserve: reserve?.readAloud != nil)
+                } catch {
                     failure = BotVoiceAPI.message(for: error)
                     return
                 }
@@ -254,7 +281,12 @@ struct ReadAloudButton: View {
                 switch read.choice {
                 case nil: reader.toggle(id: id, text: text, session: session) { failure = $0 }
                 case .device(let voice)?: reader.toggle(id: id, text: text, session: session, bot: .device(voice: voice)) { failure = $0 }
-                case .cloud?: reader.toggle(id: id, text: text, session: session, bot: .bot(id: bot.id, teamId: bot.teamId)) { failure = $0 }
+                case .cloud(let provider, _, _, _)?:
+                    let backup = view.reserve.flatMap { saved in
+                        saved.inForce(primary: provider, offer: reserve, area: .readAloud)
+                            ? BotReadBackup(revision: view.revision, provider: saved.reserve.destination) : nil
+                    }
+                    reader.toggle(id: id, text: text, session: session, bot: .bot(id: bot.id, teamId: bot.teamId, backup: backup)) { failure = $0 }
                 }
             }
         }
@@ -288,6 +320,9 @@ struct ReadAloudPicker: View {
             }
         } footer: {
             Text("Used by the listen button under each reply. A provider voice is billed to your key; the phone’s voice is free and stays on this phone.")
+        }
+        if voice.reserve?.readAloud != nil {
+            VoiceReserveSection(area: .readAloud, voice: voice, keys: keys, primary: shown == ReadAloudText.device ? nil : shown)
         }
     }
 }

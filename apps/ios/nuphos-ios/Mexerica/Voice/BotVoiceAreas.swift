@@ -243,28 +243,36 @@ struct BotVoiceView: Equatable, Sendable {
     let value: BotVoiceValue
     let revision: String
     let inherited: Bool
+    /// The read aloud backup (MEP-1449), read only when it was asked for with `reserveVersion=1`.
+    var reserve: VoiceReserveView<ReadReserve>? = nil
 
-    static func parse(_ area: BotVoiceArea, _ raw: Any?) -> BotVoiceView? {
+    /// With `reserve`, a backup this app cannot read makes the view unreadable, as an unknown value does.
+    static func parse(_ area: BotVoiceArea, _ raw: Any?, reserve: Bool = false) -> BotVoiceView? {
         guard let fields = raw as? [String: Any], let revision = fields["revision"] as? String, !revision.isEmpty,
               let inherited = BotVoiceJSON.flag(fields["inherited"]),
               let value = BotVoiceValue.parse(area, fields["value"]) else { return nil }
-        return BotVoiceView(value: value, revision: revision, inherited: inherited)
+        var view = BotVoiceView(value: value, revision: revision, inherited: inherited)
+        if reserve, area == .readAloud {
+            guard case .some(let backup) = VoiceReserveView<ReadReserve>.parse(fields["reserve"] ?? NSNull()) else { return nil }
+            view.reserve = backup
+        }
+        return view
     }
 
-    static func parseOne(_ area: BotVoiceArea, _ data: Data) -> BotVoiceView? {
-        parse(area, try? JSONSerialization.jsonObject(with: data))
+    static func parseOne(_ area: BotVoiceArea, _ data: Data, reserve: Bool = false) -> BotVoiceView? {
+        parse(area, try? JSONSerialization.jsonObject(with: data), reserve: reserve)
     }
 
     /// `{bots: {id: View}}`: an ID the server left out is not reachable; a view this app cannot read is listed
     /// apart, so its Bot shows as not editable here instead of as missing.
-    static func parseList(_ area: BotVoiceArea, _ data: Data, asked: [String]) -> (views: [String: BotVoiceView], unreadable: Set<String>)? {
+    static func parseList(_ area: BotVoiceArea, _ data: Data, asked: [String], reserve: Bool = false) -> (views: [String: BotVoiceView], unreadable: Set<String>)? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let bots = root["bots"] as? [String: Any] else { return nil }
         var views: [String: BotVoiceView] = [:]
         var unreadable: Set<String> = []
         for id in asked {
             guard let raw = bots[id] else { continue }
-            if let view = parse(area, raw) { views[id] = view } else { unreadable.insert(id) }
+            if let view = parse(area, raw, reserve: reserve) { views[id] = view } else { unreadable.insert(id) }
         }
         return (views, unreadable)
     }
@@ -275,27 +283,35 @@ struct BotVoiceSaved: Equatable, Sendable {
     let view: BotVoiceView
     /// Nil when the area had no personal setting.
     let before: BotVoiceValue?
+    /// The backup before the change, read only with `reserveVersion=1`; undoing never turns it back on by itself.
+    var beforeReserve: VoiceReserveView<ReadReserve>? = nil
 
-    static func parse(_ area: BotVoiceArea, _ raw: Any?) -> BotVoiceSaved? {
-        guard let fields = raw as? [String: Any], let view = BotVoiceView.parse(area, fields["view"]), view.value.area == area else { return nil }
+    static func parse(_ area: BotVoiceArea, _ raw: Any?, reserve: Bool = false) -> BotVoiceSaved? {
+        guard let fields = raw as? [String: Any], let view = BotVoiceView.parse(area, fields["view"], reserve: reserve), view.value.area == area else { return nil }
+        var saved: BotVoiceSaved
         switch fields["before"] {
         case nil: return nil
-        case is NSNull: return BotVoiceSaved(view: view, before: nil)
+        case is NSNull: saved = BotVoiceSaved(view: view, before: nil)
         case let before:
             guard let value = BotVoiceValue.parse(area, before) else { return nil }
-            return BotVoiceSaved(view: view, before: value)
+            saved = BotVoiceSaved(view: view, before: value)
         }
+        if reserve, area == .readAloud {
+            guard case .some(let backup) = VoiceReserveView<ReadReserve>.parse(fields["beforeReserve"] ?? NSNull()) else { return nil }
+            saved.beforeReserve = backup
+        }
+        return saved
     }
 
-    static func parseOne(_ area: BotVoiceArea, _ data: Data) -> BotVoiceSaved? {
-        parse(area, try? JSONSerialization.jsonObject(with: data))
+    static func parseOne(_ area: BotVoiceArea, _ data: Data, reserve: Bool = false) -> BotVoiceSaved? {
+        parse(area, try? JSONSerialization.jsonObject(with: data), reserve: reserve)
     }
 }
 
 /// One Bot's answer in a batch: saved, or the reason it was not.
 struct BotVoiceResult: Equatable, Sendable {
     static let codes = ["not_found", "bot_voice_conflict", "bot_voice_invalid", "voice_choice_invalid", "voice_key_missing",
-                        "account_deletion_pending", "failed"]
+                        "account_deletion_pending", "voice_reserve_invalid", "voice_reserve_notice_required", "failed"]
     let botId: String
     let outcome: Outcome
 
@@ -306,14 +322,14 @@ struct BotVoiceResult: Equatable, Sendable {
 
     /// `{results: Result[]}` in the order asked. A result for a Bot not asked, a repeated one, or a cut list fails
     /// the whole answer: what was saved is then read again, never guessed.
-    static func parseBatch(_ area: BotVoiceArea, _ data: Data, asked: [String]) -> [BotVoiceResult]? {
+    static func parseBatch(_ area: BotVoiceArea, _ data: Data, asked: [String], reserve: Bool = false) -> [BotVoiceResult]? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = root["results"] as? [Any], list.count == asked.count else { return nil }
         var results: [BotVoiceResult] = []
         for (raw, id) in zip(list, asked) {
             guard let fields = raw as? [String: Any], fields["botId"] as? String == id, let ok = BotVoiceJSON.flag(fields["ok"]) else { return nil }
             if ok {
-                guard let saved = BotVoiceSaved.parse(area, fields) else { return nil }
+                guard let saved = BotVoiceSaved.parse(area, fields, reserve: reserve) else { return nil }
                 results.append(BotVoiceResult(botId: id, outcome: .saved(saved)))
             } else {
                 let code = fields["code"] as? String
@@ -418,13 +434,22 @@ struct BotVoiceAreasOffer: Equatable, Sendable {
 /// The bodies the new routes take, and how a change to several Bots is split.
 enum BotVoiceChange {
     /// `Change<A>`: `value: null` removes the Bot's own setting for the area.
-    static func body(value: BotVoiceValue?, ifRevision: String) -> [String: Any] {
-        ["value": value?.json ?? NSNull(), "ifRevision": ifRevision]
+    /// With `keepValue`, only the read aloud backup changes (MEP-1449); a kept backup is left out and stays as saved.
+    static func body(value: BotVoiceValue?, ifRevision: String, keepValue: Bool = false,
+                     reserve: VoiceReserveEdit<ReadReserve> = .keep) -> [String: Any] {
+        var fields: [String: Any] = ["ifRevision": ifRevision]
+        if !keepValue { fields["value"] = value?.json ?? NSNull() }
+        if let backup = reserve.wire { fields["reserve"] = backup }
+        return fields
     }
 
     /// `Batch<A>`: the same value for each listed Bot, each with the revision it was read at.
-    static func batchBody(value: BotVoiceValue?, bots: [(botId: String, ifRevision: String)]) -> [String: Any] {
-        ["value": value?.json ?? NSNull(), "bots": bots.map { ["botId": $0.botId, "ifRevision": $0.ifRevision] }]
+    static func batchBody(value: BotVoiceValue?, bots: [(botId: String, ifRevision: String)], keepValue: Bool = false,
+                          reserve: VoiceReserveEdit<ReadReserve> = .keep) -> [String: Any] {
+        var fields: [String: Any] = ["bots": bots.map { ["botId": $0.botId, "ifRevision": $0.ifRevision] }]
+        if !keepValue { fields["value"] = value?.json ?? NSNull() }
+        if let backup = reserve.wire { fields["reserve"] = backup }
+        return fields
     }
 
     /// The Bots shown, each once and in order, in parts of at most `max`; a Bot not shown is never sent.
@@ -467,6 +492,7 @@ enum BotVoiceWords {
         case "bot_live_off": String(localized: "Calls are off for this Bot. Turn them on in Voice > Bot voices.")
         case "unreachable": String(localized: "Could not reach the server. Check your connection and try again.")
         case "upgrade": String(localized: "Update the app to use this Bot's voice settings.")
+        case "voice_reserve_invalid", "voice_reserve_notice_required": VoiceReserve.message(code)
         default: String(localized: "Could not save. Try again.")
         }
     }
