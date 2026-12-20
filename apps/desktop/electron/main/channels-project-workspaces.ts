@@ -25,10 +25,7 @@ import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
 
-import type {
-  WorktreeRecord,
-  WorktreeStatus,
-} from '../../src/mexerica/project-workspaces/contract.ts'
+import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
 import type { worktreesFor } from '../project-workspaces/service.ts'
 
 const reconciled = new WeakMap<ReturnType<typeof worktreesFor>, Promise<void>>()
@@ -45,19 +42,16 @@ function actionTitles() {
     continue: t('Continue the update?'),
   }
 }
-
-function changedSummary(status: WorktreeStatus): string {
+function changedSummary(status: { staged: number; modified: number; untracked: number }) {
   const count = status.staged + status.modified + status.untracked
 
   return count === 1 ? t('1 file changed') : t('{count} files changed', { count })
 }
-
-function aheadSummary(ahead: number | null): string {
+function aheadSummary(ahead: number | null) {
   if (ahead === null) return t('Could not count the changes waiting to be added')
+  if (ahead === 1) return t('1 change ready to add to the main project')
 
-  return ahead === 1
-    ? t('1 change ready to add to the main project')
-    : t('{count} changes ready to add to the main project', { count: ahead })
+  return t('{count} changes ready to add to the main project', { count: ahead })
 }
 const plainProject = (
   project: { id: string; projectKey: string; path: string; baseBranch: string | null } | null,
