@@ -123,8 +123,7 @@ const worktree = {
   state: 'ready' as const,
 }
 const worktreeStatus = {
-  id: 'w1',
-  branch: 'mep/ajuste-cardapio',
+  ...worktree,
   head: NEW,
   dirty: true,
   staged: 1,
