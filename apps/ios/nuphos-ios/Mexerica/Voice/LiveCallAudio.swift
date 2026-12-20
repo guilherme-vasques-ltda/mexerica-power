@@ -22,6 +22,10 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             interleaved = format.isInterleaved
         }
     }
+    private struct Capture: Sendable {
+        let frame: @Sendable (Data, Bool) -> Void
+        let failure: @Sendable (Failure) -> Void
+    }
 
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
@@ -32,7 +36,13 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     private var validity = CarPlayAudioValidity()
     private var running: Bool { validity.running }
     private var invalidated: Bool { !validity.valid }
+    private var acceptsCapture: Bool { running && !invalidated && routeChecks == 0 && !phoneRecoveryPending }
     private var routeChecks = 0
+    private var phoneRecoveryPending = false
+    private var phoneRecoveryTask: Task<Failure?, Never>?
+    private var inputCheck: Task<Void, Never>?
+    private var capture: Capture?
+    private var inputTapInstalled = false
     private var voiceQueuedDuringCheck = false
     private var resumedCarAudio = false
     private var hardwareCheck: HardwareFormat?
@@ -76,22 +86,25 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             if self.invalidate(interruption: true) { onInterruption() }
         }
         let carBeforeActivation = usesCarOutput()
-        if carBeforeActivation { onCarRoute() }
-        try session.setCategory(.playAndRecord, mode: .default, options: [])
+        if carBeforeActivation {
+            onCarRoute()
+            try session.setCategory(.playAndRecord, mode: .default, options: [])
+        } else {
+            var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
+            if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) }
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+        }
         try checkCarAudio()
         try session.setActive(true)
         sessionActive = true
         try checkCarAudio()
-        var preferred = session.availableInputs?.first { $0.portType == .carAudio }
-        let profile = LiveCallAudioProfile.pick(fromCar: fromCar, routeIsCar: carBeforeActivation || usesCarOutput())
-        if profile.voiceChat {
-            var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
-            if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) }
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+        guard carBeforeActivation || usesCarOutput() else { return }
+        if !carBeforeActivation {
+            onCarRoute()
+            try session.setCategory(.playAndRecord, mode: .default, options: [])
             try checkCarAudio()
-            return
         }
-        if !carBeforeActivation { onCarRoute() }
+        var preferred = session.availableInputs?.first { $0.portType == .carAudio }
         let deadline = ContinuousClock.now + .seconds(4)
         if Self.hardwareRoute().waitForOutputBeforeSelection(car: .carAudio, inputOffered: preferred != nil) {
             _ = try await waitForCarRoute(until: deadline) { $0.outputs.contains(.carAudio) }
@@ -133,7 +146,7 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     @MainActor
     func start(attempt: CarPlayAttempt?, onFrame: @escaping @Sendable (Data, Bool) -> Void,
                onFailure: @escaping @Sendable (Failure) -> Void) throws {
-        var tapped = false
+        let capture = Capture(frame: onFrame, failure: onFailure)
         do {
             let routeIsCar = expectedCarRoute != nil
             let profile = LiveCallAudioProfile.pick(fromCar: fromCar, routeIsCar: routeIsCar)
@@ -149,32 +162,22 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
 
             let input = engine.inputNode
             if profile.voiceProcessing { try input.setVoiceProcessingEnabled(true) }
-            let format = input.outputFormat(forBus: 0)
-            guard format.sampleRate > 0, format.channelCount > 0, let converter = AVAudioConverter(from: format, to: wire) else {
-                throw CocoaError(.featureUnsupported)
-            }
+            if profile == .phone, usesCarOutput() { throw Failure.route }
             if player.engine == nil { engine.attach(player) }
             engine.connect(player, to: engine.mainMixerNode, format: playback)
-            let wire = wire
-            if profile == .car { try checkCarAudio() }
-            input.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable [weak self] buffer, _ in
-                guard let self else { return }
-                guard self.observeInput() else { return }
-                guard let pcm = Self.convert(buffer, with: converter, to: wire) else { return }
-                let (frames, suppressed) = self.collect(pcm)
-                for frame in frames {
-                    if profile == .car, !self.lock.withLock({ self.running && !self.invalidated && self.routeChecks == 0 && !self.muted }) { break }
-                    onFrame(frame, suppressed)
-                }
-            }
-            tapped = true
+            try checkCarAudio()
+            let format = try installInput(capture)
             engine.prepare()
-            if profile == .car { try checkCarAudio() }
+            try checkCarAudio()
             try engine.start()
             if let route, route != Self.hardwareRoute() { throw Failure.route }
-            if profile == .car { try checkCarAudio() }
+            if profile == .phone, usesCarOutput() { throw Failure.route }
+            try checkCarAudio()
+            guard engine.isRunning else { throw Failure.configuration }
             player.play()
             guard lock.withLock({ validity.start() }) else { throw invalidationFailure }
+            self.capture = capture
+            watchInput(capture)
             let formatSignature = route.map { _ in
                 (input: AudioFormat(format), output: AudioFormat(engine.outputNode.outputFormat(forBus: 0)))
             }
@@ -189,8 +192,10 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
                     guard let self else { return }
                     if profile == .car {
                         verifyRoute()
-                    } else if self.lock.withLock({ self.running }) {
-                        do { try self.engine.start(); self.player.play() } catch { onFailure(.configuration) }
+                    } else if self.beginPhoneRecovery() {
+                        Task { @MainActor in
+                            if let failure = await self.recoverPhone() { onFailure(failure) }
+                        }
                     }
                 },
             ]
@@ -199,16 +204,60 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
                     verifyRoute()
                 })
                 verifyRoute()
+            } else {
+                observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] _ in
+                    Task { @MainActor in
+                        guard let self, self.lock.withLock({ self.running && !self.invalidated }) else { return }
+                        if let failure = await self.preparePhonePlayback() { onFailure(self.rejectPlayback(failure)) }
+                    }
+                })
             }
         } catch {
             attempt?.route(Self.carRoute())
             removeObservers()
-            if tapped { engine.inputNode.removeTap(onBus: 0) }
+            removeInput()
             player.stop()
             engine.stop()
             lock.withLock { validity.stop() }
             releaseSession()
             throw error
+        }
+    }
+
+    @MainActor
+    private func installInput(_ capture: Capture) throws -> AVAudioFormat {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0,
+              let converter = AVAudioConverter(from: format, to: wire) else { throw Failure.format }
+        let wire = wire
+        input.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable [weak self] buffer, _ in
+            guard let self, let epoch = self.observeInput(),
+                  let pcm = Self.convert(buffer, with: converter, to: wire) else { return }
+            let (frames, suppressed) = self.collect(pcm, epoch: epoch)
+            for frame in frames {
+                guard self.lock.withLock({ self.acceptsCapture && self.generation == epoch && !self.muted }) else { break }
+                capture.frame(frame, suppressed)
+            }
+        }
+        inputTapInstalled = true
+        return format
+    }
+
+    @MainActor
+    private func removeInput() {
+        guard inputTapInstalled else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        inputTapInstalled = false
+    }
+
+    @MainActor
+    private func watchInput(_ capture: Capture) {
+        inputCheck?.cancel()
+        inputCheck = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled, let problem = self?.inputStartupFailure() else { return }
+            capture.failure(.input(problem))
         }
     }
 
@@ -254,6 +303,108 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         }
     }
 
+    private func beginPhoneRecovery() -> Bool {
+        lock.withLock {
+            guard running, !invalidated, !phoneRecoveryPending else { return false }
+            phoneRecoveryPending = true
+            generation += 1
+            inputFrames.reset()
+            inputStartup = LiveCallInputStartup()
+            return true
+        }
+    }
+
+    @MainActor
+    private func phoneAction(_ route: HardwareRoute) -> LiveCallPhoneRecovery.Action {
+        let engineRunning = engine.isRunning
+        return lock.withLock {
+            LiveCallPhoneRecovery.action(
+                active: running && !invalidated, carRoute: route.outputs.contains(.carAudio),
+                routeReady: !route.inputs.isEmpty && !route.outputs.isEmpty, engineRunning: engineRunning,
+                pending: phoneRecoveryPending, queued: outputQueue.queued > 0
+            )
+        }
+    }
+
+    @MainActor
+    private func preparePhonePlayback() async -> Failure? {
+        switch phoneAction(Self.hardwareRoute()) {
+        case .keep: return nil
+        case .inactive: return invalidationFailure
+        case .carRoute: return .route
+        case .lostPlayback: return .playback
+        case .wait, .resume:
+            _ = beginPhoneRecovery()
+            return await recoverPhone()
+        }
+    }
+
+    @MainActor
+    private func recoverPhone() async -> Failure? {
+        if let phoneRecoveryTask { return await phoneRecoveryTask.value }
+        let task = Task<Failure?, Never> {
+            defer { phoneRecoveryTask = nil }
+            if let failure = await restartPhone() { return rejectPlayback(failure) }
+            return nil
+        }
+        phoneRecoveryTask = task
+        return await task.value
+    }
+
+    @MainActor
+    private func restartPhone() async -> Failure? {
+        guard let capture else { return .configuration }
+        let deadline = ContinuousClock.now + .seconds(1)
+        var failure = Failure.configuration
+        while !Task.isCancelled {
+            let route = Self.hardwareRoute()
+            switch phoneAction(route) {
+            case .keep: return nil
+            case .inactive: return invalidationFailure
+            case .carRoute: return .route
+            case .lostPlayback: return .playback
+            case .wait: failure = .routeUnavailable
+            case .resume:
+                do {
+                    if try restartPhone(on: route, capture: capture) { return nil }
+                    failure = .configuration
+                } catch {
+                    failure = error as? Failure ?? .configuration
+                }
+            }
+            guard ContinuousClock.now < deadline else { return failure }
+            try? await Task.sleep(until: min(deadline, .now + .milliseconds(50)), clock: .continuous)
+        }
+        return invalidationFailure
+    }
+
+    @MainActor
+    private func restartPhone(on route: HardwareRoute, capture: Capture) throws -> Bool {
+        try checkCarAudio()
+        player.stop()
+        engine.stop()
+        removeInput()
+        try checkCarAudio()
+        guard Self.hardwareRoute() == route else { return false }
+        let input = try installInput(capture)
+        engine.prepare()
+        try checkCarAudio()
+        guard Self.hardwareRoute() == route else { return false }
+        try engine.start()
+        try checkCarAudio()
+        guard Self.hardwareRoute() == route,
+              AudioFormat(engine.inputNode.outputFormat(forBus: 0)) == AudioFormat(input),
+              engine.isRunning else { return false }
+        player.play()
+        guard lock.withLock({ () -> Bool in
+            guard running, !invalidated else { return false }
+            phoneRecoveryPending = false
+            return true
+        }) else { throw invalidationFailure }
+        watchInput(capture)
+        return true
+    }
+
     @MainActor
     private func hardwareFormat() -> HardwareFormat {
         (AudioFormat(engine.inputNode.outputFormat(forBus: 0)), AudioFormat(engine.outputNode.outputFormat(forBus: 0)))
@@ -289,8 +440,9 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
 
     @MainActor
     private func playbackFailure() -> Failure? {
-        let (active, checking) = lock.withLock { (running && !invalidated, routeChecks > 0) }
+        let (active, checking, recovering) = lock.withLock { (running && !invalidated, routeChecks > 0, phoneRecoveryPending) }
         guard active else { return invalidationFailure }
+        if recovering || profile == .phone && usesCarOutput() { return .route }
         if checking {
             guard expectedCarRoute == Self.hardwareRoute() else { return .route }
             if let hardwareCheck, hardwareCheck != hardwareFormat() { return .format }
@@ -328,16 +480,25 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
 
     /// Plays one frame of 16-bit 24 kHz mono after what is queued; `heard` gets its length in ms once it played.
     @MainActor
-    func play(_ pcm: Data, audible: Bool, heard: @escaping @Sendable (Int) -> Void) -> Failure? {
+    func play(_ pcm: Data, audible: Bool, heard: @escaping @MainActor @Sendable (Int) -> Void) async -> Failure? {
+        guard !pcm.isEmpty, pcm.count.isMultiple(of: 2) else { return rejectPlayback(.playback) }
+        if profile == .phone, let failure = await preparePhonePlayback() { return rejectPlayback(failure) }
         if schedule(pcm, audible: audible, heard: heard) { return nil }
-        let reason = playbackFailure() ?? .playback
-        guard invalidate() else { return invalidationFailure }
-        player.stop()
-        return reason
+        if profile == .phone, playbackFailure() != nil {
+            if let failure = await preparePhonePlayback() { return rejectPlayback(failure) }
+            if schedule(pcm, audible: audible, heard: heard) { return nil }
+        }
+        return rejectPlayback(playbackFailure() ?? .playback)
     }
 
     @MainActor
-    private func schedule(_ pcm: Data, audible: Bool, heard: @escaping @Sendable (Int) -> Void) -> Bool {
+    private func rejectPlayback(_ reason: Failure) -> Failure {
+        if invalidate() { player.stop() }
+        return lock.withLock { interrupted ? .interruption : reason }
+    }
+
+    @MainActor
+    private func schedule(_ pcm: Data, audible: Bool, heard: @escaping @MainActor @Sendable (Int) -> Void) -> Bool {
         let frames = pcm.count / 2
         guard frames > 0, pcm.count.isMultiple(of: 2), canPlay(),
               let buffer = AVAudioPCMBuffer(pcmFormat: playback, frameCapacity: AVAudioFrameCount(frames)),
@@ -347,8 +508,9 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             let samples = raw.bindMemory(to: Int16.self)
             for index in 0..<frames { channel[index] = Float(Int16(littleEndian: samples[index])) / 32768 }
         }
+        guard canPlay() else { return false }
         let asked = lock.withLock { () -> Int? in
-            guard running, !invalidated else { return nil }
+            guard running, !invalidated, !phoneRecoveryPending else { return nil }
             outputQueue.enqueue(audible: audible)
             if routeChecks > 0 { voiceQueuedDuringCheck = true }
             return generation
@@ -356,8 +518,11 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         guard let asked else { return false }
         let ms = frames * 1000 / Int(Self.sampleRate)
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { @Sendable [weak self] _ in
-            guard let self, self.lock.withLock({ self.played(asked, audible: audible) }) else { return }
-            heard(ms)
+            Task { @MainActor in
+                guard let self, self.engine.isRunning,
+                      self.lock.withLock({ self.played(asked, audible: audible) }) else { return }
+                heard(ms)
+            }
         }
         if !player.isPlaying {
             guard canPlay() else { return false }
@@ -393,9 +558,13 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             voiceEnded = nil
             return was
         }
+        phoneRecoveryTask?.cancel()
+        inputCheck?.cancel()
+        inputCheck = nil
+        capture = nil
         removeObservers()
         if wasRunning {
-            engine.inputNode.removeTap(onBus: 0)
+            removeInput()
             player.stop()
             engine.stop()
         }
@@ -426,28 +595,28 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         return true
     }
 
-    private func collect(_ pcm: Data) -> ([Data], Bool) {
+    private func collect(_ pcm: Data, epoch: Int) -> ([Data], Bool) {
         lock.withLock {
-            if running, !invalidated { inputStartup.observedPCM() }
-            guard running, !invalidated, !muted else { inputFrames.reset(); return ([], false) }
-            guard routeChecks == 0 else { return ([], false) }
+            guard acceptsCapture, generation == epoch else { return ([], false) }
+            inputStartup.observedPCM()
+            guard !muted else { inputFrames.reset(); return ([], false) }
             let sinceVoice = voiceEnded.map { Int((DispatchTime.now().uptimeNanoseconds &- $0) / 1_000_000) }
             let suppressed = !profile.listens(speaking: outputQueue.voices > 0, msSinceVoice: sinceVoice)
             return (inputFrames.append(pcm, suppressingEcho: suppressed), suppressed)
         }
     }
 
-    private func observeInput() -> Bool {
+    private func observeInput() -> Int? {
         lock.withLock {
-            guard running, !invalidated, routeChecks == 0 else { return false }
+            guard acceptsCapture else { return nil }
             inputStartup.observedBuffer()
-            return true
+            return generation
         }
     }
 
     func inputStartupFailure() -> LiveCallInputStartup.Problem? {
         lock.withLock {
-            guard running, !invalidated else { return nil }
+            guard running, !invalidated, !phoneRecoveryPending else { return nil }
             return inputStartup.problem
         }
     }

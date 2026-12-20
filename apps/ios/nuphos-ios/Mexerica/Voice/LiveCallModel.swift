@@ -335,6 +335,19 @@ nonisolated struct LiveCallInputStartup {
     var problem: Problem? { sawPCM ? nil : sawBuffer ? .conversion : .missingTap }
 }
 
+nonisolated enum LiveCallPhoneRecovery {
+    enum Action: Equatable { case keep, wait, resume, inactive, carRoute, lostPlayback }
+
+    static func action(active: Bool, carRoute: Bool, routeReady: Bool, engineRunning: Bool,
+                       pending: Bool, queued: Bool) -> Action {
+        guard active else { return .inactive }
+        guard !carRoute else { return .carRoute }
+        if routeReady, engineRunning, !pending { return .keep }
+        guard !queued else { return .lostPlayback }
+        return routeReady ? .resume : .wait
+    }
+}
+
 nonisolated struct LiveCallOutputQueue {
     private(set) var queued = 0
     private(set) var voices = 0

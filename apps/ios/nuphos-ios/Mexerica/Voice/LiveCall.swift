@@ -321,9 +321,9 @@ final class LiveCall: Identifiable {
                 let audible = pcm.contains { $0 != 0 }
                 guard let seq = state.playback.frame(audible: audible) else { continue }
                 if !pcm.isEmpty { attempt?.frame(.received) }
-                let failure = audio.play(pcm, audible: audible) { [weak self] ms in
+                let failure = await audio.play(pcm, audible: audible) { [weak self] ms in
                     attempt?.frame(.played)
-                    Task { @MainActor in self?.heard(seq: seq, ms: ms) }
+                    self?.heard(seq: seq, ms: ms)
                 }
                 if let failure {
                     audioFailed(failure, rejectedPlayback: true)
@@ -386,16 +386,17 @@ final class LiveCall: Identifiable {
                     if error == nil { attempt?.frame(suppressed ? .silenceSent : .sent) }
                 }
             }, onFailure: { [weak self] failure in
-                Task { @MainActor in self?.audioFailed(failure) }
+                Task { @MainActor in
+                    if case .playback = failure {
+                        self?.audioFailed(failure, rejectedPlayback: true)
+                    } else {
+                        self?.audioFailed(failure)
+                    }
+                }
             })
             attempt?.advance(.live)
             audio.setMuted(muted)
             if muted { send(LiveCallAppMessage.mute(true)) }
-            tasks.append(Task {
-                try? await Task.sleep(for: .seconds(4))
-                guard !Task.isCancelled, state.phase == .live, let problem = audio.inputStartupFailure() else { return }
-                audioFailed(.input(problem))
-            })
         } catch {
             audioFailed(error as? LiveCallAudio.Failure, observeRoute: false)
         }

@@ -166,6 +166,20 @@ enum LiveCallModelTests {
         check(input.problem == .conversion, "tap without converted PCM is distinct from silence")
         input.observedPCM()
         check(input.problem == nil, "even converted PCM with only zero samples proves capture")
+        check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: true, engineRunning: true,
+                                           pending: false, queued: true) == .keep, "an unchanged playing phone route stays live")
+        check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: true, engineRunning: false,
+                                           pending: false, queued: false) == .resume, "the socket can recover an idle engine before the route observer")
+        check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: true, engineRunning: true,
+                                           pending: true, queued: false) == .resume, "a signalled change rebuilds capture even if the device resumed the engine")
+        check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: false, engineRunning: false,
+                                           pending: true, queued: false) == .wait, "a missing route can settle before a restart")
+        check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: true, engineRunning: false,
+                                           pending: true, queued: true) == .lostPlayback, "an engine change never acknowledges queued audio that might be discarded")
+        check(LiveCallPhoneRecovery.action(active: false, carRoute: false, routeReady: true, engineRunning: false,
+                                           pending: true, queued: false) == .inactive, "an interruption or closed call cannot restart")
+        check(LiveCallPhoneRecovery.action(active: true, carRoute: true, routeReady: true, engineRunning: false,
+                                           pending: true, queued: false) == .carRoute, "a switch to a car route cannot restart the phone profile")
         var output = LiveCallOutputQueue()
         output.enqueue(audible: true)
         output.enqueue(audible: false)
