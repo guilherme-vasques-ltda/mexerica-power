@@ -526,7 +526,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",

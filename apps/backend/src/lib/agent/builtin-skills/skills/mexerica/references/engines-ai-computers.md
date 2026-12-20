@@ -16,6 +16,8 @@ Connect and manage all AI sources in one screen:
 
 **Key from the wrong company:** if you paste a key that clearly belongs to another company (for example an Anthropic key in the OpenAI field), Desktop says which company it looks like and keeps **Connect** (or **Sign in**) off until you paste the right key or pick that company's provider. The key is never sent, and the warning never shows any part of it. Gateways such as OpenRouter, **Your own address**, and keys in a format Desktop does not recognize are never blocked. This works in **AI for Bots** and in the API key sign-in for Claude Code and Codex.
 
+**Conversation usage (Desktop):** after a reply, the small ring at the right of the message box shows how much of the conversation space is used. Click it, or focus it and press Enter (touch works too), to open the detail; Esc closes it. It shows the share used, how much is left, **Total used**, and, only when the AI provider reports them, **Read for the first time** (new text the AI read in the last reply), **Reread from the conversation** (earlier text it read again at a lower cost), **Saved for the next reply** (text kept to be reused in the next reply) and **Written in the last reply** (what the AI wrote). When the provider reports only some of these, a short note says it does not report the others; a provider or an older server that reports none shows only the total. Desktop only for now (iOS, Android and CLI do not show the ring).
+
 ## Computers (`Settings → Computers`)
 
 ### This Computer (`Settings → This computer`)
