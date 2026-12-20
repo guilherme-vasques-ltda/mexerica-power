@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { grokBridgeScopes, offBridgeProviders } from './bot-bridge'
+import { grokBridgeScopes, offBridgeProviders, privateAddressOn } from './bot-bridge'
 
 const scope = { teamId: 'a'.repeat(24), userId: 'b'.repeat(24) }
 const other = { teamId: 'c'.repeat(24), userId: 'd'.repeat(24) }
@@ -47,4 +47,10 @@ test('Dots is on unless it is switched off', () => {
   expect(offBridgeProviders()).toEqual([])
   expect(offBridgeProviders('true')).toEqual([])
   expect(offBridgeProviders('false')).toEqual(['dots'])
+})
+
+test('the private address is on unless it is switched off', () => {
+  expect(privateAddressOn()).toBe(true)
+  expect(privateAddressOn('true')).toBe(true)
+  expect(privateAddressOn('false')).toBe(false)
 })

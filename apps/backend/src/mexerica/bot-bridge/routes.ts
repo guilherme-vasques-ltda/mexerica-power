@@ -19,7 +19,7 @@ import { attach, enroll, invite, list, pause, revoke, rotate } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
-import { bridgeCapabilities, bridgeProviderIds } from './providers'
+import { bridgeCapabilities, bridgeProviderIds, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
@@ -110,12 +110,15 @@ export function createBotBridge({
   prefix = GROK_BRIDGE_PATH,
   takeSlot = takeMcpSlot,
   offProviders = [],
+  privateAddress = true,
 }: {
   allowed: readonly Scope[]
   global?: boolean
   disabledTeams?: readonly string[]
   /** Providers switched off on this server: not announced and no new connection. */
   offProviders?: readonly BridgeProvider[]
+  /** Whether the connector also answers at the address that carries its secret. */
+  privateAddress?: boolean
   prefix?: string
   takeSlot?: typeof takeMcpSlot
 }) {
@@ -212,7 +215,11 @@ export function createBotBridge({
   app.post('/k/:secret/mcp', async (c) => {
     const secret = c.req.param('secret')
 
-    if (c.req.path !== `${prefix}/k/${secret}/mcp` || !/^[\w-]{43}$/u.test(secret))
+    if (
+      !privateAddress ||
+      c.req.path !== `${prefix}/k/${secret}/mcp` ||
+      !/^[\w-]{43}$/u.test(secret)
+    )
       return c.body(null, 404)
 
     return serve(c, secret, byAddress)
@@ -266,11 +273,12 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'capabilities') return c.json(bridgeCapabilities(offProviders))
+      if (op.kind === 'capabilities')
+        return c.json(bridgeCapabilities(offProviders, privateAddress))
       if (op.kind === 'invite') {
         const provider = op.provider ?? 'grok'
 
-        if (offProviders.includes(provider))
+        if (!offeredProviders(offProviders, privateAddress).includes(provider))
           throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
 
         return c.json(await invite(scope, op.name, op.account, provider))

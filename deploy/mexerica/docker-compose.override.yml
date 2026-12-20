@@ -92,6 +92,7 @@ services:
       MEXERICA_GROK_BRIDGE_ALLOWLIST: ${MEXERICA_GROK_BRIDGE_ALLOWLIST:-}
       MEXERICA_GROK_BRIDGE_DISABLED_TEAMS: ${MEXERICA_GROK_BRIDGE_DISABLED_TEAMS:-}
       MEXERICA_BOT_BRIDGE_DOTS: ${MEXERICA_BOT_BRIDGE_DOTS:-true}
+      MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS: ${MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS:-true}
       MEXERICA_WEBRTC_INVITEES: ${MEXERICA_WEBRTC_INVITEES:-true}
       NUPHOS_LOCAL_STACK: 'false'
       MEXERICA_DEV_EMAIL_OTP_LOG: 'false'
@@ -437,9 +438,11 @@ services:
   # backend o hostname do config.yml (o mesmo de NUPHOS_PUBLIC_BACKEND_URL).
   # Roda como root do conteiner, que no Podman sem root e o proprio usuario
   # mexerica, para conseguir ler a credencial (600).
+  # O nivel de log fica fixo em info: em debug o tunel grava o endereco de cada
+  # pedido, e o endereco privado de um Bot de fora leva a chave da conexao.
   cloudflared:
     image: docker.io/cloudflare/cloudflared:2026.11.2
-    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    command: tunnel --no-autoupdate --loglevel info --config /etc/cloudflared/config.yml run
     user: '0:0'
     restart: always
     depends_on:

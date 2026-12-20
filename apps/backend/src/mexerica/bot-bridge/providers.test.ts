@@ -51,3 +51,13 @@ test('a provider switched off is neither offered nor given a private address', (
     privateAddress: ['muse'],
   })
 })
+
+test('with the private address switched off, no provider gets one and Dots is not offered', () => {
+  expect(bridgeCapabilities([], false)).toMatchObject({
+    providers: [
+      { id: 'grok', wake: 'bell' },
+      { id: 'muse', wake: 'poll' },
+    ],
+    privateAddress: [],
+  })
+})

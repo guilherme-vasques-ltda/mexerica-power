@@ -166,3 +166,16 @@ test('a disabled bridge hides the private address too', async () => {
   ).toBe(404)
   expect(takeSlot).not.toHaveBeenCalled()
 })
+
+test('switched off, the private address is a 404 before any quota call', async () => {
+  const takeSlot = mock(async () => 'allowed' as const)
+  const app = new Hono().route(
+    GROK_BRIDGE_PATH,
+    createBotBridge({ allowed, takeSlot, privateAddress: false }),
+  )
+
+  expect(
+    (await app.request(`${GROK_BRIDGE_PATH}/k/${'p'.repeat(43)}/mcp`, { method: 'POST' })).status,
+  ).toBe(404)
+  expect(takeSlot).not.toHaveBeenCalled()
+})

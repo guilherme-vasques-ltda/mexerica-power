@@ -29,19 +29,34 @@ export const privateAddressProviderIds = bridgeProviderIds.filter(
   (id) => externalBotProviders[id].privateAddress,
 )
 
+/** Dots has no other way in: ChatGPT takes either no sign-in or its own sign-in. */
+export const addressOnlyProviderIds: readonly BridgeProvider[] = ['dots']
+
 /** Links stored before providers existed are Grok links. */
 export const linkProvider = (link: { provider?: ExternalBotProvider }): ExternalBotProvider =>
   link.provider ?? 'grok'
 
 /** What this server announces, so a newer app knows which providers it may offer. */
-export function bridgeCapabilities(off: readonly BridgeProvider[] = []) {
-  const on = bridgeProviderIds.filter((id) => !off.includes(id))
+/**
+ * Providers this server offers: those not switched off and, with the private address off, not
+ * the ones that can only connect through it (an app with no sign-in and no header).
+ */
+export function offeredProviders(off: readonly BridgeProvider[] = [], privateAddress = true) {
+  return bridgeProviderIds.filter(
+    (id) => !off.includes(id) && (privateAddress || !addressOnlyProviderIds.includes(id)),
+  )
+}
+
+export function bridgeCapabilities(off: readonly BridgeProvider[] = [], privateAddress = true) {
+  const on = offeredProviders(off, privateAddress)
 
   return {
     providers: on.map((id) => ({ id, wake: externalBotProviders[id].wake })),
     quota: 'connection' as const,
     /** Providers whose connector may carry its secret in the address; `rotate` swaps it. */
-    privateAddress: privateAddressProviderIds.filter((id) => on.includes(id)),
+    privateAddress: privateAddress
+      ? privateAddressProviderIds.filter((id) => on.includes(id))
+      : [],
     agents: Object.entries(externalBotProviders)
       .filter(([, provider]) => !provider.bridge)
       .map(([id]) => id),
