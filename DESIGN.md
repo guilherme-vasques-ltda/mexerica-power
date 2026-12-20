@@ -320,6 +320,10 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 - **Ativação:** interruptor `Switch` em Configurações → Privacidade (com atalho `Kbd` `mod+shift+b` e aviso explícito de que é mitigação apenas visual), menu Visualizar e paleta de comandos (`⌘K`). Desligado por padrão.
 - **Indicador ativo:** pílula flutuante discreta (`BroadcastModeHost`, `z-floating`, `bottom-4 right-4`) em `surface.raised` com borda `line.control` (elevação única), ícone Lucide `EyeOff`, texto `text-xs` ("Modo transmissão ativado") e `Button` `ghost` `xs` ("Desativar"), respeitando `motion-reduce:transition-none`.
 
+### 5.12 Contadores da barra lateral
+
+`mexerica/home/SidebarStatusBadges.tsx` e `sidebarStatusCounts.ts` (Desktop): cada grupo recolhido e lista recolhida de sub-tarefas mostra, só quando há algo, contadores compactos com tooltip e texto para leitor de tela ("3 esperando você", "1 falhou"): a espera usa o `CountBadge` `md` (20 px, número de 11 px, corte em `9+`) em `action.primary`, o mesmo token do ponto laranja da linha, não `status.attention`; a falha usa `CircleAlert` em `status.danger` com o número ao lado (`1`…`9`, `9+`). Nas linhas abertas de conversa ou Bot, a pílula de espera só aparece com 2 ou mais (com 1 fica só o ponto laranja); a falha mostra um único `CircleAlert` em `status.danger`, sem número, com tooltip "Failed" traduzido, substituindo o alerta cinza próprio da linha quando os contadores estão ligados. Pílula e ícone ficam presos na borda direita do horário; a seta de dobrar e o menu ficam antes deles e não os empurram para dentro. No grupo recolhido e no cabeçalho das sub-tarefas a contagem soma os Bots e sub-tarefas; aberto, cada linha mostra o próprio total (num Bot, a conversa dele e as sub-tarefas, mesmo dobradas). Em zero, ou com a opção desligada em Configurações → Aparência, no grupo Sidebar (Barra lateral), nada aparece.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.
@@ -332,7 +336,7 @@ Toda tela nova prevê os estados abaixo antes do PR.
 | **Erro**                 | Toast com o que aconteceu e o que fazer. Se a tela inteira não carregou, uma linha de texto e "Tentar de novo" no lugar do conteúdo. Nunca pilha de erro, código interno ou texto do servidor sem tradução.                              |
 | **Desabilitado**         | Visual de `surface.sunken` + `text.tertiary`, cursor `not-allowed`, e o motivo quando não é óbvio.                                                                                                                                       |
 | **Sucesso**              | Mudança de estado na própria tela (o item aparece, o botão vira "Conectado"); toast só quando o resultado não está à vista.                                                                                                              |
-| **Esperando a pessoa**   | `status.attention`, contagem em `CountBadge` e o texto do que se espera.                                                                                                                                                                 |
+| **Esperando a pessoa**   | `status.attention` (`action.primary` na barra lateral, o mesmo do ponto laranja), contagem em `CountBadge` e o texto do que se espera.                                                                                                   |
 
 Layout:
 
