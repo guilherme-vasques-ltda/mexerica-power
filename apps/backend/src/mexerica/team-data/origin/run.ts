@@ -11,12 +11,13 @@ import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
 import { accountTeams, deletionRequests } from './account-teams'
+import { COPIES_VERSION } from './anonymize'
 import { accountOAuthPending, mexericaData, teamOAuthPending } from './before-parent'
 import { pendingCollections } from './catalog'
 import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
-import { ensureJob, jobId, jobs } from './store'
+import { BLOCKED, ensureJob, jobId, jobs } from './store'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
 import { tracesDomain } from './traces'
 
@@ -128,7 +129,16 @@ export async function eraseOriginData(
   const ready = await jobs()
     .find({
       state: { $nin: ['done', 'superseded'] },
-      $or: [{ hold: { $exists: false } }, { 'hold.until': { $lte: now } }],
+      $or: [
+        { hold: { $exists: false } },
+        { 'hold.until': { $lte: now } },
+        // A disabled account waiting for its teams or a provider is anonymized without waiting.
+        {
+          kind: 'account',
+          state: { $in: BLOCKED },
+          'anonymized.copiesVersion': { $ne: COPIES_VERSION },
+        },
+      ],
     })
     .sort({ updatedAt: 1 })
     .limit(BATCH)

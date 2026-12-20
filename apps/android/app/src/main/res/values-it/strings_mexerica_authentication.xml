@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">Autenticazione</string>
+    <string name="mexerica_auth_intro">I modi in cui puoi accedere a questo account.</string>
+    <string name="mexerica_auth_email_code">Codice e-mail</string>
+    <string name="mexerica_auth_email_detail">Sempre disponibile. Un codice viene inviato a %1$s.</string>
+    <string name="mexerica_auth_connected">Connesso</string>
+    <string name="mexerica_auth_not_connected">Non connesso</string>
+    <string name="mexerica_auth_connect">Connettiti</string>
+    <string name="mexerica_auth_remove">Rimuovi</string>
+    <string name="mexerica_auth_remove_title">Rimuovere l\'accesso %1$s?</string>
+    <string name="mexerica_auth_remove_body">Puoi comunque accedere con il codice email e connetterti nuovamente a %1$s quando vuoi.</string>
+    <string name="mexerica_auth_connect_done">Metodo di accesso connesso</string>
+    <string name="mexerica_auth_remove_done">Metodo di accesso rimosso</string>
+    <string name="mexerica_auth_connect_failed">Impossibile connettere il metodo di accesso</string>
+    <string name="mexerica_auth_remove_failed">Impossibile rimuovere il metodo di accesso</string>
+    <string name="mexerica_auth_sign_in_again">Esci e accedi nuovamente per modificare i metodi di accesso.</string>
+    <string name="mexerica_auth_waiting">Completa nel browser per collegare %1$s.</string>
+    <string name="mexerica_auth_last_method">Mantieni un altro modo per accedere prima di rimuovere questo.</string>
+</resources>

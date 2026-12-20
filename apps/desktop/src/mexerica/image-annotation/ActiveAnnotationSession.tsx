@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef } from 'react'
 
+import { AnnotationLayer } from './AnnotationLayer'
 import { AnnotationToolbar } from './AnnotationToolbar'
-import { AnnotationLayer } from './ImageAnnotationOverlay'
 import { useAnnotationController } from './useAnnotationController'
 
+import type { ActiveStroke } from './AnnotationLayer'
 import type { Size } from './annotationModel'
-import type { ActiveStroke } from './ImageAnnotationOverlay'
 import type { ReactNode } from 'react'
 
 export function ActiveAnnotationSession({

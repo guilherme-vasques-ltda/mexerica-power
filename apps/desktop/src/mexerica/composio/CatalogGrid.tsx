@@ -1,7 +1,6 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import { ChevronRight } from 'lucide-react'
 
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
@@ -9,7 +8,7 @@ import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogQueryCards } from './CatalogQueryCards'
 import { ConnectionLogo } from './ConnectionLogo'
-import { CatalogServiceAccounts } from './CatalogServiceRow'
+import { CatalogServicePage } from './CatalogServicePage'
 import { queryCatalogCards } from './contract'
 import { useRequestCatalogSetup } from './use-catalog'
 
@@ -101,9 +100,39 @@ function NativeChoice({
   )
 }
 
-/** The administrator-only list of services that still need setup, and a service's accounts once it is opened. */
-export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
+/** A service's accounts through Mexerica Plugins, as a page of Connectors. */
+export function CatalogServiceDetail({ grid }: { grid: CatalogGridState }) {
   const { caps, detail } = grid
+
+  if (!caps || !detail) return null
+
+  return (
+    <CatalogServicePage
+      teamId={grid.teamId}
+      caps={caps}
+      slug={detail.slug}
+      name={detail.name}
+      keyed={detail.key}
+      logoUrl={grid.logoOf(detail.slug)}
+      busy={grid.busy}
+      notice={
+        detail.native && (
+          <div className="space-y-2">
+            <NativeChoice grid={grid} slug={detail.slug} name={detail.name} />
+          </div>
+        )
+      }
+      {...(detail.native && {
+        addLabel: t('Connect with {name}', { name: t('Mexerica Plugins') }),
+      })}
+      onAdd={() => grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed')}
+    />
+  )
+}
+
+/** The administrator-only list of services that still need setup. */
+export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
+  const { caps } = grid
 
   if (!caps) return null
   const waiting = grid.pending.length + grid.adminCards.length
@@ -123,29 +152,6 @@ export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
             <PendingServices grid={grid} />
           </Collapsible.Panel>
         </Collapsible.Root>
-      )}
-      {detail && (
-        <Modal open title={detail.name} onClose={grid.closeDetail}>
-          <div className="space-y-3 px-4 py-3">
-            {detail.native && <NativeChoice grid={grid} slug={detail.slug} name={detail.name} />}
-            <CatalogServiceAccounts
-              teamId={grid.teamId}
-              caps={caps}
-              slug={detail.slug}
-              keyed={detail.key}
-              logoUrl={grid.logoOf(detail.slug)}
-              busy={grid.busy}
-              addLabel={
-                detail.native
-                  ? t('Connect with {name}', { name: t('Mexerica Plugins') })
-                  : undefined
-              }
-              onAdd={() =>
-                grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed')
-              }
-            />
-          </div>
-        </Modal>
       )}
       {grid.enabled && <CatalogReturn teamId={grid.teamId} />}
     </>

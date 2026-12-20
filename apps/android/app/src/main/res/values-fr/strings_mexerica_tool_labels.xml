@@ -11,4 +11,25 @@
     <string name="mexerica_tool_running_subtask">Exécution d’une sous-tâche</string>
     <string name="mexerica_tool_updating_todos">Mise à jour de la liste de tâches</string>
     <string name="mexerica_tool_using_tool">Utilisation d’un outil</string>
+
+    <string name="mexerica_tool_linear_accounts">Voir les comptes Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Rechercher des issues Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Lire une issue Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Lire les commentaires Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Voir mes issues Linear</string>
+    <string name="mexerica_tool_linear_team_context">Lire l’équipe Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Lister les projets Linear</string>
+    <string name="mexerica_tool_linear_get_project">Lire un projet Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Lister les cycles Linear</string>
+    <string name="mexerica_tool_linear_create_issue">Créer une issue Linear</string>
+    <string name="mexerica_tool_linear_create_label">Créer un libellé Linear</string>
+    <string name="mexerica_tool_linear_project_update">Publier une mise à jour de projet Linear</string>
+    <string name="mexerica_tool_linear_comment">Commenter une issue Linear</string>
+    <string name="mexerica_tool_linear_update_issue">Modifier une issue Linear</string>
+    <string name="mexerica_tool_linear_set_status">Changer le statut de l’issue Linear</string>
+    <string name="mexerica_tool_linear_set_labels">Changer les libellés de l’issue Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Déplacer l’issue Linear</string>
+    <string name="mexerica_tool_linear_link_pr">Lier une pull request à Linear</string>
+    <string name="mexerica_tool_linear_relate_issues">Relier des issues Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">Lier l’issue Linear à la conversation</string>
 </resources>

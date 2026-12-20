@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_toolbar_runtimes">کمپیوٹر اور AI</string>
+    <string name="home_toolbar_switch_team">ٹیم کو تبدیل کریں</string>
+    <string name="home_toolbar_choose_team">ٹیم چنیں</string>
+    <string name="home_toolbar_create">بنائیں</string>
+    <string name="home_toolbar_new_bot">نیا Bot</string>
+    <string name="home_toolbar_new_task">نیا ٹاسک</string>
+    <string name="home_toolbar_account">اکاؤنٹ</string>
+    <string name="home_toolbar_close_workspace">بند</string>
+    <string name="home_toolbar_add_computer">کمپیوٹر شامل کریں</string>
+</resources>

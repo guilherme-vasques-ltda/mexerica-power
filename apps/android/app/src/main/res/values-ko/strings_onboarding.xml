@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
-<!-- Copied verbatim from iOS apps/ios/Shared/Localizable.xcstrings (CloudOnboardingTour, MobileOnboardingEntry, OnboardingConnectorActions, NubieOnboardingImport). -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="onboarding_more">더 보기</string>
     <string name="onboarding_switch_account">계정 전환</string>
     <string name="onboarding_continue">계속</string>
@@ -38,6 +36,9 @@
     <string name="onboarding_computer_mail_tab">메일 · Re: 3분기 킥오프</string>
     <string name="onboarding_computer_calendar">캘린더</string>
     <string name="onboarding_computer_mail">메일</string>
+    <string name="onboarding_computer_mail_subject">Re: 3분기 킥오프</string>
+    <string name="onboarding_computer_mail_to">받는 사람: Dana Chen</string>
+    <string name="onboarding_computer_mail_greeting">Dana님께,</string>
     <string name="onboarding_computer_reply">목요일 오후 3시 괜찮아요. 내일 안건을 보낼게요.</string>
     <string name="onboarding_computer_tue">화</string>
     <string name="onboarding_computer_wed">수</string>
@@ -56,6 +57,8 @@
     <string name="onboarding_tools_more">AWS, Grafana, 데이터베이스 등 20가지 이상을 컴퓨터의 Nuphos에서 연결합니다.</string>
     <string name="onboarding_notifications_title">봇이 당신을 필요로 할 때 알기</string>
     <string name="onboarding_notifications_detail">작업이 끝나거나 답이 필요할 때 알림을 받고, 알림에서 바로 답장하세요.</string>
+    <string name="onboarding_notifications_date">11월 20일 금요일</string>
+    <string name="onboarding_notifications_now">지금</string>
     <string name="onboarding_notifications_standup_done">완료했어요. 핵심 5개와 할 일 2개입니다.</string>
     <string name="onboarding_notifications_frida">이메일 3개의 답장 초안을 작성했어요. 보내기 전에 검토할까요?</string>
     <string name="onboarding_notifications_on">알림이 켜져 있습니다</string>
@@ -118,4 +121,5 @@
     <string name="onboarding_try_prompt_plaud">Plaud를 연결했어요. 가장 최근 녹음을 요약해 주세요.</string>
     <string name="onboarding_try_prompt_github">GitHub를 연결했어요. 제가 확인해야 할 최근 pull request나 이슈를 최대 세 개 알려 주세요.</string>
     <string name="onboarding_try_prompt_sentry">Sentry를 연결했어요. 최근 해결되지 않은 오류를 최대 세 개 알려 주세요.</string>
+    <string name="my_workspace">내 워크스페이스</string>
 </resources>

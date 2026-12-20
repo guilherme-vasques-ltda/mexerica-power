@@ -35,11 +35,21 @@ async function catalog(
   protocol: CompatibleProtocol,
   key: string,
   signal: AbortSignal,
+  scoped: boolean,
 ): Promise<Result> {
   const headers: Record<string, string> =
     format === 'google' ? { 'x-goog-api-key': key } : compatibleHeaders(protocol, key)
-  const response = await fetch(url, { headers, signal, redirect: 'manual' })
+  let response = await fetch(url, { headers, signal, redirect: 'manual' })
 
+  if (response.status === 403 && action === 'list' && scoped) {
+    void response.body?.cancel().catch(() => undefined)
+    const anonymous = new Headers(headers)
+
+    anonymous.delete('authorization')
+    anonymous.delete('x-api-key')
+    anonymous.delete('x-goog-api-key')
+    response = await fetch(url, { headers: anonymous, signal, redirect: 'manual' })
+  }
   if (response.status !== 200) {
     void response.body?.cancel().catch(() => undefined)
 
@@ -102,8 +112,16 @@ export async function providerChecks(
       return { status: proof.failure?.reason ?? 'unreached' }
     }
 
-    const result = await catalog(action, providerModelList(baseUrl), protocol, apiKey, deadline)
-    const fallback = connectAiProviderFor(baseUrl)?.fallbackModels
+    const provider = connectAiProviderFor(baseUrl)
+    const result = await catalog(
+      action,
+      providerModelList(baseUrl),
+      protocol,
+      apiKey,
+      deadline,
+      provider?.keyProofScoped === true,
+    )
+    const fallback = provider?.fallbackModels
 
     return action === 'list' && result.status === 'api' && fallback
       ? { status: 'ok', models: [...fallback] }

@@ -149,7 +149,7 @@ function runtimeRequired(error: unknown): AppError | null {
   return new AppError(
     409,
     'berga_runtime_required',
-    'Berga needs an agent in this team. Add a runtime on the Runtimes page and sign it in.',
+    'Berga needs an AI in this team. Add one in Settings → Computers and sign it in.',
     undefined,
     { cause: error },
   )

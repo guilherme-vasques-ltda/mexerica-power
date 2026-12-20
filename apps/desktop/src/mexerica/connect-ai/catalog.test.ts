@@ -8,6 +8,7 @@ import {
   providerModelList,
 } from './catalog.ts'
 import { PENDING_PI_PROVIDERS } from './piCatalog.ts'
+import { VERCEL_TOKEN_PASS_MODELS } from './vercelTokenPass.ts'
 
 const provider = (id: string) => {
   const entry = CONNECT_AI_PROVIDERS.find((row) => row.id === id)
@@ -100,4 +101,11 @@ test('known public catalogues use only their fixed, authenticated key checks', (
     url: 'https://generativelanguage.googleapis.com/v1beta/models',
     format: 'google',
   })
+})
+
+test('the Vercel card saves Token Pass models first and marks its scoped key proof', () => {
+  const vercel = provider('vercel-ai-gateway')
+
+  assert.deepEqual(vercel.models, VERCEL_TOKEN_PASS_MODELS)
+  assert.equal(vercel.keyProofScoped, true)
 })

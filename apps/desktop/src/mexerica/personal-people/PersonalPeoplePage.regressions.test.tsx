@@ -85,7 +85,7 @@ function type(element: Element | null | undefined, value: string) {
 }
 const nameField = () =>
   (globalThis.document as unknown as Document).body.querySelector(
-    '[role="dialog"] input',
+    '[role="dialog"] input, .personal-area-detail form input',
   ) as unknown as HTMLInputElement | null
 const button = (name: string) =>
   [
@@ -120,7 +120,7 @@ const seed = (name: string) => {
 const openFirst = async () => {
   await act(() => (container.querySelector('ul li button') as unknown as HTMLButtonElement).click())
   await settle()
-  await act(() => button('Edit')?.click())
+  await act(() => button('Edit here')?.click())
   await settle()
 }
 const refresh = async () => {

@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:ea40d003a242c6b076ca03f6640075cf3ef1cad93082e4cdb4f4c71df73c8519"
+          "version": "repo-file-v1:sha256:b635527a91ff71ad27ff04a0c6dcdde9638857614252ef7f508584ec3e777498"
         },
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
@@ -264,7 +264,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:ea40d003a242c6b076ca03f6640075cf3ef1cad93082e4cdb4f4c71df73c8519"
+          "version": "repo-file-v1:sha256:b635527a91ff71ad27ff04a0c6dcdde9638857614252ef7f508584ec3e777498"
         }
       ]
     },
@@ -356,7 +356,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
-          "version": "repo-file-v1:sha256:281b2b0e27d657482f4b6190cc81fac9a6523323583507873ed3def6e2f7c205"
+          "version": "repo-file-v1:sha256:a409cd808403f4341da2c572651b9bf80c06a4cdc48e07a35abebcbfadd51ea1"
         },
         {
           "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",

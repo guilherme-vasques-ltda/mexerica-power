@@ -10,16 +10,15 @@ import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
 import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
+import { LinearConnectorDetail } from '../../mexerica/linear/LinearConnectorDetail'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
-import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
 import { searchTerms, withVisibleConnectors } from './connector-suggestions'
-import { ConnectorServiceDetail } from './ConnectorServiceDetail'
 import { githubConnectedSummary, visibleGithubInstallations } from './github-installation-display'
 import { PersonalConnectors } from './personal-connectors'
 import { InstalledList } from './team-home-installed'
@@ -116,7 +115,7 @@ export function IntegrationCatalog({
   })
   const sharing = sharingQuery.data?.sharing
   const mcpIcons = useMcpIcons(teamId) ?? null
-  const setHeader = useContext(ConnectorHeaderContext)
+  const setHeader = Plugins.useConnectorPageHeader(plugins)
   const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
   const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
@@ -159,9 +158,10 @@ export function IntegrationCatalog({
     />
   )
 
+  if (Plugins.connectorPage(plugins)) return <Plugins.ConnectorDetailPage grid={plugins} />
   if (personalProvider)
     return (
-      <ConnectorServiceDetail
+      <LinearConnectorDetail
         team={teamQuery.data}
         personalProvider={personalProvider}
         rows={rows}

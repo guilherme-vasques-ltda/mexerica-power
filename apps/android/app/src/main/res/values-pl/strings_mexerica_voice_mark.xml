@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Wysłane głosem</string>
+    <string name="mexerica_voice_mark_delegated">Źródło: połączenie</string>
+    <string name="mexerica_voice_suspended">Pełny dostęp zostaje zawieszony przez żądanie głosowe.</string>
+    <string name="mexerica_voice_suspended_type">Pełny dostęp zostaje zawieszony przez żądanie głosowe. Wpisz nową prośbę o wznowienie.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Pełny dostęp jest wstrzymany przez prośbę głosową. Po zakończeniu wpisz nową.</string>
+    <string name="mexerica_voice_not_run">To żądanie głosowe nie zostało uruchomione. Wpisz żądanie w aplikacji.</string>
+</resources>

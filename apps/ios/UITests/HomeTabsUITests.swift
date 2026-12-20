@@ -33,8 +33,8 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Connectors"].waitForExistence(timeout: 5))
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["Close account"].tap()
-        app.buttons["Computers & runtimes"].tap()
-        XCTAssertTrue(app.navigationBars["Computers & runtimes"].waitForExistence(timeout: 5))
+        app.buttons["Computers & AI"].tap()
+        XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         app.buttons["Close"].tap()
         XCTAssertTrue(tabs.buttons["Tasks"].isSelected)
         tabs.buttons["Bots"].tap()
@@ -139,8 +139,8 @@ final class HomeTabsUITests: XCTestCase {
         shot("review-computers")
         app.navigationBars.buttons["BackButton"].tap()
         app.buttons["Close account"].tap()
-        app.buttons["Computers & runtimes"].tap()
-        XCTAssertTrue(app.navigationBars["Computers & runtimes"].waitForExistence(timeout: 5))
+        app.buttons["Computers & AI"].tap()
+        XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 5))
         shot("review-connectors")
         app.buttons["Close"].tap()
         tabs.buttons["Tasks"].tap()
@@ -229,7 +229,7 @@ final class HomeTabsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 10))
         let window = app.windows.firstMatch.frame
         let team = app.buttons["Switch team"].firstMatch.frame
-        for name in ["New Task", "Computers & runtimes", "Account"] {
+        for name in ["New Task", "Computers & AI", "Account"] {
             let button = app.buttons[name].firstMatch
             XCTAssertTrue(button.isHittable, "\(name) must be tappable")
             XCTAssertTrue(window.contains(button.frame), "\(name) at \(button.frame) must be inside \(window)")

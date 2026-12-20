@@ -46,7 +46,7 @@ export type SkyKey = keyof typeof SKY_PT_BR
 export type SkyLanguage = Locale
 export type SkyVars = Record<string, string | number>
 
-/** Active app locale. Quick and Settings strings translate in all 10 locales; the rest fall back to en/pt-BR. */
+/** Active app locale. Quick and Settings strings translate in all 21 locales; the rest fall back to en/pt-BR. */
 export const skyLanguage = (): SkyLanguage => locale
 
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {

@@ -11,6 +11,7 @@ import {
   parseSupportReport,
   supportCardReportId,
   supportImagesReady,
+  supportRedactionReady,
   supportReady,
 } from '../../../shared/mexerica/support.ts'
 import { offersDevMention } from './dev-mention.ts'
@@ -89,6 +90,12 @@ test('screenshots and the follow-up come only from a server of version 2 up', ()
   assert.equal(supportImagesReady(parseSupportCapabilities({ supportTickets: 1 })), false)
   assert.equal(supportImagesReady(parseSupportCapabilities({ supportTickets: 2 })), true)
   assert.equal(supportReady(parseSupportCapabilities({ supportTickets: 3 })), true)
+})
+
+test('the notice about removed personal data comes only from a server of version 3 up', () => {
+  assert.equal(supportRedactionReady(parseSupportCapabilities({ supportTickets: 2 })), false)
+  assert.equal(supportRedactionReady(parseSupportCapabilities({ supportTickets: 3 })), true)
+  assert.equal(supportRedactionReady(undefined), false)
 })
 
 test('a sent report reads where it stands; anything strange is left out', () => {

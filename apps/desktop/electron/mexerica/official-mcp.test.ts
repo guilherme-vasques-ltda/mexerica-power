@@ -164,3 +164,46 @@ test("a sign-in page off the provider's own host is not opened", async () => {
   reply = () => ({ authorizeUrl: AUTHORIZE.otto })
   await assert.rejects(flow.startOfficialMcp('team1', 'titanos'))
 })
+
+const ACCOUNT = 'a'.repeat(24)
+
+test('another account or one again is named in the start; nothing else is sent', async () => {
+  calls.length = 0
+  reply = () => ({ authorizeUrl: AUTHORIZE.titanos })
+  await flow.startOfficialMcp('team1', 'titanos', undefined, { add: true })
+  await flow.startOfficialMcp('team1', 'titanos', undefined, { connection: ACCOUNT })
+  assert.equal((calls[0].body as { add?: unknown }).add, true)
+  assert.equal((calls[1].body as { connection?: unknown }).connection, ACCOUNT)
+  await assert.rejects(flow.startOfficialMcp('team1', 'titanos', undefined, { connection: '../x' }))
+  assert.equal(calls.length, 2)
+})
+
+test('rename, one Bot and one account go to that account only', async () => {
+  calls.length = 0
+  reply = (_route, method) =>
+    method === 'DELETE' && _route.endsWith(ACCOUNT)
+      ? { revoked: true }
+      : { ...view, id: ACCOUNT, name: 'Loja Sul' }
+  const base = `/teams/team1/official-mcp/titanos/connections/${ACCOUNT}`
+
+  assert.equal(
+    (await flow.renameOfficialMcpAccount('team1', 'titanos', ACCOUNT, 'Loja Sul')).name,
+    'Loja Sul',
+  )
+  await flow.setOfficialMcpAccountBot('team1', 'titanos', ACCOUNT, 'bot 1', true)
+  await flow.setOfficialMcpAccountBot('team1', 'titanos', ACCOUNT, 'bot 1', false)
+  assert.deepEqual(await flow.disconnectOfficialMcpAccount('team1', 'titanos', ACCOUNT), {
+    revoked: true,
+  })
+  assert.deepEqual(
+    calls.map(({ method, route, body }) => [method, route, body]),
+    [
+      ['PATCH', base, { name: 'Loja Sul' }],
+      ['PUT', `${base}/bots/bot%201`, undefined],
+      ['DELETE', `${base}/bots/bot%201`, undefined],
+      ['DELETE', base, undefined],
+    ],
+  )
+  await assert.rejects(flow.renameOfficialMcpAccount('team1', 'titanos', 'x', null))
+  await assert.rejects(flow.setOfficialMcpAccountBot('team1', 'nope', ACCOUNT, 'b', true))
+})

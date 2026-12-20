@@ -122,10 +122,10 @@
         <item quantity="other">剩余 %1$d 个恢复码</item>
     </plurals>
     <string name="profile_consent_intro">使用 Agent 时，你的提示词、对话记录、上传的图片和文件，以及已连接工具的相关结果，会发送给执行你的请求所需的提供商。</string>
-    <string name="profile_consent_recipients_body">视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、Mexerica Engine 运行环境所使用的模型提供商（未登录任何提供商时为 Mexerica Engine），或 Amazon Web Services。启用追踪时，Nuphos 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。</string>
-    <string name="profile_consent_recipients_body_opencode">视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 运行环境所使用的模型提供商（未登录任何提供商时为 OpenCode Zen），或 Amazon Web Services。启用追踪时，Nuphos 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。</string>
-    <string name="profile_consent_choice_body">请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以在“账号 → AI 数据共享”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Agent 启动的工作。</string>
-    <string name="profile_deletion_body">提交请求后 30 天内，你的账号会被停用，我们会自动删除你的登录和会话、密码保险库、个人记忆和指令、用于通知的已登记设备、未完成的其他服务连接、Mexerica 保存的关于你的数据，以及与你相关的 AI 运行记录。你的个人 GitHub 和 Linear 连接以及头像会立即移除。你作为唯一所有者的团队也会被删除，其数据在 30 天后清除；如果你拥有的团队还有其他成员，请先转让该团队。对话和部分集成记录会在我们正在完成的后续步骤中删除；如需更早删除，请联系支持团队。</string>
+    <string name="profile_consent_recipients_body">根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。</string>
+    <string name="profile_consent_recipients_body_opencode">根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。</string>
+    <string name="profile_consent_choice_body">请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。</string>
+    <string name="profile_deletion_body">在你提出请求后的 30 天内，你的账号会被停用并匿名化：我们会永久删除你的电子邮箱、姓名、照片、电话号码和登录方式（密码、Apple、Google 和企业登录），并自动删除你的登录和会话、密码保险库、个人记忆和指令、用于通知的已注册设备、与其他服务未完成的连接、Mexerica 保存的关于你的数据，以及与你相关的 AI 运行技术记录。你的个人 GitHub 和 Linear 连接以及你的照片会立即删除。你在仍然存在的团队中留下的消息会留给团队，并显示为“已删除的用户”，不再显示姓名、电子邮箱或照片。你是唯一所有者的团队也会被删除，其数据会在 30 天后清除；如果你拥有一个还有其他成员的团队，请先转让。你的其余对话和部分集成记录会在之后的步骤中删除，届时已不含你的姓名、电子邮箱或照片；如果你希望更早删除，请联系支持团队。</string>
     <string name="profile_deletion_request_note">这会提交申请，不会立即清除你的账号。处理期间，你仍可继续使用账号。重新登录不会取消申请。</string>
     <string name="profile_deletion_saved">你的申请已保存。无需另外联系客服，删除流程就会开始。</string>
     <string name="profile_withdraw_body">服务器确认你的选择后，此 App 将不再发起新的 AI 工作。已发送的数据不会被撤销，正在进行、定时或在其他设备上的运行也不会停止。尚未发送的草稿将被清除。</string>

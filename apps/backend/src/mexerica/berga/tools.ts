@@ -161,11 +161,12 @@ async function directory({ scope, actor }: Input) {
 
 async function overview({ scope, actor }: Input) {
   const { towerPage, catalogBerga, listBergaOverviewRequests, bergaBrief } = berga()
-  const [page, bots, { requests, more }, brief] = await Promise.all([
+  const [page, bots, { requests, more }, brief, guide] = await Promise.all([
     towerPage(scope, undefined, true),
     catalogBerga(scope),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
     bergaBrief(scope),
+    berga().delegationGuide?.(scope) ?? null,
   ])
 
   return {
@@ -181,6 +182,7 @@ async function overview({ scope, actor }: Input) {
     })),
     more: more || Boolean(page.nextCursor) || page.items.length > 16 || requests.length > 12,
     brief: brief.items.slice(0, 5),
+    ...(guide ? { delegationGuide: guide } : {}),
   }
 }
 
@@ -234,7 +236,7 @@ export function leaderTools() {
       'berga_stop',
       'Stop a request after the owner asks. Does not undo completed work.',
       stop,
-      ({ scope }, { requestId }) => berga().stopBerga(scope, requestId),
+      ({ scope }, { requestId }) => berga().stopBerga(scope, requestId, { model: true }),
     ),
     ...directorTools(tool),
     ...loopActionTools(tool),

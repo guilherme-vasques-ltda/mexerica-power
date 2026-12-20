@@ -11,4 +11,25 @@
     <string name="mexerica_tool_running_subtask">Ejecutando una subtarea</string>
     <string name="mexerica_tool_updating_todos">Actualizando la lista de tareas</string>
     <string name="mexerica_tool_using_tool">Usando una herramienta</string>
+
+    <string name="mexerica_tool_linear_accounts">Ver cuentas de Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Buscar issues de Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Leer una issue de Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Leer comentarios de Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Ver mis issues de Linear</string>
+    <string name="mexerica_tool_linear_team_context">Leer equipo de Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Listar proyectos de Linear</string>
+    <string name="mexerica_tool_linear_get_project">Leer un proyecto de Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Listar ciclos de Linear</string>
+    <string name="mexerica_tool_linear_create_issue">Crear una issue en Linear</string>
+    <string name="mexerica_tool_linear_create_label">Crear una etiqueta en Linear</string>
+    <string name="mexerica_tool_linear_project_update">Publicar actualización de proyecto en Linear</string>
+    <string name="mexerica_tool_linear_comment">Comentar en una issue de Linear</string>
+    <string name="mexerica_tool_linear_update_issue">Cambiar una issue de Linear</string>
+    <string name="mexerica_tool_linear_set_status">Cambiar estado de la issue en Linear</string>
+    <string name="mexerica_tool_linear_set_labels">Cambiar etiquetas de la issue en Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Mover issue de Linear</string>
+    <string name="mexerica_tool_linear_link_pr">Vincular pull request a Linear</string>
+    <string name="mexerica_tool_linear_relate_issues">Relacionar issues de Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">Vincular issue de Linear a la conversación</string>
 </resources>

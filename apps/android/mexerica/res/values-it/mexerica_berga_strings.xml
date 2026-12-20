@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_berga_needs_computer">Ha bisogno di un computer per chattare</string>
+    <string name="mexerica_berga_delegates">I delegati lavorano sul tuo Bots</string>
+    <string name="mexerica_berga_chat">Chatta con Berga</string>
+    <string name="mexerica_berga_handoff_approved">Trasferimento approvato</string>
+    <string name="mexerica_berga_bot_created">Bot creato</string>
+    <string name="mexerica_berga_create_title">Creare %1$s?</string>
+    <string name="mexerica_berga_create_body">Bot viene creato senza connessioni. Scegli cosa potrà raggiungere in seguito, nelle sue impostazioni.</string>
+    <string name="mexerica_berga_cancel">Annulla</string>
+    <string name="mexerica_berga_create_bot">Crea Bot</string>
+    <string name="mexerica_berga_needs_computer_title">Berga ha bisogno di un computer</string>
+    <string name="mexerica_berga_open_failed">Impossibile aprire Berga</string>
+    <string name="mexerica_berga_answer_failed">Non ho potuto rispondere alla proposta</string>
+    <string name="mexerica_berga_ok">Va bene</string>
+    <string name="mexerica_berga_proposals">Proposte</string>
+    <string name="mexerica_berga_handoff_kind">Trasferimento tra Bots</string>
+    <string name="mexerica_berga_specialist_kind">Nuovo specialista</string>
+    <string name="mexerica_berga_pass_to">Passa a %1$s</string>
+    <string name="mexerica_berga_approve_handoff">Approva il trasferimento</string>
+    <string name="mexerica_berga_create_without">Crea senza connessioni</string>
+    <string name="mexerica_berga_not_now">Non ora</string>
+    <string name="mexerica_berga_open_origin">Conversazione di origine aperta</string>
+    <string name="mexerica_berga_needs_you">Ha bisogno di te</string>
+    <string name="mexerica_berga_untitled">Senza titolo</string>
+    <string name="mexerica_berga_open">Aperto</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="one">%1$d richiesta in attesa della tua decisione</item>
+        <item quantity="other">%1$d richieste in attesa della tua decisione</item>
+    </plurals>
+    <string name="mexerica_berga_orders">Richieste</string>
+    <string name="mexerica_berga_delegated">Richieste delegate</string>
+    <string name="mexerica_berga_permissions">I prossimi passaggi usano i permessi attuali di ogni Bot. Riprendere non approva azioni.</string>
+    <string name="mexerica_berga_final">L’annullamento è definitivo. Il lavoro completato resta.</string>
+    <string name="mexerica_berga_progress">In corso</string>
+    <string name="mexerica_berga_pausing">Pausa</string>
+    <string name="mexerica_berga_paused">In pausa</string>
+    <string name="mexerica_berga_steps">Passi</string>
+    <string name="mexerica_berga_pending">In sospeso</string>
+    <string name="mexerica_berga_starting">Inizio</string>
+    <string name="mexerica_berga_running">Correre</string>
+    <string name="mexerica_berga_waiting_step">In attesa</string>
+    <string name="mexerica_berga_uncertain">Stato da confermare</string>
+    <string name="mexerica_berga_hold">I prossimi passi sono in sospeso. I passaggi già eseguiti possono continuare.</string>
+    <string name="mexerica_berga_saved">Progressi salvati.</string>
+    <string name="mexerica_berga_result">Riprendi per ricevere il risultato.</string>
+    <string name="mexerica_berga_sent">Tutti i passaggi sono già stati spediti.</string>
+    <string name="mexerica_berga_pause">Metti in pausa i passaggi successivi</string>
+    <string name="mexerica_berga_resume">Riprendi la richiesta</string>
+    <string name="mexerica_berga_stop">Annulla richiesta</string>
+    <string name="mexerica_berga_back">Indietro</string>
+    <string name="mexerica_berga_update_failed">Impossibile aggiornare la richiesta</string>
+    <string name="mexerica_berga_full">Nessuno spazio disponibile. Ancora in pausa. Riprova più tardi.</string>
+</resources>

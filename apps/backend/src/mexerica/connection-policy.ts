@@ -13,6 +13,13 @@ export type ConnectionEffect = (typeof CONNECTION_EFFECTS)[number]
  */
 export type ConnectionPolicyMode = 'none' | 'selected' | 'all'
 
+/** A Bot's saved choice on one connection as the app reads it; `unset` before any choice. */
+export type PolicyView = {
+  mode: ConnectionPolicyMode | 'unset'
+  effects: ConnectionEffect[]
+  revision: number
+}
+
 export type ConnectionPolicy = {
   mode: ConnectionPolicyMode
   effects: ConnectionEffect[]
@@ -143,9 +150,14 @@ export function policyFromWrite(
 /** Stable connection reference: the source and its own id, never a name or number. */
 export const connectionRef = z
   .string()
-  .regex(/^(?:(?:personal|mcp|composio):[0-9a-f]{24}|mcp:[0-9a-f]{24}:[0-9a-f]{64})$/u)
+  .regex(
+    /^(?:(?:personal|mcp|composio|google-calendar):[0-9a-f]{24}|mcp:[0-9a-f]{24}:[0-9a-f]{64})$/u,
+  )
   .transform((value) => {
-    const [source, id] = value.split(':') as ['personal' | 'mcp' | 'composio', string]
+    const [source, id] = value.split(':') as [
+      'personal' | 'mcp' | 'composio' | 'google-calendar',
+      string,
+    ]
 
     return { key: value, source, id }
   })

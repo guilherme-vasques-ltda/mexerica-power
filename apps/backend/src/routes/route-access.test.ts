@@ -100,6 +100,7 @@ test.each([
   '/agent-sessions/:sessionId/teams/:teamId/vercel-integrations/:integrationId/execute',
   '/teams/:teamId/mcp-servers',
   '/webhooks/composio',
+  '/mexerica-calendly-hooks/:hookId',
 ])('the app rejects oversized bodies on %s', async (path) => {
   const body = JSON.stringify({ data: 'x'.repeat(1024 * 1024) })
   const response = await app.request(concrete(path), {

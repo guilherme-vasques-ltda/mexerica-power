@@ -14,7 +14,10 @@ export async function assertMember(scope: BergaScope) {
 }
 
 /** The person's own requests in this team, newest first, without prompts or results. */
-export async function listBergaRequests(scope: BergaScope): Promise<BergaRequestView[]> {
+export async function listBergaRequests(
+  scope: BergaScope,
+  opts: { model?: boolean } = {},
+): Promise<BergaRequestView[]> {
   await assertMember(scope)
   const docs = await bergaRequests()
     .find({ userId: scope.userId, teamId: scope.teamId })
@@ -22,7 +25,7 @@ export async function listBergaRequests(scope: BergaScope): Promise<BergaRequest
     .limit(50)
     .toArray()
 
-  return docs.map(requestView)
+  return docs.map((doc) => requestView(doc, opts.model ? 'model' : 'person'))
 }
 
 function conversationWorkFilter({ userId, teamId, sessionId }: ConversationScope) {
@@ -78,7 +81,7 @@ export async function listBergaOpenWork(scope: ConversationScope) {
 
 export async function listBergaOverviewRequests(scope: ConversationScope) {
   const open = await listBergaOpenWork(scope)
-  const recent = await listBergaRequests(scope)
+  const recent = await listBergaRequests(scope, { model: true })
   const current = new Map(recent.map((request) => [request.id, request]))
   const missing = open.requests.filter(({ id }) => !current.has(id)).map(({ id }) => id)
 
@@ -94,7 +97,7 @@ export async function listBergaOverviewRequests(scope: ConversationScope) {
         'Could not confirm the request list. Check it again before retrying any work.',
       )
     }
-    for (const doc of confirmed) current.set(doc._id, requestView(doc))
+    for (const doc of confirmed) current.set(doc._id, requestView(doc, 'model'))
   }
   const candidates = open.requests.flatMap(({ id }) => current.get(id) ?? [])
   const ordered = [

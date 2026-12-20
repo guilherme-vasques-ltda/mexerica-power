@@ -28,10 +28,48 @@ const windowApi = {
 
     return { revoked }
   },
-  onOfficialMcpDeepLink: () => () => undefined,
+  mexericaDisconnectOfficialMcpAccount: async (...args: unknown[]) => {
+    calls.push({ name: 'disconnectAccount', args })
+
+    return { revoked: true }
+  },
+  mexericaRenameOfficialMcp: async (...args: unknown[]) => {
+    calls.push({ name: 'rename', args })
+  },
+  mexericaSetOfficialMcpBot: async (...args: unknown[]) => {
+    calls.push({ name: 'bot', args })
+  },
+  onOfficialMcpDeepLink: () => () => {},
 }
 
+mock.module('../../components/sidebar/agentSessions', () => ({
+  useAgentSessions: () => ({
+    data: [
+      { sessionId: 'bot-ana', title: 'Ana', avatar: 'robot', isOwner: true },
+      { sessionId: 'bot-leo', title: 'Leo', avatar: 'robot', isOwner: true },
+      { sessionId: 'chat-1', title: 'A chat', isOwner: true },
+      { sessionId: 'bot-other', title: 'Not mine', avatar: 'robot', isOwner: false },
+    ],
+  }),
+}))
+
+mock.module('../../components/ConfirmDialog', () => ({
+  ConfirmDialog: (props: { open: boolean; title: string; onConfirm: () => void }) =>
+    props.open
+      ? createElement(
+          'div',
+          { 'data-confirm': props.title },
+          createElement('button', { type: 'button', onClick: props.onConfirm }, 'Confirm'),
+        )
+      : null,
+}))
+
+mock.module('../../components/channels/channelParts', () => ({
+  ChatIcon: (props: { title: string }) => createElement('i', { 'data-face': props.title }),
+}))
+
 const { OfficialMcpDialogs } = await import('./OfficialMcpCards')
+const { OfficialMcpDetail } = await import('./OfficialMcpDetail')
 const { officialMcpCards, useOfficialMcpCards } = await import('./use-official-mcp-cards')
 const { queryClient } = await import('../../lib/query/client')
 
@@ -76,6 +114,15 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 function Grid() {
   const state = useOfficialMcpCards('team', () => true)
+
+  if (state.detail) {
+    return createElement(
+      'div',
+      null,
+      createElement(OfficialMcpDetail, { state, provider: state.detail }),
+      createElement(OfficialMcpDialogs, { state }),
+    )
+  }
 
   return createElement(
     'div',
@@ -145,15 +192,43 @@ test('each provider shows as a card, with its state', async () => {
     assert.ok(view.text().includes(name), name)
   assert.ok(view.text().includes('Connected · no Bot allowed'))
   assert.ok(view.text().includes('Connected · Bots allowed: 2'))
-  assert.ok(view.text().includes('Not available on this server yet'))
+  assert.ok(view.text().includes('An administrator needs to turn it on'))
+  assert.ok(!view.text().includes('Not available on this server yet'))
   await view.unmount()
 })
 
-test('a provider with a narrow permission opens the sign-in right away', async () => {
+test('a provider the server has not turned on opens a page that says who turns it on', async () => {
+  const view = await render([provider({ id: 'titanos', name: 'Titanos', available: false })])
+
+  await view.click(view.card('Add Titanos'))
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
+  assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
+  assert.ok(view.text().includes('Not turned on yet'))
+  assert.ok(
+    view
+      .text()
+      .includes(
+        'An administrator needs to turn on Titanos on this server. Then you sign in here with your own Titanos account.',
+      ),
+  )
+  assert.equal(view.buttons('Connect').length, 0)
+  await view.unmount()
+})
+
+test('a click opens the page, never a sign-in, and Connect there signs in', async () => {
   const view = await render([provider({ id: 'titanos', name: 'Titanos' })])
 
   await view.click(view.card('Add Titanos'))
-  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, ['team', 'titanos', undefined])
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
+  assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
+  assert.ok(view.text().includes('Connected accounts'))
+  await view.click(view.buttons('Connect')[0])
+  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, [
+    'team',
+    'titanos',
+    undefined,
+    undefined,
+  ])
   await view.unmount()
 })
 
@@ -161,6 +236,7 @@ test('a broad-only provider asks for the acceptance first, and only then signs i
   const view = await render([provider({ id: 'helium10', name: 'Helium 10', broadOnly: true })])
 
   await view.click(view.card('Add Helium 10'))
+  await view.click(view.buttons('Connect')[0])
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
   assert.ok(view.text().includes('Broad permission'))
   const [continueButton] = view.buttons('Continue in the browser')
@@ -169,7 +245,12 @@ test('a broad-only provider asks for the acceptance first, and only then signs i
   await view.click(view.dom.document.querySelector('[role="checkbox"]')?.closest('label'))
   assert.ok(!view.buttons('Continue in the browser')[0]?.hasAttribute('disabled'))
   await view.click(view.buttons('Continue in the browser')[0])
-  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, ['team', 'helium10', true])
+  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, [
+    'team',
+    'helium10',
+    true,
+    undefined,
+  ])
   await view.unmount()
 })
 
@@ -181,7 +262,11 @@ test('a disconnect the provider did not confirm tells the person to revoke it th
     ])
 
     await view.click(view.card('Open Otto Doti'))
+    assert.ok(view.text().includes('It works in your own conversations. Bots cannot use it yet.'))
+    assert.equal(view.buttons('Connect another account').length, 0)
     await view.click(view.buttons('Disconnect')[0])
+    assert.ok(view.dom.document.querySelector('[data-confirm="Disconnect Otto Doti?"]'))
+    await view.click(view.buttons('Confirm')[0])
     assert.deepEqual(calls.find(({ name }) => name === 'disconnect')?.args, ['team', 'otto'])
     assert.deepEqual(calls.find(({ name }) => name === 'error')?.args, [
       'Otto Doti disconnected here',
@@ -191,4 +276,119 @@ test('a disconnect the provider did not confirm tells the person to revoke it th
   } finally {
     revoked = true
   }
+})
+
+const account = (id: string, name: string, botIds: string[] = []) => ({
+  ...connection,
+  id,
+  name,
+  botIds,
+  provider: 'titanos' as const,
+})
+const ONE = 'a'.repeat(24)
+const TWO = 'b'.repeat(24)
+
+test('a connected provider opens a page with every account, its name and its Bots', async () => {
+  const accounts = [account(ONE, 'Titanos', ['bot-ana']), account(TWO, 'Loja Sul')]
+  const view = await render([
+    provider({ id: 'titanos', name: 'Titanos', connection: accounts[0], connections: accounts }),
+  ])
+
+  assert.ok(view.text().includes('2 accounts · Bots allowed: 1'))
+  await view.click(view.card('Open Titanos'))
+  assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
+  assert.ok(view.text().includes('Loja Sul'))
+  assert.ok(!view.text().includes('Not mine'))
+  assert.ok(!view.text().includes('A chat'))
+  const switches = [...view.dom.document.querySelectorAll('[role="switch"]')]
+
+  assert.deepEqual(
+    switches.map((item) => [item.getAttribute('aria-label'), item.getAttribute('aria-checked')]),
+    [
+      ['Allow Ana to use Titanos', 'true'],
+      ['Allow Leo to use Titanos', 'false'],
+      ['Allow Ana to use Loja Sul', 'false'],
+      ['Allow Leo to use Loja Sul', 'false'],
+    ],
+  )
+  await view.click(switches[3])
+  assert.deepEqual(calls.find(({ name }) => name === 'bot')?.args, [
+    'team',
+    'titanos',
+    TWO,
+    'bot-leo',
+    true,
+  ])
+  await view.click(view.buttons('Connect another account')[0])
+  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, [
+    'team',
+    'titanos',
+    undefined,
+    { add: true },
+  ])
+  await view.unmount()
+})
+
+test('stopping a Bot, renaming and disconnecting act on that account only', async () => {
+  const accounts = [account(ONE, 'Titanos', ['bot-ana']), account(TWO, 'Loja Sul')]
+  const view = await render([
+    provider({ id: 'titanos', name: 'Titanos', connection: accounts[0], connections: accounts }),
+  ])
+
+  await view.click(view.card('Open Titanos'))
+  await view.click(view.dom.document.querySelector('[aria-label="Allow Ana to use Titanos"]'))
+  assert.deepEqual(calls.find(({ name }) => name === 'bot')?.args, [
+    'team',
+    'titanos',
+    ONE,
+    'bot-ana',
+    false,
+  ])
+  await view.click(view.dom.document.querySelector('button[aria-label="Rename Loja Sul"]'))
+  const field = view.dom.document.querySelector('input[aria-label="Connection name"]')
+
+  assert.ok(field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(view.dom.HTMLInputElement.prototype, 'value')?.set?.call(
+      field,
+      'Loja Norte',
+    )
+    field.dispatchEvent(new view.dom.Event('input', { bubbles: true }))
+    field.dispatchEvent(new view.dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await wait()
+  })
+  assert.deepEqual(calls.find(({ name }) => name === 'rename')?.args, [
+    'team',
+    'titanos',
+    TWO,
+    'Loja Norte',
+  ])
+  await view.click(view.dom.document.querySelector('button[aria-label="Disconnect Loja Sul"]'))
+  await view.click(view.buttons('Confirm')[0])
+  assert.deepEqual(calls.find(({ name }) => name === 'disconnectAccount')?.args, [
+    'team',
+    'titanos',
+    TWO,
+  ])
+  await view.unmount()
+})
+
+test('an account that needs signing in again signs in that account', async () => {
+  const accounts = [
+    account(ONE, 'Titanos'),
+    { ...account(TWO, 'Loja Sul'), status: 'reconnect' as const },
+  ]
+  const view = await render([
+    provider({ id: 'titanos', name: 'Titanos', connection: accounts[0], connections: accounts }),
+  ])
+
+  await view.click(view.card('Open Titanos'))
+  await view.click(view.buttons('Sign in again')[0])
+  assert.deepEqual(calls.find(({ name }) => name === 'start')?.args, [
+    'team',
+    'titanos',
+    undefined,
+    { connection: TWO },
+  ])
+  await view.unmount()
 })

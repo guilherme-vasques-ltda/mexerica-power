@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-16T19:42:30.984Z
 sources:
+  - id: openwiki-source-6147ca8e62b5e33d7afdc80d
+    resource: repo://apps/backend/src/config/mexerica-linear.ts
   - id: openwiki-source-e65bcdee0280ee3711819498
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/SKILL.md
   - id: openwiki-source-669f16b71d552ab626134f28
@@ -17,10 +19,14 @@ sources:
     resource: repo://apps/backend/src/lib/byos/aws-sts.ts
   - id: openwiki-source-d6dc553c161c9b91849ba9c4
     resource: repo://apps/backend/src/lib/byos/gcp-wif.ts
+  - id: openwiki-source-389c62274c5340fbfab7338e
+    resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
   - id: openwiki-source-da1a70c74cec6681c2a304da
     resource: repo://apps/backend/src/lib/byos/redact-url.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+  - id: openwiki-source-6c15b1b3b2663b55a96fdf44
+    resource: repo://apps/backend/src/lib/claude-code-preview/hidden-skills.ts
   - id: openwiki-source-a518731495b4908999c18ca6
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
@@ -35,12 +41,38 @@ sources:
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
   - id: openwiki-source-7e661c1db209c28ae5124d23
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.ts
+  - id: openwiki-source-cb5a099c7a5b3762d422ef41
+    resource: repo://apps/backend/src/mexerica/direct-connector-write-routes.ts
   - id: openwiki-source-26d083b2bc8198a6b36da55a
     resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
   - id: openwiki-source-676fdc29f47cc24745c5b57a
     resource: repo://apps/backend/src/mexerica/gmail-review-sealing.mongo.test.ts
   - id: openwiki-source-3908bab7c6e56dedf15af85a
     resource: repo://apps/backend/src/mexerica/gmail-review-service.test.ts
+  - id: openwiki-source-8f57ebccfef274a8f1ee0dd6
+    resource: repo://apps/backend/src/mexerica/linear/access.ts
+  - id: openwiki-source-82b9a04187363b4ea162cf64
+    resource: repo://apps/backend/src/mexerica/linear/api.ts
+  - id: openwiki-source-270a57ffcb21adfd3f3771f7
+    resource: repo://apps/backend/src/mexerica/linear/connect.ts
+  - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
+    resource: repo://apps/backend/src/mexerica/linear/grants.ts
+  - id: openwiki-source-a9bdd0d167f64b8ab7139382
+    resource: repo://apps/backend/src/mexerica/linear/limits.ts
+  - id: openwiki-source-368ff05b97678fa541bc919b
+    resource: repo://apps/backend/src/mexerica/linear/native-resources.ts
+  - id: openwiki-source-450e720f5c2359e237ffa0c4
+    resource: repo://apps/backend/src/mexerica/linear/queries.ts
+  - id: openwiki-source-7493c64084d5a1f3efaaf6fb
+    resource: repo://apps/backend/src/mexerica/linear/seal.ts
+  - id: openwiki-source-4d908e3d6cdd38320ebf4355
+    resource: repo://apps/backend/src/mexerica/linear/status.ts
+  - id: openwiki-source-20a46841d3d15e9bded8d108
+    resource: repo://apps/backend/src/mexerica/linear/tools.ts
+  - id: openwiki-source-16ee4828e4a2b8144cb9e28e
+    resource: repo://apps/backend/src/mexerica/linear/write-guards.ts
+  - id: openwiki-source-23533a6a16e78ce9ea793a78
+    resource: repo://apps/backend/src/mexerica/linear/write-tools.ts
   - id: openwiki-source-2e541e56921d9ff43f3d6ca3
     resource: repo://apps/backend/src/mexerica/mail-result.test.ts
   - id: openwiki-source-9d19dc22b9a3b7261b093e16
@@ -563,3 +595,19 @@ Voice calls have their own consent and live-call checks. Keep the conversation's
 team when starting a call and distinguish an existing call from other limits.
 For account cleanup, check the team-data registry rather than assuming a
 disconnected integration has erased all associated records.
+
+## Native Linear accounts (Mexerica)
+
+`apps/backend/src/mexerica/linear/` adds Linear accounts connected with a personal API key, next to the personal OAuth grant and the team workspace binding that already exist. The switch is `MEXERICA_LINEAR` (on by default, `config/mexerica-linear.ts`). `GET /teams/:teamId/linear` returns a versioned status (`version: 1`) with separate capabilities (`accounts`, `keys`, `oauth`, `workspace`, `grants`, `tools`, `projectLinks`, `links`) and the person's accounts from the three sources. A pasted key must start with `lin_api_`, is confirmed with Linear's `viewer` query, sealed with AES-256-GCM bound to its record (`LINEAR_TOKEN_ENCRYPTION_KEY`) in `mexerica_linear_keys`, and only its last four characters are returned. Keys are sent raw in the `Authorization` header; OAuth tokens as `Bearer`. Leaving a team removes that team's key accounts, and the collection is listed in the team-data registry.
+
+### Per Bot permissions and the single access calculation
+
+Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
+
+### Native Linear tools for Bots
+
+`mexerica/linear/tools.ts` and `tool-definitions.ts` give Bots server-side `linear_*` tools, registered in the preview tool modules. Each tool runs a fixed GraphQL document written in `queries.ts` (explicit `first`, at most 50); the model never sends GraphQL and never sees a token. Every call goes through `usableLinearAccounts` for its verb, so a turn with no usable account, no verb for the Bot or the wrong audience gets no Linear tool definitions at all, and the everyday prompt text is byte-identical with and without Linear. Read tools: `linear_accounts`, `linear_search_issues`, `linear_get_issue`, `linear_list_comments`, `linear_my_issues`, `linear_team_context`, `linear_list_projects`, `linear_get_project`, `linear_list_cycles`. Linear content returns marked as outside data. Limits are 30 calls per turn and 300 per hour per account; Linear's 429 and 401 become `linear_rate_limited` and `linear_reconnect`.
+
+### Native Linear write tools and the closed legacy path
+
+Write tools: `linear_create_issue`, `linear_create_label`, `linear_project_update` (create), `linear_comment` (comment), and `linear_update_issue`, `linear_set_status`, `linear_set_labels`, `linear_set_cycle_project`, `linear_link_pr`, `linear_relate_issues`, `linear_link_conversation` (edit). Each write has an operation key (account, target, operation and call number in the turn) in `mexerica_linear_item_links`, so a retried call returns the same item and a partial result resumes; the same collection keeps PR to issue associations and the attachment id of the conversation link, which uses the app's internal conversation address, never a share link. Outside a direct chat, creating and commenting carry the provenance stamp and state, label, cycle, relation and attachment changes are refused. A team workspace write needs a verified turn actor. While `MEXERICA_LINEAR` is on, the legacy `/linear/graphql` proxy (personal and team mounts) refuses native accounts, the credential hint points to `linear_accounts` and the `linear` skill is hidden; turning the switch off restores the previous behavior. Session resources for a native account resolve by organization and issue UUID without storing the credential (`native-resources.ts`).

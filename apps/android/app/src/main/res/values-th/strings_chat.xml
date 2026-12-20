@@ -135,7 +135,7 @@
     <string name="chat_upload_cancel">ยกเลิกการอัปโหลด</string>
     <string name="chat_upload_retry">ลองส่งข้อความพร้อมไฟล์แนบอีกครั้ง</string>
     <string name="chat_upload_remove">นำข้อความพร้อมไฟล์แนบออก</string>
-    <string name="chat_computers_and_runtimes">คอมพิวเตอร์และรันไทม์</string>
+    <string name="chat_computers_and_runtimes">คอมพิวเตอร์และ AI</string>
     <string name="chat_agent_fallback_title">งาน</string>
     <string name="chat_memory_updated">อัปเดตความจำแล้ว</string>
     <string name="chat_reasoning_thinking">กำลังคิด…</string>

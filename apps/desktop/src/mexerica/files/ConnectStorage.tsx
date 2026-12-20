@@ -1,18 +1,17 @@
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
-import { ChevronLeft, HardDrive } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { Field, LoadFailed, SectionHeader } from '../../views/settings/shared'
+import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { connectDraft, connectProblems, serviceGuide } from './connect'
-import { problemText, serviceHelp } from './connect-help'
+import { KEY_EXAMPLES, problemText, serviceHelp } from './connect-help'
+import { ServiceLogo, ServicePicker, ServiceSteps, WhereToFind } from './ServicePicker'
 import { useConnectChange, useConnectPage } from './use-storage-place'
 
 import type { ConnectedBucket, ConnectField, ConnectInput, StorageService } from './connect'
@@ -34,8 +33,8 @@ function ConnectedCard({
       className="space-y-1.5 rounded-lg border border-line-control px-3 py-2.5"
       data-testid="storage-connected"
     >
-      <p className="flex items-center gap-2 text-[13px] font-medium text-main">
-        <HardDrive aria-hidden className="size-3.5 text-tertiary" strokeWidth={1.8} />
+      <p className="flex items-center gap-2.5 text-[13px] font-medium text-main">
+        <ServiceLogo id={connection.service} />
         {t('Connected: “{bucket}” ({service})', {
           bucket: connection.bucket,
           service: connection.label,
@@ -65,7 +64,7 @@ const FIELDS: { key: ConnectField; label: () => string; secret?: true }[] = [
   { key: 'bucket', label: () => t('Bucket name') },
   { key: 'region', label: () => t('Region') },
   { key: 'endpoint', label: () => t('Address') },
-  { key: 'accessKeyId', label: () => t('Access key ID') },
+  { key: 'accessKeyId', label: () => t('Access key') },
   { key: 'secretAccessKey', label: () => t('Secret access key'), secret: true },
 ]
 
@@ -97,7 +96,17 @@ function ConnectForm({
     region: help.place,
     endpoint: help.place,
     accessKeyId: help.keys,
-    secretAccessKey: changing ? t('Enter the secret key again to save the change.') : '',
+    secretAccessKey: '',
+  }
+  const notes: Partial<Record<ConnectField, string>> = {
+    secretAccessKey: changing ? t('Enter the secret key again to save the change.') : undefined,
+  }
+  const examples: Record<ConnectField, string> = {
+    bucket: 'team-files',
+    region: guide.example,
+    endpoint: guide.example,
+    accessKeyId: KEY_EXAMPLES[service.id],
+    secretAccessKey: '',
   }
   const fields = FIELDS.filter(({ key }) =>
     key === 'region'
@@ -130,66 +139,53 @@ function ConnectForm({
   }
 
   return (
-    <form className="space-y-5" onSubmit={submit} data-testid="storage-connect-form">
+    <form className="space-y-6" onSubmit={submit} data-testid="storage-connect-form">
       <div>
-        <p id="storage-service-label" className="mb-1.5 text-[12.5px] font-medium text-secondary">
+        <p id="storage-service-label" className="text-[12.5px] font-medium text-secondary">
           {t('Choose the service')}
         </p>
-        <RadioGroup
-          value={service.id}
-          onValueChange={(next: string) => {
-            const picked = services.find((item) => item.id === next)
-
-            if (picked) {
-              setInput((current) => ({ ...current, service: picked.id, region: '', endpoint: '' }))
-              setWrong([])
-            }
+        <p className="mb-2 text-[12px] text-tertiary">{t('You pay the service directly.')}</p>
+        <ServicePicker
+          services={services}
+          selected={service.id}
+          onPick={(picked) => {
+            setInput((current) => ({ ...current, service: picked, region: '', endpoint: '' }))
+            setWrong([])
           }}
-          aria-labelledby="storage-service-label"
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-        >
-          {services.map((option) => (
-            <Radio.Root
-              key={option.id}
-              value={option.id}
-              className={clsx(
-                'flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] font-medium outline-none transition-colors',
-                'focus-visible:ring-2 focus-visible:ring-line-focus',
-                option.id === service.id
-                  ? 'border-action-primary bg-state-selected text-primary'
-                  : 'border-line-control text-secondary hover:text-primary',
-              )}
-            >
-              {option.label}
-              {option.testing && (
-                <span className="rounded-full border border-line-control px-1.5 text-[11px] font-normal text-tertiary">
-                  {t('Being tested')}
-                </span>
-              )}
-            </Radio.Root>
-          ))}
-        </RadioGroup>
+        />
         {help.note && <p className="mt-2 text-[12px] text-secondary">{help.note}</p>}
       </div>
-      {fields.map(({ key, label, secret }) => (
-        <Field key={key} label={label()} hint={hints[key] || undefined}>
-          <input
-            type={secret ? 'password' : 'text'}
-            autoComplete="off"
-            spellCheck={false}
-            name={key}
-            value={input[key]}
-            placeholder={key === 'endpoint' || key === 'region' ? guide.example : undefined}
-            aria-invalid={wrong.includes(key) ? true : undefined}
-            onChange={(event) => set(key, event.target.value)}
-            className={clsx(
-              inputClasses,
-              key !== 'bucket' && 'font-mono',
-              wrong.includes(key) && 'border-warning',
-            )}
-          />
-        </Field>
-      ))}
+      <ServiceSteps service={service} steps={help.steps} />
+      <div className="space-y-4">
+        {fields.map(({ key, label, secret }) => (
+          <div key={key} className="space-y-1.5">
+            <label
+              htmlFor={`storage-${key}`}
+              className="block text-[12.5px] font-medium text-secondary"
+            >
+              {label()}
+            </label>
+            <input
+              id={`storage-${key}`}
+              type={secret ? 'password' : 'text'}
+              autoComplete="off"
+              spellCheck={false}
+              name={key}
+              value={input[key]}
+              placeholder={secret ? undefined : t('Example: {example}', { example: examples[key] })}
+              aria-invalid={wrong.includes(key) ? true : undefined}
+              onChange={(event) => set(key, event.target.value)}
+              className={clsx(
+                inputClasses,
+                key !== 'bucket' && 'font-mono',
+                wrong.includes(key) && 'border-warning',
+              )}
+            />
+            {notes[key] && <p className="text-[12px] text-tertiary">{notes[key]}</p>}
+            {hints[key] && <WhereToFind>{hints[key]}</WhereToFind>}
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
@@ -239,7 +235,7 @@ export function ConnectStoragePage({ teamId, onBack }: { teamId: string; onBack:
       <SectionHeader
         title={t('Connect my storage')}
         description={t(
-          "Keep your Bots' new files in a bucket that is yours. Mexerica tests the bucket before saving, and your secret key never comes back to the app.",
+          "Your Bots' new files go to a storage space of yours. Mexerica tests it before saving.",
         )}
       />
       {page.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}

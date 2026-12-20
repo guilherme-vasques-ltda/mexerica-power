@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">Plan</string>
+    <string name="plans_back">Ojevy jey</string>
+    <string name="plans_actions">Tembiapokuéra rehegua</string>
+    <string name="plans_mark_unplanned">Emarca noñembohekóivaicha</string>
+    <string name="plans_plan_number">Plan %1$s rehegua.</string>
+    <string name="plans_untitled">Plan téra’ỹva</string>
+    <string name="plans_still_building">IA ojapo hína ko plan — pasos, costo ha riesgo oúta oñemoneĩ mboyve.</string>
+    <string name="plans_decisions">Umi mba’e ojedesidíva</string>
+    <string name="plans_steps">Umi mba’e ojejapóva</string>
+    <string name="plans_cost">Ojehepyme’ẽ</string>
+    <string name="plans_cost_one_time">Peteĩ jey %1$s</string>
+    <string name="plans_cost_monthly">Jasygua %1$s</string>
+    <string name="plans_cost_savings">Ñongatu %1$s</string>
+    <string name="plans_risk">Riesgo rehegua</string>
+    <string name="plans_risk_worst_case">Káso vaivéva %1$s</string>
+    <string name="plans_approval">Aprobación rehegua</string>
+    <string name="plans_approval_requester">Ojeruréva %1$s</string>
+    <string name="plans_approval_team">Aty %1$d/%2$d</string>
+    <string name="plans_loading">Plan de carga...</string>
+    <string name="plans_unplan_confirm_title">¿Emarca plan %1$s noñembohekóivaicha?</string>
+    <string name="plans_unplan_confirm_body">Plan opyta referencia-pe pero noñemongu’evéima.</string>
+    <string name="plans_error_title">Oĩ mba’e oho vaíva</string>
+    <string name="plans_ok">OK</string>
+    <string name="plans_approval_notice_title">Plan aprobación rehegua</string>
+    <string name="plans_approval_already_recorded">Nde ñemoneĩ oñeñongatúma.</string>
+    <string name="plans_approve_failed">Ndaikatúi oñemoneĩ plan.</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d jeguata</item>
+        <item quantity="other">%1$d jeguata</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d tembiapo</item>
+        <item quantity="other">%1$d tembiapo</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d ñe’ẽreko</item>
+        <item quantity="other">%1$d ñe’ẽreko</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">%1$d ñemoneĩ oñeñongatu.</item>
+        <item quantity="other">%1$d ñemoneĩ oñeñongatu.</item>
+    </plurals>
+</resources>

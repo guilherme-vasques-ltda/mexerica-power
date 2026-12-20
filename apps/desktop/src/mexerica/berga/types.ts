@@ -1,8 +1,10 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
+import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
 import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
+import type { BergaStep } from './step-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -47,18 +49,6 @@ export type TowerPullRequest = {
   state: 'open' | 'merged' | 'closed'
   url: string
   repo?: string
-}
-
-export type BergaStep = {
-  sessionId?: string
-  botId: string
-  title: string
-  status: string
-  reason?: string
-  /** A reason the app says in the person's language; `reason` is the server's text for any other. */
-  reasonCode?: 'stalled_after_retry'
-  routingReason?: string
-  summary?: string
 }
 
 export type BergaRequest = {
@@ -108,6 +98,7 @@ export type BergaBot = {
 export * from './proposal-types.ts'
 
 export * from './autopilot-types.ts'
+export * from './step-types.ts'
 export const AUTONOMY_ID = /^[a-f0-9]{64}$/iu
 export const AUTONOMY_STATUSES = [
   'suggested',
@@ -239,7 +230,7 @@ export type ProposalAnswer = { sessionId?: string; requestId?: string }
 /** A Task that failed or a routine the server paused: it waits on the person, and `sessionId` is where to open it. */
 export type BergaAttentionItem = {
   key: string
-  kind: 'task_failed' | 'routine_paused'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused'
   title: string
   detail?: string
   reasonCode?: 'stalled_after_retry'
@@ -274,6 +265,7 @@ export type BergaOperation =
   | { kind: 'autopilotSuggestRules'; locale?: string }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
   | DirectorOperation
+  | DelegationGuideOperation
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }

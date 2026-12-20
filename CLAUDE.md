@@ -8,7 +8,7 @@ Before any UI change, read [`DESIGN.md`](DESIGN.md) and follow it. A change to v
 
 ## Product documentation
 
-Any PR that adds or changes a user-facing feature, setting, limit, or flag **must** update the matching guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` in the same PR, note matching `docs.mexerica.app` updates (`pt-br/` and `en/`), and keep OpenWiki-regenerated technical docs accurate (see `AGENTS.md`).
+Any PR that adds or changes a user-facing feature, setting, limit, or flag **must** update the matching guide in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` in the same PR, note matching `docs.mexerica.app` updates across all 21 supported languages (noting `ur`/`gn` Mintlify platform schema status where applicable), and keep OpenWiki-regenerated technical docs accurate (see `AGENTS.md`).
 
 <!-- OPENWIKI:START -->
 

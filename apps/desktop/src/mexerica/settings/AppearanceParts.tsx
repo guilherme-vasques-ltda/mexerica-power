@@ -9,6 +9,7 @@ import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
+import { ContentMinimapPreference } from './ContentMinimapPreference'
 
 import type { ReactNode } from 'react'
 
@@ -68,7 +69,10 @@ export function AppearanceWithParts({
 
   return (
     <div className="space-y-10">
-      {appearance}
+      <div>
+        {appearance}
+        <ContentMinimapPreference />
+      </div>
       {teamId && berga && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>
           <NoticesSection sub teamId={teamId} userId={userId} />

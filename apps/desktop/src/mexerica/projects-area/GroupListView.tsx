@@ -65,9 +65,20 @@ export function GroupListView({
       </div>
       {view === 'board' ? (
         by === 'state' ? (
-          <StateBoard tasks={views.flatMap((group) => group.tasks)} now={now} onAct={onAct} />
+          <StateBoard
+            tasks={views.flatMap((group) => group.tasks)}
+            now={now}
+            onAct={onAct}
+            summary={{ teamId, projectId: project.id }}
+          />
         ) : (
-          <GroupBoard views={views} now={now} onAct={onAct} onMove={onMove} />
+          <GroupBoard
+            views={views}
+            now={now}
+            onAct={onAct}
+            onMove={onMove}
+            summary={{ teamId, projectId: project.id }}
+          />
         )
       ) : (
         <div className={view === 'cards' ? 'projects-groupcards' : 'projects-card'}>

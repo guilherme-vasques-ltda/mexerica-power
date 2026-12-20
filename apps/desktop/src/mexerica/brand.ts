@@ -13,10 +13,11 @@ export {
   pluginsBrandText,
 } from '../../../backend/src/mexerica/brand.ts'
 
-// The product word on its own. Identifiers, file names, hosts and env names that
-// merely contain it (`NuphosDashboard`, `nuphos-agent.log`, `NUPHOS_API_URL`)
+// The product word on its own, also when a translation joins a word to it with a hyphen
+// (`Nuphos-Bot`, `Nuphos-এ`). Identifiers, file names, hosts and env names that merely
+// contain it (`NuphosDashboard`, `nuphos-agent.log`, `Nuphos-Setup.exe`, `NUPHOS_API_URL`)
 // are not text about the product and are left alone.
-const PRODUCT_WORD = /(?<![\w.-])Nuphos(?![\w-]|\.\w)/g
+const PRODUCT_WORD = /(?<![\w.-])Nuphos(?!\w|\.\w|-[\w-]*\.\w)/g
 
 export const ENGINE_BRAND_NAME = `${BRAND_NAME} Engine`
 

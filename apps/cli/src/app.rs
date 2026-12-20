@@ -1727,8 +1727,8 @@ impl App {
             .map(|(section, mut c)| {
                 let mut detail = shared::conversation_time(&c);
                 if c["isOwner"] == false {
-                    if let Some(owner) = c["owner"]["name"].as_str() {
-                        detail = format!("{} · {detail}", render::clean(owner));
+                    if let Some(owner) = crate::mexerica::removed::owner_name(&c["owner"]) {
+                        detail = format!("{} · {detail}", render::clean(&owner));
                     }
                 }
                 c["section"] = json!(section);

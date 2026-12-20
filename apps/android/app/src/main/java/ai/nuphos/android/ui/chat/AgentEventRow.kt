@@ -52,7 +52,8 @@ import androidx.compose.ui.res.stringResource
 @Composable
 internal fun MessageSenderLabel(sender: MessageAttribution) {
     Row(modifier = Modifier.testTag("message-sender"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-        androidx.compose.foundation.layout.Box(
+        if (sender.removed) ai.nuphos.android.mexerica.removed.RemovedPersonAvatar(20.dp)
+        else androidx.compose.foundation.layout.Box(
             Modifier.size(20.dp).clip(androidx.compose.foundation.shape.CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center,
         ) {
@@ -141,7 +142,7 @@ private fun EventSenderMark(sender: MessageAttribution) {
                 AgentAvatar(sender.sourceSessionId ?: sender.id, sender.agentRuntime, size = EVENT_AVATAR_SIZE, showBadge = false)
             sender.source == "agent.resource" && logo != null ->
                 Icon(painterResource(logo), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
-            else -> NuphosAvatar(NuphosUser(id = sender.id, name = sender.name, avatarURL = sender.avatarURL.orEmpty()), size = EVENT_AVATAR_SIZE)
+            else -> NuphosAvatar(NuphosUser(id = sender.id, name = sender.name, avatarURL = sender.avatarURL.orEmpty(), removed = sender.removed), size = EVENT_AVATAR_SIZE)
         }
     }
 }
@@ -172,7 +173,7 @@ private fun ChannelPostRow(channel: String, post: ChannelPostPreview, onOpen: ((
             overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
         Text("·", style = style, color = muted.copy(alpha = 0.6f))
         if (post.agentId != null) AgentAvatar(post.agentId, post.runtime, size = 16.dp, showBadge = false)
-        else NuphosAvatar(NuphosUser(id = post.name, name = post.name, avatarURL = post.avatarURL.orEmpty()), size = 16.dp)
+        else NuphosAvatar(NuphosUser(id = post.name, name = post.name, avatarURL = post.avatarURL.orEmpty(), removed = post.removed), size = 16.dp)
         Text(post.name, style = style, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
         Text(post.text.ifEmpty { stringResource(R.string.chat_channel_sent_file) }, style = style, color = muted, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

@@ -617,7 +617,7 @@ test('native: a backend failure delivered as an error code stops the wait', asyn
   assert.equal(res.status, 400)
   const page = await res.text()
 
-  assert.match(page, /Sign-in failed/)
+  assert.match(page, /Couldn&#39;t sign you in/)
   assert.match(page, /could not be reached/)
   await assert.rejects(loginPromise, /could not be reached/)
   assert.equal(redeemCalls, 0, 'nothing to redeem — the exchange never completed')

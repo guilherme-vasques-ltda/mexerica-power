@@ -55,11 +55,15 @@ export async function setComputerAccess(
   teamId: string,
   actorId: string,
   deviceId: string,
-  access: Partial<ComputerAccess> & { paused?: true },
+  access: Partial<ComputerAccess> & { paused?: boolean },
   deps: ComputerAccessControlDeps = defaultDeps,
 ): Promise<ComputerAccess> {
   const device = await deps.manage(actorId, teamId, deviceId)
   const ownerId = device.userId
+
+  // Mexerica (MEP-1241): only the owner of their own computer resumes it from elsewhere.
+  if (access.paused === false && (actorId !== ownerId || device.box))
+    throw new AppError(403, 'owner_only', 'Only the owner of this computer can resume it.')
   // A pause (MEP-1077) stops every bot there, so it cuts like turning everything off.
   const paused = access.paused === true
   const turnedOff = COMPUTER_ACCESS_KINDS.filter(

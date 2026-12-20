@@ -5,6 +5,7 @@ import { useBergaEnabled } from '../berga/queries'
 import { withConnectAiSettings } from '../connect-ai/settings-nav'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
 import { useStorageCapabilities } from '../files/use-bot-files'
+import { useProjectManagementEnabled } from '../projects/queries'
 import { withReactionSettings } from '../reactions/settings-nav'
 import { useReactionCapabilities } from '../reactions/state'
 import { useVoiceSettingsNav } from '../voice/use-voice'
@@ -26,6 +27,11 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   )
   const berga = useBergaEnabled(teamId)
   const files = useStorageCapabilities()
+  const projects = useProjectManagementEnabled(teamId)
 
-  return unifiedSettingsGroups(offered, { berga, files: files.quota || Boolean(files.move) })
+  return unifiedSettingsGroups(offered, {
+    berga,
+    files: files.quota || Boolean(files.move),
+    projects,
+  })
 }

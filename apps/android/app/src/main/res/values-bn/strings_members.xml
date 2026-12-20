@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">টিম সদস্য</string>
+    <string name="members_entry">সদস্যরা</string>
+    <string name="members_section_members">সদস্যরা</string>
+    <string name="members_section_invitations">অপেক্ষমান আমন্ত্রণ</string>
+    <string name="members_invite_title">ইমেলে আমন্ত্রণ জানান</string>
+    <string name="members_email">ইমেল ঠিকানা</string>
+    <string name="members_role">ভূমিকা</string>
+    <string name="members_invite">আমন্ত্রণ</string>
+    <string name="members_owner">মালিক</string>
+    <string name="members_actions">%1$s এর জন্য অ্যাকশন</string>
+    <string name="members_resend">আবার পাঠান</string>
+    <string name="members_cancel_invite">আমন্ত্রণ বাতিল করুন</string>
+    <string name="members_remove">দল থেকে সরান</string>
+    <string name="members_remove_confirm">%1$s-কে টিম থেকে সরাবেন? সঙ্গে সঙ্গে অ্যাক্সেস হারাবে।</string>
+    <string name="members_cancel_confirm">%1$s-এর আমন্ত্রণ বাতিল করবেন?</string>
+    <string name="members_leave">দল ছাড়ুন</string>
+    <string name="members_leave_confirm">টিম ছাড়বেন? আবার আমন্ত্রিত না হওয়া পর্যন্ত অ্যাক্সেস হারাবেন।</string>
+    <string name="members_invited">%1$s-কে আমন্ত্রণ পাঠানো হয়েছে।</string>
+    <string name="members_invited_no_email">%1$s-এর আমন্ত্রণ তৈরি হয়েছে, কিন্তু ইমেল যায়নি।</string>
+    <string name="members_resent">%1$s-কে আমন্ত্রণ আবার পাঠানো হয়েছে।</string>
+    <string name="members_resent_no_email">%1$s-এর আমন্ত্রণ খোলা আছে, কিন্তু ইমেল যায়নি।</string>
+    <string name="members_cancelled">%1$s-এর আমন্ত্রণ বাতিল হয়েছে।</string>
+    <string name="members_role_changed">%1$s এখন %2$s।</string>
+    <string name="members_removed">%1$s-কে টিম থেকে সরানো হয়েছে।</string>
+    <string name="members_load_failed">টিম সদস্য লোড করা যায়নি।</string>
+    <string name="members_err_invalid_email">একটি বৈধ ইমেল ঠিকানা লিখুন.</string>
+    <string name="members_err_invite">আমন্ত্রণ পাঠানো যায়নি।</string>
+    <string name="members_err_member">সদস্য আপডেট করা যায়নি।</string>
+    <string name="members_err_leave">টিম ছাড়া যায়নি।</string>
+    <string name="members_err_owner_role">মালিকের ভূমিকা বদলানো যাবে না।</string>
+    <string name="members_err_self_role">নিজের ভূমিকা বদলাতে পারবেন না।</string>
+    <string name="members_err_owner_remove">মালিককে সরানো যাবে না।</string>
+    <string name="members_err_self_remove">নিজেকে সরাতে পারবেন না। টিম ছাড়ুন ব্যবহার করুন।</string>
+    <string name="members_err_last_admin">টিমে অন্তত একজন অ্যাডমিন থাকতে হবে।</string>
+    <string name="members_err_owner_leave">মালিক টিম ছাড়তে পারবেন না। আগে টিম স্থানান্তর বা মুছুন।</string>
+    <string name="members_err_last_admin_leave">আপনি শেষ অ্যাডমিন। আগে অন্য কাউকে অ্যাডমিন করুন।</string>
+    <string name="members_err_member_gone">সদস্যটি আর নেই।</string>
+    <string name="members_err_invite_gone">আমন্ত্রণটি আর নেই।</string>
+    <string name="members_err_already_invited">এই ইমেল আগেই আমন্ত্রিত।</string>
+    <string name="members_err_resend_too_soon">আমন্ত্রণ এইমাত্র পাঠানো হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।</string>
+    <string name="members_err_forbidden">শুধু টিম অ্যাডমিন এটা করতে পারেন।</string>
+</resources>

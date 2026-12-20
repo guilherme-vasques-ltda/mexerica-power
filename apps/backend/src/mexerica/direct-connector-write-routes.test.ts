@@ -42,6 +42,7 @@ const fakeSeal = (plaintext: string) => ({ plaintext }) as unknown as EncryptedS
 type Doc = Record<string, unknown>
 
 const saved: Doc[] = []
+const previousLinearFlag = process.env.MEXERICA_LINEAR
 const matches = (doc: Doc, filter: Doc) => Object.entries(filter).every(([k, v]) => doc[k] === v)
 
 const unsetCalls: { filter: unknown; update: unknown }[] = []
@@ -231,6 +232,8 @@ config.byos.mexericaGoogleDirectOAuth = true
 
 afterAll(() => {
   config.byos.mexericaGoogleDirectOAuth = prevDirectOAuth
+  if (previousLinearFlag === undefined) delete process.env.MEXERICA_LINEAR
+  else process.env.MEXERICA_LINEAR = previousLinearFlag
   fetchSpy.mockRestore()
 })
 
@@ -287,6 +290,7 @@ const post = (path: string, token: string, body: unknown) =>
   })
 
 beforeEach(() => {
+  process.env.MEXERICA_LINEAR = 'off'
   upstreamCalls.length = 0
   githubTokenCalls = []
   githubInstallPermissions = {
@@ -1671,5 +1675,55 @@ describe('direct server-side connector write routes (MEP-900)', () => {
 
     expect(timedOut.status).toBe(504)
     expect(await timedOut.json()).toMatchObject({ code: 'github_read_failed' })
+  })
+  test('closes the old Linear proxy while native Linear is on and reopens it when off', async () => {
+    const token = await automatedToken('owner')
+    const wsId = '64b000000000000000000077'
+
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: {
+        personalCredentialIds: ['linear'],
+        linearWorkspaceIds: [wsId],
+      },
+    }
+    process.env.MEXERICA_LINEAR = 'on'
+    const personal = await post('/linear/graphql', token, { query: 'query { viewer { id } }' })
+
+    expect(personal.status).toBe(403)
+    expect(await personal.json()).toMatchObject({ code: 'linear_not_allowed' })
+    const team = await post('/linear/graphql', token, {
+      bindingId: wsId,
+      query: 'query { viewer { id } }',
+    })
+
+    expect(team.status).toBe(403)
+    expect(await team.json()).toMatchObject({ code: 'linear_not_allowed' })
+    let bindingError: unknown = null
+
+    try {
+      await queryBindingGraphql(
+        {
+          get: (k: string) => (k === 'teamId' ? TEAM : { workspaceId: 'ws-1' }),
+          req: { header: (h: string) => (h === 'Authorization' ? `Bearer ${token}` : undefined) },
+        } as never,
+        'query { viewer { id } }',
+        {},
+      )
+    } catch (err) {
+      bindingError = err
+    }
+    expect(bindingError).toBeInstanceOf(AppError)
+    expect((bindingError as AppError).code).toBe('linear_not_allowed')
+    expect(upstreamCalls).toHaveLength(0)
+
+    process.env.MEXERICA_LINEAR = 'off'
+    const reopened = await post('/linear/graphql', token, { query: 'query { viewer { id } }' })
+
+    expect(reopened.status).toBe(200)
+    expect(upstreamCalls).toHaveLength(1)
   })
 })
