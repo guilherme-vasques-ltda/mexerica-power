@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">Inviti di squadra</string>
+    <string name="invitations_banner_one">%1$s ti ha invitato</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d invito del team</item>
+        <item quantity="other">%1$d inviti del team</item>
+    </plurals>
+    <string name="invitations_review">Recensione</string>
+    <string name="invitations_retry">Riprova</string>
+    <string name="invitations_empty_hint">I nuovi inviti appariranno qui.</string>
+    <string name="invitations_accept">Accetta</string>
+    <string name="invitations_reject">Rifiuta</string>
+    <string name="invitations_none">Nessun invito in sospeso.</string>
+    <string name="invitations_gone">Questo invito è già stato gestito o ritirato.</string>
+    <string name="invitations_team_gone">Questo team non esiste più.</string>
+    <string name="invitations_forbidden">Non puoi rispondere a questo invito.</string>
+    <string name="invitations_failed">Impossibile rispondere all’invito. Riprova.</string>
+</resources>

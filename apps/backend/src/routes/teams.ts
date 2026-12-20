@@ -19,6 +19,8 @@ import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
+import { calendlyRoutes } from '@/mexerica/calendly/routes'
+import { linearRoutes } from '@/mexerica/linear/routes'
 import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
@@ -29,6 +31,7 @@ import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
 import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
 import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
+import { createDeliverableRoutes } from '@/mexerica/projects/deliverables/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
@@ -323,6 +326,8 @@ teamScoped.route(
 teamScoped.route('/composio-connections', composioConnectionRoutes.team)
 teamScoped.route('/official-mcp', officialMcpRoutes.team)
 teamScoped.route('/google-calendar', googleCalendarRoutes.team)
+teamScoped.route('/calendly', calendlyRoutes.team)
+teamScoped.route('/linear', linearRoutes.team)
 teamScoped.route('/composio-catalog-actions', composioActionRoutes)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
@@ -341,6 +346,7 @@ teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
+teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())
 teamScoped.route('/mexerica-shared-tasks', createSharedTaskRoutes())
 teamScoped.route('/database-connections', databaseConnectionsRoutes)

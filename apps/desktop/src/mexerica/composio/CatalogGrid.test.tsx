@@ -275,7 +275,7 @@ test('Connect on a service with no account starts its sign-in through Mexerica P
   await view.unmount()
 })
 
-test('a connected service opens its accounts with Add another account', async () => {
+test('a connected service opens its accounts page with Connect another account', async () => {
   caps = { catalog: true, connections: true }
   role = 'MEMBER'
   const view = await render()
@@ -285,7 +285,9 @@ test('a connected service opens its accounts with Add another account', async ()
 
   assert.ok(text.includes('Work'))
   assert.ok(text.includes('Home'))
-  assert.ok(text.includes('Add another account'))
+  assert.ok(text.includes('Connected accounts'))
+  assert.ok(text.includes('Connect another account'))
+  assert.equal(globalThis.document.querySelectorAll('[aria-label^="Disconnect "]').length, 2)
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
   await view.unmount()
 })

@@ -13,17 +13,11 @@ import { zv } from '@/lib/validate'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
-import { keepAreaOfViewers, removeProjectArea } from './area'
 import { createAreaRoutes } from './area-routes'
+import { keepProjectDataOfViewers, removeProjectData } from './cleanup'
+import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
-import {
-  NOTE_LIMITS,
-  changeNote,
-  createNote,
-  listNotes,
-  noteSchema,
-  removeProjectNotes,
-} from './notes'
+import { NOTE_LIMITS, changeNote, createNote, listNotes, noteSchema } from './notes'
 import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
 import {
   createSealed,
@@ -49,11 +43,15 @@ import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
 import type { ProjectActor, ProjectDeps } from './service'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from './route-env'
 import type { Context } from 'hono'
 
 /** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_PROJECTS_CAPABILITIES = { projects: 1, botProjects: 1 } as const
+export const MEXERICA_PROJECTS_CAPABILITIES = {
+  projects: 1,
+  botProjects: 1,
+  reposForBots: 1,
+} as const
 
 type Env = { Variables: TeamAuthVariables }
 
@@ -61,11 +59,8 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
-  keepAreaOfViewers,
-  removeNotes: async (teamId, projectId) => {
-    await removeProjectNotes(teamId, projectId)
-    await removeProjectArea(teamId, projectId)
-  },
+  keepAreaOfViewers: keepProjectDataOfViewers,
+  removeNotes: removeProjectData,
 }
 
 const liveOwns: OwnsThread = (scope, connection, thread) =>
@@ -121,10 +116,11 @@ const sealedId = zv('param', z.object({ noteId: z.string().regex(PROJECT_ID) }))
 const sealedPatch = sealedSchema.extend({ version })
 
 /** What this server announces, with notes and the area only while the operator turns them on. */
-export const projectCapabilities = (notes: boolean, area = false) => ({
+export const projectCapabilities = (notes: boolean, area = false, management = false) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
   ...(area ? { projectsArea: 1 } : {}),
+  ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
 })
 
 export function createProjectRoutes(
@@ -132,6 +128,7 @@ export function createProjectRoutes(
     move?: typeof moveBot
     notes?: () => boolean
     area?: () => boolean
+    management?: () => boolean
     owns?: OwnsThread
   } = {},
 ) {
@@ -143,6 +140,7 @@ export function createProjectRoutes(
     await next()
   }
   const areaOn = deps.area ?? (() => config.projectsArea)
+  const managementOn = deps.management ?? (() => config.projectManagement)
   const app = new Hono<Env>()
 
   app.use('*', async (c, next) => {
@@ -165,7 +163,7 @@ export function createProjectRoutes(
     }),
   )
 
-  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn(), areaOn())))
+  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn(), areaOn(), managementOn())))
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
   app.post('/', zv('json', createProjectSchema), async (c) => {
     const who = actor(c)
@@ -265,6 +263,7 @@ export function createProjectRoutes(
     )
   })
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
+  app.route('/', createFolderRoutes(live, managementOn))
   app.get('/:projectId', project, async (c) => {
     const who = actor(c)
 

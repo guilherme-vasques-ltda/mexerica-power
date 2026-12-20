@@ -325,10 +325,10 @@ test('API connections show in the computer list beside its CLIs; old OpenCode ro
       assert.doesNotMatch(tiles.join(' '), /OpenCode|OpenRouter/u)
       assert.ok(tiles.includes('Maritaca AI - Connection 1'))
       assert.ok(tiles.includes('Pi'))
-      assert.ok(tiles.includes('Mexerica Engine'))
+      assert.ok(tiles.includes('Built-in AI'))
       await click(view, 'Maritaca AI - Connection 1')
       assert.equal(select.mock.calls.at(-1)?.[0], 'api-card')
-      await click(view, 'Mexerica Engine')
+      await click(view, 'Built-in AI')
       assert.equal(select.mock.calls.at(-1)?.[0], 'bundled')
     },
   )

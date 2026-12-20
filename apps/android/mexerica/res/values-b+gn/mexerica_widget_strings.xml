@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Bot estado. Ohechauka Bot oikotevẽva nderehe térã eiporavo peteĩ.</string>
+    <string name="widget_bots_description">Ne Bots estado, raẽ umi oikotevẽva nderehe.</string>
+    <string name="widget_signed_out_message">Ne Bots ha ijestado ojechaukáta ápe.</string>
+</resources>

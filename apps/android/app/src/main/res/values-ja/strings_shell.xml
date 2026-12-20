@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shell_ok">OK</string>
     <string name="shell_close">閉じる</string>
@@ -163,6 +164,8 @@
     <string name="shell_inbox_unsnooze">スヌーズを解除</string>
     <string name="desktop_fit_window">最前面のウインドウに合わせる</string>
     <string name="desktop_show_whole">デスクトップ全体を表示</string>
+    <string name="shell_desktop_permission_screen">デスクトップをホストしているMacで「システム設定」＞「プライバシーとセキュリティ」＞「画面収録」を開いてください。%1$s を許可し、アプリを開き直してからもう一度お試しください。</string>
+    <string name="shell_desktop_permission_accessibility">デスクトップをホストしているMacで「システム設定」＞「プライバシーとセキュリティ」＞「アクセシビリティ」を開いてください。%1$s を許可して、もう一度お試しください。</string>
     <string name="shell_use_passkey">パスキーを使う</string>
     <string name="shell_use_recovery_code">リカバリーコードを使う</string>
     <string name="shell_use_authenticator">認証アプリを使う</string>

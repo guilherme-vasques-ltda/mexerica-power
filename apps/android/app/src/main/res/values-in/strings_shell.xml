@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shell_ok">OK</string>
     <string name="shell_close">Tutup</string>
@@ -163,6 +164,8 @@
     <string name="shell_inbox_unsnooze">Batalkan tunda</string>
     <string name="desktop_fit_window">Paskan ke jendela depan</string>
     <string name="desktop_show_whole">Tampilkan seluruh Desktop</string>
+    <string name="shell_desktop_permission_screen">Di Mac yang menjalankan desktop, buka Pengaturan Sistem &gt; Privasi &amp; Keamanan &gt; Perekaman Layar. Izinkan %1$s, lalu buka kembali dan coba lagi.</string>
+    <string name="shell_desktop_permission_accessibility">Di Mac yang menjalankan desktop, buka Pengaturan Sistem &gt; Privasi &amp; Keamanan &gt; Aksesibilitas. Izinkan %1$s, lalu coba lagi.</string>
     <string name="shell_use_passkey">Gunakan kunci sandi</string>
     <string name="shell_use_recovery_code">Gunakan kode pemulihan</string>
     <string name="shell_use_authenticator">Gunakan aplikasi autentikator</string>

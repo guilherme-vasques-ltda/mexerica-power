@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
+import { teams, users } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
 
 import {
@@ -26,7 +27,18 @@ const team = new ObjectId().toHexString()
 const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
 const caio = new ObjectId().toHexString()
+const duda = new ObjectId().toHexString()
+const eva = new ObjectId().toHexString()
+const people = [ana, bia, caio, duda, eva]
 const at = new Date('2026-12-13T02:00:00Z')
+const taskFor = (userId: string, projectId: string, over: Record<string, unknown> = {}) => ({
+  userId,
+  teamId: team,
+  sessionId: randomUUID(),
+  generalAccess: 'none' as const,
+  mexericaProjectId: projectId,
+  ...over,
+})
 const as = (userId: string, role: ProjectActor['role'] = 'EDITOR'): ProjectActor => ({
   teamId: team,
   userId,
@@ -68,11 +80,41 @@ const status = async (work: Promise<unknown>) =>
 describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
   beforeAll(async () => {
     await connectDb()
+    await users().insertMany(
+      people.map((id, index) => ({
+        _id: new ObjectId(id),
+        email: `person${String(index)}@example.test`,
+        name: `Person ${String(index)}`,
+        username: `person${String(index)}`,
+        avatarURL: '',
+        language: 'pt-BR',
+        createdAt: at,
+        updatedAt: at,
+      })),
+    )
+    await teams().insertOne({
+      _id: new ObjectId(team),
+      name: 'Loja team',
+      avatarUrl: '',
+      ownerID: new ObjectId(ana),
+      contactEmails: [],
+      members: [
+        { userId: new ObjectId(ana), role: 'ADMINISTRATOR', joinedAt: at },
+        { userId: new ObjectId(bia), role: 'EDITOR', joinedAt: at },
+        { userId: new ObjectId(caio), role: 'VIEWER', joinedAt: at },
+        { userId: new ObjectId(duda), role: 'ADMINISTRATOR', joinedAt: at },
+        { userId: new ObjectId(eva), role: 'EDITOR', joinedAt: at, deletedAt: at },
+      ],
+      createdAt: at,
+      updatedAt: at,
+    })
   })
 
   afterAll(async () => {
     await projects().deleteMany({ teamId: team })
     await entries().deleteMany({ teamId: team })
+    await teams().deleteOne({ _id: new ObjectId(team) })
+    await users().deleteMany({ _id: { $in: people.map((id) => new ObjectId(id)) } })
     await closeDb()
   })
 
@@ -178,6 +220,66 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       expect(await projectBlock({ ...task, participantIds: [caio] })).not.toContain('Desconto')
       expect(await projectBlock({ ...task, generalAccess: 'view' })).not.toContain('Desconto')
       expect(await projectBlock({ ...task, avatar: '05-rembrandt' })).not.toContain('Desconto')
+    } finally {
+      config.projectNotes = before
+    }
+  })
+
+  test('a team note reaches a private task only from its readers or whoever edits the project now', async () => {
+    const loja = await made()
+
+    await createNote(store, as(ana), loja._id, { kind: 'note', text: 'Nota da Ana.' })
+    await createNote(store, as(bia), loja._id, { kind: 'note', text: 'Nota da Bia.' })
+    await createNote(store, as(duda, 'ADMINISTRATOR'), loja._id, {
+      kind: 'note',
+      text: 'Nota da Duda.',
+    })
+    await createNote(store, as(eva, 'EDITOR'), loja._id, { kind: 'note', text: 'Nota da Eva.' })
+    const before = config.projectNotes
+
+    config.projectNotes = true
+    try {
+      const fromAna = await projectBlock(taskFor(ana, loja._id))
+
+      expect(fromAna).toContain('Nota da Ana.')
+      expect(fromAna).toContain('Nota da Duda.')
+      expect(fromAna).not.toContain('Nota da Bia.')
+      expect(fromAna).not.toContain('Nota da Eva.')
+
+      const fromBia = await projectBlock(taskFor(bia, loja._id))
+
+      expect(fromBia).toContain('Nota da Bia.')
+      expect(fromBia).toContain('Nota da Ana.')
+      expect(fromBia).toContain('Nota da Duda.')
+
+      const fromCaio = await projectBlock(taskFor(caio, loja._id))
+
+      expect(fromCaio).not.toContain('Nota da Bia.')
+      expect(fromCaio).toContain('Nota da Duda.')
+      expect(await projectBlock({ ...taskFor(caio, loja._id), participantIds: [bia] })).toContain(
+        'Nota da Bia.',
+      )
+    } finally {
+      config.projectNotes = before
+    }
+  })
+
+  test('an edit by the creator lets a colleague note into another person task', async () => {
+    const loja = await made()
+    const note = await createNote(store, as(bia), loja._id, {
+      kind: 'note',
+      text: 'Rascunho da Bia.',
+    })
+    const before = config.projectNotes
+
+    config.projectNotes = true
+    try {
+      expect(await projectBlock(taskFor(caio, loja._id))).not.toContain('Rascunho da Bia.')
+      await changeNote(store, as(ana), loja._id, note.id, 1, {
+        kind: 'note',
+        text: 'Revisado pela Ana.',
+      })
+      expect(await projectBlock(taskFor(caio, loja._id))).toContain('Revisado pela Ana.')
     } finally {
       config.projectNotes = before
     }

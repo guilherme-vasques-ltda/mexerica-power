@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Dieses Telefon (offline, kostenlos)</string>
+    <string name="mexerica_voice_stt_device_help">Dieses Telefon wandelt Sprache selbst in Text um. Die Aufnahme verlässt es nie.</string>
+    <string name="mexerica_voice_stt_device_language">Offline-Spracherkennung fehlt. Lade die Sprache in den Android-Einstellungen herunter.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Keine Offline-Spracherkennung vorhanden. Wähle eine andere Option unter Konto &gt; Stimme.</string>
+    <string name="mexerica_voice_stt_device_failed">Die Aufnahme konnte auf diesem Telefon nicht in Text umgewandelt werden.</string>
+</resources>

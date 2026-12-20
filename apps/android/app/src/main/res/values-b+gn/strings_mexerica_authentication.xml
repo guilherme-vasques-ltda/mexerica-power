@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">Autenticación rehegua</string>
+    <string name="mexerica_auth_intro">Mba’éichapa ikatu reike ko cuéntape.</string>
+    <string name="mexerica_auth_email_code">Código correo electrónico rehegua</string>
+    <string name="mexerica_auth_email_detail">Oĩ tapiaite. Peteĩ código oñemondo %1$s-pe.</string>
+    <string name="mexerica_auth_connected">Oñembojoajúva</string>
+    <string name="mexerica_auth_not_connected">Ndojejoajúi</string>
+    <string name="mexerica_auth_connect">Oñembojoaju</string>
+    <string name="mexerica_auth_remove">Ojepe’a</string>
+    <string name="mexerica_auth_remove_title">¿Oipe\'a %1$s jeike?</string>
+    <string name="mexerica_auth_remove_body">Ikatu gueteri reike kódigo correo electrónico reheve, ha embojoaju jey %1$s reipotáramo.</string>
+    <string name="mexerica_auth_connect_done">Método de entrada oñembojoajúva</string>
+    <string name="mexerica_auth_remove_done">Ojepe’a método ojeike haguã</string>
+    <string name="mexerica_auth_connect_failed">Ndaikatúi ombojoaju método jeikerã</string>
+    <string name="mexerica_auth_remove_failed">Ndaikatúi ojeipe’a método jeike rehegua</string>
+    <string name="mexerica_auth_sign_in_again">Esẽ ha eike jey emoambue hag̃ua mba’éichapa reike.</string>
+    <string name="mexerica_auth_waiting">Emohu’ã navegador-pe embojoaju hag̃ua %1$s.</string>
+    <string name="mexerica_auth_last_method">Eñongatu ambue tape reike hag̃ua eipe’a mboyve kóva.</string>
+</resources>

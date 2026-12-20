@@ -1,23 +1,35 @@
-// Multilingual vocative phrases and address suffixes for all 10 Mexerica product locales:
-// en, pt-BR, es, fr, id, zh-CN, zh-TW, ja, ko, th (ordered longest-first within each list).
+// Multilingual vocative phrases and address suffixes for all 21 Mexerica product locales
+// (ordered longest-first within each list).
 
-/** Space-delimited vocative greetings / attention getters across en, pt-BR, es, fr, id, and ko. */
+/** Space-delimited vocative greetings / attention getters across all spaced-script locales. */
 export const SPACED_VOCATIVE_PREFIXES = [
   's il vous plait',
   's il te plait',
+  'entschuldigung',
   'excusez moi',
   'com licenca',
+  'mba eichapa',
+  'przepraszam',
+  'ascoltami',
   'excuse moi',
   'excuse me',
   'por favor',
   'disculpa',
   'disculpe',
+  'извините',
+  'вибачте',
   'escucha',
   'bonjour',
   'bonsoir',
   'permisi',
+  'scusami',
+  'scusate',
   '실례합니다',
   '안녕하세요',
+  'السلام علیکم',
+  'السلام عليكم',
+  'привет',
+  'привіт',
   'coucou',
   'pardon',
   'perdon',
@@ -26,6 +38,11 @@ export const SPACED_VOCATIVE_PREFIXES = [
   'please',
   'salut',
   'hello',
+  'hallo',
+  'salve',
+  'czesc',
+  'नमस्ते',
+  'হ্যালো',
   '저기요',
   '이봐요',
   'hola',
@@ -34,6 +51,9 @@ export const SPACED_VOCATIVE_PREFIXES = [
   'oiga',
   'okay',
   'maaf',
+  'ciao',
+  'senti',
+  'ej',
   '저기',
   '안녕',
   '이봐',
@@ -115,10 +135,10 @@ export const ADDRESS_SUFFIXES = [
 export const NOSPACE_SCRIPT_CHAR =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u
 export const WORD_CHAR = /[\p{L}\p{N}]/u
-const LEADING_SEP_CHAR = /[\s,、，!！:：;；—–-]/u
-const TRAILING_PUNCT_CHAR = /[.,!?。！？…~、，:;'"」』)）\s]/u
+const LEADING_SEP_CHAR = /[\s,،、，!！:：;；—–-]/u
+const TRAILING_PUNCT_CHAR = /[.,،!?؟۔。！？…~、，:;'"」』)）\s]/u
 
-/** Normalizes text across all 10 Mexerica locales (NFKC fullwidth, strip Latin diacritics, NFC Hangul/Kana). */
+/** Normalizes text across all 21 Mexerica locales (NFKC fullwidth, strip Latin diacritics, NFC Hangul/Kana). */
 export function normalizeWakeText(text: string): string {
   return text
     .normalize('NFKC')

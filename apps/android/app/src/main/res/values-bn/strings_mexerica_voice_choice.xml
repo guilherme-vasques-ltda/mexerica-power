@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">মডেল</string>
+    <string name="mexerica_voice_voice">ভয়েস</string>
+    <string name="mexerica_voice_preview">একটি পূর্বরূপ শুনুন</string>
+    <string name="mexerica_voice_preview_stop">প্রিভিউ বন্ধ করুন</string>
+    <string name="mexerica_voice_preview_text">হাই! এই ভয়েস যে আপনার উত্তর পড়া হবে.</string>
+    <string name="mexerica_voice_choice_failed">ভয়েস বাঁচাতে পারেনি</string>
+    <string name="mexerica_voice_choices_failed">ভয়েস লোড করা যায়নি</string>
+    <string name="mexerica_voice_choices_retry">আবার চেষ্টা করুন</string>
+    <string name="mexerica_voice_preview_failed">প্রিভিউ প্লে করা যায়নি</string>
+</resources>

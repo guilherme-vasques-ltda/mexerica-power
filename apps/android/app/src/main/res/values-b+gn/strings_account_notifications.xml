@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">Computadora marandu</string>
+    <string name="computer_notifications_intro_title">Eiporavo mba’e oñekotevẽva</string>
+    <string name="computer_notifications_intro">Emaña umi computadora rejeroviávare. Ambuekuéra okirirĩta.</string>
+    <string name="computer_notifications_empty">Ndaipóri computadora ko atýpe.</string>
+    <string name="computer_notifications_help">Oñembogue ijehegui. Computadoras poravopyre nemomarandúta 2 aravo’i offline rire ha ojoaju jey vove.</string>
+    <string name="computer_notifications_online">En línea-pe</string>
+    <string name="computer_notifications_offline">Offline-pe</string>
+    <string name="account_notifications">Marandu’i</string>
+    <string name="computer_notifications_load_failed">Ndaikatúi ojehupi computadoras.</string>
+    <string name="computer_access_title">Computadora jeike</string>
+    <string name="computer_access_intro_title">Mba’épa Bot ikatu ojapo oporandu’ỹre</string>
+    <string name="computer_access_intro">Oñembogue por defecto ne komputadórape voi, oñembogue peteĩ komputadóra equipo-pe. Mba’épa remboguejy ko’ápe, pe bot ojapo ijehegui reime aja mombyry; oimeraẽ mba’e osẽva oporandu ndéve pe chat-pe raẽ, ha mba’eve ndoikói ne ñembohovái’ỹre.</string>
+    <string name="computer_access_empty">Ndaipóri computadora reñangarekóva ko atýpe.</string>
+    <string name="computer_access_help">Rejoko aja computadora pantalla ne teléfono-gui, Bot opyta. Rejokóramo turno oñemboty ijeike pya’e.</string>
+    <string name="computer_access_screen">Ehecha pe pantalla</string>
+    <string name="computer_access_screen_body">Pe bot ikatu omaña mba’épa oĩ ko pantalla-pe ha omoñe’ẽ ventána. Umi pantalla’i ikatu ogueraha jey pe oĩva pantalla-pe pe chat-pe.</string>
+    <string name="computer_access_apps">Eipe’a ha eipuru umi aplicación</string>
+    <string name="computer_access_apps_body">Pe bot ikatu oity ha ohai umi aplicación ko computadora-pe. Ikatu oactua nde rérape oimeraẽ mba’e ojepe’ávape.</string>
+    <string name="computer_access_terminal">Eipuru pe terminal</string>
+    <string name="computer_access_terminal_body">Pe bot ikatu omonguꞌe tembiapoukapy peteĩ terminal-pe ko komputadórape. Peteĩ tembiapoukapy ikatu omoñeꞌe, omoambue térã ombogue vorekuéra.</string>
+    <string name="computer_access_load_failed">Ndaikatúi ojehupi computadoras.</string>
+    <string name="account_computer_access">Jeike computadora-pe</string>
+</resources>

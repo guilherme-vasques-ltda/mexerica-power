@@ -104,6 +104,116 @@ export const macUsageDescriptions = {
     NSAppleEventsUsageDescription:
       'Mexerica utilise l’automatisation pour prévenir Computer Use à la fin du tour d’un agent, et pour rechercher et modifier des notes dans Notes lorsque vous autorisez un bot à utiliser Notes sur ce Mac.',
   },
+  es_AR: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica lee y cambia los eventos de tu calendario solo para el Bot al que le permitas usar Calendario en esta Mac.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica lee y cambia tus recordatorios solo para el Bot al que le permitas usar Recordatorios en esta Mac.',
+    NSContactsUsageDescription:
+      'Mexerica busca contactos, solo con los campos que permitas, para el Bot al que le permitas usar Contactos en esta Mac.',
+    NSAppleEventsUsageDescription:
+      'Mexerica usa la automatización para avisarle a Computer Use cuando termina el turno de un Bot, y para buscar y editar notas en Notas cuando le permitís a un Bot usar Notas en esta Mac.',
+  },
+  pt_PT: {
+    NSCalendarsFullAccessUsageDescription:
+      'O Mexerica lê e altera os eventos do seu calendário apenas para o Bot que autorizar a usar o Calendário neste Mac.',
+    NSRemindersFullAccessUsageDescription:
+      'O Mexerica lê e altera os seus lembretes apenas para o Bot que autorizar a usar os Lembretes neste Mac.',
+    NSContactsUsageDescription:
+      'O Mexerica procura contactos, só com os campos que autorizar, para o Bot que autorizar a usar os Contactos neste Mac.',
+    NSAppleEventsUsageDescription:
+      'O Mexerica usa a automatização para avisar o Computer Use quando termina a vez de um Bot, e para pesquisar e editar notas nas Notas quando autoriza um Bot a usar as Notas neste Mac.',
+  },
+  hi: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica आपके कैलेंडर इवेंट सिर्फ़ उस Bot के लिए पढ़ता और बदलता है जिसे आप इस Mac पर कैलेंडर इस्तेमाल करने देते हैं।',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica आपके रिमाइंडर सिर्फ़ उस Bot के लिए पढ़ता और बदलता है जिसे आप इस Mac पर रिमाइंडर इस्तेमाल करने देते हैं।',
+    NSContactsUsageDescription:
+      'Mexerica संपर्क खोजता है, सिर्फ़ उन फ़ील्ड के साथ जिनकी आप अनुमति देते हैं, उस Bot के लिए जिसे आप इस Mac पर संपर्क इस्तेमाल करने देते हैं।',
+    NSAppleEventsUsageDescription:
+      'Mexerica ऑटोमेशन का इस्तेमाल करता है ताकि किसी Bot की बारी खत्म होने पर Computer Use को बता सके, और जब आप किसी Bot को इस Mac पर नोट्स इस्तेमाल करने दें तो नोट्स में नोट खोज और बदल सके।',
+  },
+  it: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica legge e modifica gli eventi del tuo calendario solo per il Bot a cui permetti di usare Calendario su questo Mac.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica legge e modifica i tuoi promemoria solo per il Bot a cui permetti di usare Promemoria su questo Mac.',
+    NSContactsUsageDescription:
+      'Mexerica cerca i contatti, solo con i campi che permetti, per il Bot a cui permetti di usare Contatti su questo Mac.',
+    NSAppleEventsUsageDescription:
+      "Mexerica usa l'automazione per avvisare Computer Use quando finisce il turno di un Bot e per cercare e modificare note in Note quando permetti a un Bot di usare Note su questo Mac.",
+  },
+  bn: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica শুধু সেই Bot-এর জন্য আপনার ক্যালেন্ডারের ইভেন্ট পড়ে ও বদলায়, যাকে আপনি এই Mac-এ ক্যালেন্ডার ব্যবহার করতে দেন।',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica শুধু সেই Bot-এর জন্য আপনার রিমাইন্ডার পড়ে ও বদলায়, যাকে আপনি এই Mac-এ রিমাইন্ডার ব্যবহার করতে দেন।',
+    NSContactsUsageDescription:
+      'Mexerica শুধু আপনার অনুমতি দেওয়া ঘরগুলো দিয়ে পরিচিতি খোঁজে, সেই Bot-এর জন্য যাকে আপনি এই Mac-এ পরিচিতি ব্যবহার করতে দেন।',
+    NSAppleEventsUsageDescription:
+      'কোনো Bot-এর পালা শেষ হলে Computer Use-কে জানাতে, আর আপনি কোনো Bot-কে এই Mac-এ নোট ব্যবহার করতে দিলে নোটে নোট খুঁজতে ও সম্পাদনা করতে Mexerica অটোমেশন ব্যবহার করে।',
+  },
+  ru: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica читает и меняет события календаря только для Bot, которому вы разрешили пользоваться Календарём на этом Mac.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica читает и меняет напоминания только для Bot, которому вы разрешили пользоваться Напоминаниями на этом Mac.',
+    NSContactsUsageDescription:
+      'Mexerica ищет контакты, только по разрешённым вами полям, для Bot, которому вы разрешили пользоваться Контактами на этом Mac.',
+    NSAppleEventsUsageDescription:
+      'Mexerica использует автоматизацию, чтобы сообщать Computer Use о завершении хода Bot, а также искать и редактировать заметки в Заметках, когда вы разрешаете Bot пользоваться Заметками на этом Mac.',
+  },
+  ur: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica آپ کے کیلنڈر کے ایونٹس صرف اس Bot کے لیے پڑھتا اور بدلتا ہے جسے آپ اس Mac پر کیلنڈر استعمال کرنے دیتے ہیں۔',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica آپ کی یاد دہانیاں صرف اس Bot کے لیے پڑھتا اور بدلتا ہے جسے آپ اس Mac پر یاد دہانیاں استعمال کرنے دیتے ہیں۔',
+    NSContactsUsageDescription:
+      'Mexerica روابط تلاش کرتا ہے، صرف ان خانوں کے ساتھ جن کی آپ اجازت دیتے ہیں، اس Bot کے لیے جسے آپ اس Mac پر روابط استعمال کرنے دیتے ہیں۔',
+    NSAppleEventsUsageDescription:
+      'Mexerica آٹومیشن استعمال کرتا ہے تاکہ کسی Bot کی باری ختم ہونے پر Computer Use کو بتا سکے، اور جب آپ کسی Bot کو اس Mac پر نوٹس استعمال کرنے دیں تو نوٹس میں نوٹ تلاش اور ترمیم کر سکے۔',
+  },
+  gn: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica omoñe’ẽ ha omoambue ne calendario mba’e oikóva Bot reheguánte, remoneĩva oipuru hag̃ua Calendario ko Mac-pe.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica omoñe’ẽ ha omoambue ne recordatorio Bot reheguánte, remoneĩva oipuru hag̃ua Recordatorios ko Mac-pe.',
+    NSContactsUsageDescription:
+      'Mexerica oheka contacto, umi campo remoneĩvante reheve, Bot-pe g̃uarã remoneĩva oipuru hag̃ua Contactos ko Mac-pe.',
+    NSAppleEventsUsageDescription:
+      'Mexerica oipuru automatización omomarandu hag̃ua Computer Use-pe opávo peteĩ Bot jere, ha oheka ha omoambue hag̃ua nota Notas-pe remoneĩvo peteĩ Bot-pe oipuru Notas ko Mac-pe.',
+  },
+  de: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica liest und ändert deine Kalenderereignisse nur für den Bot, dem du auf diesem Mac den Kalender erlaubst.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica liest und ändert deine Erinnerungen nur für den Bot, dem du auf diesem Mac Erinnerungen erlaubst.',
+    NSContactsUsageDescription:
+      'Mexerica sucht Kontakte, nur mit den Feldern, die du erlaubst, für den Bot, dem du auf diesem Mac Kontakte erlaubst.',
+    NSAppleEventsUsageDescription:
+      'Mexerica nutzt Automatisierung, um Computer Use zu melden, wenn der Zug eines Bots endet, und um Notizen in Notizen zu suchen und zu bearbeiten, wenn du einem Bot auf diesem Mac Notizen erlaubst.',
+  },
+  pl: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica odczytuje i zmienia wydarzenia w kalendarzu tylko dla Bota, któremu pozwolisz używać Kalendarza na tym Macu.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica odczytuje i zmienia przypomnienia tylko dla Bota, któremu pozwolisz używać Przypomnień na tym Macu.',
+    NSContactsUsageDescription:
+      'Mexerica wyszukuje kontakty, tylko z dozwolonymi przez Ciebie polami, dla Bota, któremu pozwolisz używać Kontaktów na tym Macu.',
+    NSAppleEventsUsageDescription:
+      'Mexerica używa automatyzacji, aby powiadomić Computer Use o końcu tury Bota oraz aby wyszukiwać i edytować notatki w Notatkach, gdy pozwolisz Botowi używać Notatek na tym Macu.',
+  },
+  uk: {
+    NSCalendarsFullAccessUsageDescription:
+      'Mexerica читає й змінює події календаря лише для Bot, якому ви дозволили користуватися Календарем на цьому Mac.',
+    NSRemindersFullAccessUsageDescription:
+      'Mexerica читає й змінює нагадування лише для Bot, якому ви дозволили користуватися Нагадуваннями на цьому Mac.',
+    NSContactsUsageDescription:
+      'Mexerica шукає контакти, лише за дозволеними вами полями, для Bot, якому ви дозволили користуватися Контактами на цьому Mac.',
+    NSAppleEventsUsageDescription:
+      'Mexerica використовує автоматизацію, щоб повідомляти Computer Use про завершення ходу Bot, а також шукати й редагувати нотатки в Нотатках, коли ви дозволяєте Bot користуватися Нотатками на цьому Mac.',
+  },
 }
 
 /** One lproj's InfoPlist.strings, as the files under mac-info-plist/ hold it. */

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_projects_title">প্রকল্প</string>
+    <string name="mexerica_projects_leave">প্রকল্প ছাড়ুন</string>
+    <string name="mexerica_projects_failed">বাঁচাতে পারেনি। আবার চেষ্টা করুন</string>
+    <string name="mexerica_projects_empty">এখনো কোনো প্রকল্প নেই। প্রকল্প টিমের GitHub রিপোজিটরি ও নির্দেশনা একত্র করে।</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$dটি রিপোজিটরি</item>
+        <item quantity="other">%1$dটি রিপোজিটরি</item>
+    </plurals>
+    <string name="mexerica_projects_new">নতুন প্রকল্প</string>
+    <string name="mexerica_projects_who_team">দলের সবাই</string>
+    <string name="mexerica_projects_who_me">শুধু আমি</string>
+    <string name="mexerica_projects_who_members">আমি নির্বাচিত মানুষ</string>
+    <string name="mexerica_projects_edit">প্রকল্প সম্পাদনা</string>
+    <string name="mexerica_projects_folder">প্রতিটি কম্পিউটারে ফোল্ডার: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub সংগ্রহস্থল</string>
+    <string name="mexerica_projects_no_repos">এখনো কোনো রিপোজিটরি নেই।</string>
+    <string name="mexerica_projects_instructions">প্রকল্প নির্দেশাবলী</string>
+    <string name="mexerica_projects_inside">এর ভেতরের কাজ ও Bots</string>
+    <string name="mexerica_projects_inside_empty">এই প্রকল্পে এখনো কিছু খোলা হয়নি।</string>
+    <string name="mexerica_projects_new_task">এই প্রকল্পে নতুন কাজ</string>
+    <string name="mexerica_projects_name">প্রকল্পের নাম</string>
+    <string name="mexerica_projects_branch">শাখা</string>
+    <string name="mexerica_projects_remove_repo">%1$s সরান</string>
+    <string name="mexerica_projects_loading_repos">সংগ্রহস্থল লোড হচ্ছে...</string>
+    <string name="mexerica_projects_no_more_repos">আর কোন ভান্ডার নেই। আরও দেখতে সেটিংসে GitHub কানেক্ট করুন।</string>
+    <string name="mexerica_projects_add_repo">একটি GitHub সংগ্রহস্থল লিঙ্ক করুন</string>
+    <string name="mexerica_projects_who">কে দেখে</string>
+    <string name="mexerica_projects_shared_bots">Bots অন্যান্য লোকেদের সাথে কথা বলে শুধুমাত্র সেই প্রকল্পে যোগ দিতে পারে যা পুরো দল দেখে।</string>
+    <string name="mexerica_projects_delete">প্রকল্প মুছুন</string>
+    <string name="mexerica_projects_create">প্রকল্প তৈরি করুন</string>
+    <string name="mexerica_projects_save">সংরক্ষণ করুন</string>
+    <string name="mexerica_projects_delete_title">%1$s মুছবেন?</string>
+    <string name="mexerica_projects_delete_body">এর কাজ এবং Bots প্রকল্প ছাড়াই থাকে। ইতিমধ্যে কম্পিউটারে থাকা ক্লোনগুলি মুছে ফেলা হয় না৷</string>
+    <string name="mexerica_projects_bot_menu">প্রকল্প</string>
+    <string name="mexerica_projects_bot_title">%1$s-এর প্রকল্প</string>
+    <string name="mexerica_projects_none">কোনো প্রকল্প নেই</string>
+</resources>

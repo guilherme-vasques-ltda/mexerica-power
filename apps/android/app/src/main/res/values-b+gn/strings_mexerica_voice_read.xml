@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Emoñe’ẽ hatã</string>
+    <string name="mexerica_voice_read_stop">Anive relee</string>
+    <string name="mexerica_voice_read_failed">Ndaikatúi omoñe’ẽ hatã pe ñembohovái</string>
+    <string name="mexerica_voice_read_device">Ko teléfono ñe’ẽ (gratis)</string>
+    <string name="mexerica_voice_read_help">Ojeporu ñembohovái ñehendu hag̃ua. Teléfono ñe’ẽ gratis.</string>
+    <string name="mexerica_voice_read_key_missing">Emoĩ clave oikóva Configuración &gt; Voz-pe.</string>
+    <string name="mexerica_voice_read_busy">Proveedor voz ocupado. Eha’ã upéi.</string>
+</resources>

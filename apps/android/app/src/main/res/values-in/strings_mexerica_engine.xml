@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_engine_bundled">Mexerica Engine — disertakan dan diuji</string>
+    <string name="mexerica_engine_builtin_name">AI bawaan</string>
+    <string name="mexerica_engine_bundled">AI bawaan — disertakan dan diuji</string>
     <string name="mexerica_external_opencode">OpenCode — terinstal di komputer ini</string>
     <string name="mexerica_legacy_opencode">OpenCode — konfigurasi sebelumnya</string>
     <string name="mexerica_external_pi">Pi — terinstal di komputer ini</string>

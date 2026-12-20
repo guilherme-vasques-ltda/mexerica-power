@@ -1,0 +1,4 @@
+"NSCalendarsFullAccessUsageDescription" = "Mexerica आपके कैलेंडर इवेंट सिर्फ़ उस Bot के लिए पढ़ता और बदलता है जिसे आप इस Mac पर कैलेंडर इस्तेमाल करने देते हैं।";
+"NSRemindersFullAccessUsageDescription" = "Mexerica आपके रिमाइंडर सिर्फ़ उस Bot के लिए पढ़ता और बदलता है जिसे आप इस Mac पर रिमाइंडर इस्तेमाल करने देते हैं।";
+"NSContactsUsageDescription" = "Mexerica संपर्क खोजता है, सिर्फ़ उन फ़ील्ड के साथ जिनकी आप अनुमति देते हैं, उस Bot के लिए जिसे आप इस Mac पर संपर्क इस्तेमाल करने देते हैं।";
+"NSAppleEventsUsageDescription" = "Mexerica ऑटोमेशन का इस्तेमाल करता है ताकि किसी Bot की बारी खत्म होने पर Computer Use को बता सके, और जब आप किसी Bot को इस Mac पर नोट्स इस्तेमाल करने दें तो नोट्स में नोट खोज और बदल सके।";

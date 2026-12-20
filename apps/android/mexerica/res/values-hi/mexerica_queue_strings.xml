@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">अभी भेजें</string>
+    <string name="mexerica_queue_send_now_hint">अभी भेजें चल रहे टर्न में जुड़ता है और चल रहे टूल को रोक सकता है।</string>
+    <string name="mexerica_queue_reorder_failed">क्रम नहीं बदला जा सका। कतार सर्वर क्रम में लौट आई।</string>
+    <string name="mexerica_queue_drag">दबाकर रखें और क्रम बदलने के लिए खींचें</string>
+    <string name="mexerica_queue_edit">संपादित करें</string>
+</resources>

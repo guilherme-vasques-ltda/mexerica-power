@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { useBotsOn } from './bots'
 import { ConnectionFields } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
+import { VercelTokenPassNotice } from './ConnectNotices'
 
 import type { ConnectAiProvider } from './catalog'
 import type { CardsDraft } from './connectAiDraft'
@@ -49,6 +50,7 @@ export function KeyForm({
   return (
     <div className="max-w-xl space-y-4">
       <ConnectionFields {...{ cards, saving, change, setKey, entry, apiKey }} />
+      {entry?.id === 'vercel-ai-gateway' && <VercelTokenPassNotice />}
       {entry?.keysUrl && (
         <a
           href={entry.keysUrl}

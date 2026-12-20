@@ -241,3 +241,99 @@ describe('authorization before anything about the destination is read', () => {
     expect(seen).toEqual(['presence', 'folder'])
   })
 })
+
+describe('a project conversation (MEP-1314)', () => {
+  const projectId = '00000000-0000-4000-8000-000000000001'
+  const project = { ...conversation, mexericaProjectId: projectId }
+  const there = 'C:\\Users\\ana\\Clientes\\loja'
+
+  function destination(reply: string | (() => Promise<string>)) {
+    const sent: string[] = []
+    const deps = {
+      ...allowed,
+      supports: async () => true,
+      projectFolder: async () => 'Mexerica/loja',
+      memory: async () => null,
+      ask: async (_runtime: string, input: string) => {
+        sent.push(input)
+
+        return typeof reply === 'string' ? reply : reply()
+      },
+    }
+
+    return { sent, deps }
+  }
+
+  test('the preview shows no folder and asks the destination nothing about it', async () => {
+    const { sent, deps } = destination('{"exists":true}')
+
+    for (const runtime of [source, 'local_user-1_device-1_codex', target])
+      expect(await moveDestination(project, runtime, 'user-1', deps)).toEqual({
+        memory: null,
+        folder: null,
+      })
+    expect(sent).toEqual([])
+  })
+
+  test('on the same computer the folder stays as it is, without asking', async () => {
+    const { sent, deps } = destination('{}')
+
+    expect(await movedWorkspace(project, 'local_user-1_device-1_codex', 'user-1', deps)).toEqual({
+      ...workspace,
+      runtimeId: 'local_user-1_device-1_codex',
+    })
+    expect(sent).toEqual([])
+  })
+
+  test('another computer is asked by project, never by path, and keeps the folder it names', async () => {
+    const { sent, deps } = destination(JSON.stringify({ project: true, path: there }))
+
+    expect(await movedWorkspace(project, target, 'user-1', deps)).toEqual({
+      kind: 'folder',
+      path: there,
+      runtimeId: target,
+    })
+    expect(sent.map((input) => JSON.parse(input))).toEqual([
+      { action: 'projectFolder', teamId: 'team-1', projectId, folder: 'Mexerica/loja' },
+    ])
+    expect(sent.join('')).not.toContain(path)
+  })
+
+  test('without a usable answer no folder goes along, so the default one is used there', async () => {
+    const answers = [
+      JSON.stringify({ project: true, path: null }),
+      JSON.stringify({ exists: true }),
+      JSON.stringify({ project: true, path: 'relative/dir' }),
+      JSON.stringify({ project: true, path: '/a\0b' }),
+      'not json',
+    ]
+
+    for (const answer of answers)
+      expect(
+        await movedWorkspace(project, target, 'user-1', destination(answer).deps),
+      ).toBeUndefined()
+    const offline = destination(async () => {
+      throw new Error('offline')
+    })
+
+    expect(await movedWorkspace(project, target, 'user-1', offline.deps)).toBeUndefined()
+    const older = destination('{}')
+
+    expect(
+      await movedWorkspace(project, target, 'user-1', {
+        ...older.deps,
+        supports: async () => false,
+      }),
+    ).toBeUndefined()
+    expect(older.sent).toEqual([])
+    const gone = destination('{}')
+
+    expect(
+      await movedWorkspace(project, target, 'user-1', {
+        ...gone.deps,
+        projectFolder: async () => undefined,
+      }),
+    ).toBeUndefined()
+    expect(gone.sent).toEqual([])
+  })
+})
