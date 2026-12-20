@@ -104,7 +104,7 @@ async function render() {
 }
 
 const staleWarning =
-  'This account was removed or needs reconnecting. Until you pick another, the Bot asks which account to use.'
+  'Reconnect this account or pick another. Until then, the Bot asks which one to use.'
 
 test('renders nothing when the server answers 404', async () => {
   failure = new Error(
@@ -145,7 +145,7 @@ test('save is disabled until a change and sends the body with the shown revision
   answer = view()
   const rendered = await render()
   const save = [...rendered.container.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === 'Save',
+    (button) => button.textContent?.trim() === 'Save rules',
   )
 
   assert.ok(save)

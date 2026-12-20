@@ -27,12 +27,14 @@ const accountOptions = (view: GithubAccountRulesView, selected?: string) => {
     : options
 }
 
-function StaleWarning() {
+const ROW_GRID = 'grid grid-cols-[8rem_minmax(0,1fr)_10rem_2rem] items-center gap-2'
+
+function StaleWarning({ short = false }: { short?: boolean }) {
   return (
-    <p className="text-[12px] text-warning">
-      {t(
-        'This account was removed or needs reconnecting. Until you pick another, the Bot asks which account to use.',
-      )}
+    <p role="status" className="text-[12px] text-warning">
+      {short
+        ? t('Reconnect this account or pick another.')
+        : t('Reconnect this account or pick another. Until then, the Bot asks which one to use.')}
     </p>
   )
 }
@@ -57,7 +59,7 @@ function ExceptionRow({
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-2">
+      <div className={ROW_GRID}>
         <AppSelect
           ariaLabel={scopeLabel}
           value={exception.scope}
@@ -69,12 +71,11 @@ function ExceptionRow({
             { value: 'owner', label: t('Owner|githubScope') },
             { value: 'repo', label: t('Repository|githubScope') },
           ]}
-          triggerClassName="w-32"
           size="sm"
         />
-        <InputGroup className="min-w-0 flex-1">
+        <InputGroup className="min-w-0">
           <InputGroupInput
-            aria-label={scopeLabel}
+            aria-label={t('Owner or repository name')}
             className={`${fieldClass} h-8`}
             placeholder={exception.scope === 'owner' ? t('owner') : t('owner/repo')}
             value={exception.target}
@@ -88,7 +89,6 @@ function ExceptionRow({
           disabled={disabled}
           onValueChange={(connectionId) => onChange({ ...exception, connectionId })}
           options={accountOptions(view, exception.connectionId)}
-          triggerClassName="w-40"
           size="sm"
         />
         <IconButton
@@ -99,7 +99,7 @@ function ExceptionRow({
           onClick={onRemove}
         />
       </div>
-      {stale && <StaleWarning />}
+      {stale && <StaleWarning short />}
     </div>
   )
 }
@@ -149,8 +149,8 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
   return (
     <section className="mt-6 max-w-2xl space-y-3" aria-label={t('Which account to use')}>
       <div className="space-y-1">
-        <h2 className="text-[13px] font-medium text-main">{t('Which account to use')}</h2>
-        <p className="text-[12px] text-secondary">
+        <h2 className="text-sm font-medium text-main">{t('Which account to use')}</h2>
+        <p className="text-[12.5px] text-secondary">
           {t(
             'When a Bot uses your GitHub, it follows these rules: first the repository, then the owner, then the default account.',
           )}
@@ -170,6 +170,7 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
       <div className="space-y-1">
         <p className="text-xs text-secondary">{t('Default account')}</p>
         <AppSelect
+          className="max-w-xs"
           ariaLabel={t('Default account')}
           value={defaultConnectionId ?? 'none'}
           disabled={!enabled || busy}
@@ -195,6 +196,17 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
             {t('Add exception')}
           </Button>
         </div>
+        {exceptions.length === 0 ? (
+          <p className="text-xs text-tertiary">
+            {t('No exceptions. The default account applies to everything.')}
+          </p>
+        ) : (
+          <div className={`${ROW_GRID} text-xs text-secondary`} aria-hidden="true">
+            <span>{t('Type|githubRule')}</span>
+            <span>{t('Name|githubRule')}</span>
+            <span>{t('Account to use')}</span>
+          </div>
+        )}
         {exceptions.map((exception) => (
           <ExceptionRow
             key={exception.key}
@@ -220,7 +232,7 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
           disabled={!changed || busy}
           onClick={() => void save.mutateAsync(body).catch(() => null)}
         >
-          {busy ? t('Saving…') : t('Save')}
+          {busy ? t('Saving…') : t('Save rules')}
         </Button>
       </div>
     </section>
