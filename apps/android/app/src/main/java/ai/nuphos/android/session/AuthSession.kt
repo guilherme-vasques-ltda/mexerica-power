@@ -309,7 +309,7 @@ class AuthSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
-                legalConsentError = e.message ?: app.getString(R.string.shell_auth_consent_load_failed)
+                legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
             } finally {
                 if (generation == expected && request == legalConsentRequest) legalConsentBusy = false
             }
@@ -340,7 +340,7 @@ class AuthSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
-                legalConsentError = e.message ?: app.getString(R.string.shell_auth_consent_load_failed)
+                legalConsentError = app.getString(R.string.shell_auth_consent_save_failed)
             } finally {
                 if (generation == expected && request == legalConsentRequest) legalConsentBusy = false
             }
@@ -504,7 +504,12 @@ class AuthSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // Offline: the Home opened from the saved account stays, and the next resume checks again.
-                if (matches(expected, saved)) unverified = true
+                if (matches(expected, saved)) {
+                    unverified = true
+                    if (!legalConsentLoaded) {
+                        legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
+                    }
+                }
             }
         }
     }

@@ -32,7 +32,7 @@ import type {
   MacPermission,
   PastedAttachmentPayload,
 } from './app-types.ts'
-import type { LegalConsentUpdateInput, LegalDocId } from '../mexerica/legal-consent/contract.ts'
+import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent.ts'
 import type { SkillScope } from './plan-types.ts'
 
 export const appApi = {

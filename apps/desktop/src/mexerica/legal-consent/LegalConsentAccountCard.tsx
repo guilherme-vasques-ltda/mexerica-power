@@ -9,7 +9,11 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { LegalDocumentDialog } from './LegalDocumentDialog'
 
-import type { LegalConsentStatus, LegalDocId, LegalDocStatus } from './contract'
+import type {
+  LegalConsentStatus,
+  LegalDocId,
+  LegalDocStatus,
+} from '../../../shared/mexerica/legal-consent'
 
 function formatConsentDate(iso: string | null): string | null {
   if (!iso) return null

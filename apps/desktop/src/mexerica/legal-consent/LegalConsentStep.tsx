@@ -5,12 +5,13 @@ import { useState } from 'react'
 import { api } from '../../api'
 import { requestAddAccount } from '../../app/accounts'
 import { Button } from '../../components/ui/button'
+import { Checkbox } from '../../components/ui/checkbox'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
 
 import { LegalDocumentDialog } from './LegalDocumentDialog'
 
-import type { LegalConsentStatus, LegalDocId } from './contract'
+import type { LegalConsentStatus, LegalDocId } from '../../../shared/mexerica/legal-consent'
 
 const BERGA_FIGURINHA = '/mexerica/figurinhas/berga/combinado.png'
 
@@ -37,14 +38,13 @@ function LegalDocRow({
 }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
-      <input
+      <Checkbox
         id={`legal-consent-${id}`}
-        type="checkbox"
         checked={checked}
         disabled={busy}
-        onChange={(e) => onToggle(e.target.checked)}
+        onCheckedChange={(next) => onToggle(next)}
         aria-label={label}
-        className="size-4 shrink-0 cursor-pointer accent-action-primary"
+        className="size-6 cursor-pointer"
       />
       <label htmlFor={`legal-consent-${id}`} className="min-w-0 flex-1 cursor-pointer select-none">
         <div className="flex flex-wrap items-center gap-2">
@@ -55,7 +55,7 @@ function LegalDocRow({
               {t('Accepted')}
             </span>
           ) : (
-            <span className="rounded-full bg-status-attention/15 px-2 py-0.5 text-[11px] font-medium text-status-attention">
+            <span className="rounded-full bg-status-attention/15 px-2 py-0.5 text-xs font-medium text-primary">
               {t('Pending')}
             </span>
           )}
@@ -100,8 +100,8 @@ export function LegalConsentStep({
 
       if (next.allAccepted) onAccepted(next)
       else setError(t('Please accept both documents to continue.'))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+    } catch {
+      setError(t('Could not save'))
     } finally {
       setBusy(false)
     }

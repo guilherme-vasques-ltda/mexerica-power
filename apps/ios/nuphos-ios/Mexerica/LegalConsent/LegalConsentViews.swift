@@ -92,7 +92,7 @@ struct LegalConsentView: View {
                                     privacyVersion: status.privacy.requiredVersion
                                 )
                             } catch {
-                                self.error = error.localizedDescription
+                                self.error = String(localized: "Could not save your choice")
                             }
                             busy = false
                         }
@@ -298,7 +298,7 @@ struct LegalDocumentSheet: View {
         do {
             payload = try await LegalConsentAPI.document(doc, token: token)
         } catch {
-            self.error = error.localizedDescription
+            self.error = String(localized: "Could not load the official document right now. You can open it in your browser.")
         }
         loading = false
     }

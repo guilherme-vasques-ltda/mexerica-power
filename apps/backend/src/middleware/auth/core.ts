@@ -13,30 +13,22 @@ import {
 } from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
-import {
-  legalConsentVersionHeader,
-  readLegalConsent,
-  shownLegalConsentVersion,
-} from '@/mexerica/legal-consent/store'
+import { legalConsentSupported, readLegalConsent } from '@/mexerica/legal-consent/store'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
 import type { Context, MiddlewareHandler } from 'hono'
 
 async function enforceLegalConsent(c: Context, userId: string): Promise<void> {
-  const legalVersion = legalConsentVersionHeader((n) => c.req.header(n))
-
   if (
-    !legalVersion ||
+    !legalConsentSupported((name) => c.req.header(name)) ||
     c.req.path.startsWith('/auth/') ||
     c.req.path.startsWith('/push/devices') ||
     /\/(abort|cancel|cancel-runtime)$/.test(c.req.path)
   ) {
     return
   }
-  const shownLegal = shownLegalConsentVersion(legalVersion)
-
-  if (!shownLegal || !(await readLegalConsent(userId)).allAccepted) {
+  if (!(await readLegalConsent(userId)).allAccepted) {
     throw new AppError(
       403,
       'legal_consent_required',

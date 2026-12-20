@@ -56,7 +56,9 @@ fun NuphosRoot(auth: AuthSession) {
                 AuthSession.State.Restoring -> "restoring"
                 is AuthSession.State.SignedOut, AuthSession.State.SigningIn -> "login"
                 is AuthSession.State.SignedIn -> when {
-                    (auth.legalConsentLoaded && !auth.legalConsentAccepted) || auth.legalConsentError != null -> "legal-consent"
+                    auth.legalConsentError != null -> "legal-consent"
+                    !auth.legalConsentLoaded -> "restoring"
+                    !auth.legalConsentAccepted -> "legal-consent"
                     auth.aiAllowed -> "home"
                     auth.consentBusy && auth.consentVersion == null -> "restoring"
                     auth.consentVersion == AccountApi.AI_CONSENT_VERSION -> "consent"

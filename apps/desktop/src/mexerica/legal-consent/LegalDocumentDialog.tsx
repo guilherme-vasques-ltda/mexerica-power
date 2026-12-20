@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
-import type { LegalDocId, LegalDocumentPayload } from './contract'
+import type { LegalDocId, LegalDocumentPayload } from '../../../shared/mexerica/legal-consent'
 
 const FALLBACK_URL: Record<LegalDocId, string> = {
   terms: 'https://www.mexerica.app/terms',
@@ -16,8 +16,7 @@ const FALLBACK_URL: Record<LegalDocId, string> = {
 }
 
 type DocOutcome =
-  | { key: string; kind: 'ready'; payload: LegalDocumentPayload }
-  | { key: string; kind: 'error'; message: string }
+  { key: string; kind: 'ready'; payload: LegalDocumentPayload } | { key: string; kind: 'error' }
 
 export function LegalDocumentDialog({
   doc,
@@ -39,12 +38,11 @@ export function LegalDocumentDialog({
       .then((payload) => {
         if (active) setOutcome({ key: requestKey, kind: 'ready', payload })
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (active) {
           setOutcome({
             key: requestKey,
             kind: 'error',
-            message: err instanceof Error ? err.message : t('Could not load document'),
           })
         }
       })
@@ -77,7 +75,7 @@ export function LegalDocumentDialog({
         />
       }
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex w-full items-center justify-between gap-3 px-6 py-3">
           <button
             type="button"
             onClick={() => void api.appOpenExternal(url)}
@@ -93,13 +91,13 @@ export function LegalDocumentDialog({
       }
     >
       {loading && (
-        <div className="flex items-center justify-center py-12">
+        <div className="flex items-center justify-center px-6 py-12">
           <Loader2 className="size-5 animate-spin text-tertiary" />
         </div>
       )}
       {current?.kind === 'error' && (
-        <div className="space-y-3 py-6 text-[13px] text-secondary">
-          <p className="text-status-attention">{current.message}</p>
+        <div className="space-y-3 px-6 py-6 text-sm text-secondary">
+          <p className="text-status-attention">{t('Could not load document')}</p>
           <Button
             type="button"
             size="sm"
@@ -111,7 +109,7 @@ export function LegalDocumentDialog({
         </div>
       )}
       {payload?.unavailable && (
-        <div className="space-y-3 py-6 text-[13px] text-secondary">
+        <div className="space-y-3 px-6 py-6 text-sm text-secondary">
           <p>
             {t('Could not load the official document right now. You can open it in your browser.')}
           </p>
@@ -126,7 +124,7 @@ export function LegalDocumentDialog({
         </div>
       )}
       {payload && !payload.unavailable && (
-        <div className="space-y-3 text-[13px] leading-relaxed text-secondary">
+        <div className="space-y-3 px-6 py-4 text-sm leading-relaxed text-secondary">
           {payload.updatedLabel && (
             <p className="border-b border-line-control pb-2.5 text-[12px] text-tertiary">
               {payload.updatedLabel}

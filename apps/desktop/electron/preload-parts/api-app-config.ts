@@ -5,7 +5,7 @@ import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from '../web-base-url'
 
 import { getBootSendDiagnostics, getBootSendUsageData } from './boot-config'
 
-import type { LegalConsentUpdateInput, LegalDocId } from '../../src/mexerica/legal-consent/contract'
+import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent'
 import type { UserInfo } from '../auth-status'
 import type { LoginItemState } from '../main/login-item'
 

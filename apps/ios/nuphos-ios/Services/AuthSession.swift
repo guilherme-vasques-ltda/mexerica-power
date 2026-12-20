@@ -127,6 +127,8 @@ final class AuthSession {
             }
             aiConsentAccepted = !CommandLine.arguments.contains("-preview-consent")
             aiConsentVersion = AccountAPI.aiConsentVersion
+            legalConsentSupported = false
+            legalConsentLoaded = true
             let previewName = UserDefaults.standard.string(forKey: "previewUserName")
             state = .signedIn(previewName.map { NuphosUser(id: NuphosUser.preview.id, email: NuphosUser.preview.email, name: $0,
                                                            username: NuphosUser.preview.username, avatarURL: "") } ?? .preview)
@@ -183,9 +185,14 @@ final class AuthSession {
             catch { state = .signedOut(error: String(localized: "We could not remove the expired session. Try again.")); return }
             state = .signedOut(error: String(localized: "This account's session expired. Sign in again."))
         } catch {
-            // Offline: a Home painted from the cache stays, as a chat app's does.
             guard generation == expected, token == saved else { return }
-            if self.user != nil { unverified = true; return }
+            if self.user != nil {
+                unverified = true
+                if !legalConsentLoaded {
+                    legalConsentError = String(localized: "We could not reach Mexerica. Check your connection and try again.")
+                }
+                return
+            }
             token = nil
             state = .signedOut(error: String(localized: "We could not reach Mexerica. Check your connection and try again."))
         }
@@ -452,7 +459,7 @@ final class AuthSession {
             legalConsentLoaded = true
         } catch {
             if generation == expected, !Task.isCancelled {
-                legalConsentError = error.localizedDescription
+                legalConsentError = String(localized: "We could not reach Mexerica. Check your connection and try again.")
             }
         }
     }

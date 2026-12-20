@@ -9,7 +9,7 @@ import type {
   LegalConsentUpdateInput,
   LegalDocId,
   LegalDocumentPayload,
-} from './contract'
+} from '../../../shared/mexerica/legal-consent'
 
 const dom = new Window()
 

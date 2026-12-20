@@ -12,7 +12,7 @@ import {
   LEGAL_CONSENT_VERSION,
   LEGAL_PRIVACY_VERSION,
   LEGAL_TERMS_VERSION,
-  shownLegalConsentVersion,
+  legalConsentSupported,
 } from './store'
 
 describe('legal-consent store helpers', () => {
@@ -68,10 +68,12 @@ describe('legal-consent store helpers', () => {
     expect(complete.privacy.acceptedAt).toBe(at.toISOString())
   })
 
-  test('validates known header version', () => {
-    expect(shownLegalConsentVersion(LEGAL_CONSENT_VERSION)).toBe(LEGAL_CONSENT_VERSION)
-    expect(shownLegalConsentVersion('1999-01-01')).toBeUndefined()
-    expect(shownLegalConsentVersion(undefined)).toBeUndefined()
+  test('recognizes client support without tying the client to a document version', () => {
+    expect(
+      legalConsentSupported((name) => (name === 'x-mexerica-legal-consent' ? '1' : undefined)),
+    ).toBe(true)
+    expect(legalConsentSupported(() => LEGAL_CONSENT_VERSION)).toBe(false)
+    expect(legalConsentSupported(() => undefined)).toBe(false)
   })
 })
 
@@ -122,5 +124,46 @@ describe('legal-consent documents', () => {
     expect(doc.unavailable).toBe(true)
     expect(doc.sections).toEqual([])
     expect(doc.url).toBe('https://www.mexerica.app/termos/')
+  })
+
+  test('cancels an oversized response rather than offering partial legal text', async () => {
+    clearLegalDocumentCache()
+    let cancelled = false
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('<main><p>Official text</p>'))
+        controller.enqueue(new Uint8Array(128 * 1024))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    const fetcher = (() => Promise.resolve(new Response(body))) as unknown as typeof fetch
+
+    const doc = await fetchLegalDocument('terms', 'en', fetcher)
+
+    expect(cancelled).toBe(true)
+    expect(doc.unavailable).toBe(true)
+    expect(doc.sections).toEqual([])
+  })
+
+  test('uses a single deadline for an approved same-origin redirect', async () => {
+    clearLegalDocumentCache()
+    const signals: (AbortSignal | null | undefined)[] = []
+    const fetcher = ((_: string, init: RequestInit) => {
+      signals.push(init.signal)
+      return Promise.resolve(
+        signals.length === 1
+          ? new Response(null, { status: 302, headers: { location: '/privacy' } })
+          : new Response('<main><h1>Privacy Policy</h1><p>Official text.</p></main>'),
+      )
+    }) as unknown as typeof fetch
+
+    const doc = await fetchLegalDocument('privacy', 'en', fetcher)
+
+    expect(signals).toHaveLength(2)
+    expect(signals[0]).toBeInstanceOf(AbortSignal)
+    expect(signals[1]).toBe(signals[0])
+    expect(doc.sections).toEqual([{ paragraphs: ['Official text.'] }])
   })
 })

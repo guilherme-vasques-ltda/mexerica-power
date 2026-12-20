@@ -127,9 +127,10 @@ function extractTagBlocks(html: string): { tag: string; text: string }[] {
   let match = re.exec(html)
 
   while (match) {
-    const text = stripTags(match[2])
+    const [, tag, inner] = match
+    const text = tag && inner ? stripTags(inner) : ''
 
-    if (text) blocks.push({ tag: match[1].toLowerCase(), text })
+    if (tag && text) blocks.push({ tag: tag.toLowerCase(), text })
     match = re.exec(html)
   }
 
@@ -186,17 +187,19 @@ export function parseLegalHtml(
 
 async function fetchFixedOrigin(url: string, fetcher: typeof fetch): Promise<string | null> {
   let target = url
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS)
 
   for (let hop = 0; hop < 2; hop++) {
     const res = await fetcher(target, {
       redirect: 'manual',
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal,
       headers: { Accept: 'text/html' },
     })
 
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get('location')
 
+      await res.body?.cancel()
       if (!loc) return null
       const resolved = new URL(loc, target)
 
@@ -204,13 +207,40 @@ async function fetchFixedOrigin(url: string, fetcher: typeof fetch): Promise<str
       target = `${resolved.origin}${resolved.pathname}`
       continue
     }
-    if (!res.ok) return null
-    const buf = new Uint8Array(await res.arrayBuffer())
+    if (!res.ok || !res.body) {
+      await res.body?.cancel()
 
-    return new TextDecoder('utf-8', { fatal: false }).decode(buf.subarray(0, MAX_BYTES))
+      return null
+    }
+
+    return readBoundedHtml(res.body)
   }
 
   return null
+}
+
+async function readBoundedHtml(body: ReadableStream<Uint8Array>): Promise<string | null> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let bytes = 0
+  let html = ''
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+
+      if (done) return html + decoder.decode()
+      bytes += value.byteLength
+      if (bytes > MAX_BYTES) {
+        await reader.cancel()
+
+        return null
+      }
+      html += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    reader.releaseLock()
+  }
 }
 
 export async function fetchLegalDocument(

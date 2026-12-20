@@ -151,6 +151,7 @@ app.use(
       'X-Atlas-Locale',
       'X-Atlas-Url',
       'X-Atlas-Client',
+      'X-Mexerica-Legal-Consent',
     ],
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }),

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { LEGAL_CONSENT_VERSION } from '../../src/mexerica/legal-consent/contract.ts'
+import { LEGAL_CONSENT_SUPPORT } from '../../shared/mexerica/legal-consent.ts'
 import { readConfig } from '../auth/config.ts'
 import { apiErrorMessage } from '../auth/web.ts'
 
@@ -9,7 +9,7 @@ import type {
   LegalConsentUpdateInput,
   LegalDocId,
   LegalDocumentPayload,
-} from '../../src/mexerica/legal-consent/contract.ts'
+} from '../../shared/mexerica/legal-consent.ts'
 
 async function requireAuthConfig(): Promise<{ api: string; token: string }> {
   const read = await readConfig()
@@ -23,7 +23,7 @@ function authHeaders(token: string): Record<string, string> {
   return {
     authorization: `Bearer ${token}`,
     'content-type': 'application/json',
-    'x-mexerica-legal-consent-version': LEGAL_CONSENT_VERSION,
+    ...LEGAL_CONSENT_SUPPORT,
   }
 }
 
@@ -63,6 +63,8 @@ export async function readLegalDocument(
   doc: LegalDocId,
   lang?: string,
 ): Promise<LegalDocumentPayload> {
+  if (doc !== 'terms' && doc !== 'privacy') throw new Error('Invalid legal document')
+
   const { api, token } = await requireAuthConfig()
   const query = lang ? `?lang=${encodeURIComponent(lang)}` : ''
   const res = await fetch(`${api}/auth/legal-consent/document/${doc}${query}`, {

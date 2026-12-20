@@ -37,20 +37,13 @@ export const LEGAL_TERMS_VERSION = '2026-12-19'
 export const LEGAL_PRIVACY_VERSION = '2026-12-19'
 export const LEGAL_CONSENT_VERSION = '2026-12-19'
 
-const SHOWN_LEGAL_VERSIONS = [LEGAL_CONSENT_VERSION] as const
 const VALID_DOC_VERSIONS: Record<LegalDocId, readonly string[]> = {
   terms: [LEGAL_TERMS_VERSION],
   privacy: [LEGAL_PRIVACY_VERSION],
 }
 
-export function legalConsentVersionHeader(
-  get: (name: string) => string | undefined,
-): string | undefined {
-  return get('x-mexerica-legal-consent-version')
-}
-
-export function shownLegalConsentVersion(sent: unknown): string | undefined {
-  return SHOWN_LEGAL_VERSIONS.find((version) => version === sent)
+export function legalConsentSupported(get: (name: string) => string | undefined): boolean {
+  return get('x-mexerica-legal-consent') === '1'
 }
 
 export function formatLegalDocStatus(
@@ -115,21 +108,25 @@ function parseDocInput(
   return { version: valid, accepted }
 }
 
-function nextStoredDoc(
-  prev: StoredLegalDocConsent | undefined,
-  update: { version: string; accepted: boolean },
-  now: Date,
-): StoredLegalDocConsent {
-  if (!update.accepted) {
-    return { version: update.version, accepted: false, updatedAt: now }
-  }
-  const keepAcceptedAt = prev?.accepted && prev.version === update.version && prev.acceptedAt
+function legalDocUpdate(
+  doc: LegalDocId,
+  { version, accepted }: { version: string; accepted: boolean },
+) {
+  const path = `$legalConsent.${doc}`
 
   return {
-    version: update.version,
-    accepted: true,
-    acceptedAt: keepAcceptedAt ? prev.acceptedAt : now,
-    updatedAt: now,
+    version,
+    accepted,
+    updatedAt: '$$NOW',
+    ...(accepted && {
+      acceptedAt: {
+        $cond: [
+          { $and: [{ $eq: [`${path}.accepted`, true] }, { $eq: [`${path}.version`, version] }] },
+          { $ifNull: [`${path}.acceptedAt`, '$$NOW'] },
+          '$$NOW',
+        ],
+      },
+    }),
   }
 }
 
@@ -152,38 +149,22 @@ export async function saveLegalConsent(
     )
   }
 
-  const user = await users().findOne(
+  const user = await users().findOneAndUpdate(
     { _id: new ObjectId(userId), deletedAt: { $exists: false } },
-    { projection: { legalConsent: 1 } },
+    [
+      {
+        $set: {
+          ...(termsUpdate && { 'legalConsent.terms': legalDocUpdate('terms', termsUpdate) }),
+          ...(privacyUpdate && {
+            'legalConsent.privacy': legalDocUpdate('privacy', privacyUpdate),
+          }),
+        },
+      },
+    ],
+    { projection: { legalConsent: 1 }, returnDocument: 'after' },
   )
 
   if (!user) throw new AppError(401, 'unauthorized', 'Account is no longer available')
 
-  const now = new Date()
-  const $set: Record<string, StoredLegalDocConsent> = {}
-  const merged: StoredLegalConsent = { ...user.legalConsent }
-
-  if (termsUpdate) {
-    const next = nextStoredDoc(user.legalConsent?.terms, termsUpdate, now)
-
-    $set['legalConsent.terms'] = next
-    merged.terms = next
-  }
-  if (privacyUpdate) {
-    const next = nextStoredDoc(user.legalConsent?.privacy, privacyUpdate, now)
-
-    $set['legalConsent.privacy'] = next
-    merged.privacy = next
-  }
-
-  const result = await users().updateOne(
-    { _id: new ObjectId(userId), deletedAt: { $exists: false } },
-    { $set },
-  )
-
-  if (!result.matchedCount) {
-    throw new AppError(401, 'unauthorized', 'Account is no longer available')
-  }
-
-  return buildLegalConsentStatus(merged)
+  return buildLegalConsentStatus(user.legalConsent)
 }

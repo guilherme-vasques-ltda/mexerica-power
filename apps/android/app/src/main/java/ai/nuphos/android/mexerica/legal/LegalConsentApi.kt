@@ -58,10 +58,6 @@ class LegalConsentApi(
     private val token: String,
     private val origin: String = NuphosApi.baseUrl(token),
 ) {
-    companion object {
-        const val LEGAL_CONSENT_VERSION = "2026-12-19"
-    }
-
     /** Returns null when an older self-hosted server responds 404 for /auth/legal-consent. */
     suspend fun read(): LegalConsentStatus? = try {
         execute("legal-consent", "GET")
@@ -103,7 +99,6 @@ class LegalConsentApi(
             .header("Authorization", "Bearer $token")
             .header("Accept-Language", OnboardingLanguage.code(Locale.getDefault()))
             .header("x-atlas-client", Http.clientHeader())
-            .header("x-mexerica-legal-consent-version", LEGAL_CONSENT_VERSION)
             .method(method, jsonBody?.toRequestBody(Http.jsonMedia))
             .build()
         val response = try {

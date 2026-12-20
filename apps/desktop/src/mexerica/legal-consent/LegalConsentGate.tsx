@@ -9,13 +9,13 @@ import { t } from '../../i18n'
 
 import { LegalConsentStep } from './LegalConsentStep'
 
-import type { LegalConsentStatus } from './contract'
+import type { LegalConsentStatus } from '../../../shared/mexerica/legal-consent'
 import type { ReactNode } from 'react'
 
 type GateOutcome =
   | { key: string; kind: 'allowed' }
   | { key: string; kind: 'needed'; status: LegalConsentStatus }
-  | { key: string; kind: 'failed'; message: string }
+  | { key: string; kind: 'failed' }
 
 /** Blocks signed-in access until the account accepts the current Terms of Service and Privacy Policy. */
 export function LegalConsentGate({
@@ -44,12 +44,11 @@ export function LegalConsentGate({
           setOutcome({ key: requestKey, kind: 'needed', status: res.status })
         }
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (!active) return
         setOutcome({
           key: requestKey,
           kind: 'failed',
-          message: err instanceof Error ? err.message : String(err),
         })
       })
 
@@ -75,7 +74,7 @@ export function LegalConsentGate({
         )}
         {current?.kind === 'failed' && (
           <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-center">
-            <p className="text-[13px] text-secondary">{current.message}</p>
+            <p className="text-[13px] text-secondary">{t('Could not load document')}</p>
             <Button
               type="button"
               size="sm"
@@ -95,7 +94,7 @@ export function LegalConsentGate({
       <button
         type="button"
         onClick={() => requestAddAccount({ switching: true })}
-        className="titlebar-no-drag fixed bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-tertiary transition-colors hover:bg-state-hover hover:text-secondary"
+        className="titlebar-no-drag fixed bottom-3 start-3 z-10 flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-tertiary transition-colors hover:bg-state-hover hover:text-secondary"
       >
         <LogOut className="size-3.5" strokeWidth={1.8} />
         {t('Switch account')}

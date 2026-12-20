@@ -22,7 +22,11 @@ struct RootView: View {
                 #endif
             case .signedIn(let user):
                 #if !NUPHOS_SHARE_EXTENSION
-                if (session.legalConsentLoaded && !session.legalConsentAccepted) || session.legalConsentError != nil {
+                if session.legalConsentError != nil {
+                    LegalConsentView(user: user).id(session.generation)
+                } else if !session.legalConsentLoaded {
+                    SplashView()
+                } else if !session.legalConsentAccepted {
                     LegalConsentView(user: user).id(session.generation)
                 } else if session.aiConsentAccepted {
                     #if os(iOS)
