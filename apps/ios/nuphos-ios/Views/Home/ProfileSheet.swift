@@ -118,6 +118,8 @@ struct ProfileSheet: View {
 
                 ConversationSwipeSettingsSection()
 
+                LegalConsentAccountSection()
+
                 Section {
                     Toggle("Send usage data", isOn: $sendUsageData)
                         .accessibilityIdentifier("privacy.usageData")

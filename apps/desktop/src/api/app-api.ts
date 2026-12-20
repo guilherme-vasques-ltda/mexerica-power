@@ -32,6 +32,7 @@ import type {
   MacPermission,
   PastedAttachmentPayload,
 } from './app-types.ts'
+import type { LegalConsentUpdateInput, LegalDocId } from '../mexerica/legal-consent/contract.ts'
 import type { SkillScope } from './plan-types.ts'
 
 export const appApi = {
@@ -43,6 +44,12 @@ export const appApi = {
   }) => window.api.authUpdateProfile(input),
   authAIConsent: () => window.api.authAIConsent(),
   authSetAIConsent: (accepted: boolean) => window.api.authSetAIConsent(accepted),
+  mexericaLegalConsentRead: () =>
+    window.api?.mexericaLegalConsentRead?.() ?? Promise.resolve({ supported: false as const }),
+  mexericaLegalConsentSave: (input: LegalConsentUpdateInput) =>
+    window.api.mexericaLegalConsentSave(input),
+  mexericaLegalDocumentRead: (doc: LegalDocId, lang?: string) =>
+    window.api.mexericaLegalDocumentRead(doc, lang),
   appRequestNotifications: () => window.api.appRequestNotifications(),
   appOpenNotificationSettings: () => window.api.appOpenNotificationSettings(),
   appMacPermissions: () => window.api.appMacPermissions(),

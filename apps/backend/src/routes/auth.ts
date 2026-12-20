@@ -26,6 +26,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+import { authLegalConsent } from '@/mexerica/legal-consent/routes'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authMfa } from '@/routes/auth-mfa'
@@ -43,6 +44,7 @@ auth.route('/social', socialAuth)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
+auth.route('/legal-consent', authLegalConsent)
 
 auth.get('/me', requireAuth, (c) => {
   const cliToken = c.get('cliToken')

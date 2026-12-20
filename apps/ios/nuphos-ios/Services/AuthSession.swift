@@ -36,6 +36,13 @@ final class AuthSession {
     private(set) var aiConsentAccepted = false
     private(set) var aiConsentVersion: String?
     private(set) var aiConsentError: String?
+    private(set) var legalConsentStatus: LegalConsentStatus?
+    private(set) var legalConsentSupported = true
+    private(set) var legalConsentLoaded = false
+    private(set) var legalConsentError: String?
+    var legalConsentAccepted: Bool {
+        !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
+    }
     /// A sign-in that needs the account's second factor: its challenge, and the
     /// backend it came from. The sign-in screen asks for the code.
     private(set) var mfaChallenge: (token: String, origin: String)?
@@ -162,6 +169,7 @@ final class AuthSession {
             try savedAccounts.save(user: user, token: saved, origin: identityOrigin)
             clearLegacyToken()
             await loadAIConsent()
+            await loadLegalConsent()
             // Home may already be open from the cache, so the user can sign
             // out, or in again, before this answers. That session wins.
             guard generation == expected, token == saved else { return }
@@ -241,6 +249,7 @@ final class AuthSession {
         addingAccount = false
         returnAccountID = nil
         await loadAIConsent()
+        await loadLegalConsent()
         guard generation == expected, self.token == token else { return }
         sharingLoginID = try? SharedShareSession.publishLogin(token: token, accountID: user.id, backend: NuphosAPI.baseURL(for: token))
         state = .signedIn(user)
@@ -305,6 +314,7 @@ final class AuthSession {
             guard user.id == account.user.id else { throw NuphosAPI.Failure.unauthorized }
             try savedAccounts.save(user: user, token: saved, origin: account.origin)
             await loadAIConsent()
+            await loadLegalConsent()
             guard generation == expected else { return }
             sharingLoginID = try? SharedShareSession.publishLogin(token: saved, accountID: user.id, backend: NuphosAPI.baseURL(for: saved))
             state = .signedIn(user)
@@ -423,6 +433,44 @@ final class AuthSession {
             ComposerDrafts.clear()
             LaunchCache.clear()
         }
+    }
+
+    func loadLegalConsent() async {
+        legalConsentError = nil
+        guard let token else { return }
+        let expected = generation
+        do {
+            let result = try await LegalConsentAPI.read(token: token)
+            guard generation == expected, self.token == token else { return }
+            if let result {
+                legalConsentSupported = true
+                legalConsentStatus = result
+            } else {
+                legalConsentSupported = false
+                legalConsentStatus = nil
+            }
+            legalConsentLoaded = true
+        } catch {
+            if generation == expected, !Task.isCancelled {
+                legalConsentError = error.localizedDescription
+            }
+        }
+    }
+
+    func acceptLegalConsent(termsVersion: String, privacyVersion: String) async throws {
+        guard let token else { throw NuphosAPI.Failure.unauthorized }
+        let expected = generation
+        let result = try await LegalConsentAPI.save(
+            token: token,
+            termsVersion: termsVersion,
+            termsAccepted: true,
+            privacyVersion: privacyVersion,
+            privacyAccepted: true
+        )
+        guard generation == expected, self.token == token else { return }
+        legalConsentSupported = true
+        legalConsentStatus = result
+        legalConsentLoaded = true
     }
 
     func emailSignIn(email: String, credential: String, password: Bool, newPassword: String? = nil) async throws {
@@ -555,6 +603,10 @@ final class AuthSession {
         token = nil
         aiConsentAccepted = false
         aiConsentVersion = nil
+        legalConsentStatus = nil
+        legalConsentSupported = true
+        legalConsentLoaded = false
+        legalConsentError = nil
     }
 
     enum Failure: LocalizedError {

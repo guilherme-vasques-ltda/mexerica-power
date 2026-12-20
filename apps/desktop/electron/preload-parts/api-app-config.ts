@@ -5,6 +5,7 @@ import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from '../web-base-url'
 
 import { getBootSendDiagnostics, getBootSendUsageData } from './boot-config'
 
+import type { LegalConsentUpdateInput, LegalDocId } from '../../src/mexerica/legal-consent/contract'
 import type { UserInfo } from '../auth-status'
 import type { LoginItemState } from '../main/login-item'
 
@@ -31,6 +32,11 @@ export const appConfigApi = {
   appRelaunch: () => ipcRenderer.invoke('app:relaunch'),
   authAIConsent: () => ipcRenderer.invoke('auth:aiConsent'),
   authSetAIConsent: (accepted: boolean) => ipcRenderer.invoke('auth:setAIConsent', accepted),
+  mexericaLegalConsentRead: () => ipcRenderer.invoke('mexerica:legalConsentRead'),
+  mexericaLegalConsentSave: (input: LegalConsentUpdateInput) =>
+    ipcRenderer.invoke('mexerica:legalConsentSave', input),
+  mexericaLegalDocumentRead: (doc: LegalDocId, lang?: string) =>
+    ipcRenderer.invoke('mexerica:legalDocumentRead', doc, lang),
   // "Send crash reports and usage data" (main process owns the setting).
   sendDiagnostics: (): boolean => getBootSendDiagnostics(),
   // Whether usage data is sent: the setting is on and the backend is Nuphos Cloud.
