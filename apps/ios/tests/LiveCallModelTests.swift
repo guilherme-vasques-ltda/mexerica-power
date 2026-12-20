@@ -166,6 +166,16 @@ enum LiveCallModelTests {
         check(input.problem == .conversion, "tap without converted PCM is distinct from silence")
         input.observedPCM()
         check(input.problem == nil, "even converted PCM with only zero samples proves capture")
+        for invalid in [0, -1, Double.nan, Double.infinity] {
+            let setup = LiveCallInputSetup.makeConverter(rate: invalid, channels: 1) { 42 }
+            guard case .failure(.sampleRate) = setup else { fatalError("invalid sample rates must be distinguished") }
+        }
+        let invalidChannels = LiveCallInputSetup.makeConverter(rate: 24_000, channels: 0) { 42 }
+        guard case .failure(.channelCount) = invalidChannels else { fatalError("invalid channels must be distinguished") }
+        let noConverter = LiveCallInputSetup.makeConverter(rate: 24_000, channels: 1) { nil as Int? }
+        guard case .failure(.converter) = noConverter else { fatalError("converter creation failure must be distinguished") }
+        let ready = LiveCallInputSetup.makeConverter(rate: 24_000, channels: 1) { 42 }
+        guard case .success(42) = ready else { fatalError("a valid input format keeps its converter") }
         check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: true, engineRunning: true,
                                            pending: false, queued: true) == .keep, "an unchanged playing phone route stays live")
         check(LiveCallPhoneRecovery.action(active: true, carRoute: false, routeReady: true, engineRunning: false,

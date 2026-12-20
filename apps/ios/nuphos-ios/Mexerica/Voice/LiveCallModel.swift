@@ -335,6 +335,18 @@ nonisolated struct LiveCallInputStartup {
     var problem: Problem? { sawPCM ? nil : sawBuffer ? .conversion : .missingTap }
 }
 
+nonisolated enum LiveCallInputSetup: Error {
+    case sampleRate, channelCount, converter
+
+    static func makeConverter<Converter>(rate: Double, channels: UInt32,
+                                         create: () -> Converter?) -> Result<Converter, Self> {
+        guard rate.isFinite, rate > 0 else { return .failure(.sampleRate) }
+        guard channels > 0 else { return .failure(.channelCount) }
+        guard let converter = create() else { return .failure(.converter) }
+        return .success(converter)
+    }
+}
+
 nonisolated enum LiveCallPhoneRecovery {
     enum Action: Equatable { case keep, wait, resume, inactive, carRoute, lostPlayback }
 

@@ -311,12 +311,11 @@ private enum CarPlayVoiceSettings {
 
     @MainActor
     static func report(for token: String?) -> String? {
-        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
-        if #available(iOS 26.4, *), isAvailable, let token {
-            return CarPlayDiagnostics.report(for: token)
-        }
-        #endif
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        return LiveCallDiagnostics.report(for: token)
+        #else
         return nil
+        #endif
     }
 }
 
@@ -339,13 +338,13 @@ private struct VoiceSettingsList<Content: View>: View {
             #endif
             if let report = CarPlayVoiceSettings.report(for: session.token) {
                 Section {
-                    ShareLink(item: report, preview: SharePreview(Text("CarPlay report"))) {
-                        Label { Text("Share CarPlay report") } icon: {
+                    ShareLink(item: report, preview: SharePreview(Text("Live call report"))) {
+                        Label { Text("Share call report") } icon: {
                             Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
                         }
                     }
                 } footer: {
-                    Text("This summary of your last CarPlay call attempt has no audio or messages and is only shared if you choose.")
+                    Text("This summary of your last live call attempt has no audio, messages or account details. You choose whether to share it.")
                 }
                 .listRowBackground(Theme.surface)
             }
