@@ -79,6 +79,10 @@ class RelayServer(ThreadingHTTPServer):
         self.calls = {}
         self.releases = {}
         self.rejects = []
+        self.order = BOTS
+        self.reads = {}
+        self.voice_offer = 0
+        self.voice_keys = 0
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -113,7 +117,10 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == STATE:
             with self.server.lock:
-                result = {"calls": list(self.server.calls.values()), "rejects": self.server.rejects}
+                result = {
+                    "calls": list(self.server.calls.values()), "rejects": self.server.rejects,
+                    "reads": self.server.reads, "voiceOffer": self.server.voice_offer, "voiceKeys": self.server.voice_keys,
+                }
                 return self.reply(200, result)
         if url.path.startswith(f"{CALLS}/"):
             return self.socket_upgrade(url)
@@ -126,11 +133,15 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.reply(400, {})
         data = self.rfile.read(int(length))
-        if url.path == STATE:
+        if url.path in (STATE, f"{STATE}/jasmim-first"):
             with self.server.lock:
                 self.server.calls.clear()
                 self.server.releases.clear()
                 self.server.rejects.clear()
+                self.server.order = BOTS if url.path == STATE else BOTS[::-1]
+                self.server.reads.clear()
+                self.server.voice_offer = 0
+                self.server.voice_keys = 0
             return self.reply(200, {})
         if url.path == f"{STATE}/ready":
             with self.server.lock:
@@ -150,14 +161,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reject("reservation_body")
         with self.server.lock:
             index = len(self.server.calls)
+            order = self.server.order
             correct = (
-                isinstance(body, dict) and index < len(BOTS)
-                and body.get("sessionId") == BOTS[index][0] and body.get("provider") == "openai"
+                isinstance(body, dict) and index < len(order)
+                and body.get("sessionId") == order[index][0] and body.get("provider") == "openai"
             )
             if correct:
                 call_id = f"fixture-call-{index + 1}"
                 self.server.calls[call_id] = {
-                    "sessionId": BOTS[index][0], "upgraded": False, "ready": False, "closed": False,
+                    "sessionId": order[index][0], "upgraded": False, "ready": False, "closed": False,
                 }
                 self.server.releases[call_id] = threading.Event()
         if not correct:
@@ -166,12 +178,33 @@ class Handler(BaseHTTPRequestHandler):
 
     def ordinary(self, method, url):
         key = f"{method} {url.path}"
+        entry = None
         for name, values in reversed(list(parse_qs(url.query).items())):
             entry = self.server.responses.get(f"{key}?{name}={values[-1]}")
             if entry is not None:
-                return self.reply(entry["status"], entry["body"])
-        entry = self.server.responses.get(key, {"status": 404, "body": {}})
+                break
+        if entry is None:
+            entry = self.server.responses.get(key, {"status": 404, "body": {}})
         self.reply(entry["status"], entry["body"])
+        if method == "GET" and entry["status"] == 200:
+            self.record_read(url.path)
+
+    def record_read(self, path):
+        with self.server.lock:
+            if path == "/mexerica-voice/capabilities":
+                self.server.voice_offer += 1
+            if path == "/mexerica-voice/keys":
+                self.server.voice_keys += 1
+            for bot, *_ in BOTS:
+                prefix = "/agent/conversations/"
+                field = {
+                    f"{prefix}{bot}": "bot",
+                    f"{prefix}direct-{bot}": "channel",
+                    f"{prefix}direct-{bot}/agents": "members",
+                }.get(path)
+                if field is not None:
+                    counts = self.server.reads.setdefault(bot, {})
+                    counts[field] = counts.get(field, 0) + 1
 
     def socket_upgrade(self, url):
         if not self.valid_identity(parse_qs(url.query)):

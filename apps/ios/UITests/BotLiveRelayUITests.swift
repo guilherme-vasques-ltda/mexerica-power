@@ -17,8 +17,17 @@ final class BotLiveRelayUITests: XCTestCase {
             let closed: Bool
         }
 
+        struct Reads: Decodable {
+            let channel: Int?
+            let members: Int?
+            let bot: Int?
+        }
+
         let calls: [Call]
         let rejects: [String]
+        let reads: [String: Reads]
+        let voiceOffer: Int
+        let voiceKeys: Int
     }
 
     private let bots = [
@@ -48,8 +57,11 @@ final class BotLiveRelayUITests: XCTestCase {
         guard valid else {
             return XCTFail("The relay fixture must be a dynamic IPv4 loopback origin.")
         }
+        let reverse = ProcessInfo.processInfo.environment["NUPHOS_BOT_CALL_ORDER"] == "jasmim-first"
+        let runBots = reverse ? Array(bots.reversed()) : bots
         let oracle = origin.appending(path: "__bot_call")
-        _ = try await response(oracle, method: "POST")
+        let reset = reverse ? oracle.appending(path: "jasmim-first") : oracle
+        _ = try await response(reset, method: "POST")
 
         let device = XCUIDevice.shared
         let previous = device.appearance
@@ -67,17 +79,40 @@ final class BotLiveRelayUITests: XCTestCase {
         defer { app.terminate() }
 
         var expected: [String] = []
-        let call = app.buttons["Ligar para o Bot"]
+        let originalCall = app.buttons["Ligar para o Bot"]
         let hangUp = app.buttons["Desligar"]
         let close = app.buttons["Fechar"]
         let connecting = app.staticTexts["Conectando…"]
         let listening = app.staticTexts["Ouvindo"]
         let noAudio = app.staticTexts["Não foi possível abrir o microfone."]
-        for bot in bots {
+        for bot in runBots {
             open(bot.name, in: app)
             let post = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", bot.message)).firstMatch
             XCTAssertTrue(post.waitForExistence(timeout: 12), "Wrong direct chat opened.")
-            XCTAssertTrue(call.waitForExistence(timeout: 10))
+            let appeared = originalCall.waitForExistence(timeout: 10)
+            let call = app.buttons["Ligar para o Bot"]
+            let freshExists = call.exists
+            let originalExists = originalCall.exists
+            guard appeared, freshExists, originalExists else {
+                try? shot(app, "\(bot.capture)-botao-ausente-\(appearance)")
+                let status = try? await ledger(oracle)
+                let reads = status?.reads[bot.id]
+                let mic = app.buttons["Entrada por voz"].firstMatch.exists
+                let taskMenu = app.descendants(matching: .any)["chat.more"].firstMatch.exists
+                let details = """
+                Call button did not stabilize in \(bot.name), position \(expected.count + 1).
+                Original query appeared in time: \(appeared); original now: \(originalExists); fresh by label now: \(freshExists).
+                Composer microphone: \(mic); Bot Task menu: \(taskMenu).
+                Fixture responses: chat=\(reads?.channel ?? 0), members=\(reads?.members ?? 0), Bot=\(reads?.bot ?? 0), \
+                voice offer=\(status?.voiceOffer ?? 0), key metadata=\(status?.voiceKeys ?? 0).
+                """
+                let attachment = XCTAttachment(string: details)
+                attachment.name = "\(bot.capture)-diagnostico-\(appearance)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                XCTAssertEqual(originalExists, freshExists, "The reused and fresh button queries disagree.")
+                return XCTFail(details)
+            }
             XCTAssertTrue(call.isHittable && call.isEnabled)
             let before = try await ledger(oracle)
             XCTAssertEqual(before.calls.map(\.sessionId), expected, "The app reserved a call before the tap.")
@@ -118,7 +153,7 @@ final class BotLiveRelayUITests: XCTestCase {
             app.navigationBars.buttons["BackButton"].tap()
         }
         let final = try await ledger(oracle)
-        XCTAssertEqual(final.calls.map(\.sessionId), bots.map(\.id))
+        XCTAssertEqual(final.calls.map(\.sessionId), runBots.map(\.id))
         XCTAssertTrue(final.calls.allSatisfy { $0.upgraded && $0.ready && $0.closed })
         XCTAssertTrue(final.rejects.isEmpty)
         #endif
