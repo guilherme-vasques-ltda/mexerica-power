@@ -45,11 +45,14 @@ export function steppedEffort(
   step: -1 | 1,
 ): string | undefined {
   const rows = effortRows(effort)
+
+  if (rows.length === 0) return undefined
   const start = rows.some((row) => row.value === from)
     ? from
     : rows.find((row) => row.current)?.value
   const index = rows.findIndex((row) => row.value === start)
-  const next = index < 0 ? undefined : rows[index + step]
 
-  return next?.value
+  if (index < 0) return rows[step < 0 ? 0 : rows.length - 1].value
+
+  return rows[index + step]?.value
 }

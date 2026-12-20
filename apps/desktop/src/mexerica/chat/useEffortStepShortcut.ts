@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
 
-import { effortCommit } from '../../components/agent/panel/effortCommit'
-import { ownsShortcut } from '../../components/agent/panel/modelSelectorParts'
-import { toast, toastManager } from '../../components/ui/toast'
-import { t } from '../../i18n'
-import { isMac } from '../../lib/platform'
-import { announce } from '../a11y/announce'
+import { effortCommit } from '../../components/agent/panel/effortCommit.ts'
+import { ownsShortcut } from '../../components/agent/panel/modelSelectorParts.ts'
+import { toast, toastManager } from '../../components/ui/toast.ts'
+import { t } from '../../i18n/index.ts'
+import { isMac } from '../../lib/platform.ts'
+import { announce } from '../a11y/announce.ts'
 
-import { effortRows } from './effortRows'
-import { useEffortShortcutsEnabled } from './effortShortcutPref'
-import { effortStepDirection, steppedEffort } from './effortStep'
+import { effortRows } from './effortRows.ts'
+import { useEffortShortcutsEnabled } from './effortShortcutPref.ts'
+import { effortStepDirection, steppedEffort } from './effortStep.ts'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
 import type { RefObject } from 'react'
@@ -69,15 +69,16 @@ export function useEffortStepShortcut({
       const current = latest.current
 
       if (current.blocked) return
-      const rows = current.effort ? effortRows(current.effort) : []
+      const effortOption = current.effort
+      const rows = effortOption ? effortRows(effortOption) : []
 
       event.preventDefault()
-      if (!current.effort || rows.length === 0) {
+      if (!effortOption || rows.length === 0) {
         notify(t('This model has no effort levels.'))
 
         return
       }
-      const next = steppedEffort(current.effort, pendingRef.current, direction)
+      const next = steppedEffort(effortOption, pendingRef.current, direction)
 
       if (next === undefined) {
         notify(
@@ -89,11 +90,12 @@ export function useEffortStepShortcut({
         return
       }
       pendingRef.current = next
-      const configId = current.effort.id
+      const selectForPress = current.select
+      const configId = effortOption.id
       const row = rows.find((candidate) => candidate.value === next)
 
       commit.schedule(() => {
-        latest.current.select(configId, next)
+        selectForPress(configId, next)
       })
       notify(t('Effort: {level}', { level: row?.label ?? next }))
     }

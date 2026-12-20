@@ -150,6 +150,13 @@ test('a default effort resolves to the level it names before stepping', () => {
   assert.equal(steppedEffort(option, undefined, -1), 'medium')
 })
 
+test('an effort with no current row steps to the lowest or highest level', () => {
+  const option = effort('default', ['low', 'medium', 'high'])
+
+  assert.equal(steppedEffort(option, undefined, -1), 'low')
+  assert.equal(steppedEffort(option, undefined, 1), 'high')
+})
+
 test('a pending value is the starting point for the next step', () => {
   const option = effort('low', ['low', 'medium', 'high'])
 
