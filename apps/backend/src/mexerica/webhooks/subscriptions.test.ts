@@ -150,10 +150,7 @@ describe('webhook subscriptions & target resolution', () => {
 
     expect(await resolveWebhookTargets('private-sess', 'session.turn.completed')).toBeNull()
     expect(await resolveWebhookTargets('team-bot', 'session.turn.completed')).toBeNull()
-    expect(await resolveWebhookTargets('invited-sess', 'session.turn.completed')).toEqual({
-      teamId: 'team-1',
-      targets: [{ webhookId: sessionAndTeamHook, via: 'team' }],
-    })
+    expect(await resolveWebhookTargets('invited-sess', 'session.turn.completed')).toBeNull()
   })
 
   test('sanitizes raw tool arguments from tool_authorization requests', () => {

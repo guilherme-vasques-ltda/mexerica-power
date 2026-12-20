@@ -1,5 +1,5 @@
 import { getReadableConversation } from '@/lib/agent/db'
-import { generalAccessOf, isBot, isParticipant } from '@/lib/agent/db/access'
+import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { getTeamMembership } from '@/lib/identity'
 
 import { DEFAULT_WEBHOOK_SCOPE } from './subscriptions'
@@ -49,8 +49,7 @@ export async function authorizeWebhookDelivery(
   }
   if (
     delivery.via === 'team' &&
-    (isBot(conversation) ||
-      (generalAccessOf(conversation) === 'none' && !isParticipant(conversation, principal)))
+    (isBot(conversation) || generalAccessOf(conversation) === 'none')
   ) {
     return {
       ok: false,

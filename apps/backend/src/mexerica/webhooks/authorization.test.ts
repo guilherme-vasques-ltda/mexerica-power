@@ -140,6 +140,12 @@ describe('webhook delivery authorization (MEP-296)', () => {
       ok: true,
       principal: 'admin-1',
     })
+    expect(
+      await authorizeWebhookDelivery(makeHook({ scope: 'team' }), makeDelivery({ via: 'team' })),
+    ).toEqual({
+      ok: false,
+      reason: 'Private sessions and Bots are excluded from team-wide webhooks.',
+    })
   })
 
   test('rejects disabled hooks, cross-team deliveries, unsubscribed types, and demoted admins', async () => {

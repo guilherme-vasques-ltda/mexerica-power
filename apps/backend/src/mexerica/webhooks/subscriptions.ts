@@ -27,7 +27,8 @@ type ConversationLink = {
 function isTeamShareableConversation(conv: ConversationLink): boolean {
   if (isBot(conv)) return false
 
-  return generalAccessOf(conv) !== 'none' || (conv.participantIds?.length ?? 0) > 0
+  // Being invited lets someone read a private chat; it does not make the chat shared with the team.
+  return generalAccessOf(conv) !== 'none'
 }
 
 async function resolveSessionWebhookId(
