@@ -139,6 +139,8 @@ export const localRuntimeStatusSchema = z.object({
     .optional(),
   localAttachments: z.boolean().optional(),
   fileImport: z.boolean().optional(),
+  /** Mexerica (MEP-1353): this computer carries a conversation's own files when it moves. */
+  conversationFiles: z.boolean().optional(),
   /** Mexerica (MEP-1018): this computer says whether a folder exists there, before a move. */
   folderCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),

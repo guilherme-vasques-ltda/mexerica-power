@@ -236,6 +236,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(loopToolModule()),
   () => Promise.resolve(supportReportToolModule()),
+  (ctx) => import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
 ]
 
 /**

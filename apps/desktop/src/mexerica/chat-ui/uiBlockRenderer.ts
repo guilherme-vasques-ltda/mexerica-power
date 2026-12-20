@@ -16,7 +16,8 @@ export function createUiBlockRenderer(Markdown: ComponentType<{ children: string
     if (isIncomplete) return createElement(UiBlockLoading)
     const resolved = resolveUiBlock(parseUiFence(code))
 
-    if (resolved.kind === 'block') return createElement(UiBlockView, { block: resolved.block })
+    if (resolved.kind === 'block')
+      return createElement(UiBlockView, { block: resolved.block, Markdown })
     if (resolved.kind === 'fallback') return createElement(Markdown, null, resolved.markdown)
 
     return createElement(UiBlockCode, { code })

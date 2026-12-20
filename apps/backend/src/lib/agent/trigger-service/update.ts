@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
@@ -27,6 +28,7 @@ import {
   validateMinInterval,
 } from './shared'
 import { reconcileUpdatedCronTrigger } from './update-rollback'
+import { resolveUpdateWebhookConfig } from './webhook-config'
 
 import type { TriggerActor } from '../trigger-access'
 import type { AgentTrigger } from '../trigger-db'
@@ -99,6 +101,14 @@ export async function updateTrigger(
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
       : parsePayloadFilters(trigger.triggerType, patch.payloadFilters, trigger.composio?.event)
+  const {
+    nextWebhookAuthMode,
+    webhookAuthModeChanged,
+    sealedSigningSecret,
+    webhookSigningSecretCleared,
+    webhookSigningSecretChanged,
+    reason,
+  } = resolveUpdateWebhookConfig(trigger, patch)
   const gateChanged = patch.scheduledGate !== undefined
   let nextGate = trigger.scheduledGate
 
@@ -153,6 +163,8 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     filtersChanged ||
+    webhookAuthModeChanged ||
+    webhookSigningSecretChanged ||
     gateChanged ||
     composioConfigChanged ||
     precheckChanged
@@ -197,6 +209,10 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
+      ...(webhookAuthModeChanged && nextWebhookAuthMode
+        ? { webhookAuthMode: nextWebhookAuthMode }
+        : {}),
+      ...(sealedSigningSecret ? { webhookSigningSecret: sealedSigningSecret } : {}),
       ...(gateChanged && nextGate ? { scheduledGate: nextGate } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
     }
@@ -208,6 +224,7 @@ export async function updateTrigger(
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
+    if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
     if (precheckChanged) delete updated.precheckState
@@ -229,6 +246,7 @@ export async function updateTrigger(
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
+    if (webhookSigningSecretCleared) $unset.webhookSigningSecret = true
     if (gateChanged && !nextGate) $unset.scheduledGate = true
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
@@ -237,7 +255,7 @@ export async function updateTrigger(
       ? { configRevision: 1, precheckRevision: 1 }
       : { configRevision: 1 }
     const written = await writeTrigger(
-      { before: trigger, after: updated, by: changedBy(actor) },
+      { before: trigger, after: updated, by: changedBy(actor), ...(reason ? { reason } : {}) },
       async (session) =>
         (
           await agentTriggers().updateOne(
