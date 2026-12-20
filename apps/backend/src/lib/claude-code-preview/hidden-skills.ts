@@ -5,7 +5,14 @@
 // credential selected later names its skill's path in its setup hint.
 import { config } from '@/config'
 
-const codingSkills = ['plugin-capy', 'plugin-devin', 'plugin-cursor', 'plugin-paradev', 'plugin-t3']
+const codingSkills = [
+  'plugin-capy',
+  'plugin-devin',
+  'plugin-cursor',
+  'plugin-paradev',
+  'plugin-t3',
+  'plugin-cloudroom',
+]
 const SKILL_PROVIDERS: Record<string, string[]> = {
   aws: ['aws'],
   'aws-ec2-ssh': ['aws'],

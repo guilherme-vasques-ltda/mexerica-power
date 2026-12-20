@@ -1,6 +1,6 @@
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
-# Adapters REST nativos: Capy, Devin e Cursor
+# Adapters REST nativos: Capy, Devin, Cursor e Cloudroom
 
 Contratos oficiais consultados em 13/12/2026. `rest.ts` exporta `capy`, `devin` e
 `cursor`, todos `Adapter`; os módulos `rest-*.ts` contêm validação e lógica de cada
@@ -153,12 +153,48 @@ aprovações remotas. A API v1 está em beta pública.
 [Contrato atual](https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints) ·
 [Autenticação e limites](https://docs.grok.com/build/agents-window/api).
 
+## Cloudroom
+
+Configuração: `provider: 'cloudroom'`, `endpoint` = endereço `https://` do core,
+sem usuário, senha, query ou fragmento (um prefixo de caminho é mantido);
+`project` = pasta do espaço de trabalho (letras, números, `_`, `.` e `-`, até 128);
+`agent` opcional = nome do agente no core. Não aceita Captain, organização, ACU,
+branch ou host. Chave Bearer em toda chamada.
+
+Ao contrário dos outros, o host é escolhido pela pessoa. Por isso o transporte
+resolve o nome, recusa respostas privadas, loopback ou link-local, fixa a conexão
+no endereço resolvido e não segue redirecionamento (`lib/net/safe-outbound`).
+Endereço recusado vira `plugin_endpoint_blocked`.
+
+`verify` faz `GET /v1/capabilities?models=false`. `launch` cria a sessão com
+`POST /v1/sessions` (`request_id` = chave local, sessão `cr_<chave>`) e envia o
+pedido em `POST /v1/sessions/{id}/prompts` (`<chave>_p`). Status lê
+`GET /v1/sessions/{id}/requests/{request_id}`: `accepted` e `delivered` seguem
+rodando, `completed` conclui, `interrupted` e `cancelled` param, `failed` falha.
+O resultado autorizado é só o texto do turno daquele pedido em
+`GET /v1/sessions/{id}/events?after=N` (`rest-cloudroom-turn.ts`): começa no
+registro `state` `starting_turn`/`running` do pedido ou no recibo em que ele passa
+a rodar, o que vier primeiro (o core pode gravar texto antes do recibo
+`delivered`), segue em recibos repetidos do mesmo pedido e termina no recibo final
+dele ou quando outro prompt começa de fato (`state` `starting_turn`/`running` de
+outro pedido, ou recibo `delivered` de outro prompt). Recibos de fila de outros
+pedidos (`accepted`, `cancelled`, o `completed` de um `cancel`) e de orientação
+ao turno não cortam. Um `text_delta` com `request_id` conta pelo pedido que nomeia;
+sem ele, conta se estiver dentro do turno. Lê até 4 páginas de 256 registros; além disso
+devolve o que leu com a marca de resposta incompleta. Falha de leitura ou página
+fora do formato não segura o status: o resumo vira a marca de resposta
+indisponível. Envio incerto guarda o `runId` determinístico, para conferir depois
+só lendo. Follow-up entra na fila da sessão.
+Stop usa `interrupt` com o pedido como alvo: para só o turno atual.
+
+[Contrato do core](https://github.com/davidondrej/cloudroom/blob/main/core/docs/api.md).
+
 ## Validação local
 
 A partir de `apps/backend`:
 
 ```sh
-bun test src/mexerica/plugins/rest.test.ts
+bun test src/mexerica/plugins/rest.test.ts src/mexerica/plugins/rest-cloudroom.test.ts
 NODE_OPTIONS=--max-old-space-size=4096 node_modules/.bin/eslint src/mexerica/plugins/rest*.ts
 ../../node_modules/.bin/prettier --check src/mexerica/plugins/rest*.ts src/mexerica/plugins/rest.md
 ```
