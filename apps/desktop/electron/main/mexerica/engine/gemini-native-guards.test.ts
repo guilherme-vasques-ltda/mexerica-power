@@ -224,8 +224,9 @@ test('Gemini rejects reflected fixture credentials before visible text or tool a
     await t.test(variant, async (subtest) => {
       const { host, id } = setup(subtest)
       const text: string[] = []
-      const first = credential.slice(0, -6)
-      const last = credential.slice(-6)
+      const split = Math.floor(credential.length / 2)
+      const first = credential.slice(0, split)
+      const last = credential.slice(split)
       let posts = 0
       let approvals = 0
       let runs = 0

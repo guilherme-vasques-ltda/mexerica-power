@@ -7,11 +7,11 @@ import { t } from '../main/i18n.ts'
 import type { NativeProviderSource } from '../main/mexerica/engine/native-provider-selection.ts'
 
 const labels = {
-  channel_read: 'Read conversation',
-  channel_post: 'Send message',
-  request_user_decision: 'Ask the owner',
-  update_self: 'Bot instructions|chat settings',
-} as const
+  channel_read: () => t('Read conversation'),
+  channel_post: () => t('Send message'),
+  request_user_decision: () => t('Ask the owner'),
+  update_self: () => t('Bot instructions|chat settings'),
+}
 
 function readable(text: string) {
   for (const character of text) {
@@ -87,7 +87,7 @@ export const approveNativeTool: NonNullable<NativeProviderSource['approval']> = 
       parent,
       {
         title: t('Review'),
-        message: t(labels[name]),
+        message: labels[name](),
         detail,
         confirmLabel: t('Allow'),
         cancelLabel: t('Deny'),

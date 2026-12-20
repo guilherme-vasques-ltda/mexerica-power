@@ -41,7 +41,7 @@ export async function runNativeConversation<T>(
   const previous = nativeTurns.get(conversation)
   const native = previous?.mode === 'native' || previous?.mode === 'blocked'
 
-  if (!source || !access || !nativeProvider(source, { id, connection })) {
+  if (turn.attachments || !source || !access || !nativeProvider(source, { id, connection })) {
     if (native) throw unavailable()
 
     return run(turn)
