@@ -3,11 +3,13 @@ import { MCP_SERVER_NAME } from './protocol-rpc'
 import { CONTROL_TOOL_DEFINITIONS } from './protocol-tools-control'
 import { CREDENTIAL_TOOLS } from './protocol-tools-credentials'
 import { FILE_TOOLS } from './protocol-tools-files'
+import { MEETING_TOOLS } from './protocol-tools-meetings'
 import { RESOURCE_TOOLS } from './protocol-tools-resources'
 import { WEBHOOK_TOOLS } from './protocol-tools-webhooks'
 
 export const TOOL_DEFINITIONS = [
   ...FILE_TOOLS,
+  ...MEETING_TOOLS,
   ...RESOURCE_TOOLS,
   {
     name: 'nuphos_ask',

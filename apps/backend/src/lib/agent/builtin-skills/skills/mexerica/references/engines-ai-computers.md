@@ -14,6 +14,8 @@ Connect and manage all AI sources in one screen:
 6. **Default model for new Bots (team):** below the connection list in **AI for Bots**, the **Default model for new Bots** block lists "Connection · Model" for each connection, plus **No default**. Only a team administrator can change it; other members see the current value with "Only a team administrator can change this." A new Bot created on the default's connection starts with that model; a Bot created without a chosen connection (CLI/API) goes to the default's connection when the person has access to it. In Desktop, the new Bot screen always sends the connection you pick, so the default applies only when you pick the default's connection. Existing Bots are not changed. Shown in Desktop only (iOS, Android and CLI do not have this screen), and only when the server supports it.
 7. **Team fallback:** reordering connections in **AI for Bots** sets the **team fallback chain**.
 
+**Key from the wrong company:** if you paste a key that clearly belongs to another company (for example an Anthropic key in the OpenAI field), Desktop says which company it looks like and keeps **Connect** (or **Sign in**) off until you paste the right key or pick that company's provider. The key is never sent, and the warning never shows any part of it. Gateways such as OpenRouter, **Your own address**, and keys in a format Desktop does not recognize are never blocked. This works in **AI for Bots** and in the API key sign-in for Claude Code and Codex.
+
 ## Computers (`Settings → Computers`)
 
 ### This Computer (`Settings → This computer`)

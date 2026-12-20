@@ -432,7 +432,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
         oauth: true,
         workspace: true,
         grants: true,
-        tools: false,
+        tools: true,
         projectLinks: false,
         links: false,
       },

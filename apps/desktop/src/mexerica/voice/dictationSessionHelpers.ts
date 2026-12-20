@@ -58,12 +58,25 @@ export const NO_METER = () => {
 }
 
 /** Why the microphone would not start, in actionable words. */
+/** A recorder that throws on stop never fires `stop`, so the caller releases the microphone. */
+export function tryStop(media: MediaRecorder): boolean {
+  try {
+    media.stop()
+
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function microphoneHelp(cause: unknown): string {
   const name = (cause as { name?: unknown } | null)?.name
 
   if (name === 'NotAllowedError' || name === 'SecurityError')
     return t('Allow Nuphos to use the microphone in System Settings, then try again.')
   if (name === 'NotFoundError') return t('No microphone was found.')
+  if (name === 'MicBusyError')
+    return t('The microphone is already recording in a conversation. Finish that first.')
 
   return t('The microphone could not be started.')
 }

@@ -28,4 +28,11 @@ import Testing
     @Test func anUnknownToolIsShownWithoutTheProductWord() {
         #expect(MexericaToolLabels.plain("nuphos_do_thing") == "Do thing")
     }
+
+    @Test func nativeLinearReadToolsAreShownByTheirLabels() {
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_accounts") == "See Linear accounts")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_search_issues") == "Search Linear issues")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_get_issue") == "Read a Linear issue")
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__linear_list_projects") == "List Linear projects")
+    }
 }

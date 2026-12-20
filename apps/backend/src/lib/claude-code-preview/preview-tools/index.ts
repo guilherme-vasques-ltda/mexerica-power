@@ -25,10 +25,12 @@ import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
+import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { linearToolModuleFor } from '@/mexerica/linear/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
@@ -210,7 +212,9 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(calendarToolModule()),
+  (ctx) => ottoToolModuleFor(ctx),
   () => Promise.resolve(calendlyToolModule()),
+  (ctx) => linearToolModuleFor(ctx),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,

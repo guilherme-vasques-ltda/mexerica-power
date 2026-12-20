@@ -11,4 +11,14 @@
     <string name="mexerica_tool_running_subtask">Executando uma subtarefa</string>
     <string name="mexerica_tool_updating_todos">Atualizando a lista de tarefas</string>
     <string name="mexerica_tool_using_tool">Usando uma ferramenta</string>
+
+    <string name="mexerica_tool_linear_accounts">Ver contas do Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Buscar issues do Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Ler uma issue do Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Ler comentários do Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Ver minhas issues do Linear</string>
+    <string name="mexerica_tool_linear_team_context">Ler equipe do Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Listar projetos do Linear</string>
+    <string name="mexerica_tool_linear_get_project">Ler um projeto do Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Listar ciclos do Linear</string>
 </resources>

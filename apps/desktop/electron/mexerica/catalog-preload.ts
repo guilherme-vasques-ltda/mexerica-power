@@ -6,6 +6,7 @@ import type {
   GoogleCalendarEventInput,
   GoogleCalendarEventRef,
 } from '../../shared/mexerica/google-calendar'
+import type { LinearVerb } from '../../shared/mexerica/linear'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -89,6 +90,18 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:googleCalendarRenameFeed', teamId, feedId, name),
   mexericaGoogleCalendarRemoveFeed: (teamId: string, feedId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarRemoveFeed', teamId, feedId),
+  mexericaOttoList: (teamId: string) => ipcRenderer.invoke('mexerica:ottoList', teamId),
+  mexericaOttoConnect: (teamId: string, key: string, name?: string) =>
+    ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name),
+  mexericaOttoRename: (teamId: string, id: string, name: string) =>
+    ipcRenderer.invoke('mexerica:ottoRename', teamId, id, name),
+  mexericaOttoRefresh: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:ottoRefresh', teamId, id),
+  mexericaOttoSetBot: (teamId: string, id: string, botId: string, allowed: boolean) =>
+    ipcRenderer.invoke('mexerica:ottoSetBot', teamId, id, botId, allowed),
+  mexericaOttoDisconnect: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:ottoDisconnect', teamId, id),
+  mexericaOttoScheduled: (teamId: string) => ipcRenderer.invoke('mexerica:ottoScheduled', teamId),
   mexericaCalendlyList: (teamId: string) => ipcRenderer.invoke('mexerica:calendlyList', teamId),
   mexericaCalendlyConnect: (teamId: string, key: string) =>
     ipcRenderer.invoke('mexerica:calendlyConnect', teamId, key),
@@ -107,4 +120,15 @@ export const catalogPreloadApi = {
   ) => ipcRenderer.invoke('mexerica:calendlySetNotices', teamId, accountId, switches),
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
+  mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
+  mexericaLinearConnectKey: (teamId: string, key: string) =>
+    ipcRenderer.invoke('mexerica:linearConnectKey', teamId, key),
+  mexericaLinearRenameKey: (teamId: string, keyId: string, name: string | null) =>
+    ipcRenderer.invoke('mexerica:linearRenameKey', teamId, keyId, name),
+  mexericaLinearDisconnectKey: (teamId: string, keyId: string) =>
+    ipcRenderer.invoke('mexerica:linearDisconnectKey', teamId, keyId),
+  mexericaLinearSetBot: (teamId: string, accountId: string, botId: string, verbs: LinearVerb[]) =>
+    ipcRenderer.invoke('mexerica:linearSetBot', teamId, accountId, botId, verbs),
+  mexericaLinearSetNewBots: (teamId: string, accountId: string, verbs: LinearVerb[]) =>
+    ipcRenderer.invoke('mexerica:linearSetNewBots', teamId, accountId, verbs),
 }
