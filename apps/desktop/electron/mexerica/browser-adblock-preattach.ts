@@ -45,6 +45,13 @@ export type AdblockAppTarget = {
   off?: (event: 'web-contents-created', listener: WebContentsCreatedListener) => unknown
 }
 
+export function isWebviewGuestOfHost(
+  guest: Pick<AdblockWebContents, 'getType' | 'hostWebContents'>,
+  host: object,
+): boolean {
+  return guest.hostWebContents === host && (!guest.getType || guest.getType() === 'webview')
+}
+
 export type ProvisionalTracker = {
   isEnabled: (env?: NodeJS.ProcessEnv) => boolean
   ensureSession: (session: AdblockSession, env?: NodeJS.ProcessEnv) => void
@@ -153,7 +160,7 @@ function claimAwaitingEntry(
   if (!guest || typeof guest.id !== 'number') return
   if (typeof guest.getType === 'function' && guest.getType() !== 'webview') return
   if (fromAppEvent) {
-    if (guest.hostWebContents !== host) return
+    if (!isWebviewGuestOfHost(guest, host)) return
   } else if (
     guest.hostWebContents !== undefined &&
     guest.hostWebContents !== null &&

@@ -21,6 +21,9 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { BROWSER_HOME_URL, normalizeBrowserUrl } from '../lib/browserUrl'
+import { BrowserAudioButton } from '../mexerica/browser-audio/BrowserAudioButton'
+import { bindBrowserAudio, browserAudioPreferences } from '../mexerica/browser-audio/store'
+import { useBrowserAudio } from '../mexerica/browser-audio/use-browser-audio'
 
 import { BrowserCommentBox } from './browser/BrowserCommentBox'
 import { BrowserExtensions } from './browser/BrowserExtensions'
@@ -53,6 +56,7 @@ export function BrowserView({
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<WebviewTag | null>(null)
   const { isActive, tabId } = useWorkspaceTab()
+  const { muted } = useBrowserAudio(tabId)
   const activeRef = useRef(isActive)
 
   useEffect(() => {
@@ -80,8 +84,17 @@ export function BrowserView({
     view.setAttribute('src', initialUrl)
     view.setAttribute('partition', 'persist:browser')
     view.setAttribute('allowpopups', '')
-    view.setAttribute('webpreferences', agentWebviewPreferences(tabId))
+    view.setAttribute('webpreferences', browserAudioPreferences(tabId, agentWebviewPreferences(tabId)))
     view.style.cssText = 'width:100%;height:100%;display:flex'
+    let attachedId: number | undefined
+    const unbindAudio = bindBrowserAudio(tabId, view, {
+      applyToPopups: (nextMuted) =>
+        window.api?.mexericaSetBrowserPopupAudio?.(view.getWebContentsId(), nextMuted),
+      observeAudible: (update) =>
+        window.api?.onMexericaBrowserAudibility?.((id, audible) => {
+          if (id === attachedId) update(audible)
+        }),
+    })
     const preview = localPreviewRecorder(view, userId ? { userId, teamId } : undefined)
 
     previewRef.current = preview
@@ -110,7 +123,8 @@ export function BrowserView({
       unregister?.()
       unregister = registerBrowserView(tabId, view)
       setReady(true)
-      setGuestId(view.getWebContentsId())
+      attachedId = view.getWebContentsId()
+      setGuestId(attachedId)
       view.setZoomFactor(1)
       sync()
     }
@@ -145,6 +159,7 @@ export function BrowserView({
     if (activeRef.current) focusOpenedPage(view, document)
 
     return () => {
+      unbindAudio()
       unregister?.()
       preview.dispose()
       previewRef.current = null
@@ -252,6 +267,7 @@ export function BrowserView({
               <SquareDashedMousePointer className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
+          <BrowserAudioButton tabId={tabId} muted={muted} />
           <Tooltip content={t('Open in external browser')} side="bottom">
             <button
               type="button"

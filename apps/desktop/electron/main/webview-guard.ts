@@ -2,8 +2,18 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { app, BrowserWindow, session } from 'electron'
+import { app, BrowserWindow, ipcMain, session, webContents } from 'electron'
 
+import {
+  followBrowserPopupAudio,
+  prepareBrowserGuestAudio,
+  setBrowserPopupAudio,
+} from '../mexerica/browser-audio.ts'
+import {
+  BROWSER_AUDIBILITY_CHANNEL,
+  BROWSER_POPUP_AUDIO_CHANNEL,
+  BROWSER_TAB_MUTED_PREF,
+} from '../../shared/mexerica/browser-audio.ts'
 import { guardBrowserDownloads } from './browser-downloads.ts'
 import { isChangelogPage } from './changelog-feed.ts'
 import { saveAgentDownload } from './local-runtime/agent-downloads.ts'
@@ -60,6 +70,11 @@ const isExtensionPage = (url: string) => url.startsWith('chrome-extension://')
 export function initWebviewGuard() {
   const browserSession = session.fromPartition('persist:browser')
 
+  ipcMain.on(BROWSER_POPUP_AUDIO_CHANNEL, (event, guestId: unknown, muted: unknown) => {
+    if (event.senderFrame !== event.sender.mainFrame || typeof guestId !== 'number' || !Number.isSafeInteger(guestId)) return
+    setBrowserPopupAudio(event.sender, webContents.fromId(guestId) ?? undefined, muted)
+  })
+
   // Remote pages cannot gain device, clipboard-read, or other permissions implicitly.
   // Keep both paths denied until the browser has an explicit permission UI. The one
   // exception is writing to the clipboard, which Chrome grants every page so a
@@ -107,12 +122,22 @@ export function initWebviewGuard() {
       webPreferences.contextIsolation = true
       webPreferences.sandbox = true
       webPreferences.webSecurity = true
+      Reflect.deleteProperty(webPreferences, BROWSER_TAB_MUTED_PREF)
+      if (params.partition === 'persist:browser')
+        prepareBrowserGuestAudio(app, contents, browserSession, event, params.webpreferences)
     })
 
     // Session identity remains stable during redirects and failed navigation.
     const browser = contents.session === browserSession
 
     if (browser) trackDownloads(contents)
+    if (browser && contents.getType() === 'webview') {
+      contents.on('audio-state-changed', ({ audible }) => {
+        const host = contents.hostWebContents
+
+        if (host && !host.isDestroyed()) host.send(BROWSER_AUDIBILITY_CHANNEL, contents.id, audible)
+      })
+    }
     // Extension popups and pages are windows of their own in the user's session; Dock tabs never
     // show extension pages.
     const extensionHost = contents.session === browserSession && contents.getType() !== 'webview'
@@ -155,6 +180,7 @@ export function initWebviewGuard() {
     })
     // A popup outliving its tab has no page left to sign in.
     contents.on('did-create-window', (popup) => {
+      if (browser) followBrowserPopupAudio(contents, popup.webContents)
       contents.once('destroyed', () => {
         if (!popup.isDestroyed()) popup.close()
       })

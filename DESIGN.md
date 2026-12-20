@@ -386,6 +386,12 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 
 As duas confirmações usam janelas isoladas do app, abertas pelo processo principal, com os tokens do tema do app e o texto traduzido por `t()`. A primeira, por lote, lista os nomes antes de abrir qualquer arquivo e deixa claro que a contagem de páginas ou a duração é verificada apenas no dispositivo. Tem "Inspect files" e Cancel; recusar mantém o rascunho e não aciona o envio antigo. Quando a mensagem chega para envio à OpenAI, a segunda janela (500 × 500 px, limitada à altura útil e com rolagem) mostra o aviso de cobrança, o texto exato num bloco separado e a seleção final: PDF inteiro ou trecho exato do WAV, sem mostrar contexto interno. Tem "Send attachments" e Cancel; o foco começa em Cancel nas duas janelas. Fechar ou recusar a segunda janela encerra a tentativa sem enviar a mídia à OpenAI.
 
+### 5.19 Som por aba no navegador
+
+O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na barra e, quando uma aba está silenciada ou reproduz som, também na faixa de abas. A faixa reserva o espaço do botão para o título não mudar de largura e mantém o indicador de iPhone e o botão de fechar em posições separadas. O botão tem foco visível, nome acessível estável e estado pressionado quando silenciado; a dica e o menu da aba dizem **Silenciar aba** ou **Ativar som da aba**.
+
+Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, incluindo as janelas filhas. O controle vale só para a aba e, quando aberta por um Bot, para suas janelas filhas; a escolha dura até fechar a aba, mesmo ao recarregar a página. Não muda o som de voz ou de chamadas.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.
