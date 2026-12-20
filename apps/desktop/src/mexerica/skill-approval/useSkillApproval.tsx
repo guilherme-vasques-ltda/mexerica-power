@@ -1,5 +1,5 @@
-// New team skill approval (MEP-1310): the Skills toolbar's button with the waiting count, and the
-// page it opens in place of the Skills list.
+// New team skill approval (MEP-1310): the Skills toolbar's button with the waiting count, the
+// "Waiting for approval" mark on the list, and the page the button opens in place of the list.
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
@@ -9,6 +9,8 @@ import { t } from '../../i18n'
 import { skillApprovalQueueKey as queueKey } from './query-keys'
 import { SkillApprovalPage } from './SkillApprovalPage'
 
+import type { TeamSkillSummary } from '../../api'
+import type { Column } from '../../components/Table'
 import type { TeamMember } from '../../types'
 import type { ReactElement, ReactNode } from 'react'
 
@@ -20,27 +22,42 @@ const capabilityQuery = (teamId: string) =>
     retry: false,
   })
 
+type Columns = Column<TeamSkillSummary>[]
+
 /**
- * The toolbar button and, once opened, the page that takes the Skills list's place. Both are
- * null when the server does not offer approval, so an old server shows nothing new.
+ * The toolbar button, the list's mark and, once opened, the page that takes the Skills list's
+ * place. None of them shows when the server does not offer approval, so an old server shows
+ * nothing new.
  */
 export function useSkillApproval(
   teamId: string,
   showButton: boolean,
   members: TeamMember[],
-  onChanged: () => void,
-): { button: ReactNode; page: ReactElement | null } {
+  on: {
+    /** A skill was approved or declined: the list changed. */
+    changed: () => void
+    /** Open a waiting skill's details on the list. */
+    view: (name: string) => void
+    /** The page opened or closed, for the frame to hide the list's search. */
+    openChange?: (open: boolean) => void
+  },
+): { button: ReactNode; page: ReactElement | null; columns: (columns: Columns) => Columns } {
   const offered = useQuery(capabilityQuery(teamId)).data ?? null
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
   const queue = useQuery({
     queryKey: queueKey(teamId),
     queryFn: () => window.api.mexericaSkillApprovalQueue(teamId),
     enabled: offered !== null,
     retry: false,
   })
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    on.openChange?.(next)
+  }
 
-  if (offered === null) return { button: null, page: null }
+  if (offered === null) return { button: null, page: null, columns: (columns) => columns }
   const waiting = queue.data?.pending.length ?? 0
+  const held = new Set(queue.data?.pending.map((skill) => skill.name))
 
   return {
     button: showButton && (
@@ -61,11 +78,39 @@ export function useSkillApproval(
       <SkillApprovalPage
         teamId={teamId}
         offered={offered}
-        queue={queue.data ?? null}
+        queue={{
+          data: queue.data ?? null,
+          failed: queue.isError,
+          retry: () => void queue.refetch(),
+        }}
         members={members}
         onClose={() => setOpen(false)}
-        onChanged={onChanged}
+        onChanged={on.changed}
+        onView={(name) => {
+          setOpen(false)
+          on.view(name)
+        }}
       />
     ) : null,
+    columns: (columns) =>
+      !showButton || held.size === 0
+        ? columns
+        : columns.map((column) =>
+            column.key !== 'name'
+              ? column
+              : {
+                  ...column,
+                  render: (row: TeamSkillSummary) => (
+                    <>
+                      {column.render(row)}
+                      {held.has(row.name) && (
+                        <span className="mt-1 inline-flex rounded-full bg-status-warning/10 px-1.5 py-0.5 text-[11px]">
+                          {t('Waiting for approval')}
+                        </span>
+                      )}
+                    </>
+                  ),
+                },
+          ),
   }
 }

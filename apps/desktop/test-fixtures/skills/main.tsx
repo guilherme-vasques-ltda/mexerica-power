@@ -194,18 +194,20 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
   mexericaSkillApprovalCapabilities: () => ['allow', 'require_approval', 'block'],
   mexericaSkillApprovalQueue: () => ({
     policy: 'require_approval',
-    canDecide: true,
-    pending: ['planilhas', 'revisao', 'fontes'].map((name, i) => ({
-      name,
-      requestedBy: 'u1',
-      byBot: i === 1,
-      requestedAt: day(i + 0.2),
-      files: ['SKILL.md', 'exemplos.md', 'scripts/rodar.py'].map((file) => ({
-        key: `skills/${name}/${file}`,
-        size: 2_400,
-      })),
-      revision: `r${i}`,
-    })),
+    canDecide: params.get('role') !== 'member',
+    pending: (params.get('queue') === 'empty' ? [] : ['use-spark', 'planilhas', 'revisao']).map(
+      (name, i) => ({
+        name,
+        requestedBy: 'u1',
+        byBot: i === 1,
+        requestedAt: day(i + 0.2),
+        files: ['SKILL.md', 'exemplos.md', 'scripts/rodar.py'].map((file) => ({
+          key: `skills/${name}/${file}`,
+          size: 2_400,
+        })),
+        revision: `r${i}`,
+      }),
+    ),
   }),
   mexericaSkillsDiscoverPreview: () => ({
     repo: 'exemplo-org/documentos',
@@ -232,8 +234,10 @@ const api = new Proxy(known, {
 
 Object.assign(window, { api })
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
-document.documentElement.setAttribute('data-mexerica-style', 'classic')
+if (params.get('style') !== 'mexerica') {
+  await import('../../src/mexerica/theme/classic.css')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
+}
 const { queryClient } = await import('../../src/lib/query/client')
 const { SkillsSection } = await import('../../src/views/settings/TeamPageSections')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
