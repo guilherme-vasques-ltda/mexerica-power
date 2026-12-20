@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CHANGELOG_INDEX_URL } from '../../src/mexerica/product-urls.ts'
+import { isChangelogPage } from '../../src/mexerica/product-urls.ts'
 
 export type ChangelogEntry = {
   slug: string
@@ -9,9 +9,6 @@ export type ChangelogEntry = {
   coverUrl: string
   url: string
 }
-
-export const CHANGELOG_PAGE_PREFIX = `${CHANGELOG_INDEX_URL}/`
-export const CHANGELOG_FEED_URL = `${CHANGELOG_PAGE_PREFIX}feed.json`
 
 function isEntry(v: unknown): v is ChangelogEntry {
   if (typeof v !== 'object' || v === null) return false
@@ -28,7 +25,7 @@ function isEntry(v: unknown): v is ChangelogEntry {
     typeof e.coverUrl === 'string' &&
     e.coverUrl.startsWith('https://') &&
     typeof e.url === 'string' &&
-    e.url.startsWith(CHANGELOG_PAGE_PREFIX)
+    isChangelogPage(e.url)
   )
 }
 

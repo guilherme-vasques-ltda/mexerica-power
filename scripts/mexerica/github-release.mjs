@@ -97,6 +97,11 @@ const compareVersions = (a, b) => {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
 }
 
+/** A pull request title as plain text, so Markdown, HTML and MDX never read it as markup. */
+export function plainTitle(title) {
+  return title.replace(/[<>{}]/gu, (c) => `&#${c.codePointAt(0)};`)
+}
+
 /** A plain summary from the pull request titles, used when no curated summary exists. */
 export function autoSummary(prs) {
   const groups = { feat: ['Novidades', []], fix: ['Correções', []] }
@@ -106,7 +111,7 @@ export function autoSummary(prs) {
     const items = type && groups[type[1]]?.[1]
     const text = type ? title.slice(type[0].length).replaceAll(ISSUE_REFS, '').trim() : ''
 
-    const item = text && `${text[0].toUpperCase()}${text.slice(1)}`
+    const item = text && plainTitle(`${text[0].toUpperCase()}${text.slice(1)}`)
 
     if (items && item && !items.includes(item)) items.push(item)
   }
@@ -154,7 +159,7 @@ export function renderNotes({
       lines.push('## Mudanças', '')
     }
     if (listed.length === 0) lines.push('- Nenhum pull request novo.')
-    for (const { number, title } of listed) lines.push(`- ${title} (#${number})`)
+    for (const { number, title } of listed) lines.push(`- ${plainTitle(title)} (#${number})`)
     if (summary) lines.push('', '</details>')
     lines.push(
       '',
