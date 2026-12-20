@@ -6,8 +6,9 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { ProviderMark } from '../plugins/ProviderMark'
 
+import { DeliverySummary } from './deliverables/DeliverySummary'
 import { countText, tasksText } from './labels'
-import { actionLabel, countStates, sinceLabel, stateLabel } from './model'
+import { actionLabel, countStates, deliverySummarySession, sinceLabel, stateLabel } from './model'
 
 import type { AreaGroupView, AreaTask, StateCounts, TaskState } from './model'
 import type { RefObject } from 'react'
@@ -124,6 +125,7 @@ export function TaskRow({
   onAct,
   onMove,
   now,
+  summary,
 }: {
   task: AreaTask
   groups: AreaGroupView[]
@@ -131,11 +133,26 @@ export function TaskRow({
   onAct: (task: AreaTask) => void
   onMove: (task: AreaTask, groupId: string | null) => void
   now: number
+  summary?: { teamId: string; projectId: string }
 }) {
+  const summarySession = summary ? deliverySummarySession(task, summary.projectId) : null
+
   return (
     <li className="projects-task" data-state={task.state}>
       <GripVertical aria-hidden className="size-3.5 shrink-0 text-tertiary" />
-      <span className="projects-task-title">{task.title || t('Untitled task')}</span>
+      <span className="projects-task-title-cell">
+        <span className="projects-task-title">{task.title || t('Untitled task')}</span>
+        {summary && summarySession && (
+          <DeliverySummary
+            teamId={summary.teamId}
+            projectId={summary.projectId}
+            sessionId={summarySession}
+            canAsk
+            size="xs"
+            variant="ghost"
+          />
+        )}
+      </span>
       <StateWord state={task.state} />
       <WhoCell task={task} />
       <span className="projects-task-when">{sinceLabel(task.lastActivityAt, now)}</span>

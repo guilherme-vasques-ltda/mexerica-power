@@ -403,6 +403,17 @@ describe('what the tool does', () => {
     const plan = await call(setup, { action: 'create', kind: 'plan', title: 'Plano' })
 
     expect((plan.result.structuredContent as { guide?: string }).guide).toBeUndefined()
+    const created = (result.structuredContent as { item: { id: string } }).item
+    const read = await call(setup, { action: 'read', id: created.id })
+    const updated = await call(setup, {
+      action: 'update',
+      id: created.id,
+      expectedRevision: 1,
+      status: 'done',
+    })
+
+    expect((read.result.structuredContent as { guide?: string }).guide).toBe(guide)
+    expect((updated.result.structuredContent as { guide?: string }).guide).toBe(guide)
     const [definition] = (await projectDeliverablesToolModule(ctx, setup)).definitions
     const advertised = JSON.stringify(definition)
 

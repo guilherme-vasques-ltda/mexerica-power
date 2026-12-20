@@ -11,6 +11,7 @@ import { KIND_ICONS, kindLabel, statusOptions } from './labels'
 import { StatusBadge } from './StatusBadge'
 
 import type { Deliverable, DeliverableStatus } from './contract'
+import type { ReactNode } from 'react'
 
 /** The detail page header: title, what it is and who left it, and the actions the reader can take. */
 export function DeliverableHeader({
@@ -22,6 +23,7 @@ export function DeliverableHeader({
   onEdit,
   onRemove,
   onOpenConversation,
+  summaryAction,
 }: {
   item: Deliverable
   author: string
@@ -31,6 +33,7 @@ export function DeliverableHeader({
   onEdit: () => void
   onRemove: () => void
   onOpenConversation: (sessionId: string) => void
+  summaryAction?: ReactNode
 }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const Icon = KIND_ICONS[item.kind]
@@ -89,6 +92,7 @@ export function DeliverableHeader({
         </p>
       </header>
       <div className="mb-5 flex flex-wrap items-center gap-2">
+        {summaryAction}
         {link && (
           <span className="inline-flex items-center gap-2">
             <Button

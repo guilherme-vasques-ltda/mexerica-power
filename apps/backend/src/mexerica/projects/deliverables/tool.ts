@@ -143,6 +143,8 @@ async function projectOf(ctx: PreviewToolContext, deps: Required<ToolDeps>) {
 const clean = (data: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))
 
+const guideOf = (item: { kind: string }) => (item.kind === 'walkthrough' ? { guide: GUIDE } : {})
+
 type Row = { title: string; folder: string; link: string | null; content?: string }
 
 function asData<T extends Row>(row: T): T {
@@ -189,19 +191,19 @@ async function run(
       { botId: sessionId, sessionId },
     )
 
-    return {
-      note: NOTE,
-      item: asData(item),
-      ...(item.kind === 'walkthrough' ? { guide: GUIDE } : {}),
-    }
+    return { note: NOTE, item: asData(item), ...guideOf(item) }
   }
   if (!id || !DELIVERABLE_ID.test(id))
     throw new AppError(400, 'validation_error', 'A deliverable id')
-  if (action === 'read')
-    return { note: NOTE, item: asData(await readDeliverable(deps, actor, projectId, id)) }
-  const changes = updateDeliverableSchema.parse(clean({ ...fields, expectedRevision }))
+  if (action === 'read') {
+    const item = await readDeliverable(deps, actor, projectId, id)
 
-  return { note: NOTE, item: asData(await updateDeliverable(deps, actor, projectId, id, changes)) }
+    return { note: NOTE, item: asData(item), ...guideOf(item) }
+  }
+  const changes = updateDeliverableSchema.parse(clean({ ...fields, expectedRevision }))
+  const item = await updateDeliverable(deps, actor, projectId, id, changes)
+
+  return { note: NOTE, item: asData(item), ...guideOf(item) }
 }
 
 export async function projectDeliverablesToolModule(

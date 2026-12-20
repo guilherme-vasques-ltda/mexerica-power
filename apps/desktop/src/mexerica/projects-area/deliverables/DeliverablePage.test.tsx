@@ -33,6 +33,23 @@ const ops: DeliverablesOperation[] = []
 const conversations: string[] = []
 const external: string[] = []
 const copied: string[] = []
+const at = '2026-12-19T18:00:00.000Z'
+const started: {
+  sessionId: string
+  teamId?: string
+  messages: { parts?: { text?: string }[] }[]
+}[] = []
+const sessionRows = [
+  {
+    sessionId: 's-1',
+    title: 'Ana',
+    mexericaProjectId: projectId,
+    agentRuntime: 'claude-code',
+    lastActiveAt: at,
+    createdAt: at,
+  },
+]
+let walkthroughs: Deliverable[] = []
 
 Object.defineProperty(dom.navigator, 'clipboard', {
   configurable: true,
@@ -42,7 +59,6 @@ Object.defineProperty(dom.navigator, 'clipboard', {
     },
   },
 })
-const at = '2026-12-19T18:00:00.000Z'
 const project = {
   id: projectId,
   name: 'Loja',
@@ -85,6 +101,10 @@ Object.assign(dom, {
     appOpenExternal: async (url: string) => {
       external.push(url)
     },
+    agentListConversations: async () => ({ conversations: sessionRows, nextCursor: null }),
+    agentStart: async (args: (typeof started)[number]) => {
+      started.push(args)
+    },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities')
         return { ok: true, value: { projects: 1, area: 1, deliverables: 1 } }
@@ -111,6 +131,14 @@ Object.assign(dom, {
         return { ok: true, value: { item } }
       }
       if (op.kind === 'removeDeliverable') return { ok: true, value: {} }
+      if (op.kind === 'deliverables') {
+        return {
+          ok: true,
+          value: {
+            items: walkthroughs.map(({ content: _content, ...summary }) => summary),
+          },
+        }
+      }
 
       return { ok: true, value: {} }
     },
@@ -251,6 +279,8 @@ afterEach(() => {
   conversations.length = 0
   external.length = 0
   copied.length = 0
+  started.length = 0
+  walkthroughs = []
 })
 
 test('reads the deliverable in place and opens its source conversation', async () => {
@@ -620,6 +650,65 @@ test('a link that is not a web address never shows a way to open it', async () =
       false,
     )
     assert.deepEqual(external, [])
+  } finally {
+    await view.close()
+  }
+})
+
+test('the header asks the Bot for the delivery summary when the conversation has no guide yet', async () => {
+  const view = await mount()
+
+  try {
+    await settle(
+      () => button(view, 'Pedir resumo da entrega') !== undefined,
+      'the summary action in the header',
+    )
+    await act(async () => button(view, 'Pedir resumo da entrega').click())
+    await settle(() => started.length === 1, 'the request to the Bot')
+    assert.equal(started[0]?.sessionId, 's-1')
+    assert.equal(started[0]?.teamId, team)
+    assert.equal(
+      started[0]?.messages[0]?.parts?.[0]?.text,
+      'Crie o guia do que mudou desta entrega na área de Entregáveis do projeto',
+    )
+    assert.deepEqual(messages, ['Resumo pedido ao Bot.'])
+  } finally {
+    await view.close()
+  }
+})
+
+test('the header opens the newest guide of the conversation when there is one', async () => {
+  walkthroughs = [
+    {
+      ...item,
+      id: '10000000-0000-4000-8000-000000000011',
+      kind: 'walkthrough',
+      title: 'Guia antigo',
+      source: { by: 'bot', userId: owner, sessionId: 's-1' },
+      createdAt: '2026-12-17T12:00:00.000Z',
+    },
+    {
+      ...item,
+      id: '10000000-0000-4000-8000-000000000012',
+      kind: 'walkthrough',
+      title: 'Guia novo',
+      source: { by: 'bot', userId: owner, sessionId: 's-1' },
+      createdAt: '2026-12-19T12:00:00.000Z',
+    },
+  ]
+  const view = await mount()
+
+  try {
+    await settle(
+      () => button(view, 'Ver resumo da entrega') !== undefined,
+      'the summary action in the header',
+    )
+    await act(async () => button(view, 'Ver resumo da entrega').click())
+    assert.match(
+      opened[0] ?? '',
+      new RegExp(`/projects/${projectId}/deliverables/10000000-0000-4000-8000-000000000012$`),
+    )
+    assert.equal(started.length, 0)
   } finally {
     await view.close()
   }

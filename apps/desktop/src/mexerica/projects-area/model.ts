@@ -26,6 +26,10 @@ export type AreaTask = {
   /** The person started it: they may instruct or stop it from here. */
   own?: boolean
   sessionId?: string
+  /** The agent's provider id; `mexerica-engine` is the included AI, which has no project tools. */
+  agentRuntime?: string
+  /** The server project the conversation belongs to; absent outside a project. */
+  projectId?: string
   /** A native task waiting for one known kind of thing; absent when unknown or several. */
   waitingFor?: WaitingFor
   connectionId?: string
@@ -168,6 +172,15 @@ export function sinceLabel(iso: string | null, now = Date.now()): string {
   if (hours < 24) return t('{count} h ago', { count: hours })
 
   return t('{count} d ago', { count: Math.round(hours / 24) })
+}
+
+/** The conversations whose Bot may be asked for, and whose guide may be shown with, a delivery summary. */
+export function deliverySummarySession(task: AreaTask, projectId: string): string | null {
+  if (task.source !== 'native' || task.state !== 'done') return null
+  if (!task.sessionId || task.projectId !== projectId) return null
+  if (task.agentRuntime === 'mexerica-engine') return null
+
+  return task.sessionId
 }
 
 /** The plans of the person's Bots that sent work to this conversation, newest first. */

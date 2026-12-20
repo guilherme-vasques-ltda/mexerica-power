@@ -17,6 +17,7 @@ import { useServerProject } from '../../projects/queries'
 
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
+import { DeliverySummary } from './DeliverySummary'
 import { DeliverableTree } from './DeliverableTree'
 import { kindOptions, statusOptions } from './labels'
 import {
@@ -24,7 +25,8 @@ import {
   groupDeliverablesFilter,
   openDeliverablesPage,
 } from './navigation'
-import { deliverablesListQuery, useDeliverablesEnabled } from './queries'
+import { deliverablesListQuery, useDeliverablesEnabled, useDeliverySessions } from './queries'
+import { conversationCanAskDeliverables } from './summary'
 
 import type { DeliverableFilter, DeliverableKind, DeliverableStatus } from './contract'
 
@@ -56,6 +58,10 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
         (item) => item.source.sessionId && groupFilter.sessionIds.includes(item.source.sessionId),
       )
     : all
+  const sessions = useDeliverySessions(
+    teamId,
+    enabled && all.some((item) => item.kind !== 'walkthrough' && Boolean(item.source.sessionId)),
+  )
   const filterActive = Boolean(kind || status)
   const isEmptyFirstUse = list.isSuccess && all.length === 0 && !filterActive && !groupFilter
   const denied = isDeliverableMissing(list.error)
@@ -208,6 +214,23 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           currentUserId={userId}
           members={members}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
+          actionFor={(item) => {
+            const sessionId = item.source.sessionId
+
+            if (item.kind === 'walkthrough' || !sessionId) return null
+            const conversation = sessions?.find((row) => row.sessionId === sessionId)
+
+            return (
+              <DeliverySummary
+                teamId={teamId}
+                projectId={projectId}
+                sessionId={sessionId}
+                canAsk={conversationCanAskDeliverables(conversation, projectId)}
+                size="xs"
+                variant="secondary"
+              />
+            )
+          }}
         />
       )}
     </ProjectPageFrame>

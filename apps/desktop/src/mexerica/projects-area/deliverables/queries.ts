@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
+import { agentSessionsQuery } from '../../../components/sidebar/agentSessions'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { queryClient } from '../../../lib/query/client'
 import { queryKeys } from '../../../lib/query/keys'
@@ -66,6 +67,20 @@ export function useDeliverablesEnabled(teamId: string | undefined): boolean {
   )
 
   return ready && check.data === true
+}
+
+/** The team's conversations, shared with the sidebar's listing; undefined until read. */
+export function useDeliverySessions(teamId: string | undefined, active: boolean) {
+  const available =
+    typeof window !== 'undefined' &&
+    typeof (window.api as { agentListConversations?: unknown } | undefined)
+      ?.agentListConversations === 'function'
+  const query = useQuery(
+    { ...agentSessionsQuery(teamId ?? ''), enabled: active && Boolean(teamId) && available },
+    queryClient,
+  )
+
+  return query.data
 }
 
 export function refreshDeliverables(teamId: string, userId: string, projectId?: string) {

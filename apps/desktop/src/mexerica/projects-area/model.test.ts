@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import {
   cardActionLabel,
   countStates,
+  deliverySummarySession,
   externalRef,
   externalState,
   externalTask,
@@ -141,4 +142,21 @@ test('how long ago, and nothing when the time is unknown', () => {
   assert.equal(sinceLabel('2026-12-14T09:57:00.000Z', now), '3 min ago')
   assert.equal(sinceLabel('2026-12-14T08:00:00.000Z', now), '2 h ago')
   assert.equal(sinceLabel('2026-12-12T10:00:00.000Z', now), '2 d ago')
+})
+
+test('only a done native task in its project, not on the built-in AI, offers a delivery summary', () => {
+  const done = task('task:a', 'done')
+  const withSession = { ...done, sessionId: 's1', projectId: 'p1', agentRuntime: 'claude-code' }
+
+  assert.equal(deliverySummarySession(withSession, 'p1'), 's1')
+  assert.equal(
+    deliverySummarySession({ ...withSession, agentRuntime: 'mexerica-engine' }, 'p1'),
+    null,
+    'the built-in AI has no project tools',
+  )
+  assert.equal(deliverySummarySession({ ...withSession, projectId: undefined }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, projectId: 'p2' }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, state: 'working' }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, source: 'capy' }, 'p1'), null)
+  assert.equal(deliverySummarySession({ ...withSession, sessionId: undefined }, 'p1'), null)
 })
