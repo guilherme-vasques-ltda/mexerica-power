@@ -1,0 +1,10 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/*
+ * Right-to-left languages (Urdu) read the other way, so arrows and chevrons that mean
+ * "back", "forward" or "next" point the other way too. `scale` composes with any rotate
+ * a disclosure chevron already has in `transform`.
+ */
+[dir='rtl']
+  :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
+  scale: -1 1;
+}
