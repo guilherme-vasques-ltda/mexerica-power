@@ -79,9 +79,16 @@ swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/RemovedPerson/MexericaRemovedPerson.swift tests/support/LinuxLocalized.swift \
   tests/MexericaRemovedPersonTests.swift -o "$test_dir/mexerica-removed-person-tests"
 "$test_dir/mexerica-removed-person-tests" Shared/Localizable.xcstrings
+# Notify when a reply is ready: only a server announcing the preference shows the switch (MEP-1350).
+swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
+  tests/NotifyOnCompletionTests.swift -o "$test_dir/notify-on-completion-tests"
+"$test_dir/notify-on-completion-tests"
 # Two-factor setup against servers with and without secret storage (MEP-563).
 swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift tests/MexericaTwoFactorAvailabilityTests.swift -o "$test_dir/mexerica-two-factor-availability-tests"
 "$test_dir/mexerica-two-factor-availability-tests"
+# Swipe actions on Bots rows: defaults, saved values, RTL and unavailable actions (MEP-1354).
+swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
+"$test_dir/conversation-swipe-preference-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).

@@ -44,8 +44,8 @@ export const agentHint = (link: BridgeLink) =>
 export const connectionTitle = (link?: BridgeLink) =>
   link && isAgentProvider(link.providerId)
     ? t('Connection with {service}', { service: agentService(link) })
-    : link?.providerId === 'muse'
-      ? t('Connection with {service}', { service: 'Muse' })
+    : link?.providerId === 'muse' || link?.providerId === 'dots'
+      ? t('Connection with {service}', { service: link.provider })
       : t('Connection with Grok')
 
 export const agentProviderOf = (link: Pick<BridgeLink, 'providerId'>): AgentProviderId =>

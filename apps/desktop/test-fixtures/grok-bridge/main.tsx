@@ -3,7 +3,9 @@
 // ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired,
 // and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
 // Capy and Devin: capy-key | capy-refused | capy-pick | devin-key (the dialog), capy-page | capy-failed
-// (the page) | capy-chat | capy-stopped-chat (the chat) | capy-stopped (the page); Muse: muse-setup | muse-seen (the page) | muse-chat; ?style=classic for the Classic style.
+// (the page) | capy-chat | capy-stopped-chat (the chat) | capy-stopped (the page); Muse: muse-setup | muse-seen (the page) | muse-chat |
+// muse-link (by link); Dots: dots-setup | dots-seen | dots-new (asks for a new address) | dots-chat |
+// dots-missed (did not come at a check-in time); ?style=classic for the Classic style.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -68,6 +70,16 @@ const museLink: BridgeLink = {
   seenAt: state === 'muse-setup' ? null : minutesAgo(6),
   conversations: [{ channel, kind: 'direct' as const, waiting: state === 'muse-chat' }],
 }
+const dotsLink: BridgeLink = {
+  ...museLink,
+  id: '1a2b3c4d-1111-4111-8111-111111111111',
+  name: 'Dots',
+  account: 'Dots',
+  provider: 'Dots',
+  providerId: 'dots',
+  seenAt: state === 'dots-setup' ? null : minutesAgo(state === 'dots-missed' ? 130 : 6),
+  conversations: [{ channel, kind: 'direct' as const, waiting: state === 'dots-chat' }],
+}
 const agentLink: BridgeLink = {
   ...link,
   name: 'Mexerica Powers',
@@ -101,6 +113,18 @@ const bridge = async (_team: string, op: { kind: string }) => {
     ]
   if (op.kind === 'agent-remotes') return captains
   if (op.kind === 'list') return [{ ...agentLink, agent: { reading: false, remote: 'jam_2' } }]
+  if (op.kind === 'capabilities')
+    return {
+      providers: [
+        { id: 'grok', wake: 'bell' },
+        { id: 'muse', wake: 'poll' },
+        { id: 'dots', wake: 'poll' },
+      ],
+      agents: [],
+      privateAddress: state === 'muse-link' || state.startsWith('dots-') ? ['muse', 'dots'] : [],
+      schedule: true,
+    }
+  if (op.kind === 'rotate') return { credential: 'y'.repeat(43) }
 
   throw new Error('preview')
 }
@@ -119,18 +143,30 @@ if (params.get('style') === 'classic')
 const { queryClient } = await import('../../src/lib/query/client')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { Preview } = await import('./Preview')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { keepFreshCredential } = await import('../../src/mexerica/bot-bridge/freshCredential')
 
-if (state === 'setup' || state === 'muse-setup') keepFreshCredential(channel, 'x'.repeat(43))
+if (['setup', 'muse-setup', 'muse-link', 'dots-setup'].includes(state))
+  keepFreshCredential(channel, 'x'.repeat(43))
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
-    <ToastProvider>
-      <Preview
-        channel={channel}
-        link={agent ? agentLink : state.startsWith('muse-') ? museLink : link}
-        state={view}
-      />
-    </ToastProvider>
+    <CurrentUserContext.Provider value={{ id: 'b'.repeat(24) } as never}>
+      <ToastProvider>
+        <Preview
+          channel={channel}
+          link={
+            agent
+              ? agentLink
+              : state.startsWith('muse-')
+                ? museLink
+                : state.startsWith('dots-')
+                  ? dotsLink
+                  : link
+          }
+          state={view}
+        />
+      </ToastProvider>
+    </CurrentUserContext.Provider>
   </QueryClientProvider>,
 )

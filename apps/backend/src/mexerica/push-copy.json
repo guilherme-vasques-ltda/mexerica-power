@@ -210,7 +210,11 @@
       "triggerEndedNote": "“{name}” reached its end date, {date}, and is now off. It runs again only if its owner changes or removes the end date and turns it back on.",
       "calendlyBooked": "New Calendly booking",
       "calendlyCanceled": "Calendly booking canceled",
-      "calendlyRescheduled": "Calendly booking rescheduled"
+      "calendlyRescheduled": "Calendly booking rescheduled",
+      "prWatchGreenTitle": "Ready to approve",
+      "prWatchGreenBody": "{title}: all checks passed.",
+      "prWatchPausedTitle": "Review watch paused",
+      "prWatchPausedBody": "{title}: still failing after {count} automatic fixes. Take a look."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -231,7 +235,11 @@
       "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a rodar se o dono mudar ou tirar a data de fim e ligar de novo.",
       "calendlyBooked": "Nova reunião no Calendly",
       "calendlyCanceled": "Reunião cancelada no Calendly",
-      "calendlyRescheduled": "Reunião remarcada no Calendly"
+      "calendlyRescheduled": "Reunião remarcada no Calendly",
+      "prWatchGreenTitle": "Pronto para aprovar",
+      "prWatchGreenBody": "{title}: todos os testes passaram.",
+      "prWatchPausedTitle": "Vigia da revisão pausado",
+      "prWatchPausedBody": "{title}: continua falhando depois de {count} correções automáticas. Dê uma olhada."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -252,7 +260,11 @@
       "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a ejecutarse si su dueño cambia o quita la fecha de fin y lo vuelve a activar.",
       "calendlyBooked": "Nueva reunión en Calendly",
       "calendlyCanceled": "Reunión cancelada en Calendly",
-      "calendlyRescheduled": "Reunión reprogramada en Calendly"
+      "calendlyRescheduled": "Reunión reprogramada en Calendly",
+      "prWatchGreenTitle": "Listo para aprobar",
+      "prWatchGreenBody": "{title}: todas las comprobaciones pasaron.",
+      "prWatchPausedTitle": "Vigilancia de revisión en pausa",
+      "prWatchPausedBody": "{title}: sigue fallando tras {count} correcciones automáticas. Échale un vistazo."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -273,7 +285,11 @@
       "triggerEndedNote": "« {name} » a atteint sa date de fin, {date}, et est désactivé. Il ne reprend que si son propriétaire modifie ou supprime la date de fin et le réactive.",
       "calendlyBooked": "Nouveau rendez-vous Calendly",
       "calendlyCanceled": "Rendez-vous Calendly annulé",
-      "calendlyRescheduled": "Rendez-vous Calendly déplacé"
+      "calendlyRescheduled": "Rendez-vous Calendly déplacé",
+      "prWatchGreenTitle": "Prêt à approuver",
+      "prWatchGreenBody": "{title} : toutes les vérifications sont passées.",
+      "prWatchPausedTitle": "Surveillance de la revue en pause",
+      "prWatchPausedBody": "{title} : échoue toujours après {count} corrections automatiques. Jette un œil."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -294,7 +310,11 @@
       "triggerEndedNote": "“{name}” sudah mencapai tanggal berakhirnya, {date}, dan kini nonaktif. Ini hanya berjalan lagi jika pemiliknya mengubah atau menghapus tanggal berakhir dan mengaktifkannya kembali.",
       "calendlyBooked": "Rapat baru di Calendly",
       "calendlyCanceled": "Rapat Calendly dibatalkan",
-      "calendlyRescheduled": "Rapat Calendly dijadwalkan ulang"
+      "calendlyRescheduled": "Rapat Calendly dijadwalkan ulang",
+      "prWatchGreenTitle": "Siap disetujui",
+      "prWatchGreenBody": "{title}: semua pemeriksaan lulus.",
+      "prWatchPausedTitle": "Pantauan tinjauan dijeda",
+      "prWatchPausedBody": "{title}: masih gagal setelah {count} perbaikan otomatis. Coba periksa."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -315,7 +335,11 @@
       "triggerEndedNote": "「{name}」は終了日（{date}）に達したため、オフになりました。所有者が終了日を変更または削除して再びオンにした場合にのみ、再び実行されます。",
       "calendlyBooked": "Calendly に新しい予約",
       "calendlyCanceled": "Calendly の予約がキャンセルされました",
-      "calendlyRescheduled": "Calendly の予約が変更されました"
+      "calendlyRescheduled": "Calendly の予約が変更されました",
+      "prWatchGreenTitle": "承認の準備ができました",
+      "prWatchGreenBody": "{title}: すべてのチェックに合格しました。",
+      "prWatchPausedTitle": "レビューの監視を一時停止しました",
+      "prWatchPausedBody": "{title}: {count} 回の自動修正後も失敗しています。確認してください。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -336,7 +360,11 @@
       "triggerEndedNote": "“{name}”이(가) 종료일({date})에 도달해 꺼졌습니다. 소유자가 종료일을 바꾸거나 없앤 뒤 다시 켜야만 다시 실행됩니다.",
       "calendlyBooked": "Calendly 새 예약",
       "calendlyCanceled": "Calendly 예약이 취소되었습니다",
-      "calendlyRescheduled": "Calendly 예약이 변경되었습니다"
+      "calendlyRescheduled": "Calendly 예약이 변경되었습니다",
+      "prWatchGreenTitle": "승인할 준비가 되었습니다",
+      "prWatchGreenBody": "{title}: 모든 검사를 통과했습니다.",
+      "prWatchPausedTitle": "리뷰 감시 일시 중지됨",
+      "prWatchPausedBody": "{title}: 자동 수정 {count}회 후에도 계속 실패합니다. 확인해 보세요."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -357,7 +385,11 @@
       "triggerEndedNote": "“{name}” ถึงวันสิ้นสุดแล้ว ({date}) และถูกปิดแล้ว จะทำงานอีกครั้งก็ต่อเมื่อเจ้าของเปลี่ยนหรือลบวันสิ้นสุดและเปิดใช้อีกครั้ง",
       "calendlyBooked": "มีการจองใหม่ใน Calendly",
       "calendlyCanceled": "การจองใน Calendly ถูกยกเลิก",
-      "calendlyRescheduled": "การจองใน Calendly ถูกเลื่อน"
+      "calendlyRescheduled": "การจองใน Calendly ถูกเลื่อน",
+      "prWatchGreenTitle": "พร้อมอนุมัติ",
+      "prWatchGreenBody": "{title}: การตรวจสอบทั้งหมดผ่านแล้ว",
+      "prWatchPausedTitle": "暂停การติดตามรีวิว",
+      "prWatchPausedBody": "{title}: ยังล้มเหลวหลังการแก้ไขอัตโนมัติ {count} ครั้ง ลองดูหน่อย"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -378,7 +410,11 @@
       "triggerEndedNote": "“{name}”已到结束日期（{date}），现已关闭。只有所有者更改或删除结束日期并重新开启后，才会再次运行。",
       "calendlyBooked": "Calendly 有新预约",
       "calendlyCanceled": "Calendly 预约已取消",
-      "calendlyRescheduled": "Calendly 预约已改期"
+      "calendlyRescheduled": "Calendly 预约已改期",
+      "prWatchGreenTitle": "可以批准了",
+      "prWatchGreenBody": "{title}：所有检查均已通过。",
+      "prWatchPausedTitle": "评审监视已暂停",
+      "prWatchPausedBody": "{title}：自动修复 {count} 次后仍然失败。请看一下。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -399,7 +435,11 @@
       "triggerEndedNote": "「{name}」已到結束日期（{date}），現已關閉。只有擁有者變更或刪除結束日期並重新開啟後，才會再次執行。",
       "calendlyBooked": "Calendly 有新預約",
       "calendlyCanceled": "Calendly 預約已取消",
-      "calendlyRescheduled": "Calendly 預約已改期"
+      "calendlyRescheduled": "Calendly 預約已改期",
+      "prWatchGreenTitle": "可以核准了",
+      "prWatchGreenBody": "{title}：所有檢查均已通過。",
+      "prWatchPausedTitle": "評審監視已暫停",
+      "prWatchPausedBody": "{title}：自動修正 {count} 次後仍然失敗。請看一下。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -420,7 +460,11 @@
       "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a correr se o dono mudar ou remover a data de fim e o voltar a ligar.",
       "calendlyBooked": "Nova reunião no Calendly",
       "calendlyCanceled": "Reunião cancelada no Calendly",
-      "calendlyRescheduled": "Reunião remarcada no Calendly"
+      "calendlyRescheduled": "Reunião remarcada no Calendly",
+      "prWatchGreenTitle": "Pronto para aprovar",
+      "prWatchGreenBody": "{title}: todos os testes passaram.",
+      "prWatchPausedTitle": "Vigia da revisão em pausa",
+      "prWatchPausedBody": "{title}: continua a falhar depois de {count} correções automáticas. Dá uma vista de olhos."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -441,7 +485,11 @@
       "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a correr si su dueño cambia o saca la fecha de fin y lo vuelve a prender.",
       "calendlyBooked": "Nueva reunión en Calendly",
       "calendlyCanceled": "Reunión cancelada en Calendly",
-      "calendlyRescheduled": "Reunión reprogramada en Calendly"
+      "calendlyRescheduled": "Reunión reprogramada en Calendly",
+      "prWatchGreenTitle": "Listo para aprobar",
+      "prWatchGreenBody": "{title}: todas las comprobaciones pasaron.",
+      "prWatchPausedTitle": "Vigilancia de revisión en pausa",
+      "prWatchPausedBody": "{title}: sigue fallando tras {count} correcciones automáticas. Dale un vistazo."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -462,7 +510,11 @@
       "triggerEndedNote": "“{name}” ha raggiunto la data di fine ({date}) ed è ora spento. Riparte solo se il proprietario cambia o rimuove la data di fine e lo riattiva.",
       "calendlyBooked": "Nuova prenotazione su Calendly",
       "calendlyCanceled": "Prenotazione Calendly annullata",
-      "calendlyRescheduled": "Prenotazione Calendly spostata"
+      "calendlyRescheduled": "Prenotazione Calendly spostata",
+      "prWatchGreenTitle": "Pronto per approvare",
+      "prWatchGreenBody": "{title}: tutti i controlli superati.",
+      "prWatchPausedTitle": "Monitoraggio della revisione in pausa",
+      "prWatchPausedBody": "{title}: continua a fallire dopo {count} correzioni automatiche. Dai un'occhiata."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -483,7 +535,11 @@
       "triggerEndedNote": "„{name}“ hat sein Enddatum ({date}) erreicht und ist jetzt aus. Es läuft erst wieder, wenn der Eigentümer das Enddatum ändert oder entfernt und es wieder einschaltet.",
       "calendlyBooked": "Neue Calendly-Buchung",
       "calendlyCanceled": "Calendly-Buchung storniert",
-      "calendlyRescheduled": "Calendly-Buchung verschoben"
+      "calendlyRescheduled": "Calendly-Buchung verschoben",
+      "prWatchGreenTitle": "Bereit zur Freigabe",
+      "prWatchGreenBody": "{title}: alle Prüfungen bestanden.",
+      "prWatchPausedTitle": "Review-Überwachung pausiert",
+      "prWatchPausedBody": "{title}: nach {count} automatischen Korrekturen immer noch fehlgeschlagen. Sieh es dir an."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -504,7 +560,11 @@
       "triggerEndedNote": "„{name}” osiągnął datę zakończenia ({date}) i jest wyłączony. Uruchomi się ponownie tylko wtedy, gdy właściciel zmieni lub usunie datę zakończenia i włączy go z powrotem.",
       "calendlyBooked": "Nowa rezerwacja w Calendly",
       "calendlyCanceled": "Rezerwacja w Calendly anulowana",
-      "calendlyRescheduled": "Rezerwacja w Calendly przełożona"
+      "calendlyRescheduled": "Rezerwacja w Calendly przełożona",
+      "prWatchGreenTitle": "Gotowe do zatwierdzenia",
+      "prWatchGreenBody": "{title}: wszystkie testy przeszły.",
+      "prWatchPausedTitle": "Obserwacja recenzji wstrzymana",
+      "prWatchPausedBody": "{title}: nadal nie przechodzi po {count} automatycznych poprawkach. Spójrz na to."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -525,7 +585,11 @@
       "triggerEndedNote": "«{name}» достиг даты окончания ({date}) и выключен. Он снова заработает, только если владелец изменит или уберёт дату окончания и включит его обратно.",
       "calendlyBooked": "Новая запись в Calendly",
       "calendlyCanceled": "Запись в Calendly отменена",
-      "calendlyRescheduled": "Запись в Calendly перенесена"
+      "calendlyRescheduled": "Запись в Calendly перенесена",
+      "prWatchGreenTitle": "Готово к одобрению",
+      "prWatchGreenBody": "{title}: все проверки пройдены.",
+      "prWatchPausedTitle": "Наблюдение за ревью на паузе",
+      "prWatchPausedBody": "{title}: всё ещё не проходит после {count} автоматических исправлений. Посмотрите."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -546,7 +610,11 @@
       "triggerEndedNote": "«{name}» досяг дати завершення ({date}) і вимкнений. Він знову запрацює, лише якщо власник змінить або прибере дату завершення й увімкне його знову.",
       "calendlyBooked": "Новий запис у Calendly",
       "calendlyCanceled": "Запис у Calendly скасовано",
-      "calendlyRescheduled": "Запис у Calendly перенесено"
+      "calendlyRescheduled": "Запис у Calendly перенесено",
+      "prWatchGreenTitle": "Готово до схвалення",
+      "prWatchGreenBody": "{title}: усі перевірки пройдено.",
+      "prWatchPausedTitle": "Спостереження за рев'ю на паузі",
+      "prWatchPausedBody": "{title}: досі не проходить після {count} автоматичних виправлень. Погляньте."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -567,7 +635,11 @@
       "triggerEndedNote": "“{name}” की अंतिम तारीख ({date}) आ गई है और अब यह बंद है। यह तभी फिर चलेगा जब इसका मालिक अंतिम तारीख बदले या हटाए और इसे दोबारा चालू करे।",
       "calendlyBooked": "Calendly पर नई बुकिंग",
       "calendlyCanceled": "Calendly बुकिंग रद्द हुई",
-      "calendlyRescheduled": "Calendly बुकिंग का समय बदला"
+      "calendlyRescheduled": "Calendly बुकिंग का समय बदला",
+      "prWatchGreenTitle": "स्वीकृत करने के लिए तैयार",
+      "prWatchGreenBody": "{title}: सभी जाँचें पास हो गईं।",
+      "prWatchPausedTitle": "समीक्षा निगरानी रोक दी गई",
+      "prWatchPausedBody": "{title}: {count} स्वचालित सुधारों के बाद भी विफल हो रहा है। एक बार देखें।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -588,7 +660,11 @@
       "triggerEndedNote": "“{name}”-এর শেষ তারিখ ({date}) হয়ে গেছে এবং এটি এখন বন্ধ। মালিক শেষ তারিখ বদলে বা মুছে আবার চালু করলে তবেই এটি চলবে।",
       "calendlyBooked": "Calendly-তে নতুন বুকিং",
       "calendlyCanceled": "Calendly বুকিং বাতিল হয়েছে",
-      "calendlyRescheduled": "Calendly বুকিংয়ের সময় বদলেছে"
+      "calendlyRescheduled": "Calendly বুকিংয়ের সময় বদলেছে",
+      "prWatchGreenTitle": "অনুমোদনের জন্য প্রস্তুত",
+      "prWatchGreenBody": "{title}: সব চেক পাস করেছে।",
+      "prWatchPausedTitle": "পর্যালোচনা নজরদারি বিরত",
+      "prWatchPausedBody": "{title}: {count}টি স্বয়ংক্রিয় সংশোধনের পরেও ব্যর্থ হচ্ছে। একটু দেখুন।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -609,7 +685,11 @@
       "triggerEndedNote": "“{name}” کی آخری تاریخ ({date}) آ گئی ہے اور اب یہ بند ہے۔ یہ صرف تب دوبارہ چلے گا جب اس کا مالک آخری تاریخ بدلے یا ہٹائے اور اسے دوبارہ آن کرے۔",
       "calendlyBooked": "Calendly پر نئی بکنگ",
       "calendlyCanceled": "Calendly بکنگ منسوخ ہو گئی",
-      "calendlyRescheduled": "Calendly بکنگ کا وقت بدل گیا"
+      "calendlyRescheduled": "Calendly بکنگ کا وقت بدل گیا",
+      "prWatchGreenTitle": "منظوری کے لیے تیار",
+      "prWatchGreenBody": "{title}: تمام جانچیں پاس ہو گئیں۔",
+      "prWatchPausedTitle": "جائزے کی نگرانی روک دی گئی",
+      "prWatchPausedBody": "{title}: {count} خودکار اصلاحات کے بعد بھی ناکام ہے۔ ایک نظر ڈالیں۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -630,7 +710,11 @@
       "triggerEndedNote": "“{name}” ohupyty ijapýra ára ({date}) ha og̃uéma. Oiko jeýta ijára omoambue térã oipe’a ramo ijapýra ára ha omyendy jey.",
       "calendlyBooked": "Ñembohasa pyahu Calendly-pe",
       "calendlyCanceled": "Ñembohasa Calendly-pe oñembogue",
-      "calendlyRescheduled": "Ñembohasa Calendly-pe oñemoambue ára"
+      "calendlyRescheduled": "Ñembohasa Calendly-pe oñemoambue ára",
+      "prWatchGreenTitle": "Oĩma oñemoneĩ hag̃ua",
+      "prWatchGreenBody": "{title}: opa umi jehecha ohasáma.",
+      "prWatchPausedTitle": "Vigía opyta sapy’a",
+      "prWatchPausedBody": "{title}: gueteri ndohasái {count} ñemyatyrõ automático rire. Ehecha peteĩ."
     }
   }
 }

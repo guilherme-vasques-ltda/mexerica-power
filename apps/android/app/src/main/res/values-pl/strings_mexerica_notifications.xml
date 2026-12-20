@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">Powiadamiaj, gdy odpowiedź jest gotowa</string>
+    <string name="mexerica_notify_on_completion_help">Wyłącz, aby otrzymywać powiadomienia tylko wtedy, gdy rozmowa cię potrzebuje: zatwierdzenia, pytania, plany i błędy.</string>
+</resources>

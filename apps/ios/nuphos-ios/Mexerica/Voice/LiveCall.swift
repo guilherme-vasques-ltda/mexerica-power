@@ -26,14 +26,16 @@ final class LiveCall: Identifiable {
     private let silenceSeconds: Int?
     /// Whether the choice to let the Bot join is read before the call opens, until it is read or answered.
     private var readsBot: Bool
-    private let audio = LiveCallAudio()
+    private let audio: LiveCallAudio
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
     private var tasks: [Task<Void, Never>] = []
     private var owedScheduled = false
     private let clock = ContinuousClock.now
 
-    init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false) {
+    init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false,
+         fromCar: Bool = false) {
+        audio = LiveCallAudio(fromCar: fromCar)
         self.readsBot = readsBot
         self.chat = chat
         self.token = token

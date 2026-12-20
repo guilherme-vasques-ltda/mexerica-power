@@ -170,7 +170,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { id: offer.id, seenAt: null },
       ])
       expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
-        providers: [{ id: 'grok' }, { id: 'muse' }],
+        providers: [{ id: 'grok' }, { id: 'muse' }, { id: 'dots' }],
       })
       expect((await mutate({ ...accept, provider: 'capy' })).status).toBe(400)
       const muse = (await (
@@ -188,8 +188,51 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         })
 
       expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
-        privateAddress: ['muse'],
+        privateAddress: ['muse', 'dots'],
       })
+      const dotsOff = createBotBridge({
+        allowed: [],
+        global: true,
+        prefix: '',
+        takeSlot,
+        offProviders: ['dots'],
+      })
+
+      expect(
+        (await mutate({ ...accept, name: 'Dots', provider: 'dots' }, token, teamId, dotsOff))
+          .status,
+      ).toBe(404)
+      expect(
+        await (await mutate({ kind: 'capabilities' }, token, teamId, dotsOff)).json(),
+      ).toMatchObject({ privateAddress: ['muse'] })
+      const dots = (await (
+        await mutate({ ...accept, name: 'Dots', provider: 'dots' })
+      ).json()) as typeof offer
+      const dotsKey = (
+        (await (await mutate({ ...dots, kind: 'enroll' })).json()) as { credential: string }
+      ).credential
+
+      expect((await byAddress(dotsKey)).status).toBe(200)
+      const hours = {
+        kind: 'schedule',
+        id: dots.id,
+        from: 9,
+        to: 17,
+        timeZone: 'America/Sao_Paulo',
+      }
+
+      expect((await mutate({ ...hours, from: 18 })).status).toBe(400)
+      expect((await mutate({ ...hours, to: 24 })).status).toBe(400)
+      expect((await mutate({ ...hours, timeZone: 'Mars/Base' })).status).toBe(400)
+      expect((await mutate(hours, foreign)).status).toBe(404)
+      expect((await mutate({ ...hours, id: offer.id })).status).toBe(404)
+      expect((await mutate(hours)).status).toBe(200)
+      expect(
+        ((await (await mutate({ kind: 'list' })).json()) as { id: string }[]).find(
+          (link) => link.id === dots.id,
+        ),
+      ).toMatchObject({ schedule: { from: 9, to: 17, timeZone: 'America/Sao_Paulo' } })
+      await mutate({ kind: 'revoke', id: dots.id })
       expect((await byAddress(museKey)).status).toBe(200)
       // A Grok link keeps its header: its secret in the address opens nothing.
       expect((await byAddress(credential)).status).toBe(401)

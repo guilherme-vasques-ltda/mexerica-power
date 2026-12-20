@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useState } from 'react'
 
-import { useWorkspacePolling } from './useProjectWorkspaces.ts'
 import { refreshWorktrees, workspaceRequest } from './projectWorkspaceClient.ts'
+import { PublishButton } from './publish/PublishButton.tsx'
+import { useWorkspacePolling } from './useProjectWorkspaces.ts'
 import { WorktreeActions } from './WorktreeActions.tsx'
 import { WorktreeBadge } from './WorktreeBadge.tsx'
 
@@ -16,6 +17,7 @@ export function ConversationWorktree({
   onManage,
   onNew,
   onTerminal,
+  suggestedMessage,
 }: {
   record: WorktreeRecord
   teamId: string
@@ -24,6 +26,7 @@ export function ConversationWorktree({
   onManage: (open: boolean) => void
   onNew: () => void
   onTerminal: () => Promise<unknown>
+  suggestedMessage?: string
 }) {
   const [status, setStatus] = useState<WorktreeStatus>()
   const id = record.id
@@ -45,6 +48,16 @@ export function ConversationWorktree({
   return (
     <>
       <WorktreeBadge record={record} status={status} onOpen={() => onManage(true)} />
+      <PublishButton
+        record={record}
+        status={status}
+        teamId={teamId}
+        suggestedMessage={suggestedMessage}
+        onDone={async () => {
+          await refresh()
+          await refreshWorktrees(teamId)
+        }}
+      />
       {managing && (
         <WorktreeActions
           record={record}

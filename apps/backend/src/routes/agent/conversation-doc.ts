@@ -23,6 +23,9 @@ export function serializeConversationDoc(
     // Sent per viewer as `watching` (conversation-view.ts).
     watcherIds: _watcherIds,
     memberArchivedAt: _memberArchivedAt,
+    memberSettledAt: _memberSettledAt,
+    memberSnoozedUntil: _memberSnoozedUntil,
+    memberSnoozeWoke: _memberSnoozeWoke,
     groupPhoto: _groupPhoto,
     // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,

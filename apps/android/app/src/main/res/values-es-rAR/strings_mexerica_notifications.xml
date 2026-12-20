@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">Avisar cuando una respuesta esté lista</string>
+    <string name="mexerica_notify_on_completion_help">Desactivalo para recibir avisos solo cuando una conversación te necesite: aprobaciones, preguntas, planes y errores.</string>
+</resources>

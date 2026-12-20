@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type LocalTerminalEvent =
   | { id: string; type: 'data'; data: string }
   | { id: string; type: 'exit'; code: number }
   // Ends a replay. `resumed`: an earlier view already answered its queries.
   | { id: string; type: 'replayed'; resumed: boolean }
+
+export type LocalTerminalOpenUrl = { id: string; url: string }
 
 export type TerminalTarget = { teamId: string; sessionId: string }
 

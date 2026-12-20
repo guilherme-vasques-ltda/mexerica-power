@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { captureRendererException } from '../lib/analytics'
 import { BRAND_NAME } from '../mexerica/brand'
 import { BRAND_APP_ICON } from '../mexerica/brandAssets'
+import { isChunkLoadError, tryChunkReload } from '../mexerica/error-recovery/chunkReload'
 
 import { Button } from './ui/button'
 
@@ -193,6 +194,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
       eventId,
       source: 'react_render',
     })
+    if (isChunkLoadError(error)) tryChunkReload()
   }
 
   handleWindowError = (event: ErrorEvent) => {
@@ -211,6 +213,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
     const error = normalizeError(event.reason ?? 'Unhandled promise rejection')
 
     captureRendererException(error, { kind: 'unhandled_rejection' })
+    if (isChunkLoadError(error)) tryChunkReload()
   }
 
   handleCopy = () => {

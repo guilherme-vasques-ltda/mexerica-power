@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
+          "version": "repo-file-v1:sha256:b13363d4fee2133f5bf50feb01be789936fc66ffffd6529119e9a0af40e72360"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
+          "version": "repo-file-v1:sha256:6e9a51917bf52cb37e11d5394648756ca98209829e4e3cbc2897164f329bf661"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
+          "version": "repo-file-v1:sha256:6b17e3775e49be4922710042e9da7bb119e9b618c922da1d513b30f282c30827"
         }
       ]
     },
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/webhooks.ts",
-          "version": "repo-file-v1:sha256:78bf0f4d0bd3bc3d1ee884dbcaf749affd8152086f2656e9aec60910ef74d464"
+          "version": "repo-file-v1:sha256:e39a5c3b25c2b0fd3bbb57a7104172c300b39ed34b4d534f6ac4909a365854d0"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-payload-filter.ts",
-          "version": "repo-file-v1:sha256:e3cd6ab94b8ef1ad0113b82729c0f63b37ab3c3aa22ad3f33645da2e25f51c66"
+          "version": "repo-file-v1:sha256:612481db65deff74fce12282859da6bdffdf41ca1f042e13ccd15bca0c01303b"
         }
       ]
     },
@@ -61,8 +61,8 @@
       "statement": "The webhook flood guard opens one fire window per minimum interval and fires deliveries held while it was closed together in arrival order, dropping the oldest past a cap.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L12",
-          "version": "repo-lines-v1:sha256:855aca46d2cab28a79103865ff28f7687e7ee8ecfb4ba3fa8f79c42dcfc095f7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMTM1YmFiNDRlY2FiZDdhMTU3NWJhYTM0ODhkZGQ3OWMyYWQyYjI3NTU2Y2ZkYTEyMmEyNTNiODYyYWNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQxNzA2NzgzODZlMTBjODBmODE4MWIwZDI1NTk3YmViMTYwNzdmNGE2NDc3YmY1Zjc4ZTFkOGVkN2VmOGY4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg0YzIwMzc3MjZlNDhmODkzZTkwNmI3M2Y2YTFlODRiYTI1ZmYyN2U0YWEwYmM5NzBkZTZiNDgyNDQxYjIxMCJ9"
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L24",
+          "version": "repo-lines-v1:sha256:d06f6dfc4330341a05c704c969f2a8cc1a1b9c8bd4f1ceda10d612689e3e54e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZDRmNWRmNGQ2ZTFlZGUyY2U0YjNjNzMzMzUwYjhkNTQ3MjEwNGYyMWQwZTIxNWUwNmM2YzE1YjBjNzI2MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ODQzMjhkZDZhZjI4ZjY4MzU1YjE2MzAyNTlkYmRiZGM1MTA4NjE4MDcxYmJjODg0OWJiZWE0ZGUyNWM1ODYifQ"
         }
       ]
     },
@@ -186,7 +186,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
-          "version": "repo-file-v1:sha256:f08fc01755ea20fd04a74ddfe613c535cc4579043ea36348ad73edcbc3fc8d46"
+          "version": "repo-file-v1:sha256:0c163fb446e1a47c2508956868b41fea76c07fc2e6d774ddb5ce5df51b94d3eb"
         }
       ]
     },
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
+          "version": "repo-file-v1:sha256:6b17e3775e49be4922710042e9da7bb119e9b618c922da1d513b30f282c30827"
         }
       ]
     },
@@ -206,11 +206,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
+          "version": "repo-file-v1:sha256:b13363d4fee2133f5bf50feb01be789936fc66ffffd6529119e9a0af40e72360"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
+          "version": "repo-file-v1:sha256:6e9a51917bf52cb37e11d5394648756ca98209829e4e3cbc2897164f329bf661"
         }
       ]
     },
@@ -221,6 +221,36 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
           "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
+        }
+      ]
+    },
+    {
+      "id": "claim_fbc7b0743aa4a767069c642dfeadab36",
+      "statement": "Webhook triggers are authenticated by a shared secret in the X-Webhook-Secret header compared in constant time, chosen over HMAC for senders that cannot sign.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/webhooks.ts",
+          "version": "repo-file-v1:sha256:e39a5c3b25c2b0fd3bbb57a7104172c300b39ed34b4d534f6ac4909a365854d0"
+        }
+      ]
+    },
+    {
+      "id": "claim_5feae8691dc47c48e7301529db3bba00",
+      "statement": "The webhook flood guard opens one fire window per minimum interval and fires deliveries held while it was closed together in arrival order, dropping the oldest past a cap.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L24",
+          "version": "repo-lines-v1:sha256:d06f6dfc4330341a05c704c969f2a8cc1a1b9c8bd4f1ceda10d612689e3e54e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTEzNWJhYjQ0ZWNhYmQ3YTE1NzViYWEzNDg4ZGRkNzljMmFkMmIyNzU1NmNmZGExMjJhMjUzYjg2MmFjZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZDRmNWRmNGQ2ZTFlZGUyY2U0YjNjNzMzMzUwYjhkNTQ3MjEwNGYyMWQwZTIxNWUwNmM2YzE1YjBjNzI2MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMTcwNjc4Mzg2ZTEwYzgwZjgxODFiMGQyNTU5N2JlYjE2MDc3ZjRhNjQ3N2JmNWY3OGUxZDhlZDdlZjhmOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0ODQzMjhkZDZhZjI4ZjY4MzU1YjE2MzAyNTlkYmRiZGM1MTA4NjE4MDcxYmJjODg0OWJiZWE0ZGUyNWM1ODYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c8a762e6e7e2a155520056e02233de1d",
+      "statement": "Webhook payload filters are exact string in/notIn rules that must all hold; a missing or non-string value never matches in and always passes notIn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-payload-filter.ts",
+          "version": "repo-file-v1:sha256:612481db65deff74fce12282859da6bdffdf41ca1f042e13ccd15bca0c01303b"
         }
       ]
     }

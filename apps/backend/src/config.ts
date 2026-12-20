@@ -23,15 +23,20 @@ import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
-import { mexericaProjectDeliverablesEnabled } from './config/mexerica-deliverables'
+import {
+  mexericaDeliverableCommentsEnabled,
+  mexericaProjectDeliverablesEnabled,
+} from './config/mexerica-deliverables'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
+import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
+import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -51,12 +56,14 @@ import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-release
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
+import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
+import { mexericaWebsearchConfig } from './config/mexerica-websearch'
 import { mexericaWhatsappConfig } from './config/mexerica-whatsapp'
 import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
@@ -110,7 +117,9 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
+  mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
+  mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
@@ -127,16 +136,19 @@ export const config = {
   mexericaXBot: mexericaXBotConfig(),
   mexericaSupportTickets: mexericaSupportTicketsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),
+  mexericaGithubAccountRules: mexericaGithubAccountRulesConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
+  mexericaSkillApproval: mexericaSkillApprovalConfig(),
   mexericaChatMaps: mexericaChatMapsConfig(),
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
+  mexericaWebsearch: mexericaWebsearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.
     teams: optionalList('MEXERICA_CODING_PLUGIN_TEAMS'),

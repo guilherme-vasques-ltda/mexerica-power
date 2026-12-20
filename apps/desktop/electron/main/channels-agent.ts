@@ -102,7 +102,10 @@ export const agentChannels = {
     teamId: string,
     runtimeId: string,
     grantComputerUse?: boolean,
-  ) => agent.moveConversationRuntime(sessionId, teamId, runtimeId, grantComputerUse),
+    carryFiles?: boolean,
+  ) => agent.moveConversationRuntime(sessionId, teamId, runtimeId, grantComputerUse, carryFiles),
+  'agent:retryConversationMoveFiles': (_e: unknown, sessionId: string, teamId: string) =>
+    agent.retryConversationMoveFiles(sessionId, teamId),
   'agent:renameConversation': (_e: unknown, sessionId: string, title: string, teamId?: string) =>
     agent.renameConversation(sessionId, title, teamId),
   'agent:setConversationArchived': (

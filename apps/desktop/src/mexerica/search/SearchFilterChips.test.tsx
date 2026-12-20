@@ -22,7 +22,7 @@ const { SearchFilterChips } = await import('./SearchFilterChips')
 const { filterShows } = await import('./searchFilter')
 const { createRoot } = await import('react-dom/client')
 
-test('four chips, the chosen one pressed, and pressing another asks for it', async () => {
+test('five chips, the chosen one pressed, and pressing another asks for it', async () => {
   const container = dom.document.createElement('div')
   const asked: SearchFilter[] = []
   const root = createRoot(container as unknown as HTMLElement)
@@ -36,14 +36,16 @@ test('four chips, the chosen one pressed, and pressing another asks for it', asy
 
   assert.deepEqual(
     chips.map((chip) => chip.textContent),
-    ['All', 'Bots', 'Tasks', 'Inbox'],
+    ['All', 'Bots', 'Tasks', 'Messages', 'Inbox'],
   )
   assert.deepEqual(
     chips.map((chip) => chip.getAttribute('aria-pressed')),
-    ['false', 'false', 'true', 'false'],
+    ['false', 'false', 'true', 'false', 'false'],
   )
-  await act(async () => chips[3].click())
+  await act(async () => chips[4].click())
   assert.deepEqual(asked, ['inbox'])
+  await act(async () => chips[3].click())
+  assert.deepEqual(asked, ['inbox', 'messages'])
   await act(() => root.unmount())
 })
 

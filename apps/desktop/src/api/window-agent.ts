@@ -12,7 +12,11 @@ import type {
 } from './agent-audit-types.ts'
 import type { AgentDecisionApi, AgentStartArgs } from './agent-chat-types.ts'
 import type { ComputerWaitRecovery, ComputerWaitRef } from '../mexerica/computer-wait/contract.ts'
-import type { ConversationMoveCheck } from './agent-types.ts'
+import type {
+  ConversationMoveCheck,
+  ConversationMoveFilesStatusView,
+  ConversationMoveFilesSummary,
+} from './agent-types.ts'
 import type {
   AgentTrigger,
   DeleteAgentTriggerResult,
@@ -55,11 +59,21 @@ export type WindowAgentApi = AgentDecisionApi & {
     teamId: string,
     runtimeId: string,
     grantComputerUse?: boolean,
+    carryFiles?: boolean,
   ): Promise<{
     runtimeId: string
     runtimeLabel: string
     agentRuntime: AgentProvider
+    files?: ConversationMoveFilesSummary
   }>
+  agentGetConversationMoveFiles(
+    sessionId: string,
+    teamId: string,
+  ): Promise<ConversationMoveFilesStatusView>
+  agentRetryConversationMoveFiles(
+    sessionId: string,
+    teamId: string,
+  ): Promise<ConversationMoveFilesStatusView>
   agentImportLocalSession(args: {
     source: LocalSessionSource
     id: string

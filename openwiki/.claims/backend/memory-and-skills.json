@@ -78,7 +78,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts",
-          "version": "repo-file-v1:sha256:784653fad8a324ceaa26d53d32e130cda1a958dd27e9c2a890dad13bfb24c7f8"
+          "version": "repo-file-v1:sha256:80deb2acba80b70ab486294878c6c663d2815f0b4f40acd9f92a337bea1d273e"
         },
         {
           "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.test.ts",
@@ -109,11 +109,11 @@
       "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L154-L194",
           "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L35-L48",
           "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
         }
       ]
@@ -430,11 +430,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/service/put.ts",
-          "version": "repo-file-v1:sha256:d44854af4b63e0a8a8d2a6b1c78de427ba7db3ad4a427baaecdce72525e83684"
+          "version": "repo-file-v1:sha256:ddaae644c792aa90487f91c62e2c93c357dd0e791f6f26df49369e866c1cada6"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/service/delete.ts",
-          "version": "repo-file-v1:sha256:86144dfa7e1c910549f0b461731cf49b1207dd1a476f980dad536d76ac212913"
+          "version": "repo-file-v1:sha256:4e90f5dae97d319ac7bfdd081139f1936f290dc72ed9e7c690693daaf4372610"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/service/promote.ts",
@@ -446,7 +446,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/github/updates.ts",
-          "version": "repo-file-v1:sha256:4642d9549a86a40a05542da0e46381f3f03de2eff6ab889b8a2a2aed1dfda623"
+          "version": "repo-file-v1:sha256:12d34318ad64515d4a379c45b2ab8e6722c16e020a7aec99f89017a4b2e54ba2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skill-packs/packs.ts",
@@ -464,7 +464,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts",
-          "version": "repo-file-v1:sha256:784653fad8a324ceaa26d53d32e130cda1a958dd27e9c2a890dad13bfb24c7f8"
+          "version": "repo-file-v1:sha256:80deb2acba80b70ab486294878c6c663d2815f0b4f40acd9f92a337bea1d273e"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/merge.ts",
@@ -567,11 +567,11 @@
       "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L154-L194",
           "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L35-L48",
           "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
         }
       ]
@@ -605,6 +605,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L11-L11",
           "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA3ZWI2ZTVkOTllZDM5M2U2ZTVjMGI4YTUzYjBlMzY1YzZiOTAyMmY2OTAzYmVkNTBmNWQ3YzYzNDhhYWJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_74e2a63061a554686fdc44182ec77f9a",
+      "statement": "Runtimes use a team-bound runtime-skills token for the shared bundle or for the credential member’s separate personal bundle. A matching If-None-Match returns 304 only after checking the current external bytes and resolving the verified bundle revision.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.ts",
+          "version": "repo-file-v1:sha256:83ca9e90a2b0925a821537badc0ea6734a8bebc9b2c2cfa83fff0bcfa7c5c32f"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts",
+          "version": "repo-file-v1:sha256:5460ce8cfa4de674cb2e210ec4b9365ea912c29586ed2c1a7169d6a30bb1a3f1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/delivery.ts",
+          "version": "repo-file-v1:sha256:80deb2acba80b70ab486294878c6c663d2815f0b4f40acd9f92a337bea1d273e"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.test.ts",
+          "version": "repo-file-v1:sha256:377180716246f2e55099e04b5e8ab36992237e60e6a322c1ba58064d68c8ca84"
         }
       ]
     }

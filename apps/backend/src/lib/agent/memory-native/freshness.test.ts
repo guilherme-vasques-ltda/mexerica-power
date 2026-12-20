@@ -1,0 +1,77 @@
+import { describe, expect, test } from 'bun:test'
+
+import { DEFAULT_SHELF_LIFE_DAYS, memoryFreshness, memoryShelfLifeDays } from './freshness'
+
+const NOW = new Date('2026-12-19T12:00:00Z')
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000)
+
+describe('memory default shelf life', () => {
+  test('uses 90/30/14 days for fact/artifact/episode by default', () => {
+    expect(DEFAULT_SHELF_LIFE_DAYS).toEqual({ fact: 90, artifact: 30, episode: 14 })
+    expect(memoryShelfLifeDays({ type: 'fact' })).toBe(90)
+    expect(memoryShelfLifeDays({ type: 'artifact' })).toBe(30)
+    expect(memoryShelfLifeDays({ type: 'episode' })).toBe(14)
+  })
+
+  test('never expires pinned profile slots or preference/rule/policy categories', () => {
+    expect(memoryShelfLifeDays({ type: 'fact', profileSlot: 0 })).toBeNull()
+    expect(memoryShelfLifeDays({ type: 'episode', categories: ['Preferência'] })).toBeNull()
+    expect(memoryShelfLifeDays({ type: 'artifact', categories: ['rule'] })).toBeNull()
+    expect(memoryShelfLifeDays({ type: 'fact', categories: ['Políticas'] })).toBeNull()
+    expect(
+      memoryFreshness(
+        { type: 'episode', categories: ['preference'], updatedAt: daysAgo(400) },
+        NOW,
+      ),
+    ).toEqual({ stale: false, staleAfterDays: null })
+  })
+
+  test('flags records strictly past their shelf life and respects lastVerifiedAt', () => {
+    expect(memoryFreshness({ type: 'episode', updatedAt: daysAgo(14) }, NOW)).toEqual({
+      stale: false,
+      staleAfterDays: 14,
+    })
+    expect(memoryFreshness({ type: 'episode', updatedAt: daysAgo(15) }, NOW)).toEqual({
+      stale: true,
+      staleAfterDays: 14,
+    })
+    expect(
+      memoryFreshness(
+        { type: 'artifact', updatedAt: daysAgo(60), lastVerifiedAt: daysAgo(5) },
+        NOW,
+      ),
+    ).toEqual({ stale: false, staleAfterDays: 30 })
+    expect(memoryFreshness({ type: 'fact', updatedAt: daysAgo(91) }, NOW)).toEqual({
+      stale: true,
+      staleAfterDays: 90,
+    })
+  })
+
+  test('manual validUntil marks a record stale even when category never expires', () => {
+    expect(
+      memoryFreshness(
+        {
+          type: 'fact',
+          categories: ['rule'],
+          updatedAt: daysAgo(2),
+          validUntil: daysAgo(1),
+        },
+        NOW,
+      ),
+    ).toEqual({ stale: true, staleAfterDays: null })
+  })
+
+  test('wrong feedback keeps a memory flagged as stale even if updated recently', () => {
+    expect(
+      memoryFreshness(
+        {
+          type: 'fact',
+          categories: ['rule'],
+          updatedAt: daysAgo(1),
+          feedback: 'wrong',
+        },
+        NOW,
+      ),
+    ).toEqual({ stale: true, staleAfterDays: null })
+  })
+})

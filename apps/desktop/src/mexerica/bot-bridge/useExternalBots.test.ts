@@ -8,8 +8,8 @@ import {
   externalMention,
   isAgentLink,
   linkProviderId,
-  readCapabilities,
 } from '../../../shared/mexerica/bot-bridge.ts'
+import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities.ts'
 
 const team = 'a'.repeat(24)
 const id = '11111111-1111-4111-8111-111111111111'
@@ -58,6 +58,8 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
   assert.deepEqual(readCapabilities(undefined), {
     providers: [{ id: 'grok', wake: 'bell' }],
     agents: [],
+    privateAddress: [],
+    schedule: false,
   })
   assert.deepEqual(
     readCapabilities({
@@ -75,6 +77,8 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
         { id: 'muse', wake: 'poll' },
       ],
       agents: ['capy', 'devin'],
+      privateAddress: [],
+      schedule: false,
     },
   )
   assert.equal(linkProviderId({}), 'grok')
@@ -153,4 +157,46 @@ test('agent operations carry the provider, a pasted key and a checked organizati
   assert.equal(isAgentLink({ providerId: 'capy' }), true)
   assert.equal(isAgentLink({ providerId: 'grok' }), false)
   assert.equal(isAgentLink({}), false)
+})
+
+test('the private address is offered only for an announced provider, and rotate carries only the link', () => {
+  assert.deepEqual(
+    readCapabilities({
+      providers: [
+        { id: 'grok', wake: 'bell' },
+        { id: 'muse', wake: 'poll' },
+        { id: 'dots', wake: 'poll' },
+      ],
+      agents: [],
+      privateAddress: ['muse', 'dots', 'dots', 'grok', 'other'],
+    }).privateAddress,
+    ['muse', 'dots', 'grok'],
+  )
+  assert.deepEqual(
+    readCapabilities({
+      providers: [{ id: 'grok', wake: 'bell' }],
+      agents: [],
+      privateAddress: ['dots'],
+    }).privateAddress,
+    [],
+  )
+  assert.deepEqual(bridgeRequest(team, { kind: 'rotate', id, credential: 'x' }).body, {
+    kind: 'rotate',
+    id,
+  })
+  assert.throws(() => bridgeRequest(team, { kind: 'rotate', id: '../x' }))
+  assert.deepEqual(
+    bridgeRequest(team, { kind: 'invite', name: 'Dots', account: 'Dots', provider: 'dots' }).body,
+    { kind: 'invite', name: 'Dots', account: 'Dots', provider: 'dots' },
+  )
+})
+
+test('check-in times carry whole hours and a plain time zone only', () => {
+  const hours = { kind: 'schedule', id, from: 9, to: 17, timeZone: 'America/Sao_Paulo' }
+
+  assert.deepEqual(bridgeRequest(team, { ...hours, extra: 1 }).body, hours)
+  assert.throws(() => bridgeRequest(team, { ...hours, from: 9.5 }))
+  assert.throws(() => bridgeRequest(team, { ...hours, to: 24 }))
+  assert.throws(() => bridgeRequest(team, { ...hours, timeZone: '../x' }))
+  assert.equal(readCapabilities({ providers: [], agents: [], schedule: true }).schedule, true)
 })

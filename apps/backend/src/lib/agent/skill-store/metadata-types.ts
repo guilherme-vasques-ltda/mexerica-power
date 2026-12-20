@@ -20,6 +20,8 @@ export type SkillMutationActor = {
   requestId?: string | null
   conversationId?: string | null
   toolCallId?: string | null
+  /** A person signed in to the app, not a CLI token or a task; never stored. */
+  appSession?: boolean
 }
 
 /**

@@ -1,4 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { TaskChanges } from '../../../shared/mexerica/task-changes.ts'
+
+export type {
+  ChangedFileStatus,
+  ChangedFileView,
+  TaskChanges,
+} from '../../../shared/mexerica/task-changes.ts'
 export type WorktreeForkRequest = { sessionId: string; isolated: true }
 
 export type WorkspaceSelection =
@@ -23,6 +30,8 @@ export type WorktreeRecord = {
   baseCommit: string
   createdAt: number
   state: 'creating' | 'ready' | 'missing' | 'closed'
+  pullUrl?: string
+  pullNumber?: number
 }
 
 export type WorktreeStatus = {
@@ -81,6 +90,8 @@ export type ProjectWorkspace = {
   path: string
   baseBranch: string | null
 }
+export type WorktreePublishStep = 'commit' | 'push' | 'review'
+
 export type WorktreeAction =
   | 'rebase'
   | 'continue'
@@ -115,7 +126,16 @@ export type WorkspaceRequests = {
     result: boolean
   }
   'project-workspaces:status': { input: { id: string; recover?: boolean }; result: WorktreeStatus }
+  'project-workspaces:changes': {
+    input: { id: string; ignoreWhitespace?: boolean }
+    result: TaskChanges
+  }
   'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
+  'project-workspaces:publish': {
+    input: { id: string; step: WorktreePublishStep; message?: string }
+    result: { sha?: string | null; pullUrl?: string; pullNumber?: number }
+  }
+  'project-workspaces:publish-cancel': { input: { id: string }; result: boolean }
   'project-commands:subscribe': { input: Record<string, never>; result: boolean }
   'project-commands:list': {
     input: CommandContext

@@ -15,7 +15,7 @@ import { linearIssueCreator } from './issue'
 import { maskReport } from './mask'
 import { requireSignedInPerson } from './session'
 import { mongoSupportReportStore } from './store'
-import { REPORT_MAX_BYTES } from './tools'
+import { LIMITS, REPORT_MAX_BYTES } from './tools'
 import { cardView, PLATFORMS, reportClient } from './view'
 
 import type { CreateIssue } from './issue'
@@ -25,9 +25,10 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
 /**
  * The card version this server draws; an app draws the card only from version 1 up. Version 2
  * takes screenshots with a send and returns where a sent report stands. Version 3 cleans the
- * report with the rules every error report shares (packages/redaction).
+ * report with the rules every error report shares (packages/redaction). Version 4 takes the
+ * person's edited title, description and steps with a send.
  */
-export const SUPPORT_TICKETS_VERSION = 3
+export const SUPPORT_TICKETS_VERSION = 4
 
 export type SupportRouteDeps = {
   store: SupportReportStore
@@ -49,6 +50,9 @@ const IMAGE_MAX_CHARS = Math.ceil(REPORT_MAX_BYTES / 3) * 4
 const sendBody = z.strictObject({
   platform: z.enum(PLATFORMS).optional(),
   images: z.array(z.string().max(IMAGE_MAX_CHARS)).max(MAX_REPORT_IMAGES).optional(),
+  title: z.string().trim().min(LIMITS.title[0]).max(LIMITS.title[1]).optional(),
+  description: z.string().trim().min(LIMITS.description[0]).max(LIMITS.description[1]).optional(),
+  steps: z.string().trim().min(LIMITS.steps[0]).max(LIMITS.steps[1]).optional(),
 })
 
 export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> = {}) {
@@ -134,8 +138,17 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
     if (images.some((image) => image === null))
       throw new AppError(400, 'support_report_image', 'Screenshots go as JPEG images only')
     const kept = images as Buffer[]
+    const edited = { ...report }
+
+    if (body.data.title !== undefined) edited.title = body.data.title
+    if (body.data.description !== undefined) edited.description = body.data.description
+    if (body.data.steps !== undefined) {
+      if (body.data.steps) edited.steps = body.data.steps
+      else delete edited.steps
+    }
+    const cleaned = maskReport(edited)
     const size =
-      Buffer.byteLength(JSON.stringify({ ...report, ...facts })) +
+      Buffer.byteLength(JSON.stringify({ ...cleaned, ...facts })) +
       kept.reduce((sum, image) => sum + image.length, 0)
 
     if (size > REPORT_MAX_BYTES)
@@ -156,7 +169,11 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
       )
     }
     const id = report._id.toHexString()
-    const { title, description, steps } = maskReport(report)
+    const { title, description, steps } = cleaned
+    const stepsFact: { steps?: string } = {}
+
+    if (steps) stepsFact.steps = steps
+    else if (body.data.steps === '') stepsFact.steps = ''
 
     await deps.store.saveImages(report, kept, now)
     const sent = await deps.store
@@ -168,7 +185,7 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
           ...facts,
           title,
           description,
-          ...(steps ? { steps } : {}),
+          ...stepsFact,
           ...(kept.length ? { images: kept.length } : {}),
         },
         now,

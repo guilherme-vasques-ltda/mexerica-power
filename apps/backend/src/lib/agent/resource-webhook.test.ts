@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -476,6 +477,7 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
       },
       findOne: (filter: { sessionId?: string }) =>
         Promise.resolve(filter.sessionId ? (conversations.get(filter.sessionId) ?? null) : null),
+      updateOne: () => Promise.resolve({ matchedCount: 1, modifiedCount: 1 }),
       updateMany: () => Promise.resolve({ matchedCount: 0, modifiedCount: 0 }),
     }),
     resourceLinks: () => ({
@@ -515,6 +517,27 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
       if (url.includes('/permission')) {
         return Promise.resolve(Response.json({ permission: canPushPermission }))
       }
+      if (url.endsWith('/pulls/56')) {
+        return Promise.resolve(
+          Response.json({
+            number: 56,
+            state: 'open',
+            head: { sha: 'a'.repeat(40) },
+            mergeable_state: 'clean',
+          }),
+        )
+      }
+      if (url.includes('/check-runs')) {
+        return Promise.resolve(
+          Response.json({
+            check_runs: [{ id: 1, name: 'Backend', status: 'completed', conclusion: 'success' }],
+          }),
+        )
+      }
+      if (url.endsWith('/status')) {
+        return Promise.resolve(Response.json({ state: 'success', total_count: 0, statuses: [] }))
+      }
+      if (url.includes('/reviews')) return Promise.resolve(Response.json([]))
 
       return Promise.resolve(new Response('{}', { status: 404 }))
     },
@@ -535,6 +558,7 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
 
     const now = new Date()
     const baseDoc = {
+      _id: new ObjectId(),
       userId: ownerId,
       teamId,
       agentRuntime: 'claude-code' as const,
@@ -602,5 +626,29 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
     canPushPermission = 'write'
     await routeResourceWebhook('pull_request', makeForkPayload('synchronize'), 'del-write-sync')
     expect(enqueued.map((t) => t.sessionId)).toEqual(['bot-work-session', 'human-session'])
+  })
+
+  test('settled CI wakes the main conversation and never a sub-conversation linked to the PR', async () => {
+    conversations.set('human-subtask', {
+      ...conversations.get('human-session')!,
+      sessionId: 'human-subtask',
+      title: 'Sub-task linked to the same PR',
+      parentSessionId: 'human-session',
+      linkedResources: [forkResource],
+    })
+    await routeResourceWebhook(
+      'check_suite',
+      {
+        ...base,
+        action: 'completed',
+        check_suite: {
+          status: 'completed',
+          conclusion: 'success',
+          pull_requests: [{ number: 56 }],
+        },
+      },
+      'del-ci-settled',
+    )
+    expect(enqueued.map((t) => t.sessionId)).toEqual(['human-session'])
   })
 })

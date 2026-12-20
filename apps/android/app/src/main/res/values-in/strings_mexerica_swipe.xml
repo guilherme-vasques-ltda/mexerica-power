@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Tindakan geser</string>
+    <string name="mexerica_swipe_right">Geser ke kanan</string>
+    <string name="mexerica_swipe_left">Geser ke kiri</string>
+    <string name="mexerica_swipe_full">Geser penuh</string>
+    <string name="mexerica_swipe_full_help">Di daftar Bots, geser sampai habis untuk bertindak tanpa mengetuk tombol. Mengarsipkan Bot tetap meminta konfirmasi terlebih dahulu.</string>
+    <string name="mexerica_swipe_none">Tidak ada</string>
+</resources>
