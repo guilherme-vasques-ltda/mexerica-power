@@ -1,5 +1,6 @@
 import type { GoogleCalendarWindowApi } from '../agendas/window-api'
 import type { CalendlyWindowApi } from '../calendly/window-api'
+import type { LinearWindowApi } from '../linear/window-api'
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 import type { OttoWindowApi } from '../otto/window-api'
 import type {
@@ -51,4 +52,5 @@ export type CatalogWindowApi = {
 } & OfficialMcpWindowApi &
   GoogleCalendarWindowApi &
   OttoWindowApi &
-  CalendlyWindowApi
+  CalendlyWindowApi &
+  LinearWindowApi

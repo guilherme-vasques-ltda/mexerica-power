@@ -19,6 +19,8 @@ import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
 import { BroadcastModeHost } from './mexerica/broadcast-mode/BroadcastModeHost'
 import { EngineUpdateNotice } from './mexerica/engine-updates/EngineUpdateNotice'
+import { LocalMeetingIndicator } from './mexerica/meetings/LocalMeetingIndicator'
+import { GlobalDictationHost } from './mexerica/voice/GlobalDictationHost'
 import { GlobalVoiceInputIndicator } from './mexerica/voice/GlobalVoiceInputIndicator'
 
 initAnalytics()
@@ -71,6 +73,8 @@ createRoot(document.getElementById('root')!).render(
           <ToastProvider>
             <App />
             <GlobalVoiceInputIndicator />
+            <GlobalDictationHost />
+            <LocalMeetingIndicator />
             <EngineUpdateNotice />
             <BroadcastModeHost />
           </ToastProvider>

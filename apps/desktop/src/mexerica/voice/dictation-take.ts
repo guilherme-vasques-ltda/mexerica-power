@@ -126,8 +126,13 @@ export async function sendTake<R>(
   try {
     // The server's dictation goes out like the person's own: same account, AI sharing notice,
     // no redirect, so a withdrawn consent or a switched account sends nothing.
-    if (provider === 'meta')
-      return await deps.provider(as, provider, await deps.toWav(file), prompt)
+    if (provider === 'meta') {
+      const wav = await deps.toWav(file)
+
+      gate()
+
+      return await deps.provider(as, provider, wav, prompt)
+    }
     if (provider) return await deps.provider(as, provider, file, prompt)
     if (!teamId) throw coded('voice_personal_key')
 
