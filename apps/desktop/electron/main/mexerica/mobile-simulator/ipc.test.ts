@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events'
 import { before, test, mock } from 'node:test'
 
 import { MobileSimulatorFailure } from './errors.ts'
+import { adbDevicesText, avdListText, simctlDevicesJson } from './__fixtures__/outputs.ts'
 import { createMobileSimulator } from './service.ts'
 
 import type { CommandSpec, Runner } from './commands.ts'
@@ -71,11 +72,20 @@ function event() {
   return { page, ipc: { sender: page, senderFrame: {} } as unknown as IpcMainInvokeEvent }
 }
 
+function listFixture(spec: CommandSpec): string | null {
+  if (spec.args.includes('--json')) return simctlDevicesJson
+  if (spec.args[0] === '-list-avds') return avdListText
+  if (spec.args[0] === 'devices') return adbDevicesText
+
+  return null
+}
+
 function fixture(answer: (spec: CommandSpec) => Buffer | MobileSimulatorFailure = () => PNG) {
   const calls: CommandSpec[] = []
   const runner: Runner = (spec) => {
     calls.push(spec)
-    const result = answer(spec)
+    const listed = listFixture(spec)
+    const result = listed ? Buffer.from(listed) : answer(spec)
 
     if (result instanceof MobileSimulatorFailure) return Promise.reject(result)
 
@@ -186,4 +196,38 @@ test('sanitizeDetail redacts the home directory and truncates long stderr', () =
     '~/Library/Logs/Simulator.log',
   )
   assert.equal(sanitizeDetail('x'.repeat(3000), '/Users/sample').length, 2000)
+})
+
+test('a page gone after boot releases the simulator owned by that tab', async () => {
+  auth = new AbortController()
+  checkTeam = () => Promise.resolve([])
+  const { handlers, calls } = fixture()
+  const { page, ipc } = event()
+  const deviceId = `ios:${UDID}`
+
+  assert.deepEqual(
+    await handlers['mobile-simulator:boot'](ipc, 'team', { deviceId, ownerId: 'tab-1' }),
+    { ok: true, value: true },
+  )
+  calls.length = 0
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.ok(calls.some((spec) => spec.args[1] === 'shutdown' && spec.args[2] === UDID))
+})
+
+test('logging out releases simulators started under the old account', async () => {
+  auth = new AbortController()
+  checkTeam = () => Promise.resolve([])
+  const { handlers, calls } = fixture()
+  const { ipc } = event()
+  const deviceId = `ios:${UDID}`
+
+  assert.deepEqual(
+    await handlers['mobile-simulator:boot'](ipc, 'team', { deviceId, ownerId: 'tab-1' }),
+    { ok: true, value: true },
+  )
+  calls.length = 0
+  auth.abort()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.ok(calls.some((spec) => spec.args[1] === 'shutdown' && spec.args[2] === UDID))
 })
