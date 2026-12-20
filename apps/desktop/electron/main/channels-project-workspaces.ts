@@ -42,9 +42,7 @@ function actionTitles() {
     continue: t('Continue the update?'),
   }
 }
-function changedSummary(status: { staged: number; modified: number; untracked: number }) {
-  const count = status.staged + status.modified + status.untracked
-
+function changedSummary(count: number) {
   return count === 1 ? t('1 file changed') : t('{count} files changed', { count })
 }
 function aheadSummary(ahead: number | null) {
@@ -269,7 +267,7 @@ export const projectWorkspaceChannels = {
           `${branch} → ${current.baseBranch}`,
           current.worktreeRoot,
           ...(destination ? [destination] : []),
-          changedSummary(status),
+          changedSummary(status.staged + status.modified + status.untracked),
           aheadSummary(status.ahead),
         ].join('\n')
         const title = titles[action]
