@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { modelLimit } from '../../../../shared/mexerica/model-limits.ts'
 import { compatibleHeaders, startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
 import { fields } from './chat-tools.ts'
@@ -19,7 +20,8 @@ const parameters = {
   additionalProperties: false,
 }
 
-function request({ protocol, baseUrl, model }: Input, code: string) {
+function request(input: Input, code: string) {
+  const { protocol, baseUrl, model } = input
   const messages = [
     { role: 'user', content: `Call ${name} once with code "${code}" and nothing else.` },
   ]
@@ -36,6 +38,7 @@ function request({ protocol, baseUrl, model }: Input, code: string) {
   return {
     ...body,
     ...limit,
+    ...(modelLimit(input, model) === 'no-reasoning' ? { reasoning_effort: 'none' } : {}),
     tools: [{ type: 'function', function: { name, description, parameters } }],
   }
 }

@@ -41,4 +41,5 @@
     <string name="reply_failed_opencode_config">इस कंप्यूटर पर Mexerica पुराना है। ऐप अपडेट करें।</string>
     <string name="reply_failed_no_model">कोई मॉडल नहीं चुना गया। इस Bot के लिए AI जोड़ें या मॉडल चुनें।</string>
     <string name="reply_failed_unknown">Bot उत्तर नहीं दे सका।</string>
+    <string name="reply_failed_chat_model_incompatible">यह मॉडल बातचीत के लिए नहीं है। कोई दूसरा मॉडल चुनें।</string>
 </resources>

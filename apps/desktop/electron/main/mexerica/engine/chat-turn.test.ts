@@ -11,6 +11,7 @@ const runtime = {
   identity: { server: 'https://server.invalid' },
   revision: 1,
   check: () => {},
+  checkChatModel: () => undefined,
   discard: () => {},
   readModels: () => ({ available: ['local'], visible: ['local'] }),
 } as unknown as Runtime

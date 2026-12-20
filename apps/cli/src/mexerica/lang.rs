@@ -7,8 +7,32 @@ const LANGS: [&str; 20] = [
     "it", "bn", "ru", "ur", "gn", "de", "pl", "uk",
 ];
 
+const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose another model.";
+
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 128] = [
+static TEXTS: [(&str, [&str; 20]); 129] = [
+    (CHAT_MODEL_INCOMPATIBLE, [
+        "Este modelo não serve para conversar. Escolha outro modelo.",
+        "Este modelo não permite conversar. Escolha outro modelo.",
+        "Este modelo no permite conversar. Elige otro modelo.",
+        "Este modelo no permite conversar. Elegí otro modelo.",
+        "Ce modèle ne permet pas de discuter. Choisissez un autre modèle.",
+        "Model ini tidak mendukung percakapan. Pilih model lain.",
+        "このモデルはチャットに対応していません。別のモデルを選んでください。",
+        "이 모델은 대화를 지원하지 않습니다. 다른 모델을 선택하세요.",
+        "โมเดลนี้ไม่รองรับการสนทนา โปรดเลือกโมเดลอื่น",
+        "此模型不支持聊天。请选择其他模型。",
+        "此模型不支援聊天。請選擇其他模型。",
+        "यह मॉडल बातचीत के लिए नहीं है। कोई दूसरा मॉडल चुनें।",
+        "Questo modello non permette di conversare. Scegli un altro modello.",
+        "এই মডেলে কথোপকথন করা যায় না। অন্য একটি মডেল বেছে নিন।",
+        "Эта модель не поддерживает общение в чате. Выберите другую модель.",
+        "یہ ماڈل گفتگو کے لیے نہیں ہے۔ کوئی دوسرا ماڈل منتخب کریں۔",
+        "Ko modelo ndaikatúi oñemongeta. Eiporavo ambue modelo.",
+        "Dieses Modell unterstützt keine Chats. Wähle ein anderes Modell.",
+        "Ten model nie obsługuje rozmów. Wybierz inny model.",
+        "Ця модель не підтримує розмови в чаті. Виберіть іншу модель.",
+    ]),
     ("The server answered without an upload link.", [
         "O servidor respondeu sem o link de envio.",
         "O servidor respondeu sem o link de envio.",
@@ -2877,9 +2901,21 @@ pub fn tr(text: &str, vars: &[(&str, &str)]) -> String {
     tr_in(current(), text, vars)
 }
 
+pub fn chat_failure(text: &str) -> Option<String> {
+    (text == CHAT_MODEL_INCOMPATIBLE).then(|| tr(text, &[]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_chat_refusal_has_a_translation_without_touching_other_errors() {
+        assert_eq!(chat_failure("Unexpected error"), None);
+        for lang in LANGS {
+            assert_ne!(tr_in(Some(lang), CHAT_MODEL_INCOMPATIBLE, &[]), CHAT_MODEL_INCOMPATIBLE);
+        }
+    }
 
     #[test]
     fn locales_map_like_the_app() {

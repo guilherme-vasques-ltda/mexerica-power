@@ -41,4 +41,5 @@
     <string name="reply_failed_opencode_config">Mexerica ko computadora-pe itujáma. Embopyahu app.</string>
     <string name="reply_failed_no_model">Ndaipóri modelo poravopyre. Embojoaju IA térã eiporavo modelo.</string>
     <string name="reply_failed_unknown">Bot ndaikatúi ombohovái.</string>
+    <string name="reply_failed_chat_model_incompatible">Ko modelo ndaikatúi oñemongeta. Eiporavo ambue modelo.</string>
 </resources>

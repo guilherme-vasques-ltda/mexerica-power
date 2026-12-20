@@ -1,4 +1,5 @@
 import type { CompatibleProtocol } from '../compatible-provider-types'
+import type { CheckStatus } from './modelCapabilities.ts'
 
 export { keyConflictAt } from './apiKeyIssuer.ts'
 export { validModel } from './catalog.ts'
@@ -19,6 +20,6 @@ export type CheckInput = {
 } & ({ action: 'list' | 'key' } | { action: 'tools'; model: string })
 
 export type CheckResult = {
-  status: 'ok' | 'key' | 'unreached' | 'api' | 'unverified' | 'unsupported' | 'cancelled'
+  status: Exclude<CheckStatus, 'checking'>
   models?: string[]
 }
