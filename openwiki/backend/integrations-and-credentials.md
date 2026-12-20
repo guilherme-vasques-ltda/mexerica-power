@@ -53,10 +53,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/connect.ts
   - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
     resource: repo://apps/backend/src/mexerica/linear/grants.ts
+  - id: openwiki-source-a9bdd0d167f64b8ab7139382
+    resource: repo://apps/backend/src/mexerica/linear/limits.ts
+  - id: openwiki-source-450e720f5c2359e237ffa0c4
+    resource: repo://apps/backend/src/mexerica/linear/queries.ts
   - id: openwiki-source-7493c64084d5a1f3efaaf6fb
     resource: repo://apps/backend/src/mexerica/linear/seal.ts
   - id: openwiki-source-4d908e3d6cdd38320ebf4355
     resource: repo://apps/backend/src/mexerica/linear/status.ts
+  - id: openwiki-source-20a46841d3d15e9bded8d108
+    resource: repo://apps/backend/src/mexerica/linear/tools.ts
   - id: openwiki-source-2e541e56921d9ff43f3d6ca3
     resource: repo://apps/backend/src/mexerica/mail-result.test.ts
   - id: openwiki-source-9d19dc22b9a3b7261b093e16

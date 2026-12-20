@@ -471,7 +471,7 @@ Telas que existem para configurar um serviço técnico (Kubernetes, bancos de da
 | Confirmação destrutiva | Apagar o Bot "Suporte"? As conversas dele também serão apagadas. | Delete the Bot "Support"? Its conversations are deleted too. |
 | Esperando aprovação    | O Bot quer enviar 1 e-mail. Aprovar?                             | The Bot wants to send 1 email. Approve?                      |
 
-- **Seletor de idioma:** cada opção mostra o nome nativo do idioma e, entre parênteses, o país em inglês, igual em todos os idiomas do app ("Português (Brazil)", "日本語 (Japan)", "English (United States)"). A lista fica em `apps/desktop/src/i18n/languages.ts`, `OnboardingLanguage.swift` (iOS), `WelcomeScreen.kt` (Android) e `options.ts` (extensão). Os botões rápidos do login do Desktop continuam curtos ("Português (BR)").
+- **Seletor de idioma:** cada opção mostra o nome do idioma e, entre parênteses, o país, os dois na própria língua, sem inglês misturado e igual em todos os idiomas do app ("Português (Brasil)", "日本語 (日本)", "English (United States)"). A lista fica em `apps/desktop/src/i18n/languages.ts`, `OnboardingLanguage.swift` (iOS), `WelcomeScreen.kt` (Android) e `options.ts` (extensão). Os botões rápidos do login do Desktop continuam curtos ("Português (BR)").
 - Datas, horas e números usam `Intl` com o idioma do app; nunca formato montado à mão.
 - O layout aguenta texto 30% mais longo que o inglês (alemão e francês crescem; japonês encolhe) e espelhamento RTL (`ur`). Sem largura fixa em botão com texto.
 
