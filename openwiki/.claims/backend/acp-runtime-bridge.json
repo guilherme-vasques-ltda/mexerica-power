@@ -150,7 +150,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:243cff2916a22c46727d756c4477470b9f41908da7c04ab147fc6a5d105673f1"
+          "version": "repo-file-v1:sha256:b16640c5a1119cf664e834c486b475550113ae5e64ec6723544f79f21ae7900e"
         }
       ]
     },
@@ -480,7 +480,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:243cff2916a22c46727d756c4477470b9f41908da7c04ab147fc6a5d105673f1"
+          "version": "repo-file-v1:sha256:b16640c5a1119cf664e834c486b475550113ae5e64ec6723544f79f21ae7900e"
         }
       ]
     },

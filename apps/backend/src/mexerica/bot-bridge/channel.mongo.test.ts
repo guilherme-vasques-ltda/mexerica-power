@@ -20,6 +20,8 @@ import { createBotBridge } from './routes'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AuthVariables } from '@/middleware/auth'
 
+process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '22'.repeat(32)
+
 test.skipIf(!process.env.TEST_MONGODB_URI)(
   'signed-in private bridge persists scoped posts without waking the channel',
   async () => {
@@ -255,12 +257,43 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           wake: 'bell',
           seenAt: expect.any(String),
           expiresAt: expect.any(String),
+          renews: true,
+          bell: { configured: false },
           conversations: [
             { channel: privateChat, kind: 'direct', waiting: false },
             { channel: room, kind: 'room', waiting: false },
           ],
         },
       ])
+      // The connection lasts 30 days and renews each time the connector uses it.
+      const life = (await bridgeLinks().findOne({ _id: offer.id }))!.expiresAt.getTime()
+
+      expect(life - Date.now()).toBeGreaterThan(29 * 86_400_000)
+      const routineKey = 'gk_' + 'Q7w6'.repeat(8)
+      const bell = { kind: 'bell', id: offer.id, url: 'https://grok.com/r/abc', key: routineKey }
+
+      expect((await mutate({ ...bell, url: 'https://example.com/r' })).status).toBe(400)
+      expect((await mutate({ ...bell, key: 'short' })).status).toBe(400)
+      expect((await mutate(bell, foreign)).status).toBe(404)
+      expect((await mutate({ ...bell, key: `Authorization: Bearer ${routineKey}` })).status).toBe(
+        200,
+      )
+      const stored = (await bridgeLinks().findOne({ _id: offer.id }))!
+
+      expect(JSON.stringify(stored.bell)).not.toContain(routineKey)
+      const listedBell = await (await mutate({ kind: 'list' })).text()
+
+      expect(listedBell).not.toContain(routineKey)
+      expect(listedBell).not.toContain('/r/abc')
+      expect(JSON.parse(listedBell)[0].bell).toEqual({
+        configured: true,
+        on: true,
+        host: 'grok.com',
+        state: 'idle',
+      })
+      expect((await mutate({ kind: 'bell-switch', id: offer.id, on: false })).status).toBe(200)
+      expect((await mutate({ kind: 'bell-test', id: offer.id })).status).toBe(404)
+      expect((await mutate({ kind: 'bell-switch', id: offer.id, on: true })).status).toBe(200)
       const ask = {
         kind: 'ask',
         id: offer.id,
@@ -280,6 +313,8 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { channel: privateChat, kind: 'direct', waiting: true },
         { channel: room, kind: 'room', waiting: false },
       ])
+      // A message waits: the bell is due, while its content never reaches it.
+      expect((await bridgeLinks().findOne({ _id: offer.id }))!.bell?.dueAt).toBeInstanceOf(Date)
 
       expect(await retries[1]!.json()).toEqual(privateTurn)
       const roomTurn = (await (
@@ -571,6 +606,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         ).body,
       ).toMatchObject({ result: { isError: true } })
       await mutate({ kind: 'revoke', id: offer.id })
+      expect((await bridgeLinks().findOne({ _id: offer.id }))!.bell).toBeUndefined()
       expect((await rpc('pull_directed_message', {}, credential)).status).toBe(401)
       expect(wake).not.toHaveBeenCalled()
       expect(normalPost).not.toHaveBeenCalled()

@@ -136,14 +136,15 @@ export function openConnectWindow(
   parent: BaseWindow | null,
   url: string,
   isReturn: (url: string) => boolean,
+  { title = PLUGINS_BRAND_NAME, width = 520 }: { title?: string; width?: number } = {},
 ): Promise<ConnectWindowOutcome> {
   const win = new BaseWindow({
     ...(parent ? { parent, modal: true } : {}),
-    width: 520,
+    width,
     height: 720 + BAR_HEIGHT,
     minWidth: 420,
     autoHideMenuBar: true,
-    title: PLUGINS_BRAND_NAME,
+    title,
   })
   const bar = new WebContentsView(viewOptions('bar'))
   const page = new WebContentsView(viewOptions('connect'))
