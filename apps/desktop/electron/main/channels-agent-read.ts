@@ -36,6 +36,8 @@ export const agentReadChannels = {
     teamId: string,
     runtimeId: string,
   ) => agent.checkConversationMove(sessionId, teamId, runtimeId),
+  'agent:getConversationMoveFiles': (_e: unknown, sessionId: string, teamId: string) =>
+    agent.getConversationMoveFiles(sessionId, teamId),
   'agent:getConversationParticipants': (_e: unknown, sessionId: string, teamId?: string) =>
     agent.getConversationParticipants(sessionId, teamId),
   'agent:inviteConversationParticipants': (
