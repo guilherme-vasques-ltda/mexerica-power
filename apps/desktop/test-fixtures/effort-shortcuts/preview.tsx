@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of the shortcuts sheet with the effort shortcuts switch and toast, in pt-BR:
-// ?theme=light|dark and ?switch=off.
+// ?theme=light|dark, ?style=classic and ?switch=off.
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -11,6 +11,8 @@ import { ThemeProvider } from '../../src/hooks/ThemeProvider'
 import { t } from '../../src/i18n'
 
 const noop = () => false
+const params = new URLSearchParams(location.search)
+const toastOn = params.get('switch') !== 'off'
 
 export function ToastPreview() {
   useEffect(() => {
@@ -34,7 +36,7 @@ function Preview() {
       <ToastProvider>
         <div className="min-h-screen bg-appBg text-main" />
         <ShortcutsHelpModal open onClose={noop} />
-        <ToastPreview />
+        {toastOn && <ToastPreview />}
       </ToastProvider>
     </ThemeProvider>
   )

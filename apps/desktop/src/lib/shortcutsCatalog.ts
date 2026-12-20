@@ -80,7 +80,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: t('New line'), combos: ['shift+enter'] },
       { label: t('Accept suggested prompt'), combos: ['tab'] },
       { label: t('Select effort'), combos: ['ctrl+shift+m'] },
-      { label: t('Lower / raise effort'), combos: EFFORT_STEP_COMBOS },
+      { label: t('Lower effort'), combos: [EFFORT_STEP_COMBOS[0]] },
+      { label: t('Raise effort'), combos: [EFFORT_STEP_COMBOS[1]] },
       { label: t('Recall sent message'), combos: ['up', 'down'] },
       { label: t('Voice input'), combos: ['mod+shift+u'] },
       {

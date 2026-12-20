@@ -10,9 +10,9 @@ export function EffortShortcutsSwitch() {
   return (
     <div className="mx-5 mb-4 flex items-center justify-between gap-3 border-t border-line-control pt-3">
       <div className="min-w-0">
-        <p className="text-[12.5px] text-secondary">{t('Effort shortcuts')}</p>
-        <p className="text-[11px] text-tertiary">
-          {t("Lower or raise the conversation's effort with the keyboard.")}
+        <p className="text-[13px] text-main">{t('Effort shortcuts')}</p>
+        <p className="text-[12px] text-tertiary">
+          {t("Lower or raise the conversation's effort from the keyboard.")}
         </p>
       </div>
       <Switch

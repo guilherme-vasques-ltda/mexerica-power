@@ -1,6 +1,8 @@
 import { t } from '../i18n'
 import { SHORTCUT_GROUPS } from '../lib/shortcutsCatalog'
+import { useEffortShortcutsEnabled } from '../mexerica/chat/effortShortcutPref'
 import { EffortShortcutsSwitch } from '../mexerica/chat/EffortShortcutsSwitch'
+import { visibleShortcutGroups } from '../mexerica/chat/visibleShortcutGroups'
 
 import { Modal } from './Modal'
 import { Kbd } from './ui/kbd'
@@ -12,10 +14,12 @@ type Props = {
 
 /** The ⌘/ cheat sheet: every app shortcut, grouped, one row per action. */
 export function ShortcutsHelpModal({ open, onClose }: Props) {
+  const effortOn = useEffortShortcutsEnabled()
+
   return (
     <Modal open={open} onClose={onClose} title={t('Keyboard shortcuts')} width={520}>
       <div className="grid grid-cols-1 gap-5 px-5 py-4 sm:grid-cols-2">
-        {SHORTCUT_GROUPS.map((group) => (
+        {visibleShortcutGroups(SHORTCUT_GROUPS, effortOn).map((group) => (
           <section key={group.title}>
             <h3 className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-tertiary">
               {group.title}
