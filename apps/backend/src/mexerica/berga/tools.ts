@@ -233,7 +233,7 @@ export function leaderTools() {
       'berga_stop',
       'Stop a request after the owner asks. Does not undo completed work.',
       stop,
-      ({ scope }, { requestId }) => berga().stopBerga(scope, requestId),
+      ({ scope }, { requestId }) => berga().stopBerga(scope, requestId, { model: true }),
     ),
     ...directorTools(tool),
   ]
