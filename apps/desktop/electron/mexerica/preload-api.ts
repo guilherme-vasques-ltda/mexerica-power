@@ -2,6 +2,11 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import { ipcRenderer } from 'electron'
 
+import {
+  BROWSER_AUDIBILITY_CHANNEL,
+  BROWSER_POPUP_AUDIO_CHANNEL,
+} from '../../shared/mexerica/browser-audio'
+
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
@@ -54,6 +59,16 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    mexericaSetBrowserPopupAudio: (guestId: number, muted: boolean) =>
+      ipcRenderer.send(BROWSER_POPUP_AUDIO_CHANNEL, guestId, muted),
+    onMexericaBrowserAudibility: (callback: (guestId: number, audible: boolean) => void) => {
+      const listener = (_event: unknown, guestId: number, audible: boolean) =>
+        callback(guestId, audible)
+
+      ipcRenderer.on(BROWSER_AUDIBILITY_CHANNEL, listener)
+
+      return () => ipcRenderer.off(BROWSER_AUDIBILITY_CHANNEL, listener)
+    },
     ...equivalentModelPreloadApi,
     ...autoCompactionPreloadApi,
     ...approvalDefaultPreloadApi,

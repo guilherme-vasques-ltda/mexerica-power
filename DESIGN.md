@@ -399,6 +399,12 @@ As duas confirmações usam janelas isoladas do app, abertas pelo processo princ
 
 `mexerica/settings/TimeFormatPreference.tsx` (Desktop), `ClockFormatSection.swift` (iOS) e `mexerica/clock/ClockFormatSetting.kt` (Android): em Aparência, o grupo "Formato da hora" escolhe como as horas aparecem. É um seletor de escolha única (`AppSelect` no Desktop, `Picker` no iOS, linha com `DropdownMenu` no Android), nunca botões soltos nem `<select>` nativo, com três opções na ordem Sistema, 12 horas e 24 horas, cada uma com o exemplo das 14:30 entre parênteses no idioma do app ("Sistema (14:30)", "12 horas (2:30 PM)"). Sistema é o padrão e segue o relógio do aparelho, mesmo quando o idioma do app é outro. Embaixo, uma linha de ajuda em `text.tertiary`: "Muda só como a hora aparece. O fuso horário e os horários agendados continuam iguais." Salvar é na hora, sem botão; no Desktop, falha ao salvar vira toast ("Não foi possível mudar o formato da hora.") e o seletor volta à escolha anterior. A escolha fica no aparelho (no Desktop, vale para todas as janelas abertas) e nunca muda fuso, instante gravado nem a hora em que um adiamento volta ou uma rotina roda. Toda hora mostrada (conversas, Inbox, Adiar, avisos) passa pelo mesmo formatador; nunca concatenar hora à mão.
 
+### 5.20 Som por aba no navegador
+
+O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na barra e, quando uma aba está silenciada ou reproduz som, também na faixa de abas. A faixa reserva o espaço do botão para o título não mudar de largura e mantém o indicador de iPhone e o botão de fechar em posições separadas. O botão tem foco visível, nome acessível estável e estado pressionado quando silenciado; a dica e o menu da aba dizem **Silenciar aba** ou **Ativar som da aba**.
+
+Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, incluindo as janelas filhas. O controle vale só para a aba e, quando aberta por um Bot, para suas janelas filhas. A escolha dura até fechar a aba, mesmo ao recarregar a página ou ao restaurar a aba numa nova sessão do Desktop. Não muda o som de voz ou de chamadas.
+
 ## 6. Padrões de tela e estados
 
 Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
