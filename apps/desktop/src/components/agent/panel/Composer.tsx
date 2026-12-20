@@ -8,6 +8,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
@@ -336,7 +337,10 @@ export function Composer({
                 )}
                 <MachineRamStatus {...machine} />
                 {modelSession && !readOnly && (
-                  <ComposerContext {...{ runtimeState, modelControl }} />
+                  <span className="ml-auto flex items-center gap-1">
+                    <NativeToolsProof session={modelSession} config={modelControl.data} />
+                    <ComposerContext {...{ runtimeState, modelControl }} />
+                  </span>
                 )}
               </>
             }
