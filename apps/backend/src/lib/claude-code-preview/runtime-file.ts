@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the upstream file was at the limit; conversation move adds its exports here */
 import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -10,6 +11,11 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { AppError } from '@/lib/errors'
 import { createTransfer, finalizeTransfer, resolveDownloads } from '@/lib/file-transfer/service'
+import {
+  CONVERSATION_SESSION_ID,
+  isSafeConversationRelativePath,
+  parseConversationFileManifest,
+} from '@/mexerica/conversation-move/files-manifest'
 
 import { controlRegistry } from './agent-chat-registry'
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
@@ -76,10 +82,12 @@ async function runtimeFileOperation(
   sessionId: string,
   path: string,
   request:
-    | { action: 'read' | 'list' | 'stat' }
+    | { action: 'read' | 'list' }
+    | { action: 'stat'; area?: 'home' }
     | { action: 'read'; secret: true }
-    | { action: 'upload'; url: string; size: number }
-    | { action: 'import'; url?: string; size: number; sha256: string },
+    | { action: 'upload'; url: string; size: number; area?: 'home' }
+    | { action: 'import'; url?: string; size: number; sha256: string }
+    | { action: 'manifest' },
   timeoutMs = 10_000,
 ) {
   const conversation = await getReadableConversation(sessionId, userId, teamId)
@@ -91,8 +99,13 @@ async function runtimeFileOperation(
 
   if (instance.status !== 'active') throw unavailable()
   const secretRead = 'secret' in request && request.secret
+  const conversationFiles =
+    request.action === 'manifest' || ('area' in request && request.area === 'home')
 
-  if (instance.kind === 'local' && (secretRead || request.action === 'import')) {
+  if (
+    instance.kind === 'local' &&
+    (secretRead || request.action === 'import' || conversationFiles)
+  ) {
     const ref = parseLocalRuntimeId(runtimeId)
     const presence = ref && (await runtimePresenceStore().get(ref.userId, ref.deviceId))
 
@@ -107,6 +120,12 @@ async function runtimeFileOperation(
         409,
         'file_import_unsupported',
         'Update the destination Desktop to import workspace files',
+      )
+    if (conversationFiles && !presence?.status?.conversationFiles)
+      throw new AppError(
+        409,
+        'conversation_files_unsupported',
+        'Update the Desktop on that computer to move conversation files.',
       )
   }
   const endpoint =
@@ -256,15 +275,23 @@ export async function listRuntimeFiles(
  * transfer belongs to the user, not the conversation, so opening a file in
  * Files does not add a download card to the chat.
  */
-export async function shareRuntimeFile(
+async function shareRuntimeFileAt(
   teamId: string,
   userId: string,
   runtimeId: string,
   sessionId: string,
   path: string,
+  area?: 'home',
 ) {
   const { name, size } = parseRuntimeStat(
-    await runtimeFileOperation(teamId, userId, runtimeId, sessionId, path, { action: 'stat' }),
+    await runtimeFileOperation(
+      teamId,
+      userId,
+      runtimeId,
+      sessionId,
+      path,
+      area ? { action: 'stat', area } : { action: 'stat' },
+    ),
   )
   const scope = { teamId: new ObjectId(teamId), userId }
   const transfer = await createTransfer(scope, 'download', [{ fileName: name, size }])
@@ -279,7 +306,9 @@ export async function shareRuntimeFile(
       runtimeId,
       sessionId,
       path,
-      { action: 'upload', url: file.uploadUrl, size },
+      area
+        ? { action: 'upload', url: file.uploadUrl, size, area }
+        : { action: 'upload', url: file.uploadUrl, size },
       110_000,
     ),
   )
@@ -289,4 +318,59 @@ export async function shareRuntimeFile(
   if (!url) throw unavailable()
 
   return { groupId: transfer.groupId, fileId: file.id, fileName: name, size, url }
+}
+
+export async function shareRuntimeFile(
+  teamId: string,
+  userId: string,
+  runtimeId: string,
+  sessionId: string,
+  path: string,
+) {
+  return shareRuntimeFileAt(teamId, userId, runtimeId, sessionId, path)
+}
+
+export async function conversationFileManifest(
+  teamId: string,
+  userId: string,
+  runtimeId: string,
+  sessionId: string,
+) {
+  const output = await runtimeFileOperation(
+    teamId,
+    userId,
+    runtimeId,
+    sessionId,
+    '',
+    { action: 'manifest' },
+    110_000,
+  )
+
+  return parseConversationFileManifest(output)
+}
+
+export async function stageConversationFile(
+  teamId: string,
+  userId: string,
+  runtimeId: string,
+  sessionId: string,
+  file: { area: 'home' | 'imported'; path: string },
+) {
+  if (
+    (file.area !== 'home' && file.area !== 'imported') ||
+    !CONVERSATION_SESSION_ID.test(sessionId) ||
+    !isSafeConversationRelativePath(file.path)
+  )
+    throw new AppError(400, 'invalid_path', 'Invalid file path.')
+  const path = file.area === 'home' ? file.path : `imported/${sessionId}/${file.path}`
+  const { groupId, url, size } = await shareRuntimeFileAt(
+    teamId,
+    userId,
+    runtimeId,
+    sessionId,
+    path,
+    file.area === 'home' ? 'home' : undefined,
+  )
+
+  return { groupId, url, size }
 }
