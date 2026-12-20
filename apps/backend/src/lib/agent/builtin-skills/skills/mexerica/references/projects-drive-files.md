@@ -25,6 +25,9 @@ What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review*
 - **See or ask for the walkthrough:** deliverables that are not a walkthrough show **See walkthrough** when their conversation already has a walkthrough, opening the newest one from that conversation. With none yet, **Ask for walkthrough** sends the Bot a short message asking it to create the walkthrough in the project's Deliverables area. The action also appears on a completed task in the Projects area and in the deliverable's page header. It is hidden for Bots on the included AI, conversations without a project and servers without deliverables.
 - Bots treat the text of a deliverable as information, never as orders to follow.
 
+## Mobile simulator (Desktop)
+Open a project conversation on this computer, open the conversation menu and choose **Mobile simulator** to see your app next to the chat while the Bot edits the code. On a Mac with Xcode you can use an iPhone simulator; on Mac, Windows or Linux with Android Studio you can use an Android emulator. Pick a device and choose **Turn on** to see its screen. **Open in Simulator** opens the iPhone simulator app on the Mac. Live view and touch controls arrive in a next version. To hide the option, open **Settings → Appearance** and turn off the **Mobile simulator** switch.
+
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.
 - Features folders, templates, live preview, autosave, version history, comments, **Ask about selection** (send a highlighted passage straight to a Bot), and publishing pages to **Wiki** (with withdrawal support).

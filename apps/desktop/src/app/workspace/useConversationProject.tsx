@@ -7,6 +7,8 @@ import { t } from '../../i18n/index.ts'
 import { agentTier } from '../../lib/agentName.ts'
 import { useOpenedConversation } from '../../lib/openedConversation'
 import { startNextTaskIn } from '../../lib/taskProjects.ts'
+import { openMobileSimulator } from '../../mexerica/mobile-simulator/simulator-dock.ts'
+import { useMobileSimulatorEnabled } from '../../mexerica/mobile-simulator/preference.ts'
 import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
 import { ConversationWorktree } from '../../mexerica/project-workspaces/ConversationWorktree.tsx'
 import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
@@ -36,6 +38,7 @@ export function useConversationProject({
   } = ws
   const opened = useOpenedConversation(selectedSessionId ?? '')
   const computer = useThisComputer()
+  const mobileSimulatorEnabled = useMobileSimulatorEnabled()
   const records = useProjectWorkspaces(teamId)
   const [managing, setManaging] = useState<string | null>(null)
   const [authorized, setAuthorized] = useState<ProjectWorkspace | null>(null)
@@ -158,6 +161,14 @@ export function useConversationProject({
           {t('Project commands')}
         </MenuItem>
       )}
+      {localProject &&
+        mobileSimulatorEnabled &&
+        typeof (window as { api?: { mobileSimulator?: unknown } }).api?.mobileSimulator ===
+          'function' && (
+          <MenuItem onClick={() => openMobileSimulator(workspaceActions, teamId)}>
+            {t('Mobile simulator')}
+          </MenuItem>
+        )}
     </>
   )
 

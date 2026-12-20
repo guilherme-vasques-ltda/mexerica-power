@@ -14,6 +14,8 @@ export type AppSelectOption = {
   label: ReactNode
   description?: ReactNode
   disabled?: boolean
+  /** Options with the same group sit together under its heading. */
+  group?: string
 }
 
 type AppSelectProps = {
@@ -33,6 +35,19 @@ type AppSelectProps = {
   onOpenChange?: (open: boolean) => void
   /** `md` (36px) in forms, like a text input; `sm` (32px) beside small Buttons. */
   size?: 'md' | 'sm'
+}
+
+function groupOptions(options: AppSelectOption[]) {
+  const groups: { group: string | undefined; options: AppSelectOption[] }[] = []
+
+  for (const option of options) {
+    const last = groups.at(-1)
+
+    if (last && last.group === option.group) last.options.push(option)
+    else groups.push({ group: option.group, options: [option] })
+  }
+
+  return groups
 }
 
 function popupOrigin(
@@ -63,6 +78,35 @@ export function AppSelect({
   size = 'md',
 }: AppSelectProps) {
   const selected = options.find((option) => option.value === value)
+  const renderOption = (option: AppSelectOption) => (
+    <SelectPrimitive.Item
+      key={option.value}
+      value={option.value}
+      disabled={option.disabled}
+      className={(state) =>
+        clsx(
+          'flex min-h-7 cursor-default select-none items-center gap-2 px-2 py-1.5 text-[13px] text-main outline-none transition-colors',
+          state.highlighted && 'bg-state-selected',
+          state.disabled && 'pointer-events-none opacity-50',
+          itemClassName,
+        )
+      }
+    >
+      <span className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center text-main">
+        <SelectPrimitive.ItemIndicator>
+          <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+        </SelectPrimitive.ItemIndicator>
+      </span>
+      <span className="min-w-0 flex-1">
+        <SelectPrimitive.ItemText>
+          <span className="block truncate">{option.label}</span>
+        </SelectPrimitive.ItemText>
+        {option.description && (
+          <span className="block truncate text-[12px] text-tertiary">{option.description}</span>
+        )}
+      </span>
+    </SelectPrimitive.Item>
+  )
 
   return (
     <SelectPrimitive.Root
@@ -125,37 +169,18 @@ export function AppSelect({
               style={(state) => ({ transformOrigin: popupOrigin(state.side) })}
             >
               <SelectPrimitive.List>
-                {options.map((option) => (
-                  <SelectPrimitive.Item
-                    key={option.value}
-                    value={option.value}
-                    disabled={option.disabled}
-                    className={(state) =>
-                      clsx(
-                        'flex min-h-7 cursor-default select-none items-center gap-2 px-2 py-1.5 text-[13px] text-main outline-none transition-colors',
-                        state.highlighted && 'bg-state-selected',
-                        state.disabled && 'pointer-events-none opacity-50',
-                        itemClassName,
-                      )
-                    }
-                  >
-                    <span className="flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center text-main">
-                      <SelectPrimitive.ItemIndicator>
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
-                      </SelectPrimitive.ItemIndicator>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <SelectPrimitive.ItemText>
-                        <span className="block truncate">{option.label}</span>
-                      </SelectPrimitive.ItemText>
-                      {option.description && (
-                        <span className="block truncate text-[12px] text-tertiary">
-                          {option.description}
-                        </span>
-                      )}
-                    </span>
-                  </SelectPrimitive.Item>
-                ))}
+                {groupOptions(options).map((section, index) =>
+                  section.group === undefined ? (
+                    section.options.map(renderOption)
+                  ) : (
+                    <SelectPrimitive.Group key={`${section.group}-${String(index)}`}>
+                      <SelectPrimitive.GroupLabel className="px-2 pb-0.5 pt-1.5 text-[11px] font-medium text-tertiary">
+                        {section.group}
+                      </SelectPrimitive.GroupLabel>
+                      {section.options.map(renderOption)}
+                    </SelectPrimitive.Group>
+                  ),
+                )}
               </SelectPrimitive.List>
             </SelectPrimitive.Popup>
           </SelectPrimitive.Positioner>
