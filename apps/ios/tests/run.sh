@@ -82,6 +82,9 @@ swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mex
 # Two-factor setup against servers with and without secret storage (MEP-563).
 swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift tests/MexericaTwoFactorAvailabilityTests.swift -o "$test_dir/mexerica-two-factor-availability-tests"
 "$test_dir/mexerica-two-factor-availability-tests"
+# Swipe actions on Bots rows: defaults, saved values, RTL and unavailable actions (MEP-1354).
+swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
+"$test_dir/conversation-swipe-preference-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).

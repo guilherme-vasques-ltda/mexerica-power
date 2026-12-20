@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Acciones al deslizar</string>
+    <string name="mexerica_swipe_right">Deslizar a la derecha</string>
+    <string name="mexerica_swipe_left">Deslizar a la izquierda</string>
+    <string name="mexerica_swipe_full">Deslizar por completo</string>
+    <string name="mexerica_swipe_full_help">Deslizá hasta el final para actuar sin tocar el botón.</string>
+    <string name="mexerica_swipe_none">Ninguna</string>
+</resources>

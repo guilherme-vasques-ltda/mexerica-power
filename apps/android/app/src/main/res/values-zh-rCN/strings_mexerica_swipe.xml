@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">滑动操作</string>
+    <string name="mexerica_swipe_right">向右滑动</string>
+    <string name="mexerica_swipe_left">向左滑动</string>
+    <string name="mexerica_swipe_full">完整滑动</string>
+    <string name="mexerica_swipe_full_help">一直滑到底即可执行操作，无需点按按钮。</string>
+    <string name="mexerica_swipe_none">无</string>
+</resources>

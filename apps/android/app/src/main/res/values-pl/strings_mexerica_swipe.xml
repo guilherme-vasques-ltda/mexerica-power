@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Akcje przesuwania</string>
+    <string name="mexerica_swipe_right">Przesuń w prawo</string>
+    <string name="mexerica_swipe_left">Przesuń w lewo</string>
+    <string name="mexerica_swipe_full">Pełne przesunięcie</string>
+    <string name="mexerica_swipe_full_help">Przesuń do końca, aby wykonać działanie bez dotykania przycisku.</string>
+    <string name="mexerica_swipe_none">Brak</string>
+</resources>

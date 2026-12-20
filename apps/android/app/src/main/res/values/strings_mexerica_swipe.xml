@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Swipe actions</string>
+    <string name="mexerica_swipe_right">Swipe right</string>
+    <string name="mexerica_swipe_left">Swipe left</string>
+    <string name="mexerica_swipe_full">Full swipe</string>
+    <string name="mexerica_swipe_full_help">Swipe all the way to act without tapping the button.</string>
+    <string name="mexerica_swipe_none">None</string>
+</resources>

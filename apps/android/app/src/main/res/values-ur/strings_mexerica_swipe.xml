@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">سوائپ کے عمل</string>
+    <string name="mexerica_swipe_right">دائیں سوائپ کریں</string>
+    <string name="mexerica_swipe_left">بائیں سوائپ کریں</string>
+    <string name="mexerica_swipe_full">مکمل سوائپ</string>
+    <string name="mexerica_swipe_full_help">بٹن پر ٹیپ کیے بغیر کارروائی کرنے کے لیے مکمل سوائپ کریں۔</string>
+    <string name="mexerica_swipe_none">کوئی نہیں</string>
+</resources>

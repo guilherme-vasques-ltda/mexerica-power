@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">스와이프 동작</string>
+    <string name="mexerica_swipe_right">오른쪽으로 스와이프</string>
+    <string name="mexerica_swipe_left">왼쪽으로 스와이프</string>
+    <string name="mexerica_swipe_full">전체 스와이프</string>
+    <string name="mexerica_swipe_full_help">버튼을 탭하지 않고 동작하려면 끝까지 스와이프하세요.</string>
+    <string name="mexerica_swipe_none">없음</string>
+</resources>

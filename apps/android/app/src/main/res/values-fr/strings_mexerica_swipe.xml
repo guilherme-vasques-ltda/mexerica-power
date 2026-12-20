@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Actions par glissement</string>
+    <string name="mexerica_swipe_right">Glisser vers la droite</string>
+    <string name="mexerica_swipe_left">Glisser vers la gauche</string>
+    <string name="mexerica_swipe_full">Glissement complet</string>
+    <string name="mexerica_swipe_full_help">Glissez jusqu\'au bout pour agir sans toucher le bouton.</string>
+    <string name="mexerica_swipe_none">Aucune</string>
+</resources>

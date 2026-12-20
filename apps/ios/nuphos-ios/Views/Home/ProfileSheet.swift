@@ -122,6 +122,8 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
 
+                ConversationSwipeSettingsSection()
+
                 Section {
                     Toggle("Send usage data", isOn: $sendUsageData)
                         .accessibilityIdentifier("privacy.usageData")

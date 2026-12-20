@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Действия смахиванием</string>
+    <string name="mexerica_swipe_right">Смахнуть вправо</string>
+    <string name="mexerica_swipe_left">Смахнуть влево</string>
+    <string name="mexerica_swipe_full">Полное смахивание</string>
+    <string name="mexerica_swipe_full_help">Смахните до конца, чтобы выполнить действие, не нажимая кнопку.</string>
+    <string name="mexerica_swipe_none">Нет</string>
+</resources>
