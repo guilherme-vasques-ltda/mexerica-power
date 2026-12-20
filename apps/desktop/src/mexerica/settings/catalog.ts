@@ -154,6 +154,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
   // Engines and Connect your AI became this one screen.
   'device.connectAi': [
+    t('Automatic conversation summaries'),
+    t('Conversation space limit'),
     t('Mexerica AI'),
     t('Connect your AI'),
     t('Engines'),

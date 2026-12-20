@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "Automatic conversation summaries": "会話の自動要約",
+  "Conversation space limit": "会話スペースの上限",
+  "Restore default ({value})": "既定値に戻す（{value}）",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "対応するAIは、返信後に長い会話をメッセージを削除せずに要約できます。使えるスペースが少ないモデルでは、そのモデルの上限が優先されます。"
 }

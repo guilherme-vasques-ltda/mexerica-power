@@ -7,6 +7,8 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  autoCompaction: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>

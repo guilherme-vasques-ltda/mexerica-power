@@ -16,6 +16,7 @@ import { systemSender } from '@/lib/agent/message-metadata'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 
 const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' }
 const USER = 'user-1'
@@ -28,7 +29,12 @@ const seen = {
   interruptions: [] as Record<string, unknown>[],
 }
 let promptStopReason = 'end_turn'
-let promptResult = () => Promise.resolve({ stopReason: promptStopReason })
+let promptResult: ReturnType<typeof mockedPrompt> = mockedPrompt()
+function mockedPrompt() {
+  return (): ReturnType<
+    typeof import('@/lib/claude-code-preview/agent-chat-runtime').runClaudeCodePreviewPrompt
+  > => Promise.resolve({ stopReason: promptStopReason })
+}
 const openPromptSuggestion = mock(async () => {})
 let promptBehavior: (args: {
   onTextDelta: (delta: string) => void
@@ -105,11 +111,36 @@ beforeEach(() => {
   seen.interruptions = []
   openPromptSuggestion.mockClear()
   promptStopReason = 'end_turn'
-  promptResult = () => Promise.resolve({ stopReason: promptStopReason })
+  promptResult = mockedPrompt()
   promptBehavior = () => {}
 })
 
 describe('runClaudeCodePreviewChatTurn empty completion', () => {
+  test('passes only completed native prompt snapshots to the durable finish hook', async () => {
+    const completionSnapshot = Promise.resolve(null)
+
+    promptResult = () => Promise.resolve({ stopReason: promptStopReason, completionSnapshot })
+    await runClaudeCodePreviewChatTurn(turnArgs('stream-compaction-usage'))
+    expect(seen.finishes.at(-1)?.compaction).toMatchObject({
+      turnId: 'm1',
+      synthetic: false,
+      snapshot: completionSnapshot,
+    })
+
+    promptStopReason = 'cancelled'
+    await runClaudeCodePreviewChatTurn(turnArgs('stream-compaction-cancelled'))
+    expect(seen.finishes.at(-1)?.compaction).toBeUndefined()
+  })
+
+  test('does not replace the next suggestion or persist a synthetic user message after compaction', async () => {
+    promptBehavior = (args) => args.onTextDelta('Conversation summarized.')
+    const args = turnArgs('stream-compaction-synthetic')
+
+    await runClaudeCodePreviewChatTurn({ ...args, turnSource: IDLE_COMPACTION_SOURCE })
+    expect(openPromptSuggestion).not.toHaveBeenCalled()
+    expect(seen.finishes.at(-1)?.messages).toEqual([])
+  })
+
   test('a completed native prompt with an unfinished background tool is never cancelled by backend', async () => {
     promptBehavior = (args) => {
       args.onAgentUpdate?.({

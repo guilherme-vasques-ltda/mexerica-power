@@ -4,8 +4,10 @@ import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
+import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
+import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
@@ -23,6 +25,7 @@ import { retractedPrompt } from './retracted-notice'
 import { materializeRuntimeAttachments } from './runtime-attachments'
 import { noteTurnSignIn } from './runtime-auth-refusal'
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
+import { parseSessionExecutionState } from './runtime-execution-snapshot'
 import { refusal } from './runtime-refusal'
 import { settledTurn } from './session-config-record'
 import {
@@ -42,6 +45,7 @@ import { renewTurnCredentials } from './turn-credential-renewal'
 import { probeFailure } from './turn-diagnostics'
 
 import type { PromptTurnArgs } from './prompt-turn-args'
+import type { SessionExecutionState } from './runtime-execution-snapshot'
 import type { TeamSession } from './team-openab-runtime'
 
 export {
@@ -73,13 +77,20 @@ export {
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
-async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; unsent?: true }> {
+async function promptTurn(args: PromptTurnArgs): Promise<{
+  stopReason: string
+  unsent?: true
+  completionSnapshot?: Promise<SessionExecutionState | null>
+}> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
   const currentAttachment = await getConversationPreviewAttachment(args.conversationId, args.teamId)
+  const compactionTarget = args.compaction?.target
 
+  if (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+    return { stopReason: 'cancelled', unsent: true }
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
   let fresh = false
@@ -114,6 +125,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
   const openabSessionId = currentAttachment?.openabSessionId ?? (await open()).openabSessionId
   const observed = await observe()
 
+  if (compactionTarget && !matchesCompactionTarget(compactionTarget, observed))
+    return { stopReason: 'cancelled', unsent: true }
   if (observed.schemaVersion === 2 && observed.phase === 'resume_disconnected') {
     await resumeSessionOn(await open(), await registry.acquire(args.teamId, args.endpoint))
     const reattached = await observe()
@@ -253,6 +266,15 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
             ))
       : undefined
 
+    if (
+      args.compaction &&
+      ((compactionTarget && (fresh || session.openabSessionId !== compactionTarget.sessionId)) ||
+        (await hasQueuedTranscriptMessage(
+          args.conversationOwnerUserId ?? args.userId,
+          args.conversationId,
+        )))
+    )
+      return { stopReason: 'cancelled', unsent: true }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
@@ -289,7 +311,19 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
         text.flush()
       })
 
-    return { stopReason: await settledTurn(client, session, result, text.last()) }
+    const stopReason = await settledTurn(client, session, result, text.last())
+    const completionSnapshot =
+      args.captureCompletionSnapshot && stopReason === 'end_turn'
+        ? client
+            .getSessionExecutionState(session.openabSessionId)
+            .then(parseSessionExecutionState)
+            .catch(() => null)
+        : undefined
+
+    return {
+      stopReason,
+      completionSnapshot,
+    }
   } finally {
     renewal?.stop()
     args.signal.removeEventListener('abort', onAbort)

@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Automatic conversation summaries": "สรุปการสนทนาอัตโนมัติ",
+  "Conversation space limit": "ขีดจำกัดพื้นที่สนทนา",
+  "Restore default ({value})": "คืนค่าเริ่มต้น ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "หลังจากตอบแล้ว AI ที่รองรับจะสรุปบทสนทนายาวได้โดยไม่ลบข้อความ โมเดลที่มีพื้นที่น้อยกว่าจะใช้ขีดจำกัดของตัวเอง"
 }

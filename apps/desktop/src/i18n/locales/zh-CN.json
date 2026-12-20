@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Automatic conversation summaries": "自动总结对话",
+  "Conversation space limit": "对话空间上限",
+  "Restore default ({value})": "恢复默认值（{value}）",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "支持此功能的 AI 可以在回复后总结长对话，不会删除消息。对话空间较小的模型仍使用自身的上限。"
 }

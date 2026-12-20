@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया"
+  "✓ used": "✓ प्रयोग किया गया",
+  "Automatic conversation summaries": "बातचीत का अपने-आप सारांश",
+  "Conversation space limit": "बातचीत की जगह की सीमा",
+  "Restore default ({value})": "डिफ़ॉल्ट वापस लाएँ ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "जवाब देने के बाद, समर्थित एआई संदेश मिटाए बिना लंबी बातचीत का सारांश बना सकती है। कम जगह वाले मॉडल अपनी सीमा का पालन करते हैं।"
 }

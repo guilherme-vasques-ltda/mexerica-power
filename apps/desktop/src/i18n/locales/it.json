@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ almeno",
   "≥ {pct}% of Limit": "≥ {pct}% del limite",
-  "✓ used": "✓ usato"
+  "✓ used": "✓ usato",
+  "Automatic conversation summaries": "Riepiloghi automatici della conversazione",
+  "Conversation space limit": "Limite di spazio della conversazione",
+  "Restore default ({value})": "Ripristina valore predefinito ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "Dopo una risposta, le IA compatibili possono riassumere le conversazioni lunghe senza eliminare i messaggi. I modelli con meno spazio seguono i propri limiti."
 }

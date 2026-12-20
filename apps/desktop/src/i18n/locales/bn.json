@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ অন্তত",
   "≥ {pct}% of Limit": "≥ {pct}% সীমা",
-  "✓ used": "✓ ব্যবহৃত"
+  "✓ used": "✓ ব্যবহৃত",
+  "Automatic conversation summaries": "কথোপকথনের স্বয়ংক্রিয় সারাংশ",
+  "Conversation space limit": "কথোপকথনের জায়গার সীমা",
+  "Restore default ({value})": "ডিফল্টে ফেরান ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "উত্তর দেওয়ার পর, সমর্থিত এআই বার্তা না মুছেই দীর্ঘ কথোপকথনের সারাংশ তৈরি করতে পারে। কম জায়গার মডেলগুলো নিজেদের সীমা মেনে চলে।"
 }

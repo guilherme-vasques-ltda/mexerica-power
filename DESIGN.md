@@ -192,22 +192,23 @@ Tudo que flutua usa a escala de `apps/desktop/src/lib/layers.ts` (`z-screen`, `z
 
 Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois `src/components/ui/*` e `src/components/*`; componente novo só com aprovação. `primitiveGuard.test.ts` barra `<select>` cru, `role="switch"` à mão e botão preenchido redondo feito na tela.
 
-| Preciso de             | Use                                                                                                 | Não use                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Ação com texto         | `Button` (`primary`, `secondary`, `ghost`, `destructive`; tamanhos `xs` 24, `sm` 32, `md` 36, `lg`) | `<button>` estilizado na tela               |
-| Ação só com ícone      | `IconButton` (`sm` 24, `md` 28, `lg` 32)                                                            | ícone clicável sem rótulo                   |
-| Liga e desliga         | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
-| Escolher um de vários  | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
-| Menu de ações          | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |
-| Diálogo                | `Modal` com `ModalBody` e `ModalFooter`; confirmação com `AppAlertDialog` / `ConfirmDialog` (5.10)  | div fixa com fundo escuro                   |
-| Dica                   | `Tooltip` (já vem no `IconButton`)                                                                  | `title=`                                    |
-| Aviso de resultado     | `toast` (`components/ui/toast.ts`)                                                                  | caixa de erro sob o botão                   |
-| Estado vazio de página | `EmptyState`                                                                                        | ilustração solta e texto centralizado à mão |
-| Carregando lista       | `TableSkeleton`, `SkeletonReveal`                                                                   | spinner no meio da página                   |
-| Contagem               | `CountBadge`                                                                                        | número em bolha colorida à mão              |
-| Status em ponto        | `StatusDot`, `StatusBadge` (com texto)                                                              | só cor                                      |
-| Atalho                 | `Kbd`, `ShortcutHint`                                                                               | texto "Cmd+K" solto                         |
-| Cabeçalho de página    | `PageHeader`, `SectionHeader`, `Toolbar`                                                            | título com selo ou "eyebrow" em cima        |
+| Preciso de                  | Use                                                                                                 | Não use                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Ação com texto              | `Button` (`primary`, `secondary`, `ghost`, `destructive`; tamanhos `xs` 24, `sm` 32, `md` 36, `lg`) | `<button>` estilizado na tela               |
+| Ação só com ícone           | `IconButton` (`sm` 24, `md` 28, `lg` 32)                                                            | ícone clicável sem rótulo                   |
+| Liga e desliga              | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
+| Ajustar dentro de uma faixa | `Slider` da Base UI, com rótulo, valor visível e marcos legíveis                                    | `<input type="range">` estilizado na tela   |
+| Escolher um de vários       | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
+| Menu de ações               | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |
+| Diálogo                     | `Modal` com `ModalBody` e `ModalFooter`; confirmação com `AppAlertDialog` / `ConfirmDialog` (5.10)  | div fixa com fundo escuro                   |
+| Dica                        | `Tooltip` (já vem no `IconButton`)                                                                  | `title=`                                    |
+| Aviso de resultado          | `toast` (`components/ui/toast.ts`)                                                                  | caixa de erro sob o botão                   |
+| Estado vazio de página      | `EmptyState`                                                                                        | ilustração solta e texto centralizado à mão |
+| Carregando lista            | `TableSkeleton`, `SkeletonReveal`                                                                   | spinner no meio da página                   |
+| Contagem                    | `CountBadge`                                                                                        | número em bolha colorida à mão              |
+| Status em ponto             | `StatusDot`, `StatusBadge` (com texto)                                                              | só cor                                      |
+| Atalho                      | `Kbd`, `ShortcutHint`                                                                               | texto "Cmd+K" solto                         |
+| Cabeçalho de página         | `PageHeader`, `SectionHeader`, `Toolbar`                                                            | título com selo ou "eyebrow" em cima        |
 
 ### 5.1 Botões
 
@@ -387,6 +388,8 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 As duas confirmações usam janelas isoladas do app, abertas pelo processo principal, com os tokens do tema do app e o texto traduzido por `t()`. A primeira, por lote, lista os nomes antes de abrir qualquer arquivo e deixa claro que a contagem de páginas ou a duração é verificada apenas no dispositivo. Tem "Inspect files" e Cancel; recusar mantém o rascunho e não aciona o envio antigo. Quando a mensagem chega para envio à OpenAI, a segunda janela (500 × 500 px, limitada à altura útil e com rolagem) mostra o aviso de cobrança, o texto exato num bloco separado e a seleção final: PDF inteiro ou trecho exato do WAV, sem mostrar contexto interno. Tem "Send attachments" e Cancel; o foco começa em Cancel nas duas janelas. Fechar ou recusar a segunda janela encerra a tentativa sem enviar a mídia à OpenAI.
 
 ## 6. Padrões de tela e estados
+
+Em **IA dos Bots**, **Resumos automáticos da conversa** usa o `Switch` e o `Slider` da Base UI em um bloco de configuração da equipe. Exiba a escala localizada e o valor atual com números tabulares; deixe o limite indisponível com os resumos desligados e permita restaurar o padrão em um clique. O controle tem foco visível, funciona por teclado e não aparece se o servidor não oferecer a configuração.
 
 Toda tela nova prevê os estados abaixo antes do PR.
 

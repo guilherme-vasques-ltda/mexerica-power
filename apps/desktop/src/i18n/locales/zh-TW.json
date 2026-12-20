@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Automatic conversation summaries": "自動摘要對話",
+  "Conversation space limit": "對話空間上限",
+  "Restore default ({value})": "還原預設值（{value}）",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "支援此功能的 AI 可在回覆後摘要長對話，不會刪除訊息。對話空間較小的模型仍使用本身的上限。"
 }

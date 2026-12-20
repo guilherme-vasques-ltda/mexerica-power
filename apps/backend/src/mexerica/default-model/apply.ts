@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
@@ -73,6 +74,7 @@ export const mexericaBotCapabilities = () => ({
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
   ...fallbackModelsCapabilities(),
+  ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
   ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
 })

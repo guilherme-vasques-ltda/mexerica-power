@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "Automatic conversation summaries": "Автоматичні підсумки розмови",
+  "Conversation space limit": "Ліміт місця для розмови",
+  "Restore default ({value})": "Відновити типове значення ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "Після відповіді сумісний ШІ може підсумувати довгу розмову, не видаляючи повідомлення. Моделі з меншим обсягом використовують власні ліміти."
 }

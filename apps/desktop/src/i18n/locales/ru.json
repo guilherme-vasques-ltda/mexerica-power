@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "Automatic conversation summaries": "Автоматическое резюме беседы",
+  "Conversation space limit": "Лимит места для беседы",
+  "Restore default ({value})": "Вернуть значение по умолчанию ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "После ответа совместимый ИИ может подвести итог длинной беседы, не удаляя сообщения. Модели с меньшим объёмом используют собственные лимиты."
 }

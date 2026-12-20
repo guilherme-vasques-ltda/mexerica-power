@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "Automatic conversation summaries": "Ñemongeta ñemombyky ijehegui",
+  "Conversation space limit": "Ñemongeta renda paha",
+  "Restore default ({value})": "Embojevy ñepyrũguápe ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "Ombohovái rire, IA ikatúva ojapo kóva omombyky ñemongeta ipukúva ombogueʼỹre marandu. Umi modelo oguerekóva tenda michĩvéva oiporu ilímite tee."
 }

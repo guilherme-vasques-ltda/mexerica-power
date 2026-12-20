@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Automatic conversation summaries": "Ringkasan percakapan otomatis",
+  "Conversation space limit": "Batas ruang percakapan",
+  "Restore default ({value})": "Pulihkan nilai bawaan ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "Setelah menjawab, AI yang mendukung dapat meringkas percakapan panjang tanpa menghapus pesan. Model dengan ruang lebih kecil mengikuti batasnya sendiri."
 }

@@ -7,6 +7,7 @@ export const DEFAULT_MIN_CONTEXT_TOKENS = 100_000
 export const DEFAULT_SHORT_SAFETY_MARGIN_MS = 45_000
 export const DEFAULT_LONG_SAFETY_MARGIN_MS = 120_000
 export const IDLE_COMPACTION_COMMAND = '/compact'
+export const IDLE_COMPACTION_SOURCE = 'mexerica.idle_compaction'
 export const IDLE_COMPACTION_RETENTION_MS = 30 * 24 * 60 * 60_000
 
 export type ResolvePromptCacheTtlInput = {
@@ -104,7 +105,7 @@ export function defaultSafetyMarginMs(ttlMs: number): number {
 }
 
 export function isCompactCommandText(text: string | undefined): boolean {
-  return text?.trim().toLowerCase() === IDLE_COMPACTION_COMMAND
+  return /^\/compact(?:\s|$)/iu.test(text?.trim() ?? '')
 }
 
 export function evaluateIdleWarmCompaction(

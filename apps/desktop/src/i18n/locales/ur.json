@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال"
+  "✓ used": "استعمال",
+  "Automatic conversation summaries": "گفتگو کا خودکار خلاصہ",
+  "Conversation space limit": "گفتگو کی گنجائش کی حد",
+  "Restore default ({value})": "طے شدہ حد بحال کریں ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "جواب کے بعد، معاونت رکھنے والی اے آئی پیغامات حذف کیے بغیر طویل گفتگو کا خلاصہ بنا سکتی ہے۔ کم گنجائش والے ماڈل اپنی حد پر عمل کرتے ہیں۔"
 }

@@ -11782,5 +11782,9 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "Automatic conversation summaries": "자동 대화 요약",
+  "Conversation space limit": "대화 공간 한도",
+  "Restore default ({value})": "기본값으로 복원 ({value})",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "지원되는 AI는 답변 후 메시지를 삭제하지 않고 긴 대화를 요약할 수 있습니다. 공간이 더 작은 모델에는 자체 한도가 적용됩니다."
 }
