@@ -16,6 +16,7 @@ export function ConversationWorktree({
   onManage,
   onNew,
   onTerminal,
+  onChanges,
 }: {
   record: WorktreeRecord
   teamId: string
@@ -24,6 +25,7 @@ export function ConversationWorktree({
   onManage: (open: boolean) => void
   onNew: () => void
   onTerminal: () => Promise<unknown>
+  onChanges: () => Promise<unknown>
 }) {
   const [status, setStatus] = useState<WorktreeStatus>()
   const id = record.id
@@ -59,6 +61,7 @@ export function ConversationWorktree({
           onClose={() => onManage(false)}
           onNew={onNew}
           onTerminal={onTerminal}
+          onChanges={onChanges}
         />
       )}
     </>

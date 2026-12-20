@@ -10,6 +10,7 @@ import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { connectKubernetesCluster } from '../../lib/kubernetesCluster'
 import { WorkspaceRowLinkProvider } from '../../lib/WorkspaceRowLinkProvider'
 import { ProjectCommandsPanel } from '../../mexerica/project-workspaces/ProjectCommandsPanel.tsx'
+import { TurnChanges } from '../../mexerica/turn-changes/TurnChanges.tsx'
 import { DEFAULT_GITLAB_NAV } from '../../views/gitlabNav'
 import { PageMetaContext } from '../pageMetaContext'
 import { ScopeContent } from '../scopeContent/ScopeContent'
@@ -109,7 +110,6 @@ export const WorkspaceTabPane = memo(
       if (paneTeamId) onRequestBindGitlab({ teamId: paneTeamId, tabId })
     }, [paneTeamId, tabId, onRequestBindGitlab])
     const namespace = tab.scope.kind === 'cluster' ? (tab.scope.namespace ?? '') : ''
-
     // RBAC mask re-check: re-fetch the cluster's kubeconfig and point the tab at
     // the returned context before re-probing. For VKE this issues a FRESH
     // credential — VKE materializes in-cluster RBAC bindings at kubeconfig issue
@@ -127,7 +127,6 @@ export const WorkspaceTabPane = memo(
         kubeconfigContextError: null,
       }))
     }, [tab.scope, tabId, updateTab])
-
     const detailSetters = useTabDetailSetters(tabId, updateTab)
     const pageHref = pageLocationForTab(tab).href
     // "Has this team connected a cloud?" — the same question the sidebar's
@@ -178,6 +177,8 @@ export const WorkspaceTabPane = memo(
                             context={tab.projectCommands}
                             visible={active && dockVisible}
                           />
+                        ) : tab.active === 'team.turn-changes' ? (
+                          <TurnChanges tab={tab} team={paneTeamId} show={active && dockVisible} />
                         ) : tab.active === 'team.new-tab' ? (
                           <WorkspaceNewTabPage
                             focusSearch={active && dockVisible}

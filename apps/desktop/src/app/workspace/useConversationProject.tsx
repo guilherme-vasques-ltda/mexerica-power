@@ -7,7 +7,10 @@ import { t } from '../../i18n/index.ts'
 import { agentTier } from '../../lib/agentName.ts'
 import { useOpenedConversation } from '../../lib/openedConversation'
 import { startNextTaskIn } from '../../lib/taskProjects.ts'
-import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
+import {
+  openProjectCommands,
+  openTurnChanges,
+} from '../../mexerica/project-workspaces/commands-dock.ts'
 import { ConversationWorktree } from '../../mexerica/project-workspaces/ConversationWorktree.tsx'
 import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
 import { workspaceRequest } from '../../mexerica/project-workspaces/projectWorkspaceClient.ts'
@@ -118,6 +121,12 @@ export function useConversationProject({
         { openDock: true },
       )
   }
+  const openWorktreeChanges = () => {
+    if (worktree && selectedSessionId)
+      openTurnChanges(workspaceActions, teamId, { worktreeId: worktree.id }, selectedSessionId)
+
+    return Promise.resolve()
+  }
 
   const badge = worktree && (
     <ConversationWorktree
@@ -129,6 +138,7 @@ export function useConversationProject({
       onManage={(open) => setManaging(open ? worktree.id : null)}
       onNew={startIsolated}
       onTerminal={openWorktreeTerminal}
+      onChanges={openWorktreeChanges}
     />
   )
   const canIsolate =
