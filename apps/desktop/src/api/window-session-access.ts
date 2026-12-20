@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentConversationParticipant, GeneralAccess } from './agent-types.ts'
-import type { SessionResourcesResponse } from './session-resource-types'
+import type { SessionResource, SessionResourcesResponse } from './session-resource-types'
 
 export type ConversationAccessState = {
   generalAccess: GeneralAccess
@@ -25,6 +25,12 @@ export type WindowSessionAccessApi = {
     teamId: string,
     resourceId: string,
   ): Promise<{ ok: boolean }>
+  agentSetSessionResourceWatch(
+    sessionId: string,
+    teamId: string,
+    resourceId: string,
+    enabled: boolean,
+  ): Promise<{ resource: SessionResource }>
   agentGetConversationParticipants(
     sessionId: string,
     teamId?: string,

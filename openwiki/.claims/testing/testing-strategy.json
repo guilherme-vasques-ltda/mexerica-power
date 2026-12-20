@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -214,7 +214,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
-          "version": "repo-file-v1:sha256:019897a127a202e7bd50b0af712148a3b7e845805c5e8cfc5017db7c38e89128"
+          "version": "repo-file-v1:sha256:7d4f82e7991909441f621bbb0e9765e595720823867982c4640b15ed10a30216"
         }
       ]
     },
@@ -270,7 +270,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
-          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+          "version": "repo-file-v1:sha256:91ae799163f4960182ed22d070df5f9d610d0ad05aff2542b571cf85a02186f0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",

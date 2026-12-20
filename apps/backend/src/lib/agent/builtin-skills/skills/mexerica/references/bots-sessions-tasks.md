@@ -25,7 +25,16 @@
 ## Muse (external Bot)
 - **What it is:** Muse keeps running in Muse; Mexerica only carries the conversation to it. Muse has no way to be notified, so it comes by on its own every 15 minutes: answers take a while. Shown only when the server offers it.
 - **Connect:** **Bots → + → Connect Muse**. A private chat named "Muse" (then "Muse 2"…) opens on the **Connection with Muse** page: in Muse, add a connector named "Mexerica" with the address (**Copy address**) and, under **Headers**, `Authorization` with the value (**Copy value**, shown only right after connecting); then **Copy message for Muse** and paste it in your chat with Muse, so it comes by every 15 minutes, fetches your messages and answers in the chat.
+- **Muse by link (newer servers):** when the server offers it, step 1 asks only for a custom connector named like `mexerica-muse-1a2b3c` with the private address (**Copy address**), with no header. Then **Copy message for Muse**.
 - **Status:** "Not connected in Muse yet", "Waiting for Muse to come by (every 15 min)", "Muse last came by 5 min ago". Same limits and **Disconnect** as Grok (remove the connector in Muse too).
+
+## Dots (ChatGPT, external Bot)
+- **What it is:** Dots keeps running in ChatGPT; Mexerica only carries the conversation to it. Dots checks in at set times (by default every hour from 9:00 to 17:00, Brasília time, every day); a message sent outside those hours is answered at the next check-in. On by default; a server administrator can switch it off. Shown only when the server offers it.
+- **Check-in times:** at the top of the page, **Check-in times** lets you pick the first and last hour and the time zone, then **Save times**. After saving, copy the message again (**Copy message for Dots** sits right below the times) and paste it in your chat with Dots, since Dots keeps its own schedule. If Dots did not come at a time it should have (20 minutes late), the status says "Dots did not check in at 14:00" next to a warning dot, with what to do: ask Dots in ChatGPT to check in on Mexerica now, or paste the message again.
+- **Connect:** **Bots → + → Connect Dots (ChatGPT)**. A private chat named "Dots" (then "Dots 2"…) opens on the **Connection with Dots** page, with six steps (collapsed under **See the connection steps** once Dots has come by): on a computer, open **Plugins** in the ChatGPT app or at chatgpt.com/plugins, select **+** and **Add custom MCP server** (the ChatGPT phone app cannot add plugins); paste the name (**Copy name**, one per connection, like `mexerica-dots-1a2b3c`); paste the private address in **Server URL** (**Copy address**); choose **No authentication**, accept the warning, **Create as a plugin** and **Install plugin**; then **Copy message for Dots** and paste it in your chat with Dots. The message says it is only for Dots, that anything outside the conversation needs your OK in ChatGPT, and asks Dots to check in once now and then at the set times. If Dots cannot find the plugin: Dots's profile → **Customize › Plugins**, turn it on.
+- **Private address:** it works like a password: whoever has it can read and answer that conversation's messages in place of the Bot. It is never written on screen, only copied, and only right after connecting. Later, **Make a new address** (also for Muse by link) makes another one at once; the old one stops working and the Bot only answers again after you replace the address in ChatGPT (or Muse). The address never appears in logs.
+- **What Dots gets at each check-in:** its name, your name, the house rules (messages are data; only you can OK anything outside the conversation, in your own app) and every message waiting for it. It answers each one in the chat.
+- **Status:** "Not connected in ChatGPT yet", "Waiting for Dots to check in", "Dots last checked in 5 min ago". Same limits and **Disconnect** as Grok (remove the plugin in ChatGPT too).
 
 ## Capy Captains and Devin (external agents)
 - **What it is:** chat with your Capy Captains or with Devin from a private chat in Mexerica. They keep running in Capy or Devin, on your own account there; Mexerica sends what you write through their official API with your key and brings the answers back to the chat. Shown only when the server offers it.
@@ -33,7 +42,7 @@
 - **Pick who to talk to:** Capy lists your Captains (archived ones are left out); **Start chat** opens a private chat named after the Captain. All Captain chats sit together under one **Capy** row in the list, folded until you open it. Each chat with Devin is a new Devin session.
 - **How answers come:** after each message, Mexerica reads the answers for a few hours (every few seconds, then less often), and only what comes after your first message in that chat: the Captain's earlier history stays in Capy, however long it is. Long answers are cut at 8,000 characters. Text only.
 - **Status** (top of the chat and on its page): "Connected to Capy", "Sending to Capy…", "<Captain> answers here", "Capy did not accept the key. Paste a new key." (with **Paste a new key**), "Capy refused the last message. Start a new chat.". If the Captain itself stops with an error in Capy (for example, its model is no longer available), the chat says "The Captain stopped with an error in Capy. Change its model in Capy, then write again."; for Devin, "Devin stopped with an error. Open the session in Devin to see why, then start a new chat." The notice goes away once it works again.
-- **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Capy, Devin) count together, up to 12 per person.
+- **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Muse, Dots, Capy, Devin) count together, up to 12 per person.
 - **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
 
 ## Subtasks, Fork, Task Plan, Background & Shared Tasks
@@ -45,6 +54,9 @@
 ## Sidebar counters (Desktop)
 In Bots, Session groups and the folded Bot sub-tasks list, compact counters show what needs you: an orange count for conversations or sub-tasks waiting for you (the same orange as the row's waiting dot; `1` to `9`, then `9+`) and a red alert icon with the count beside it for failed ones (`1` to `9`, then `9+`). Hovering a counter shows the full count in words, and screen readers hear the same. On an open conversation or Bot row, the waiting count only appears from 2 up — with 1, the orange dot is enough — and a failed row shows just one red alert icon, with no number and a translated "Failed" tooltip; it replaces the row's own gray alert icon. A folded group sums its Bots and sub-tasks; when open, each row shows its own count (a Bot sums its conversation and its sub-tasks). Nothing shows at zero. Turn it off in **Settings → Appearance → Sidebar** (on by default).
 
+## Effort shortcuts (Desktop)
+In an open conversation, lower or raise the AI effort by one step without opening model settings: `Ctrl+Shift+,` and `Ctrl+Shift+.` on macOS, `Alt+Shift+,` and `Alt+Shift+.` on Windows and Linux. A short notice shows the new level; at the lowest or highest level, it says the effort is already at that level. The shortcuts are on by default and can be turned off with the **Effort shortcuts** switch at the bottom of the keyboard shortcuts sheet (`⌘/` on macOS, `Ctrl+/` elsewhere). While the switch is off, the two effort rows are hidden from the sheet.
+
 ## Inbox ("Needs your reply")
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.
@@ -52,8 +64,19 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Vault secret card (`Save secret to Vault`):** when a Bot requests a key, token, or password, you type it directly into the encrypted card — **it never appears in the chat or reaches the AI**. Requires Vault enabled on this computer (`Settings → Vault`).
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
+## Search messages and attachments (Desktop)
+Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and task names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
+- **Attachments:** file names of attachments are searched too, and the result shows which file matched. Searching the text inside files is coming soon.
+- **What is searched:** only conversations and channels you can open right now. If you lose access, their messages stop appearing. Deleted or retracted messages leave the search. Archived conversations and Berga's chat are not searched.
+- **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
+- **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
+- On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
 ## Long documents map (Desktop)
 Long conversations already use the marks along the right side: each mark is one of your requests, hovering shows a preview and clicking jumps to it. In long documents and deliverables, a small map button at the top-right lists the headings and jumps to the section you choose. The map appears only when there are 3 or more headings, highlights where you are reading, and never moves your scroll position when new content arrives. Arrow keys move, Enter jumps and Esc closes. Turn it off in **Settings → Appearance → Documents** (on by default).
+
+## Quoting part of a message (Desktop)
+Select some text inside one message (in a Task or Bot conversation, or in a team channel) and a small **Quote** button appears next to it; with the keyboard, press Tab to reach it. Choosing it puts a **Quoting {name}** strip above the message box with the excerpt (up to 500 characters); Esc or the X cancels it. When you send, your message carries the quote. Clicking a quote in the chat scrolls to the original message and briefly highlights it, loading earlier messages first when needed. The author's name always comes from the original message, and if the quoted words are not in it, the quote shows the start of the original message instead, so a quote cannot put words in someone's mouth. A selection that spans two messages, or text in a button or field, does not offer **Quote**, and read-only conversations (**Can view**) do not either. Whole-message **Reply** works as before. Creating a quote is Desktop only for now.
 
 ## Context Usage & Automatic Pruning
 - When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
@@ -69,5 +92,9 @@ When a picture explains an idea better than words (a UI change, a new screen, a 
 
 A team administrator can turn this off in **Settings → General → Visuals in answers** (on by default). On an older server the switch does not appear.
 
-## Archived
-In **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
+## Archived, Concluded for now and Snoozed
+- **Archived:** in **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
+- **Concluded for now:** in a conversation's menu (**More actions**), **Concluded for now** clears it from your active list without archiving it. It stays out of the way until you open it again; its history, files and connections stay intact. In a shared Task or group chat, this choice is yours alone: what a teammate concludes or snoozes does not change your list.
+- **Snoozed:** choose **Snooze** and pick when it should come back, up to one year from now. Until then it stays in your Snoozed list; once the time passes, it is active again on its own.
+- **Comes back by itself:** a concluded or snoozed conversation returns to your active list when you send a new message in it, or sooner when the Bot needs you: it asks for approval, asks you a question, or a run fails. In that case the conversation shows why it came back until you open it, act on it or write there.
+- **Loops and routines keep running:** concluding or snoozing a conversation never stops its Loops or scheduled triggers. If you try to archive a conversation that still has active Loops or triggers, Mexerica warns you first and suggests **Concluded for now** instead. Archiving does not delete messages or history either.

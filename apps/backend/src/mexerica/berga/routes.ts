@@ -40,7 +40,12 @@ import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { openBerga } from './identity'
-import { proposeBerga, answerBergaProposal, listBergaProposals } from './proposals'
+import {
+  proposeBerga,
+  proposeBergaLoopControl,
+  answerBergaProposal,
+  listTowerProposals,
+} from './proposals'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { towerCursor, towerPage } from './tower'
 
@@ -55,22 +60,13 @@ import type { Context } from 'hono'
 type Env = { Variables: TeamAuthVariables }
 const scope = (c: Context<Env>) =>
   normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
-const chat = z
-  .object({
-    locale: z
-      .string()
-      .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
-      .optional(),
-  })
-  .strict()
+const locale = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
+  .optional()
+const chat = z.object({ locale }).strict()
 const autopilotSendBody = z
-  .object({
-    reply: z.string().max(MAX_REPLY_CHARS).optional(),
-    locale: z
-      .string()
-      .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
-      .optional(),
-  })
+  .object({ reply: z.string().max(MAX_REPLY_CHARS).optional(), locale })
   .strict()
 const page = z.object({ cursor: towerCursor.optional() }).strict()
 const ruleAnswer = z
@@ -98,6 +94,7 @@ export function registerBerga() {
     recoverBergaDispatch,
     deliverBergaReport,
     proposeBerga,
+    proposeBergaLoopControl,
     delegationGuide: delegationGuide.delegationGuideForBerga,
   })
   registerBergaOpenWork(listBergaOpenWork)
@@ -154,11 +151,11 @@ export function createBergaRoutes(options?: {
   )
   app.get('/tower', zv('query', page), async (c) => {
     const owner = scope(c)
-    const [work, requests, bots, proposals, autonomy] = await Promise.all([
+    const [work, requests, bots, proposalLists, autonomy] = await Promise.all([
       towerPage(owner, c.req.valid('query').cursor),
       listBergaRequests(owner),
       catalogBerga(owner),
-      listBergaProposals(owner),
+      listTowerProposals(owner),
       listAutonomy(owner),
     ])
 
@@ -167,7 +164,7 @@ export function createBergaRoutes(options?: {
       ...pauseCapability,
       requests: canResume ? await towerPauseRequests(owner, requests, canPause) : requests,
       bots,
-      proposals,
+      ...proposalLists,
       autonomy,
       asOf: new Date().toISOString(),
     })

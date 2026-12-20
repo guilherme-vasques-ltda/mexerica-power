@@ -15,7 +15,7 @@ import {
   MAX_REASON,
   isForgotten,
 } from './policy'
-import { listLoops, scheduleLoop, settleLoop } from './service'
+import { listLoops, recordLoopVerdict, scheduleLoop, settleLoop } from './service'
 
 import type { Loop } from './store'
 import type {
@@ -26,6 +26,7 @@ import type { ToolHandler } from '@/lib/mcp/protocol'
 
 export const SCHEDULE_TOOL = 'loop_schedule'
 export const LIST_TOOL = 'loop_list'
+export const REPORT_TOOL = 'loop_report'
 export const RESOLVE_TOOL = 'loop_resolve'
 
 const scheduleSchema = z.object({
@@ -35,6 +36,11 @@ const scheduleSchema = z.object({
   at: z.string().max(40).optional(),
   maxChecks: z.number().int().min(1).max(MAX_CHECKS).optional(),
   deadlineHours: z.number().int().min(1).max(720).optional(),
+})
+
+const reportSchema = z.object({
+  loopId: z.string().min(1).max(40),
+  report: z.string().min(1).max(4000),
 })
 
 const resolveSchema = z.object({
@@ -61,9 +67,17 @@ const definitions = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
+    name: REPORT_TOOL,
+    description:
+      'Record a structured progress check on an open loop using a "## Verdict" or "## Veredito" section with lines "- ITEM: STATE - short reason". ' +
+      'Keeps the previous check so the person immediately sees what changed.',
+    inputSchema: toolInputJsonSchema(reportSchema),
+  },
+  {
     name: RESOLVE_TOOL,
     description:
-      'End one of your loops: "done" once what it waited for is settled, "gave_up" when it will not be, "cancelled" when it is no longer needed. Its pending check is taken back.',
+      'End one of your loops: "done" once what it waited for is settled, "gave_up" when it will not be, "cancelled" when it is no longer needed. Its pending check is taken back. ' +
+      'Optional note may end with a "## Verdict" or "## Veredito" section to record the final state change.',
     inputSchema: toolInputJsonSchema(resolveSchema),
   },
 ] as const
@@ -79,6 +93,7 @@ export function loopView(loop: Loop) {
     nextCheckAt: loop.status === 'active' ? loop.nextCheckAt?.toISOString() : undefined,
     deadlineAt: loop.deadlineAt.toISOString(),
     ...(loop.outcome ? { outcome: loop.outcome } : {}),
+    ...(loop.verdict ? { verdict: loop.verdict } : {}),
     ...(isForgotten(loop) ? { manyChecksWithoutResult: true } : {}),
   }
 }
@@ -137,6 +152,14 @@ export function loopToolModule(enabled = config.mexericaLoops): PreviewToolModul
       [LIST_TOOL]: guarded(async () =>
         toolResult({ loops: (await listLoops(scopeOf(ctx))).map(loopView) }),
       ),
+      [REPORT_TOOL]: guarded(async (args) => {
+        const data = reportSchema.safeParse(args)
+
+        if (!data.success) return toolError('Invalid arguments. Check the tool definition.')
+        const loop = await recordLoopVerdict(scopeOf(ctx), data.data.loopId, data.data.report)
+
+        return toolResult(loopView(loop))
+      }),
       [RESOLVE_TOOL]: guarded(async (args) => {
         const data = resolveSchema.safeParse(args)
 

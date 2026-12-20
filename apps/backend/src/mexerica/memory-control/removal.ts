@@ -28,7 +28,14 @@ export async function invalidateDerived(
     await revokeMemoryMethods(userId, teamId, memoryId, session)
     await db()
       .collection('mexerica_memory_reviews')
-      .deleteMany({ ...tenant, $or: [{ memoryId }, { otherId: memoryId }] }, { session })
+      .deleteMany(
+        {
+          ...tenant,
+          ...(forget ? {} : { state: { $ne: 'dismissed' } }),
+          $or: [{ memoryId }, { otherId: memoryId }],
+        },
+        { session },
+      )
   }
   if (forget) {
     await attributionEvents().deleteMany(

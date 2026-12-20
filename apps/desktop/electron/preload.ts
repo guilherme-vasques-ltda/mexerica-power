@@ -41,6 +41,7 @@ import { webhooksApi } from './preload-parts/api-webhooks'
 import { whatsappApi } from './preload-parts/api-whatsapp'
 import { windowSessionApi } from './preload-parts/api-window-session'
 import { lockSubFrame } from './preload-parts/subframe-lock'
+import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 const api = {
   ...draftPreloadApi,
@@ -48,6 +49,7 @@ const api = {
   ...localDiagnosticsApi,
   ...localTerminalApi,
   ...projectWorkspaceApi,
+  ...mobileSimulatorApi,
   ...k8sAppApi,
   ...teamApi,
   ...voiceApi,

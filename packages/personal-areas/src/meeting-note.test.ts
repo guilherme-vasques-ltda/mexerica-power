@@ -157,6 +157,20 @@ test('a preview cut by the list ends on a whole word with an ellipsis', () => {
   )
 })
 
+test('a cut preview drops the partial word and any trailing punctuation or spacing', () => {
+  const preview = '41 min · Local\n\nTrecho\nPrazo na sexta,\t  ;: fre'
+
+  assert.equal(readMeetingPreview(preview, true)?.excerpt, 'Prazo na sexta…')
+})
+
+test('a cut preview with long runs of spaces is trimmed quickly', () => {
+  const preview = `41 min · Local\n\nTrecho\nA ${' '.repeat(50_000)}x${'\t'.repeat(50_000)}y`
+  const started = performance.now()
+
+  assert.equal(readMeetingPreview(preview, true)?.excerpt, `A ${' '.repeat(50_000)}x…`)
+  assert.ok(performance.now() - started < 1_000)
+})
+
 test('the note header carries the date as the app writes it', () => {
   const { body } = buildMeetingNote({
     title: 'x',

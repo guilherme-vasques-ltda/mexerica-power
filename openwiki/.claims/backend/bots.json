@@ -214,7 +214,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/agent/channels.ts",
-          "version": "repo-file-v1:sha256:90b8c16ed509d3d494351cb97c530b4f7ab015d31c704c90d64d1127abed805e"
+          "version": "repo-file-v1:sha256:ea89e95c8173a0e3b5eab8ad954d1d0471622a8d4f3b0f28c5225350a07eff27"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
@@ -298,7 +298,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1c2435996a8afd56e23a473f146c085e0b6b2b0853cf6d325badee9c633cb6e0"
+          "version": "repo-file-v1:sha256:8b4488e9c23d6701bbb009e664fef9b57a00d26eeb81aec6c16ec3803cac1b8c"
         }
       ]
     },
@@ -358,7 +358,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/loops/policy.ts",
-          "version": "repo-file-v1:sha256:999093f21f9f31f36727485d94b45b6e45f383dbb216d4a58cae50446ae80371"
+          "version": "repo-file-v1:sha256:ef9862d18f4799718140867b97cbeeb79ffe6b4613a730d2bac44b73e5d9e7d1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/loops/policy.test.ts",

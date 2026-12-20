@@ -64,6 +64,7 @@ export class LocalFileStream implements SocketLike {
       size?: unknown
       sha256?: unknown
       secret?: unknown
+      area?: unknown
     }
 
     try {
@@ -89,7 +90,10 @@ export class LocalFileStream implements SocketLike {
       },
       stdio: ['pipe', 'pipe', 'ignore'],
       // An upload of a file too large to preview takes longer than a read.
-      timeout: request.action === 'upload' || request.action === 'import' ? 110_000 : 10_000,
+      timeout:
+        request.action === 'upload' || request.action === 'import' || request.action === 'manifest'
+          ? 110_000
+          : 10_000,
     })
 
     this.child = child
@@ -118,6 +122,7 @@ export class LocalFileStream implements SocketLike {
         sha256: request.sha256,
         // A read of a value the secure input card saved, which must end at such a file.
         secret: request.secret === true ? true : undefined,
+        area: request.area === 'home' ? 'home' : undefined,
         workspace: this.workspace,
       }),
     )

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NOT_BERGA } from '@/mexerica/berga/marker'
 
+import { lifecycleFilterQuery } from '@/mexerica/conversation-lifecycle/params'
+
 import { readableByFilter } from './access'
 import { withoutBotWork } from './bot-work'
 import { after, decodeCursor, encodeCursor } from './conversations-cursor'
@@ -9,6 +11,7 @@ import { OPEN_INPUT_REQUEST_FILTER } from './pending-decision'
 import { linkSearch, loadLinks } from './resource-links'
 import { agentConversations } from './shared'
 
+import type { ConversationLifecycleState } from '@/mexerica/conversation-lifecycle/contract'
 import type { AgentConversation } from './shared'
 import type { WithId } from 'mongodb'
 
@@ -66,6 +69,8 @@ export async function getConversations(
     channels?: boolean
     /** Only Bots: agent conversations with a face, wherever they fall in the history. */
     bots?: boolean
+    /** Mexerica (MEP-1385): active, settled or snoozed for the viewer; absent keeps the old list. */
+    lifecycle?: ConversationLifecycleState
   },
 ): Promise<{
   conversations: AgentConversation[]
@@ -121,6 +126,11 @@ export async function getConversations(
   }
   const search = options.search?.trim()
 
+  // Search looks through every conversation, settled and snoozed included (MEP-1385).
+  if (options.lifecycle && !search)
+    (query.$and as unknown[]).push(
+      lifecycleFilterQuery(options.lifecycle, viewerUserId, new Date()),
+    )
   if (search) query.$or = await linkSearch(options.teamId, search)
   // A row's parents are listed whether or not they wait on anything: a question
   // nests under every conversation above it, as a thread does.

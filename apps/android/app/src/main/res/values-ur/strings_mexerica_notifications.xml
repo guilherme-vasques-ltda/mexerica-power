@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">جواب تیار ہونے پر اطلاع دیں</string>
+    <string name="mexerica_notify_on_completion_help">بند کرنے پر اطلاع صرف تب ملے گی جب گفتگو کو آپ کی ضرورت ہو: منظوریاں، سوالات، منصوبے اور غلطیاں۔</string>
+</resources>

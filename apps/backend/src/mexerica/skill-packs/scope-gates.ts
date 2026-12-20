@@ -38,13 +38,19 @@ export function requireRole(
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
 }
 
+/** A person signed in to the app: not a CLI token, a Bot or a task acting for them. */
+export const requireTeamAdmin = requireTeamRole('ADMINISTRATOR')
+
+export const isAppSession = (c: ScopeContext) =>
+  !!c.get('sessionId') && !c.get('cliToken') && !c.get('agentRun')
+
 /**
  * Changing skills is a person's choice in the app: a CLI token or an agent run is
  * refused, as for connections and Bot permissions.
  */
 export function appSessionGate(what: string): MiddlewareHandler<{ Variables: ScopeVariables }> {
   return async (c, next) => {
-    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+    if (!isAppSession(c))
       throw new AppError(403, 'session_required', `Sign in to the app to manage ${what}`)
     await next()
   }

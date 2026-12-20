@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { MEMORY_LOOKUP_DISCIPLINE } from '@/mexerica/memory-guidance'
 
+import { memoryFreshness } from './freshness'
 import {
   getMemoryRecord,
   getTeamMemory,
@@ -89,20 +90,26 @@ export function createMemoryGetTool(deps: {
           ok: true,
           kind: 'search',
           query: input.query,
-          results: hits.map((h) => ({
-            memoryId: h._id.toHexString(),
-            scope: h.scope,
-            type: h.type,
-            ...(h.title ? { title: h.title } : {}),
-            text: h.text,
-            categories: h.categories,
-            source: h.source,
-            // ISO strings, not Date instances: tool outputs are persisted
-            // into the transcript and replayed through ModelMessage's JSON
-            // schema — a live Date poisons every later turn of the session.
-            createdAt: h.createdAt.toISOString(),
-            updatedAt: h.updatedAt.toISOString(),
-          })),
+          results: hits.map((h) => {
+            const { stale, staleAfterDays } = memoryFreshness(h)
+
+            return {
+              memoryId: h._id.toHexString(),
+              scope: h.scope,
+              type: h.type,
+              ...(h.title ? { title: h.title } : {}),
+              text: h.text,
+              categories: h.categories,
+              source: h.source,
+              stale,
+              staleAfterDays,
+              // ISO strings, not Date instances: tool outputs are persisted
+              // into the transcript and replayed through ModelMessage's JSON
+              // schema — a live Date poisons every later turn of the session.
+              createdAt: h.createdAt.toISOString(),
+              updatedAt: h.updatedAt.toISOString(),
+            }
+          }),
           ...(playbookHits.length
             ? {
                 teamExperience: playbookHits.map((g) => ({
@@ -151,6 +158,8 @@ export function createMemoryGetTool(deps: {
       onMemoryFetched?.(memoryId, 'record', record.scope, record.title || record.text.slice(0, 160))
       void recordMemoryFetches([record._id]).catch(() => {})
 
+      const { stale, staleAfterDays } = memoryFreshness(record)
+
       return {
         ok: true,
         memoryId,
@@ -161,6 +170,8 @@ export function createMemoryGetTool(deps: {
         text: record.text,
         categories: record.categories,
         source: record.source,
+        stale,
+        staleAfterDays,
         createdAt: record.createdAt.toISOString(),
         updatedAt: record.updatedAt.toISOString(),
       }

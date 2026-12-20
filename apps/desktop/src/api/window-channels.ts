@@ -1,4 +1,5 @@
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
+import type { ChannelReplyPayload } from './mention-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
 import type { EntityRef, ResolvedEntityRef } from './entity-ref-types.ts'
 import type {
@@ -93,6 +94,6 @@ export type WindowChannelsApi = {
     id: string,
     upload?: string,
     mentions?: string[],
-    replyTo?: string,
+    replyTo?: ChannelReplyPayload,
   ): Promise<{ id: string }>
 }

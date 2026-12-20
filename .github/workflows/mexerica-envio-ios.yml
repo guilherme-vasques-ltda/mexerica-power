@@ -1,0 +1,173 @@
+name: Mexerica envio iOS
+
+# Builds and signs the Mexerica iOS app and, only when asked and approved,
+# uploads it to TestFlight and puts it in the internal testing group.
+# - Dispatch-only, from main of this repository. No pull_request trigger, so no
+#   fork reaches the secrets.
+# - "montar" archives, signs and exports the .ipa with the Apple Distribution
+#   certificate and the App Store Connect key, in the "ios-assinatura"
+#   environment, which waits for a required reviewer. Nothing is uploaded there.
+# - "enviar" runs only with enviar=true, waits for a required reviewer of the
+#   "ios-testflight" environment, uploads the exact .ipa it was handed and adds
+#   the build to the internal group only. It never touches external groups,
+#   beta review or the App Store.
+# - enviar=false is the rehearsal: build and sign, nothing leaves GitHub.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of a first-parent commit of main to build (empty = the dispatched main head)
+        type: string
+        required: false
+      enviar:
+        description: Upload to TestFlight and add to the internal group after approval (off = rehearsal, nothing is sent)
+        type: boolean
+        default: false
+      notas:
+        description: What to test, shown to internal testers (pt-BR)
+        type: string
+        required: false
+
+concurrency:
+  group: mexerica-envio-ios
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  montar:
+    name: Archive, sign and export the .ipa
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    environment: ios-assinatura
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.fonte.outputs.sha }}
+      version: ${{ steps.fonte.outputs.version }}
+      build: ${{ steps.fonte.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick the source commit and the build number
+        id: fonte
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          sha="${COMMIT:-$GITHUB_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
+          git rev-list --first-parent "$GITHUB_SHA" | grep -Fx "$sha" > /dev/null || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
+          git checkout --quiet --detach "$sha"
+          version=$(jq -r .version apps/ios/package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }
+          { echo "sha=$sha"; echo "version=$version"; echo "build=$(date -u +%Y%m%d%H%M)"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Archive, sign and export (no upload)
+        working-directory: apps/ios
+        env:
+          MEXERICA_IOS_BUILD_NUMBER: ${{ steps.fonte.outputs.build }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: bash mexerica/loja/enviar-testflight.sh
+      - name: Check the .ipa
+        working-directory: apps/ios/build/mexerica-loja/export
+        env:
+          VERSION: ${{ steps.fonte.outputs.version }}
+          BUILD: ${{ steps.fonte.outputs.build }}
+          SOURCE_SHA: ${{ steps.fonte.outputs.sha }}
+          ENVIAR: ${{ inputs.enviar }}
+        run: |
+          set -euo pipefail
+          ipa=$(ls ./*.ipa)
+          [ "$(echo "$ipa" | wc -l)" -eq 1 ] || { echo '::error::Expected one .ipa'; exit 1; }
+          mv "$ipa" "Mexerica-iOS-$VERSION-$BUILD.ipa"
+          plist=$(mktemp -d)
+          unzip -q -o "Mexerica-iOS-$VERSION-$BUILD.ipa" 'Payload/*.app/Info.plist' -d "$plist"
+          info=$(ls "$plist"/Payload/*.app/Info.plist)
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")" = computer.mexerica.appios ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info")" = "$VERSION" ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")" = "$BUILD" ]
+          rm -rf "$plist"
+          shasum -a 256 "Mexerica-iOS-$VERSION-$BUILD.ipa" > SHA256SUMS.txt
+          {
+            echo "### iOS $VERSION ($BUILD)"
+            echo
+            echo "- Commit: \`$SOURCE_SHA\`"
+            if [ "$ENVIAR" = true ]; then echo '- Next: upload to TestFlight (internal group only) after approval'; else echo '- Rehearsal: nothing is sent'; fi
+            echo
+            echo '\`\`\`'
+            cat SHA256SUMS.txt
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ios-ipa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/ios/build/mexerica-loja/export/*.ipa
+            apps/ios/build/mexerica-loja/export/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  enviar:
+    name: Upload to TestFlight (internal group)
+    needs: montar
+    if: inputs.enviar && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    environment: ios-testflight
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.montar.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            apps/ios/mexerica/loja/asc.mjs
+            apps/ios/mexerica/loja/testflight-interno.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: ios-ipa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios
+      - name: Check the .ipa
+        working-directory: ${{ runner.temp }}/ios
+        run: shasum -a 256 --check --strict SHA256SUMS.txt
+      - name: Upload and add to the internal group
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          VERSION: ${{ needs.montar.outputs.version }}
+          BUILD: ${{ needs.montar.outputs.build }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keys="$(mktemp -d)"
+          trap 'rm -rf "$keys"' EXIT
+          [[ "$ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo '::error::Unexpected key id format'; exit 1; }
+          mkdir -p "$keys/private_keys"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$keys/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          node apps/ios/mexerica/loja/testflight-interno.mjs --check
+          API_PRIVATE_KEYS_DIR="$keys/private_keys" xcrun altool --upload-app --type ios \
+            --file "$RUNNER_TEMP/ios/Mexerica-iOS-$VERSION-$BUILD.ipa" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+          node apps/ios/mexerica/loja/testflight-interno.mjs --versao "$VERSION" --build "$BUILD" \
+            --notas "${NOTAS:-Mexerica $VERSION}"

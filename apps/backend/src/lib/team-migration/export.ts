@@ -10,6 +10,7 @@ import {
 import { requireSkillsStore } from '@/lib/agent/skill-store/service/shared'
 import { mongo } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { heldSkillNames } from '@/mexerica/skill-approval/gate'
 import { writeMexericaReconnect } from '@/mexerica/team-data/registry'
 
 import packageJson from '../../../package.json'
@@ -50,9 +51,11 @@ async function writeSkills(
     throw new AppError(413, 'migration_limit', 'Skill listing exceeds migration limits')
   const names = new Set<string>()
   const store = requireSkillsStore(scope)
+  const held = await heldSkillNames(scope)
 
   for (const object of listing.objects) {
     validateSkillObjectKey(object.key)
+    if (held.has(object.key.split('/')[1]!)) continue
     if (object.size > MIGRATION_LIMITS.skillBytes) {
       exclusions.push({
         category: 'skill-asset',

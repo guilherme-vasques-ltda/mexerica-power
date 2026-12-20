@@ -85,17 +85,11 @@ struct ProfileSheet: View {
                 .listRowBackground(Theme.surface)
                 #endif
 
-                Section {
+                NotifyOnCompletionToggle {
                     NavigationLink("Computer notifications") {
                         ComputerNotificationsView()
                     }
-                } header: {
-                    Text("Notifications")
-                } footer: {
-                    Text("Off by default. Choose which computers you want to hear about.")
                 }
-
-                .listRowBackground(Theme.surface)
 
                 if store?.selectedTeam != nil {
                     Section {

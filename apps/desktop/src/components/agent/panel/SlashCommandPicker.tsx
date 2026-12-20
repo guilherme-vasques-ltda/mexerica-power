@@ -10,6 +10,28 @@ import type { SlashOption } from './composerSlashCommands'
 import type { Popover } from '@base-ui/react/popover'
 
 function OptionRow({ option }: { option: SlashOption }) {
+  if (option.kind === 'mcp-prompt') {
+    const description = option.prompt.description ?? option.prompt.title ?? ''
+
+    return (
+      <>
+        <span className="flex w-[32%] min-w-0 max-w-[230px] shrink-0 items-baseline gap-1.5">
+          <span className="truncate font-mono text-[12px] leading-4 text-main">
+            /{option.prompt.name}
+          </span>
+          <span className="shrink-0 rounded bg-state-selected px-1 text-[10px] leading-4 text-tertiary">
+            {option.prompt.serverName}
+          </span>
+        </span>
+        <span
+          className="min-w-0 flex-1 truncate text-[11.5px] leading-4 text-tertiary"
+          title={description}
+        >
+          {description}
+        </span>
+      </>
+    )
+  }
   const nuphos = option.kind === 'nuphos'
   const name = nuphos ? option.action.title : `/${option.command.name}`
   const description = nuphos ? option.action.description : option.command.description
@@ -94,7 +116,13 @@ export function SlashCommandPicker({
       <div ref={attach} className="relative overflow-y-auto">
         {options.map((option, i) => (
           <ComposerPickerRow
-            key={option.kind === 'agent' ? `agent:${option.command.name}` : option.action.id}
+            key={
+              option.kind === 'agent'
+                ? `agent:${option.command.name}`
+                : option.kind === 'mcp-prompt'
+                  ? `mcp:${option.prompt.serverId}:${option.prompt.name}`
+                  : option.action.id
+            }
             selected={i === active}
             compact
             onSelect={() => onSelect(option)}

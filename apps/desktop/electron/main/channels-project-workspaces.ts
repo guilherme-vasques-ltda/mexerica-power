@@ -14,7 +14,9 @@ import {
   requireNewConversation,
   verifyRuntime,
 } from '../project-workspaces/service.ts'
+import { taskChanges } from '../project-workspaces/task-changes.ts'
 import { worktreeAction } from '../project-workspaces/worktree-actions.ts'
+import { queue } from '../project-workspaces/worktree-status.ts'
 
 import { projectCommandChannels } from './channels-project-commands.ts'
 import { pickPaths } from './dialogs.ts'
@@ -184,6 +186,21 @@ export const projectWorkspaceChannels = {
       }
 
       return store.status(id)
+    },
+  ),
+  'project-workspaces:changes': handler(
+    'project-workspaces:changes',
+    async ({ store }, { id, ignoreWhitespace }) => {
+      requireUuid(id)
+      if (ignoreWhitespace !== undefined && typeof ignoreWhitespace !== 'boolean')
+        throw new Error('Invalid project request')
+      const record = store.get(id)
+
+      return queue.run('status', async () => {
+        if (record.state === 'ready') await store.checked(record)
+
+        return taskChanges(record, { ignoreWhitespace: ignoreWhitespace === true })
+      })
     },
   ),
   'project-workspaces:release': handler(

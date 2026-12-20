@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { agentTriggers } from './trigger-db'
-import { claimWindow } from './trigger-held-claim'
+import { claimWindow, wrapHeldDelivery } from './trigger-held-claim'
 
 import type { AgentTrigger } from './trigger-db'
 
@@ -25,7 +25,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('trigger held deliveries', () => 
   })
 
   test('the first delivery opens the window and fires as it came', async () => {
-    expect(await claimWindow(trigger, { n: 1 })).toEqual({ payload: { n: 1 } })
+    expect(await claimWindow(trigger, { n: 1 })).toEqual({ payload: { n: 1 }, coalesced: false })
   })
 
   test('a delivery inside the window waits for what is left of it', async () => {
@@ -42,7 +42,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('trigger held deliveries', () => 
 
     expect(await claimWindow(trigger, { n: 4 })).toEqual({
       payload: { coalesced: 3, deliveries: [{ n: 2 }, { n: 3 }, { n: 4 }] },
+      coalesced: true,
+      deliveryIds: [],
     })
     expect((await held())!.heldDeliveries).toBeUndefined()
+  })
+
+  test('coalesces held metadata envelopes into deliveryIds[]', async () => {
+    await agentTriggers().updateOne(
+      { _id },
+      {
+        $set: {
+          lastRunAt: new Date(Date.now() - 61_000),
+          heldDeliveries: [
+            wrapHeldDelivery({ n: 5 }, { source: 'github', event: 'push', deliveryId: 'd-5' }),
+          ],
+        },
+      },
+    )
+
+    expect(
+      await claimWindow(trigger, { n: 6 }, { source: 'github', event: 'push', deliveryId: 'd-6' }),
+    ).toEqual({
+      payload: { coalesced: 2, deliveries: [{ n: 5 }, { n: 6 }], deliveryIds: ['d-5', 'd-6'] },
+      coalesced: true,
+      deliveryIds: ['d-5', 'd-6'],
+    })
   })
 })

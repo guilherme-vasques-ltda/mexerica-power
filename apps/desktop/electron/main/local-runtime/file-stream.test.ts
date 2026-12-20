@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -107,4 +109,44 @@ test("an agent instance's files are read from its own workspace, an unknown inst
     // The default agent's root holds no such file: the instance is not read from it.
     assert.equal((await send(LocalFileStream.open(state)!, 'box-check.md')).error, 'file_not_found')
     assert.equal(LocalFileStream.open(state, 'i-2'), null)
+  }))
+
+test('forwards area only when it is the literal home', () =>
+  fixture(async (root) => {
+    const homes = await mkdtemp(join(tmpdir(), 'runtime-home-stream-'))
+    const home = join(homes, createHash('sha256').update('s1').digest('hex'))
+
+    try {
+      await mkdir(home, { recursive: true })
+      await writeFile(join(home, 'note.txt'), 'home-file')
+      await writeFile(join(root, 'note.txt'), 'workspace-file-longer')
+      const stat = (request: Record<string, unknown>) =>
+        new Promise<Record<string, unknown>>((resolve, reject) => {
+          const stream = new LocalFileStream(root, homes)
+
+          stream.addEventListener('open', () => stream.send(JSON.stringify(request)))
+          stream.addEventListener('message', ({ data }) => resolve(JSON.parse(String(data))))
+          stream.addEventListener('close', () => reject(new Error('closed without a result')))
+        })
+
+      const fromHome = await stat({
+        path: 'note.txt',
+        action: 'stat',
+        area: 'home',
+        sessionId: 's1',
+      })
+
+      assert.equal(fromHome.name, 'note.txt')
+      assert.equal(fromHome.size, 'home-file'.length)
+      const fromWorkspace = await stat({
+        path: 'note.txt',
+        action: 'stat',
+        area: 'imported',
+        sessionId: 's1',
+      })
+
+      assert.equal(fromWorkspace.size, 'workspace-file-longer'.length)
+    } finally {
+      await rm(homes, { recursive: true, force: true })
+    }
   }))

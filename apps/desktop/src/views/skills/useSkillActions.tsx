@@ -1,7 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
+import { heldForApproval } from '../../mexerica/skill-approval/contract'
+import { skillApprovalQueueKey } from '../../mexerica/skill-approval/query-keys'
 import { skillProblemText } from '../../mexerica/skill-problem'
 import { t } from '../../i18n'
 
@@ -58,6 +61,7 @@ export function useSkillActions(args: ActionsArgs) {
     fileInputRef,
     reloadWithSkeleton,
   } = args
+  const queryClient = useQueryClient()
   const loadSkillDetail = useCallback(
     async (skill: TeamSkillSummary) => {
       const requestId = detailRequestRef.current + 1
@@ -240,13 +244,20 @@ export function useSkillActions(args: ActionsArgs) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer())
 
-        await api.teamSkillsPutObject(
+        const saved = await api.teamSkillsPutObject(
           teamId,
           key,
           { filename: file.name, bytes, contentType: file.type || undefined },
           scope,
         )
-        toast.success(t('Uploaded'), key)
+
+        if (heldForApproval(saved)) {
+          toast.success(
+            t('Sent for approval'),
+            t('The approved version keeps working until an administrator approves this one.'),
+          )
+          void queryClient.invalidateQueries({ queryKey: skillApprovalQueueKey(teamId) })
+        } else toast.success(t('Uploaded'), key)
         const manifest = await reloadWithSkeleton()
 
         if (selectedName) await reloadDetailForName(selectedName, manifest)
@@ -267,6 +278,7 @@ export function useSkillActions(args: ActionsArgs) {
       uploadKey,
       fileInputRef,
       setUploading,
+      queryClient,
     ],
   )
 

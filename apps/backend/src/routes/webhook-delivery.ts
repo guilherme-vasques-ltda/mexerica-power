@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { WebhookDeliveryMeta } from '@/mexerica/webhook-inbound'
 import type { Context } from 'hono'
 
 const QUEUE_RETRY_SECONDS = 30
@@ -26,15 +27,26 @@ export type DeliveryOutcome =
 export async function deliverToTrigger(
   trigger: AgentTrigger,
   payload: unknown,
+  meta?: WebhookDeliveryMeta,
 ): Promise<DeliveryOutcome> {
   const triggerId = String(trigger._id)
   let fired = payload
+  let metaOptions: {
+    deliveryId?: string
+    deliveryIds?: string[]
+    webhookSource?: string
+    webhookEvent?: string
+  } = {
+    ...(meta?.deliveryId ? { deliveryId: meta.deliveryId } : {}),
+    ...(meta?.source ? { webhookSource: meta.source } : {}),
+    ...(meta?.event ? { webhookEvent: meta.event } : {}),
+  }
 
   if ((trigger.minIntervalSeconds ?? 0) > 0) {
-    const claim = await claimWindow(trigger, payload)
+    const claim = await claimWindow(trigger, payload, meta)
 
     if ('waitSeconds' in claim) {
-      if (!(await holdDelivery(trigger, payload, claim.waitSeconds))) {
+      if (!(await holdDelivery(trigger, payload, claim.waitSeconds, meta))) {
         return { kind: 'retry', reason: 'rate_limited', retryAfterSeconds: claim.waitSeconds }
       }
       logEvent('info', 'webhook.held', { trigger_id: triggerId, fires_in: claim.waitSeconds })
@@ -42,10 +54,20 @@ export async function deliverToTrigger(
       return { kind: 'held', firesInSeconds: claim.waitSeconds }
     }
     fired = claim.payload
+    metaOptions = claim.coalesced
+      ? claim.deliveryIds.length > 0
+        ? { deliveryIds: claim.deliveryIds }
+        : {}
+      : {
+          ...(claim.meta?.deliveryId ? { deliveryId: claim.meta.deliveryId } : {}),
+          ...(claim.meta?.source ? { webhookSource: claim.meta.source } : {}),
+          ...(claim.meta?.event ? { webhookEvent: claim.meta.event } : {}),
+        }
   }
   try {
     const { run } = await fireTrigger(trigger, fired, {
       runKind: deliveryRunKind(trigger.triggerType),
+      ...metaOptions,
     })
 
     // Accepted: the turn runs in the background, after the sender has its answer.

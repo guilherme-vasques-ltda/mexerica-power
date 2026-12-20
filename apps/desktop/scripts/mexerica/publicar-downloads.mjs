@@ -3,6 +3,8 @@
 // an R2 bucket that is public only for reading). Run from apps/desktop:
 //
 //   node scripts/mexerica/publicar-downloads.mjs desktop release
+//   node scripts/mexerica/publicar-downloads.mjs desktop-files release   (no key: files only, feeds untouched)
+//   node scripts/mexerica/publicar-downloads.mjs desktop-feeds-backup <folder>   (saves the live feeds and .sig)
 //   node scripts/mexerica/publicar-downloads.mjs cli <folder with nuphos-*.tar.gz> <X.Y.Z>
 //   node scripts/mexerica/publicar-downloads.mjs whatsapp-bridge
 //   node scripts/mexerica/publicar-downloads.mjs blockmap release/Mexerica-X.Y.Z-arm64.zip ...
@@ -626,6 +628,50 @@ export async function announcementState(plan, send = fetch) {
   return etags
 }
 
+/**
+ * A Desktop release without its feeds, for a machine that does not hold the release key:
+ * the live feeds are read only to check this version is newer, and are left as they are.
+ * The Mac with the key then runs `desktop` on the same folder to sign and switch the feeds.
+ */
+export async function desktopFilesPlan(dir, send = fetch) {
+  const plan = desktopPlan(dir)
+
+  await announcementState(plan, send)
+
+  return { ...plan, feeds: [] }
+}
+
+/** The live Desktop feeds and their signatures, kept so a release can be rolled back to them. */
+export const DESKTOP_FEEDS = ['latest-mac.yml', 'latest.yml', 'latest-linux.yml']
+
+/**
+ * Saves the live Desktop feeds and their .sig files, read from the bucket, into `dir`.
+ * Returns the version the Mac feed names.
+ */
+export async function backupFeeds(dir, send = fetch) {
+  mkdirSync(dir, { recursive: true })
+  for (const feed of DESKTOP_FEEDS)
+    for (const name of [feed, `${feed}.sig`]) {
+      const now = await current(`${DESKTOP_PREFIX}/${name}`, send)
+
+      if (!now) fail(`${DESKTOP_PREFIX}/${name} is not in the bucket`)
+      writeFileSync(join(dir, name), now.bytes)
+    }
+  const version = announcedVersion('latest-mac.yml', readFileSync(join(dir, 'latest-mac.yml')))
+
+  if (!STABLE.test(version ?? '')) fail('the live latest-mac.yml names no X.Y.Z version')
+
+  return version
+}
+
+/** Reads an uploaded file back from the bucket and compares it byte for byte. */
+export async function readStored(item, send = fetch) {
+  const now = await current(item.key, send)
+
+  if (!now || digest('sha512', now.bytes, 'base64') !== digest('sha512', item.bytes, 'base64'))
+    fail(`${item.key} in the bucket differs from the local file`)
+}
+
 /** Reads a published file back from the public site and compares it byte for byte. */
 async function readBack(item) {
   const { bytes } = item
@@ -645,6 +691,11 @@ async function main([kind, dir, version]) {
   const here = fileURLToPath(new URL('.', import.meta.url))
   let plan
 
+  if (kind === 'desktop-feeds-backup' && dir) {
+    console.log(`saved the live feeds of ${await backupFeeds(dir)} in ${dir}`)
+
+    return
+  }
   if (kind === 'blockmap' && dir) {
     for (const file of process.argv.slice(3)) await writeBlockmap(file)
 
@@ -657,13 +708,15 @@ async function main([kind, dir, version]) {
       plan.files.some((item) => item.key.endsWith('.dmg'))
     )
       checkMacSignature(plan)
+  } else if (kind === 'desktop-files' && dir) {
+    plan = await desktopFilesPlan(dir)
   } else if (kind === 'cli' && dir) {
     plan = cliPlan(dir, version, join(here, '../../../cli/install.sh'))
   } else if (kind === 'whatsapp-bridge' && !dir) {
     plan = buildWhatsappBridge(here)
   } else {
     fail(
-      'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>...',
+      'usage: publicar-downloads.mjs desktop <release folder> | desktop-files <release folder> | desktop-feeds-backup <folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>...',
     )
   }
   // Announcements (the update feeds, cli/latest and a component's latest.json) carry the release key.
@@ -673,11 +726,16 @@ async function main([kind, dir, version]) {
 
   console.log(`publishing ${kind} ${plan.version}`)
   for (const item of plan.files) await put(item, VERSIONED, null)
-  for (const item of plan.files) await readBack(item)
+  // Without the release key (desktop-files), the bytes are read back from the bucket; the Mac
+  // that switches the feeds reads every file back from the public site before it does.
+  for (const item of plan.files)
+    await (kind === 'desktop-files' ? readStored(item) : readBack(item))
   // The file that names the version goes first: a publish that lost a race stops there.
   for (const item of plan.feeds) await put(item, NEVER_CACHED, etags.get(item.key))
   for (const item of plan.feeds) await readBack(item)
-  console.log(`done: ${kind} ${plan.version} is live at ${PUBLIC_URL}`)
+  if (!plan.feeds.length && kind === 'desktop-files')
+    console.log(`done: the files of ${plan.version} are up; the feeds were not changed`)
+  else console.log(`done: ${kind} ${plan.version} is live at ${PUBLIC_URL}`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))
