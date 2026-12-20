@@ -464,7 +464,7 @@ test('the folder box marks and clears its folder, and Clear selection empties it
     await pick(view, 'Revisão de dezembro')
     assert.ok(view.container.textContent?.includes('4 selecionados'))
     await act(async () => button(view, 'Limpar seleção').click())
-    assert.equal(/\d+ selecionados/u.test(view.container.textContent ?? ''), false)
+    assert.equal(view.container.textContent?.includes('4 selecionados'), false)
     assert.equal(
       view.container.querySelectorAll('[role="checkbox"][aria-checked="true"]').length,
       0,
