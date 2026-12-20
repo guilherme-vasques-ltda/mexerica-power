@@ -12,6 +12,7 @@ import { categoriesFor, categoryLabel, inCategory } from '../personal-areas/cate
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
 import { newOperation, peopleCall, peopleKeys } from './client'
+import { usePeopleEnrich } from './usePeopleEnrich'
 import { civilToday, normalized } from './dates'
 import { discardDraft, draftKey } from './drafts'
 import { blocked, failure, fieldsOf, initials, rowSummary, transient } from './labels'
@@ -100,6 +101,7 @@ export function PeopleContent({
     }
   }
   const submit = (command: PeopleCommand) => send(newOperation(command))
+  const { enriching, enrichPerson, enrichDialog } = usePeopleEnrich(scope, offline, submit)
 
   function choose(id: string | undefined) {
     if (id === selected) return
@@ -160,7 +162,7 @@ export function PeopleContent({
         <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
           <Search className="size-3.5 text-tertiary" aria-hidden />
           <InputGroupInput
-            className="text-[12.5px]"
+            className="text-[12.5px] placeholder:text-tertiary"
             aria-label={t('Filter people')}
             placeholder={t('Filter people')}
             value={filter}
@@ -249,14 +251,13 @@ export function PeopleContent({
             history={history && !offline}
             busy={apply.isPending || Boolean(pending)}
             onEdit={() => setEditing(true)}
-            onChange={(patch) =>
-              submit({
-                kind: 'person.edit',
-                id: person.id,
-                baseRev: person.rev,
-                fields: { ...fieldsOf(person), ...patch },
-              })
-            }
+            onEnrich={offline || !extras ? undefined : () => void enrichPerson(person)}
+            enriching={enriching || apply.isPending}
+            onChange={(patch) => {
+              const fields = { ...fieldsOf(person), ...patch }
+
+              return submit({ kind: 'person.edit', id: person.id, baseRev: person.rev, fields })
+            }}
           />
         ) : (
           <PeopleEmpty none={people.length === 0} offline={offline} onAdd={() => setAdding(true)} />
@@ -278,6 +279,7 @@ export function PeopleContent({
           onClose={() => setAdding(false)}
         />
       )}
+      {enrichDialog}
       <ConfirmDialog
         open={leaving}
         title={t('Discard changes?')}

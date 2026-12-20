@@ -36,6 +36,7 @@ Extends Stalled Tasks. Modes: **Off**, **Just tell me** (`learning`, **default**
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
+- **Meeting notice recap:** when the Calendar source warns that a meeting is about to start, the notice can add up to **3 short lines** from your newest notes in the **Meetings** category of Notes (only yours, archived ones left out). It uses no AI.
 - **Quiet hours:** default **22:00 to 08:00** (`America/Sao_Paulo`). Setting start = end disables quiet hours.
 - **Daily summary:** on by default, **uses no AI**, backs off automatically when unread (`1, 1, 2, 4, 7` days).
 - **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.

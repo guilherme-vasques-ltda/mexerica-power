@@ -109,7 +109,14 @@ const ICONS: Partial<Record<string, SettingsNavItem['icon']>> = { 'account.authe
 const KEYWORDS: Partial<Record<string, string[]>> = {
   'account.authentication': [t('Authentication'), t('Passkeys'), t('Recovery codes')],
   'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
-  'device.appearance': [t('Theme'), t('Language'), t('Light'), t('Dark')],
+  'device.appearance': [
+    t('Theme'),
+    t('Language'),
+    t('Light'),
+    t('Dark'),
+    t('Sidebar'),
+    t('Shows how many conversations wait for you and how many failed.'),
+  ],
   [NOTICES_SECTION]: [
     t('Focus'),
     t('Quiet hours'),

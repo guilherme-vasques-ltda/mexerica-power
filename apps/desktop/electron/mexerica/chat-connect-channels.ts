@@ -12,6 +12,7 @@ import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
 import { googleCalendarChannels, startGoogleCalendar } from './google-calendar'
 import { googleCalendarDataChannels } from './google-calendar-data'
+import { linearChannels } from './linear'
 import { officialMcpChannels, startOfficialMcp } from './official-mcp'
 import { ottoChannels } from './otto'
 
@@ -40,6 +41,7 @@ export const chatConnectChannels = {
   ...googleCalendarDataChannels,
   ...ottoChannels,
   ...calendlyChannels,
+  ...linearChannels,
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
   'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>

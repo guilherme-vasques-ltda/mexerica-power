@@ -68,6 +68,7 @@ const { useConnectionChecks } = await import('./verifyKey')
 const { CONNECT_AI_PROVIDERS } = await import('./catalog')
 const entry = CONNECT_AI_PROVIDERS[0]
 const ref = createRef<ReturnType<typeof useConnectionChecks>>()
+let blocked = false
 
 function read() {
   assert.ok(ref.current)
@@ -103,6 +104,7 @@ function Card({
       other={!provider}
       choose={choose}
       saving={false}
+      blocked={blocked}
     />
   )
 }
@@ -169,6 +171,23 @@ function fixture(provider: ConnectAiProvider | null = entry) {
 
   return { render, click, select, container, close }
 }
+
+test('a key the form already refused leaves every check button off', async () => {
+  const ui = fixture()
+
+  blocked = true
+  try {
+    await ui.render()
+    const buttons = [...ui.container.querySelectorAll('button')]
+
+    assert.ok(buttons.length > 0)
+    assert.ok(buttons.every((button) => button.disabled))
+    assert.equal(requests.length, 0)
+  } finally {
+    blocked = false
+    ui.close()
+  }
+})
 
 test('nothing runs on paste; key, provider IDs and optional tool proof stay separate', async () => {
   const ui = fixture()

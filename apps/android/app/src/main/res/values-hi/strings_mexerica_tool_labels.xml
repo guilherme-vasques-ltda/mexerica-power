@@ -11,4 +11,13 @@
     <string name="mexerica_tool_running_subtask">एक उपकार्य चलाना</string>
     <string name="mexerica_tool_updating_todos">कार्य सूची को अद्यतन किया जा रहा है</string>
     <string name="mexerica_tool_using_tool">एक उपकरण का उपयोग करना</string>
+    <string name="mexerica_tool_linear_accounts">Linear खाते देखें</string>
+    <string name="mexerica_tool_linear_search_issues">Linear समस्याएँ खोजें</string>
+    <string name="mexerica_tool_linear_get_issue">Linear की समस्या पढ़ें</string>
+    <string name="mexerica_tool_linear_list_comments">Linear की टिप्पणियाँ पढ़ें</string>
+    <string name="mexerica_tool_linear_my_issues">मेरी Linear समस्याएँ देखें</string>
+    <string name="mexerica_tool_linear_team_context">Linear टीम पढ़ें</string>
+    <string name="mexerica_tool_linear_list_projects">Linear प्रोजेक्ट सूचीबद्ध करें</string>
+    <string name="mexerica_tool_linear_get_project">Linear प्रोजेक्ट पढ़ें</string>
+    <string name="mexerica_tool_linear_list_cycles">Linear चक्र सूचीबद्ध करें</string>
 </resources>
