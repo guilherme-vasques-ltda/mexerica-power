@@ -26,6 +26,7 @@ const view = (overrides: Partial<GithubAccountRulesView> = {}): GithubAccountRul
 
 let answer: GithubAccountRulesView | null = view()
 let failure: unknown = null
+let writeFailure: unknown = null
 const writes: unknown[] = []
 
 mock.module('../../api', () => ({
@@ -37,6 +38,7 @@ mock.module('../../api', () => ({
     },
     atlasWriteGithubAccountRules: (_team: string, input: unknown) => {
       writes.push(input)
+      if (writeFailure) return Promise.reject(writeFailure)
       const next = {
         ...(answer ?? view()),
         rules: { ...(input as GithubAccountRulesView['rules']), revision: 4 },
@@ -171,4 +173,34 @@ test('save is disabled until a change and sends the body with the shown revision
     },
   ])
   await rendered.unmount()
+})
+
+test('a save refused because the rules changed keeps the unsaved edits', async () => {
+  answer = view()
+  writeFailure = new Error(
+    `__ATLAS_API_ERROR__${JSON.stringify({ code: 'github_account_rules_conflict', message: 'x' })}`,
+  )
+  const rendered = await render()
+  const toggle = rendered.container.querySelector('[role="switch"]') as HTMLElement
+
+  await act(async () => {
+    toggle.click()
+    await wait()
+  })
+  answer = view({ rules: { ...view().rules, revision: 9 } })
+  const save = [...rendered.container.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Save rules',
+  ) as HTMLElement
+
+  await act(async () => {
+    save.click()
+    await new Promise((resolve) => setTimeout(resolve, 60))
+  })
+  assert.equal(writes.length, 1)
+  assert.equal(
+    rendered.container.querySelector('[role="switch"]')?.getAttribute('aria-checked'),
+    'false',
+  )
+  await rendered.unmount()
+  writeFailure = null
 })

@@ -46,3 +46,14 @@ export async function ruleConnectionId(
 
   return resolved.connectionId
 }
+
+/** The owner and repository a proxied GitHub read is about: `/repos/OWNER/REPO…`, `/orgs/OWNER…` or `/users/OWNER…`. */
+export function githubReadTarget(
+  url: string,
+  repo?: { owner: string; repo: string },
+): GithubAccountTarget {
+  if (repo) return repo
+  const [head, owner] = new URL(url).pathname.split('/').filter(Boolean)
+
+  return (head === 'orgs' || head === 'users') && owner ? { owner } : {}
+}

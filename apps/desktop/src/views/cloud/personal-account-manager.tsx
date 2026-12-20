@@ -174,7 +174,7 @@ export function PersonalAccountManager({
         />
       )}
       <PersonalAccountBots teamId={teamId} accounts={accounts} />
-      {provider === 'github' && accounts.length > 1 && <GithubAccountRules teamId={teamId} />}
+      {provider === 'github' && accounts.length > 0 && <GithubAccountRules teamId={teamId} />}
       {accounts.length > 0 && <GoogleCatalogAccounts teamId={teamId} provider={provider} />}
       {needsTeamClient && (
         <GoogleClientHint teamId={teamId} onOpenTeamSettings={onOpenTeamSettings} />

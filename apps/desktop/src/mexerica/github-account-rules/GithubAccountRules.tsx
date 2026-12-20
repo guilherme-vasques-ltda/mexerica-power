@@ -104,7 +104,15 @@ function ExceptionRow({
   )
 }
 
-function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesView }) {
+function RulesForm({
+  teamId,
+  view,
+  onSaved,
+}: {
+  teamId: string
+  view: GithubAccountRulesView
+  onSaved: () => void
+}) {
   const save = useSaveGithubAccountRules(teamId)
   const [enabled, setEnabled] = useState(view.rules.enabled)
   const [defaultConnectionId, setDefaultConnectionId] = useState(view.rules.defaultConnectionId)
@@ -230,7 +238,7 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
           type="button"
           size="sm"
           disabled={!changed || busy}
-          onClick={() => void save.mutateAsync(body).catch(() => null)}
+          onClick={() => void save.mutateAsync(body).then(onSaved, () => null)}
         >
           {busy ? t('Saving…') : t('Save rules')}
         </Button>
@@ -239,11 +247,27 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
   )
 }
 
-/** The member's GitHub account rules; hidden on an old server or with the server switch off. */
+/**
+ * The member's GitHub account rules: shown with two or more accounts, or while saved rules remain;
+ * hidden on an old server or with the server switch off.
+ */
 export function GithubAccountRules({ teamId }: { teamId: string }) {
   const query = useGithubAccountRules(teamId)
+  // A failed save keeps the draft; only a saved one starts the form again from the server.
+  const [saves, setSaves] = useState(0)
+  const view = query.data
 
-  if (!query.data) return null
+  if (!view) return null
+  const hasRules = view.rules.defaultConnectionId !== null || view.rules.exceptions.length > 0
 
-  return <RulesForm key={query.data.rules.revision} teamId={teamId} view={query.data} />
+  if (view.accounts.length < 2 && !hasRules) return null
+
+  return (
+    <RulesForm
+      key={`${teamId}:${String(saves)}`}
+      teamId={teamId}
+      view={view}
+      onSaved={() => setSaves((count) => count + 1)}
+    />
+  )
 }

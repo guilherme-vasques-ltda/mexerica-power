@@ -244,6 +244,21 @@ describe.skipIf(false)('GitHub account rules in the proxies (MEP-1351)', () => {
     expect(upstreamCalls.at(-1)?.auth).toBe('Bearer gh-work')
   })
 
+  test('an owner rule applies to owner-only reads of /orgs and /users', async () => {
+    setRules({
+      defaultConnectionId: workId,
+      exceptions: [{ scope: 'owner', target: 'acme', connectionId: homeId }],
+    })
+    const token = await directToken()
+
+    expect((await post('/github/read', token, { path: '/orgs/ACME/repos' })).status).toBe(200)
+    expect(upstreamCalls.at(-1)?.auth).toBe('Bearer gh-home')
+    expect((await post('/github/read', token, { path: '/users/acme/repos' })).status).toBe(200)
+    expect(upstreamCalls.at(-1)?.auth).toBe('Bearer gh-home')
+    expect((await post('/github/read', token, { path: '/orgs/other/repos' })).status).toBe(200)
+    expect(upstreamCalls.at(-1)?.auth).toBe('Bearer gh-work')
+  })
+
   test('the default rule is used when the read path has no repository', async () => {
     setRules({ defaultConnectionId: homeId })
     const token = await directToken()
