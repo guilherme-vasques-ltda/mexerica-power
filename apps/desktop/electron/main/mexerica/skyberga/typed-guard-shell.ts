@@ -19,6 +19,10 @@ const AGENT_WORD = new RegExp(
   'iu',
 )
 
+function isBraceList(word: string): boolean {
+  return word.includes('{') && word.includes('}') && /,|\.\./u.test(word)
+}
+
 /**
  * In a window that may hold a shell, any expansion can assemble a word, and aliases, globs or
  * pipes can hide the program, so the line is refused on any expansion and checked unquoted.
@@ -27,11 +31,15 @@ export function isShellExpansionRisk(
   text: string,
   isDestructive: (value: string) => boolean,
 ): boolean {
-  if (/\$[\w@*#?!$'"{(-]/u.test(text)) return true
-  if ((text.match(/\{[^\s{}]*\}/gu) ?? []).some((brace) => /,|\.\./u.test(brace))) return true
-  const plain = text.replace(/[`"'\\]/gu, '')
+  const joined = text.replace(/\\\r?\n/gu, '')
+
+  if (/\$\S/u.test(joined)) return true
+  const masked = joined.replace(/\\[\s\S]|'[^']*'|"[^"]*"/gu, '_')
+
+  if (masked.split(/\s+/u).some(isBraceList)) return true
+  const plain = joined.replace(/[`"'\\]/gu, '')
 
   if (BYPASS_ANYWHERE.some((rx) => rx.test(plain)) || isDestructive(plain)) return true
 
-  return text.includes('`') && AGENT_WORD.test(plain)
+  return joined.includes('`') && AGENT_WORD.test(plain)
 }

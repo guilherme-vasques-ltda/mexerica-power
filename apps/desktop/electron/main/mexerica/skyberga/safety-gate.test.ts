@@ -493,10 +493,30 @@ test('in a window that may hold a shell, any line that could assemble a word is 
     "r''m -rf x",
     'git pu\\sh',
     'echo $HOME',
+    'a=--dangerously-skip; claude $~a-permissions',
+    'a=--dangerously-skip; claude $=a-permissions',
+    'a=m; r$^a -rf x',
+    'a=--dangerously-skip; claude $\\\na-permissions',
+    "claude {--dangerously-skip,' '}-permissions",
+    'claude {--dangerously-skip,\\ }-permissions',
+    'claude {--dangerously-skip,{z}}-permissions',
+    "r{m,' '} -rf x",
+    'echo --dangerously-skip-permi\\\nssions | xargs claude',
+    '=claude --dangerously-skip-permi\\\nssions',
+    'r\\\nm -rf x',
+    'git pu\\\nsh',
   ])
     assert.deepEqual(f.gate.action(type(text)), denied, text)
 
-  for (const text of ['git status', 'echo `date`', 'R$ 10', 'ls -la', '{ a, b }'])
+  for (const text of [
+    'git status',
+    'echo `date`',
+    'R$ 10',
+    'ls -la',
+    '{ a, b }',
+    'const o = { a: 1, b: 2 }',
+    'f(a, b)',
+  ])
     assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
 })
 
