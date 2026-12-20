@@ -413,17 +413,19 @@ struct AgentPage: View {
                 // A separator would cut through the lines of an open tree.
                 .listRowSeparator(.hidden)
                 if page == .chats {
-                    row.swipeActions(edge: .leading, allowsFullSwipe: false) {
-                        pinAction(conversation)
-                    }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if let acted, acted.canArchive {
-                            Button {
-                                if acted.isBot { archivingBot = acted }
-                                else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
-                            } label: { Label("Archive", image: "lucide-archive") }
+                    row.conversationSwipeActions(
+                        row: ConversationSwipeRowCapabilities(
+                            canPin: conversation.isChannel || conversation.isBot,
+                            canArchive: acted?.canArchive ?? false,
+                            isBot: acted?.isBot ?? false
+                        ),
+                        pin: { pinAction(conversation) },
+                        archive: { confirm in
+                            guard let acted else { return }
+                            if confirm { archivingBot = acted }
+                            else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
                         }
-                    }
+                    )
                     .contextMenu {
                         pinAction(conversation)
                         if item.depth == 0 { BotSectionsMoveMenu(sessionId: conversation.sessionId, title: store.title(of: conversation)) }

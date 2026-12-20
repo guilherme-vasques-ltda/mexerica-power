@@ -28,6 +28,7 @@ In **Settings → Appearance**:
 - **App icon:** 20 selectable icons (shown while the app is open; the OS shows the default icon when closed).
 - **Notices and focus** (anchored in Appearance when Berga is active): configure Berga notice sources (Calendar, E-mail, Git — all off by default), Focus mode, Daily summary (on by default, no AI), and Quiet hours (default 22:00–08:00, `America/Sao_Paulo`).
 - **Bot reactions and emoji** (when enabled on the server): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.
+- **Swipe actions (iPhone and Android):** local to each phone, in Account on the phone app. Choose what **Swipe right** and **Swipe left** do on the Bots list — **Pin**, **Archive**, or **None** — and turn on **Full swipe** to act without tapping the button. By default, the start edge pins and the end edge archives, with full swipe off. Archiving a Bot still asks for confirmation first.
 
 ## Personal instructions
 In **Settings → Personal instructions**, write standing preferences that apply only to **your** Bots and Tasks in the current team (injected after team instructions; nobody else sees them).
