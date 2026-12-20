@@ -24,6 +24,7 @@ import {
   items,
 } from './entregaveis-data'
 
+const now = '2026-12-19T18:30:00.000Z'
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 const screen = params.get('screen') ?? 'list'
@@ -77,6 +78,25 @@ const api = {
       if (screen === 'denied') return failure(404, 'project_not_found', 'Not found')
       const summaries = items.map(({ content: _content, ...summary }) => summary)
 
+      if (screen === 'limit') {
+        const extra = Array.from({ length: 215 - summaries.length }, (_, index) => ({
+          id: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+          projectId: PROJECT_ID,
+          folder: 'Campanhas',
+          kind: 'plan' as const,
+          title: `Plano de campanha ${String(index + 1).padStart(3, '0')}`,
+          status: 'todo' as const,
+          link: null,
+          source: author('demo'),
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+          canManage: true,
+        }))
+
+        return { ok: true, value: { items: [...summaries, ...extra] } }
+      }
+
       return {
         ok: true,
         value: {
@@ -89,7 +109,13 @@ const api = {
       }
     }
     if (op.kind === 'deliverable') {
-      const item = items.find((entry) => entry.id === op.deliverableId)
+      if (screen === 'readfail' && op.deliverableId === FILE_ID)
+        return failure(403, 'forbidden', 'Forbidden')
+      const found = items.find((entry) => entry.id === op.deliverableId)
+      const item =
+        screen === 'big' && found?.id === PLAN_ID
+          ? { ...found, content: 'a'.repeat(51 * 1024 * 1024) }
+          : found
 
       return item
         ? { ok: true, value: { item } }
@@ -141,6 +167,8 @@ const api = {
 
     return { ok: true, value: {} }
   },
+  mexericaSaveDeliverablesZip: async () =>
+    screen === 'zipping' ? new Promise(() => undefined) : { saved: screen === 'saved' },
   mexericaPlugins: async () => ({ destinations: [], plans: [], providers: [], features: [] }),
   agentListConversations: async () => ({ conversations, nextCursor: null }),
   agentStart: () => (params.has('asking') ? new Promise(() => undefined) : Promise.resolve()),
@@ -170,14 +198,28 @@ const DETAIL: Record<string, string> = {
   walkthrough: WALKTHROUGH_ID,
   review: REVIEW_ID,
 }
-const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group']
+const LIST = [
+  'list',
+  'empty',
+  'loading',
+  'error',
+  'denied',
+  'noserver',
+  'group',
+  'groupempty',
+  'limit',
+  'zipping',
+  'saved',
+  'readfail',
+  'big',
+]
 
-if (screen === 'group')
+if (screen === 'group' || screen === 'groupempty')
   (await import('../../src/mexerica/projects-area/deliverables/navigation')).openGroupDeliverables(
     TEAM,
     PROJECT_ID,
-    ['demo-task-guia', 'demo-task-sem-guia'],
-    'Entrega da vitrine',
+    screen === 'group' ? ['demo-task-guia', 'demo-task-sem-guia'] : ['demo-sem-entregaveis'],
+    screen === 'group' ? 'Entrega da vitrine' : 'Lançamento',
   )
 
 export function Demo() {

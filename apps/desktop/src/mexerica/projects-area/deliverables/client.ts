@@ -29,6 +29,10 @@ export class DeliverablesError extends Error {
 
 type ProjectsApi = {
   mexericaProjects(team: string, op: ProjectOperation): Promise<ProjectResponse>
+  mexericaSaveDeliverablesZip?: (
+    defaultPath: string,
+    bytes: Uint8Array,
+  ) => Promise<{ saved: boolean; path?: string }>
 }
 
 function projectsApi(): ProjectsApi {
@@ -161,3 +165,16 @@ export const isDeliverableMissing = (error: unknown): boolean =>
   (error.status === 404 ||
     error.code === 'project_not_found' ||
     error.code === 'deliverable_not_found')
+
+/** Asks where to save a ZIP the page built; main shows the native save dialog and writes it. */
+export async function saveDeliverablesZip(
+  defaultPath: string,
+  bytes: Uint8Array,
+): Promise<{ saved: boolean; path?: string }> {
+  const api = projectsApi()
+
+  if (typeof api.mexericaSaveDeliverablesZip !== 'function')
+    throw new DeliverablesError('Save dialog unavailable', 0)
+
+  return api.mexericaSaveDeliverablesZip(defaultPath, bytes)
+}

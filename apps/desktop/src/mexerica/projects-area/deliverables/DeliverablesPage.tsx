@@ -17,8 +17,10 @@ import { useServerProject } from '../../projects/queries'
 
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
+import { DeliverablesZipBar } from './DeliverablesZipBar'
 import { DeliverableTree } from './DeliverableTree'
 import { DeliverableSummaryAction } from './DeliverySummary'
+import { downloadDeliverablesZip } from './downloadZip'
 import { kindOptions, statusOptions } from './labels'
 import {
   clearGroupDeliverablesFilter,
@@ -27,7 +29,12 @@ import {
 } from './navigation'
 import { deliverablesListQuery, useDeliverablesEnabled } from './queries'
 
-import type { DeliverableFilter, DeliverableKind, DeliverableStatus } from './contract'
+import type {
+  DeliverableFilter,
+  DeliverableKind,
+  DeliverableStatus,
+  DeliverableSummary,
+} from './contract'
 
 /** A project's deliverables page: folders, type and status filters, and a way to add one. */
 export function DeliverablesPage({ teamId, projectId }: { teamId: string; projectId: string }) {
@@ -39,6 +46,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
   const [kind, setKind] = useState('')
   const [status, setStatus] = useState('')
   const [creating, setCreating] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [busy, setBusy] = useState<'selected' | 'all' | null>(null)
   const [groupFilter, setGroupFilter] = useState(() => groupDeliverablesFilter(teamId, projectId))
   const filter: DeliverableFilter = {
     ...(kind ? { kind: kind as DeliverableKind } : {}),
@@ -58,8 +67,32 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
       )
     : all
   const filterActive = Boolean(kind || status)
+  const selectedVisible = visible.filter((item) => selected.has(item.id))
+  const zipName = `${project?.name ?? t('Deliverables')}.zip`
   const isEmptyFirstUse = list.isSuccess && all.length === 0 && !filterActive && !groupFilter
   const denied = isDeliverableMissing(list.error)
+  const selectMany = (ids: string[], on: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current)
+
+      for (const id of ids) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
+
+      return next
+    })
+  }
+  const runZip = async (mode: 'selected' | 'all', targets: DeliverableSummary[]) => {
+    if (busy) return
+    setBusy(mode)
+    try {
+      await downloadDeliverablesZip({ teamId, projectId, zipName, targets, mode })
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const trail = [
     ...(project ? [{ label: project.name, go: () => openProjectPage(teamId, projectId) }] : []),
     { label: t('Deliverables') },
@@ -153,6 +186,18 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
               options={[{ value: '', label: t('All statuses|deliverable') }, ...statusOptions()]}
               onValueChange={setStatus}
             />
+            {(list.isLoading || list.isSuccess) && (
+              <div className="sm:ml-auto">
+                <DeliverablesZipBar
+                  selectedCount={selectedVisible.length}
+                  totalCount={list.isSuccess ? visible.length : 0}
+                  busy={busy}
+                  onDownloadSelected={() => void runZip('selected', selectedVisible)}
+                  onDownloadAll={() => void runZip('all', visible)}
+                  onClearSelection={() => setSelected(new Set())}
+                />
+              </div>
+            )}
           </div>
         )}
       {list.isLoading && <DeliverablesSkeleton />}
@@ -208,6 +253,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           items={visible}
           currentUserId={userId}
           members={members}
+          selected={selected}
+          onSelect={selectMany}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
           actionFor={(item) => <DeliverableSummaryAction teamId={teamId} item={item} />}
         />

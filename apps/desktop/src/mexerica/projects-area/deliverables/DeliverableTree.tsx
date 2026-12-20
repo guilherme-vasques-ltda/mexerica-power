@@ -1,4 +1,7 @@
-import { ChevronRight, Folder } from 'lucide-react'
+import { ChevronRight, Folder, Minus } from 'lucide-react'
+
+import { Checkbox } from '../../../components/ui/checkbox'
+import { t } from '../../../i18n'
 
 import { KIND_ICONS, authorName, folderLabel, kindLabel, updatedLabel } from './labels'
 import { StatusBadge } from './StatusBadge'
@@ -31,12 +34,16 @@ export function DeliverableTree({
   currentUserId,
   members,
   onOpen,
+  selected,
+  onSelect,
   actionFor,
 }: {
   items: DeliverableSummary[]
   currentUserId: string
   members: TeamMember[]
   onOpen: (id: string) => void
+  selected?: ReadonlySet<string>
+  onSelect?: (ids: string[], on: boolean) => void
   /** A secondary action beside the row, when its conversation offers a delivery summary. */
   actionFor?: (item: DeliverableSummary) => ReactNode
 }) {
@@ -44,7 +51,19 @@ export function DeliverableTree({
     <div className="space-y-6">
       {byFolder(items).map(({ folder, items: rows }) => (
         <section key={folder || 'root'} aria-label={folderLabel(folder)}>
-          <h2 className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-secondary">
+          <h2
+            className={`mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-secondary${
+              onSelect ? ' pl-[17px]' : ''
+            }`}
+          >
+            {onSelect && (
+              <FolderCheckbox
+                folder={folder}
+                ids={rows.map((row) => row.id)}
+                selected={selected}
+                onSelect={onSelect}
+              />
+            )}
             <Folder className="size-3.5 text-tertiary" aria-hidden />
             <span className="min-w-0 truncate">{folderLabel(folder)}</span>
             <span className="font-normal tabular-nums text-tertiary">{rows.length}</span>
@@ -59,9 +78,20 @@ export function DeliverableTree({
               return (
                 <li
                   key={item.id}
-                  className={index > 0 ? 'border-t border-line-control/60' : undefined}
+                  className={`flex items-center${
+                    index > 0 ? ' border-t border-line-control/60' : ''
+                  }`}
                 >
-                  <div className="relative flex items-center gap-2 pr-4 transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-within:bg-state-hover">
+                  {onSelect && (
+                    <span className="flex items-center self-stretch pl-4">
+                      <Checkbox
+                        checked={selected?.has(item.id) ?? false}
+                        aria-label={t('Select {name}', { name: item.title })}
+                        onCheckedChange={(on) => onSelect([item.id], on)}
+                      />
+                    </span>
+                  )}
+                  <div className="relative flex min-w-0 flex-1 items-center gap-2 pr-4 transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-within:bg-state-hover">
                     <button
                       type="button"
                       onClick={() => onOpen(item.id)}
@@ -97,5 +127,34 @@ export function DeliverableTree({
         </section>
       ))}
     </div>
+  )
+}
+
+/** Marks or clears every row of one folder; partly marked shows a dash. */
+function FolderCheckbox({
+  folder,
+  ids,
+  selected,
+  onSelect,
+}: {
+  folder: string
+  ids: string[]
+  selected?: ReadonlySet<string>
+  onSelect: (ids: string[], on: boolean) => void
+}) {
+  const marked = ids.filter((id) => selected?.has(id)).length
+  const all = marked === ids.length
+  const some = marked > 0 && !all
+
+  return (
+    <Checkbox
+      className="mr-1.5 data-[indeterminate]:border-action-primary data-[indeterminate]:bg-action-primary"
+      checked={all}
+      indeterminate={some}
+      aria-label={t('Select folder {name}', { name: folderLabel(folder) })}
+      onCheckedChange={() => onSelect(ids, !all)}
+    >
+      {some ? <Minus className="h-3 w-3" strokeWidth={2.4} /> : undefined}
+    </Checkbox>
   )
 }

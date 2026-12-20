@@ -225,6 +225,10 @@ type MexericaBridge = AiBridge & {
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: AnyProjectOperation): Promise<ProjectResponse>
+  mexericaSaveDeliverablesZip(
+    defaultPath: string,
+    bytes: Uint8Array,
+  ): Promise<{ saved: boolean; path?: string }>
   mexericaTaskPlan: PlanRequest
   mexericaSharedTaskEpoch: () => Promise<number | null>
   onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
