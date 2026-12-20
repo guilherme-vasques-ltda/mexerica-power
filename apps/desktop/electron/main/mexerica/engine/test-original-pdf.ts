@@ -101,7 +101,7 @@ export async function originalPdfFixture(route: OriginalPdfAdmission['route'], c
     scope: pdfScope,
     route,
     selections: [pdfSelection],
-    consent: approveResponsesAttachments(pdfScope, route, [pdfSelection]),
+    consent: approveResponsesAttachments(pdfScope, route, [pdfSelection], 'What is on page one?'),
     prompt: 'What is on page one?',
     signal: controller.signal,
     check: () => {},

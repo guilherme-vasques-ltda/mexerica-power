@@ -197,7 +197,7 @@ export class ResponsesAttachmentHost {
       {
         scope,
         selections: entry.selections,
-        consent: approveResponsesAttachments(scope, route, entry.selections),
+        consent: approveResponsesAttachments(scope, route, entry.selections, prompt),
         route,
         prompt,
         signal,

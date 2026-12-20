@@ -61,8 +61,10 @@ test('Claude blocks unapproved routes and revoked authority before opening a fil
 
 test('Claude rejects a different account and observations without document proof', async () => {
   const { options, state } = await fixture()
-  const access = options.access()!
-  const observation = access.capability.observation!
+  const access = options.access()
+  const observation = access?.capability.observation
+
+  assert.ok(access && observation)
 
   await assert.rejects(
     withClaudeOriginalPdf(
@@ -76,6 +78,16 @@ test('Claude rejects a different account and observations without document proof
     observation: { ...observation, proofs: [] },
   }
   await assert.rejects(withClaudeOriginalPdf(options, noBody), { code: 'unavailable' })
+  assert.equal(state.opens, 0)
+})
+
+test('Claude rejects a changed question for the same receipt before resolving the file', async () => {
+  const { options, state } = await fixture()
+
+  await assert.rejects(
+    withClaudeOriginalPdf({ ...options, prompt: 'Different question' }, noBody),
+    { code: 'consent_required' },
+  )
   assert.equal(state.opens, 0)
 })
 

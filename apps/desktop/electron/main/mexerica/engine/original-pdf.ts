@@ -1,8 +1,9 @@
 import { isDeepStrictEqual } from 'node:util'
+
 import { PDFDocument } from 'pdf-lib'
 
-import { publishedProfile } from '../../../../shared/mexerica/model-profile/published.ts'
 import { validateProof } from '../../../../shared/mexerica/model-profile/proof.ts'
+import { publishedProfile } from '../../../../shared/mexerica/model-profile/published.ts'
 import { resolveCapability } from '../../../../shared/mexerica/model-profile/resolve.ts'
 
 import {
@@ -41,7 +42,7 @@ export async function withOriginalPdf<T>(
 
   if (!isDeepStrictEqual(options.route, expected)) throw attachmentError('unsupported')
   if (selections.length !== 1) throw attachmentError('limit')
-  const range = selections[0]?.range
+  const range = selections.at(0)?.range
 
   if (range?.kind !== 'pdf' || range.firstPage !== 1 || range.lastPage !== range.pageCount)
     throw attachmentError('unsupported')
@@ -49,11 +50,11 @@ export async function withOriginalPdf<T>(
   const allowed = () => {
     signal.throwIfAborted()
     const current = access()
-    const entry = current?.capability
+
+    if (current?.account !== scope.account) throw attachmentError('unavailable')
+    const { capability: entry } = current
 
     if (
-      current?.account !== scope.account ||
-      !entry ||
       !isDeepStrictEqual(entry.identity, identity) ||
       entry.scope.team !== scope.team ||
       entry.scope.target.kind !== 'device' ||

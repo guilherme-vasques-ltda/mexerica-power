@@ -34,6 +34,7 @@ type Grant = {
   scope: AttachmentScope
   route: AttachmentRoute
   selections: readonly Selection[]
+  prompt: string
   until: number
 }
 const grants = new WeakMap<Consent, Grant>()
@@ -43,24 +44,26 @@ export function approveResponsesAttachments(
   scope: AttachmentScope,
   route: AttachmentRoute,
   selections: readonly Selection[],
+  prompt: string,
 ): Consent {
   const consent = {}
 
   grants.set(consent, {
-    ...structuredClone({ scope, route, selections }),
+    ...structuredClone({ scope, route, selections, prompt }),
     until: Date.now() + consentMs,
   })
 
   return consent
 }
 
-function claim({ consent, scope, route, selections }: Options) {
+function claim({ consent, scope, route, selections, prompt }: AttachmentAdmission) {
   if (!consent) throw attachmentError('consent_required')
   const grant = grants.get(consent)
 
   if (
     !grant ||
     Date.now() >= grant.until ||
+    grant.prompt !== prompt ||
     !isDeepStrictEqual(grant.scope, scope) ||
     !isDeepStrictEqual(grant.route, route) ||
     !isDeepStrictEqual(grant.selections, selections)
@@ -97,7 +100,6 @@ export type AttachmentAdmission = {
     signal: AbortSignal,
   ) => Promise<AttachmentSource | null>
 }
-type Options = AttachmentAdmission
 type Content = { type: 'input_text'; text: string } | MediaPart
 type Message = { role: 'user'; content: Content[] }
 type MediaInput = { model: string; store: false; instructions: string; input: [Message] }
@@ -120,7 +122,7 @@ function checkCurrent(check: () => void, signal: AbortSignal) {
   }
 }
 
-async function lookup(options: Options, grant: Grant, byteLimit: number) {
+async function lookup(options: AttachmentAdmission, grant: Grant, byteLimit: number) {
   const { signal, check, resolve } = options
   const sources: AttachmentSource[] = []
   let bytes = 0
@@ -142,7 +144,7 @@ async function lookup(options: Options, grant: Grant, byteLimit: number) {
 }
 
 async function lookupSource(
-  resolve: Options['resolve'],
+  resolve: AttachmentAdmission['resolve'],
   grant: Grant,
   selection: Selection,
   check: () => void,
@@ -173,7 +175,7 @@ async function lookupSource(
 export async function withAttachmentAdmission<T>(
   options: AttachmentAdmission,
   byteLimit: number,
-  use: (
+  consume: (
     sources: readonly AttachmentSource[],
     selections: readonly Selection[],
     authorize: () => void,
@@ -193,7 +195,7 @@ export async function withAttachmentAdmission<T>(
 
   try {
     authorize()
-    const value = await use(sources, grant.selections, authorize)
+    const value = await consume(sources, grant.selections, authorize)
 
     authorize()
 
@@ -204,7 +206,7 @@ export async function withAttachmentAdmission<T>(
 }
 
 export async function withResponsesAttachments<T>(
-  options: Options,
+  options: AttachmentAdmission,
   submit: (
     media: MediaInput,
     signal: AbortSignal,

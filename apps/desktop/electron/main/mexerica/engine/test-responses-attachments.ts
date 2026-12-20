@@ -58,7 +58,7 @@ export function options(selections: readonly Selection[] = [pdf, audio]) {
     scope,
     route,
     selections,
-    consent: approveResponsesAttachments(scope, route, selections),
+    consent: approveResponsesAttachments(scope, route, selections, 'Responda em português.'),
     signal: new AbortController().signal,
     check: () => {},
     prompt: 'Responda em português.',
