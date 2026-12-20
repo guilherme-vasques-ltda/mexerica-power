@@ -52,6 +52,7 @@ import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-release
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
+import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaLinearConfig } from './config/mexerica-linear'
@@ -136,6 +137,7 @@ export const config = {
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
+  mexericaSkillApproval: mexericaSkillApprovalConfig(),
   mexericaChatMaps: mexericaChatMapsConfig(),
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),

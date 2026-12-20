@@ -1,4 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { checkInHours } from './check-in-hours.ts'
+
+import type { CheckInHours } from './check-in-hours'
+
 export const isBridgeId = (id: unknown): id is string =>
   typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id)
 
@@ -42,7 +46,10 @@ export type BridgeCapabilities = {
   agents: AgentProviderId[]
   /** Providers whose connector may carry its secret in the address; empty on older servers. */
   privateAddress: BridgeProviderId[]
+  /** The server stores when a Bot that comes by on its own checks in; false on older servers. */
+  schedule: boolean
 }
+export type { CheckInHours }
 
 export type BridgeLink = {
   id: string
@@ -63,6 +70,8 @@ export type BridgeLink = {
   bell?: BellView
   /** Capy and Devin only: where reading the answers stands. */
   agent?: AgentView
+  /** Bots that come by on their own: the hours the owner set; absent before any was set. */
+  schedule?: CheckInHours
   conversations: {
     channel: string
     kind: 'direct' | 'room'
@@ -93,6 +102,7 @@ export type BridgeOp =
   | { kind: 'pause'; id: string; channel: string; paused: boolean }
   | { kind: 'revoke'; id: string; channel?: string }
   | { kind: 'rotate'; id: string }
+  | ({ kind: 'schedule'; id: string } & CheckInHours)
   | { kind: 'bell'; id: string; url: string; key: string }
   | { kind: 'bell-switch'; id: string; on: boolean }
   | { kind: 'bell-test'; id: string }
@@ -193,6 +203,9 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
     case 'bell-switch':
       if (typeof op.on !== 'boolean') throw new Error('Invalid bell state')
       body = { kind: op.kind, id: id(op.id), on: op.on }
+      break
+    case 'schedule':
+      body = { kind: op.kind, id: id(op.id), ...checkInHours(op) }
       break
     case 'bell-test':
     case 'rotate':

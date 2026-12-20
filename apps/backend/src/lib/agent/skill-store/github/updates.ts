@@ -6,6 +6,7 @@ import {
   skillPackageEtags,
 } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
+import { heldForApproval } from '@/mexerica/skill-approval/edits'
 import { scanProblemError } from '@/mexerica/skill-validation/problem'
 import { sameSkillEtags } from '@/mexerica/skill-validation/store-snapshot'
 
@@ -251,6 +252,8 @@ export async function updateGithubSkills(
       expectedEtags: now,
       removeKeys,
     })
+
+    if (heldForApproval(saved)) continue
     const after = await skillPackageEtags(scope, origin.name)
 
     // A stale file edited since `now` stays, and the next check reports the skill as edited.

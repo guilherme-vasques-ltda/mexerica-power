@@ -15,7 +15,16 @@ export type SessionResource = {
   draft?: boolean
   /** A GitHub issue rather than a pull request; absent for pull requests. */
   kind?: 'issue'
+  /** A linked GitHub PR's review watch; absent on servers without one. */
+  watch?: PrWatch
   linkedAt: string
+}
+
+/** Follows a linked PR's checks and review until green; see `mexerica/pr-watch`. */
+export type PrWatch = {
+  enabled: boolean
+  status: 'watching' | 'fixing' | 'green' | 'paused'
+  attempts: number
 }
 
 /** A GitHub pull request or a GitLab merge request: both show as pull-request tags. */

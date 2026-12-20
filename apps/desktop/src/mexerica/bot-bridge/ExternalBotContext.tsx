@@ -4,7 +4,7 @@ import { StatusDot } from '../../components/ui/status-dot'
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { agentStateText, agentStateTone, connectionTitle } from './agentState'
-import { dotsStateText } from './dotsState'
+import { dotsStateText, missedCheckIn } from './dotsState'
 import { museStateText } from './museState'
 import { bridgeState } from './connectionState'
 import { stateText, stateTone, useNow } from './stateText'
@@ -27,10 +27,11 @@ export function ExternalBotContext({
   if (!bot) return null
   const agent = isAgentLink(bot)
   const state = bridgeState(bot, channel, now)
+  const missed = bot.providerId === 'dots' ? missedCheckIn(bot, now) : undefined
   const text = agent
     ? agentStateText(bot, channel)
     : bot.providerId === 'dots'
-      ? dotsStateText(state, now)
+      ? dotsStateText(state, now, missed)
       : bot.providerId === 'muse'
         ? museStateText(state, now)
         : stateText(state, now)
@@ -42,7 +43,10 @@ export function ExternalBotContext({
       className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-secondary hover:bg-state-hover"
       onClick={onOpen}
     >
-      <StatusDot tone={agent ? agentStateTone(bot) : stateTone(state)} label={text} />
+      <StatusDot
+        tone={agent ? agentStateTone(bot) : missed === undefined ? stateTone(state) : 'warning'}
+        label={text}
+      />
       {text}
     </button>
   )

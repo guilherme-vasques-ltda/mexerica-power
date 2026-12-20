@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { forgetHeldSkill, gateSkillDelete } from '@/mexerica/skill-approval/gate'
 import { isSkillScanRefusal } from '@/mexerica/skill-validation/problem'
 import {
   checkStoredSkill,
@@ -96,6 +97,7 @@ export async function deleteSkillObject(
     beforeEtags,
   }
 
+  await gateSkillDelete(mutation)
   await repository.begin(mutation)
   try {
     await s3.deleteObject(s3Key, { ifMatch: head.etag })
@@ -173,6 +175,7 @@ export async function deleteSkillByName(
     beforeEtags,
   }
 
+  await gateSkillDelete(mutation)
   await repository.begin(mutation)
 
   const keys: string[] = []
@@ -223,6 +226,7 @@ export async function deleteSkillByName(
     scan: null,
   })
   await refreshScopeAfterMutation(normalized)
+  await forgetHeldSkill(normalized, skillName)
 
   return { name: skillName, deletedCount: keys.length, keys }
 }

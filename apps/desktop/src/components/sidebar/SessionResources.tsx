@@ -125,6 +125,7 @@ export function SessionResources({
     removingIds: removing,
     onUnlink: (resourceId: string) => void unlink(resourceId),
     actions,
+    watchIn: { sessionId, teamId },
   }
 
   return (

@@ -39,6 +39,19 @@ export const operation = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
   z.object({ kind: z.literal('rotate'), id }).strict(),
+  z
+    .object({
+      kind: z.literal('schedule'),
+      id,
+      from: z.number().int().min(0).max(23),
+      to: z.number().int().min(0).max(23),
+      timeZone: z
+        .string()
+        .min(1)
+        .max(64)
+        .refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone)),
+    })
+    .strict(),
   z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
   z
     .object({
