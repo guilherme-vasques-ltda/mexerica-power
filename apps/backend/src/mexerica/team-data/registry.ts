@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 
 import { eraseFallbackSettings } from '../ai-fallback/store'
+import { AUTO_COMPACTION_COLLECTION, eraseAutoCompaction } from '../auto-compaction/settings'
 import { PLUGINS_BRAND_NAME } from '../brand'
 import {
   deleteAllComposioConnections,
@@ -95,6 +96,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
+  {
+    collection: AUTO_COMPACTION_COLLECTION,
+    holds: 'The team’s automatic conversation compaction preference',
+    exported: false,
+    why: 'The compatible team ZIP does not carry this preference; the destination uses its defaults',
+    eraseTeam: eraseAutoCompaction,
+  },
   {
     collection: 'mexerica_ai_fallback_settings',
     holds: 'The equivalent models the team chooses for automatic AI switching',

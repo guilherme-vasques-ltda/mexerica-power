@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">बैकअप (वैकल्पिक)</string>
+    <string name="mexerica_voice_reserve_help">अगर मुख्य प्रदाता कुछ भी भेजने से पहले विफल हो जाए, तो आपका चुना हुआ दूसरा प्रदाता अनुरोध संभाल सकता है। जब तक आप चालू न करें, यह बंद रहता है।</string>
+    <string name="mexerica_voice_reserve_off">बैकअप बंद</string>
+    <string name="mexerica_voice_reserve_on">बैकअप चालू: अगर %2$s भेजने से पहले विफल हो, तो %1$s संभालेगा।</string>
+    <string name="mexerica_voice_reserve_inactive">%1$s वाला बैकअप रुका हुआ है: मुख्य आवाज़ या सूचना बदल गई। इस्तेमाल के लिए फिर से अनुमति दें।</string>
+    <string name="mexerica_voice_reserve_none">बैकअप इस्तेमाल करने के लिए किसी दूसरे प्रदाता का खाता जोड़ें।</string>
+    <string name="mexerica_voice_reserve_setup">बैकअप सेट करें</string>
+    <string name="mexerica_voice_reserve_change">बैकअप बदलें</string>
+    <string name="mexerica_voice_reserve_again">फिर से अनुमति दें</string>
+    <string name="mexerica_voice_reserve_turn_off">बैकअप बंद करें</string>
+    <string name="mexerica_voice_reserve_destination">बैकअप प्रदाता</string>
+    <string name="mexerica_voice_reserve_activate">बैकअप चालू करें</string>
+    <string name="mexerica_voice_reserve_save_first">बैकअप सेट करने से पहले मुख्य आवाज़ सहेजें।</string>
+    <string name="mexerica_voice_reserve_all_help">यह सिर्फ़ उन Bots पर लागू होता है जिनकी सहेजी गई मुख्य आवाज़ %1$s है; बाकी अलग-अलग विफल होते हैं और जैसे हैं वैसे रहते हैं।</string>
+    <string name="mexerica_voice_reserve_undo_note">पिछला बैकअप अपने आप वापस नहीं आता: चाहें तो उसे सेट करके फिर से अनुमति दें।</string>
+    <string name="mexerica_voice_reserve_notice_title">बैकअप चालू करें?</string>
+    <string name="mexerica_voice_reserve_notice_primary">मुख्य प्रदाता: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">विफल होने पर डेटा किसे मिलता है: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">क्या भेजा जाता है: पढ़े जा रहे जवाब का टेक्स्ट।</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">क्या भेजा जाता है: माइक्रोफ़ोन की रिकॉर्डिंग और, इस्तेमाल होने पर, डिक्टेशन के शब्द-संकेत।</string>
+    <string name="mexerica_voice_reserve_notice_cost">इस्तेमाल का शुल्क आपकी %1$s कुंजी पर लग सकता है।</string>
+    <string name="mexerica_voice_reserve_notice_when">बदलाव तभी होता है जब पुष्टि हो सके कि पहली कोशिश में कोई डेटा नहीं भेजा गया। हर प्रदाता डेटा अपने नियमों के अनुसार रखता है।</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">अनुमति दें और चालू करें</string>
+    <string name="mexerica_voice_reserve_problem_invalid">यह बैकअप मुख्य आवाज़ से मेल नहीं खाता। फिर से चुनें।</string>
+    <string name="mexerica_voice_reserve_problem_notice">सूचना को फिर से अनुमति देनी होगी।</string>
+    <string name="mexerica_voice_reserve_used_read">बैकअप ने पढ़ा (%1$s)।</string>
+    <string name="mexerica_voice_reserve_used_dictation">बैकअप ने डिक्टेशन किया (%1$s)।</string>
+</resources>

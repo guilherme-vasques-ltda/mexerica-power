@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { chatTime } from '../../components/sidebar/chat-preview'
 import { t } from '../../i18n'
+import { useClockPresentation } from '../../mexerica/clock-format/preference'
 
 import { inboxGroups, inboxSource } from './inboxItems'
 import { returnTime } from './snooze'
@@ -86,6 +87,7 @@ export function SnoozedRail({
   rows: readonly InboxQuestion[]
   onUnsnooze: (row: InboxQuestion) => void
 }) {
+  useClockPresentation()
   if (!rows.length) return null
 
   return (
@@ -146,6 +148,8 @@ export function QuestionSource({
   updatedAt?: string
   onOpen: () => void
 }) {
+  useClockPresentation()
+
   return (
     <header className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-tertiary">
       <QuestionSourceIcon conversation={conversation} size={14} />

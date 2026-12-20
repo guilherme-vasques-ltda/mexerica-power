@@ -6,15 +6,17 @@ import { MongoServerError } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { allows } from './review-policy'
+
+import type { ReviewRestrictions } from './review-policy'
 import type { ClientSession, ObjectId } from 'mongodb'
 
+export { allows } from './review-policy'
+
 export type Owner = { userId: string; teamId: string }
-export type Preferences = {
+export type Preferences = ReviewRestrictions & {
   revision: number
-  paused: boolean
   reviewEnabled: boolean
-  ignoredSources: string[]
-  temporaryTasks: string[]
 }
 export type Setting = Owner &
   Preferences & {
@@ -47,10 +49,6 @@ export async function preferences(owner: Owner, session?: ClientSession): Promis
     ignoredSources: row?.ignoredSources ?? [],
     temporaryTasks: row?.temporaryTasks ?? [],
   }
-}
-
-export function allows(p: Preferences, id: string) {
-  return !p.paused && !p.temporaryTasks.includes(id) && !p.ignoredSources.includes(id)
 }
 
 /** Force a write conflict with a concurrent pause or task exclusion. A

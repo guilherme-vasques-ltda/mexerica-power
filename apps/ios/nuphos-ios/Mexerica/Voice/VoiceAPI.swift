@@ -18,6 +18,7 @@ enum VoiceAPI {
             case "voice_audio_invalid": String(localized: "This recording format is not supported.")
             case "recording_too_large": String(localized: "The recording is too long to transcribe.")
             case "voice_provider_refused": String(localized: "This key cannot turn voice into text at its provider. Pick another in Account > Voice.")
+            case "voice_reserve_invalid", "voice_reserve_notice_required": VoiceReserve.message(code)
             default: String(localized: "Could not reach the voice provider. Try again.")
             }
         }
@@ -77,39 +78,86 @@ enum VoiceAPI {
     /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
     /// With a `choice`, reads in that model and voice without saving it, as the preview does.
     static func speech(text: String, provider: String, token: String, choice: SpeechChoice? = nil) async throws -> Data {
+        try await speech(text: text, provider: provider, token: token, choice: choice, reserve: [:]).audio
+    }
+
+    /// The same read with the backup's two marks when it is in force (MEP-1449); `reserveUsed` only when the server says
+    /// the backup answered. A failure is shown as it is, never asked again here.
+    static func speech(text: String, provider: String, token: String, choice: SpeechChoice?, reserve: [String: Any]) async throws
+        -> (audio: Data, reserveUsed: Bool) {
         var fields: [String: Any] = ["provider": provider, "text": text]
         if let choice { fields.merge(choice.json) { _, new in new } }
+        fields.merge(reserve) { _, new in new }
         let body = try JSONSerialization.data(withJSONObject: fields)
-        return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
+        let answer = try await checkedAnswer("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
+        return (answer.data, answer.reserveUsed)
     }
 
     /// Dictation through the provider the person picked, with their key. The recording is sent once and never kept.
-    static func transcribe(_ audio: Data, provider: String, prompt: String, token: String) async throws -> String {
+    /// `reserve` carries the backup's two marks when it is in force (MEP-1449).
+    static func transcribe(_ audio: Data, provider: String, prompt: String, token: String, reserve: [String: String] = [:]) async throws
+        -> (text: String, reserveUsed: Bool) {
         let boundary = "mexerica-\(UUID().uuidString)"
-        let body = VoiceToTextChoice.form(boundary: boundary, provider: provider, prompt: prompt, audio: audio)
-        let answer = try await checked("POST", "mexerica-voice/transcription", token: token, body: body, timeout: 90,
-                                       contentType: "multipart/form-data; boundary=\(boundary)")
-        guard let text = VoiceToTextChoice.transcript(answer) else { throw NuphosAPI.Failure.invalidResponse }
-        return text
+        let body = VoiceToTextChoice.form(boundary: boundary, provider: provider, prompt: prompt, audio: audio, extra: reserve)
+        let answer = try await checkedAnswer("POST", "mexerica-voice/transcription", token: token, body: body, timeout: 90,
+                                             contentType: "multipart/form-data; boundary=\(boundary)")
+        guard let text = VoiceToTextChoice.transcript(answer.data) else { throw NuphosAPI.Failure.invalidResponse }
+        return (text, answer.reserveUsed)
+    }
+
+    /// The account's backup of one operation (MEP-1449); asked only where the server offers it.
+    static func reserve<R: VoiceReserveValue>(_ area: VoiceReserveArea, as type: R.Type, token: String) async throws -> AccountReserve<R> {
+        guard let read = AccountReserve<R>.parse(try await checked("GET", "mexerica-voice/reserve/\(area.rawValue)", token: token, expect: 200)) else {
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        return read
+    }
+
+    /// Turning it off never needs the notice; turning it on names the notice the person just accepted.
+    static func changeReserve<R: VoiceReserveValue>(_ area: VoiceReserveArea, _ edit: VoiceReserveEdit<R>, ifRevision: String,
+                                                    token: String) async throws -> AccountReserve<R> {
+        let body = try JSONSerialization.data(withJSONObject: VoiceReserve.accountBody(edit, ifRevision: ifRevision))
+        let data = try await checked("PATCH", "mexerica-voice/reserve/\(area.rawValue)", token: token, body: body, expect: 200)
+        guard let saved = AccountReserve<R>.parse(data) else { throw NuphosAPI.Failure.invalidResponse }
+        return saved
     }
 
     static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                                expect: Int? = nil, audio: Bool = false, contentType: String = "application/json") async throws -> Data {
-        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio, contentType: contentType)
+                                expect: Int? = nil, audio: Bool = false, contentType: String = "application/json",
+                                query: [URLQueryItem] = []) async throws -> Data {
+        try await checkedAnswer(method, path, token: token, body: body, timeout: timeout, expect: expect, audio: audio,
+                                contentType: contentType, query: query).data
+    }
+
+    static func checkedAnswer(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
+                              expect: Int? = nil, audio: Bool = false, contentType: String = "application/json",
+                              query: [URLQueryItem] = []) async throws -> (data: Data, reserveUsed: Bool) {
+        let (data, status, used) = try await exchange(method, path, token: token, body: body, timeout: timeout, audio: audio,
+                                                      contentType: contentType, query: query)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String, status: status)
         }
         // A proxy page answering 200 is not the server's answer: only the status it promises counts.
         if let expect, status != expect { throw NuphosAPI.Failure.invalidResponse }
-        return data
+        return (data, used)
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                     audio: Bool = false, contentType: String = "application/json") async throws -> (Data, Int) {
+                     audio: Bool = false, contentType: String = "application/json", query: [URLQueryItem] = []) async throws -> (Data, Int) {
+        let (data, status, _) = try await exchange(method, path, token: token, body: body, timeout: timeout, audio: audio,
+                                                   contentType: contentType, query: query)
+        return (data, status)
+    }
+
+    /// `reserveUsed`: the server's backup mark on a success only.
+    private static func exchange(_ method: String, _ path: String, token: String, body: Data?, timeout: TimeInterval,
+                                 audio: Bool, contentType: String, query: [URLQueryItem]) async throws -> (Data, Int, Bool) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
-        var request = URLRequest(url: origin.appending(path: path))
+        var url = origin.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -138,7 +186,8 @@ enum VoiceAPI {
             bytes.task.cancel()
             throw error is VoiceAnswer.TooLarge ? Refused(code: "voice_audio_too_large") : error
         }
-        return (data, http.statusCode)
+        let used = (200..<300).contains(http.statusCode) && VoiceReserve.used(http.value(forHTTPHeaderField: VoiceReserve.header))
+        return (data, http.statusCode, used)
     }
 }
 

@@ -1,3 +1,5 @@
+import { directAnthropicPrice, directMetaPrice } from './direct-model-pricing'
+
 import type { AgentTokenUsageTokens, NativeModelCallRoute } from './token-usage-db'
 
 export type ModelCallCost = { usd?: number } & (
@@ -13,6 +15,8 @@ type Call = {
   tokens: AgentTokenUsageTokens
   pricingContext?: unknown
   costInUsdTicks?: unknown
+  cacheWrite5mTokens?: unknown
+  cacheWrite1hTokens?: unknown
 }
 
 type Rate = readonly [input: number, read: number, output: number]
@@ -168,5 +172,15 @@ export function priceNativeModelCall(call: Call): Cost | undefined {
   )
     return
 
-  return call.route === 'google-generate-content' ? googleCost(call, instant) : xaiCost(call)
+  if (call.route === 'google-generate-content') return googleCost(call, instant)
+  if (call.route === 'xai-responses') return xaiCost(call)
+  const price =
+    call.route === 'anthropic-messages' ? directAnthropicPrice(call) : directMetaPrice(call)
+
+  if (price === undefined) return
+
+  return estimated(
+    price,
+    `${call.route === 'anthropic-messages' ? 'anthropic' : 'meta'}-standard-2026-12-20`,
+  )
 }

@@ -17,10 +17,11 @@ import type { ClientSession, Filter, ObjectId } from 'mongodb'
 export async function getTeamMembership(
   userId: string,
   teamId: string,
+  signal?: AbortSignal,
 ): Promise<TeamMembership | null> {
   if (!inTokenTeamScope(teamId)) return null
 
-  return getNuphosTeamMembership(userId, teamId)
+  return getNuphosTeamMembership(userId, teamId, signal)
 }
 
 export async function getMyTeams(userId: string): Promise<NuphosTeam[]> {
@@ -259,19 +260,23 @@ export async function getTeamMembers(
 async function getNuphosTeamMembership(
   userId: string,
   teamId: string,
+  signal?: AbortSignal,
 ): Promise<TeamMembership | null> {
   if (!MongoObjectId.isValid(userId) || !MongoObjectId.isValid(teamId)) return null
   const userObjectId = new MongoObjectId(userId)
-  const team = await teams().findOne({
-    _id: new MongoObjectId(teamId),
-    deletedAt: { $exists: false },
-    members: {
-      $elemMatch: {
-        userId: userObjectId,
-        deletedAt: { $exists: false },
+  const team = await teams().findOne(
+    {
+      _id: new MongoObjectId(teamId),
+      deletedAt: { $exists: false },
+      members: {
+        $elemMatch: {
+          userId: userObjectId,
+          deletedAt: { $exists: false },
+        },
       },
     },
-  })
+    { signal },
+  )
 
   if (!team) return null
   const member = team.members.find((m) => m.userId.equals(userObjectId) && !m.deletedAt)

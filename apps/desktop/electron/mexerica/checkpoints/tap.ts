@@ -4,7 +4,7 @@
 // project transport, nothing waits on another frame: whatever comes next lets a held prompt go.
 import { isInside } from '../../project-workspaces/paths.ts'
 
-import { promptSession, replyId, roundOf } from './frames.ts'
+import { promptSession, replyId, roundOf, withNotice } from './frames.ts'
 import { LIMITS } from './limits.ts'
 
 import type { TurnMeta } from '../../../shared/mexerica/turn-undo.ts'
@@ -18,6 +18,10 @@ export type TapEnv = {
   begin: (folder: Folder, signal: AbortSignal) => Promise<BeginResult | null>
   end: (folder: Folder, begun: BeginResult, turn: TurnInfo, flags: TurnFlag[]) => Promise<unknown>
   limits?: Pick<typeof LIMITS, 'holdMs' | 'looseMs' | 'looseCheckMs'>
+  /** Any prompt of any session: an undo running now stops. */
+  onPrompt?: () => void
+  /** What a conversation's next prompt tells the agent first, once. */
+  notice?: (conversationId: string) => string | undefined
 }
 
 /** Whether openab still runs that session; `undefined` when it does not answer. */
@@ -100,6 +104,7 @@ export class TurnTracker {
 
   /** Another prompt of a session ends the round it left open. */
   prompted(sessionId: string) {
+    this.env.onPrompt?.()
     for (const round of this.rounds) if (round.sessionId === sessionId) this.finish(round)
   }
 
@@ -166,6 +171,10 @@ export class TurnTracker {
     this.settling.add(settle)
   }
 
+  notice(conversationId: string) {
+    return this.env.notice?.(conversationId)
+  }
+
   get holdMs() {
     return this.limits.holdMs
   }
@@ -211,7 +220,9 @@ export function tapSocket(
 
         return socket.send(data)
       }
-      const { plain, prompt } = request
+      const { prompt } = request
+      const note = prompt && tracker.notice(prompt.turn.sessionId)
+      const plain = note ? withNotice(request.plain, note) : request.plain
       const round =
         prompt && tracker.start(self, prompt.id, prompt.sessionId, prompt.turn, prompt.workingDir)
 

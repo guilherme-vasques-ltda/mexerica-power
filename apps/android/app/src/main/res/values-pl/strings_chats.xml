@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">Odłóż</string>
     <string name="chats_question_dismiss">Odrzuć</string>
     <string name="chats_question_snooze_hour">1 godzina</string>
-    <string name="chats_question_snooze_tomorrow">Jutro o 9:00</string>
-    <string name="chats_question_snooze_monday">W najbliższy poniedziałek o godzinie 9:00</string>
+    <string name="chats_question_snooze_tomorrow">Jutro o %1$s</string>
+    <string name="chats_question_snooze_monday">W najbliższy poniedziałek o godzinie %1$s</string>
     <string name="chats_question_dismiss_reason">Powód (opcjonalnie)</string>
     <string name="chats_empty_bot_body">Tutaj Ty i %1$s załatwiacie sprawy. Porozmawiajcie o tym, w czym chcecie pomocy i kształtujcie sposób współpracy.</string>
     <string name="chats_empty_bot_start">Możesz zacząć od powiedzenia %1$s, co chciałbyś zrobić.</string>

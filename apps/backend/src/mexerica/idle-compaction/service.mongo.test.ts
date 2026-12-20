@@ -12,7 +12,9 @@ import {
   enqueueIdleCompaction,
   expireStaleCompactions,
   finishCompaction,
+  hasThresholdAttempt,
   idleCompactions,
+  rearmThresholdAttempts,
   setupIdleCompactionIndexes,
 } from './store'
 
@@ -59,6 +61,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle compaction store', () => {
     expect(first.inserted).toBe(true)
     expect(second.inserted).toBe(false)
     expect(await idleCompactions().countDocuments({ sessionId, turnId: 'turn-dup' })).toBe(1)
+  })
+
+  test('shares a turn key across policies and rearms only the matching model after a lower reading', async () => {
+    const threshold = {
+      ...newIntent('shared-turn'),
+      source: 'context_threshold' as const,
+      threshold: {
+        model: 'test-model',
+        epoch: 'epoch',
+        revision: 1,
+        replyId: 'reply',
+        limit: 1_000_000,
+      },
+    }
+
+    await enqueueIdleCompaction(threshold)
+    expect((await enqueueIdleCompaction(newIntent('shared-turn'))).inserted).toBe(false)
+
+    const claimed = await claimNextDueCompaction(after(1_000), 'worker', 60_000)
+
+    expect(claimed?.turnId).toBe('shared-turn')
+    await finishCompaction(claimed!._id, 'worker', 'failed', {}, after(2_000))
+    expect(await hasThresholdAttempt(sessionId, 'test-model', after(3_000))).toBe(true)
+    await rearmThresholdAttempts(sessionId, 'other-model', after(3_000))
+    expect(await hasThresholdAttempt(sessionId, 'test-model', after(3_000))).toBe(true)
+    await rearmThresholdAttempts(sessionId, 'test-model', after(3_000))
+    expect(await hasThresholdAttempt(sessionId, 'test-model', after(4_000))).toBe(false)
   })
 
   test('claimNextDueCompaction atomically assigns a single worker', async () => {

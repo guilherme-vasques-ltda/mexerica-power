@@ -30,6 +30,7 @@ import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-messag
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
@@ -39,6 +40,7 @@ import {
   resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
 } from '@/mexerica/connector-provenance-turn'
+import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
@@ -166,6 +168,9 @@ export async function persistPreviewTurnContext(
   requestId: string,
   directTurnNonce?: string,
 ): Promise<void> {
+  if (args.turnSource === IDLE_COMPACTION_SOURCE)
+    return await beginCompactionTurn(args.sessionId, args.teamId, args.userId, requestId)
+
   await resolveTurnReply(args)
   try {
     const ownerRequestId =
@@ -313,7 +318,9 @@ export async function preparePreviewTurn(
         return undefined
       }),
       previewCompactionSummary(sessionId, userId),
-      turnQueue(args, actorUserId).then(reply(requestId, args)),
+      args.turnSource === IDLE_COMPACTION_SOURCE
+        ? Promise.resolve([])
+        : turnQueue(args, actorUserId).then(reply(requestId, args)),
       nuphosToolsVersion({
         userId: actorUserId,
         conversationOwnerUserId: userId,

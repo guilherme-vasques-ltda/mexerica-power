@@ -13,12 +13,12 @@ import { CRON_TIME_ZONE, parseUtcCron } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { loops } from '@/mexerica/loops/store'
 
-import { evaluateIdleWarmCompaction, isCompactCommandText } from './policy'
+import { evaluateIdleWarmCompaction, IDLE_COMPACTION_SOURCE, isCompactCommandText } from './policy'
 import { cancelPendingCompactions, enqueueIdleCompaction } from './store'
 
 import type { IdleCompactionSource } from './store'
 
-export const IDLE_COMPACTION_SOURCE = 'mexerica.idle_compaction'
+export { IDLE_COMPACTION_SOURCE } from './policy'
 
 export type RecurringNextRun = {
   source: IdleCompactionSource
