@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
 trap 'rm -rf "$test_dir"' EXIT
+swiftc -parse-as-library nuphos-ios/Mexerica/About/*.swift tests/MexericaAboutTests.swift -o "$test_dir/mexerica-about-tests"
+"$test_dir/mexerica-about-tests"
 # Suites that build against the app alone run in the nuphos-iosTests target (xcodebuild test).
 bash tests/analytics.sh
 bash tests/social-login.sh

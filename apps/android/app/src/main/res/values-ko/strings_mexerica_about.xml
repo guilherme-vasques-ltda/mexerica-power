@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Mexerica 정보</string>
+    <string name="mexerica_about_version">버전</string>
+    <string name="mexerica_about_version_unavailable">버전을 확인할 수 없음</string>
+    <string name="mexerica_about_copy">버전 복사</string>
+    <string name="mexerica_about_copied">버전을 복사했습니다</string>
+    <string name="mexerica_about_copy_failed">복사하지 못했습니다. 버전을 선택해 직접 복사하세요.</string>
+    <string name="mexerica_about_open_failed">링크를 열지 못했습니다. 다시 시도하세요.</string>
+    <string name="mexerica_about_help">도움말</string>
+    <string name="mexerica_about_policies">정책</string>
+    <string name="mexerica_about_downloads">다운로드</string>
+    <string name="mexerica_about_documentation">문서</string>
+    <string name="mexerica_about_website">웹사이트</string>
+    <string name="mexerica_about_terms">서비스 약관</string>
+    <string name="mexerica_about_privacy">개인정보 처리방침</string>
+    <string name="mexerica_about_security">보안</string>
+    <string name="mexerica_about_subprocessors">하위 처리자</string>
+    <string name="mexerica_about_license">라이선스</string>
+    <string name="mexerica_about_notices">저작권 고지</string>
+    <string name="mexerica_about_art_license">아트 라이선스</string>
+    <string name="mexerica_about_desktop">Mac, Windows, Linux용 앱</string>
+    <string name="mexerica_about_ios_beta">iPhone 및 iPad 베타</string>
+    <string name="mexerica_about_ios_beta_note">자리가 한정된 TestFlight 베타</string>
+    <string name="mexerica_about_chrome">Chrome 확장 프로그램</string>
+    <string name="mexerica_about_policy_note">제품의 정책입니다. 개인 정보 보호 선택은 앱 설정에 그대로 있습니다.</string>
+</resources>
