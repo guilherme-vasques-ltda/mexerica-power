@@ -10,6 +10,7 @@ import {
   conflict,
   dueDeletion,
   hash,
+  linkLife,
   live,
   member,
   turnActive,
@@ -46,7 +47,8 @@ export async function connector(
 
   await member(scope)
   await bridgeLinks().updateOne({ _id: binding._id, bearer: binding.bearer }, [
-    { $set: { seenAt: '$$NOW' } },
+    { $set: { seenAt: '$$NOW', expiresAt: linkLife() } },
+    { $unset: 'bell.missedAt' },
   ])
   const grant = binding.grants.find(
     (item) =>

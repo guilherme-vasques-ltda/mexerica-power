@@ -11,7 +11,7 @@ import { teamByosBindings } from '@/models'
 
 import { normalizeName } from '../connection-name-text'
 
-import { linearGrants, linearKeys, ready } from './store'
+import { linearGrants, linearItemLinks, linearKeys, linearToolUsage, ready } from './store'
 import { LINEAR_VERBS } from './types'
 
 import type { LinearFetch } from './api'
@@ -268,5 +268,10 @@ export async function eraseWhere(filter: {
 }): Promise<void> {
   if (!filter.teamId && !filter.userId) throw new AppError(500, 'internal', 'Unscoped erase')
   await ready()
-  await Promise.all([linearKeys().deleteMany(filter), linearGrants().deleteMany(filter)])
+  await Promise.all([
+    linearKeys().deleteMany(filter),
+    linearGrants().deleteMany(filter),
+    linearItemLinks().deleteMany(filter),
+    linearToolUsage().deleteMany(filter),
+  ])
 }

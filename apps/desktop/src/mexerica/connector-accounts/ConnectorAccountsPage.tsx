@@ -7,6 +7,8 @@ import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
+import { BotVerbsTable } from './BotVerbs'
+
 import type { AccountView, OwnBot } from './types'
 import type { ReactNode } from 'react'
 
@@ -86,6 +88,7 @@ export function AccountBots({
 
     return access?.allowed === true && (access.level?.choices.length ?? 0) > 1
   })
+  const hasVerbs = bots.some((bot) => account.access?.(bot)?.verbs !== undefined)
 
   return (
     <div className="space-y-1.5">
@@ -99,6 +102,8 @@ export function AccountBots({
       )}
       {bots.length === 0 ? (
         <p className="text-[12.5px] text-tertiary">{t('You have no Bots in this team yet.')}</p>
+      ) : hasVerbs ? (
+        <BotVerbsTable account={account} bots={bots} />
       ) : (
         <ul className="divide-y divide-line-control/45">
           {bots.map((bot) => (
@@ -144,6 +149,9 @@ export function AccountCard({
           </span>
           {account.detail && (
             <span className="block truncate text-[12px] text-secondary">{account.detail}</span>
+          )}
+          {account.detailNote && (
+            <span className="block truncate text-[12px] text-tertiary">{account.detailNote}</span>
           )}
           {account.status.attention && (
             <span className="block truncate text-[12px] text-warning">{account.status.text}</span>
@@ -194,7 +202,7 @@ type SectionProps = {
   bots: OwnBot[]
   add?: { label?: string; disabled?: boolean; onClick: () => void }
   empty?: string
-  footnote?: string
+  footnote?: ReactNode
 }
 
 /** The person's accounts of one service, each a card, with connecting another on top. */

@@ -39,7 +39,7 @@ export async function linearStatus(owner: Owner): Promise<LinearStatus> {
       oauth: configured,
       workspace: configured,
       grants: true,
-      tools: false,
+      tools: true,
       projectLinks: false,
       links: false,
     },

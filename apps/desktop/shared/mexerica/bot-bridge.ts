@@ -33,6 +33,10 @@ export type BridgeLink = {
   /** When the Grok connector last reached the server; null before it ever did, absent on older servers. */
   seenAt?: string | null
   expiresAt?: string
+  /** The connection renews each time the connector uses it; absent on older servers. */
+  renews?: boolean
+  /** Grok only: the routine that wakes Grok when a message waits; absent on older servers. */
+  bell?: BellView
   conversations: {
     channel: string
     kind: 'direct' | 'room'
@@ -41,6 +45,18 @@ export type BridgeLink = {
     waiting?: boolean
   }[]
 }
+export type BellView =
+  | { configured: false }
+  | {
+      configured: true
+      on: boolean
+      /** Only the host of the routine address; the key never comes back. */
+      host: string
+      state: 'off' | 'idle' | 'rung' | 'missed'
+      notifiedAt?: string
+      failed?: 'rejected' | 'unreachable'
+    }
+
 export type BridgeOp =
   | { kind: 'list' }
   | { kind: 'capabilities' }
@@ -50,9 +66,19 @@ export type BridgeOp =
   | { kind: 'ask'; id: string; channel: string; request: string; text: string }
   | { kind: 'pause'; id: string; channel: string; paused: boolean }
   | { kind: 'revoke'; id: string; channel?: string }
+  | { kind: 'bell'; id: string; url: string; key: string }
+  | { kind: 'bell-switch'; id: string; on: boolean }
+  | { kind: 'bell-test'; id: string }
 
 export type WindowBotBridgeApi = {
   mexericaBotBridge?: (teamId: string, op: BridgeOp) => Promise<unknown>
+  mexericaOpenBotSetup?: (provider: BridgeProviderId) => Promise<void>
+}
+
+/** The provider's own page the app may open for setup: a fixed address, never one from input. */
+export function botSetupPage(provider: unknown) {
+  if (provider === 'grok') return { url: 'https://grok.com/', title: 'Grok' }
+  throw new Error('Unknown Bot provider')
 }
 
 export function bridgeRequest(teamId: unknown, input: unknown) {
@@ -123,6 +149,16 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
         id: id(op.id),
         ...(op.channel === undefined ? {} : { channel: id(op.channel) }),
       }
+      break
+    case 'bell':
+      body = { kind: op.kind, id: id(op.id), url: text(op.url, 2048), key: text(op.key, 600) }
+      break
+    case 'bell-switch':
+      if (typeof op.on !== 'boolean') throw new Error('Invalid bell state')
+      body = { kind: op.kind, id: id(op.id), on: op.on }
+      break
+    case 'bell-test':
+      body = { kind: op.kind, id: id(op.id) }
       break
     default:
       throw new Error('Unknown Bot bridge operation')

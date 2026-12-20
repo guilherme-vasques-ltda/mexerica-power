@@ -94,7 +94,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
         }
       ]
     },
@@ -122,11 +122,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:675413145f18c11fcd0ffec4c0d6e4da6eb5fa55f806cada8b18fbb04d7f0668"
+          "version": "repo-file-v1:sha256:9b9d56c125082f400575b7da512c95a52502e56e85c4ec913dcdf98360634861"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area-routes.ts",
-          "version": "repo-file-v1:sha256:7a0ef2fa2d8901933d1f2f507a98cdb990d7881634c9de0334aa7958ab09f7e2"
+          "version": "repo-file-v1:sha256:e84ae6a226d0fd24f93c1a376a9c76a5fb8db7a05f7e36b03bf85066c62370a3"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
@@ -352,7 +352,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:52efe919645aa8746a6eea40e34df038392b9475a144ad6840afe24878a09b63"
+          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:52efe919645aa8746a6eea40e34df038392b9475a144ad6840afe24878a09b63"
+          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/voice-output.test.ts",
@@ -474,7 +474,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
@@ -510,7 +510,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/meetings.ts",
-          "version": "repo-file-v1:sha256:52efe919645aa8746a6eea40e34df038392b9475a144ad6840afe24878a09b63"
+          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
         },
         {
           "resource": "repo://apps/backend/src/config/meetings.test.ts",
@@ -524,7 +524,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:675413145f18c11fcd0ffec4c0d6e4da6eb5fa55f806cada8b18fbb04d7f0668"
+          "version": "repo-file-v1:sha256:9b9d56c125082f400575b7da512c95a52502e56e85c4ec913dcdf98360634861"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
@@ -556,7 +556,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:675413145f18c11fcd0ffec4c0d6e4da6eb5fa55f806cada8b18fbb04d7f0668"
+          "version": "repo-file-v1:sha256:9b9d56c125082f400575b7da512c95a52502e56e85c4ec913dcdf98360634861"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
@@ -588,7 +588,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:675413145f18c11fcd0ffec4c0d6e4da6eb5fa55f806cada8b18fbb04d7f0668"
+          "version": "repo-file-v1:sha256:9b9d56c125082f400575b7da512c95a52502e56e85c4ec913dcdf98360634861"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
@@ -672,7 +672,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
@@ -694,7 +694,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
         }
       ]
     },
@@ -726,7 +726,25 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
+        }
+      ]
+    },
+    {
+      "id": "claim_c90fb1fa18d0fba6be2dc7ff41eb8ff3",
+      "statement": "The shared meeting account defaults to no teams. Defaults limit simultaneous and daily joins and waiting and live call duration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/meetings.ts",
+          "version": "repo-file-v1:sha256:ae5fbff3f4b70db3278926b36b84326df466062e3fa4f1a7bb561da6f5ed5446"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/meetings.test.ts",
+          "version": "repo-file-v1:sha256:b1cd7854f829d567ae3f672f0aba18ab9982674b017905a100857b3258fee498"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings-join.test.ts",
+          "version": "repo-file-v1:sha256:44ecf4fd2f58bb4b90bd0661888a2f3551bdbd284b26dcdc32fc4ef6a424335e"
         }
       ]
     }

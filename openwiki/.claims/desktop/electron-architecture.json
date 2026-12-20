@@ -474,7 +474,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
+          "version": "repo-file-v1:sha256:489894b129f5b8131e8c13175a375ceb7bd42ad986194962487fc7e7c994824d"
         }
       ]
     },

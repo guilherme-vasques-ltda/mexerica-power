@@ -11,12 +11,14 @@ const grid = (open: {
   official?: { id: string; name: string }
   detail?: { slug: string; name: string }
   agendas?: boolean
+  otto?: boolean
 }) =>
   ({
     official: { detail: open.official ?? null, closeDetail: () => closed.push('official') },
     detail: open.detail ?? null,
     closeDetail: () => closed.push('plugins'),
     agendas: { open: open.agendas === true, setOpen: () => closed.push('agendas') },
+    otto: { open: open.otto === true, setOpen: () => closed.push('otto') },
   }) as unknown as CatalogGridState
 
 test('with nothing open, the list stays', () => {
@@ -39,4 +41,13 @@ test('an official connector, a Mexerica Plugins service and Calendars open as a 
   )
   for (const page of [official, plugins, agendas]) page?.back()
   assert.deepEqual(closed, ['official', 'plugins', 'agendas'])
+})
+
+test('Otto opens as a page and goes back to the list', () => {
+  closed.length = 0
+  const page = connectorPage(grid({ otto: true }))
+
+  assert.deepEqual([page?.key, page?.title], ['otto', 'Otto'])
+  page?.back()
+  assert.deepEqual(closed, ['otto'])
 })

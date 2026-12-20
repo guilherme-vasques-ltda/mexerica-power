@@ -286,7 +286,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx",
-          "version": "repo-file-v1:sha256:f6d5b681e6d01b8768f5faaf51376897517557194f8ca3bb65e2333390381edf"
+          "version": "repo-file-v1:sha256:535fbceb9f5e03ce4a87b96327072a587f319b65a62e8e6e61206aaf03d3e461"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
-          "version": "repo-file-v1:sha256:e03debdae6f30b17898af26395b6725191adf3a24e61898cbb080357d28cc055"
+          "version": "repo-file-v1:sha256:d6bde8d6839947cfee6a5f8a9c6f9111c17af73ad26c23dcd7a8fd7266d6cece"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:966e45b379fa7689c4b4258879787e9139fb18fad84c0362ff67b55a8823ea02"
+          "version": "repo-file-v1:sha256:1c2435996a8afd56e23a473f146c085e0b6b2b0853cf6d325badee9c633cb6e0"
         }
       ]
     },
