@@ -3,6 +3,7 @@
 // preview-history-preamble.ts (this file sits at the max-lines limit).
 
 import { getCompactionSummary } from '@/lib/agent/db'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { CodexTurnFailedError } from './codex-turn-failure'
 import { outdatedHint } from './host-minimum-version'
@@ -77,6 +78,7 @@ export function classifyPreviewInterruption(
 }
 
 function interruptionOf(error: unknown, aborted: boolean): PreviewTurnInterruption {
+  if (error instanceof TriggerTimedOut) return { reason: 'timeout', message: error.message }
   // A product state names the action, whichever agent hit it, as the stream error does.
   const productState = aborted ? undefined : plainTurnFailure(error)
 

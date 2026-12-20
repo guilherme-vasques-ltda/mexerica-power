@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../i18n'
@@ -8,7 +9,7 @@ import { TriggerRow } from './TriggerRow'
 import { useTriggers } from './useTriggers'
 
 export function ChatSummaryTriggers({ teamId, sessionId }: { teamId: string; sessionId: string }) {
-  const { triggers, loaded, error, pending, toggle } = useTriggers(teamId, sessionId)
+  const { triggers, loaded, isPending, pending, toggle } = useTriggers(teamId, sessionId)
   const [openId, setOpenId] = useState<string | null>(null)
   const asks = useBotTriggerAsks()
 
@@ -26,12 +27,7 @@ export function ChatSummaryTriggers({ teamId, sessionId }: { teamId: string; ses
 
   return (
     <SummarySection title={t('Triggers')}>
-      {error && (
-        <p role="alert" className="text-xs text-status-danger">
-          {t('Could not update triggers. Try again.')}
-        </p>
-      )}
-      {!loaded && !error && <p className="text-xs text-tertiary">{t('Loading…')}</p>}
+      {isPending && <p className="text-xs text-tertiary">{t('Loading…')}</p>}
       {loaded && triggers.length === 0 && (
         <p className="text-xs text-tertiary">{t('Ask here to schedule recurring work.')}</p>
       )}
@@ -40,11 +36,11 @@ export function ChatSummaryTriggers({ teamId, sessionId }: { teamId: string; ses
         <div key={trigger.id} id={`trigger-row-${trigger.id}`}>
           <TriggerRow
             trigger={trigger}
+            teamId={teamId}
             open={openId === trigger.id}
-            busy={pending.has(trigger.id)}
+            busy={pending.includes(trigger.id)}
             onToggleOpen={() => setOpenId((open) => (open === trigger.id ? null : trigger.id))}
             onToggle={(enabled) => void toggle(trigger, enabled)}
-            askHint={t('Ask here to change this trigger.')}
           />
         </div>
       ))}

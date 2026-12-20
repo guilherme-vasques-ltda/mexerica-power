@@ -7,6 +7,11 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  triggers: (teamId: string) => [...queryKeys.team(teamId), 'triggers'] as const,
+  triggerList: (teamId: string, ...scope: string[]) =>
+    [...queryKeys.triggers(teamId), 'list', ...scope] as const,
+  trigger: (teamId: string, triggerId: string) =>
+    [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>

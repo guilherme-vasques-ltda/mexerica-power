@@ -386,6 +386,10 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 
 As duas confirmações usam janelas isoladas do app, abertas pelo processo principal, com os tokens do tema do app e o texto traduzido por `t()`. A primeira, por lote, lista os nomes antes de abrir qualquer arquivo e deixa claro que a contagem de páginas ou a duração é verificada apenas no dispositivo. Tem "Inspect files" e Cancel; recusar mantém o rascunho e não aciona o envio antigo. Quando a mensagem chega para envio à OpenAI, a segunda janela (500 × 500 px, limitada à altura útil e com rolagem) mostra o aviso de cobrança, o texto exato num bloco separado e a seleção final: PDF inteiro ou trecho exato do WAV, sem mostrar contexto interno. Tem "Send attachments" e Cancel; o foco começa em Cancel nas duas janelas. Fechar ou recusar a segunda janela encerra a tentativa sem enviar a mídia à OpenAI.
 
+### 5.19 Editor de automações
+
+No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Um resumo discreto no rodapé mostra a última execução e a falha mais recente. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.

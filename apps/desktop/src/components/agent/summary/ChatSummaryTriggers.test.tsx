@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { AgentTrigger } from '../../../api/agent-trigger-types'
+import type { CalendarOccurrence } from '../../../mexerica/calendar/calendarData'
 
 const trigger: AgentTrigger = {
   id: 'trg-1',
@@ -23,20 +25,26 @@ const trigger: AgentTrigger = {
 }
 let listed: AgentTrigger[] = [trigger]
 const updates: { id: string; patch: unknown }[] = []
-const edits: string[] = []
+const toastErrors: unknown[] = []
+let writeError: Error | undefined
 
 mock.module('../../../api', () => ({
   api: {
     agentListTriggers: async () => listed,
-    agentUpdateTrigger: async (id: string, patch: { enabled: boolean }) => {
+    agentGetTrigger: async (id: string) => listed.find((row) => row.id === id),
+    agentUpdateTrigger: async (id: string, patch: Partial<AgentTrigger>) => {
       updates.push({ id, patch })
+      if (writeError) throw writeError
+      listed = listed.map((row) => (row.id === id ? { ...row, ...patch } : row))
 
-      return { ...trigger, ...patch }
+      return listed.find((row) => row.id === id)
     },
   },
 }))
 
-mock.module('../../ui/toast', () => ({ toast: { apiError: () => {} } }))
+mock.module('../../ui/toast', () => ({
+  toast: { apiError: (_title: string, error: unknown) => toastErrors.push(error), error: () => {} },
+}))
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -66,8 +74,8 @@ const { showBotTrigger } = await import('../../../lib/botDetailsPanel')
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const { ChatSummaryTriggers } = await import('./ChatSummaryTriggers')
 const { AdvancedPage } = await import('../EditBotPages')
+const { OccurrenceDetails } = await import('../../../mexerica/calendar/OccurrenceDetails')
 
-/** Edit Bot's list, where Edit hands the change to the chat; a Task summary asks here instead. */
 const editBot = () =>
   createElement(AdvancedPage, {
     teamId: 'team',
@@ -75,7 +83,6 @@ const editBot = () =>
     name: 'Ledger',
     instructions: '',
     onInstructionsChange: () => {},
-    onEditTrigger: (message: string) => edits.push(message),
   })
 const summary = () => createElement(ChatSummaryTriggers, { teamId: 'team', sessionId: 'bot' })
 
@@ -86,12 +93,19 @@ async function mount(element = summary()) {
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0, retry: false } } })
 
-  roots.push(root)
+  roots.push({
+    unmount: () => {
+      root.unmount()
+      client.clear()
+    },
+  })
 
   await act(async () => {
-    root.render(element)
+    root.render(createElement(QueryClientProvider, { client }, element))
   })
+  await nextFrame()
 
   return container
 }
@@ -126,7 +140,17 @@ test('a Trigger row opens its details, and its switch does not', async () => {
 
   assert.ok(edit, 'an open row offers Edit')
   await act(async () => edit.click())
-  assert.deepEqual(edits, ['Edit your trigger “Daily digest”: '], 'Edit asks the agent')
+  await nextFrame()
+  const dialog = dom.document.querySelector('[role="dialog"]')
+
+  assert.ok(dialog?.textContent?.includes('Edit automation'))
+  assert.equal(dialog?.querySelector('input')?.value, 'Daily digest')
+  assert.deepEqual(updates, [], 'opening Edit does not write anything')
+  await act(async () =>
+    [...(dialog?.querySelectorAll('button') ?? [])]
+      .find((button) => button.textContent === 'Cancel')
+      ?.click(),
+  )
 
   await act(async () => row.click())
   assert.equal(row.getAttribute('aria-expanded'), 'false')
@@ -153,14 +177,105 @@ test('paused sidebar rows show their rule without upcoming dates', async () => {
   trigger.enabled = true
 })
 
-test('a Task summary row asks here to change it, with no Edit', async () => {
-  const container = await mount()
+test('the Task summary offers direct editing only to managers', async () => {
+  for (const canManage of [true, false]) {
+    listed = [{ ...trigger, canManage }]
+    const container = await mount()
 
-  await act(async () =>
-    container.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click(),
-  )
-  assert.ok(container.textContent?.includes('Ask here to change this trigger.'))
-  assert.ok(![...container.querySelectorAll('button')].some((b) => b.textContent === 'Edit'))
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('button[aria-expanded]')?.click(),
+    )
+    const edit = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Edit')
+
+    assert.equal(Boolean(edit), canManage)
+    if (edit) {
+      await act(async () => edit.click())
+      await nextFrame()
+      const dialog = dom.document.querySelector('[role="dialog"]')
+
+      assert.ok(dialog?.textContent?.includes('Edit automation'))
+      assert.equal(
+        dialog?.textContent?.includes('Time limit per run'),
+        false,
+        'older servers still allow core edits',
+      )
+      await act(async () =>
+        [...(dialog?.querySelectorAll('button') ?? [])]
+          .find((button) => button.textContent === 'Cancel')
+          ?.click(),
+      )
+    }
+  }
+  listed = [trigger]
+})
+
+test('the Agenda opens the editor for managers; a failed save keeps editing and a retry preserves history', async () => {
+  const saved = listed
+  const row = (canManage: boolean): CalendarOccurrence => ({
+    key: 'occ-1',
+    trigger: { ...trigger, canManage, timeoutSeconds: null, lastRunAt: '2026-11-02T01:00:00Z' },
+    start: new Date('2026-12-01T01:00:00Z'),
+    status: 'scheduled',
+    color: 'bot',
+  })
+  const calendar = (occurrence: CalendarOccurrence) =>
+    createElement(OccurrenceDetails, {
+      row: occurrence,
+      timeZone: 'UTC',
+      teamId: 'team',
+      onOpenConversation: () => {},
+    })
+  const button = (element: Pick<typeof dom.document, 'querySelectorAll'>, label: string) =>
+    [...element.querySelectorAll('button')].find((entry) => entry.textContent === label)
+
+  try {
+    const viewer = await mount(calendar(row(false)))
+    assert.ok(!button(viewer, 'Edit'))
+    const managed = row(true)
+
+    listed = [managed.trigger]
+    const container = await mount(calendar(managed))
+    await act(async () => button(container, 'Edit')?.click())
+    await nextFrame()
+    const dialog = dom.document.querySelector('[role="dialog"]')
+    const name = dialog?.querySelector('input')
+
+    assert.ok(dialog && name)
+    assert.equal(name.value, managed.trigger.name)
+    assert.ok(dialog.textContent?.includes('Last run'))
+    assert.equal(dialog.querySelectorAll('ol time').length, 3)
+    assert.ok(dialog.textContent?.includes('Time limit per run'))
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        name,
+        'New name',
+      )
+      name.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    const submit = dialog.querySelector('form')
+
+    assert.ok(submit)
+    writeError = new Error('save failed')
+    await act(async () =>
+      submit.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })),
+    )
+    await nextFrame()
+    assert.equal(toastErrors.at(-1), writeError)
+    assert.equal(name.value, 'New name')
+    assert.equal(dialog.isConnected, true)
+
+    writeError = undefined
+    await act(async () =>
+      submit.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })),
+    )
+    await nextFrame()
+    assert.deepEqual(updates.at(-1), { id: 'trg-1', patch: { name: 'New name' } })
+    assert.equal(listed[0]?.lastRunAt, managed.trigger.lastRunAt)
+    assert.equal(dom.document.querySelector('[role="dialog"]'), null)
+  } finally {
+    listed = saved
+    writeError = undefined
+  }
 })
 
 /** Lets the row's scroll, queued for the next frame, run. */

@@ -277,6 +277,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           instructionsUpdate: update.text,
           projectMemory,
           computerWaitDelivery,
+          triggerTimeoutMs: args.triggerTimeoutMs,
           ...mexericaPromptContext(args, session),
         },
         attachments,

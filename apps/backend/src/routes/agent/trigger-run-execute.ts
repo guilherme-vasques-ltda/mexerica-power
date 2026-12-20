@@ -122,10 +122,16 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
   // Every caller of this function is headless — nobody on the other end can
   // press Stop, so the turn needs an outer bound of its own.
+  const timeoutMs =
+    params.triggerTimeoutSeconds === undefined
+      ? undefined
+      : Math.min(params.triggerTimeoutSeconds * 1000, HEADLESS_TURN_DEADLINE_MS)
   run.deadlineAt = Date.now() + HEADLESS_TURN_DEADLINE_MS
   acceptAgentRun(run, messages)
 
+  let activeRun = run
   const attachFrameSink = (target: AgentRun) => {
+    activeRun = target
     if (!params.frameSink) return
     attachAgentRunFrameSink(target, params.frameSink, 'agent.trigger.frame_sink.error', {
       request_id: requestId,
@@ -206,6 +212,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       actorUserId: userId,
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
+      ...(timeoutMs === undefined ? {} : { isolatedAutomation: true, triggerTimeoutMs: timeoutMs }),
       turnSource: source,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
@@ -245,22 +252,21 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
           }
         : {}),
     })
-
     chatSpan.end()
     if (source === 'agent.resource') {
-      await run.activityRecorded
-      const aborted = run.abortController.signal.aborted
+      await activeRun.activityRecorded
+      const aborted = activeRun.abortController.signal.aborted
       const outcome = classifyTurn({
-        frames: run.frames,
+        frames: activeRun.frames,
         aborted,
-        awaitingAuthorization: run.awaitingAuthorization,
-        awaitingDecision: run.awaitingDecision,
+        awaitingAuthorization: activeRun.awaitingAuthorization,
+        awaitingDecision: activeRun.awaitingDecision,
       })
 
       if (!ended && (aborted || outcome?.kind !== 'finished'))
         return { status: 'completed', finishReason: 'incomplete' }
 
-      return { status: 'completed', finishReason: ended ?? run.lastFinishReason ?? 'stop' }
+      return { status: 'completed', finishReason: ended ?? activeRun.lastFinishReason ?? 'stop' }
     }
 
     return { status: 'completed', finishReason: ended ?? 'stop' }
@@ -274,11 +280,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     )
 
     chatSpan.end()
-    if (!run.abortController.signal.aborted) {
-      if (failed) appendAgentRunError(run, err)
-      appendAgentRunDone(run)
+    if (!activeRun.done) {
+      if (!activeRun.abortController.signal.aborted) {
+        if (failed) appendAgentRunError(activeRun, err)
+        appendAgentRunDone(activeRun)
+      }
+      finishAgentRun(activeRun)
     }
-    finishAgentRun(run)
     throw err
   }
 }

@@ -10,6 +10,7 @@ import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTriggerRunExecute } from '@/lib/test/doubles/trigger-run-execute'
+import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import type { AgentCredentialAccess } from './db'
 import type { AgentTrigger } from './trigger-db'
@@ -53,6 +54,7 @@ const options = {
 
 const runs: TriggerRunParams[] = []
 let heldTurn: Promise<void> | undefined
+const anomalies: unknown[] = []
 let conversation: {
   sessionId: string
   teamId: string
@@ -84,6 +86,11 @@ useDb({
         return Promise.resolve({})
       },
       updateMany: () => Promise.resolve({}),
+      findOneAndUpdate: (_filter: unknown, update: unknown) => {
+        if (name === 'agent_triggers' && Array.isArray(update)) anomalies.push(update)
+
+        return Promise.resolve(null)
+      },
       findOne: (filter: { messageId?: string }) =>
         Promise.resolve(
           name === 'agent_conversations'
@@ -115,6 +122,7 @@ useTriggerRunExecute({
   executeAgentForTrigger: async (params) => {
     runs.push(params)
     await heldTurn
+    if (params.triggerTimeoutSeconds === 30) throw new TriggerTimedOut()
 
     return { status: 'completed', finishReason: 'stop' }
   },
@@ -325,6 +333,41 @@ describe('a Trigger bound to an existing session', () => {
         await new Promise((resolve) => setTimeout(resolve, 1))
       expect(runs).toHaveLength(2)
       expect(texts(1)).toEqual(['alert resolved', 'alert firing again'])
+    } finally {
+      heldTurn = undefined
+      conversation = null
+    }
+  })
+
+  test('a timed fire gets its own queued turn, records timeout, and releases the next fire', async () => {
+    runs.length = 0
+    anomalies.length = 0
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    const alert = { ...bound, messageTemplate: '{{payload.status}}' }
+    let finish!: () => void
+
+    heldTurn = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    try {
+      const first = await fireTrigger(alert, { status: 'first' }, { runKind: 'webhook' })
+      for (let i = 0; i < 100 && runs.length === 0; i++)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+      await fireTrigger(
+        { ...alert, timeoutSeconds: 30 },
+        { status: 'limited' },
+        { runKind: 'webhook' },
+      )
+      await fireTrigger(alert, { status: 'next' }, { runKind: 'webhook' })
+      heldTurn = undefined
+      finish()
+      await first.run
+      for (let i = 0; i < 100 && runs.length < 3; i++)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+      expect(runs.map((params) => params.triggerTimeoutSeconds)).toEqual([undefined, 30, undefined])
+      expect(texts(1)).toEqual(['limited'])
+      expect(texts(2)).toEqual(['next'])
+      expect(JSON.stringify(anomalies)).toContain('"timed-out"')
     } finally {
       heldTurn = undefined
       conversation = null

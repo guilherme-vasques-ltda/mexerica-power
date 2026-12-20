@@ -2,6 +2,7 @@ import { t, locale } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { zoneLabel } from '../../views/triggers/cronTime'
 import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
+import { EditTriggerButton } from '../trigger-editor/EditTriggerButton'
 
 import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
@@ -45,7 +46,7 @@ export function OccurrenceDetails({
       )}
       {row.trigger.triggerType === 'cron' && (
         <p>
-          {t('Schedule time zone')}: {row.trigger.timeZone ?? 'UTC'}
+          {t('Schedule time zone')}: {zoneLabel(row.trigger.timeZone ?? 'UTC', row.start)}
         </p>
       )}
       {row.trigger.triggerType === 'webhook' && row.trigger.lastWebhookDelivery && (
@@ -53,6 +54,11 @@ export function OccurrenceDetails({
       )}
       {row.trigger.scheduleDescription && (
         <p className="break-words">{row.trigger.scheduleDescription}</p>
+      )}
+      {row.trigger.canManage && (
+        <div>
+          <EditTriggerButton teamId={teamId} trigger={row.trigger} />
+        </div>
       )}
       {target && (
         <a
