@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "यह {device} से AI और उसके साइन-इन को हटा देता है। आपका वार्तालाप इतिहास Nuphos में रहता है।",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "यह {name} और इसकी सेटिंग्स को {device} से हटा देता है। {device} पर CLI साइन-इन आपका है और रहेगा।",
   "This replaces the link to {step}.": "यह लिंक को {step} से बदल देता है।",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "इस रिपॉज़िटरी में ऐसी Git सेटिंग्स हैं जो आपकी पहुँच को कहीं और भेज सकती हैं। उन्हें हटाएँ और फिर से कोशिश करें।",
   "This request expired. Nothing was changed.": "यह अनुरोध समाप्त हो गया. कुछ भी नहीं बदला गया.",
   "This request expires at {date}": "यह अनुरोध {date} पर समाप्त होता है",
   "This request is closed. Ask for the secret again in the chat.": "यह अनुरोध बंद है. चैट में फिर से रहस्य पूछें।",

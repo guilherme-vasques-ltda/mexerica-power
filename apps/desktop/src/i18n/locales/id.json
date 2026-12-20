@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "Ini menghapus mesin dan info masuknya dari {device}. Riwayat percakapan Anda tetap ada di Nuphos.",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "Ini menghapus {name} beserta pengaturannya dari {device}. Login CLI di {device} adalah milik Anda dan tetap ada.",
   "This replaces the link to {step}.": "Ini menggantikan tautan ke “{step}”.",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "Repositori ini memiliki pengaturan Git yang dapat mengirim akses Anda ke tempat lain. Hapus pengaturan tersebut dan coba lagi.",
   "This request expired. Nothing was changed.": "Permintaan ini kedaluwarsa. Tidak ada yang diubah.",
   "This request expires at {date}": "Permintaan ini berakhir pada {date}",
   "This request is closed. Ask for the secret again in the chat.": "Permintaan ini sudah ditutup. Minta rahasia ini lagi di obrolan.",

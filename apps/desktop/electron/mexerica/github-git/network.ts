@@ -4,29 +4,11 @@ import { spawn } from 'node:child_process'
 import { sanitizedGitEnv } from '../../project-memory/sources-git.ts'
 import { gitArgs, verifyGitConfig } from '../../project-workspaces/git.ts'
 
-export type GithubGitErrorKind =
-  | 'auth'
-  | 'rejected'
-  | 'network'
-  | 'cancelled'
-  | 'not-found'
-  | 'unknown'
-  | 'not-github'
-  | 'secret-files'
-  | 'invalid-message'
-  | 'unavailable'
+import { GithubGitError } from './errors.ts'
+import { assertPublishConfig } from './safe-config.ts'
 
-export class GithubGitError extends Error {
-  readonly kind: GithubGitErrorKind
-  readonly files?: string[]
-
-  constructor(kind: GithubGitErrorKind, message: string, files?: string[]) {
-    super(message)
-    this.name = 'GithubGitError'
-    this.kind = kind
-    if (files) this.files = files
-  }
-}
+export { GithubGitError } from './errors.ts'
+export type { GithubGitErrorKind } from './errors.ts'
 
 type RunOptions = {
   token?: string
@@ -51,22 +33,29 @@ function gitEnv(options: RunOptions) {
     GIT_TERMINAL_PROMPT: '0',
   }
 
+  delete env.GIT_ASKPASS
+  delete env.SSH_ASKPASS
+  const config: [string, string][] = [
+    ['core.askPass', ''],
+    ['http.cookieFile', ''],
+  ]
+
+  if (!process.env.HTTPS_PROXY && !process.env.https_proxy) config.push(['http.proxy', ''])
   if (options.token) {
     const auth = Buffer.from(`x-access-token:${options.token}`).toString('base64')
 
-    Object.assign(env, {
-      GIT_CONFIG_COUNT: '5',
-      GIT_CONFIG_KEY_0: 'credential.helper',
-      GIT_CONFIG_VALUE_0: '',
-      GIT_CONFIG_KEY_1: 'http.https://github.com/.extraheader',
-      GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${auth}`,
-      GIT_CONFIG_KEY_2: 'http.followRedirects',
-      GIT_CONFIG_VALUE_2: 'false',
-      GIT_CONFIG_KEY_3: 'http.sslVerify',
-      GIT_CONFIG_VALUE_3: 'true',
-      GIT_CONFIG_KEY_4: 'http.https://github.com/.sslVerify',
-      GIT_CONFIG_VALUE_4: 'true',
-    })
+    config.push(
+      ['credential.helper', ''],
+      ['http.https://github.com/.extraheader', `AUTHORIZATION: basic ${auth}`],
+      ['http.followRedirects', 'false'],
+      ['http.sslVerify', 'true'],
+      ['http.https://github.com/.sslVerify', 'true'],
+    )
+  }
+  env.GIT_CONFIG_COUNT = String(config.length)
+  for (const [index, [key, value]] of config.entries()) {
+    env[`GIT_CONFIG_KEY_${index}`] = key
+    env[`GIT_CONFIG_VALUE_${index}`] = value
   }
 
   return env
@@ -100,7 +89,7 @@ function classify(stderr: string) {
 }
 
 async function run(root: string, args: string[], options: RunOptions) {
-  await verifyGitConfig(root)
+  assertPublishConfig(await verifyGitConfig(root))
   if (options.signal?.aborted) throw new GithubGitError('cancelled', 'Cancelled')
   const env = gitEnv(options)
 

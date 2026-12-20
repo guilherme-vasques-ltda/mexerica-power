@@ -168,4 +168,22 @@ test('translates blocked files and authentication errors by kind', async () => {
         new Error('__ATLAS_API_ERROR__' + JSON.stringify({ message: 'denied', code: 'auth' })),
       ),
   )
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" suggestedMessage="Fix login" onClose={() => {}} />,
+    async ({ body, click }) => {
+      await click('Save and send')
+      await flush()
+      assert.match(
+        body.textContent ?? '',
+        /This repository has Git settings that could send your access elsewhere\. Remove them and try again\./,
+      )
+    },
+    () =>
+      Promise.reject(
+        new Error(
+          '__ATLAS_API_ERROR__' + JSON.stringify({ message: 'unsafe', code: 'unsafe-config' }),
+        ),
+      ),
+  )
 })

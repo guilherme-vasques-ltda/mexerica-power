@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "{device} からエンジンとそのサインイン情報を削除します。会話履歴は Nuphos に残ります。",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "{device} から {name} とその設定を削除します。{device} の CLI のサインインはあなたのものなので、そのまま残ります。",
   "This replaces the link to {step}.": "「{step}」へのリンクが置き換わります。",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "このリポジトリには、アクセスを別の場所に送信する可能性のある Git 設定があります。削除して、もう一度お試しください。",
   "This request expired. Nothing was changed.": "このリクエストは期限切れです。何も変更されていません。",
   "This request expires at {date}": "このリクエストは {date} に期限切れになります",
   "This request is closed. Ask for the secret again in the chat.": "このリクエストは終了しています。チャットでもう一度シークレットを依頼してください。",

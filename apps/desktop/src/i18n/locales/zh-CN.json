@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "此操作将从 {device} 移除该引擎及其登录信息。你的对话历史记录会保留在 Nuphos 中。",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "这会从 {device} 移除 {name} 及其设置。{device} 上的 CLI 登录属于你，会保持不变。",
   "This replaces the link to {step}.": "这将替换到“{step}”的链接。",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "此仓库包含可能将你的访问权限发送到其他位置的 Git 设置。请删除这些设置，然后重试。",
   "This request expired. Nothing was changed.": "此请求已过期。未做任何更改。",
   "This request expires at {date}": "此请求将于 {date} 过期",
   "This request is closed. Ask for the secret again in the chat.": "此请求已关闭。请在对话中重新请求这个密钥。",

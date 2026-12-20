@@ -15,7 +15,14 @@ import type { WorktreePublishStep, WorktreeRecord } from '../contract.ts'
 
 type StepState = 'pending' | 'active' | 'done' | 'stopped'
 type ErrorKind =
-  'secret-files' | 'not-github' | 'auth' | 'rejected' | 'network' | 'cancelled' | 'unknown'
+  | 'secret-files'
+  | 'not-github'
+  | 'unsafe-config'
+  | 'auth'
+  | 'rejected'
+  | 'network'
+  | 'cancelled'
+  | 'unknown'
 type PublishError = { kind: ErrorKind; files?: string[]; step: WorktreePublishStep }
 
 const STEPS: WorktreePublishStep[] = ['commit', 'push', 'review']
@@ -45,6 +52,7 @@ const COLORS: Record<StepState, string> = {
 const KINDS: Record<string, ErrorKind> = {
   'secret-files': 'secret-files',
   'not-github': 'not-github',
+  'unsafe-config': 'unsafe-config',
   auth: 'auth',
   rejected: 'rejected',
   network: 'network',
@@ -73,6 +81,10 @@ function errorText(error: PublishError) {
       { files: (error.files ?? []).join(', ') },
     )
   if (error.kind === 'not-github') return t('This folder is not connected to a GitHub repository.')
+  if (error.kind === 'unsafe-config')
+    return t(
+      'This repository has Git settings that could send your access elsewhere. Remove them and try again.',
+    )
   if (error.kind === 'auth')
     return t(
       "Your GitHub account can't send to this repository. Check the connection in GitHub settings.",

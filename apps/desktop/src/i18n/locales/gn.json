@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "Kóva oipeꞌa tembipuru AI ha ijeike {device}-gui. Nde ñemongeta rembiasakue opyta Nuphos-pe.",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "Kóva oipe’a {name} ha iñemboheko {device}-gui. Pe CLI jeike {device}-pe ha’e nde mba’e ha opyta.",
   "This replaces the link to {step}.": "Kóva omyengovia pe enlace {step}-pe.",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "Ko repositorio rupépe oĩ Git ñemohenda ikatúva omondo ndeikeha ambue tendápe. Eipe'a ha eha'ã jey.",
   "This request expired. Nothing was changed.": "Ko mba’ejerure oñemohu’ãma. Mba'eve noñemoambuéi.",
   "This request expires at {date}": "Ko mba’ejerure oñemohu’ã {date}-pe.",
   "This request is closed. Ask for the secret again in the chat.": "Ko mba’ejerure oñemboty. Ejerure jey pe secreto pe chat-pe.",

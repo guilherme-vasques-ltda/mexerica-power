@@ -7,9 +7,41 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { GithubGitError, networkGit } from './network.ts'
+import { GithubGitError, localGit, networkGit } from './network.ts'
 
 const TOKEN = 'ghs_secret_token_1382'
+
+function readConfig(output: string) {
+  const config = new Map<string, string>()
+
+  for (const line of output.split('\n')) {
+    if (!line.startsWith('CFG ')) continue
+    const rest = line.slice(4)
+    const separator = rest.indexOf('|')
+
+    if (separator > 0) config.set(rest.slice(0, separator), rest.slice(separator + 1))
+  }
+
+  return config
+}
+
+function readCount(output: string) {
+  const line = output
+    .split('\n')
+    .filter((entry) => /^COUNT \d+$/.test(entry))
+    .at(-1)
+
+  return line ? Number(line.slice(6)) : NaN
+}
+
+function lastAskpass(output: string) {
+  const line = output
+    .split('\n')
+    .filter((entry) => entry.startsWith('ASKPASS '))
+    .at(-1)
+
+  return line?.slice(8) ?? ''
+}
 
 test(
   'maps Git failures without leaking the token in argv or messages',
@@ -17,11 +49,26 @@ test(
   async (t) => {
     const temp = await realpath(await mkdtemp(path.join(os.tmpdir(), 'mep-network-')))
     const originalPath = process.env.PATH ?? ''
+    const originalProxy = { upper: process.env.HTTPS_PROXY, lower: process.env.https_proxy }
+    const originalAskpass = { git: process.env.GIT_ASKPASS, ssh: process.env.SSH_ASKPASS }
 
     t.after(async () => {
       process.env.PATH = originalPath
+      for (const [name, value] of [
+        ['HTTPS_PROXY', originalProxy.upper],
+        ['https_proxy', originalProxy.lower],
+        ['GIT_ASKPASS', originalAskpass.git],
+        ['SSH_ASKPASS', originalAskpass.ssh],
+      ] as const) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
       await rm(temp, { recursive: true, force: true })
     })
+    delete process.env.HTTPS_PROXY
+    delete process.env.https_proxy
+    process.env.GIT_ASKPASS = '/bin/false'
+    process.env.SSH_ASKPASS = '/bin/false'
     const repo = path.join(temp, 'repo')
     const bin = path.join(temp, 'bin')
     const log = path.join(temp, 'argv.log')
@@ -54,8 +101,9 @@ test(
       wrapper,
       `#!/bin/sh
 printf '%s\\n' "$@" >> '${log}'
-printf 'CFG %s|%s|%s|%s|%s|%s\\n' "$GIT_CONFIG_COUNT" "$GIT_CONFIG_KEY_0" "$GIT_CONFIG_KEY_1" "$GIT_CONFIG_KEY_2" "$GIT_CONFIG_KEY_3" "$GIT_CONFIG_KEY_4" >> '${log}'
-printf 'CFGVALUES %s|%s|%s\\n' "$GIT_CONFIG_VALUE_2" "$GIT_CONFIG_VALUE_3" "$GIT_CONFIG_VALUE_4" >> '${log}'
+printf 'COUNT %s\\n' "$GIT_CONFIG_COUNT" >> '${log}'
+printf 'CFG %s|%s\\n' "$GIT_CONFIG_KEY_0" "$GIT_CONFIG_VALUE_0" "$GIT_CONFIG_KEY_1" "$GIT_CONFIG_VALUE_1" "$GIT_CONFIG_KEY_2" "$GIT_CONFIG_VALUE_2" "$GIT_CONFIG_KEY_3" "$GIT_CONFIG_VALUE_3" "$GIT_CONFIG_KEY_4" "$GIT_CONFIG_VALUE_4" "$GIT_CONFIG_KEY_5" "$GIT_CONFIG_VALUE_5" "$GIT_CONFIG_KEY_6" "$GIT_CONFIG_VALUE_6" "$GIT_CONFIG_KEY_7" "$GIT_CONFIG_VALUE_7" >> '${log}'
+printf 'ASKPASS %s|%s\\n' "\${GIT_ASKPASS+set}" "\${SSH_ASKPASS+set}" >> '${log}'
 case " $* " in
   *" push "*) cat '${stderrFile}' >&2; exit 1;;
 esac
@@ -98,15 +146,43 @@ exec '${realGit}' "$@"
           return true
         },
       )
-      const argv = await readFile(log, 'utf8')
+      const output = await readFile(log, 'utf8')
+      const config = readConfig(output)
 
-      assert.ok(!argv.includes(TOKEN))
-      assert.match(argv, /push/)
+      assert.ok(!output.includes(TOKEN))
+      assert.match(output, /push/)
+      assert.equal(config.get('core.askPass'), '')
+      assert.equal(config.get('http.cookieFile'), '')
+      assert.equal(config.get('http.proxy'), '')
+      assert.equal(config.get('credential.helper'), '')
       assert.match(
-        argv,
-        /CFG 5\|credential\.helper\|http\.https:\/\/github\.com\/\.extraheader\|http\.followRedirects\|http\.sslVerify\|http\.https:\/\/github\.com\/\.sslVerify/,
+        config.get('http.https://github.com/.extraheader') ?? '',
+        /^AUTHORIZATION: basic /,
       )
-      assert.match(argv, /CFGVALUES false\|true\|true/)
+      assert.equal(config.get('http.followRedirects'), 'false')
+      assert.equal(config.get('http.sslVerify'), 'true')
+      assert.equal(config.get('http.https://github.com/.sslVerify'), 'true')
+      assert.equal(readCount(output), config.size)
+      assert.equal(lastAskpass(output), '|')
     }
+
+    await writeFile(log, '')
+    await localGit(repo, ['--version'], {
+      env: { GIT_ASKPASS: '/bin/false', SSH_ASKPASS: '/bin/false' },
+    })
+    assert.equal(lastAskpass(await readFile(log, 'utf8')), '|')
+
+    process.env.HTTPS_PROXY = 'http://proxy.invalid:8080'
+    await writeFile(log, '')
+    await writeFile(stderrFile, cases[0][0])
+    await assert.rejects(
+      () => networkGit(repo, ['push', 'origin', 'HEAD:main'], { token: TOKEN, timeoutMs: 5000 }),
+      (error: unknown) => error instanceof GithubGitError && error.kind === 'auth',
+    )
+    const proxied = readConfig(await readFile(log, 'utf8'))
+
+    assert.equal(proxied.has('http.proxy'), false)
+    assert.equal(proxied.get('core.askPass'), '')
+    assert.equal(proxied.get('http.cookieFile'), '')
   },
 )

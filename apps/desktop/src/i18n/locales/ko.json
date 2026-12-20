@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "{device} 기기에서 엔진과 로그인 정보가 제거됩니다. 대화 기록은 Nuphos에 유지됩니다.",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "{device}에서 {name}과(와) 설정을 제거합니다. {device}의 CLI 로그인은 사용자의 것이므로 그대로 유지됩니다.",
   "This replaces the link to {step}.": "‘{step}’ 연결을 대체합니다.",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "이 저장소에는 액세스 권한을 다른 곳으로 보낼 수 있는 Git 설정이 있습니다. 해당 설정을 제거하고 다시 시도하세요.",
   "This request expired. Nothing was changed.": "이 요청은 만료되었습니다. 아무것도 변경되지 않았습니다.",
   "This request expires at {date}": "이 요청은 {date}에 만료됩니다",
   "This request is closed. Ask for the secret again in the chat.": "이 요청은 종료되었습니다. 채팅에서 시크릿을 다시 요청하세요.",

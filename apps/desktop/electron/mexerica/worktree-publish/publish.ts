@@ -150,6 +150,20 @@ async function push(
   await inspectGit(record.worktreeRoot, 'check-ref-format', '--branch', record.branch).catch(() => {
     throw new GithubGitError('rejected', 'Invalid branch name')
   })
+  const history = (
+    await localGit(
+      record.worktreeRoot,
+      ['log', '--name-only', '--format=', `refs/heads/${record.baseBranch}..HEAD`],
+      { signal },
+    )
+  )
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const blockedHistory = [...new Set(blockedSecretPaths(history))]
+
+  if (blockedHistory.length)
+    throw new GithubGitError('secret-files', 'Some files look like secrets', blockedHistory)
   const url = ctx.remoteUrl ?? githubHttpsUrl(remote.owner, remote.repo)
 
   await networkGit(

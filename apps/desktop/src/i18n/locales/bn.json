@@ -8892,6 +8892,7 @@
   "This removes the runtime and its sign-in from {device}. Your conversation history stays in Nuphos.": "এটি {device} থেকে AI এবং এর সাইন-ইন সরিয়ে দেয়। আপনার কথোপকথনের ইতিহাস Nuphos-এ থাকে।",
   "This removes {name} and its settings from {device}. The CLI sign-in on {device} is yours and stays.": "এটি {name} এবং এর সেটিংস {device} থেকে সরিয়ে দেয়। {device}-এ CLI সাইন-ইন আপনার এবং থাকবে৷",
   "This replaces the link to {step}.": "এটি {step} লিঙ্কটিকে প্রতিস্থাপন করে।",
+  "This repository has Git settings that could send your access elsewhere. Remove them and try again.": "এই রিপোজিটরিতে এমন Git সেটিংস আছে যা আপনার অ্যাক্সেসকে অন্য জায়গায় পাঠাতে পারে। সেগুলি সরিয়ে আবার চেষ্টা করুন।",
   "This request expired. Nothing was changed.": "এই অনুরোধ মেয়াদ শেষ. কিছুই পরিবর্তন করা হয় নি.",
   "This request expires at {date}": "এই অনুরোধের মেয়াদ {date} এ শেষ হবে",
   "This request is closed. Ask for the secret again in the chat.": "এই অনুরোধ বন্ধ. আড্ডায় আবার গোপন কথা জিজ্ঞেস করুন।",
