@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
 import { parseSseEvent } from '../../../agent/stream-errors.ts'
-import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { geminiUsage } from './gemini-native-usage.ts'
+import { nativeOutputGuard } from './native-output-guard.ts'
 
 import type { GeminiPostUsage } from './gemini-native-usage.ts'
 
@@ -146,7 +146,7 @@ async function readGeminiStream(
   response: Response,
   signal: AbortSignal,
   receive: Receive,
-  key: string,
+  reflectsKey: (text: string) => boolean,
 ) {
   const body = geminiBody(response)
   const parts: GeminiPart[] = []
@@ -165,11 +165,7 @@ async function readGeminiStream(
 
   for await (const event of events(body, signal)) {
     receive.current()
-    if (
-      !object(event) ||
-      event.error !== undefined ||
-      containsProviderKey(JSON.stringify(event), key)
-    )
+    if (!object(event) || event.error !== undefined || reflectsKey(JSON.stringify(event)))
       throw geminiFailure()
     confirmModel(event.modelVersion)
     const item = candidate(event)
@@ -208,6 +204,7 @@ export async function postGemini({
   url,
   body,
   key,
+  reflectsKey = nativeOutputGuard(key),
   check,
   dispatched,
   onUsage,
@@ -217,11 +214,12 @@ export async function postGemini({
   url: string
   body: string
   key: string
+  reflectsKey?: (text: string) => boolean
   check: (returned?: string) => void
   dispatched: () => void
   onUsage?: UsageReporter
 }>) {
-  if (containsProviderKey(body, key)) throw geminiFailure()
+  if (reflectsKey(body)) throw geminiFailure()
   const id = randomUUID()
   const dispatchedAt = Date.now()
   let modelId: string | undefined
@@ -258,7 +256,7 @@ export async function postGemini({
           check(returned)
         },
       },
-      key,
+      reflectsKey,
     )
 
     check(modelId)

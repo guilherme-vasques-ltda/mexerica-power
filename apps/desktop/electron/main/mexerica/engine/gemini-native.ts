@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { validateToolSchema } from '../../../../shared/mexerica/model-profile/tool-schema.ts'
-import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { GEMINI_NATIVE_REVISION, geminiAccess } from './gemini-native-access.ts'
 import { functionName, geminiFailure, postGemini } from './gemini-native-stream.ts'
+import { nativeOutputGuard, nativeVisibleGuard } from './native-output-guard.ts'
 import { TOOL_EXCHANGE_VERSION } from './tool-exchange-contract.ts'
 import { validOutput } from './tool-exchange-record.ts'
 
@@ -182,6 +182,10 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
         const key = await connection.key()
 
         if (!key) throw geminiFailure()
+        const reflectsKey = nativeOutputGuard(key)
+        const blockedOutput = nativeVisibleGuard(reflectsKey, request)
+
+        if (blockedOutput()) throw geminiFailure()
         const contents: Contents = (request.history ?? []).map(({ role, text }) => ({
           role: role === 'user' ? 'user' : 'model',
           parts: [{ text }],
@@ -203,6 +207,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
             signal,
             url,
             key,
+            reflectsKey,
             body: requestBody(contents, declared, request.systemPrompt),
             check,
             dispatched: () => {
@@ -212,7 +217,8 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
 
           returnedModel = result.modelId
           for (const text of result.text) visible.push(text)
-          if (containsProviderKey(visible.join(''), key)) throw geminiFailure()
+
+          if (blockedOutput(visible.join(''), result.calls)) throw geminiFailure()
           if (!result.calls.length) {
             await checkKey()
             for (const text of visible) request.text(text)

@@ -6,6 +6,7 @@ import { validateToolSchema } from '../../../../shared/mexerica/model-profile/to
 import { compatibleHeaders } from '../compatible-provider-bridge.ts'
 import { checkedProviderResponse } from '../compatible-provider-response.ts'
 
+import { nativeOutputGuard } from './native-output-guard.ts'
 import { opaque } from './tool-exchange-contract.ts'
 
 import type { NativeTool, ToolOutcome } from './tool-exchange-contract.ts'
@@ -41,7 +42,12 @@ export type GrokModelCallUsage = ReturnType<typeof counts> & {
   outcome: (typeof outcomes)[number]
 }
 
-async function readResponse(response: Response, signal: AbortSignal, key: string) {
+async function readResponse(
+  response: Response,
+  signal: AbortSignal,
+  key: string,
+  reflectsKey: (text: string) => boolean,
+) {
   const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
 
   if (!response.ok || !response.body || contentType !== 'application/json') {
@@ -51,8 +57,10 @@ async function readResponse(response: Response, signal: AbortSignal, key: string
   const source = Readable.fromWeb(response.body, { signal })
   let reply: Record<string, unknown> | null = null
 
-  for await (const json of checkedProviderResponse(source, contentType, key))
+  for await (const json of checkedProviderResponse(source, contentType, key)) {
+    if (reflectsKey(json)) throw failed()
     reply = record(JSON.parse(json))
+  }
 
   return reply
 }
@@ -64,6 +72,7 @@ export async function postGrokResponse({
   body,
   model,
   key,
+  reflectsKey = nativeOutputGuard(key),
   report,
 }: {
   send: typeof fetch
@@ -72,6 +81,7 @@ export async function postGrokResponse({
   body: string
   model: string
   key: string
+  reflectsKey?: (text: string) => boolean
   report: (call: GrokModelCallUsage) => void
 }) {
   if (Buffer.byteLength(body) > MAX_BODY) throw failed()
@@ -94,7 +104,7 @@ export async function postGrokResponse({
       redirect: 'error',
       signal: deadline,
     })
-    const reply = await readResponse(response, deadline, key)
+    const reply = await readResponse(response, deadline, key, reflectsKey)
 
     if (
       typeof reply?.model === 'string' &&

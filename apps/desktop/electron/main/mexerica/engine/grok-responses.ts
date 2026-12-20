@@ -5,7 +5,6 @@ import {
   resolveCapability,
 } from '../../../../shared/mexerica/model-profile/index.ts'
 import { MAX_VISION_BYTES } from '../../../../shared/mexerica/vision-image.ts'
-import { containsProviderKey } from '../compatible-provider-response.ts'
 import { cleanVisionImage } from '../vision/image.ts'
 
 import { replayGrokInput, revalidateReplay } from './grok-responses-tool-state.ts'
@@ -16,6 +15,7 @@ import {
   grokOutput,
   postGrokResponse,
 } from './grok-responses-wire.ts'
+import { nativeOutputGuard, nativeVisibleGuard } from './native-output-guard.ts'
 
 import type {
   CapabilityInput,
@@ -199,6 +199,10 @@ export function createGrokResponses({
         const key = await connection.key()
 
         if (!key) throw failed()
+        const reflectsKey = nativeOutputGuard(key)
+        const blockedOutput = nativeVisibleGuard(reflectsKey, request)
+
+        if (blockedOutput()) throw failed()
         const input = await replayGrokInput(state.user, state.batches, exchange, {
           signal,
           check: () => check(model, signal),
@@ -224,7 +228,7 @@ export function createGrokResponses({
           include: ['reasoning.encrypted_content'],
         })
 
-        if (containsProviderKey(body, key) || (await connection.key()) !== key) throw failed()
+        if (reflectsKey(body) || (await connection.key()) !== key) throw failed()
         check(model, signal)
         revalidateReplay(exchange, state.batches)
         signal.throwIfAborted()
@@ -236,6 +240,7 @@ export function createGrokResponses({
           body,
           model,
           key,
+          reflectsKey,
           report: reportUsage,
         })
 
@@ -243,7 +248,7 @@ export function createGrokResponses({
         check(model, signal)
         const parsed = grokOutput(output)
 
-        if (containsProviderKey(parsed.text.join(''), key)) throw failed()
+        if (blockedOutput(parsed.text.join(''), parsed.calls)) throw failed()
         if (!parsed.calls.length) {
           exchange.close()
           local = undefined

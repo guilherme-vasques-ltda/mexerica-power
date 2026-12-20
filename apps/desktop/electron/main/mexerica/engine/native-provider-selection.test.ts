@@ -9,11 +9,13 @@ import { createGoogleAccess } from '../google-access.ts'
 import { frame, stream } from './gemini-native-fixtures.ts'
 import { originalChatTool } from './chat-tools.ts'
 import { nativeObservations } from './native-observations.ts'
+import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 import { setup } from './test-host.ts'
 import { connect, message, metadata } from './test-transport.ts'
 
 import type { CapabilityClaim } from '../../../../shared/mexerica/model-profile/index.ts'
 import type { NativeProviderSource } from './native-provider-selection.ts'
+import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
 import type { TestContext } from 'node:test'
 
@@ -97,7 +99,7 @@ function fixtureEvidence(
   }
 }
 
-function grokReply(call: boolean) {
+function grokReply(call: false | typeof toolCall, text = 'done') {
   return Response.json({
     model: grok.model,
     status: 'completed',
@@ -106,12 +108,12 @@ function grokReply(call: boolean) {
       ? [
           {
             type: 'function_call',
-            call_id: toolCall.id,
-            name: toolCall.name,
-            arguments: JSON.stringify(toolCall.args),
+            call_id: call.id,
+            name: call.name,
+            arguments: JSON.stringify(call.args),
           },
         ]
-      : [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'done' }] }],
+      : [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }],
   })
 }
 
@@ -126,6 +128,8 @@ async function fixture(
     revoke?: boolean
     voluntary?: boolean
     invalidSample?: boolean
+    credential?: string
+    replies?: readonly (string | { post: string })[]
   } = {},
 ) {
   let evidenceMode = options.mode
@@ -161,7 +165,7 @@ async function fixture(
     server: identity.server,
     guard: () => null,
   }
-  const key = randomUUID()
+  const key = options.credential ?? randomUUID()
   const posts: Record<string, unknown>[] = []
   const samples: Record<string, unknown>[] = []
   const toolRequests: unknown[] = []
@@ -271,14 +275,20 @@ async function fixture(
       )
     }
     posts.push(body)
-    const call = posts.length === 1 || options.repeat === true
+    const index = posts.length - 1
+    const reply = options.replies?.[index]
+    const text = typeof reply === 'string' ? reply : 'done'
+    const call =
+      reply && typeof reply !== 'string'
+        ? { ...toolCall, id: `fixture-post-${index}`, args: { channelId, text: reply.post } }
+        : reply === undefined && (posts.length === 1 || options.repeat === true) && toolCall
 
     if (route.card === 'xai') {
       assert.equal(url, `${grok.baseUrl}/responses`)
       assert.equal(headers.get('authorization'), `Bearer ${key}`)
       assert.equal(body.store, false)
 
-      return grokReply(call)
+      return grokReply(call, text)
     }
     assert.equal(
       url,
@@ -288,9 +298,7 @@ async function fixture(
 
     return stream(
       frame(
-        call
-          ? [{ functionCall: toolCall, thoughtSignature: 'fixture-signature' }]
-          : [{ text: 'done' }],
+        call ? [{ functionCall: call, thoughtSignature: 'fixture-signature' }] : [{ text }],
         true,
         {
           usageMetadata: {
@@ -306,8 +314,14 @@ async function fixture(
   const { sessionId } = await client.get('session/new', { _meta: meta })
 
   assert.equal(typeof sessionId, 'string')
-  const prompt = (value = 'prompt') =>
-    client.call('session/prompt', message(String(sessionId), value, meta))
+  const prompt = (value = 'prompt', attachments?: AttachmentIntent) => {
+    const request = message(String(sessionId), value, meta)
+
+    return client.call('session/prompt', {
+      ...request,
+      _meta: { ...request._meta, [responsesAttachmentMeta]: attachments },
+    })
+  }
   const anotherPrompt = async (value: string) => {
     const other = await client.get('session/new', { _meta: meta })
 
@@ -426,6 +440,82 @@ test('without a Google declaration, even current operation proof leaves chat on 
   assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
   assert.deepEqual(f.text(), ['[]', 'prompt'])
   assert.equal(f.posts.length, 0)
+})
+
+test('native output refuses significant fragments before display or a follow-up', async (t) => {
+  const ordinary = 'Review the fixture-key-for-two-turns example.'
+  const credential = 'fixture-key-for-two-turns-Q7z8w0RcJ4n6v3ByPx2t'
+
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, {
+        credential,
+        replies: [ordinary, credential.slice(-20)],
+      })
+
+      assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+      assert.ok((await f.prompt('follow up')).error)
+      assert.deepEqual(f.text(), [ordinary])
+      assert.equal(f.posts.length, 2)
+      assert.ok(JSON.stringify(f.posts[1]).includes(ordinary))
+      assert.equal(f.toolRequests.length, 0)
+    })
+})
+
+test('native output checks assistant history before displaying a follow-up', async (t) => {
+  const credential = 'J2r5Cp9x7Kq4sT8g3Rk6jN0w'
+  const first = credential.slice(0, 12)
+
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, {
+        credential,
+        replies: [first, credential.slice(first.length)],
+      })
+
+      assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+      assert.ok((await f.prompt('follow up')).error)
+      assert.deepEqual(f.text(), [first])
+      assert.equal(f.posts.length, 2)
+      assert.equal(f.toolRequests.length, 0)
+    })
+})
+
+test('native output checks previously posted messages before approving a new post', async (t) => {
+  const credential = 'J2r5Cp9x7Kq4sT8g3Rk6jN0w'
+  const first = credential.slice(0, 12)
+
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, {
+        credential,
+        replies: [{ post: first }, 'done', { post: credential.slice(first.length) }],
+      })
+
+      assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+      assert.ok((await f.prompt('follow up')).error)
+      assert.equal(f.posts.length, 3)
+      assert.deepEqual(f.toolRequests, [
+        { name: toolCall.name, arguments: { channelId, text: first } },
+      ])
+    })
+})
+
+test('selected media receipts do not downgrade native conversations or change their history', async (t) => {
+  const attachments = { version: 1, receipt: randomUUID(), turnId: randomUUID() } as const
+
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, { replies: ['a normal reply', 'another normal reply'] })
+
+      assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+      assert.ok((await f.prompt('selected media', attachments)).error)
+      assert.equal(f.posts.length, 1)
+      assert.deepEqual((await f.prompt('ordinary follow-up')).result, { stopReason: 'end_turn' })
+      assert.equal(f.posts.length, 2)
+      assert.doesNotMatch(JSON.stringify(f.posts[1]), /selected media/u)
+      assert.equal(f.toolRequests.length, 0)
+    })
 })
 
 test('neither a duplicate provider call nor revocation can rerun the tool or fall back', async (t) => {
