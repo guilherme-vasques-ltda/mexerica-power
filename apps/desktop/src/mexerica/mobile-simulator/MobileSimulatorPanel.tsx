@@ -13,12 +13,13 @@ import { isDeviceOn, useMobileSimulator } from './useMobileSimulator.ts'
 import type { MobileSimulatorDevice } from '../../../shared/mexerica/mobile-simulator.ts'
 
 function deviceLabel(device: MobileSimulatorDevice, started: Set<string>): string {
-  const parts = [device.name]
+  return `${device.name} · ${isDeviceOn(device, started) ? t('On|device') : t('Off|device')}`
+}
 
-  if (device.runtime) parts.push(device.runtime)
-  parts.push(isDeviceOn(device, started) ? t('On') : t('Off'))
+function deviceDetails(device: MobileSimulatorDevice): string {
+  const platform = device.platform === 'ios' ? 'iPhone' : 'Android'
 
-  return parts.join(' · ')
+  return device.runtime ? `${platform} · ${device.runtime}` : platform
 }
 
 function Skeleton() {
@@ -57,7 +58,7 @@ function DeviceActions({
           disabled={busy !== null}
           onClick={() => void simulator.boot(device)}
         >
-          {t('Turn on')}
+          {t('Turn on|device')}
         </Button>
       )}
       {on && started.has(device.id) && (
@@ -68,7 +69,7 @@ function DeviceActions({
           disabled={busy !== null}
           onClick={() => void simulator.shutdown(device)}
         >
-          {t('Turn off')}
+          {t('Turn off|device')}
         </Button>
       )}
       {device.platform === 'ios' && diagnosis === 'ready' && (
@@ -129,13 +130,14 @@ export function MobileSimulatorPanel({
   const iosProblem = diagnosis && diagnosis.ios !== 'ready' ? errorText(diagnosis.ios) : null
   const androidProblem =
     diagnosis && diagnosis.android !== 'ready' ? errorText(diagnosis.android) : null
+  const bothMissing = !loadError && Boolean(iosProblem && androidProblem)
 
   return (
     <section
       aria-label={t('Mobile simulator')}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-auto p-4 text-main"
     >
-      <h2 className="text-sm font-semibold">{t('Mobile simulator')}</h2>
+      {!bothMissing && <h2 className="text-sm font-semibold">{t('Mobile simulator')}</h2>}
       {loadError && (
         <div className="flex flex-col items-start gap-2">
           <p role="alert" className="text-[12.5px] text-status-danger">
@@ -146,7 +148,7 @@ export function MobileSimulatorPanel({
           </Button>
         </div>
       )}
-      {!loadError && diagnosis && iosProblem && androidProblem && (
+      {bothMissing && (
         <EmptyState
           icon={Smartphone}
           title={t('Mobile simulator')}
@@ -155,12 +157,8 @@ export function MobileSimulatorPanel({
               <span>
                 {t('See your iPhone or Android app next to the chat while the Bot edits the code.')}
               </span>
-              <span role="alert" className="text-status-danger">
-                {iosProblem}
-              </span>
-              <span role="alert" className="text-status-danger">
-                {androidProblem}
-              </span>
+              <span role="status">{iosProblem}</span>
+              <span role="status">{androidProblem}</span>
             </div>
           }
           primaryAction={{ label: t('Try again'), onClick: () => void simulator.load() }}
@@ -168,7 +166,12 @@ export function MobileSimulatorPanel({
       )}
       {!loadError && diagnosis && !(iosProblem && androidProblem) && (
         <>
-          {iosProblem && (
+          {iosProblem && diagnosis.ios === 'unsupported-platform' && (
+            <p role="status" className="text-[12.5px] text-secondary">
+              {iosProblem}
+            </p>
+          )}
+          {iosProblem && diagnosis.ios !== 'unsupported-platform' && (
             <p role="alert" className="text-[12.5px] text-status-danger">
               {iosProblem}
             </p>
@@ -201,7 +204,7 @@ export function MobileSimulatorPanel({
                 options={devices.map((device) => ({
                   value: device.id,
                   label: deviceLabel(device, started),
-                  group: device.platform === 'ios' ? 'iPhone' : 'Android',
+                  description: deviceDetails(device),
                 }))}
               />
               {selected && (

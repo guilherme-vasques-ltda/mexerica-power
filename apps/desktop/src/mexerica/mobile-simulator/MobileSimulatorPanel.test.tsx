@@ -139,7 +139,7 @@ test('both tools missing shows the empty state with the reasons and Try again', 
   assert.match(panel.body.textContent ?? '', /See your iPhone or Android app next to the chat/)
   assert.match(panel.body.textContent ?? '', /iPhone simulators need a Mac with Xcode\./)
   assert.match(panel.body.textContent ?? '', /Install Android Studio to use the Android emulator\./)
-  assert.equal(panel.body.querySelectorAll('[role="alert"]').length, 2)
+  assert.equal(panel.body.querySelectorAll('[role="status"]').length, 2)
   assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Try again'))
 })
 

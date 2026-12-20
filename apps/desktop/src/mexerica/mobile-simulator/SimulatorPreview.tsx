@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button.tsx'
@@ -81,10 +82,11 @@ export function SimulatorPreview({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-2">
       <div className="flex w-full items-center justify-end">
         <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={refresh}>
+          <RotateCw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
           {t('Refresh')}
         </Button>
       </div>
-      <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-2">
+      <div className="flex min-h-0 w-full max-w-72 flex-1 items-start justify-center">
         {loading && !url && (
           <div aria-busy="true" className="h-48 w-28 animate-pulse rounded-xl bg-surface-muted" />
         )}
@@ -92,7 +94,7 @@ export function SimulatorPreview({
           <img
             src={url}
             alt={t('Screen of {device}', { device: deviceName })}
-            className="max-h-full max-w-full rounded-xl object-contain"
+            className="max-h-full w-full rounded-2xl border border-line-control object-contain"
           />
         )}
       </div>
