@@ -139,17 +139,15 @@ export function createRenderUiTool(options: {
       }),
     execute: async ({ label: _label, ...input }) => {
       if (drawnSoFar(turn) >= MAX_BLOCKS_PER_MESSAGE) {
-        return Promise.reject(
-          new Error(
-            `This message already has ${String(MAX_BLOCKS_PER_MESSAGE)} blocks; write the rest as Markdown.`,
-          ),
+        throw new Error(
+          `This message already has ${String(MAX_BLOCKS_PER_MESSAGE)} blocks; write the rest as Markdown.`,
         )
       }
       const checked = renderUiBlock(input, allowedIds, {
         turnSources: getTurnSources(turn),
       })
 
-      if (!checked.ok) return Promise.reject(new Error(checked.reason))
+      if (!checked.ok) throw new Error(checked.reason)
       countDrawn(turn)
       if (sessionId && checked.block.type === 'evidence-check')
         await rememberEvidenceBlock(sessionId, checked.block)
