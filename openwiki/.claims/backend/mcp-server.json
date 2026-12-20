@@ -306,11 +306,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:ae4a198a100d5d1f817316684c5ac5b34ce418fa3f9f3b1e0d0c9f2c35a56893"
+          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
-          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
+          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
         }
       ]
     },
@@ -618,11 +618,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:ae4a198a100d5d1f817316684c5ac5b34ce418fa3f9f3b1e0d0c9f2c35a56893"
+          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
-          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
+          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
         }
       ]
     },

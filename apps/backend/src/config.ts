@@ -90,6 +90,7 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),

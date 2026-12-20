@@ -16,6 +16,7 @@ import {
   member,
   unavailable,
 } from './store'
+import { agentView } from './agents'
 import { bellView } from './bell'
 import { externalBotProviders, linkProvider } from './providers'
 import { touch } from './turns'
@@ -40,6 +41,7 @@ export async function list(scope: Scope) {
           seenAt: 1,
           expiresAt: 1,
           bell: 1,
+          agent: 1,
         },
       },
       { $set: { mongoNow: '$$NOW' } },
@@ -61,6 +63,7 @@ export async function list(scope: Scope) {
       wake: externalBotProviders[providerId].wake,
       renews: true,
       ...(providerId === 'grok' ? { bell: bellView(link) } : {}),
+      ...(providerId === 'capy' || providerId === 'devin' ? { agent: agentView(link) } : {}),
       seenAt: seenAt?.toISOString() ?? null,
       expiresAt: expiresAt.toISOString(),
       conversations: grants.map(({ channel, epoch, kind, paused }) => ({

@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
+import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
+
+import { agentHint, agentStateText } from './agentState'
+import { MUSE_EVERY_MINUTES } from './museState'
 import { bridgeState } from './connectionState'
 import { useNow } from './stateText'
 
@@ -18,6 +22,19 @@ export function ExternalBotHint({
   const bot = bots.find((item) => item.conversations.some((c) => c.channel === channel))
   const state = bot && channel ? bridgeState(bot, channel, now) : undefined
   const notified = bot?.bell?.configured && bot.bell.on
+
+  if (bot?.providerId === 'muse')
+    return (
+      <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
+        {t('Muse comes by every {n} minutes and answers here.', { n: MUSE_EVERY_MINUTES })}
+      </p>
+    )
+  if (bot && isAgentLink(bot))
+    return (
+      <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
+        {bot.agent?.failed && channel ? agentStateText(bot, channel) : agentHint(bot)}
+      </p>
+    )
 
   return (
     <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">

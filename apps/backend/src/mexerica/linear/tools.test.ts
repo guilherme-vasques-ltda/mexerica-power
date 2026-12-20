@@ -15,6 +15,8 @@ import { linearToolModuleFor } from './tools'
 import type { LinearAccessAccount } from './access'
 import type { LinearFetch } from './api'
 import type { LinearToolDeps } from './tool-runtime'
+import { LinearApiError } from './api'
+import { explainLinearError } from './tool-runtime'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -234,18 +236,18 @@ function fakeFetch() {
                           ],
                         },
                         lead: { id: 'user-1', name: 'Ana' },
-                        updates: {
-                          nodes: [
-                            {
-                              id: 'up-1',
-                              body: 'Avançou',
-                              health: 'onTrack',
-                              createdAt: '2026-12-02',
-                              url: 'https://linear.app/u/1',
-                              user: { id: 'user-1', name: 'Ana' },
-                            },
-                          ],
-                        },
+                      },
+                      projectUpdates: {
+                        nodes: [
+                          {
+                            id: 'up-1',
+                            body: 'Avançou',
+                            health: 'onTrack',
+                            createdAt: '2026-12-02',
+                            url: 'https://linear.app/u/1',
+                            user: { id: 'user-1', name: 'Ana' },
+                          },
+                        ],
                       },
                     }
                   : query.includes('LinearListProjects')
@@ -328,13 +330,13 @@ function fakeFetch() {
 }
 
 describe('Linear native read tool surface', () => {
-  test('describes every read tool within the size budget', () => {
+  test('describes every tool within the size budget', () => {
     const defs = linearToolDefinitions as unknown as Definition[]
 
-    expect(defs).toHaveLength(9)
+    expect(defs).toHaveLength(20)
     for (const definition of defs) expect(definition.description.length).toBeLessThanOrEqual(240)
     expect(JSON.stringify(defs).length).toBeLessThanOrEqual(9000)
-    expect(new Set(defs.map((entry) => entry.name)).size).toBe(9)
+    expect(new Set(defs.map((entry) => entry.name)).size).toBe(20)
   })
 
   test('has no definitions when off, on the included AI engine, without accounts or verbs', async () => {
@@ -361,7 +363,12 @@ describe('Linear native read tool surface', () => {
       surfaceDeps((verb) => (verb === 'create' ? [readAccount()] : [])),
     )
 
-    expect(namesOf(onlyCreate)).toEqual([LINEAR_TOOLS.accounts])
+    expect(namesOf(onlyCreate)).toEqual([
+      LINEAR_TOOLS.accounts,
+      LINEAR_TOOLS.createIssue,
+      LINEAR_TOOLS.createLabel,
+      LINEAR_TOOLS.projectUpdate,
+    ])
   })
 
   test('only lists read tools for a read Bot, and updates when the permission changes', async () => {
@@ -377,6 +384,37 @@ describe('Linear native read tool surface', () => {
     expect(namesOf(first)).not.toContain('linear_create_issue')
     accounts = []
     expect(namesOf(await linearToolModuleFor(ctx(), deps))).toEqual([])
+  })
+
+  test('exposes only the write verbs the Bot is granted', async () => {
+    const verbs = ['read', 'create', 'edit', 'comment'] as const
+    const namesFor = async (allowed: readonly string[]) =>
+      namesOf(
+        await linearToolModuleFor(
+          ctx(),
+          surfaceDeps((verb) => (allowed.includes(verb) ? [readAccount()] : [])),
+        ),
+      )
+
+    const comment = await namesFor(['comment'])
+
+    expect(comment).toEqual([LINEAR_TOOLS.accounts, LINEAR_TOOLS.comment])
+    const edit = await namesFor(['edit'])
+
+    expect(edit).toContain(LINEAR_TOOLS.updateIssue)
+    expect(edit).toContain(LINEAR_TOOLS.setStatus)
+    expect(edit).toContain(LINEAR_TOOLS.setLabels)
+    expect(edit).toContain(LINEAR_TOOLS.setCycleProject)
+    expect(edit).toContain(LINEAR_TOOLS.linkPr)
+    expect(edit).toContain(LINEAR_TOOLS.relateIssues)
+    expect(edit).toContain(LINEAR_TOOLS.linkConversation)
+    expect(edit).not.toContain(LINEAR_TOOLS.getIssue)
+    expect(edit).not.toContain(LINEAR_TOOLS.createIssue)
+    expect(edit).not.toContain(LINEAR_TOOLS.comment)
+    const all = await namesFor(verbs)
+
+    expect(all).toHaveLength(20)
+    expect(new Set(all).size).toBe(20)
   })
 
   test('Claude Code declares the tools directly, OpenCode defers, Codex follows the flag, Antigravity dispatches', async () => {
@@ -537,5 +575,63 @@ describe('Linear native read tool surface', () => {
       code: 'linear_rate_limited',
     })
     await expect(consumeLinearToolCall(ctx({ turnKey: 'turn-2' }), null)).resolves.toBeUndefined()
+  })
+  test('write tools follow the same runtime surfaces as read tools', async () => {
+    const full = await linearToolModuleFor(
+      ctx(),
+      surfaceDeps((verb) => (verb === 'read' || verb === 'create' ? [readAccount()] : [])),
+    )
+    const names = (entries: readonly unknown[]) =>
+      entries.map((entry) => (entry as Definition).name)
+    const enumOf = (definition: unknown) =>
+      ((definition as Definition).inputSchema as { properties: { tool: { enum: string[] } } })
+        .properties.tool.enum
+
+    expect(names(full.definitions)).toContain(LINEAR_TOOLS.createIssue)
+    const opencode = toolModulesForRuntime([full], 'opencode')
+
+    expect(enumOf(opencode.at(-1)!.definitions[0])).toContain(LINEAR_TOOLS.createIssue)
+    config.mexericaLeanToolsCodex = false
+    expect(names(toolModulesForRuntime([full], 'codex')[0]!.definitions)).toContain(
+      LINEAR_TOOLS.createIssue,
+    )
+    config.mexericaLeanToolsCodex = true
+    const antigravity = toolModulesForRuntime([full], 'antigravity')
+
+    expect(enumOf(antigravity[0]!.definitions[0])).toContain(LINEAR_TOOLS.createIssue)
+  })
+
+  test('maps Linear plan limits, auth, rate limits and missing resources to clear errors without the token', async () => {
+    const responses: (() => Response)[] = [
+      () =>
+        new Response(JSON.stringify({ errors: [{ message: 'Plan limit reached' }] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      () => new Response('{}', { status: 429, headers: { 'retry-after': '12' } }),
+      () => new Response('{}', { status: 404 }),
+    ]
+    const deps: LinearToolDeps = {
+      ...surfaceDeps(),
+      fetch: async () => responses.shift()!(),
+    }
+    const handlers = (await linearToolModuleFor(ctx(), deps)).handlers(ctx())
+
+    for (const expected of ['linear_plan_limit', 'linear_rate_limited', 'linear_not_found']) {
+      const result = await handlers[LINEAR_TOOLS.getIssue]!({ issue: 'MEX-123' })
+
+      expect(result.isError).toBe(true)
+      const text = (result.content[0] as { text: string }).text
+
+      expect(text).toContain(expected)
+      expect(JSON.stringify(result)).not.toContain(TOKEN)
+    }
+    const limited = explainLinearError(new LinearApiError(429, 12))
+
+    expect((limited.content[0] as { text: string }).text).toContain('after 12 seconds')
+    const unauthorized = explainLinearError(new LinearApiError(401))
+
+    expect((unauthorized.content[0] as { text: string }).text).toContain('linear_reconnect')
+    expect(JSON.stringify(unauthorized)).not.toContain(TOKEN)
   })
 })

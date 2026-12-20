@@ -16,11 +16,14 @@ import {
   stepField,
   stopTask,
 } from './dispatch-deps'
-import { activeDispatch, bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
+import { ingestReport } from './dispatch-report'
+import { activeDispatch, bergaRequests, LIMITS } from './dispatch-store'
 import { crashedStepNext, resumeCrashedStep } from './run-crash'
 
-import type { BergaRequestDoc, BergaStepStatus, StoredStep } from './dispatch-store'
+import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
+
+export { ingestReport }
 
 /** The steps a step waits on, as stored in the same request. */
 export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
@@ -136,40 +139,6 @@ async function taskStarted(step: StoredStep) {
   const task = await getConversationBySessionId(step.sessionId)
 
   return Boolean(task?.messageCount)
-}
-
-type Report = { id: string; status: BergaStepStatus; summary: string; at: Date }
-
-/** A report changes its step once, and an older one never replaces a newer one. */
-export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, report: Report) {
-  const field = (name: string) => stepField(step.index, name)
-  const at = new Date()
-  const result = await bergaRequests().updateOne(
-    {
-      _id: doc._id,
-      [field('sessionId')]: step.sessionId,
-      ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
-      [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
-      [field('reportId')]: { $ne: report.id },
-      $or: [
-        { [field('reportedAt')]: { $exists: false } },
-        { [field('reportedAt')]: { $lte: report.at } },
-      ],
-    },
-    {
-      $set: {
-        [field('status')]: report.status,
-        [field('summary')]: clip(report.summary, LIMITS.summary),
-        [field('reportId')]: report.id,
-        [field('reportedAt')]: report.at,
-        ...(isTerminal(report.status) ? { [field('finishedAt')]: at } : {}),
-        updatedAt: at,
-      },
-      $unset: { [field('reason')]: '', [field('reasonCode')]: '' },
-    },
-  )
-
-  return result.modifiedCount > 0
 }
 
 /** The one automatic retry of a stalled step: the same Task is asked again, never a new Task. */

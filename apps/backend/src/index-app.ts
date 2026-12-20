@@ -13,8 +13,8 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
-import { startBellSweep } from '@/mexerica/bot-bridge/bell'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
+import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
@@ -275,7 +275,7 @@ export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
-  stopBellSweep = startBellSweep(config.botBridge)
+  stopBellSweep = startBridgeSweeps(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()

@@ -434,7 +434,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
         grants: true,
         tools: true,
         projectLinks: false,
-        links: false,
+        links: true,
       },
       accounts: [expect.objectContaining({ source: 'key' })],
     })
