@@ -416,6 +416,27 @@ test('Duplex cuts audio and screen with reserve and rejects late counts from tha
   assert.deepEqual(await r.live.command(duplex), { ok: false, error: 'live_cost_cap' })
 })
 
+test('Duplex pauses for missing usage, not as a drop or a cap, and Live can go on', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 100 })
+  const duplex = { ...start, config: { ...config, provider: 'gemini_duplex' as const } }
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(duplex)).ok)
+  clock = 5_000
+  r.provider().duplexUsage?.({ audioSeconds: 5 }, false)
+  clock = 26_000
+  t.mock.timers.tick(1000)
+  const paused = r.live.snapshot()!.broadcast
+
+  assert.equal(paused.pausedReason, 'usage_unavailable')
+  assert.equal(paused.micLive || paused.screenLive, false)
+  assert.equal(r.calls.closed, 2)
+  assert.ok((paused.spentMicroUsd ?? 0) < (paused.capMicroUsd ?? 0))
+  assert.ok((await r.live.command(duplex)).ok, 'continuing opens a new metered stream')
+})
+
 test('Duplex settles at the final provider duration without changing the local clock', async (t) => {
   let clock = 0
   const r = rig({ now: () => clock })

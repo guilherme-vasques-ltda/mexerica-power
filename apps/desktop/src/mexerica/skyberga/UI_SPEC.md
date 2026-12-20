@@ -1448,16 +1448,17 @@ Faixa entre o corpo e o composer, com borda Laranja:
 Aviso âmbar com `role="alert"`, sempre com estas três frases: o motivo, “Microfone e tela estão
 pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
 
-| `pausedReason`          | Título                               | Botões                               |
-| ----------------------- | ------------------------------------ | ------------------------------------ |
-| `protected_app`         | Live pausado: app protegido          | Continuar o Live, Encerrar o Live    |
-| `secure_input`          | Live pausado: campo de senha         | Continuar o Live, Encerrar o Live    |
-| `user_interrupted`      | Live pausado: você interrompeu       | Continuar o Live, Encerrar o Live    |
-| `mic_muted`             | Live pausado: microfone silenciado   | Reativar microfone, Encerrar o Live  |
-| `window_lost`           | Live pausado: perdi a janela         | Continuar o Live, Encerrar o Live    |
-| `provider_disconnected` | Live pausado: {provedor} desconectou | Continuar o Live, Encerrar o Live    |
-| `consent_revoked`       | Live pausado: permissão retirada     | Abrir Configurações, Encerrar o Live |
-| `cost_cap`              | Live pausado: teto de custo atingido | Abrir Configurações, Encerrar o Live |
+| `pausedReason`          | Título                                           | Botões                               |
+| ----------------------- | ------------------------------------------------ | ------------------------------------ |
+| `protected_app`         | Live pausado: app protegido                      | Continuar o Live, Encerrar o Live    |
+| `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live    |
+| `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live    |
+| `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live  |
+| `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live    |
+| `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live    |
+| `consent_revoked`       | Live pausado: permissão retirada                 | Abrir Configurações, Encerrar o Live |
+| `cost_cap`              | Live pausado: teto de custo atingido             | Abrir Configurações, Encerrar o Live |
+| `usage_unavailable`     | Live pausado: {provedor} parou de informar o uso | Continuar o Live, Encerrar o Live    |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some.
@@ -1469,6 +1470,13 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
 - `cost_cap`: o Main fecha a conexão, o microfone e a tela quando o custo estimado da sessão
   chega ao teto. Continuar e Reativar microfone recusam com `live_cost_cap` enquanto o teto não
   subir; uma sessão nova do Skyberga começa do zero.
+- `cost_cap` antes do teto (o gasto estimado no snapshot é menor que o teto, porque o Main
+  reservou margem para uso ainda não informado): o título vira “Live pausado: perto do teto de
+  custo” e a frase diz “Pausei em cerca de {gasto} de {teto} (estimativa)”. Sem os números no
+  snapshot, fica o texto do teto atingido.
+- `usage_unavailable`: o Gemini Live Duplex parou de mandar a leitura de uso. Não é desconexão:
+  sem números novos o Main não consegue manter o custo abaixo do teto e fecha a transmissão.
+  Continuar abre uma transmissão nova, medida de novo.
 
 ### 22.5 Os 21 erros
 

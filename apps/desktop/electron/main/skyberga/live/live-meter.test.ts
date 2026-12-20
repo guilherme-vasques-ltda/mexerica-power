@@ -83,7 +83,7 @@ test('missing or repeated usage cannot keep an unmetered Duplex stream open', (t
   assert.equal(reasons.at(-1), null)
   now = 41_000
   t.mock.timers.tick(1000)
-  assert.equal(reasons.at(-1), 'provider_disconnected')
+  assert.equal(reasons.at(-1), 'usage_unavailable')
   assert.ok(meter.metrics().spentMicroUsd > 0)
 })
 

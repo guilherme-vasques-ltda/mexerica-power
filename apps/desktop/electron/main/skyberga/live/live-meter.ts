@@ -16,7 +16,7 @@ import type { DuplexUsage } from './duplex-usage.ts'
  */
 const TICK_MS = 1000
 
-type Trip = 'cost_cap' | 'provider_disconnected' | null
+type Trip = 'cost_cap' | 'usage_unavailable' | null
 
 export function createLiveMeter(now: () => number, capCents?: () => number | undefined) {
   let timer: ReturnType<typeof setInterval> | undefined
@@ -45,7 +45,7 @@ export function createLiveMeter(now: () => number, capCents?: () => number | und
     cap()
   const trip = (): Trip => {
     if (reached(airing?.config)) return 'cost_cap'
-    if (airing?.duplex?.expired(now())) return 'provider_disconnected'
+    if (airing?.duplex?.expired(now())) return 'usage_unavailable'
 
     return null
   }

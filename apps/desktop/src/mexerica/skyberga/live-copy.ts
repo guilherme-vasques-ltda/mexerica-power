@@ -95,6 +95,18 @@ export const LIVE_PAUSE_COPY: Record<
     line: 'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.',
     actions: ['openSettings', 'end'],
   },
+  usage_unavailable: {
+    title: 'Live paused: {provider} stopped reporting usage',
+    line: 'Without fresh usage numbers I cannot keep the cost under the cap, so I paused. You can continue Live or end it.',
+    actions: CONTINUE,
+  },
+}
+
+/** A cost pause taken before the cap, so the next stretch does not pass it. */
+export const LIVE_CAP_MARGIN_COPY: (typeof LIVE_PAUSE_COPY)['cost_cap'] = {
+  title: 'Live paused: close to the cost cap',
+  line: 'I paused at about {spent} of {cap} (estimate), so the next stretch would not go past the cap. Raise the cap in Settings › Skyberga to go on.',
+  actions: ['openSettings', 'end'],
 }
 
 type ErrorCopy = { title: SkyKey; lines: SkyKey[]; settings: boolean }

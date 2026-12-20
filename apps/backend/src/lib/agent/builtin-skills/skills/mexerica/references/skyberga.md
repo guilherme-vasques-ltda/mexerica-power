@@ -37,7 +37,7 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
     - `openai_live` (**BYOK only**, voice only)
   - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
-  - For Gemini Live Duplex, the estimate counts billed audio and screen time (including silence), plus background reasoning. The elapsed time on screen is not the provider's billed time. Live can stop early to leave room for usage not yet reported, or pause if updates stop arriving. The cap is an estimate, not a guarantee of the final bill.
+  - For Gemini Live Duplex, the estimate counts billed audio and screen time (including silence), plus background reasoning. The elapsed time on screen is not the provider's billed time. Live can stop early to leave room for usage not yet reported (the notice says **close to the cost cap** and shows the estimate; raise the cap in Settings › Skyberga to go on), or pause if usage updates stop arriving (the notice says the provider **stopped reporting usage**; this is not a dropped connection, and **Continue Live** starts a fresh, metered stream). The cap is an estimate, not a guarantee of the final bill.
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
 
 ## Window capture (Desktop)

@@ -28,6 +28,7 @@ export const LIVE_PAUSE_REASONS = Object.freeze([
   'provider_disconnected',
   'consent_revoked',
   'cost_cap',
+  'usage_unavailable',
 ] as const)
 export const LIVE_PROVIDERS = Object.freeze([
   'gemini_live',
