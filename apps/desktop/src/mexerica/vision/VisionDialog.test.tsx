@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { crc32 } from 'node:zlib'
 
 import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
@@ -6,6 +7,12 @@ import { act, useState } from 'react'
 
 import { cleanVisionImage } from '../../../electron/main/mexerica/vision/image'
 
+import {
+  readReduceImages,
+  REDUCE_IMAGES_KEY,
+  resetReduceImagesForTest,
+  setReduceImages,
+} from './reducePref'
 import { MAX_RAW_PICK_BYTES } from './resize'
 
 import type { AppSelectOption } from '../../components/ui/select'
@@ -38,6 +45,39 @@ const smallJpeg = Buffer.from(
   'base64',
 )
 const image = new File([smallJpeg], 'private.jpg', { type: 'image/jpeg' })
+
+function pngChunk(type: string, data: Uint8Array) {
+  const chunk = new Uint8Array(12 + data.length)
+  const view = new DataView(chunk.buffer)
+
+  view.setUint32(0, data.length)
+  chunk.set(Buffer.from(type, 'latin1'), 4)
+  chunk.set(data, 8)
+  view.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)))
+
+  return chunk
+}
+
+function realPng(name: string, width: number, height: number, metadataBytes = 0) {
+  const header = new Uint8Array(13)
+  const view = new DataView(header.buffer)
+
+  view.setUint32(0, width)
+  view.setUint32(4, height)
+  header.set([8, 2, 0, 0, 0], 8)
+  const parts = [
+    Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('tEXt', new Uint8Array(metadataBytes).fill(0x41)),
+    pngChunk('IDAT', Uint8Array.from([0x78, 0x9c, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01])),
+    pngChunk('IEND', new Uint8Array()),
+  ]
+  const file = new File(parts, name, { type: 'image/png' })
+
+  sizes.set(file, { width, height })
+
+  return file
+}
 
 function picture(name: string, width: number, height: number, bytes: number) {
   const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg'
@@ -165,6 +205,8 @@ afterEach(async () => {
   for (const list of [requests, cancellations, errors, drafts, released, canvases]) list.length = 0
   sizes.clear()
   Object.assign(decoding, { order: [], now: 0, most: 0 })
+  resetReduceImagesForTest()
+  dom.localStorage.removeItem(REDUCE_IMAGES_KEY)
 })
 
 function button(label: string) {
@@ -208,6 +250,21 @@ async function edit(text: string) {
     setter.call(field, text)
     field.dispatchEvent(new dom.Event('input', { bubbles: true }))
   })
+}
+
+function reduceSwitch() {
+  const item = body.querySelector('button[role="switch"][aria-label="Reduce large images"]')
+
+  assert.ok(item instanceof dom.HTMLButtonElement)
+
+  return item
+}
+
+async function toggleReduce() {
+  const item = reduceSwitch()
+
+  assert.equal(item.disabled, false)
+  await act(async () => item.click())
 }
 
 async function confirmDestination() {
@@ -391,6 +448,96 @@ test('only the current file draws a thumbnail and both decoded images are releas
     Reflect.set(surface, 'getContext', saved)
     Reflect.set(globalThis, 'createImageBitmap', decode)
   }
+})
+
+test('the reduce preference is on by default and only the stored 0 turns it off', () => {
+  resetReduceImagesForTest()
+  dom.localStorage.removeItem(REDUCE_IMAGES_KEY)
+  assert.equal(readReduceImages(), true)
+  setReduceImages(false)
+  assert.equal(dom.localStorage.getItem(REDUCE_IMAGES_KEY), '0')
+  resetReduceImagesForTest()
+  assert.equal(readReduceImages(), false)
+  dom.localStorage.setItem(REDUCE_IMAGES_KEY, '1')
+  resetReduceImagesForTest()
+  assert.equal(readReduceImages(), true)
+  dom.localStorage.setItem(REDUCE_IMAGES_KEY, 'yes')
+  resetReduceImagesForTest()
+  assert.equal(readReduceImages(), true)
+})
+
+test('a storage failure keeps reduction on', () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: {
+      getItem() {
+        throw new Error('blocked')
+      },
+      setItem() {
+        throw new Error('blocked')
+      },
+    },
+  })
+  try {
+    resetReduceImagesForTest()
+    assert.equal(readReduceImages(), true)
+    setReduceImages(false)
+    assert.equal(readReduceImages(), false)
+  } finally {
+    resetReduceImagesForTest()
+    if (saved) Object.defineProperty(globalThis, 'localStorage', saved)
+  }
+})
+
+test('turning reduction off keeps the original tall screenshot and sends its bytes', async () => {
+  const long = realPng('long.png', 1080, 8000, 1 * MB)
+  const reply = await show()
+
+  await attach(long)
+  assert.deepEqual(canvases, [[212, 1568]])
+  assert.equal(reduceSwitch().getAttribute('aria-checked'), 'true')
+  await toggleReduce()
+  assert.equal(reduceSwitch().getAttribute('aria-checked'), 'false')
+  assert.match(body.textContent, /long\.png/)
+  assert.deepEqual(canvases, [[212, 1568]])
+  await pick('Provider', 'one')
+  await pick('Model', 'shared')
+  await confirmDestination()
+  await click(send)
+  const [request] = requests
+
+  assert.equal(request.mime, 'image/png')
+  assert.deepEqual(request.image, new Uint8Array(await long.arrayBuffer()))
+  assert.ok(cleanVisionImage(request.image, request.mime))
+  await reply({ ok: true, text: 'Sharp answer' })
+  assert.equal(body.querySelector('textarea')?.value, 'Sharp answer')
+  assert.deepEqual(errors, [])
+})
+
+test('turning reduction off for an image over 5 MB explains how to fix it', async () => {
+  const huge = picture('huge.jpg', 1080, 8000, 6 * MB)
+
+  sizes.set(huge, { width: 1080, height: 8000 })
+  await show()
+  await attach(huge)
+  assert.deepEqual(canvases, [[212, 1568]])
+  await toggleReduce()
+  assert.deepEqual(errors, [
+    'This image is larger than 5\u00A0MB. Turn on “Reduce large images” or choose a smaller image.',
+  ])
+  assert.doesNotMatch(body.textContent, /huge\.jpg/)
+  await toggleReduce()
+  assert.match(body.textContent, /huge\.jpg/)
+  assert.deepEqual(canvases, [
+    [212, 1568],
+    [212, 1568],
+  ])
+  assert.deepEqual(errors, [
+    'This image is larger than 5\u00A0MB. Turn on “Reduce large images” or choose a smaller image.',
+  ])
 })
 
 test('a phone photo over 5 MB is reduced before sending and passes the main-process check', async () => {

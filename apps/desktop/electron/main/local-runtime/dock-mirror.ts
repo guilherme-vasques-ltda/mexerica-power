@@ -12,6 +12,7 @@ import { failed } from './cua-host.ts'
 
 import type { BrowserCall } from './browser-stream.ts'
 import type { CuaToolResult } from './cua-host.ts'
+import type { WebContents } from 'electron'
 
 const text = (value: unknown): CuaToolResult => ({
   content: [{ type: 'text', text: JSON.stringify(value ?? null, null, 2) }],
@@ -19,6 +20,9 @@ const text = (value: unknown): CuaToolResult => ({
 
 /** How long a window's renderer may take to answer; one with no workspace yet never does. */
 const ANSWER_TIMEOUT_MS = 5_000
+
+/** Upper bound to wait after a renderer commits an idle close before returning cleanly. */
+export const POST_COMMIT_CLOSE_TIMEOUT_MS = 5_000
 
 type DockTabEntry = { id: string; kind: string; title: string; href: string; url?: string }
 type DockMirror = {
@@ -118,12 +122,107 @@ export async function focusDockTab(call: BrowserCall): Promise<CuaToolResult> {
   return text({ id: call.dockTab })
 }
 
+export type CloseDockTabOptions = {
+  onlyIfHidden?: boolean
+  closeRequestId?: string
+  signal?: AbortSignal
+  canClose?: () => boolean
+  /** Binds the idle-close lease to the exact target renderer WebContents before dispatching. */
+  onTargetWindow?: (target: WebContents) => void
+  /** Revokes an uncommitted close on timeout; returns false when already committed so we wait boundedly. */
+  onTimeout?: () => boolean
+  /** Resolves if a committed close destroys the page before executeJavaScript settles; cleans up on signal abort. */
+  waitForCommittedExit?: (signal: AbortSignal) => Promise<void>
+  /** Called if the renderer explicitly confirms the tab was removed (even after post-commit timeout). */
+  onConfirmedClosed?: () => void
+  /** Called if the renderer explicitly confirms the tab was not removed (even after post-commit timeout). */
+  onConfirmedNotClosed?: () => void
+  timeoutMs?: number
+  postCommitTimeoutMs?: number
+}
+
+async function askClose(
+  window: BrowserWindow,
+  args: unknown[],
+  options?: CloseDockTabOptions,
+): Promise<boolean | null> {
+  const call = `window.nuphosCloseDockTab?.(${args.map((arg) => JSON.stringify(arg)).join(', ')}) ?? null`
+  const answer = (window.webContents.executeJavaScript(call) as Promise<boolean | null>)
+    .then((result) => {
+      if (result === true) options?.onConfirmedClosed?.()
+      else if (result === false) options?.onConfirmedNotClosed?.()
+
+      return result
+    })
+    .catch(() => null)
+  let preCommitTimer: ReturnType<typeof setTimeout> | undefined
+  let postCommitTimer: ReturnType<typeof setTimeout> | undefined
+  const exitWaitController = new AbortController()
+  const late = new Promise<boolean | null>((resolve) => {
+    preCommitTimer = setTimeout(() => {
+      if (options?.onTimeout && !options.onTimeout()) {
+        void options.waitForCommittedExit?.(exitWaitController.signal).then(() => {
+          if (!exitWaitController.signal.aborted) resolve(true)
+        })
+        postCommitTimer = setTimeout(
+          () => resolve(null),
+          options.postCommitTimeoutMs ?? POST_COMMIT_CLOSE_TIMEOUT_MS,
+        )
+
+        return
+      }
+      resolve(null)
+    }, options?.timeoutMs ?? ANSWER_TIMEOUT_MS)
+  })
+
+  try {
+    return await Promise.race([answer, late])
+  } finally {
+    exitWaitController.abort()
+    clearTimeout(preCommitTimer)
+    clearTimeout(postCommitTimer)
+  }
+}
+
 /** Closes a dock tab from the phone, as its × does on the Mac. */
-export async function closeDockTab(call: BrowserCall): Promise<CuaToolResult> {
+export async function closeDockTab(
+  call: BrowserCall,
+  options?: CloseDockTabOptions,
+): Promise<CuaToolResult> {
+  const cancelled = () =>
+    Boolean(options?.signal?.aborted) || (options?.canClose !== undefined && !options.canClose())
+
+  if (cancelled()) {
+    options?.onTimeout?.()
+
+    return failed('Tab close cancelled.')
+  }
   const window = call.dockTab ? await windowWith(call) : undefined
 
-  if (!window) return notInDock(call)
-  const closed = await ask<boolean>(window, 'nuphosCloseDockTab', [call.session, call.dockTab])
+  if (cancelled()) {
+    options?.onTimeout?.()
+
+    return failed('Tab close cancelled.')
+  }
+  if (!window) {
+    options?.onTimeout?.()
+
+    return notInDock(call)
+  }
+  options?.onTargetWindow?.(window.webContents)
+  const rendererOptions =
+    options?.onlyIfHidden || options?.closeRequestId !== undefined
+      ? {
+          ...(options.onlyIfHidden ? { onlyIfHidden: true } : {}),
+          ...(options.closeRequestId !== undefined
+            ? { closeRequestId: options.closeRequestId }
+            : {}),
+        }
+      : undefined
+  const args = rendererOptions
+    ? [call.session, call.dockTab, rendererOptions]
+    : [call.session, call.dockTab]
+  const closed = await askClose(window, args, options)
 
   return closed ? text({ closed: call.dockTab }) : notInDock(call)
 }

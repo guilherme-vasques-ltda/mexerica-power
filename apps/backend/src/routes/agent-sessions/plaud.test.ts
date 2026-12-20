@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -151,14 +152,67 @@ describe('GET plaud-accounts/:id/credentials (session)', () => {
     expect(tokenCalls).toBe(2)
   })
 
-  test('asks for a reconnect when Plaud rejects the refresh, without its body', async () => {
-    expiresAt = new Date(Date.now() + 10_000)
-    tokenReply = { status: 400, body: { error: 'invalid_grant', detail: MARKER } }
-    const res = await fetchCredentials()
-    const text = await res.text()
+  test.each([
+    { label: 'invalid_grant', body: { error: 'invalid_grant', detail: MARKER } },
+    { label: 'invalid_token', body: { error: 'invalid_token', detail: MARKER } },
+    {
+      label: 'invalid_request with token revocation description',
+      body: {
+        error: 'invalid_request',
+        error_description: 'The refresh token has expired.',
+        detail: MARKER,
+      },
+    },
+  ])(
+    'asks for a reconnect when Plaud rejects the refresh with $label, without its body',
+    async ({ body }) => {
+      expiresAt = new Date(Date.now() + 10_000)
+      tokenReply = { status: 400, body }
+      const res = await fetchCredentials()
+      const text = await res.text()
 
-    expect(res.status).toBe(409)
-    expect(text).toContain('plaud_reconnect_required')
-    expect(text).not.toContain(MARKER)
-  })
+      expect(res.status).toBe(409)
+      expect(text).toContain('plaud_reconnect_required')
+      expect(text).not.toContain(MARKER)
+      expect(text).not.toContain('The refresh token has expired.')
+    },
+  )
+
+  test.each([
+    { label: 'invalid_client', status: 401, body: { error: 'invalid_client', detail: MARKER } },
+    { label: 'bare 400 without error code', status: 400, body: { detail: MARKER } },
+    {
+      label: 'bare invalid_request',
+      status: 400,
+      body: { error: 'invalid_request', detail: MARKER },
+    },
+    {
+      label: '503 with invalid_grant',
+      status: 503,
+      body: { error: 'invalid_grant', detail: MARKER },
+    },
+    {
+      label: '429 with invalid_token',
+      status: 429,
+      body: { error: 'invalid_token', detail: MARKER },
+    },
+    {
+      label: '408 with invalid_grant',
+      status: 408,
+      body: { error: 'invalid_grant', detail: MARKER },
+    },
+  ])(
+    'treats $label on refresh as unavailable instead of user reconnect required',
+    async ({ status, body }) => {
+      expiresAt = new Date(Date.now() + 10_000)
+      tokenReply = { status, body }
+      const res = await fetchCredentials()
+      const text = await res.text()
+
+      expect(res.status).toBe(503)
+      expect(text).toContain('plaud_unavailable')
+      expect(text).not.toContain('plaud_reconnect_required')
+      expect(text).not.toContain(MARKER)
+    },
+  )
 })

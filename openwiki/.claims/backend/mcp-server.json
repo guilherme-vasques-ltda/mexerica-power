@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
+          "version": "repo-file-v1:sha256:0bafac5e2ecb0f82a1b0176342117d8575767a2a3ee79c84eccf5e819dc62b78"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
+          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
         }
       ]
     },
@@ -320,7 +320,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
+          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
@@ -328,7 +328,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
-          "version": "repo-file-v1:sha256:44cf1edc2e30814edf49065bf87756a773fe6b745848116875c9a6d047218a9a"
+          "version": "repo-file-v1:sha256:abc1d52b1a6d6eda2b039f6e47b32152784a931b890a5e25092896303a16fafe"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
@@ -342,7 +342,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
+          "version": "repo-file-v1:sha256:0bafac5e2ecb0f82a1b0176342117d8575767a2a3ee79c84eccf5e819dc62b78"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
@@ -468,7 +468,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
+          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-step-up.test.ts",
@@ -536,7 +536,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
+          "version": "repo-file-v1:sha256:0bafac5e2ecb0f82a1b0176342117d8575767a2a3ee79c84eccf5e819dc62b78"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
@@ -642,7 +642,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
+          "version": "repo-file-v1:sha256:0fb385db41f237d6a48f8a0d548a198957636bf0a0b01fc872d22ba5fb03585a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
@@ -650,11 +650,21 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
-          "version": "repo-file-v1:sha256:44cf1edc2e30814edf49065bf87756a773fe6b745848116875c9a6d047218a9a"
+          "version": "repo-file-v1:sha256:abc1d52b1a6d6eda2b039f6e47b32152784a931b890a5e25092896303a16fafe"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
           "version": "repo-file-v1:sha256:def7b1a4e295956459c541502dff823330776bef3d316c02b5b6d10b7e1eebb8"
+        }
+      ]
+    },
+    {
+      "id": "claim_1674e6313a92a69a876602a3d45664ee",
+      "statement": "The team MCP proxy re-checks the conversation's live server selection, attaches decrypted headers only on the backend, and dials upstream with a DNS-pinned fetch that blocks private hosts unless allowed and refuses redirects.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
+          "version": "repo-file-v1:sha256:0bafac5e2ecb0f82a1b0176342117d8575767a2a3ee79c84eccf5e819dc62b78"
         }
       ]
     }

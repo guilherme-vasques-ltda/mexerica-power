@@ -34,20 +34,24 @@ import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createComputerWaitRoutes } from '@/mexerica/computer-wait/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
 import { createGmailReviewRoutes } from '@/mexerica/gmail-review-routes'
+import { createMcpExtrasRoutes, liveMcpExtrasDeps } from '@/mexerica/mcp-extras/routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { createConversationLifecycleRoutes } from '@/mexerica/conversation-lifecycle/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
+import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
 import { agent } from './agent/router'
 import { channelRoutes } from './agent/routes-channels'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
 import { createDeviceShareRoutes } from './agent/routes-devices-share'
 import { sessionConfigRoutes } from './agent/routes-session-config'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 
 agent.route('/', conversationParticipantsRoutes)
 agent.route('/', sessionConfigRoutes)
@@ -63,10 +67,17 @@ agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createChatUiRoutes())
+agent.route(
+  '/',
+  createConversationLifecycleRoutes((c, teamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
+  ),
+)
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
+agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope)))
 
 export { chatSurfaceMessage } from './agent/chat-surface'
 export { launchQueuedChatTurn } from './agent/session-queue-turn'

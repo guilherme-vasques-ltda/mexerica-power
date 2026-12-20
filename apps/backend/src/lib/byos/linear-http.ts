@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Linear is a single hosted instance; there is no self-hosted variant and no
 // per-binding OAuth client override (unlike GitLab). All requests go here.
 // Access tokens live ~24h and refresh tokens rotate on every exchange, so the
@@ -12,6 +13,8 @@ export class LinearApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
+    public errorDescription?: string,
   ) {
     super(message)
   }

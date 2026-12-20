@@ -46,6 +46,7 @@ export const agentApi = {
     teamId: string,
     runtimeId: string,
     grantComputerUse?: boolean,
+    carryFiles?: boolean,
   ) =>
     ipcRenderer.invoke(
       'agent:moveConversationRuntime',
@@ -53,9 +54,14 @@ export const agentApi = {
       teamId,
       runtimeId,
       grantComputerUse,
+      carryFiles,
     ),
   agentCheckConversationMove: (sessionId: string, teamId: string, runtimeId: string) =>
     ipcRenderer.invoke('agent:checkConversationMove', sessionId, teamId, runtimeId),
+  agentGetConversationMoveFiles: (sessionId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:getConversationMoveFiles', sessionId, teamId),
+  agentRetryConversationMoveFiles: (sessionId: string, teamId: string) =>
+    ipcRenderer.invoke('agent:retryConversationMoveFiles', sessionId, teamId),
   agentRecordFork: (sessionId: string, forkSessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:recordFork', sessionId, forkSessionId, teamId),
   agentRecordEditFork: (sessionId: string, forkSessionId: string, teamId?: string) =>

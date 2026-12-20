@@ -23,6 +23,12 @@ export function ExternalBotHint({
   const state = bot && channel ? bridgeState(bot, channel, now) : undefined
   const notified = bot?.bell?.configured && bot.bell.on
 
+  if (bot?.providerId === 'dots')
+    return (
+      <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
+        {t('Dots reads it at its next check-in and answers here.')}
+      </p>
+    )
   if (bot?.providerId === 'muse')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">

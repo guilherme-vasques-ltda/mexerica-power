@@ -547,3 +547,101 @@ test('retrying an unstored first send for Hold preserves model config and uses t
     Object.assign(api, previous)
   }
 })
+
+test('runDispatchTurn calls onSendFailed when aborted at early validation guards', async () => {
+  calls.length = 0
+  let failures = 0
+  let cropAccepted = 0
+  const readOnlyTab = context({
+    id: 'ro-tab',
+    sessionId: 'ro-sess',
+    messages: [],
+    readOnly: true,
+  })
+  const writableTab = context({
+    id: 'ok-tab',
+    sessionId: 'ok-sess',
+    messages: [],
+    unsaved: false,
+    agentRuntime: 'codex',
+  })
+
+  await runDispatchTurn(
+    {
+      ...readOnlyTab.ctx,
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ro-tab',
+    'Blocked message',
+    [],
+  )
+  assert.equal(failures, 1)
+
+  await runDispatchTurn(
+    {
+      ...readOnlyTab.ctx,
+      teamId: null,
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ro-tab',
+    'With file',
+    ['/fixtures/a.txt'],
+  )
+  assert.equal(failures, 2)
+
+  await runDispatchTurn(
+    {
+      ...writableTab.ctx,
+      confirmedCrop: {
+        chat: 'wrong-sess',
+        part: { type: 'transfer-upload', status: 'ready', groupId: 'g1', files: [] },
+        accepted: () => {
+          cropAccepted++
+        },
+      },
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ok-tab',
+    'Mismatched crop',
+    [],
+  )
+  assert.equal(failures, 3)
+  assert.equal(cropAccepted, 0)
+
+  await runDispatchTurn(
+    {
+      ...writableTab.ctx,
+      outbox: { id: 'out-1', scope: 's1', sessionId: 'wrong-sess' },
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ok-tab',
+    'Mismatched outbox',
+    [],
+  )
+  assert.equal(failures, 4)
+
+  // Control: matching outbox sessionId proceeds cleanly without calling onSendFailed.
+  await runDispatchTurn(
+    {
+      ...writableTab.ctx,
+      outbox: { id: 'out-2', scope: 's1', sessionId: 'ok-sess' },
+      onSendFailed: () => {
+        failures++
+      },
+    },
+    'ok-tab',
+    'Matching outbox',
+    [],
+  )
+  await settle()
+  assert.equal(failures, 4)
+  assert.equal(calls.length, 1)
+})

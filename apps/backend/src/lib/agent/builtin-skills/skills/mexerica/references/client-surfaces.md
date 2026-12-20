@@ -6,10 +6,14 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 ### Main workspace areas
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
+### Analyze an image
+In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
+
 ### New Tab & Split Panes beside a chat
 Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Projects** (when enabled on the server)
 - **Browser** (*Navegador*): embedded web browser with page-level **pin comments** and extension support.
+  - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
 - **Files** (*Arquivos*): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
 - **Local terminal** (*Terminal local*): interactive shell on your own machine.
 - **AI terminal** (*Terminal da IA*): terminal where the active conversation's AI works (requires an open conversation).
