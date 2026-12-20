@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
-import { logEvent } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { noteBergaResourceEvent } from '@/mexerica/berga/brief-signals'
 import {
@@ -9,8 +9,10 @@ import {
   isBotResourceBatch,
   recordResourceBatchReceipts,
 } from '@/mexerica/bot-dispatch/resource-guard'
+import { releaseMergeDeliveries } from '@/mexerica/task-completion/delivery'
+import { settleFromMergedPull } from '@/mexerica/task-completion/merge'
 
-import { executeConversationTurn } from './conversation-turn'
+import { executeConversationTurn, startConversationTurn } from './conversation-turn'
 import { relatedQuestionsNote } from './db/pending-decision'
 import { systemSender } from './message-metadata'
 import { authorizedResourceTurn } from './resource-webhook'
@@ -68,7 +70,8 @@ export async function executeResourceBatch(
   // Mexerica: the owner's private brief groups this authorized change into one card per PR.
   await noteBergaResourceEvent(conversation, resource)
   try {
-    await executeConversationTurn(
+    const mergedAt = single && first.data.mergedAt
+    const args: Parameters<typeof executeConversationTurn> = [
       {
         userId: conversation.userId,
         teamId: conversation.teamId!,
@@ -82,8 +85,24 @@ export async function executeResourceBatch(
       summary,
       'agent.resource',
       systemSender('github', 'GitHub', !botBatch && single ? resource.url : undefined),
-    )
+    ]
+    const turn = mergedAt ? await startConversationTurn(...args) : null
+    const finish = turn ? await turn.run : await executeConversationTurn(...args)
+
     await recordResourceBatchReceipts(conversation, admitted)
+
+    if (mergedAt && turn?.status === 'started' && ['stop', 'end_turn'].includes(finish ?? '')) {
+      await releaseMergeDeliveries([first.data])
+      await settleFromMergedPull(
+        conversation.sessionId,
+        { key: resource.key, state: 'merged', mergedAt },
+        first.data.deliveryId ?? '',
+        new Date(),
+        { before: conversation, messageId: owner.messageId },
+      ).catch((error: unknown) => {
+        logError('agent.task_completion.followup_failed', error)
+      })
+    }
 
     return true
   } catch (error) {

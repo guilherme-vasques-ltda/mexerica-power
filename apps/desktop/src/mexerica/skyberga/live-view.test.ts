@@ -131,8 +131,8 @@ test('listening and speaking show the microphone and the screen exactly as main 
   assert.equal(screenOnly.micButton, null)
 })
 
-test('each of the nine pauses has its own words, and never shows anything as live', () => {
-  assert.equal(LIVE_PAUSE_REASONS.length, 9)
+test('each of the ten pauses has its own words, and never shows anything as live', () => {
+  assert.equal(LIVE_PAUSE_REASONS.length, 10)
   assert.deepEqual(Object.keys(LIVE_PAUSE_COPY).sort(), [...LIVE_PAUSE_REASONS].sort())
   const titles = new Set<string>()
 
@@ -156,8 +156,12 @@ test('each of the nine pauses has its own words, and never shows anything as liv
       assert.equal(view.pause.actions.at(-1), 'end')
       titles.add(view.pause.title)
     }
-  // Nine reasons, and the disconnection and the missing usage named once per provider.
-  assert.equal(titles.size, 11)
+  // Ten reasons, and the disconnection and the missing usage named once per provider.
+  assert.equal(titles.size, 12)
+  assert.deepEqual(liveView(paused('screen_permission'), false, pt).pause?.actions, [
+    'openScreenSettings',
+    'end',
+  ])
   assert.deepEqual(liveView(paused('mic_muted'), false, pt).pause?.actions, ['unmute', 'end'])
   assert.deepEqual(liveView(paused('consent_revoked'), false, pt).pause?.actions, [
     'openSettings',

@@ -576,3 +576,70 @@ test('locked and act_only reach the step line as plain sentences, and keys as si
     'Pressing ⌃⇧⇥',
   )
 })
+
+test('in Act with the apps switch off, Live sees but every tool says why it does not act', async () => {
+  const grant: SkybergaGrant = {
+    userId: 'owner',
+    conversationId: 'chat',
+    deviceId: 'mac',
+    sessionId: 'session',
+    generation: 1,
+    mode: 'act',
+  }
+  const bounds = { x: 1, y: 1, width: 10, height: 10 }
+  const snapshot = makeLiveSnapshot(
+    grant,
+    1,
+    {
+      provider: 'openai_realtime',
+      credentialSource: 'byok',
+      voiceEnabled: true,
+      videoEnabled: true,
+      maxFps: 1,
+    },
+    { speaking: false, muted: false, connecting: false, pause: null },
+    { framesSent: 0, lastBargeInMs: 0 },
+  )
+  let submitted = 0
+  const bridge = createLiveToolBridge({
+    context: () => ({
+      grant,
+      allowAct: true,
+      appsOff: true,
+      target: {
+        appPid: 10,
+        windowId: 20,
+        appName: 'Test',
+        redactedWindowTitle: null,
+        snapshotId: 'main',
+        bounds,
+        scale: 1,
+        displayId: 'screen',
+        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
+      },
+    }),
+    submit: async () => {
+      submitted++
+
+      return { ok: true }
+    },
+  })
+  const signal = new AbortController().signal
+
+  for (const tool of ['act', 'show'] as const)
+    assert.deepEqual(
+      await bridge(
+        snapshot,
+        grant,
+        { id: 'apps-' + tool, tool, input: { role: 'AXButton', label: 'Save' } },
+        signal,
+      ),
+      { ok: false, reason: 'apps_off' },
+    )
+  assert.equal(submitted, 0)
+  assert.match(toolInstructions, /apps_off means/)
+  assert.equal(
+    liveStepText({ kind: 'failed', reason: 'apps_off' }, 'pt-BR'),
+    'Para agir, ligue “Abrir e usar apps” em Configurações do computador.',
+  )
+})

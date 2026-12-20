@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Mexerica について</string>
+    <string name="mexerica_about_version">バージョン</string>
+    <string name="mexerica_about_version_unavailable">バージョンを取得できません</string>
+    <string name="mexerica_about_copy">バージョンをコピー</string>
+    <string name="mexerica_about_copied">バージョンをコピーしました</string>
+    <string name="mexerica_about_copy_failed">コピーできませんでした。バージョンを選択して手動でコピーしてください。</string>
+    <string name="mexerica_about_open_failed">リンクを開けませんでした。もう一度お試しください。</string>
+    <string name="mexerica_about_help">ヘルプ</string>
+    <string name="mexerica_about_policies">ポリシー</string>
+    <string name="mexerica_about_downloads">ダウンロード</string>
+    <string name="mexerica_about_documentation">ドキュメント</string>
+    <string name="mexerica_about_website">ウェブサイト</string>
+    <string name="mexerica_about_terms">利用規約</string>
+    <string name="mexerica_about_privacy">プライバシーポリシー</string>
+    <string name="mexerica_about_security">セキュリティ</string>
+    <string name="mexerica_about_subprocessors">再委託先</string>
+    <string name="mexerica_about_license">ライセンス</string>
+    <string name="mexerica_about_notices">著作権表示</string>
+    <string name="mexerica_about_art_license">アートのライセンス</string>
+    <string name="mexerica_about_desktop">Mac・Windows・Linux 用アプリ</string>
+    <string name="mexerica_about_ios_beta">iPhone・iPad 版ベータ</string>
+    <string name="mexerica_about_ios_beta_note">TestFlight ベータ（参加枠に限りあり）</string>
+    <string name="mexerica_about_chrome">Chrome 拡張機能</string>
+    <string name="mexerica_about_policy_note">これらは製品のポリシーです。ご自身のプライバシー設定はアプリの設定にあります。</string>
+</resources>

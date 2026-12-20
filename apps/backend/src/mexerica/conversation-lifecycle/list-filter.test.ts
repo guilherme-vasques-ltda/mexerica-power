@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
+import { taskCompletionListing } from '@/mexerica/task-completion/list'
 import { getConversations } from '@/lib/agent/db/conversations-list'
 
 import { fakeCollection, fakeDb } from './test-support'
@@ -63,6 +64,19 @@ describe('conversation list lifecycle filter', () => {
     await getConversations(VIEWER, { teamId: TEAM, archived: 'exclude', lifecycle: 'settled' })
     expect(clauses(queries.at(-1)!)).toContainEqual({
       [`memberSettledAt.${VIEWER}`]: { $exists: true },
+    })
+
+    await getConversations(VIEWER, {
+      teamId: TEAM,
+      archived: 'exclude',
+      lifecycle: 'settled',
+      taskCompletion: taskCompletionListing,
+    })
+    expect(clauses(queries.at(-1)!)).toContainEqual({
+      $or: [
+        { [`memberSettledAt.${VIEWER}`]: { $exists: true } },
+        { 'taskCompletion.members': VIEWER },
+      ],
     })
 
     await getConversations(VIEWER, { teamId: TEAM, archived: 'exclude', lifecycle: 'snoozed' })

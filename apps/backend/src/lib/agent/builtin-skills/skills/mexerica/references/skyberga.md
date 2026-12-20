@@ -29,7 +29,9 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - scrolls the whole window, opens or switches apps, and opens http/https sites;
   - points at things with an arrow and a short note such as "click here", in Show me and Act.
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
-  - Live follows the window or app you switch to without asking again.
+  - Live follows the window or app you switch to without asking again. While you switch, or when no window it may see is in front, Live keeps listening and the picture waits for the next window; it does not pause.
+  - If macOS has not given Mexerica **Screen Recording**, Live pauses with "Screen Recording is off" and an **Open Screen Recording** button. Once you turn Mexerica on there, Live comes back by itself.
+  - Seeing the screen needs only the computer's **Screen** switch. Acting in Act also needs **Open and use apps** on in Computer settings; with it off, Live still sees and talks, and says that acting needs that switch.
   - Providers (4, with no silent fallback):
     - `gemini_live` (voice, or voice + screen — Cloud or BYOK)
     - `openai_realtime` (voice, or voice + screen — Cloud or BYOK)

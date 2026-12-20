@@ -77,6 +77,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var twoFactor by remember(user.id) { mutableStateOf(TwoFactorResume.take(context)) }
     var vault by remember(user.id) { mutableStateOf(false) }
     var withdraw by remember(user.id) { mutableStateOf(false) }
+    var about by remember(user.id) { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     AccountSheet(onDismiss) { close ->
         PushedPage(stringResource(R.string.account), close, root = true, titleTag = "account-sheet-title", backTag = "account-sheet-close") {
@@ -91,6 +92,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 onWithdraw = { withdraw = true },
                 onDeletion = { deletion = true },
                 onAppIcon = { appIcon = true },
+                onAbout = { about = true },
                 accounts = { SavedAccountsList(auth, allowAdding = true, onSwitch = close, onEditProfile = { edit = true }) },
                 voiceSettings = {
                     ai.nuphos.android.voice.VoiceSettingsField(voiceServices)
@@ -118,6 +120,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                             })
                     }
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
+                    ai.nuphos.android.mexerica.nextprompt.NextPromptSetting()
                     ai.nuphos.android.mexerica.compose.ComposerSendKeySetting()
                 },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
@@ -168,6 +171,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         if (vault) ai.nuphos.android.ui.vault.VaultPage(onDismiss = { vault = false })
         if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
         if (appIcon) AppIconSheet(onDismiss = { appIcon = false })
+        if (about) ai.nuphos.android.mexerica.about.MexericaAboutPage(onDismiss = { about = false })
         if (withdraw) {
             AlertDialog(
                 onDismissRequest = { withdraw = false },
@@ -207,6 +211,7 @@ internal fun ProfileContent(
     swipeSettings: (@Composable () -> Unit)? = null,
     legalSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
+    onAbout: (() -> Unit)? = null,
 ) {
     Column(
         Modifier
@@ -295,6 +300,7 @@ internal fun ProfileContent(
                     Text(it, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                 }
             }
+            onAbout?.let { ProfileGroup { ProfileAction(stringResource(R.string.mexerica_about_title), disclosure = true, onClick = it) } }
             ProfileGroup(stringResource(R.string.account_danger_zone)) {
                 ProfileAction(stringResource(R.string.account_delete_account), destructive = true, disclosure = true,
                     icon = R.drawable.box_delete_trash, onClick = onDeletion)

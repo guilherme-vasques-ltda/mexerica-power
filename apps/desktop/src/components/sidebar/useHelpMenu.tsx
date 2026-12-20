@@ -3,6 +3,9 @@ import { ArrowDown } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 
 import { t } from '../../i18n'
+import { ABOUT_UPDATES_SECTION } from '../../mexerica/about/about'
+import { AboutDialog } from '../../mexerica/about/AboutDialog'
+import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { useChangelog } from '../useChangelog'
 import { useReadyUpdate } from '../useReadyUpdate'
@@ -25,7 +28,13 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
   const update = useReadyUpdate()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const askToUpdate = () => setAsking(true)
+  const closeAbout = () => setAboutOpen(false)
+  const openAboutUpdates = () => {
+    setAboutOpen(false)
+    requestSettingsSection(ABOUT_UPDATES_SECTION)
+  }
 
   // A newer release that starts downloading takes the offer back until it is ready.
   if (asking && update?.percent !== null) setAsking(false)
@@ -49,6 +58,7 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
       {changelog.readerEntry && (
         <WhatsNewReader entry={changelog.readerEntry} onClose={changelog.closeReader} />
       )}
+      <AboutDialog open={aboutOpen} onClose={closeAbout} onOpenUpdates={openAboutUpdates} />
       {DevPalette && paletteOpen && (
         <Suspense fallback={null}>
           <DevPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
@@ -61,6 +71,10 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
     changelog,
     update,
     onOpenShortcutsHelp,
+    aboutOpen,
+    openAbout: () => setAboutOpen(true),
+    closeAbout,
+    openAboutUpdates,
     askToUpdate,
     togglePalette: () => setPaletteOpen((open) => !open),
     dialogs,

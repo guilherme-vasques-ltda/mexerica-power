@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of Done for now, Snooze and Archive with made-up Bots:
-// ?view=sidebar|menu|archive|task|appearance and ?theme=light|dark.
+// ?view=sidebar|menu|archive|task|appearance, ?state=auto|never, ?filter=settled,
+// ?theme=light|dark and ?style=classic.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { Archive } from 'lucide-react'
 import { useState } from 'react'
@@ -28,6 +29,17 @@ import type { ConversationLifecycleFilter } from '../../src/mexerica/conversatio
 const params = new URLSearchParams(location.search)
 const view = params.get('view') ?? 'sidebar'
 const ACTIVE = { settledAt: null, snoozedUntil: null, wokeReason: null }
+const MERGED = '2026-12-19T15:10:00.000Z'
+const STATES = {
+  auto: {
+    ...ACTIVE,
+    settledAt: MERGED,
+    automaticCompletion: { completedAt: MERGED, never: false },
+  },
+  never: { ...ACTIVE, automaticCompletion: { completedAt: null, never: true } },
+}
+const shown = STATES[params.get('state') as keyof typeof STATES] ?? ACTIVE
+let preference = { supported: true, enabled: true }
 
 Object.assign(window, {
   api: {
@@ -42,7 +54,15 @@ Object.assign(window, {
       ),
     agentSetConversationLifecycle: () => Promise.resolve({ lifecycle: ACTIVE }),
     agentGetConversationLifecycle: () =>
-      Promise.resolve({ lifecycle: ACTIVE, activeAutomations: { loops: 1, triggers: 1 } }),
+      Promise.resolve({ lifecycle: shown, activeAutomations: { loops: 1, triggers: 1 } }),
+    mexericaTaskCompletion: (request: { type: string; enabled?: boolean }) => {
+      if (request.type === 'set')
+        preference = { supported: true, enabled: Boolean(request.enabled) }
+
+      return Promise.resolve(
+        request.type === 'task' ? { ...preference, result: { lifecycle: ACTIVE } } : preference,
+      )
+    },
   },
 })
 
@@ -75,6 +95,11 @@ const ROWS: Record<ConversationLifecycleFilter, Item[]> = {
     bot('duda', 'Duda · Campanha de Natal', { time: 'Seg 09:00', preview: 'Volta na segunda.' }),
   ],
   settled: [
+    bot('fabi', 'Fabi · Checkout novo', {
+      time: 'Ontem',
+      preview: 'O PR do checkout foi mesclado.',
+      lifecycle: STATES.auto,
+    }),
     bot('eva', 'Eva · Relatório semanal', { time: 'Ontem', preview: 'Relatório enviado.' }),
   ],
 }
@@ -97,9 +122,17 @@ const listProps = {
 }
 
 function SidebarPanel({ menu }: { menu: boolean }) {
-  const [filter, setFilter] = useState<ConversationLifecycleFilter>('active')
+  const [filter, setFilter] = useState<ConversationLifecycleFilter>(
+    params.get('filter') === 'settled' ? 'settled' : 'active',
+  )
   const items = [
-    ...lifecycleMenuItems({ lifecycle: ACTIVE, sessionId: 'beto', onState: () => {} }),
+    ...lifecycleMenuItems({
+      lifecycle: shown,
+      sessionId: 'fabi',
+      onState: () => {},
+      taskCompletion: { enabled: true },
+      onTaskCompletion: () => {},
+    }),
     { key: 'sep', separator: true as const },
     { key: 'archive', label: t('Archive'), icon: Archive, onSelect: () => {} },
   ]
@@ -136,12 +169,12 @@ function TaskPanel() {
       <main className="mx-auto max-w-[560px] space-y-4 rounded-xl bg-surface-sheet p-6">
         <div>
           <p className="text-[12px] text-tertiary">Projeto · Loja online</p>
-          <h1 className="text-[17px] font-semibold">Revisar fotos dos produtos novos</h1>
+          <h1 className="text-[17px] font-semibold">Trocar o checkout da loja</h1>
           <p className="mt-1 text-[13px] text-secondary">
-            Ana trocou 12 fotos e deixou a vitrine pronta para revisão.
+            Fabi abriu o PR com o checkout novo e os testes de pagamento.
           </p>
         </div>
-        <TaskLifecycleButtons teamId="demo" sessionId="ana" lifecycle={ACTIVE} canArchive />
+        <TaskLifecycleButtons teamId="demo" sessionId="ana" lifecycle={shown} canArchive />
       </main>
     </div>
   )

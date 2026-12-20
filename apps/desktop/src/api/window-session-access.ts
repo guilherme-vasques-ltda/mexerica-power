@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentConversationParticipant, GeneralAccess } from './agent-types.ts'
 import type { SessionResource, SessionResourcesResponse } from './session-resource-types'
+import type { NextPromptGeneration } from '../../shared/mexerica/next-prompt'
 
 export type ConversationAccessState = {
   generalAccess: GeneralAccess
@@ -12,6 +13,11 @@ export type ConversationAccessState = {
 
 /** Who may open a session and what they may do there. */
 export type WindowSessionAccessApi = {
+  agentSetNextPromptGeneration(
+    sessionId: string,
+    teamId: string,
+    generationEnabled: boolean,
+  ): Promise<NextPromptGeneration>
   agentGetSessionResources(sessionId: string, teamId: string): Promise<SessionResourcesResponse>
   /** Writes a secret to a file on the session's runtime; only the path comes back. */
   agentSaveSecret(

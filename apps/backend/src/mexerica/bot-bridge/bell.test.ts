@@ -61,32 +61,25 @@ test('the app sees the host and the state, never the path nor the key', () => {
   })
 })
 
-test('rings until Grok comes, then says it did not come; a newer message starts over', () => {
+test('retries while an attempted request is pending; only a new set starts over', () => {
   const bell: Bell = { url: 'https://grok.com/r', key }
 
-  expect(nextStep(bell, 0, undefined, now)).toBe('settle')
-  expect(nextStep(bell, 1, undefined, now)).toBe('ring')
-  expect(nextStep({ ...bell, attempts: 1, notifiedAt: now }, 1, undefined, minutes(3))).toBe('ring')
-  expect(
-    nextStep(
-      { ...bell, attempts: RING_CHECKS.length, notifiedAt: now },
-      1,
-      minutes(-1),
-      minutes(9),
-    ),
-  ).toBe('missed')
-  expect(nextStep({ ...bell, attempts: 3, notifiedAt: now }, 1, minutes(1), minutes(3))).toBe(
-    'again',
+  const attempted = { ...bell, notifiedAt: now, lastAttemptIds: ['old'] }
+
+  expect(nextStep(bell, [], now)).toBe('settle')
+  expect(nextStep(bell, ['old'], now)).toBe('ring')
+  expect(nextStep({ ...attempted, attempts: 1 }, ['old'], minutes(3))).toBe('ring')
+  expect(nextStep({ ...attempted, attempts: RING_CHECKS.length }, ['old', 'new'], minutes(9))).toBe(
+    'missed',
   )
-  expect(nextStep({ ...bell, attempts: 1, notifiedAt: now }, 0, minutes(1), minutes(3))).toBe(
-    'settle',
-  )
-  expect(nextStep({ ...bell, test: true }, 0, undefined, now)).toBe('ring')
+  expect(nextStep({ ...attempted, attempts: 3 }, ['new'], minutes(3))).toBe('again')
+  expect(nextStep({ ...attempted, attempts: 1 }, [], minutes(3))).toBe('settle')
+  expect(nextStep({ ...bell, test: true }, [], now)).toBe('ring')
   expect(
-    nextStep({ ...bell, hour: { start: minutes(-10), count: RINGS_PER_HOUR } }, 1, undefined, now),
+    nextStep({ ...attempted, hour: { start: minutes(-10), count: RINGS_PER_HOUR } }, ['new'], now),
   ).toBe('later')
   expect(
-    nextStep({ ...bell, hour: { start: minutes(-61), count: RINGS_PER_HOUR } }, 1, undefined, now),
+    nextStep({ ...bell, hour: { start: minutes(-61), count: RINGS_PER_HOUR } }, ['old'], now),
   ).toBe('ring')
   expect(RING_CHECKS.reduce((sum, n) => sum + n, 0)).toBeLessThan(30)
 })

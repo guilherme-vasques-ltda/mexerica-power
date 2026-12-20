@@ -1,0 +1,233 @@
+import {
+  isWorkflowId,
+  isWorkflowProjectId,
+  isWorkflowRunStatus,
+  isWorkflowStageKind,
+} from './contract.ts'
+import { parseVerdict } from './verdict.ts'
+
+import type {
+  Workflow,
+  WorkflowList,
+  WorkflowRun,
+  WorkflowStage,
+  WorkflowTemplate,
+  WorkflowTemplateStage,
+} from './contract.ts'
+
+const STAGE_KEY = /^[a-z0-9][a-z0-9_-]{0,31}$/u
+const RECORD = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+const text = (value: unknown): value is string => typeof value === 'string'
+const nonEmpty = (value: unknown): value is string => text(value) && value.trim().length > 0
+const nonNegative = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 0
+const positive = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) >= 1
+const nullableText = (value: unknown): value is string | null => value === null || text(value)
+
+function parseStage(value: unknown): WorkflowStage | null {
+  const stage = RECORD(value)
+
+  if (
+    !stage ||
+    !text(stage.key) ||
+    !STAGE_KEY.test(stage.key) ||
+    !nonEmpty(stage.title) ||
+    !isWorkflowStageKind(stage.kind) ||
+    !positive(stage.timeoutMinutes)
+  )
+    return null
+  const base = {
+    key: stage.key,
+    title: stage.title,
+    kind: stage.kind,
+    timeoutMinutes: stage.timeoutMinutes,
+  }
+
+  if (stage.kind === 'agent_step')
+    return text(stage.instructions)
+      ? { ...base, kind: stage.kind, instructions: stage.instructions }
+      : null
+  if (stage.kind === 'notify')
+    return text(stage.message) ? { ...base, kind: stage.kind, message: stage.message } : null
+  if (stage.kind === 'human_approval') {
+    if (!text(stage.prompt)) return null
+
+    return text(stage.onReject)
+      ? { ...base, kind: stage.kind, prompt: stage.prompt, onReject: stage.onReject }
+      : { ...base, kind: stage.kind, prompt: stage.prompt }
+  }
+  const gate = RECORD(stage.gate)
+
+  return gate ? { ...base, kind: stage.kind, gate } : null
+}
+
+function parseStages(value: unknown): WorkflowStage[] {
+  if (!Array.isArray(value) || value.length === 0) return []
+  const stages = value.flatMap((entry: unknown) => {
+    const stage = parseStage(entry)
+
+    return stage ? [stage] : []
+  })
+
+  return stages.length === value.length ? stages : []
+}
+
+/** A workflow as the server sent it, or null when it does not fit. */
+export function parseWorkflow(value: unknown): Workflow | null {
+  const workflow = RECORD(value)
+
+  if (
+    !workflow ||
+    !isWorkflowId(workflow.id) ||
+    !isWorkflowProjectId(workflow.projectId) ||
+    !nonEmpty(workflow.name) ||
+    !nonEmpty(workflow.sessionId) ||
+    !text(workflow.createdBy) ||
+    typeof workflow.enabled !== 'boolean' ||
+    !positive(workflow.revision) ||
+    !positive(workflow.maxConcurrentRuns) ||
+    !positive(workflow.maxAttemptsPerStage) ||
+    !(workflow.maxTokensPerRun === null || positive(workflow.maxTokensPerRun)) ||
+    !text(workflow.createdAt) ||
+    !text(workflow.updatedAt)
+  )
+    return null
+  const stages = parseStages(workflow.stages)
+
+  if (stages.length === 0) return null
+
+  return {
+    id: workflow.id,
+    projectId: workflow.projectId,
+    name: workflow.name,
+    sessionId: workflow.sessionId,
+    createdBy: workflow.createdBy,
+    enabled: workflow.enabled,
+    revision: workflow.revision,
+    maxConcurrentRuns: workflow.maxConcurrentRuns,
+    maxAttemptsPerStage: workflow.maxAttemptsPerStage,
+    maxTokensPerRun: workflow.maxTokensPerRun,
+    stages,
+    createdAt: workflow.createdAt,
+    updatedAt: workflow.updatedAt,
+  }
+}
+
+/** A run as the server sent it, or null when it does not fit. */
+export function parseWorkflowRun(value: unknown): WorkflowRun | null {
+  const run = RECORD(value)
+
+  if (
+    !run ||
+    !isWorkflowId(run.id) ||
+    !isWorkflowProjectId(run.projectId) ||
+    !isWorkflowId(run.workflowId) ||
+    !isWorkflowRunStatus(run.status) ||
+    !nonNegative(run.stageIndex) ||
+    !nonNegative(run.attempt) ||
+    !nullableText(run.input) ||
+    !nullableText(run.lastOutput) ||
+    !nonNegative(run.tokens) ||
+    !nullableText(run.reason) ||
+    !text(run.queuedAt) ||
+    !text(run.stageStartedAt) ||
+    !nullableText(run.stageDeadlineAt) ||
+    !nullableText(run.endedAt) ||
+    !text(run.createdAt) ||
+    !text(run.updatedAt)
+  )
+    return null
+  const lastVerdict =
+    run.lastVerdict === null || run.lastVerdict === undefined ? null : parseVerdict(run.lastVerdict)
+
+  if (run.lastVerdict !== null && run.lastVerdict !== undefined && !lastVerdict) return null
+
+  return {
+    id: run.id,
+    projectId: run.projectId,
+    workflowId: run.workflowId,
+    status: run.status,
+    stageIndex: run.stageIndex,
+    attempt: run.attempt,
+    input: run.input,
+    lastOutput: run.lastOutput,
+    lastVerdict,
+    tokens: run.tokens,
+    reason: run.reason,
+    queuedAt: run.queuedAt,
+    stageStartedAt: run.stageStartedAt,
+    stageDeadlineAt: run.stageDeadlineAt,
+    endedAt: run.endedAt,
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt,
+  }
+}
+
+/** The workflow list and its runs, keeping only well-formed entries. */
+export function parseWorkflowList(value: unknown): WorkflowList {
+  const data = RECORD(value)
+  const workflows = Array.isArray(data?.workflows) ? data.workflows : []
+  const runs = Array.isArray(data?.runs) ? data.runs : []
+
+  return {
+    workflows: workflows.flatMap((entry: unknown) => {
+      const workflow = parseWorkflow(entry)
+
+      return workflow ? [workflow] : []
+    }),
+    runs: runs.flatMap((entry: unknown) => {
+      const run = parseWorkflowRun(entry)
+
+      return run ? [run] : []
+    }),
+  }
+}
+
+function parseTemplateStage(value: unknown): WorkflowTemplateStage | null {
+  const stage = RECORD(value)
+
+  if (
+    !stage ||
+    !text(stage.key) ||
+    !STAGE_KEY.test(stage.key) ||
+    !nonEmpty(stage.title) ||
+    !isWorkflowStageKind(stage.kind) ||
+    !positive(stage.timeoutMinutes)
+  )
+    return null
+
+  return {
+    key: stage.key,
+    title: stage.title,
+    kind: stage.kind,
+    timeoutMinutes: stage.timeoutMinutes,
+  }
+}
+
+/** The starter templates, keeping only well-formed entries. */
+export function parseWorkflowTemplates(value: unknown): WorkflowTemplate[] {
+  const list = RECORD(value)?.templates
+
+  if (!Array.isArray(list)) return []
+
+  return list.flatMap((entry: unknown) => {
+    const template = RECORD(entry)
+
+    if (!template || !nonEmpty(template.id) || !nonEmpty(template.title)) return []
+    const stages = Array.isArray(template.stages) ? template.stages : []
+
+    const parsed = stages.flatMap((stage: unknown) => {
+      const item = parseTemplateStage(stage)
+
+      return item ? [item] : []
+    })
+
+    if (parsed.length === 0 || parsed.length !== stages.length) return []
+
+    return [{ id: template.id, title: template.title, stages: parsed }]
+  })
+}
