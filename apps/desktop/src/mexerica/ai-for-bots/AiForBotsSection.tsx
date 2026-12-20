@@ -1,14 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
 import { SectionHeader } from '../../views/settings/shared'
+import { bergaCapabilitiesQuery } from '../berga/queries'
 import { cardName } from '../connect-ai/cardName'
 import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
 import { useMexericaAiModels } from '../connect-ai/mexerica-ai-offer'
 import { PlanRuntimeCards } from '../connect-ai/PlanRuntimeCards'
 import { useConnectAiLinks } from '../connect-ai/state'
+import { DelegationGuidePage } from '../delegation-guide/DelegationGuidePage'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
@@ -17,11 +22,15 @@ import { nowStatus } from './model'
 
 import type { ReactNode } from 'react'
 
-function Part({ step, title, children }: { step: string; title: string; children: ReactNode }) {
+function Part({ step, title, children }: { step?: string; title: string; children: ReactNode }) {
   return (
     <section className="rounded-lg border border-line-control bg-surface p-4">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-tertiary">{step}</div>
-      <h3 className="mt-1 text-[14px] font-medium text-main">{title}</h3>
+      {step && (
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-tertiary">
+          {step}
+        </div>
+      )}
+      <h3 className={`${step ? 'mt-1 ' : ''}text-[14px] font-medium text-main`}>{title}</h3>
       <div className="mt-2">{children}</div>
     </section>
   )
@@ -139,8 +148,27 @@ function OwnAccount({ teamId }: { teamId: string | undefined }) {
   )
 }
 
+/** The guide's page opens only where the server announces it; an older server shows nothing. */
+function useGuideOffered(teamId: string | undefined, userId: string | undefined) {
+  const capabilities = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId ?? ''), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return capabilities.data?.delegationGuide === true
+}
+
 /** One screen for where the Bots' AI comes from: what works now, an own account, the programs here. */
 export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
+  const userId = useCurrentUser()?.id
+  const guideOffered = useGuideOffered(teamId, userId)
+  const [guideOpen, setGuideOpen] = useState(false)
+
+  if (guideOpen && guideOffered && teamId && userId)
+    return (
+      <DelegationGuidePage teamId={teamId} userId={userId} onBack={() => setGuideOpen(false)} />
+    )
+
   return (
     <div>
       <SectionHeader
@@ -165,6 +193,23 @@ export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
           <PlanRuntimeCards teamId={teamId} />
           <AutoUpdatesRow />
         </Part>
+        {guideOffered && (
+          <Part title={t('Guide for choosing an AI')}>
+            <p className="text-[12px] text-secondary">
+              {t(
+                'Say in plain words which AI Berga should pick for each kind of work, like a lower-cost one for quick research and the strongest one for important reviews.',
+              )}
+            </p>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-3"
+              onClick={() => setGuideOpen(true)}
+            >
+              {t('Open the guide')}
+            </Button>
+          </Part>
+        )}
       </div>
     </div>
   )

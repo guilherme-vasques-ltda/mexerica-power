@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 
 import { BERGA_ROUTING_TEAM_DATA } from '../berga/routing-data'
+import { DELEGATION_GUIDE_TEAM_DATA } from '../delegation-guide/data'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -57,4 +58,5 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
     'Private Director mode log of wakes, changes and reasons',
   ),
   ...BERGA_ROUTING_TEAM_DATA,
+  ...DELEGATION_GUIDE_TEAM_DATA,
 ]

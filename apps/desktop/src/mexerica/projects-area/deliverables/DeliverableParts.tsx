@@ -5,6 +5,7 @@ import { MessageResponse } from '../../../components/agent/MessageResponse'
 import { Button } from '../../../components/ui/button'
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
+import { ContentMinimap } from '../../minimap/ContentMinimap'
 
 import { DeliverableFields } from './DeliverableForm'
 import { withoutRepeatedTitle } from './labels'
@@ -168,14 +169,17 @@ export function DeliverableBody({ teamId, item }: { teamId: string; item: Delive
   const body = withoutRepeatedTitle(item.content, item.title).trim()
 
   return (
-    <article className="max-w-[72ch] [&_h1]:!text-[20px]">
-      {body ? (
-        <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
-          {body}
-        </MessageResponse>
-      ) : (
-        <p className="text-[13px] text-secondary">{t('This deliverable has no text yet.')}</p>
-      )}
-    </article>
+    <div className="relative -me-6">
+      <ContentMinimap content={body} />
+      <article className="max-w-[calc(72ch_+_3rem)] pe-12 [&_h1]:!text-[20px]">
+        {body ? (
+          <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
+            {body}
+          </MessageResponse>
+        ) : (
+          <p className="text-[13px] text-secondary">{t('This deliverable has no text yet.')}</p>
+        )}
+      </article>
+    </div>
   )
 }

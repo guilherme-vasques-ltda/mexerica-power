@@ -270,7 +270,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt",
-          "version": "repo-file-v1:sha256:1834b16424b3ea3eba015be44bfc3f7a8d4369c1cabc8bb022d6256bdc653266"
+          "version": "repo-file-v1:sha256:1983f867535b8f4d34f0586c93df65f29ed8c6401500330b84da95575ac85efd"
         }
       ]
     },
@@ -280,7 +280,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
+          "version": "repo-file-v1:sha256:dd016eb5dc1738d40059f1012a078791f2911205e2180cfc44bc467cfe524ac7"
         }
       ]
     },
@@ -372,15 +372,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
+          "version": "repo-file-v1:sha256:051b20b76c85b5a1e8ada356185ca14fb69733577d2a417bd6d1ad96885aa7e8"
         },
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
+          "version": "repo-file-v1:sha256:051b20b76c85b5a1e8ada356185ca14fb69733577d2a417bd6d1ad96885aa7e8"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",
-          "version": "repo-file-v1:sha256:003c3805315ad11b46123022094bf84b9470d9357d92705bc89e347317d9fdea"
+          "version": "repo-file-v1:sha256:dff46dd9b02fedec0ba5308038671f7882b133fbaa35806fbfe4e803ba86ceaa"
         }
       ]
     },

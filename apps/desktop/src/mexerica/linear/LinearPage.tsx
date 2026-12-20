@@ -191,11 +191,22 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       name="Linear"
       description={linearDescription()}
       notice={
-        !status.enabled && (
+        !status.enabled ? (
           <div className="plugin-notice" role="status">
             <p className="font-medium text-main">{t('Not turned on yet')}</p>
             <p>{t('An administrator needs to turn on Linear on this server.')}</p>
           </div>
+        ) : (
+          !hasDoor && (
+            <div className="plugin-notice" role="status">
+              <p className="font-medium text-main">{t('Not available on this server yet')}</p>
+              <p>
+                {t(
+                  'Ask a server administrator to turn on sign-in with Linear or secure storage for personal keys.',
+                )}
+              </p>
+            </div>
+          )
         )
       }
       accounts={views.length > 0 ? views : null}
