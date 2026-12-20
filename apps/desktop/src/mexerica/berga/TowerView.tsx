@@ -156,6 +156,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
         asOf={page.asOf}
         fetching={tower.isFetching}
         chatPending={chat.pending}
+        chatVariant={open ? 'secondary' : 'primary'}
         onRefresh={() => void refresh()}
         onChat={openChat}
       />
@@ -201,7 +202,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
             data-tower-detail=""
             className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-sheet"
           >
-            <div data-tower-detail-content="" className="w-full max-w-[46rem] p-4 @[56rem]:p-8">
+            <div data-tower-detail-content="" className="w-full max-w-[54rem] p-4 @[56rem]:p-8">
               {item && (
                 <ItemDetail row={item} onOpenInbox={() => state.answerInInbox(item)} {...common} />
               )}

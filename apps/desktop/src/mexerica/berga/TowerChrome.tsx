@@ -10,7 +10,9 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { shortTime, tabLabel } from './labels'
 import { EMPTY_FILTER, TOWER_TABS } from './tower-model'
+import { TowerCompactFilters } from './TowerCompactFilters'
 
+import type { ButtonVariant } from '../../components/ui/button'
 import type { TowerFilter, TowerTab } from './tower-model'
 import type { ReactNode } from 'react'
 
@@ -29,6 +31,7 @@ export function TowerHeader({
   asOf,
   fetching,
   chatPending,
+  chatVariant = 'primary',
   onRefresh,
   onChat,
 }: {
@@ -36,6 +39,7 @@ export function TowerHeader({
   asOf: string
   fetching: boolean
   chatPending: boolean
+  chatVariant?: ButtonVariant
   onRefresh: () => void
   onChat: () => void
 }) {
@@ -63,7 +67,7 @@ export function TowerHeader({
         disabled={fetching}
         onClick={onRefresh}
       />
-      <Button size="sm" disabled={chatPending} onClick={onChat}>
+      <Button size="sm" variant={chatVariant} disabled={chatPending} onClick={onChat}>
         <MexeriquinhaImage art="berga" state="livre" size={20} className="size-5 object-contain" />
         {t('Chat with Berga')}
       </Button>
@@ -178,20 +182,18 @@ export function TowerFilters({
   setFilter: (filter: TowerFilter) => void
   compact?: boolean
 }) {
+  if (compact)
+    return <TowerCompactFilters filter={filter} counts={counts} names={names} change={change} />
+
   const filtering =
     filter.query !== '' || filter.botId !== '' || filter.source !== '' || filter.tab !== 'all'
   const executors = [...names].toSorted((a, b) => a[1].localeCompare(b[1]))
 
   return (
     <>
-      {!compact && <TowerTabs tab={filter.tab} counts={counts} onTab={(tab) => change({ tab })} />}
-      <div
-        className={clsx(
-          'flex flex-wrap items-center gap-2 py-2',
-          compact ? 'flex-col items-stretch px-3' : 'px-4 @[40rem]:px-5',
-        )}
-      >
-        <div className={compact ? 'w-full' : 'w-full @[40rem]:w-60'}>
+      <TowerTabs tab={filter.tab} counts={counts} onTab={(tab) => change({ tab })} />
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2 @[40rem]:px-5">
+        <div className="w-full @[40rem]:w-60">
           <SearchBox
             fill
             filter={filter.query}
@@ -199,23 +201,9 @@ export function TowerFilters({
             label={t('Search work')}
           />
         </div>
-        {compact && (
-          <AppSelect
-            size="sm"
-            ariaLabel={t('Filter by state')}
-            triggerClassName="w-full"
-            value={filter.tab}
-            onValueChange={(tab) => change({ tab: tab as TowerTab })}
-            options={TOWER_TABS.map((each) => ({
-              value: each,
-              label: `${tabLabel(each)} · ${String(counts[each])}`,
-            }))}
-          />
-        )}
         <AppSelect
           size="sm"
           ariaLabel={t('Executor')}
-          triggerClassName={compact ? 'w-full' : undefined}
           value={filter.botId}
           onValueChange={(botId) => change({ botId })}
           options={[
@@ -226,7 +214,6 @@ export function TowerFilters({
         <AppSelect
           size="sm"
           ariaLabel={t('Origin')}
-          triggerClassName={compact ? 'w-full' : undefined}
           value={filter.source}
           onValueChange={(source) => change({ source: source as TowerFilter['source'] })}
           options={[
@@ -237,12 +224,7 @@ export function TowerFilters({
           ]}
         />
         {filtering && (
-          <Button
-            size="xs"
-            variant="ghost"
-            className={compact ? 'self-start' : undefined}
-            onClick={() => setFilter(EMPTY_FILTER)}
-          >
+          <Button size="xs" variant="ghost" onClick={() => setFilter(EMPTY_FILTER)}>
             {t('Clear filters')}
           </Button>
         )}

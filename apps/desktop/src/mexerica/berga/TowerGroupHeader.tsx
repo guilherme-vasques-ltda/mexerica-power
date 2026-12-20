@@ -21,7 +21,7 @@ export function GroupHeader({
   onPanel?: boolean
 }) {
   return (
-    <h3 className={clsx('sticky top-0 z-[1]', onPanel ? 'bg-surface-panel' : 'bg-surface-sheet')}>
+    <h2 className={clsx('sticky top-0 z-[1]', onPanel ? 'bg-surface-panel' : 'bg-surface-sheet')}>
       <button
         type="button"
         aria-expanded={open}
@@ -40,6 +40,6 @@ export function GroupHeader({
           {count}
         </span>
       </button>
-    </h3>
+    </h2>
   )
 }

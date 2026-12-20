@@ -7,6 +7,7 @@ import {
   anyStatusLabel,
   deliveryLabel,
   outcomeKindLabel,
+  requestMeta,
   requestRowLabel,
   requestStatusLabel,
   shortTime,
@@ -135,7 +136,7 @@ test('step outcomes get clear labels and old requests fall back to the status', 
   assert.equal(stepTone({ status: 'ready' }), 'text-status-warning')
 })
 
-test('a failed request paused by outcomes says needs you with its paused count', () => {
+test('a failed request paused by outcomes says needs you and counts what waits', () => {
   const outcome = { summary: 'S', evidence: 'E', remaining: 'N', at: '2026-12-19T12:00:00Z' }
   const base = {
     id: 'r1',
@@ -150,19 +151,73 @@ test('a failed request paused by outcomes says needs you with its paused count',
     { botId: 'b', title: 'A', status: 'blocked', outcome: { ...outcome, kind: 'incomplete' } },
     { botId: 'b', title: 'B', status: 'ready', reasonCode: 'missing_outcome' },
   ]
+  const firstPaused = paused[0]
 
-  assert.equal(requestStatusLabel(request(paused)), 'Needs you · 2 steps')
-  assert.equal(requestStatusLabel(request([paused[0]!])), 'Needs you · 1 step')
+  assert.ok(firstPaused)
+  assert.equal(requestStatusLabel(request(paused)), 'Needs you')
+  assert.equal(requestStatusLabel(request([firstPaused])), 'Needs you')
   assert.equal(
     requestStatusLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
     'Failed',
   )
   assert.equal(requestRowLabel(request(paused)), 'Needs you')
-  assert.equal(requestRowLabel(request([paused[0]!])), 'Needs you')
+  assert.equal(requestRowLabel(request([firstPaused])), 'Needs you')
   assert.equal(
     requestRowLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
     'Failed',
   )
+  assert.equal(requestMeta(request(paused)), '0 of 2 completed · 2 wait for you')
+  assert.equal(requestMeta(request([firstPaused])), '0 of 1 completed · 1 waits for you')
+})
+
+test('requestMeta shows completed and waiting steps with correct plural and creation time', () => {
+  const outcome = { summary: 'S', evidence: 'E', remaining: 'N', at: '2026-12-19T12:00:00Z' }
+  const now = new Date('2026-12-19T12:00:00')
+  const createdAt = '2026-12-19T12:34:00'
+  const request = (steps: BergaRequest['steps']): BergaRequest => ({
+    id: 'r1',
+    title: 'Contrato',
+    status: 'running',
+    createdAt,
+    originSessionId: 'origin',
+    canStop: true,
+    steps,
+  })
+  const done: BergaRequest['steps'][number] = {
+    botId: 'b',
+    title: 'A',
+    status: 'done',
+    outcome: { ...outcome, kind: 'done' },
+  }
+  const paused: BergaRequest['steps'][number] = {
+    botId: 'b',
+    title: 'B',
+    status: 'blocked',
+    outcome: { ...outcome, kind: 'incomplete' },
+  }
+  const ready: BergaRequest['steps'][number] = {
+    botId: 'b',
+    title: 'C',
+    status: 'ready',
+  }
+
+  assert.equal(
+    requestMeta(request([done, paused, ready]), now),
+    `1 of 3 completed · 2 wait for you · Created at ${shortTime(createdAt, now)}`,
+  )
+  assert.equal(
+    requestMeta(request([done, paused]), now),
+    `1 of 2 completed · 1 waits for you · Created at ${shortTime(createdAt, now)}`,
+  )
+  assert.equal(
+    requestMeta(request([done]), now),
+    `1 of 1 completed · Created at ${shortTime(createdAt, now)}`,
+  )
+  assert.equal(
+    requestMeta(request([done, done]), now),
+    `2 of 2 completed · Created at ${shortTime(createdAt, now)}`,
+  )
+  assert.equal(requestMeta({ ...request([]), createdAt: '' }), '')
 })
 
 test('shortTime is empty for a missing or broken time', () => {

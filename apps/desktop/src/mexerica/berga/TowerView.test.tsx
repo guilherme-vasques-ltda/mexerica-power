@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { AutopilotRule, AutopilotSettings, BergaOperation, BergaResponse } from './contract'
+import type { TowerFilter } from './tower-model'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -150,6 +151,7 @@ Object.assign(dom, {
 })
 
 const { locale } = await import('../../i18n')
+const { TowerCompactFilters } = await import('./TowerCompactFilters')
 const { TowerView } = await import('./TowerView')
 const { bergaKeys } = await import('./queries')
 const { shortTime } = await import('./labels')
@@ -273,22 +275,32 @@ test('an open detail sits in the center, keeps the request rail clickable and re
   const view = await render()
 
   assert.ok(view.container.querySelector('[data-tower-overview]'))
+  assert.match(view.button('Chat with Berga')?.getAttribute('class') ?? '', /bg-action-primary/)
   await view.click('Contrato da Aurora')
   const work = view.container.querySelector<HTMLElement>('[data-tower-work]')
   const detail = view.container.querySelector<HTMLElement>('[data-tower-detail]')
   const content = view.container.querySelector<HTMLElement>('[data-tower-detail-content]')
   const header = view.container.querySelector<HTMLElement>('[data-tower-detail-header]')
+  const meta = view.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
+  const titleHeading = view.container.querySelector<HTMLElement>('[data-tower-detail-title]')
   const actions = view.container.querySelector<HTMLElement>('[data-tower-detail-actions]')
 
-  assert.ok(work && detail && content && header && actions)
+  assert.ok(work && detail && content && header && meta && titleHeading && actions)
   assert.equal(work.nextElementSibling, detail)
   assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:w-72/)
   assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:bg-surface-panel/)
   assert.match(detail.getAttribute('class') ?? '', /flex-1/)
-  assert.match(content.getAttribute('class') ?? '', /max-w-\[46rem\]/)
+  assert.match(content.getAttribute('class') ?? '', /max-w-\[54rem\]/)
   assert.equal(view.container.querySelector('[data-tower-overview]'), null)
   assert.equal(detail.querySelector('aside'), null)
-  assert.match(header.getAttribute('class') ?? '', /@\[56rem\]:flex-row/)
+  assert.match(header.getAttribute('class') ?? '', /flex-col/)
+  assert.equal(header.children[0], meta.parentElement)
+  assert.equal(header.children[1], titleHeading)
+  assert.equal(header.children[2], actions)
+  assert.ok(meta.parentElement?.querySelector('button[aria-label="Close details"]'))
+  assert.equal(actions.querySelector('button[aria-label="Close details"]'), null)
+  assert.match(meta.textContent ?? '', /In progress/)
+  assert.match(meta.textContent ?? '', /1 of 2 completed · 1 waits for you · Created at /)
   assert.ok(
     [...actions.querySelectorAll('button')].some(
       (node) => node.textContent?.trim() === 'Open origin conversation',
@@ -299,6 +311,31 @@ test('an open detail sits in the center, keeps the request rail clickable and re
       (node) => node.textContent?.trim() === 'Ask Berga',
     ),
   )
+  const openOrigin = view.button('Open origin conversation')
+  const chat = view.button('Chat with Berga')
+
+  assert.match(openOrigin?.getAttribute('class') ?? '', /bg-action-primary/)
+  assert.match(chat?.getAttribute('class') ?? '', /bg-surface-raised/)
+  assert.doesNotMatch(chat?.getAttribute('class') ?? '', /bg-action-primary/)
+  const steps = [
+    ...detail.querySelectorAll('section[aria-labelledby="berga-detail-steps"] ol > li'),
+  ]
+  const stepsList = detail.querySelector('section[aria-labelledby="berga-detail-steps"] ol')
+
+  assert.match(stepsList?.getAttribute('class') ?? '', /divide-y/)
+  assert.match(stepsList?.getAttribute('class') ?? '', /divide-line-control\/60/)
+  assert.equal(steps.length, 2)
+  assert.match(
+    steps[0]?.querySelector('p')?.getAttribute('class') ?? '',
+    /text-\[14px\] font-semibold/,
+  )
+  const openConversation = [...(steps[0]?.querySelectorAll('button') ?? [])].find(
+    (node) => node.textContent?.trim() === 'Open conversation',
+  )
+
+  assert.ok(openConversation)
+  assert.match(openConversation.getAttribute('class') ?? '', /text-link/)
+  assert.equal(openConversation.parentElement, steps[0]?.querySelector('p')?.parentElement)
 
   const railRow = (title: string) =>
     [...work.querySelectorAll<HTMLElement>('[data-tower-row]')].find((node) =>
@@ -321,6 +358,75 @@ test('an open detail sits in the center, keeps the request rail clickable and re
   assert.ok(view.container.querySelector('[data-tower-overview]'))
   assert.match(view.text(), /1 of 2 steps/)
   await act(() => view.root.unmount())
+})
+
+test('the narrow rail folds executor and origin into Filters with an active count', async () => {
+  const changed: Partial<TowerFilter>[] = []
+  const container = dom.document.createElement('div')
+  const names = new Map([
+    ['inbox', 'Inbox'],
+    ['code', 'Código'],
+  ])
+  const counts = { all: 4, needs: 1, active: 1, blocked: 1, done: 1 }
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const filter = (extra: Partial<TowerFilter> = {}): TowerFilter => ({
+    query: '',
+    tab: 'all',
+    botId: '',
+    source: '',
+    ...extra,
+  })
+  const renderFilters = async (value: TowerFilter) => {
+    await act(() =>
+      root.render(
+        createElement(TowerCompactFilters, {
+          filter: value,
+          counts,
+          names,
+          change: (next) => changed.push(next),
+        }),
+      ),
+    )
+    await settle()
+  }
+  const filtersButton = () =>
+    [...container.querySelectorAll('button')].find((node) => node.textContent?.includes('Filters'))
+
+  try {
+    await renderFilters(filter())
+    assert.ok(container.querySelector('input[aria-label="Search work"]'))
+    assert.ok(container.querySelector('button[aria-label="Filter by state"]'))
+    assert.equal(container.querySelector('button[aria-label="Executor"]'), null)
+    assert.equal(container.querySelector('button[aria-label="Origin"]'), null)
+    const first = filtersButton()
+
+    assert.ok(first)
+    assert.doesNotMatch(first.textContent ?? '', /\d/)
+    await act(async () => first.click())
+    assert.ok(dom.document.body.querySelector('button[aria-label="Executor"]'))
+    assert.ok(dom.document.body.querySelector('button[aria-label="Origin"]'))
+    assert.match(dom.document.body.textContent ?? '', /Every executor/)
+    assert.match(dom.document.body.textContent ?? '', /Every origin/)
+    await act(async () => first.click())
+
+    await renderFilters(filter({ botId: 'inbox', source: 'task' }))
+    const active = filtersButton()
+
+    assert.ok(active)
+    assert.match(active.textContent ?? '', /Filters\s*2/)
+    await act(async () => active.click())
+    const clear = [...dom.document.body.querySelectorAll('button')].find(
+      (node) => node.textContent?.trim() === 'Clear filters',
+    )
+
+    assert.ok(clear)
+    await act(async () => clear.click())
+    assert.deepEqual(changed.at(-1), { botId: '', source: '' })
+  } finally {
+    await act(() => root.unmount())
+  }
 })
 
 test('an available meeting opens the specialist chat without starting a handoff', async () => {
@@ -1921,12 +2027,18 @@ test('a failed request paused by outcomes shows needs you in the list and header
       node.textContent?.includes('Contrato da Aurora'),
     )
 
-  assert.doesNotMatch(view.text(), /Needs you · 2 steps/)
+  assert.doesNotMatch(view.text(), /Needs you ·/)
   assert.doesNotMatch(view.text(), /Failed/)
   assert.match(row()?.textContent ?? '', /1 of 3 steps/)
   assert.match(row()?.textContent ?? '', /Needs you/)
   await view.click('Contrato da Aurora')
-  assert.match(view.text(), /Needs you · 2 steps/)
+  const meta = view.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
+  const badge = meta?.querySelector('span')
+  const metaText = meta?.textContent ?? ''
+
+  assert.equal(badge?.textContent?.trim(), 'Needs you')
+  assert.doesNotMatch(metaText, /Needs you ·/)
+  assert.match(metaText, /1 of 3 completed · 2 wait for you · Created at /)
   assert.match(row()?.textContent ?? '', /Needs you/)
   assert.doesNotMatch(row()?.textContent ?? '', /1 of 3 steps/)
   await act(() => view.root.unmount())
@@ -1942,9 +2054,13 @@ test('a failed request paused by outcomes shows needs you in the list and header
   const failedView = await render()
 
   assert.match(failedView.text(), /Failed/)
-  assert.doesNotMatch(failedView.text(), /Needs you · 2 steps/)
+  assert.doesNotMatch(failedView.text(), /Needs you ·/)
   await failedView.click('Contrato da Aurora')
-  assert.match(failedView.text(), /Failed/)
-  assert.doesNotMatch(failedView.text(), /Needs you · 2 steps/)
+  const failedMeta = failedView.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
+  const failedMetaText = failedMeta?.textContent ?? ''
+
+  assert.match(failedMetaText, /Failed/)
+  assert.doesNotMatch(failedMetaText, /Needs you/)
+  assert.match(failedMetaText, /1 of 4 completed · 2 wait for you · Created at /)
   await act(() => failedView.root.unmount())
 })

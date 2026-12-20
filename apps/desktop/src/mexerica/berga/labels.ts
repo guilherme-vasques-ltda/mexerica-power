@@ -1,6 +1,7 @@
 import { locale, t } from '../../i18n/index.ts'
 
 import { pausedStepCount, requestNeedsYou } from './request-status.ts'
+import { stepProgress } from './tower-model.ts'
 
 import type { TowerTab } from './tower-model.ts'
 import type {
@@ -22,23 +23,38 @@ export function pauseLabel(request: BergaRequest) {
   return null
 }
 
-/** The list row label: the step count is already beside it, so a paused request omits it here. */
-export function requestRowLabel(request: BergaRequest): string {
-  return requestNeedsYou(request) ? t('Needs you') : requestStatusLabel(request)
-}
-
-/** What a request's state says in the detail header. */
+/** A request's state on its own: a failed request paused by outcomes needs the person. */
 export function requestStatusLabel(request: BergaRequest): string {
-  if (requestNeedsYou(request)) {
-    const count = pausedStepCount(request)
-    const steps = count === 1 ? t('1 step') : t('{n} steps', { n: count })
-
-    return `${t('Needs you')} · ${steps}`
-  }
+  if (requestNeedsYou(request)) return t('Needs you')
 
   return request.status === 'attention'
     ? anyStatusLabel(request.status)
     : (pauseLabel(request) ?? anyStatusLabel(request.status))
+}
+
+/** The short state label shared by the list rows and the detail header badge. */
+export function requestRowLabel(request: BergaRequest): string {
+  return requestStatusLabel(request)
+}
+
+/** The detail header's meta line: progress, what waits on the person and when it started. */
+export function requestMeta(request: BergaRequest, now = new Date()): string {
+  const { done, total } = stepProgress(request)
+  const waiting = pausedStepCount(request)
+
+  return [
+    total > 0 &&
+      (done === 1
+        ? t('1 of {total} completed', { total })
+        : t('{done} of {total} completed', { done, total })),
+    waiting > 0 &&
+      (waiting === 1
+        ? t('{count} waits for you', { count: waiting })
+        : t('{count} wait for you', { count: waiting })),
+    request.createdAt && t('Created at {time}', { time: shortTime(request.createdAt, now) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export function statusLabel(status: TowerStatus): string {

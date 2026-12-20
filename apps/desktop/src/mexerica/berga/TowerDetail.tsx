@@ -5,7 +5,8 @@ import { t } from '../../i18n'
 
 import {
   deliveryLabel,
-  requestStatusLabel,
+  requestMeta,
+  requestRowLabel,
   shortTime,
   statusLabel,
   stepLabel,
@@ -15,7 +16,7 @@ import {
 import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
 import { StatusIcon } from './StatusIcon'
-import { requestDisplayStatus, stepProgress } from './tower-model'
+import { requestDisplayStatus } from './tower-model'
 import { DetailHeader } from './TowerDetailHeader'
 
 import type { BergaRequest } from './contract'
@@ -153,21 +154,13 @@ export function RequestDetail({
   refresh,
   ...common
 }: Common & { request: BergaRequest; teamId: string; refresh: () => Promise<unknown> }) {
-  const { done, total } = stepProgress(request)
-
   return (
     <article aria-labelledby="berga-detail-title" className="flex flex-col gap-6">
       <DetailHeader
         status={requestDisplayStatus(request)}
-        label={requestStatusLabel(request)}
+        label={requestRowLabel(request)}
         title={request.title || t('Untitled')}
-        meta={[
-          t('Request'),
-          t('{done} of {total} steps', { done, total }),
-          shortTime(request.createdAt),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        meta={requestMeta(request)}
         actions={
           <>
             {request.originSessionId && (
@@ -194,22 +187,38 @@ export function RequestDetail({
         <h3 id="berga-detail-steps" className="text-[13px] font-semibold text-primary">
           {t('Steps')}
         </h3>
-        <ol className="mt-3 flex flex-col gap-5">
+        <ol className="mt-3 flex flex-col divide-y divide-line-control/60">
           {request.steps.map((step, index) => {
             const { sessionId } = step
             const bot = common.botName(step.botId)
 
             return (
-              <li key={`${String(index)}-${step.sessionId ?? step.title}`} className="flex gap-3">
+              <li
+                key={`${String(index)}-${step.sessionId ?? step.title}`}
+                className="flex gap-3 py-4 first:pt-0 last:pb-0"
+              >
                 <StatusIcon
                   status={step.status}
                   outcome={step.outcome?.kind}
                   label={stepLabel(step)}
-                  className="mt-1"
+                  className="mt-0.5"
                   labelled
                 />
                 <div className="min-w-0 flex-1 text-[13px]">
-                  <p className="font-medium text-primary">{step.title || t('Untitled')}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-[14px] font-semibold text-primary">
+                      {step.title || t('Untitled')}
+                    </p>
+                    {sessionId && (
+                      <button
+                        type="button"
+                        onClick={() => common.onOpenSession(sessionId)}
+                        className="-mr-1.5 shrink-0 cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-medium text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-line-focus"
+                      >
+                        {t('Open conversation')}
+                      </button>
+                    )}
+                  </div>
                   <p className="mt-0.5 text-[12.5px]">
                     <span className={`font-medium ${stepTone(step)}`}>{stepLabel(step)}</span>
                     {bot && (
@@ -240,16 +249,6 @@ export function RequestDetail({
                     </p>
                   )}
                 </div>
-                {sessionId && (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="-mt-1"
-                    onClick={() => common.onOpenSession(sessionId)}
-                  >
-                    {t('Open')}
-                  </Button>
-                )}
               </li>
             )
           })}
