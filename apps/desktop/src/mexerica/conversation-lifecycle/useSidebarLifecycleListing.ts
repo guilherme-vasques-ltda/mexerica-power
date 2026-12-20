@@ -13,10 +13,14 @@ import { useConversationLifecycleEnabled } from './preference'
 import type { AgentConversation } from '../../api'
 import type { ConversationLifecycleFilter } from './contract'
 
-export function useSidebarLifecycleListing(teamId: string) {
+export function useSidebarLifecycleListing(teamId: string, taskCompletion?: boolean) {
   const lifecyclePref = useConversationLifecycleEnabled()
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
-  const listing = useAgentSessions(teamId, lifecyclePref ? lifecycleFilter : undefined)
+  const listing = useAgentSessions(
+    teamId,
+    lifecyclePref ? lifecycleFilter : undefined,
+    taskCompletion,
+  )
   const needsProbe = lifecyclePref && listing.data?.length === 0
   const probe = useQuery(
     {

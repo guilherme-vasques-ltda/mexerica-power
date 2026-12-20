@@ -15,6 +15,9 @@ export const conversationLifecycleAgentApi = {
   agentGetConversationLifecycle: (
     sessionId: string,
     teamId?: string,
+    taskCompletion?: boolean,
   ): Promise<ConversationLifecycleStatus> =>
-    window.api.agentGetConversationLifecycle(sessionId, teamId),
+    taskCompletion === true
+      ? window.api.agentGetConversationLifecycle(sessionId, teamId, true)
+      : window.api.agentGetConversationLifecycle(sessionId, teamId),
 }

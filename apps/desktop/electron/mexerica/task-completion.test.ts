@@ -30,10 +30,16 @@ test('an older server permits no preference or lifecycle writes', async () => {
 
 test('false still announces support and the durable actions use the personal routes', async () => {
   const calls: Parameters<Send>[] = []
+  const lifecycle = {
+    settledAt: null,
+    snoozedUntil: null,
+    wokeReason: null,
+    automaticCompletion: { completedAt: null, never: false },
+  }
   const send: Send = async (...args) => {
     calls.push(args)
 
-    return { automaticTaskCompletion: args[0] === 'PATCH' }
+    return args[0] === 'PUT' ? { lifecycle } : { automaticTaskCompletion: args[0] === 'PATCH' }
   }
 
   assert.deepEqual(await taskCompletion(send, { type: 'read' }), {
@@ -41,7 +47,11 @@ test('false still announces support and the durable actions use the personal rou
     enabled: false,
   })
   await taskCompletion(send, { type: 'set', enabled: true })
-  await taskCompletion(send, undo)
+  assert.deepEqual(await taskCompletion(send, undo), {
+    supported: true,
+    enabled: false,
+    result: { lifecycle },
+  })
   assert.deepEqual(calls, [
     ['GET', '/auth/me?taskCompletion=true'],
     ['GET', '/auth/me?taskCompletion=true'],

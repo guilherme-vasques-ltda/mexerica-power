@@ -16,7 +16,10 @@ import type {
   PeopleScope,
 } from '../../../../packages/personal-areas/src/people.ts'
 import type { Reply, Request, TaskScope } from '../../../../packages/personal-areas/src/tasks.ts'
-import type { TaskCompletionRequest } from '../../shared/mexerica/task-completion.ts'
+import type {
+  TaskCompletionReply,
+  TaskCompletionRequest,
+} from '../../shared/mexerica/task-completion.ts'
 
 export const personalAreasPreloadApi = {
   mexericaPersonalTasks: (scope: TaskScope, request: Request): Promise<Reply> =>
@@ -27,6 +30,6 @@ export const personalAreasPreloadApi = {
     ipcRenderer.invoke('mexerica:personalNotes', scope, request),
   mexericaAreas: (scope: AreasScope, request: AreasRequest): Promise<AreasReply> =>
     ipcRenderer.invoke('mexerica:areas', scope, request),
-  mexericaTaskCompletion: (request: TaskCompletionRequest) =>
+  mexericaTaskCompletion: (request: TaskCompletionRequest): Promise<TaskCompletionReply> =>
     ipcRenderer.invoke('mexerica:taskCompletion', request),
 }

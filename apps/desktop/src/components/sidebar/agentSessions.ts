@@ -14,10 +14,19 @@ import type { QueryClient } from '@tanstack/react-query'
 type Rows = AgentConversation[]
 
 /** The team's Chats, newest activity first; an optional lifecycle filter is asked of the server. */
-export const agentSessionsQuery = (teamId: string, lifecycle?: ConversationLifecycleFilter) =>
+export const agentSessionsQuery = (
+  teamId: string,
+  lifecycle?: ConversationLifecycleFilter,
+  taskCompletion = false,
+) =>
   queryOptions({
     queryKey: lifecycle
-      ? ([...queryKeys.agentSessions(teamId), 'lifecycle', lifecycle] as const)
+      ? [
+          ...queryKeys.agentSessions(teamId),
+          'lifecycle',
+          lifecycle,
+          ...(taskCompletion ? ['task-completion'] : []),
+        ]
       : queryKeys.agentSessions(teamId),
     queryFn: async ({ client, queryKey, signal }) => {
       // The poll reads first pages only; a first listing or an invalidated one reads them all.
@@ -29,7 +38,9 @@ export const agentSessionsQuery = (teamId: string, lifecycle?: ConversationLifec
           (options) =>
             api.agentListConversations(
               teamId,
-              filter ? { ...options, lifecycle: filter } : options,
+              filter
+                ? { ...options, lifecycle: filter, ...(taskCompletion && { taskCompletion }) }
+                : options,
             ),
           () => !signal.aborted,
           listed,
@@ -49,9 +60,13 @@ export const agentSessionsQuery = (teamId: string, lifecycle?: ConversationLifec
   })
 
 /** {@link agentSessionsQuery}, polled; undefined until listed once. */
-export function useAgentSessions(teamId: string, lifecycle?: ConversationLifecycleFilter) {
+export function useAgentSessions(
+  teamId: string,
+  lifecycle?: ConversationLifecycleFilter,
+  taskCompletion?: boolean,
+) {
   return useQuery({
-    ...agentSessionsQuery(teamId, lifecycle),
+    ...agentSessionsQuery(teamId, lifecycle, taskCompletion),
     refetchInterval: AGENT_SESSIONS_POLL_MS,
   })
 }

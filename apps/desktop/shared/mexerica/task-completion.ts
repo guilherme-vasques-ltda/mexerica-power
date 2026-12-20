@@ -1,9 +1,12 @@
+import type { ConversationLifecycleResponse } from './conversation-lifecycle.ts'
+
 export type TaskCompletionPreference = { supported: false } | { supported: true; enabled: boolean }
+export type TaskCompletionReply =
+  | TaskCompletionPreference
+  | { supported: true; enabled: boolean; result: ConversationLifecycleResponse }
 
 export type TaskCompletionAction =
   { automaticCompletion: 'undo'; completedAt: string } | { automaticCompletion: 'never' | 'allow' }
-
-export type TaskCompletionStatus = { completedAt: string | null; never: boolean }
 
 export type TaskCompletionRequest =
   | { type: 'read' }
@@ -18,7 +21,10 @@ export function readTaskCompletionPreference(value: unknown): TaskCompletionPref
 
 type Request = (method: 'GET' | 'PATCH' | 'PUT', path: string, body?: unknown) => Promise<unknown>
 
-export async function taskCompletion(send: Request, input: TaskCompletionRequest) {
+export async function taskCompletion(
+  send: Request,
+  input: TaskCompletionRequest,
+): Promise<TaskCompletionReply> {
   const preference = readTaskCompletionPreference(await send('GET', '/auth/me?taskCompletion=true'))
 
   if (!preference.supported || input.type === 'read') return preference
@@ -30,5 +36,5 @@ export async function taskCompletion(send: Request, input: TaskCompletionRequest
   const path = `/agent/conversations/${encodeURIComponent(sessionId)}/lifecycle?teamId=${encodeURIComponent(teamId)}`
   const result = await send('PUT', path, action)
 
-  return { ...preference, result }
+  return { ...preference, result: result as ConversationLifecycleResponse }
 }
