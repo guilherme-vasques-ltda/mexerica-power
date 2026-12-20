@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { attachmentError } from './responses-attachment-bytes.ts'
 import { attachmentReferences } from './responses-attachment-coverage.ts'
+import { responsesAttachmentInput } from './responses-attachment-input.ts'
 import {
   approveResponsesAttachments,
   responsesAttachmentLimits,
@@ -10,7 +11,7 @@ import {
   validateAttachmentSelections,
   withResponsesAttachments,
 } from './responses-attachments.ts'
-import { containsResponsesMedia, responsesAttachmentInput } from './responses-request.ts'
+import { containsResponsesMedia } from './responses-request.ts'
 import { runTurn } from './turn.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
