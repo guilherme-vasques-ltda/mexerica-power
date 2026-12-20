@@ -30,11 +30,25 @@ export type FolderOperation =
   | ({ kind: 'defaultFolder' } & Local)
   /** Where a task here works: the chosen folder, or the default one. Refused while it moved. */
   | { kind: 'localFolder'; folder: string; projectId?: string }
+  /** Clones one repository of the project into its folder here, in the background. */
+  | ({ kind: 'cloneRepo'; fullName: string } & Local)
+  /** The background clones of the project on this computer. */
+  | { kind: 'clones'; projectId: string }
+  /** Stops a clone that is still running. */
+  | { kind: 'cancelClone'; projectId: string; fullName: string }
 
 /** Everything the renderer may ask main about projects. */
 export type AnyProjectOperation = ProjectOperation | FolderOperation
 
-const LOCAL_FOLDER_KINDS = new Set(['thisComputer', 'chooseFolder', 'defaultFolder', 'localFolder'])
+const LOCAL_FOLDER_KINDS = new Set([
+  'thisComputer',
+  'chooseFolder',
+  'defaultFolder',
+  'localFolder',
+  'cloneRepo',
+  'clones',
+  'cancelClone',
+])
 
 const FOLDER_KINDS = new Set(['folders', 'forgetComputer', ...LOCAL_FOLDER_KINDS])
 

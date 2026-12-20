@@ -10,6 +10,7 @@ import { readDeviceIdentity } from '../main/device-identity.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
 import { JsonStore } from '../project-workspaces/store.ts'
 
+import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
 import {
   defaultProjectFolder,
   deviceRef,
@@ -22,8 +23,8 @@ import {
   tooBroad,
 } from './project-folders-core.ts'
 
-import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 import type { FolderOperation } from '../../shared/mexerica/project-folders.ts'
+import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 import type { PickedFolders } from './project-folders-core.ts'
 
 let store: JsonStore<PickedFolders> | undefined
@@ -155,6 +156,66 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
       picked().update((data) => setPicked(data, key))
 
       return { ok: true, value: await look(teamId, op) }
+    }
+    case 'cloneRepo': {
+      const projectId = projectIdOf(op.projectId)
+      const root = await localFolder(teamId, op)
+
+      if (root === null)
+        return {
+          ok: false,
+          status: FOLDER_MOVED,
+          message: 'The project folder moved on this computer',
+        }
+      try {
+        return {
+          ok: true,
+          value: await startClone(
+            teamId,
+            { projectId, repos: op.repos, fullName: op.fullName },
+            {
+              account: await agentAccount(),
+              root,
+              report: () => look(teamId, { projectId, folder: op.folder, repos: op.repos }),
+            },
+          ),
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          status: 400,
+          message: error instanceof Error ? error.message : 'Invalid repository',
+        }
+      }
+    }
+    case 'clones': {
+      try {
+        const projectId = projectIdOf(op.projectId)
+
+        return { ok: true, value: cloneStates(await agentAccount(), teamId, projectId) }
+      } catch (error) {
+        return {
+          ok: false,
+          status: 400,
+          message: error instanceof Error ? error.message : 'Invalid project',
+        }
+      }
+    }
+    case 'cancelClone': {
+      try {
+        const projectId = projectIdOf(op.projectId)
+
+        return {
+          ok: true,
+          value: cancelClone(await agentAccount(), teamId, projectId, op.fullName),
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          status: 400,
+          message: error instanceof Error ? error.message : 'Invalid repository',
+        }
+      }
     }
   }
 }
