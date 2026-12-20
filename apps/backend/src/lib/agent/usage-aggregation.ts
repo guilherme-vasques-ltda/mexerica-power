@@ -1,3 +1,5 @@
+import type { ModelCallCostRollup } from './token-usage-db'
+
 // A single model call writes several records (step_total + input + output +
 // thinking), so each token field is summed only from the record kind that owns
 // it — mirroring refreshConversationTokenUsageSummary — or totals double count.
@@ -27,8 +29,24 @@ export const KIND_TOKEN_SUMS = {
   },
 } as const
 
+const step = { $eq: ['$kind', 'step_total'] }
+const native = { $in: ['$modelCall.route', ['google-generate-content', 'xai-responses']] }
+const nativeStep = { $and: [step, native] }
+const pricedNativeStep = { $and: [nativeStep, { $isNumber: '$providerCostUsd' }] }
+
+export const MODEL_CALL_COST_SUMS = {
+  nativeCallCount: { $sum: { $cond: [nativeStep, 1, 0] } },
+  pricedNativeCallCount: { $sum: { $cond: [pricedNativeStep, 1, 0] } },
+  nativeCostUsd: { $sum: { $cond: [pricedNativeStep, '$providerCostUsd', 0] } },
+  otherCallCount: { $sum: { $cond: [{ $and: [step, { $not: [native] }] }, 1, 0] } },
+} as const
+
+export const MODEL_CALL_COST_FIELDS = Object.fromEntries(
+  Object.keys(MODEL_CALL_COST_SUMS).map((name) => [name, 1]),
+)
+
 // The token side of one (bucket × provider × model) group, before pricing.
-export type UsageTokenRow = {
+export type UsageTokenRow = ModelCallCostRollup & {
   provider: string
   modelId: string
   inputTokens: number

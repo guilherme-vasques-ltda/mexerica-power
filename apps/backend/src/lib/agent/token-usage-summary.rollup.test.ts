@@ -30,6 +30,29 @@ describe('tokenUsageSummaryPipeline', () => {
     })
     expect(facet.providers[2].$project.cacheWriteTokens).toBe(1)
   })
+
+  test('reads stored cost only from priced native step_total rows, retaining numeric zero', () => {
+    const [, group, projection] = facet.providers
+    const nativeStep = {
+      $and: [
+        { $eq: ['$kind', 'step_total'] },
+        { $in: ['$modelCall.route', ['google-generate-content', 'xai-responses']] },
+      ],
+    }
+    const pricedStep = { $and: [nativeStep, { $isNumber: '$providerCostUsd' }] }
+
+    expect(group.$group.nativeCallCount).toEqual({ $sum: { $cond: [nativeStep, 1, 0] } })
+    expect(group.$group.pricedNativeCallCount).toEqual({ $sum: { $cond: [pricedStep, 1, 0] } })
+    expect(group.$group.nativeCostUsd).toEqual({
+      $sum: { $cond: [pricedStep, '$providerCostUsd', 0] },
+    })
+    expect(projection.$project).toMatchObject({
+      nativeCallCount: 1,
+      pricedNativeCallCount: 1,
+      nativeCostUsd: 1,
+      otherCallCount: 1,
+    })
+  })
 })
 
 describe('tokenUsageSummaryFromAggregation', () => {
@@ -101,6 +124,62 @@ describe('tokenUsageSummaryFromAggregation', () => {
 
     expect(summary.cacheWriteTokens).toBeUndefined()
     expect('cacheWriteTokens' in summary.providers[0]!).toBe(false)
+  })
+
+  test('the stored conversation rollup displays native costs without repricing or exposing internal counts', () => {
+    const [legacy] = aggregation.providers
+    const native = {
+      ...legacy!,
+      provider: 'google',
+      modelId: 'gemini-3.6-flash',
+      nativeCallCount: 2,
+      pricedNativeCallCount: 2,
+      nativeCostUsd: 0.00603,
+      otherCallCount: 0,
+    }
+    const reportedZero = { ...native, provider: 'xai', modelId: 'grok-4.7', nativeCostUsd: 0 }
+    const stored = tokenUsageSummaryFromAggregation({
+      ...aggregation,
+      providers: [native, reportedZero],
+    })!
+    const summary = withCostUsd(JSON.parse(JSON.stringify(stored)))
+
+    expect(summary.costUsd).toBeCloseTo(0.00603, 10)
+    expect(summary.providers.map(({ costUsd }) => costUsd)).toEqual([0.00603, 0])
+    expect(summary.providers[0]).not.toHaveProperty('nativeCallCount')
+    expect(summary.providers[0]).not.toHaveProperty('nativeCostUsd')
+  })
+
+  test('leaves mixed native groups unpriced and preserves the preexisting legacy fallback', () => {
+    const legacy = aggregation.providers[0]!
+    const mixed = {
+      ...legacy,
+      provider: 'xai',
+      modelId: 'grok-4.7',
+      nativeCallCount: 2,
+      pricedNativeCallCount: 1,
+      nativeCostUsd: 0.0037756,
+      otherCallCount: 0,
+    }
+    const includesLegacy = {
+      ...mixed,
+      modelId: 'grok-4.6',
+      pricedNativeCallCount: 2,
+      otherCallCount: 1,
+    }
+    const summary = withCostUsd(
+      tokenUsageSummaryFromAggregation({
+        ...aggregation,
+        providers: [mixed, includesLegacy, legacy],
+      })!,
+    )
+
+    expect(summary.providers.map(({ costUsd }) => costUsd)).toEqual([
+      undefined,
+      undefined,
+      providerCostUsd(legacy),
+    ])
+    expect(summary.costUsd).toBeCloseTo(providerCostUsd(legacy)! + 0.0075512, 10)
   })
 })
 

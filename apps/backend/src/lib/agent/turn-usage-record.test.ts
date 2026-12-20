@@ -275,7 +275,7 @@ test('the Desktop Responses turn_usage reaches the usage record without double-c
 const midnight = Date.UTC(2027, 0, 1)
 const firstCall = {
   id: '00000000-0000-4000-8000-000000000001',
-  route: 'openai-responses',
+  route: 'openai-responses' as const,
   modelId: 'gpt-6.3-astra',
   dispatchedAt: midnight - 1,
   outcome: 'completed',
@@ -366,6 +366,121 @@ test('an unsupported route can still use the legacy turn; an unmeasured POST add
   })
   expect(inserted).toHaveLength(3)
   expect(inserted.every((row) => row.modelCall === undefined)).toBe(true)
+})
+
+test('native receipts persist the tariff or exact cost once per POST, at the original dispatch', async () => {
+  const before = {
+    ...firstCall,
+    route: 'google-generate-content',
+    modelId: 'gemini-3.6-flash',
+    pricingContext: 'google-paid-standard-text',
+    newInputTokens: 1300,
+    toolInputTokens: 10,
+  }
+  const after = {
+    ...before,
+    id: '00000000-0000-4000-8000-000000000002',
+    dispatchedAt: midnight,
+  }
+  const xai = {
+    id: firstCall.id,
+    route: 'xai-responses',
+    modelId: 'grok-4.7',
+    outcome: 'incomplete',
+    dispatchedAt: midnight,
+    costInUsdTicks: 37_756_000,
+  }
+
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: { ...turn.usage, modelCalls: [before, before, after, xai] },
+  })
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: {
+      modelCalls: [
+        { ...before, dispatchedAt: midnight },
+        { ...xai, costInUsdTicks: 0 },
+      ],
+    },
+  })
+  const steps = inserted.filter(({ kind }) => kind === 'step_total')
+
+  expect(steps).toHaveLength(3)
+  expect(steps.map(({ provider }) => provider)).toEqual(['google', 'google', 'xai'])
+  expect(steps.map(({ modelCall }) => modelCall?.dispatchedAt)).toEqual([
+    new Date(midnight - 1),
+    new Date(midnight),
+    new Date(midnight),
+  ])
+  expect(steps[0]?.providerCostUsd).toBeCloseTo(0.00201, 10)
+  expect(steps[1]?.providerCostUsd).toBeCloseTo(0.00402, 10)
+  expect(steps[2]?.providerCostUsd).toBeCloseTo(0.0037756, 10)
+  expect(steps[0]?.modelCall?.cost).toEqual({
+    source: 'tariff-estimate',
+    revision: 'google-standard-2026-12-20',
+  })
+  expect(steps[2]?.modelCall?.cost).toEqual({
+    source: 'provider-reported',
+    costInUsdTicks: 37_756_000,
+  })
+  expect(steps[0]?.tokens).toMatchObject({
+    inputTokens: 4000,
+    newInputTokens: 1300,
+    toolInputTokens: 10,
+  })
+  expect(steps[0]?.tokens.totalTokens).toBeUndefined()
+  expect(steps[2]?.tokens).toEqual({})
+  expect(
+    inserted
+      .filter(({ kind }) => kind !== 'step_total')
+      .every((row) => row.providerCostUsd === undefined),
+  ).toBe(true)
+})
+
+test('native usage without sufficient pricing evidence is still recorded without a substitute cost or legacy copy', async () => {
+  const missing = { ...firstCall, route: 'google-generate-content', modelId: 'gemini-helium' }
+
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: { ...turn.usage, modelCalls: [missing, { ...missing, route: 'xai-responses' }] },
+  })
+  const steps = inserted.filter(({ kind }) => kind === 'step_total')
+
+  expect(steps).toHaveLength(1)
+  expect(steps[0]?.modelCall?.route).toBe('google-generate-content')
+  expect(steps[0]?.modelCall?.cost).toBeUndefined()
+  expect(steps[0]?.providerCostUsd).toBeUndefined()
+  expect(steps[0]?.tokens.totalTokens).toBeUndefined()
+})
+
+test('a malformed measured counter blocks a tariff estimate without hiding valid measurements or exact cost', async () => {
+  const google = {
+    ...firstCall,
+    route: 'google-generate-content',
+    modelId: 'gemini-3.6-flash',
+    pricingContext: 'google-paid-standard-text',
+    toolInputTokens: 0,
+    newInputTokens: -1,
+  }
+  const xai = {
+    ...firstCall,
+    route: 'xai-responses',
+    modelId: 'grok-4.7',
+    pricingContext: 'xai-text-local-tools-only',
+    totalTokens: 'not measured',
+  }
+  const zero = { ...xai, id: '00000000-0000-4000-8000-000000000002', costInUsdTicks: 0 }
+
+  await writeRuntimeTurnUsage({ ...turn, usage: { modelCalls: [google, xai, zero] } })
+  const steps = inserted.filter(({ kind }) => kind === 'step_total')
+
+  expect(steps).toHaveLength(3)
+  expect(steps.map(({ providerCostUsd }) => providerCostUsd)).toEqual([undefined, undefined, 0])
+  expect(steps[0]?.tokens).toMatchObject({ inputTokens: 4000, toolInputTokens: 0 })
+  expect(steps[0]?.tokens.newInputTokens).toBeUndefined()
+  expect(steps[1]?.tokens.totalTokens).toBeUndefined()
+  expect(steps[2]?.modelCall?.cost).toEqual({ source: 'provider-reported', costInUsdTicks: 0 })
 })
 
 // gemini-cli's ACP usage (acpSession.ts): `inputTokens` is the whole prompt, cache reads
