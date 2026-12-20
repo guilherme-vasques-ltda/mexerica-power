@@ -113,12 +113,18 @@ export async function resumeCrashedStep(
   requests: Requests = bergaRequests(),
   at = new Date(),
 ): Promise<boolean> {
+  if (!step.crashedAt) return false
   const result = await requests.updateOne(
     {
       _id: doc._id,
       status: 'running',
+      pausedAt: { $exists: false },
+      stopRequestedAt: { $exists: false },
+      deadlineAt: { $gt: at },
       [field(step, 'status')]: 'failed',
       [field(step, 'reasonCode')]: RUN_CRASHED,
+      [field(step, 'sessionId')]: step.sessionId,
+      [field(step, 'crashedAt')]: step.crashedAt,
     },
     {
       $set: { [field(step, 'status')]: 'running', updatedAt: at },

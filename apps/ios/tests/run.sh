@@ -54,6 +54,18 @@ swiftc -parse-as-library -default-isolation MainActor -D CARPLAY_DIAGNOSTICS_TES
 "$test_dir/carplay-diagnostics-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
+# Bot voices: the offer, each area's value, views, saves, batches of the Bots shown and undo (MEP-1450).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BotVoiceAreas.swift nuphos-ios/Mexerica/Voice/VoiceReserve.swift \
+  nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+  tests/BotVoiceAreasTests.swift -o "$test_dir/bot-voice-areas-tests"
+"$test_dir/bot-voice-areas-tests"
+# Optional backup for reading aloud and dictation: the server's offer, the notice, each save and the marks a run sends (MEP-1449).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BotVoiceAreas.swift nuphos-ios/Mexerica/Voice/VoiceReserve.swift \
+  nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+  tests/VoiceReserveTests.swift -o "$test_dir/voice-reserve-tests"
+"$test_dir/voice-reserve-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift tests/VoiceToTextChoiceTests.swift -o "$test_dir/voice-to-text-choice-tests"
 "$test_dir/read-aloud-text-tests"
@@ -96,6 +108,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailabi
 "$test_dir/mexerica-two-factor-availability-tests"
 # Swipe actions on Bots rows: defaults, saved values, RTL and unavailable actions (MEP-1354).
 swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift \
+  BotAvatars/MexericaClock.swift nuphos-ios/Mexerica/ClockFormat/ClockPreference.swift nuphos-ios/Mexerica/ClockFormat/Snooze.swift \
+  tests/ClockFormatTests.swift -o "$test_dir/clock-format-tests"
+"$test_dir/clock-format-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
 "$test_dir/next-prompt-tests"
 # Approve automatically by default only on a server that announces the destructive command check (MEP-1429).
@@ -208,6 +224,9 @@ chat_sources=(
   nuphos-ios/Mexerica/Voice/VoiceMark.swift nuphos-ios/Mexerica/Voice/VoiceMarkViews.swift \
   nuphos-ios/Models/EntityRef.swift \
   nuphos-ios/Views/Home/ChatTime.swift \
+  BotAvatars/MexericaClock.swift \
+  nuphos-ios/Mexerica/ClockFormat/ClockPreference.swift \
+  nuphos-ios/Mexerica/ClockFormat/Snooze.swift \
   nuphos-ios/Services/Chat/TransferDownloads.swift \
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \

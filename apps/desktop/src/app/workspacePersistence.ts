@@ -4,6 +4,7 @@ import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb.ts'
 import { parseDesktopFilter } from '../lib/desktopScreens.ts'
 import { isTeamId } from '../lib/teamId.ts'
 import { renamedTeamNavKey } from '../lib/teamOverviewNav.ts'
+import { saveBrowserAudio } from '../mexerica/browser-audio/store.ts'
 import { settingsSectionForPage } from '../views/settings/settingsNav.ts'
 
 import { readAccountStorage, writeAccountStorage } from './accountStorage.ts'
@@ -16,15 +17,17 @@ import {
 
 import type { WorkspaceTabState } from './workspaceTabState'
 import type { NavigationSnapshot, NuphosDashboardRef } from '../lib/appRoutes.ts'
+import type { SavedBrowserAudio } from '../mexerica/browser-audio/store.ts'
 
-// Each tab persists only its navigation history (a list of plain-data
-// snapshots) plus the cursor and a label hint. Runtime-only fields — live SSH
+// Each tab persists its navigation history (a list of plain-data
+// snapshots), the cursor, a label hint and browser audio preferences. Runtime-only fields — live SSH
 // PTYs, ephemeral kubeconfig contexts, in-flight loading flags — are
 // deliberately dropped and rebuilt lazily when the restored tab is activated.
 export type PersistedWorkspaceTab = {
   navHistory: NavigationSnapshot[]
   navHistoryIndex: number
   title?: string
+  browserAudio?: SavedBrowserAudio
 }
 
 export type PersistedWorkspace = {
@@ -58,6 +61,7 @@ export function serializeWorkspace(
       // pageMeta carries the live, mounted title; restoredTitle carries it for
       // a tab that was restored but never activated this session.
       title: tab.pageMeta?.title ?? tab.restoredTitle,
+      browserAudio: saveBrowserAudio(tab.id),
     })),
     activeIndex,
   }

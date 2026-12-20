@@ -1,4 +1,5 @@
 import { startChatSwitch } from '../../../lib/chatSwitch.ts'
+import { clearBrowserAudio } from '../../../mexerica/browser-audio/store.ts'
 import { createWorkspaceTab } from '../../workspaceTabFactory.ts'
 
 import { workspaceReducer } from './workspaceReducer.ts'
@@ -109,7 +110,18 @@ export function createWorkspaceStore(
     if (next === state) return
     if (next.sessionId && next.sessionId !== state.sessionId)
       startChatSwitch(next.sessionId, action.type)
+    const previous = state
+
     state = next
+    if (action.type !== 'releaseBuckets') {
+      for (const [key, bucket] of Object.entries(previous.buckets)) {
+        if (bucket === next.buckets[key]) continue
+        for (const tab of bucket.tabs) {
+          if (!next.buckets[key]?.tabs.some((current) => current.id === tab.id))
+            clearBrowserAudio(tab.id)
+        }
+      }
+    }
     for (const listener of listeners) listener()
   }
   const inCurrentSession = (action: CurrentSessionAction) =>

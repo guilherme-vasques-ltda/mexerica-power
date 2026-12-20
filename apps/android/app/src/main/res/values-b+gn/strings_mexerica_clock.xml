@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">Aravo jehechauka</string>
+    <string name="mexerica_clock_system">Sistema rehegua</string>
+    <string name="mexerica_clock_12h">12 aravo</string>
+    <string name="mexerica_clock_24h">24 aravo</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">Omoambue año mba\'éicha ojehecha aravo. Nde zona horaria ha aravo oñembohape\'ỹva ndoñemoambuéi.</string>
+</resources>

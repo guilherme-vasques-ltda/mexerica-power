@@ -4,6 +4,7 @@ import { rm } from 'node:fs/promises'
 import { parentPort } from 'node:worker_threads'
 
 import { begin, end, erase } from './engine.ts'
+import { markRestored, undoTurn } from './restore.ts'
 import { eraseOtherOwners, sweepVault } from './retention.ts'
 
 import type { Budget } from './engine.ts'
@@ -31,6 +32,14 @@ const ops: Record<string, Op> = {
     input: Parameters<typeof end>[3],
   ) => end(folder, avoid, budget, input),
   sweep: (_id, base: string, vault: string, now: number) => sweepVault({ base, vault, now }),
+  undo: (id, input: Parameters<typeof undoTurn>[0]) => {
+    const abort = new AbortController()
+
+    aborts.set(id, abort)
+
+    return undoTurn(input, abort.signal)
+  },
+  markRestored: (_id, ...args: Parameters<typeof markRestored>) => markRestored(...args),
   dropTurn: (_id, file: string) => rm(file, { force: true }),
   used: (_id, total: number) => {
     budget.totalUsed = total

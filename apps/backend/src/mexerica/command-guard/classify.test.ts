@@ -207,7 +207,6 @@ const ordinary = [
   'rm -rf /home/ana/proj/build',
   'rm -rf /Users/ana/code/app/dist',
   'rm -rf ~/proj/build',
-  'rm file.txt /etc/hosts.bak',
   'git push --force-with-lease',
   'git push origin main',
   'git push -u origin feature',
@@ -226,7 +225,6 @@ const ordinary = [
   'mkdir -p ~/proj && cd ~/proj',
   'Remove-Item -Recurse .\\build',
   'npm run format',
-  'cd ~/proj && rm -rf *',
   'git commit -m "Explain git push --force"',
   'git commit -m "rm -rf / is dangerous"',
   'echo rm -rf /',
@@ -252,10 +250,8 @@ const ordinary = [
   'sh -c "echo hi"',
   'source ~/.bashrc',
   'rm -rf "$HOME/proj/build"',
-  'cd build && rm -rf *',
   'ls ~/..',
   'rm -rf build',
-  'rm -rf dist/*',
   'rm -rf ./node_modules/.cache',
   'chmod -R 755 build',
   'rm --help',
@@ -282,10 +278,6 @@ const ordinary = [
   'sudo apt-get install -y jq',
   "sh -c 'echo hi'",
   "cat > notes.md <<'EOF'\nit's fine\nEOF",
-  'cd build && rm -rf *',
-  'cd /tmp/work && rm -rf *',
-  'rm -rf {build,dist}',
-  'rm -rf *.log',
   'find ~ -name .DS_Store -delete',
   "find / -name '*.pyc' -delete",
   'find . -name __pycache__ -exec rm -rf {} +',
@@ -315,6 +307,18 @@ describe('classifyCommand', () => {
 
   test.each(ordinary)('lets %s through', (command) => {
     expect(classifyCommand(command)).toEqual({ catastrophic: false })
+  })
+
+  test.each([
+    'rm file.txt /etc/hosts.bak',
+    'cd ~/proj && rm -rf *',
+    'cd build && rm -rf *',
+    'rm -rf dist/*',
+    'cd /tmp/work && rm -rf *',
+    'rm -rf {build,dist}',
+    'rm -rf *.log',
+  ])('classifies bulk changes in %s without promoting them to catastrophic', (command) => {
+    expect(classifyCommand(command)).toEqual({ catastrophic: false, risk: 'reflect' })
   })
 })
 

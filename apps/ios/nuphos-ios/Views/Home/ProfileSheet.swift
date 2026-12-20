@@ -116,6 +116,8 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
 
+                ClockFormatSection()
+
                 NextPromptSetting(account: session.user?.id)
 
                 ConversationSwipeSettingsSection()

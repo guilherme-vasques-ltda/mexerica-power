@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_voice_stt_title">وائس ٹو ٹیکسٹ</string>
     <string name="mexerica_voice_stt_server">معیاری ڈکٹیشن</string>
-    <string name="mexerica_voice_stt_help">میسج باکس میں مائیکروفون کے ذریعے استعمال کیا جاتا ہے۔ ایک فراہم کنندہ کو آپ کی کلید پر بل دیا جاتا ہے اور اسے اس سرور کے ذریعے ریکارڈنگ ملتی ہے، جو کچھ بھی نہیں رکھتا ہے۔</string>
+    <string name="mexerica_voice_stt_help">اپنی کلید سے بول کر لکھتے وقت یہ سرور ریکارڈنگ فراہم کنندہ کو بھیجتا ہے، جو اس کی فیس لے سکتا ہے۔</string>
     <string name="mexerica_voice_stt_needs_key">مائیکروفون کے لیے اکاؤنٹ &gt; آواز میں کلید شامل کریں۔</string>
     <string name="mexerica_voice_stt_key_broken">آپ کی وائس کلید کام نہیں کر رہی۔ اکاؤنٹ &gt; آواز میں چیک کریں۔</string>
     <string name="mexerica_voice_stt_key_lost">منتخب وائس کلید کام نہیں کر رہی۔ اکاؤنٹ &gt; آواز میں بدلیں۔</string>
@@ -10,5 +10,5 @@
     <string name="mexerica_voice_stt_audio_invalid">یہ ریکارڈنگ فارمیٹ تعاون یافتہ نہیں ہے۔</string>
     <string name="mexerica_voice_stt_too_large">ریکارڈنگ نقل کرنے کے لیے بہت لمبی ہے۔</string>
     <string name="mexerica_voice_stt_refused">یہ کلید آواز کو متن نہیں بنا سکتی۔ اکاؤنٹ &gt; آواز میں دوسری چنیں۔</string>
-    <string name="mexerica_voice_stt_dictation_note">وائس کلید کے ساتھ ریکارڈنگ اس سرور کے ذریعے فراہم کنندہ کو جاتی ہے؛ یہاں کچھ محفوظ نہیں۔</string>
+    <string name="mexerica_voice_stt_dictation_note">اپنی کلید سے بول کر لکھتے وقت یہ سرور ریکارڈنگ فراہم کنندہ کو بھیجتا ہے، جو اس کی فیس لے سکتا ہے۔</string>
 </resources>

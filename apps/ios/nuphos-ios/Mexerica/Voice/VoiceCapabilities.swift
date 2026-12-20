@@ -21,6 +21,8 @@ struct VoiceCapabilities: Equatable, Sendable {
     var relay: VoiceRelayOffer? = nil
     /// The Voice screen in blocks; false from a server before it or one that turned it off, which keeps the earlier screen.
     var settingsV2 = false
+    /// The optional backup for read aloud and dictation; nil from a server before it or with it off, which keeps the flow as it is.
+    var reserve: VoiceReserveOffer? = nil
 
     /// Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
     /// device itself. Anything else would send them in the clear.
@@ -73,7 +75,8 @@ struct VoiceCapabilities: Equatable, Sendable {
             realtime: known("realtime", providers), tts: known("tts", providers), stt: known("stt", providers),
             maxCallSeconds: maxCall, silenceSeconds: silence, speechVoices: known("speechVoices", providers),
             relay: VoiceRelayOffer.parse(voice["relay"]),
-            settingsV2: flag(voice["settingsV2"])
+            settingsV2: flag(voice["settingsV2"]),
+            reserve: VoiceReserveOffer.parse(voice["reserve"])
         )
     }
 
@@ -124,6 +127,47 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
     }
 
     /// A whole number sent as a number: never `true`, a fraction or a text read as one.
+    private static func whole(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        let double = number.doubleValue
+        guard double == double.rounded(), abs(double) <= Double(Int32.max) else { return nil }
+        return Int(double)
+    }
+}
+
+/// `voice.reserve` (MEP-1449), version 1 only: which main providers may hand a failed read or dictation to a second one
+/// the person picked, for each operation apart. No block, another version or a broken part is no offer for that part.
+struct VoiceReserveOffer: Equatable, Sendable {
+    static let version = 1
+    static let readProviders = ["google", "xai", "elevenlabs", "openai"]
+    static let dictationProviders = readProviders + ["deepgram"]
+
+    struct Pair: Equatable, Sendable {
+        let primary: [String]
+        let secondary: [String]
+    }
+
+    let noticeVersion: Int
+    var readAloud: Pair?
+    var dictation: Pair?
+
+    static func parse(_ value: Any?) -> VoiceReserveOffer? {
+        guard let block = value as? [String: Any], whole(block["version"]) == version,
+              let notice = whole(block["noticeVersion"]), notice == 1 else { return nil }
+        let offer = VoiceReserveOffer(noticeVersion: notice, readAloud: pair(block["readAloud"], known: readProviders),
+                                      dictation: pair(block["dictation"], known: dictationProviders))
+        return offer.readAloud == nil && offer.dictation == nil ? nil : offer
+    }
+
+    /// Only names this app knows; a list that is not a list of names drops the whole part.
+    private static func pair(_ value: Any?, known: [String]) -> Pair? {
+        guard let fields = value as? [String: Any], let primary = fields["primary"] as? [Any], let secondary = fields["secondary"] as? [Any],
+              (primary + secondary).allSatisfy({ $0 is String }) else { return nil }
+        let pair = Pair(primary: known.filter { name in primary.contains { $0 as? String == name } },
+                        secondary: known.filter { name in secondary.contains { $0 as? String == name } })
+        return pair.primary.isEmpty || pair.secondary.isEmpty ? nil : pair
+    }
+
     private static func whole(_ value: Any?) -> Int? {
         guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
         let double = number.doubleValue

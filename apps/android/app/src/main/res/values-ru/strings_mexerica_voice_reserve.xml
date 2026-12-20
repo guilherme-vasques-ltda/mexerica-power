@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">Резерв (необязательно)</string>
+    <string name="mexerica_voice_reserve_help">Если основной провайдер не сработает до отправки данных, запрос может обработать другой выбранный вами провайдер. Выключен, пока вы его не включите.</string>
+    <string name="mexerica_voice_reserve_off">Резерв выключен</string>
+    <string name="mexerica_voice_reserve_on">Резерв включён: %1$s подключится, если %2$s не сработает до отправки.</string>
+    <string name="mexerica_voice_reserve_inactive">Резерв с %1$s приостановлен: изменился основной голос или уведомление. Разрешите его снова, чтобы использовать.</string>
+    <string name="mexerica_voice_reserve_none">Подключите аккаунт другого провайдера, чтобы использовать резерв.</string>
+    <string name="mexerica_voice_reserve_setup">Настроить резерв</string>
+    <string name="mexerica_voice_reserve_change">Сменить резерв</string>
+    <string name="mexerica_voice_reserve_again">Разрешить снова</string>
+    <string name="mexerica_voice_reserve_turn_off">Выключить резерв</string>
+    <string name="mexerica_voice_reserve_destination">Резервный провайдер</string>
+    <string name="mexerica_voice_reserve_activate">Включить резерв</string>
+    <string name="mexerica_voice_reserve_save_first">Сохраните основной голос перед настройкой резерва.</string>
+    <string name="mexerica_voice_reserve_all_help">Действует только для Bots, у которых сохранённый основной голос — %1$s; остальные завершатся ошибкой по отдельности и останутся без изменений.</string>
+    <string name="mexerica_voice_reserve_undo_note">Прежний резерв не вернётся сам: настройте и разрешите его снова, если он нужен.</string>
+    <string name="mexerica_voice_reserve_notice_title">Включить резерв?</string>
+    <string name="mexerica_voice_reserve_notice_primary">Основной провайдер: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">Кто получит данные при сбое: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">Что отправляется: текст зачитываемого ответа.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">Что отправляется: запись с микрофона и, если используются, подсказки терминов для диктовки.</string>
+    <string name="mexerica_voice_reserve_notice_cost">Использование может оплачиваться с вашего ключа %1$s.</string>
+    <string name="mexerica_voice_reserve_notice_when">Переключение происходит, только если можно подтвердить, что первая попытка не отправила данных. Каждый провайдер хранит данные по своим правилам.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">Разрешить и включить</string>
+    <string name="mexerica_voice_reserve_problem_invalid">Этот резерв не подходит к основному голосу. Выберите снова.</string>
+    <string name="mexerica_voice_reserve_problem_notice">Уведомление нужно разрешить снова.</string>
+    <string name="mexerica_voice_reserve_used_read">Прочитано резервом (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">Диктовка выполнена резервом (%1$s).</string>
+</resources>

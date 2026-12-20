@@ -1,3 +1,9 @@
+import {
+  COMPACTION_CONTEXT_TOKENS,
+  CONTEXT_BYTES_PER_TOKEN,
+  IMAGE_CONTEXT_TOKENS,
+} from '../../../../packages/context-budget/src/weights.ts'
+
 import { isObject, shortenToolResult } from './context-budget-content'
 
 export const L2_PRESSURE_BYTES = 96 * 1_024
@@ -168,6 +174,37 @@ function acceptBatches(messages: unknown[], steps: Step[]) {
   return { edited, gain, changed, batches }
 }
 
+function blockWeight(part: unknown): number {
+  if (!isObject(part)) return 0
+  if (
+    part.type === 'image_url' &&
+    isObject(part.image_url) &&
+    typeof part.image_url.url === 'string'
+  )
+    return IMAGE_CONTEXT_TOKENS
+  if (part.type === 'input_image' && typeof part.image_url === 'string') return IMAGE_CONTEXT_TOKENS
+  if (part.type === 'compaction' && typeof part.encrypted_content === 'string')
+    return COMPACTION_CONTEXT_TOKENS
+
+  return 0
+}
+
+function pressureBytes(messages: unknown[], bodyBytes: number): number {
+  let bytes = bodyBytes
+
+  for (const message of messages) {
+    if (!isObject(message) || !Array.isArray(message.content)) continue
+    for (const part of message.content as unknown[]) {
+      const weight = blockWeight(part)
+
+      if (weight)
+        bytes += weight * CONTEXT_BYTES_PER_TOKEN - Buffer.byteLength(JSON.stringify(part))
+    }
+  }
+
+  return bytes
+}
+
 /** Prepares one outbound Chat Completions body from the gateway's filtered payload. */
 export function prepareChatPayload<T extends Json>(payload: T, policy: Policy) {
   const body = JSON.stringify(payload)
@@ -191,11 +228,14 @@ export function prepareChatPayload<T extends Json>(payload: T, policy: Policy) {
   })
 
   if (mode !== 'enabled') return unchanged(mode)
-  if (size < L2_PRESSURE_BYTES) return unchanged('below_threshold')
   const messages = payload.messages
 
-  if (!Array.isArray(messages)) return unchanged('ambiguous_history')
-  if (messages.length > MAX_MESSAGES) return unchanged('analysis_limit')
+  if (!Array.isArray(messages) || messages.length > MAX_MESSAGES) {
+    if (size < L2_PRESSURE_BYTES) return unchanged('below_threshold')
+
+    return unchanged(Array.isArray(messages) ? 'analysis_limit' : 'ambiguous_history')
+  }
+  if (pressureBytes(messages, size) < L2_PRESSURE_BYTES) return unchanged('below_threshold')
   const analysis = completeSteps(messages)
 
   if ('reason' in analysis) return unchanged(analysis.reason)

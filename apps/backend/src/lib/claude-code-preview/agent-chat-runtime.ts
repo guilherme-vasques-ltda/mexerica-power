@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AppError } from '@/lib/errors'
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
+import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
+import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
+import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
@@ -24,13 +26,12 @@ import { materializeRuntimeAttachments } from './runtime-attachments'
 import { noteTurnSignIn } from './runtime-auth-refusal'
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { refusal } from './runtime-refusal'
-import { settledTurn } from './session-config-record'
 import {
   previewSessionPrincipalChanged,
   sessionContextStale,
   turnDefaults,
 } from './session-context'
-import { pushSessionCredentials } from './session-credential-push'
+import { credentialPushTarget, pushSessionCredentials } from './session-credential-push'
 import { probeExecutionState } from './session-execution-state'
 import { observeSession, resumeSessionOn } from './session-reattach'
 import {
@@ -43,6 +44,7 @@ import { probeFailure } from './turn-diagnostics'
 
 import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
+import type { PreviewPromptResult } from '@/mexerica/auto-compaction/runtime'
 
 export {
   previewRuntimeObservability,
@@ -73,13 +75,16 @@ export {
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
-async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; unsent?: true }> {
+async function promptTurn(args: PromptTurnArgs): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
   const currentAttachment = await getConversationPreviewAttachment(args.conversationId, args.teamId)
+  const compactionTarget = args.compaction?.target
 
+  if (compactionTarget && currentAttachment?.openabSessionId !== compactionTarget.sessionId)
+    return { stopReason: 'cancelled', unsent: true }
   if (currentAttachment && !sameRuntimeUrl(currentAttachment.runtimeUrl, args.endpoint.url))
     throw new Error('Conversation runtime changed. Retry this message.')
   let fresh = false
@@ -114,6 +119,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
   const openabSessionId = currentAttachment?.openabSessionId ?? (await open()).openabSessionId
   const observed = await observe()
 
+  if (compactionTarget && !matchesCompactionTarget(compactionTarget, observed))
+    return { stopReason: 'cancelled', unsent: true }
   if (observed.schemaVersion === 2 && observed.phase === 'resume_disconnected') {
     await resumeSessionOn(await open(), await registry.acquire(args.teamId, args.endpoint))
     const reattached = await observe()
@@ -217,15 +224,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     ]
       .filter(Boolean)
       .join('\n\n')
-    const target = {
-      teamId: session.teamId,
-      conversationId: session.conversationId,
-      userId: session.conversationOwnerUserId ?? session.userId,
-      provider: session.endpoint.provider ?? 'claude-code',
-      runtimeId: session.endpoint.runtimeId,
-      runtimeUrl: session.endpoint.url,
-      openabSessionId: session.openabSessionId,
-    }
+    const target = credentialPushTarget(session)
     const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
 
     if (args.renewRuntimeEnv)
@@ -242,17 +241,11 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const computerWaitDelivery = args.authorizeComputerWait
-      ? await (client.supportsComputerWait
-          ? args.authorizeComputerWait()
-          : Promise.reject(
-              new AppError(
-                409,
-                'computer_wait_unsupported',
-                'Update the target computer to send this message',
-              ),
-            ))
+      ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
       : undefined
 
+    if (args.compaction && (await compactionBlocksPrompt(args, session.openabSessionId, fresh)))
+      return { stopReason: 'cancelled', unsent: true }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
@@ -289,7 +282,13 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
         text.flush()
       })
 
-    return { stopReason: await settledTurn(client, session, result, text.last()) }
+    return await finishRuntimePrompt(
+      client,
+      session,
+      result,
+      text.last(),
+      args.captureCompletionSnapshot,
+    )
   } finally {
     renewal?.stop()
     args.signal.removeEventListener('abort', onAbort)

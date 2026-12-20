@@ -10,9 +10,24 @@ import { IDLE_COMPACTION_RETENTION_MS } from './policy'
 import type { Collection, ObjectId } from 'mongodb'
 
 export type IdleCompactionStatus =
-  'pending' | 'running' | 'completed' | 'skipped' | 'expired' | 'cancelled' | 'failed'
+  | 'pending'
+  | 'threshold_pending'
+  | 'running'
+  | 'completed'
+  | 'skipped'
+  | 'expired'
+  | 'cancelled'
+  | 'failed'
 
 export type IdleCompactionSource = 'cron_trigger' | 'loop'
+export type ThresholdCompaction = {
+  replyId: string
+  model: string
+  epoch: string
+  revision: number
+  limit: number
+  rearmed?: true
+}
 
 export type IdleCompactionIntent = {
   _id: ObjectId
@@ -20,16 +35,17 @@ export type IdleCompactionIntent = {
   userId: string
   teamId?: string
   turnId: string
-  source: IdleCompactionSource
+  source: IdleCompactionSource | 'context_threshold'
   sourceId: string
   status: IdleCompactionStatus
   compactAt: Date
   /** Hard cutoff (`expiresAt - safetyMarginMs`): claims/executions must not start at or after this. */
   deadlineAt: Date
   expiresAt: Date
-  nextScheduledRunAt: Date
+  nextScheduledRunAt?: Date
   contextTokens: number
-  ttlMs: number
+  ttlMs?: number
+  threshold?: ThresholdCompaction
   /** Conversation `activitySeq` at scheduling time; if it advances, a newer turn ran. */
   expectedActivitySeq?: number
   claimedAt?: Date
@@ -52,6 +68,8 @@ export type NewIdleCompactionIntent = Omit<
 
 export const IDLE_COMPACTION_COLLECTION = 'mexerica_idle_compactions'
 
+const pendingStatuses: IdleCompactionStatus[] = ['pending', 'threshold_pending']
+
 export const idleCompactions = (): Collection<IdleCompactionIntent> =>
   db().collection<IdleCompactionIntent>(IDLE_COMPACTION_COLLECTION)
 
@@ -70,6 +88,13 @@ export async function setupIdleCompactionIndexes(): Promise<void> {
     { name: 'idle_compaction_due_sweep' },
   )
   await c.createIndex({ sessionId: 1, status: 1 }, { name: 'idle_compaction_session_status' })
+  await c.createIndex(
+    { sessionId: 1, 'threshold.model': 1 },
+    {
+      name: 'idle_compaction_session_model',
+      partialFilterExpression: { source: 'context_threshold' },
+    },
+  )
   await c.createIndex({ expireAt: 1 }, { name: 'idle_compaction_expire', expireAfterSeconds: 0 })
 }
 
@@ -79,7 +104,7 @@ export async function enqueueIdleCompaction(
   try {
     const doc = {
       ...intent,
-      status: 'pending' as const,
+      status: intent.source === 'context_threshold' ? 'threshold_pending' : 'pending',
       expireAt: intent.expireAt ?? retentionExpiry(intent.createdAt),
     } as IdleCompactionIntent
     const result = await idleCompactions().insertOne(doc)
@@ -99,7 +124,7 @@ export async function cancelPendingCompactions(
   now = new Date(),
 ): Promise<number> {
   const result = await idleCompactions().updateMany(
-    { sessionId, status: 'pending' },
+    { sessionId, status: { $in: pendingStatuses } },
     {
       $set: {
         status: 'cancelled',
@@ -113,10 +138,34 @@ export async function cancelPendingCompactions(
   return result.modifiedCount
 }
 
+const thresholdAttemptFilter = (sessionId: string, model: string) => ({
+  sessionId,
+  source: 'context_threshold' as const,
+  'threshold.model': model,
+  'threshold.rearmed': { $ne: true },
+  status: { $in: ['running', 'completed', 'failed'] as IdleCompactionStatus[] },
+})
+
+export async function hasThresholdAttempt(sessionId: string, model: string, before: Date) {
+  return Boolean(
+    await idleCompactions().findOne(
+      { ...thresholdAttemptFilter(sessionId, model), createdAt: { $lt: before } },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
+export async function rearmThresholdAttempts(sessionId: string, model: string, before: Date) {
+  await idleCompactions().updateMany(
+    { ...thresholdAttemptFilter(sessionId, model), createdAt: { $lt: before } },
+    { $set: { 'threshold.rearmed': true } },
+  )
+}
+
 export async function expireStaleCompactions(now = new Date()): Promise<number> {
   const pastCutoff = { $or: [{ deadlineAt: { $lte: now } }, { expiresAt: { $lte: now } }] }
   const expiredPending = await idleCompactions().updateMany(
-    { status: 'pending', ...pastCutoff },
+    { status: { $in: pendingStatuses }, ...pastCutoff },
     {
       $set: {
         status: 'expired',
@@ -172,7 +221,7 @@ export async function claimNextDueCompaction(
 ): Promise<IdleCompactionIntent | null> {
   return await idleCompactions().findOneAndUpdate(
     {
-      status: 'pending',
+      status: { $in: pendingStatuses },
       compactAt: { $lte: now },
       deadlineAt: { $gt: now },
       expiresAt: { $gt: now },
