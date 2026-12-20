@@ -99,7 +99,10 @@ export function useChatImageRequest(scope: ChatImageScope) {
       if (!result.ok) {
         const text = chatImageFailureText(result.reason)
 
-        if (text) toast.error(text)
+        if (text) {
+          if (result.reason === 'saved_pending_access') toast.info(text)
+          else toast.error(text)
+        }
       }
 
       return result

@@ -9,6 +9,7 @@ export type ChatImageAttachment = { id: string; createdAt: number }
 export type ChatImageCatalog = {
   providers: ChatImageProvider[]
   attachments: ChatImageAttachment[]
+  modelAccess?: 'denied' | 'no_models' | 'check_failed'
 }
 export type ChatImageDraft = {
   providerId: string
@@ -21,6 +22,8 @@ export type ChatImageFailure = {
   ok: false
   reason:
     | 'unavailable'
+    | 'model_unavailable'
+    | 'discovery_unknown'
     | 'invalid'
     | 'busy'
     | 'expired'
@@ -30,6 +33,7 @@ export type ChatImageFailure = {
     | 'quota'
     | 'storage_limit'
     | 'storage_failed'
+    | 'saved_pending_access'
     | 'timeout'
     | 'failed'
 }

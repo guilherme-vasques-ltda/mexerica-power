@@ -25,7 +25,7 @@ import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
-import { canUseChatImages } from '../mexerica/chat-images/access.ts'
+import { chatImageAccess } from '../mexerica/chat-images/access.ts'
 import { createChatImageService } from '../mexerica/chat-images/service.ts'
 import { createChatImageStore } from '../mexerica/chat-images/store.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
@@ -39,6 +39,7 @@ import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
+import { providerChecks } from '../mexerica/engine/provider-checks.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
@@ -141,7 +142,8 @@ export const vision = createVisionService({
 export const chatImages = createChatImageService({
   session: imageSession,
   cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
-  authorize: canUseChatImages,
+  authorize: chatImageAccess,
+  discover: (input, signal) => providerChecks('discover', input, signal),
   store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), {
     available: () =>
       electron.safeStorage.isEncryptionAvailable() &&

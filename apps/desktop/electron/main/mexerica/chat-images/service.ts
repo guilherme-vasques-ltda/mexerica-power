@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { CHAT_IMAGE_MODELS } from '../../../../shared/mexerica/chat-images.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 import { engineProtocol } from '../engine/policy.ts'
 
 import { imageDraft, imageId, imageScope } from './input.ts'
+import { discoverChatImageModels } from './models.ts'
 import { requestChatImage } from './provider.ts'
 import { imageConversation } from './store.ts'
 
@@ -18,6 +18,8 @@ import type {
 } from '../../../../shared/mexerica/chat-images.ts'
 import type { SignedIn } from '../../../account-request.ts'
 import type { VisionCard } from '../vision/cards.ts'
+import type { ChatImageAccess } from './access.ts'
+import type { ChatImageDiscovery } from './models.ts'
 import type { createChatImageStore } from './store.ts'
 
 type Owner = SignedIn & { userId: string }
@@ -33,7 +35,8 @@ type Job = {
 type Options = {
   session: () => Owner | null
   cards: (owner: Owner) => VisionCard[]
-  authorize: (owner: Owner, scope: ChatImageScope) => Promise<boolean>
+  authorize: (owner: Owner, scope: ChatImageScope) => Promise<ChatImageAccess>
+  discover: ChatImageDiscovery
   store: ReturnType<typeof createChatImageStore>
   send?: typeof fetch
   now?: () => number
@@ -86,6 +89,7 @@ export function createChatImageService({
   session,
   cards,
   authorize,
+  discover,
   store,
   send = fetch,
   now = () => performance.now(),
@@ -93,53 +97,89 @@ export function createChatImageService({
 }: Options) {
   const pending = new Map<number, Job>()
   const active = new Map<number, Job>()
+  const listings = new Map<number, AbortController>()
 
   const catalog = (owner: Owner) =>
-    cards(owner).flatMap((card) => {
-      if (
-        engineProtocol({ protocol: card.type, baseUrl: card.baseUrl }, false) !== 'openai-responses'
-      )
-        return []
-      const models = CHAT_IMAGE_MODELS.filter((model) => card.provider.models.includes(model))
-
-      return models.length
-        ? [{ ...card, provider: { id: card.provider.id, name: card.provider.name, models } }]
-        : []
-    })
-  const find = (owner: Owner, draft: ChatImageDraft) =>
-    catalog(owner).find(
-      ({ provider }) => provider.id === draft.providerId && provider.models.includes(draft.model),
+    cards(owner).filter(
+      (card) =>
+        engineProtocol({ protocol: card.type, baseUrl: card.baseUrl }, false) ===
+        'openai-responses',
     )
+  const find = (owner: Owner, draft: ChatImageDraft) =>
+    catalog(owner).find(({ provider }) => provider.id === draft.providerId)
   const current = (owner: Owner) => sameAccount(session(), owner)
   const scopeFor = async (input: unknown) => {
     const owner = session()
     const scope = imageScope(input)
 
-    return owner && scope && current(owner) && (await authorize(owner, scope)) && current(owner)
+    return owner &&
+      scope &&
+      current(owner) &&
+      (await authorize(owner, scope)) === 'allowed' &&
+      current(owner)
       ? { owner, scope, conversation: imageConversation(owner, scope) }
       : null
   }
 
-  async function list(input: unknown): Promise<ChatImageCatalog | null> {
+  async function list(input: unknown, windowId = 0): Promise<ChatImageCatalog | null> {
+    const controller = new AbortController()
+
+    listings.get(windowId)?.abort()
+    listings.set(windowId, controller)
     try {
-      const scoped = await scopeFor(input)
+      const scoped = await abortable(scopeFor(input), controller.signal)
 
       if (!scoped || !store.available()) return null
       const { owner, conversation } = scoped
-      const signal = AbortSignal.any([owner.signal, AbortSignal.timeout(10_000)])
-      const providers = []
+      const signal = AbortSignal.any([controller.signal, owner.signal, AbortSignal.timeout(10_000)])
+      const providers: ChatImageCatalog['providers'] = []
+      let modelAccess: ChatImageCatalog['modelAccess']
 
       for (const card of catalog(owner)) {
-        const key = await abortable(card.readKey(), signal)
+        const { id, name } = card.provider
 
-        if (key && !containsProviderKey(JSON.stringify(card.provider), key))
-          providers.push(card.provider)
+        try {
+          const key = await abortable(card.readKey(), signal)
+
+          if (!key || containsProviderKey(name, key)) continue
+          const result = await abortable(
+            discoverChatImageModels(discover, card.baseUrl, key, signal),
+            signal,
+          )
+
+          if (result.models.length) {
+            if ((await abortable(card.readKey(), signal)) === key) {
+              providers.push({ id, name, models: result.models })
+            }
+          } else if (result.availability === 'denied') {
+            modelAccess ??= 'denied'
+          } else if (result.availability === 'complete') {
+            modelAccess ??= 'no_models'
+          } else {
+            modelAccess = 'check_failed'
+          }
+        } catch {
+          modelAccess = 'check_failed'
+        }
+        if (signal.aborted) break
       }
-      if (!current(owner)) return null
+      if (
+        !current(owner) ||
+        controller.signal.aborted ||
+        (await abortable(authorize(owner, scoped.scope), controller.signal)) !== 'allowed' ||
+        !current(owner)
+      )
+        return null
 
-      return { providers, attachments: store.list(conversation) }
+      return {
+        providers,
+        attachments: store.list(conversation),
+        ...(!providers.length && modelAccess ? { modelAccess } : {}),
+      }
     } catch {
       return null
+    } finally {
+      if (listings.get(windowId) === controller) listings.delete(windowId)
     }
   }
 
@@ -174,7 +214,11 @@ export function createChatImageService({
     const card = find(owner, draft)
     const eligible = () => current(owner) && Boolean(find(owner, draft))
 
-    if (!card || !current(owner) || !(await abortable(authorize(owner, scope), signal)))
+    if (
+      !card ||
+      !current(owner) ||
+      (await abortable(authorize(owner, scope), signal)) !== 'allowed'
+    )
       return unavailable
     const input = sourceFor(store, job)
 
@@ -182,6 +226,24 @@ export function createChatImageService({
     const key = await abortable(card.readKey(), signal)
 
     if (!key || !eligible()) return unavailable
+    const discovery = AbortSignal.any([signal, AbortSignal.timeout(10_000)])
+    const models = await abortable(
+      discoverChatImageModels(discover, card.baseUrl, key, discovery),
+      discovery,
+    )
+
+    if (!models.models.includes(draft.model))
+      return {
+        ok: false,
+        reason: models.availability === 'unknown' ? 'discovery_unknown' : 'model_unavailable',
+      }
+    if (
+      !eligible() ||
+      (await abortable(authorize(owner, scope), signal)) !== 'allowed' ||
+      (await abortable(card.readKey(), signal)) !== key ||
+      !eligible()
+    )
+      return unavailable
     if (draft.sourceId && !store.list(conversation).some(({ id }) => id === draft.sourceId))
       return invalid
     const reply = await abortable(
@@ -190,16 +252,18 @@ export function createChatImageService({
     )
 
     if (!reply.ok) return reply
-    if (
-      !eligible() ||
-      (await abortable(card.readKey(), signal)) !== key ||
-      !(await abortable(authorize(owner, scope), signal)) ||
-      !eligible()
-    )
+    if (!eligible()) return unavailable
+    const access = await abortable(authorize(owner, scope), signal)
+
+    if (access === 'denied' || (await abortable(card.readKey(), signal)) !== key || !eligible())
       return unavailable
     signal.throwIfAborted()
     try {
-      return { ok: true, attachment: store.save(conversation, reply.bytes) }
+      const attachment = store.save(conversation, reply.bytes)
+
+      return access === 'allowed'
+        ? { ok: true, attachment }
+        : { ok: false, reason: 'saved_pending_access' }
     } catch {
       return storageFailed
     }
@@ -254,6 +318,7 @@ export function createChatImageService({
 
       if (waiting && (id === undefined || waiting.id === id)) pending.delete(windowId)
       if (running && (id === undefined || running.id === id)) running.cancel.abort()
+      if (id === undefined) listings.get(windowId)?.abort()
     },
     refresh() {
       for (const job of active.values()) if (!find(job.owner, job.draft)) job.cancel.abort()
@@ -268,6 +333,7 @@ export function createChatImageService({
     close() {
       pending.clear()
       for (const job of active.values()) job.cancel.abort()
+      for (const listing of listings.values()) listing.abort()
     },
   }
 }

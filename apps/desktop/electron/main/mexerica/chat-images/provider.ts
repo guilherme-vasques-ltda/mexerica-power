@@ -61,8 +61,9 @@ async function refused(response: Response): Promise<ChatImageFailure> {
   if (status === 402 || codes.has('insufficient_quota') || codes.has('billing_hard_limit_reached'))
     return { ok: false, reason: 'quota' }
   if (status === 429) return { ok: false, reason: 'rate_limit' }
-  if (status === 401 || status === 403 || status === 404)
-    return { ok: false, reason: 'unavailable' }
+  if (status === 401) return { ok: false, reason: 'unavailable' }
+  if (status === 403 || status === 404 || codes.has('model_not_found'))
+    return { ok: false, reason: 'model_unavailable' }
 
   return { ok: false, reason: 'failed' }
 }

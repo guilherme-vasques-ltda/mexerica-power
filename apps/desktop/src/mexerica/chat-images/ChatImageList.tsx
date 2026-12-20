@@ -39,15 +39,18 @@ export function ChatImageList({
       </>
     )
   }
-  const reason =
-    catalog.providers.length === 0
-      ? t('Connect an OpenAI API account in “Connect your AI” to create images.')
-      : full
-        ? t('Limit reached. Delete an image to create another.')
-        : t('{count} of {limit} images', {
-            count: catalog.attachments.length,
-            limit: CHAT_IMAGE_LIMIT,
-          })
+  let reason = t('{count} of {limit} images', {
+    count: catalog.attachments.length,
+    limit: CHAT_IMAGE_LIMIT,
+  })
+
+  if (full) reason = t('Limit reached. Delete an image to create another.')
+  else if (!catalog.providers.length) {
+    if (catalog.modelAccess === 'denied') reason = t('Selected credential does not have permission')
+    else if (catalog.modelAccess === 'no_models') reason = t('No matching models')
+    else if (catalog.modelAccess === 'check_failed') reason = t('Could not load models')
+    else reason = t('Connect an OpenAI API account in “Connect your AI” to create images.')
+  }
 
   return (
     <>

@@ -28,6 +28,10 @@ export function chatImageFailureText(reason: ChatImageFailure['reason']): string
       return null
     case 'unavailable':
       return t('The connection changed. Choose it again.')
+    case 'model_unavailable':
+      return t('This model is no longer available. Pick another one.')
+    case 'discovery_unknown':
+      return t('Could not load models')
     case 'invalid':
       return t('Check the request and try again.')
     case 'busy':
@@ -44,6 +48,8 @@ export function chatImageFailureText(reason: ChatImageFailure['reason']): string
       return t('This conversation already has 16 images. Delete one to create another.')
     case 'storage_failed':
       return t('Could not save the image on this computer.')
+    case 'saved_pending_access':
+      return t('Image saved here. Reopen this conversation when your connection is back.')
     case 'timeout':
       return t('OpenAI took too long to answer. You may still be charged.')
     case 'failed':
