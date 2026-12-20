@@ -5,6 +5,7 @@
 - **Task:** an isolated conversation for a single piece of work (started directly, delegated by a Bot/Berga, or fired by a trigger/webhook/CLI).
 - **Converting:** from the conversation menu (**More actions**), you can convert between the two (**Turn into a Bot** / **Turn into a Task**), watch/unwatch, rename, change avatar, copy link/ID, fork, or archive.
 - **Starter models:** **New Bot → Start from a template** offers ready-made Bots (such as Gentileza for customer care, Agendrica for daily routine/schedule, Vendoca for sales, Pixtache for billing/finance, Polpinha for content/social) with pre-written instructions and optional routines (routines arrive off by default).
+- **Line comments to the Bot (Desktop):** in a task's **What the Bot changed** panel, click a changed line (Shift+click for a range on the same side) and write a comment. The lines and your note become a chip in the task's message box, so the Bot reads them when you send that message; a small marker shows which lines already have a comment.
 
 ## Group Chats & Adding People
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).

@@ -107,12 +107,44 @@ Object.defineProperty(window, 'api', {
 await import('@fontsource-variable/nunito')
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
+const { composerDraftKey } = await import('../../src/components/agent/panel/composerDrafts')
+const { WorkspaceTabContext } = await import('../../src/hooks/useWorkspaceTab')
 const { TurnChangesPanel } = await import('../../src/mexerica/turn-changes/TurnChangesPanel')
+
+const SESSION_ID = 'demo-conversation'
+const DRAFT_KEY = composerDraftKey('demo', SESSION_ID)
+
+if (params.get('comment') === '1') {
+  const { addCitation } = await import('../../src/mexerica/citations/citationStore')
+
+  addCitation(DRAFT_KEY, {
+    source: {
+      kind: 'diff',
+      filePath: 'src/vitrine/CartaoProduto.tsx',
+      startLine: 15,
+      endLine: 16,
+      side: 'new',
+    },
+    excerpt:
+      '+      <p className="preco">{formatarPreco(produto.preco)}</p>\n+      {produto.estoque < 5 && (',
+    comment: 'Use o preço com Pix aqui também',
+  })
+}
 
 export function Preview() {
   return (
     <div className="flex overflow-hidden bg-main text-main" style={{ height: '100vh' }}>
-      <TurnChangesPanel teamId="demo" worktreeId="2f8c1d4e-6a7b-4c3d-9e1f-0a2b3c4d5e6f" visible />
+      <WorkspaceTabContext.Provider
+        value={{
+          conversationId: SESSION_ID,
+          tabId: 'tab',
+          refreshKey: 0,
+          pollTick: 0,
+          isActive: true,
+        }}
+      >
+        <TurnChangesPanel teamId="demo" worktreeId="2f8c1d4e-6a7b-4c3d-9e1f-0a2b3c4d5e6f" visible />
+      </WorkspaceTabContext.Provider>
     </div>
   )
 }
