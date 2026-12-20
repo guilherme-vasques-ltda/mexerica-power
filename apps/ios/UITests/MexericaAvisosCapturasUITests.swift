@@ -49,30 +49,32 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
         try launch(supported: false)
         openAccount()
         let notifications = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Notificações", "NOTIFICAÇÕES", "Notifications", "NOTIFICATIONS"])).firstMatch
-        for _ in 0..<10 {
+        for _ in 0..<16 {
             if notifications.exists && notifications.isHittable { break }
-            app.swipeUp()
+            app.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(notifications.exists, "The Notifications section is on the account sheet")
-        XCTAssertTrue(app.buttons["Notificações dos computadores"].exists || app.buttons["Computer notifications"].exists,
+        XCTAssertTrue(app.buttons["Notificações de computadores"].exists || app.buttons["Computer notifications"].exists,
                       "Computer notifications stays in the section")
         XCTAssertFalse(toggle.exists, "The switch needs the server's support")
     }
 
     private func openAccount() {
-        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Conta", "Account"])).firstMatch
+        let account = app.buttons.matching(NSPredicate(format: "label IN %@", ["Account", "Conta"])).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 25), "Account is on Home")
         account.tap()
-        let title = app.navigationBars.matching(NSPredicate(format: "identifier IN %@", ["Conta", "Account"])).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 8), "The account sheet opened")
+        let settings = app.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes"])).firstMatch
+        if settings.waitForExistence(timeout: 3) { settings.tap() }
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close account", "Fechar conta"])).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 15), "The account sheet did not open")
     }
 
     private func openNotifications() -> XCUIElement {
         openAccount()
         let control = toggle
-        for _ in 0..<12 {
+        for _ in 0..<16 {
             if control.exists && control.isHittable { break }
-            app.swipeUp()
+            app.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(control.exists && control.isHittable, "The notifications switch is reachable")
         return control
@@ -84,7 +86,7 @@ final class MexericaAvisosCapturasUITests: XCTestCase {
         app = XCUIApplication()
         var arguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR",
                          "-previewUserName", "Ana Souza", "-preview-home", "-preview-saved-account",
-                         "-preview-no-push", "-no-animations",
+                         "-preview-no-push", "-no-animations", "-page", "chats",
                          "-AppleInterfaceStyle", style == "escuro" ? "Dark" : "Light",
                          "-push.supportsNotifyOnCompletion", supported ? "YES" : "NO"]
         if let enabled { arguments += ["-push.notifyOnCompletion", enabled] }
