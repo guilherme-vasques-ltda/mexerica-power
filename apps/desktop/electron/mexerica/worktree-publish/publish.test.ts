@@ -42,7 +42,15 @@ async function fixture(
   }
   await writeFile(path.join(root, 'readme.txt'), 'base\n')
   git(root, 'add', '.')
-  git(root, 'commit', '-m', 'base')
+  git(
+    root,
+    ...(options.localIdentity === false
+      ? ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid']
+      : []),
+    'commit',
+    '-m',
+    'base',
+  )
   if (options.origin !== null)
     git(root, 'remote', 'add', 'origin', options.origin ?? 'https://github.com/acme/app.git')
   execFileSync('git', ['init', '--bare', bare], { stdio: 'ignore' })
