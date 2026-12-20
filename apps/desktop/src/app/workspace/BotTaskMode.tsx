@@ -13,6 +13,7 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { useDetailSidebarTransition } from '../../hooks/useDetailSidebarTransition'
 import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
+import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { useOwnPaneSummary } from './usePaneSummary'
@@ -116,6 +117,7 @@ function BotTaskBody({
           <AgentProviderIcon provider={provider} className="size-4 shrink-0" />
           <span className="truncate">{title || t('Task')}</span>
         </div>
+        <ActivityDetailMenu />
         <ChatSummaryToggle
           active={pane?.active !== false}
           sessionId={sessionId}

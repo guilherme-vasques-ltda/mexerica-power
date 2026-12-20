@@ -4,12 +4,22 @@ import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/c
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
-import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
+import type {
+  AgentChannelPost,
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+} from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
 import type { AgentProvider } from '../types/runtime.ts'
 
-export type { AgentMessageMention, AgentMessageReply, ChannelMention } from './mention-types.ts'
+export type {
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+  ChannelMention,
+} from './mention-types.ts'
 export type { AgentInputRequest, AgentMessageReaction }
 
 /** Someone on a conversation: its owner, or a teammate who joined it. */
@@ -252,6 +262,8 @@ export type AgentMessageMetadata = {
   unattested?: true
   /** Teammates it @mentions, as the server resolved them. */
   mentions?: AgentMessageMention[]
+  /** Mexerica: the model the person asked for this request's subtasks (MEP-1380). */
+  modelHint?: AgentMessageModelHint
   /** A channel's wake notice: the newest post it brought. */
   channelPost?: AgentChannelPost
   /** Triggers a Bot was set up with, created paused. */

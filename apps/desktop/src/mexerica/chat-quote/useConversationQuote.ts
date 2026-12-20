@@ -3,7 +3,11 @@ import { useCallback, useState } from 'react'
 
 import { t } from '../../i18n/index.ts'
 
-import type { AgentMessageMention, AgentMessageReply } from '../../api/mention-types.ts'
+import type {
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+} from '../../api/mention-types.ts'
 import type { ComposerSendMode } from '../../components/agent/panel/composerMentionChips.ts'
 import type { QuoteSelectionTarget } from './contract.ts'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -33,6 +37,7 @@ export function useConversationQuote({
     completeWait?: (accepted: boolean) => void,
     replyTo?: AgentMessageReply,
     onSendFailed?: () => void,
+    modelHint?: AgentMessageModelHint,
   ) => boolean | Promise<boolean>
 }) {
   const [quotesBySession, setQuotesBySession] = useState<QuoteBySession>({})
@@ -91,6 +96,7 @@ export function useConversationQuote({
       options?: {
         mode?: ComposerSendMode
         completeWait?: (accepted: boolean) => void
+        modelHint?: AgentMessageModelHint
       },
       // Preserves sync/async union from PanelCtx.sendInActive without wrapping sync sends in Promises.
       // eslint-disable-next-line sonarjs/function-return-type
@@ -117,6 +123,7 @@ export function useConversationQuote({
         options?.completeWait,
         quote,
         quote ? restoreQuote : undefined,
+        options?.modelHint,
       )
 
       if (result === false) {
