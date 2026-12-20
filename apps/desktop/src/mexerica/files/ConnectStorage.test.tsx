@@ -147,6 +147,14 @@ test('a new connection: pick the service, see where each value is, and fix a bad
     assert.equal(link.textContent, 'How to get the keys')
     assert.equal(link.getAttribute('href'), 'https://docs.mexerica.app/en/storage/r2')
     assert.equal(link.getAttribute('target'), '_blank')
+    const where = [...view.container.querySelectorAll('details')]
+
+    assert.equal(where.length, 3)
+    assert.ok(where.every((item) => !item.open))
+    assert.ok(
+      where.every((item) => item.querySelector('summary')?.textContent === 'Where do I find this?'),
+    )
+    assert.ok(where[0]?.textContent?.includes("copy the bucket's name"))
     assert.equal(view.container.querySelector('input[name="region"]'), null)
     assert.equal(
       (view.container.querySelector('input[name="secretAccessKey"]') as HTMLInputElement).type,

@@ -31,6 +31,7 @@ const SKILL_PROVIDERS: Record<string, string[]> = {
   vercel: ['vercel'],
   canva: ['canva'],
   notion: ['notion'],
+  otto: ['otto'],
   plaud: ['plaud'],
   posthog: ['posthog'],
   resend: ['resend'],

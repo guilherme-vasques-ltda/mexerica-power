@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- every tool label is listed in one place */
 // What the chat shows for a tool call. The internal tool server keeps its name; the
 // person sees a plain label, in their language, never `mcp__<server>__<tool>`.
 

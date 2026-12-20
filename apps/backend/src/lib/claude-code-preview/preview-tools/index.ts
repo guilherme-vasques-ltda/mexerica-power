@@ -25,6 +25,7 @@ import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
+import { ottoToolModuleFor } from '@/mexerica/otto/tools'
 import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
@@ -211,6 +212,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(calendarToolModule()),
+  (ctx) => ottoToolModuleFor(ctx),
   () => Promise.resolve(calendlyToolModule()),
   (ctx) => linearToolModuleFor(ctx),
   (ctx) => whatsappBotTools(ctx),

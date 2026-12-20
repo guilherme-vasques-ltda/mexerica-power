@@ -57950,626 +57950,6 @@
         }
       }
     },
-    "Copy the bucket name, the Endpoint and the two keys here." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখানে bucket-এর নাম, এন্ডপয়েন্ট এবং দুটি কী কপি করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere hier den Bucket-Namen, den Endpunkt und die beiden Schlüssel."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia aquí el nombre del bucket, el Endpoint y las dos claves."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiá aquí el nombre del bucket, el Endpoint y las dos claves."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez ici le nom du bucket, l'Endpoint et les deux clés."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekopia pe cubo réra, pe Punto Final ha umi mokõi clave ko’ápe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बकेट नाम, एंडपॉइंट और दो कुंजियाँ यहाँ कॉपी करें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salin nama bucket, Endpoint, dan kedua kunci ke sini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia qui il nome del bucket, l'endpoint e le due chiavi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "バケット名、Endpoint、2 つのキーをここにコピーします。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "버킷 이름, Endpoint, 두 키를 여기에 복사하세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj tutaj nazwę segmentu, punkt końcowy i dwa klucze."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do espaço, o Endpoint e as duas chaves."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, o Endpoint e as duas chaves."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте сюда имя сегмента, конечную точку и два ключа."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกชื่อ bucket, Endpoint และคีย์ทั้งสองมาไว้ที่นี่"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте сюди назву сегмента, кінцеву точку та два ключі."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بالٹی کا نام، اختتامی نقطہ اور دو کلیدیں یہاں کاپی کریں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将存储桶名称、Endpoint 和两个密钥复制到这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將儲存桶名稱、Endpoint 和兩個金鑰複製到這裡。"
-          }
-        }
-      }
-    },
-    "Copy the bucket name, the region and the two keys here." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখানে bucket-এর নাম, অঞ্চল এবং দুটি কী কপি করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere hier den Bucket-Namen, die Region und die beiden Schlüssel."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia aquí el nombre del bucket, la región y las dos claves."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiá aquí el nombre del bucket, la región y las dos claves."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez ici le nom du bucket, la région et les deux clés."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekopia ko’ápe pe cubo réra, región ha umi mokõi clave."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बकेट का नाम, क्षेत्र और दो कुंजियाँ यहाँ कॉपी करें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salin nama bucket, region, dan kedua kunci ke sini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia qui il nome del bucket, la regione e le due chiavi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "バケット名、リージョン、2 つのキーをここにコピーします。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "버킷 이름, 리전, 두 키를 여기에 복사하세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj tutaj nazwę segmentu, region i dwa klucze."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do espaço, a região e as duas chaves."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, a região e as duas chaves."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте сюда имя сегмента, регион и два ключа."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกชื่อ bucket ภูมิภาค และคีย์ทั้งสองมาไว้ที่นี่"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте сюди назву сегмента, регіон і два ключі."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بالٹی کا نام، علاقہ اور دو کلیدیں یہاں کاپی کریں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将存储桶名称、区域和两个密钥复制到这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將儲存桶名稱、區域和兩個金鑰複製到這裡。"
-          }
-        }
-      }
-    },
-    "Copy the bucket name, the S3 address and the two keys here." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখানে bucket-এর নাম, S3 ঠিকানা এবং দুটি কী কপি করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere hier den Bucket-Namen, die S3-Adresse und die beiden Schlüssel."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia aquí el nombre del bucket, la dirección S3 y las dos claves."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiá aquí el nombre del bucket, la dirección S3 y las dos claves."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez ici le nom du bucket, l'adresse S3 et les deux clés."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekopia pe cubo réra, S3 dirección ha umi mokõi clave ko’ápe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बकेट का नाम, S3 पता और दो कुंजियाँ यहाँ कॉपी करें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salin nama bucket, alamat S3, dan kedua kunci ke sini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia qui il nome del bucket, l'indirizzo S3 e le due chiavi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "バケット名、S3 アドレス、2 つのキーをここにコピーします。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "버킷 이름, S3 주소, 두 키를 여기에 복사하세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj tutaj nazwę segmentu, adres S3 i dwa klucze."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do espaço, o endereço S3 e as duas chaves."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, o endereço S3 e as duas chaves."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте сюда имя сегмента, адрес S3 и два ключа."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกชื่อ bucket ที่อยู่ S3 และคีย์ทั้งสองมาไว้ที่นี่"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте сюди назву сегмента, адресу S3 і два ключі."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بالٹی کا نام، S3 پتہ اور دو کلیدیں یہاں کاپی کریں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将存储桶名称、S3 地址和两个密钥复制到这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將儲存桶名稱、S3 位址和兩個金鑰複製到這裡。"
-          }
-        }
-      }
-    },
-    "Copy the bucket name, the S3 address of its region and the two keys here." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bucket-এর নাম, এর অঞ্চলের S3 ঠিকানা এবং দুটি কী এখানে অনুলিপি করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere hier den Bucket-Namen, die S3-Adresse seiner Region und die beiden Schlüssel."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia aquí el nombre del bucket, la dirección S3 de su región y las dos claves."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiá aquí el nombre del bucket, la dirección S3 de su región y las dos claves."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez ici le nom du bucket, l'adresse S3 de sa région et les deux clés."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekopia pe cubo réra, S3 dirección irregión rehegua ha umi mokõi clave ko’ápe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बकेट का नाम, उसके क्षेत्र का S3 पता और दो कुंजियाँ यहाँ कॉपी करें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salin nama bucket, alamat S3 region-nya, dan kedua kunci ke sini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia qui il nome del bucket, l'indirizzo S3 della sua regione e le due chiavi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "バケット名、そのリージョンの S3 アドレス、2 つのキーをここにコピーします。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "버킷 이름, 그 리전의 S3 주소, 두 키를 여기에 복사하세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj tutaj nazwę segmentu, adres S3 jego regionu i dwa klucze."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do espaço, o endereço S3 da região e as duas chaves."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, o endereço S3 da região e as duas chaves."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте сюда имя сегмента, адрес S3 его региона и два ключа."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกชื่อ bucket ที่อยู่ S3 ของภูมิภาค และคีย์ทั้งสองมาไว้ที่นี่"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте тут назву сегмента, адресу S3 його регіону та два ключі."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بالٹی کا نام، اس کے علاقے کا S3 پتہ اور دو کلیدیں یہاں کاپی کریں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将存储桶名称、其所在区域的 S3 地址和两个密钥复制到这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將儲存桶名稱、其所在區域的 S3 位址和兩個金鑰複製到這裡。"
-          }
-        }
-      }
-    },
-    "Copy the zone name, the S3 address of its region and the password here." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "জোনের নাম, এর অঞ্চলের S3 ঠিকানা এবং পাসওয়ার্ড এখানে অনুলিপি করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere hier den Zonennamen, die S3-Adresse der Region und das Passwort."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia aquí el nombre de la zone, la dirección S3 de su región y la contraseña."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiá aquí el nombre de la zona, la dirección S3 de su región y la contraseña."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez ici le nom de la zone, l'adresse S3 de sa région et le mot de passe."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekopia ko’ápe zona réra, S3 dirección irregión rehegua ha ñe’ẽñemi ko’ápe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ज़ोन का नाम, उसके क्षेत्र का S3 पता और पासवर्ड यहां कॉपी करें।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salin nama zone, alamat S3 region-nya, dan kata sandinya ke sini."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia qui il nome della zona, l'indirizzo S3 della sua regione e la password."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゾーン名、そのリージョンの S3 アドレス、パスワードをここにコピーします。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "존 이름, 그 리전의 S3 주소, 비밀번호를 여기에 복사하세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj tutaj nazwę strefy, adres S3 jej regionu i hasło."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome da zone, o endereço S3 da região e a senha."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie aqui o nome da zone, o endereço S3 da região e a senha."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте сюда имя зоны, адрес S3 ее региона и пароль."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คัดลอกชื่อ zone ที่อยู่ S3 ของภูมิภาค และรหัสผ่านมาไว้ที่นี่"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте сюди назву зони, адресу S3 її регіону та пароль."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "زون کا نام، اس کے علاقے کا S3 پتہ اور پاس ورڈ یہاں کاپی کریں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将区域名称、其所在地区的 S3 地址和密码复制到这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將區域名稱、其所在地區的 S3 位址和密碼複製到這裡。"
-          }
-        }
-      }
-    },
     "Copy to phone" : {
       "localizations" : {
         "es" : {
@@ -60554,622 +59934,622 @@
         }
       }
     },
-    "Create a bucket in Object Storage." : {
+    "Create a bucket in Mamute Cloud." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অবজেক্ট স্টোরেজে একটি বালতি তৈরি করুন।"
+            "value" : "Mamute Cloud-এ একটি বালতি তৈরি করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle einen Bucket im Object Storage."
+            "value" : "Erstelle einen Bucket in Mamute Cloud."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket en Object Storage."
+            "value" : "Crea un bucket en Mamute Cloud."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creá un bucket en Object Storage."
+            "value" : "Creá un bucket en Mamute Cloud."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créez un bucket dans Object Storage."
+            "value" : "Crée un bucket dans Mamute Cloud."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejapo peteĩ mba’yru Ñongatuha Objeto-pe."
+            "value" : "Ejapo peteĩ mba’yru Mamute Cloud-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऑब्जेक्ट स्टोरेज में एक बकेट बनाएं।"
+            "value" : "Mamute Cloud में एक बकेट बनाएं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat bucket di Object Storage."
+            "value" : "Buat bucket di Mamute Cloud."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket in Object Storage."
+            "value" : "Crea un bucket in Mamute Cloud."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Object Storage でバケットを作成します。"
+            "value" : "Mamute Cloud でバケットを作成します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Object Storage에서 버킷을 만드세요."
+            "value" : "Mamute Cloud에서 버킷을 만드세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utwórz wiadro w Object Storage."
+            "value" : "Utwórz zasobnik w Mamute Cloud."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um espaço de armazenamento (“bucket”) no Object Storage."
+            "value" : "Crie um espaço na Mamute Cloud."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket em Object Storage."
+            "value" : "Crie um bucket na Mamute Cloud."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создайте корзину в объектном хранилище."
+            "value" : "Создайте сегмент в Mamute Cloud."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง bucket ใน Object Storage"
+            "value" : "สร้างบัคเก็ตใน Mamute Cloud"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створіть відро в Object Storage."
+            "value" : "Створіть відро в Mamute Cloud."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آبجیکٹ اسٹوریج میں ایک بالٹی بنائیں۔"
+            "value" : "Mamute Cloud میں ایک بالٹی بنائیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Object Storage 中创建一个存储桶。"
+            "value" : "在 Mamute Cloud 中创建一个存储桶。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Object Storage 中建立一個儲存桶。"
+            "value" : "在 Mamute Cloud 建立一個儲存桶。"
           }
         }
       }
     },
-    "Create a bucket in R2 Object Storage." : {
+    "Create a bucket in R2." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "R2 অবজেক্ট স্টোরেজে একটি বালতি তৈরি করুন।"
+            "value" : "R2-এ একটি বালতি তৈরি করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle einen Bucket im R2 Object Storage."
+            "value" : "Erstelle einen Bucket in R2."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket en R2 Object Storage."
+            "value" : "Crea un bucket en R2."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creá un bucket en R2 Object Storage."
+            "value" : "Creá un bucket en R2."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créez un bucket dans R2 Object Storage."
+            "value" : "Crée un bucket dans R2."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejapo peteĩ mba’yru R2 Objeto Ñongatuhápe."
+            "value" : "Ejapo peteĩ mba’yru R2-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "R2 ऑब्जेक्ट स्टोरेज में एक बकेट बनाएं।"
+            "value" : "R2 में एक बकेट बनाएं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat bucket di R2 Object Storage."
+            "value" : "Buat bucket di R2."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket in R2 Object Storage."
+            "value" : "Crea un bucket in R2."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "R2 Object Storage でバケットを作成します。"
+            "value" : "R2 でバケットを作成します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "R2 Object Storage에서 버킷을 만드세요."
+            "value" : "R2에서 버킷을 만드세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utwórz wiadro w R2 Object Storage."
+            "value" : "Utwórz zasobnik w R2."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um espaço de armazenamento (“bucket”) no R2 Object Storage."
+            "value" : "Crie um espaço no R2."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket no R2 Object Storage."
+            "value" : "Crie um bucket no R2."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создайте сегмент в объектном хранилище R2."
+            "value" : "Создайте сегмент в R2."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง bucket ใน R2 Object Storage"
+            "value" : "สร้างบัคเก็ตใน R2"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створіть відро в R2 Object Storage."
+            "value" : "Створіть відро в R2."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "R2 آبجیکٹ اسٹوریج میں ایک بالٹی بنائیں۔"
+            "value" : "R2 میں ایک بالٹی بنائیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 R2 Object Storage 中创建一个存储桶。"
+            "value" : "在 R2 中创建一个存储桶。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 R2 Object Storage 中建立一個儲存桶。"
+            "value" : "在 R2 建立一個儲存桶。"
           }
         }
       }
     },
-    "Create a bucket in S3 and note its region." : {
+    "Create a bucket in S3." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 এ একটি বালতি তৈরি করুন এবং এর অঞ্চলটি নোট করুন।"
+            "value" : "S3-এ একটি বালতি তৈরি করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle einen Bucket in S3 und notiere sich dessen Region."
+            "value" : "Erstelle einen Bucket in S3."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket en S3 y anota su región."
+            "value" : "Crea un bucket en S3."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creá un bucket en S3 y anota su región."
+            "value" : "Creá un bucket en S3."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créez un bucket dans S3 et notez sa région."
+            "value" : "Crée un bucket dans S3."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejapo peteĩ mba’yru S3-pe ha eñatendéke irregión."
+            "value" : "Ejapo peteĩ mba’yru S3-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 में एक बकेट बनाएं और उसका क्षेत्र नोट करें।"
+            "value" : "S3 में एक बकेट बनाएं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat bucket di S3 dan catat region-nya."
+            "value" : "Buat bucket di S3."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket in S3 e annota la sua regione."
+            "value" : "Crea un bucket in S3."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 でバケットを作成し、そのリージョンを控えておきます。"
+            "value" : "S3 でバケットを作成します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3에서 버킷을 만들고 리전을 적어 두세요."
+            "value" : "S3에서 버킷을 만드세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utwórz wiadro w S3 i zanotuj jego region."
+            "value" : "Utwórz zasobnik w S3."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um espaço de armazenamento (“bucket”) no S3 e anote a região dele."
+            "value" : "Crie um espaço no S3."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket no S3 e anote a região dele."
+            "value" : "Crie um bucket no S3."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создайте сегмент в S3 и запишите его регион."
+            "value" : "Создайте сегмент в S3."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง bucket ใน S3 และจดภูมิภาคของมันไว้"
+            "value" : "สร้างบัคเก็ตใน S3"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створіть сегмент у S3 та запам’ятайте його регіон."
+            "value" : "Створіть відро в S3."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 میں ایک بالٹی بنائیں اور اس کا علاقہ نوٹ کریں۔"
+            "value" : "S3 میں ایک بالٹی بنائیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 S3 中创建一个存储桶并记下它的区域。"
+            "value" : "在 S3 中创建一个存储桶。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 S3 中建立一個儲存桶並記下它的區域。"
+            "value" : "在 S3 建立一個儲存桶。"
           }
         }
       }
     },
-    "Create a private bucket in B2 Cloud Storage." : {
+    "Create a private bucket in B2." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "B2 ক্লাউড স্টোরেজে একটি ব্যক্তিগত বালতি তৈরি করুন।"
+            "value" : "B2-এ একটি ব্যক্তিগত বালতি তৈরি করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle einen privaten Bucket im B2 Cloud Storage."
+            "value" : "Erstelle einen privaten Bucket in B2."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket privado en B2 Cloud Storage."
+            "value" : "Crea un bucket privado en B2."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creá un bucket privado en B2 Cloud Storage."
+            "value" : "Creá un bucket privado en B2."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créez un bucket privé dans B2 Cloud Storage."
+            "value" : "Crée un bucket privé dans B2."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejapo peteĩ mba’yru privado B2 Cloud Storage-pe."
+            "value" : "Ejapo peteĩ mba’yru ñemi B2-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "B2 क्लाउड स्टोरेज में एक निजी बकेट बनाएं।"
+            "value" : "B2 में एक निजी बकेट बनाएं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat bucket privat di B2 Cloud Storage."
+            "value" : "Buat bucket privat di B2."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un bucket privato in B2 Cloud Storage."
+            "value" : "Crea un bucket privato in B2."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "B2 Cloud Storage で非公開のバケットを作成します。"
+            "value" : "B2 でプライベートバケットを作成します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "B2 Cloud Storage에서 비공개 버킷을 만드세요."
+            "value" : "B2에서 비공개 버킷을 만드세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utwórz prywatny segment w B2 Cloud Storage."
+            "value" : "Utwórz prywatny zasobnik w B2."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um espaço de armazenamento (“bucket”) privado no B2 Cloud Storage."
+            "value" : "Crie um espaço privado no B2."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket privado no B2 Cloud Storage."
+            "value" : "Crie um bucket privado no B2."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создайте частную корзину в облачном хранилище B2."
+            "value" : "Создайте закрытый сегмент в B2."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง bucket แบบส่วนตัวใน B2 Cloud Storage"
+            "value" : "สร้างบัคเก็ตส่วนตัวใน B2"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створіть приватне відро в B2 Cloud Storage."
+            "value" : "Створіть приватне відро в B2."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "B2 کلاؤڈ اسٹوریج میں ایک نجی بالٹی بنائیں۔"
+            "value" : "B2 میں ایک نجی بالٹی بنائیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 B2 Cloud Storage 中创建一个私有存储桶。"
+            "value" : "在 B2 中创建一个私有存储桶。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 B2 Cloud Storage 中建立一個私人儲存桶。"
+            "value" : "在 B2 建立一個私有儲存桶。"
           }
         }
       }
     },
-    "Create a storage zone with S3 compatibility turned on." : {
+    "Create a storage zone with S3 turned on." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 সামঞ্জস্যের সাথে একটি স্টোরেজ জোন তৈরি করুন।"
+            "value" : "S3 চালু রেখে একটি স্টোরেজ জোন তৈরি করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle eine Speicherzone mit aktivierter S3-Kompatibilität."
+            "value" : "Erstelle eine Storage Zone mit aktiviertem S3."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea una storage zone con la compatibilidad S3 activada."
+            "value" : "Crea una zona de almacenamiento con S3 activado."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creá una storage zone con la compatibilidad S3 activada."
+            "value" : "Creá una zona de almacenamiento con S3 activado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créez une storage zone avec la compatibilité S3 activée."
+            "value" : "Crée une zone de stockage avec S3 activé."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejapo peteĩ zona almacenamiento rehegua S3 compatibilidad oñemboguapýva."
+            "value" : "Ejapo peteĩ storage zone S3 hendypáva ndive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 संगतता चालू करके एक भंडारण क्षेत्र बनाएं।"
+            "value" : "S3 चालू करके एक स्टोरेज ज़ोन बनाएं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat storage zone dengan kompatibilitas S3 diaktifkan."
+            "value" : "Buat storage zone dengan S3 aktif."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea una zona di archiviazione con la compatibilità S3 attivata."
+            "value" : "Crea una storage zone con S3 attivo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 互換をオンにしてストレージゾーンを作成します。"
+            "value" : "S3 を有効にしたストレージゾーンを作成します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 호환을 켠 상태로 스토리지 존을 만드세요."
+            "value" : "S3를 켠 스토리지 영역을 만드세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utwórz strefę przechowywania z włączoną zgodnością z S3."
+            "value" : "Utwórz strefę przechowywania z włączonym S3."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma storage zone com a compatibilidade S3 ligada."
+            "value" : "Crie uma zona de armazenamento com o S3 ligado."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma storage zone com a compatibilidade S3 ligada."
+            "value" : "Crie uma zona de armazenamento com o S3 ativado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создайте зону хранения с включенной совместимостью S3."
+            "value" : "Создайте зону хранения с включённым S3."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง storage zone โดยเปิดความเข้ากันได้กับ S3"
+            "value" : "สร้างโซนจัดเก็บที่เปิด S3"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створіть зону зберігання з увімкненою сумісністю S3."
+            "value" : "Створіть зону зберігання з увімкненим S3."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 مطابقت کے ساتھ ایک اسٹوریج زون بنائیں۔"
+            "value" : "S3 آن کر کے ایک اسٹوریج زون بنائیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创建一个开启 S3 兼容的存储区域。"
+            "value" : "创建一个开启 S3 的存储区。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建立一個開啟 S3 相容的儲存區域。"
+            "value" : "建立一個開啟 S3 的儲存區。"
           }
         }
       }
@@ -61298,126 +60678,250 @@
         }
       }
     },
-    "Create an API token with Object Read & Write for that bucket only." : {
+    "Create an API key that can only read and write that bucket." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধুমাত্র সেই bucket-এর জন্য অবজেক্ট রিড অ্যান্ড রাইট সহ একটি API token তৈরি করুন৷"
+            "value" : "এমন একটি API কী তৈরি করুন যা শুধু সেই বালতিতে পড়তে ও লিখতে পারে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle nur für diesen Bucket ein API token mit Object Read & Write."
+            "value" : "Erstelle einen API-Schlüssel, der nur diesen Bucket lesen und schreiben darf."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un token de API con Object Read & Write solo para ese bucket."
+            "value" : "Crea una clave de API que solo lea y escriba en ese bucket."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Creá un token de API con Object Read & Write solo para ese bucket."
+            "value" : "Creá una clave de API que solo pueda leer y escribir en ese bucket."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créez un jeton d'API avec Object Read & Write pour ce bucket uniquement."
+            "value" : "Crée une clé d’API qui ne peut que lire et écrire dans ce bucket."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejapo peteĩ API token Object Read & Write reheve upe cubo-pe g̃uarãnte."
+            "value" : "Ejapo peteĩ clave API omoñe’ẽ ha ohaívo upe mba’yrúpe añoite."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल उस बकेट के लिए ऑब्जेक्ट रीड और राइट के साथ एक API token बनाएं।"
+            "value" : "ऐसी API कुंजी बनाएं जो सिर्फ़ उस बकेट को पढ़ और लिख सके।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat token API dengan Object Read & Write hanya untuk bucket itu."
+            "value" : "Buat kunci API yang hanya bisa membaca dan menulis bucket itu."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un API token con lettura e scrittura oggetto solo per quel bucket."
+            "value" : "Crea una chiave API che possa solo leggere e scrivere in quel bucket."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "そのバケット専用に Object Read & Write の API トークンを作成します。"
+            "value" : "そのバケットの読み書きだけができる API キーを作成します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "그 버킷에만 Object Read & Write 권한이 있는 API 토큰을 만드세요."
+            "value" : "그 버킷만 읽고 쓸 수 있는 API 키를 만드세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utwórz API token z funkcją Odczyt i zapis obiektu tylko dla tego segmentu."
+            "value" : "Utwórz klucz API, który może tylko czytać i zapisywać ten zasobnik."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma chave de API (API token) com permissão de leitura e gravação de objetos (Object Read & Write) só para esse espaço."
+            "value" : "Crie uma chave de API que só lê e grava nesse espaço."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um token de API com Object Read & Write só para esse bucket."
+            "value" : "Crie uma chave de API que só lê e grava nesse bucket."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Создайте API token с чтением и записью объектов только для этого сегмента."
+            "value" : "Создайте ключ API, который может только читать и записывать этот сегмент."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง API token ที่มีสิทธิ์ Object Read & Write สำหรับ bucket นั้นเท่านั้น"
+            "value" : "สร้างคีย์ API ที่อ่านและเขียนได้เฉพาะบัคเก็ตนั้น"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Створіть API token з Object Read & Write лише для цього відра."
+            "value" : "Створіть ключ API, який може лише читати й записувати це відро."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف اس بالٹی کے لیے آبجیکٹ ریڈ اینڈ رائٹ کے ساتھ ایک API token بنائیں۔"
+            "value" : "ایسی API کلید بنائیں جو صرف اس بالٹی میں پڑھ اور لکھ سکے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创建一个仅对该存储桶具有 Object Read & Write 权限的 API 令牌。"
+            "value" : "创建一个只能读写该存储桶的 API 密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建立一個僅對該儲存桶具有 Object Read & Write 權限的 API 權杖。"
+            "value" : "建立一個只能讀寫該儲存桶的 API 金鑰。"
+          }
+        }
+      }
+    },
+    "Create an application key for that bucket only." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু সেই বালতির জন্য একটি অ্যাপ্লিকেশন কী তৈরি করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle einen Application Key nur für diesen Bucket."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una clave de aplicación solo para ese bucket."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creá una clave de aplicación solo para ese bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crée une clé d’application pour ce bucket seulement."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejapo peteĩ clave aplicación upe mba’yrúpe g̃uarãnte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ उस बकेट के लिए एक एप्लिकेशन कुंजी बनाएं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat kunci aplikasi khusus bucket itu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una chiave dell’applicazione solo per quel bucket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのバケット専用のアプリケーションキーを作成します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그 버킷 전용 애플리케이션 키를 만드세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz klucz aplikacji tylko dla tego zasobnika."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie uma chave de aplicativo só para esse espaço."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie uma chave de aplicação só para esse bucket."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте ключ приложения только для этого сегмента."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างคีย์แอปพลิเคชันสำหรับบัคเก็ตนั้นเท่านั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створіть ключ застосунку лише для цього відра."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صرف اس بالٹی کے لیے ایک ایپلیکیشن کلید بنائیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建一个只用于该存储桶的应用密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立一個只用於該儲存桶的應用程式金鑰。"
           }
         }
       }
@@ -61914,130 +61418,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在已加入保險庫的另一台裝置上操作"
-          }
-        }
-      }
-    },
-    "Don't have an account yet? Pick a service and follow its guide. You pay the service directly." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এখনও একটি অ্যাকাউন্ট নেই? একটি পরিষেবা চয়ন করুন এবং এর নির্দেশিকা অনুসরণ করুন। আপনি সরাসরি পরিষেবা প্রদান করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast noch kein Konto? Wähle einen Dienst aus und folgst du dessen Anleitung. Du bezahlen die Leistung direkt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Todavía no tienes cuenta? Elige un servicio y sigue su guía. Pagas directamente al servicio."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Aún no tenés cuenta? Elegí un servicio y sigue su guía. Pagas directamente al servicio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas encore de compte ? Choisissez un service et suivez son guide. Vous payez directement le service."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Ndereguerekói gueteri peteĩ cuenta? Eiporavo peteĩ servicio ha esegi pe guía orekóva. Nde repagáta pe servicio directamente."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अभी तक कोई खाता नहीं है? कोई सेवा चुनें और उसकी मार्गदर्शिका का पालन करें. आप सीधे सेवा का भुगतान करते हैं."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Belum punya akun? Pilih layanan dan ikuti panduannya. Anda membayar langsung ke layanan tersebut."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non hai ancora un account? Scegli un servizio e segui la sua guida. Paghi direttamente il servizio."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだアカウントがありませんか？サービスを選んでガイドに従ってください。料金はサービスに直接支払います。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 계정이 없나요? 서비스를 고르고 안내를 따라 하세요. 요금은 서비스에 직접 냅니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie masz jeszcze konta? Wybierz usługę i postępuj zgodnie z jej wskazówkami. Płacisz za usługę bezpośrednio."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ainda não tem conta? Escolha um serviço e siga o guia. Você paga direto ao serviço."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ainda não tem conta? Escolha um serviço e siga o guia. Paga direto ao serviço."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У вас еще нет учетной записи? Выберите услугу и следуйте ее руководству. Вы оплачиваете услугу напрямую."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ยังไม่มีบัญชีใช่ไหม เลือกบริการแล้วทำตามคู่มือ คุณจ่ายเงินให้บริการนั้นโดยตรง"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У вас ще немає облікового запису? Виберіть послугу та дотримуйтеся її посібника. Ви оплачуєте послугу безпосередньо."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ابھی تک اکاؤنٹ نہیں ہے؟ ایک سروس منتخب کریں اور اس کے گائیڈ پر عمل کریں۔ آپ براہ راست سروس کی ادائیگی کرتے ہیں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有账号？选择一个服务并按照它的指南操作。费用直接付给该服务。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有帳號？選擇一個服務並依照它的指南操作。費用直接付給該服務。"
           }
         }
       }
@@ -63035,130 +62415,6 @@
         }
       }
     },
-    "In Application Keys, create a key with Read and Write for that bucket only." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অ্যাপ্লিকেশন কীগুলিতে, শুধুমাত্র সেই bucket-এর জন্য Read এবং Write দিয়ে একটি কী তৈরি করুন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle in „Anwendungsschlüssel“ einen Schlüssel mit Lese- und Schreibzugriff nur für diesen Bucket."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Application Keys, crea una clave con Read and Write solo para ese bucket."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Application Keys, crea una clave con Read and Write solo para ese bucket."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans Application Keys, créez une clé avec Read and Write pour ce bucket uniquement."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teclas de Aplicación-pe, ejapo peteĩ clave Moñeꞌe ha Ehai reheve upe cubo-pe g̃uarãnte."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एप्लिकेशन कुंजियों में, केवल उस बकेट के लिए पढ़ें और लिखें के साथ एक कुंजी बनाएं।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di Application Keys, buat kunci dengan Read and Write hanya untuk bucket itu."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Chiavi applicazione, crea una chiave con lettura e scrittura solo per quel bucket."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Application Keys で、そのバケット専用に Read and Write のキーを作成します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Application Keys에서 그 버킷에만 Read and Write 권한이 있는 키를 만드세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W Kluczach aplikacji utwórz klucz z opcjami Odczyt i zapis tylko dla tego segmentu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Em Chaves de aplicativo (Application Keys), crie uma chave com leitura e gravação (Read and Write) só para esse espaço."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Em Application Keys, crie uma chave com Read and Write só para esse bucket."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В разделе «Ключи приложения» создайте ключ с возможностью чтения и записи только для этого сегмента."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ใน Application Keys ให้สร้างคีย์ที่มีสิทธิ์ Read and Write สำหรับ bucket นั้นเท่านั้น"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У програмних ключах створіть ключ із читанням і записом лише для цього відра."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ایپلیکیشن کیز میں، صرف اس بالٹی کے لیے Read اور Write کے ساتھ ایک کلید بنائیں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Application Keys 中创建一个仅对该存储桶具有 Read and Write 权限的密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Application Keys 中建立一個僅對該儲存桶具有 Read and Write 權限的金鑰。"
-          }
-        }
-      }
-    },
     "In Backblaze, open B2 Cloud Storage, then Buckets, and copy the bucket's name." : {
       "localizations" : {
         "bn" : {
@@ -63283,6 +62539,130 @@
         }
       }
     },
+    "In IAM, create a user for that bucket only, with an access key." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM-এ শুধু সেই বালতির জন্য একটি ব্যবহারকারী তৈরি করুন, একটি অ্যাক্সেস কী সহ।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle in IAM einen Benutzer nur für diesen Bucket, mit einem Zugriffsschlüssel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En IAM, crea un usuario solo para ese bucket, con una clave de acceso."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En IAM, creá un usuario solo para ese bucket, con una clave de acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans IAM, crée un utilisateur pour ce bucket seulement, avec une clé d’accès."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM-pe, ejapo peteĩ puruhára upe mba’yrúpe g̃uarãnte, clave jeikerã ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM में सिर्फ़ उस बकेट के लिए एक उपयोगकर्ता बनाएं, एक एक्सेस कुंजी के साथ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di IAM, buat pengguna khusus bucket itu, dengan kunci akses."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In IAM, crea un utente solo per quel bucket, con una chiave di accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM で、そのバケット専用のユーザーとアクセスキーを作成します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM에서 그 버킷 전용 사용자와 액세스 키를 만드세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W IAM utwórz użytkownika tylko dla tego zasobnika, z kluczem dostępu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No IAM, crie um usuário só para esse espaço, com uma chave de acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No IAM, crie um utilizador só para esse bucket, com uma chave de acesso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В IAM создайте пользователя только для этого сегмента, с ключом доступа."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน IAM สร้างผู้ใช้สำหรับบัคเก็ตนั้นเท่านั้น พร้อมคีย์การเข้าถึง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В IAM створіть користувача лише для цього відра, з ключем доступу."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM میں صرف اس بالٹی کے لیے ایک صارف بنائیں، ایک رسائی کلید کے ساتھ۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 IAM 中创建一个只用于该存储桶的用户，并为其创建访问密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 IAM 建立一個只用於該儲存桶的使用者，並建立存取金鑰。"
+          }
+        }
+      }
+    },
     "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once." : {
       "localizations" : {
         "bn" : {
@@ -63403,130 +62783,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 IAM 中建立一個只能讀取、寫入和刪除此儲存桶中物件的使用者。在 Security credentials 中建立存取金鑰並複製兩個值。密鑰只會顯示一次。"
-          }
-        }
-      }
-    },
-    "In IAM, create a user that can use only that bucket, and an access key for it." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IAM-এ, এমন একটি ব্যবহারকারী তৈরি করুন যা শুধুমাত্র সেই বালতিটি ব্যবহার করতে পারে এবং এটির জন্য একটি অ্যাক্সেস কী।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle in IAM einen Benutzer, der nur diesen Bucket verwenden kann, und einen Zugriffsschlüssel dafür."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En IAM, crea un usuario que solo pueda usar ese bucket y una clave de acceso para él."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En IAM, crea un usuario que solo pueda usar ese bucket y una clave de acceso para él."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans IAM, créez un utilisateur qui ne peut utiliser que ce bucket, et une clé d'accès pour lui."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IAM-pe, ejapo peteĩ puruhára ikatúva oipuru upe mba’yru añoite, ha peteĩ llave jeikerã chupe g̃uarã."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IAM में, एक ऐसा उपयोगकर्ता बनाएं जो केवल उस बकेट और उसके लिए एक एक्सेस कुंजी का उपयोग कर सके।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Di IAM, buat pengguna yang hanya bisa memakai bucket itu, lalu buat kunci akses untuknya."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In IAM, crea un utente che può utilizzare solo quel bucket e una chiave di accesso per esso."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IAM で、そのバケットだけを使えるユーザーと、そのユーザーのアクセスキーを作成します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IAM에서 그 버킷만 쓸 수 있는 사용자와 그 사용자의 액세스 키를 만드세요."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W IAM utwórz użytkownika, który może korzystać tylko z tego segmentu, oraz klucz dostępu do niego."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No IAM, crie um usuário que só pode usar esse espaço e uma chave de acesso para ele."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No IAM, crie um utilizador que só pode usar esse bucket e uma chave de acesso para ele."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В IAM создайте пользователя, который сможет использовать только этот сегмент, и ключ доступа к нему."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ใน IAM ให้สร้างผู้ใช้ที่ใช้ได้เฉพาะ bucket นั้น และสร้างคีย์การเข้าถึงให้ผู้ใช้นั้น"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В IAM створіть користувача, який може використовувати лише це відро, і ключ доступу для нього."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IAM میں، ایک صارف بنائیں جو صرف وہی بالٹی استعمال کر سکے، اور اس کے لیے ایک رسائی کلید۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 IAM 中创建一个只能使用该存储桶的用户，并为其创建访问密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 IAM 中建立一個只能使用該儲存桶的使用者，並為其建立存取金鑰。"
           }
         }
       }
@@ -64643,130 +63899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已包含"
-          }
-        }
-      }
-    },
-    "Keep your Bots' new files in a bucket that is yours. Mexerica tests the bucket before saving, and your secret key never comes back to the app." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপনার Bots' নতুন ফাইলগুলিকে একটি বালতিতে রাখুন যা আপনার। Mexerica সংরক্ষণ করার আগে বালতি পরীক্ষা করে এবং আপনার গোপন কী কখনই অ্যাপে ফিরে আসে না।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewahre die neuen Dateien deines Bots in einem Bucket auf, der dir gehört. Mexerica testet den Bucket vor dem Speichern und dein geheimer Schlüssel kommt nie wieder zur App zurück."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarda los archivos nuevos de tus Bots en un bucket que es tuyo. Mexerica prueba el bucket antes de guardar, y tu clave secreta nunca vuelve a la app."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardá los archivos nuevos de tus Bots en un bucket que sea tuyo. Mexerica prueba el bucket antes de guardar, y tu clave secreta nunca vuelve a la app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gardez les nouveaux fichiers de vos Bots dans un bucket qui vous appartient. Mexerica teste le bucket avant d’enregistrer, et votre clé secrète ne revient jamais dans l’app."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eñongatu ne Bots' rembiapokue pyahu peteĩ mba’yru’i nde mba’évape. Mexerica oproba pe cubo oñongatu mboyve, ha ne clave secreta araka’eve ndouvéi app-pe."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अपनी Bots की नई फ़ाइलें अपनी बाल्टी में रखें। Mexerica सहेजने से पहले बकेट का परीक्षण करता है, और आपकी गुप्त कुंजी कभी भी ऐप पर वापस नहीं आती है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Simpan file baru Bot Anda di bucket milik Anda sendiri. Mexerica menguji bucket sebelum menyimpan, dan kunci rahasia Anda tidak pernah kembali ke aplikasi."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conserva i nuovi file di Bots in un bucket che è tuo. Mexerica testa il bucket prima di salvare e la tua chiave segreta non ritorna mai all'app."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Botの新しいファイルを自分のバケットに保存します。Mexericaは保存する前にバケットをテストし、シークレットキーがアプリに戻ることはありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot의 새 파일을 내 버킷에 보관하세요. Mexerica는 저장하기 전에 버킷을 테스트하며, 비밀 키는 앱으로 다시 돌아오지 않습니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przechowuj nowe pliki Bots' w wiadrze, który należy do Ciebie. Mexerica testuje zasobnik przed zapisaniem, a Twój tajny klucz nigdy nie wraca do aplikacji."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarde os novos arquivos dos seus Bots num espaço de armazenamento seu. O Mexerica testa o espaço antes de salvar, e a chave secreta nunca volta para o app."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guarde os novos ficheiros dos seus Bots num bucket que é seu. O Mexerica testa o bucket antes de guardar, e a chave secreta nunca volta para o app."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Храните новые файлы Bots в своей корзине. Mexerica проверяет корзину перед сохранением, и ваш секретный ключ никогда не возвращается в приложение."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เก็บไฟล์ใหม่ของ Bot ไว้ในบักเก็ตของคุณเอง Mexerica จะทดสอบบักเก็ตก่อนบันทึก และคีย์ลับจะไม่ย้อนกลับมาที่แอปอีก"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зберігайте свої Bots' нові файли у вашому відрі. Mexerica тестує сегмент перед збереженням, і ваш секретний ключ ніколи не повертається до програми."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اپنی Bots کی نئی فائلوں کو ایک بالٹی میں رکھیں جو آپ کی ہے۔ Mexerica محفوظ کرنے سے پہلے بالٹی کی جانچ کرتا ہے، اور آپ کی خفیہ کلید کبھی بھی ایپ پر واپس نہیں آتی ہے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把你的 Bot 的新文件存放在你自己的存储桶中。Mexerica 会在保存前测试存储桶，你的密钥不会再回到应用中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把你的 Bot 的新檔案存放在你自己的儲存桶中。Mexerica 會在儲存前測試儲存桶，你的密鑰不會再回到 App 中。"
           }
         }
       }
@@ -66876,6 +66008,378 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向供應商付費，使用你的金鑰"
+          }
+        }
+      }
+    },
+    "Paste its name, its address and the two keys below." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিচে এর নাম, ঠিকানা ও দুটি কী পেস্ট করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge unten den Namen, die Adresse und die beiden Schlüssel ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega abajo su nombre, su dirección y las dos claves."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegá abajo el nombre, la dirección y las dos claves."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle ci-dessous son nom, son adresse et les deux clés."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emboja iguype héra, kundaharape ha mokõi clave."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे उसका नाम, पता और दोनों कुंजियाँ चिपकाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel nama, alamat, dan kedua kunci di bawah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla qui sotto il nome, l’indirizzo e le due chiavi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前、アドレス、2 つのキーを下に貼り付けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름, 주소, 키 두 개를 아래에 붙여 넣으세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wklej poniżej nazwę, adres i oba klucze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole abaixo o nome, o endereço e as duas chaves."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole abaixo o nome, o endereço e as duas chaves."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте ниже имя, адрес и оба ключа."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางชื่อ ที่อยู่ และคีย์ทั้งสองไว้ด้านล่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставте нижче назву, адресу й обидва ключі."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نیچے اس کا نام، پتہ اور دونوں کلیدیں چسپاں کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方粘贴它的名称、地址和两个密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方貼上它的名稱、位址和兩個金鑰。"
+          }
+        }
+      }
+    },
+    "Paste its name, its region and the two keys below." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিচে এর নাম, অঞ্চল ও দুটি কী পেস্ট করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge unten den Namen, die Region und die beiden Schlüssel ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega abajo su nombre, su región y las dos claves."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegá abajo el nombre, la región y las dos claves."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle ci-dessous son nom, sa région et les deux clés."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emboja iguype héra, región ha mokõi clave."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे उसका नाम, क्षेत्र और दोनों कुंजियाँ चिपकाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel nama, region, dan kedua kunci di bawah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla qui sotto il nome, la regione e le due chiavi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前、リージョン、2 つのキーを下に貼り付けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름, 리전, 키 두 개를 아래에 붙여 넣으세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wklej poniżej nazwę, region i oba klucze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole abaixo o nome, a região e as duas chaves."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole abaixo o nome, a região e as duas chaves."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте ниже имя, регион и оба ключа."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางชื่อ ภูมิภาค และคีย์ทั้งสองไว้ด้านล่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставте нижче назву, регіон і обидва ключі."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نیچے اس کا نام، علاقہ اور دونوں کلیدیں چسپاں کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方粘贴它的名称、区域和两个密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方貼上它的名稱、區域和兩個金鑰。"
+          }
+        }
+      }
+    },
+    "Paste the zone name, its address and the password below." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিচে জোনের নাম, ঠিকানা ও পাসওয়ার্ড পেস্ট করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge unten den Zonennamen, die Adresse und das Passwort ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega abajo el nombre de la zona, su dirección y la contraseña."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegá abajo el nombre de la zona, la dirección y la contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle ci-dessous le nom de la zone, son adresse et le mot de passe."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emboja iguype zona réra, kundaharape ha ñe’ẽñemi."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे ज़ोन का नाम, पता और पासवर्ड चिपकाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempel nama zona, alamatnya, dan kata sandi di bawah."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla qui sotto il nome della zona, l’indirizzo e la password."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゾーン名、アドレス、パスワードを下に貼り付けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영역 이름, 주소, 비밀번호를 아래에 붙여 넣으세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wklej poniżej nazwę strefy, adres i hasło."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole abaixo o nome da zona, o endereço e a senha."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole abaixo o nome da zona, o endereço e a palavra-passe."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте ниже имя зоны, адрес и пароль."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วางชื่อโซน ที่อยู่ และรหัสผ่านไว้ด้านล่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставте нижче назву зони, адресу й пароль."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نیچے زون کا نام، پتہ اور پاس ورڈ چسپاں کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方粘贴存储区名称、地址和密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在下方貼上儲存區名稱、位址和密碼。"
           }
         }
       }
@@ -241376,6 +240880,130 @@
         }
       }
     },
+    "Where do I find this?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এটি কোথায় পাব?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo finde ich das?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde lo encuentro?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde lo encuentro?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où le trouver ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moõpa ajuhúta kóva?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह कहाँ मिलेगा?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di mana saya menemukannya?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove lo trovo?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どこで確認できますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어디에서 찾나요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdzie to znajdę?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde acho isso?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde encontro isto?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где это найти?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หาได้ที่ไหน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Де це знайти?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ کہاں ملے گا؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在哪里找到？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在哪裡找到？"
+          }
+        }
+      }
+    },
     "Within 30 days of your request, your account is disabled and anonymized: we permanently remove your email address, name, photo, phone number and sign-in methods (password, Apple, Google and company sign-in), and we automatically delete your sign-ins and sessions, password vault, personal memories and instructions, devices registered for notifications, unfinished connections to other services, the data Mexerica keeps about you, and the AI run records linked to you. Your personal GitHub and Linear connections and your photo are removed right away. Messages you left in teams that continue stay with the team and show as “Removed person”, with no name, email or photo. Teams where you are the only owner are deleted too, and their data is erased 30 days later; if you own a team with other members, transfer it first. The rest of your conversations and some integration records are erased in a later step, already without your name, email or photo; contact support if you want them removed sooner." : {
       "comment" : "Legal text",
       "localizations" : {
@@ -248831,6 +248459,130 @@
         }
       }
     },
+    "You pay the service directly." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি সরাসরি সেবাটিকে অর্থ দেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bezahlst den Dienst direkt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagas directamente al servicio."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagás directamente al servicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu paies le service directement."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rehepyme’ẽ tembiapoukápe voi."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप सीधे सेवा को भुगतान करते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamu membayar langsung ke layanan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paghi direttamente il servizio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "料金はサービスに直接支払います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요금은 서비스에 직접 냅니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Płacisz bezpośrednio usłudze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você paga direto ao serviço."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paga diretamente ao serviço."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы платите сервису напрямую."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณจ่ายเงินให้บริการโดยตรง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви платите сервісу напряму."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ براہِ راست سروس کو ادائیگی کرتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "费用直接付给该服务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用直接付給該服務。"
+          }
+        }
+      }
+    },
     "You reached the limit of catalog connections." : {
       "localizations" : {
         "bn" : {
@@ -251308,6 +251060,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的 Bot 的最新貼文，需要你處理的排在前面。"
+          }
+        }
+      }
+    },
+    "Your Bots' new files go to a storage space of yours. Mexerica tests it before saving." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Bot-দের নতুন ফাইল আপনার নিজের একটি স্টোরেজে যায়। সংরক্ষণের আগে Mexerica এটি পরীক্ষা করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die neuen Dateien deiner Bots landen in deinem eigenen Speicher. Mexerica testet ihn vor dem Speichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos nuevos de tus Bots van a un espacio de almacenamiento tuyo. Mexerica lo prueba antes de guardar."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos nuevos de tus Bots van a un espacio de almacenamiento tuyo. Mexerica lo prueba antes de guardar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux fichiers de tes Bots vont dans un espace de stockage à toi. Mexerica le teste avant d’enregistrer."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde Bot-kuéra archivo pyahu oho peteĩ ñongatuhápe nde mba’éva. Mexerica ohecha mboyve oñongatu."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके Bots की नई फ़ाइलें आपके अपने स्टोरेज में जाती हैं। सहेजने से पहले Mexerica उसे जाँचता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File baru Bot kamu disimpan di ruang penyimpanan milikmu. Mexerica mengujinya sebelum menyimpan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I nuovi file dei tuoi Bot vanno in uno spazio di archiviazione tuo. Mexerica lo prova prima di salvare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot の新しいファイルは、あなた自身のストレージに保存されます。Mexerica は保存前にテストします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot의 새 파일은 내 저장 공간에 저장됩니다. Mexerica가 저장하기 전에 테스트합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowe pliki Twoich Botów trafiają do Twojej własnej przestrzeni. Mexerica sprawdza ją przed zapisaniem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos novos dos seus Bots vão para um espaço de armazenamento seu. O Mexerica testa antes de salvar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ficheiros novos dos seus Bots vão para um espaço de armazenamento seu. O Mexerica testa-o antes de guardar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые файлы ваших ботов попадают в ваше собственное хранилище. Mexerica проверяет его перед сохранением."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ใหม่ของ Bot จะไปอยู่ในพื้นที่จัดเก็บของคุณเอง Mexerica จะทดสอบก่อนบันทึก"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нові файли ваших ботів потрапляють у ваше власне сховище. Mexerica перевіряє його перед збереженням."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے Bots کی نئی فائلیں آپ کی اپنی اسٹوریج میں جاتی ہیں۔ محفوظ کرنے سے پہلے Mexerica اسے جانچتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Bot 的新文件会存到你自己的存储空间。Mexerica 会在保存前测试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Bot 的新檔案會存到你自己的儲存空間。Mexerica 會在儲存前測試。"
           }
         }
       }
