@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { localDiagnostics } from './local-diagnostics/service.ts'
 import { diagnosticPage } from './main/local-diagnostics-page.ts'
+import { registerTerminalBrowser } from './mexerica/terminal-browser.ts'
 import { onPageGone } from './page-owner.ts'
 import { isInside } from './project-workspaces/paths.ts'
 import { userShell } from './shell-env.ts'
@@ -37,6 +38,7 @@ type TerminalSession = {
   conversationId?: string
   release: () => void
   diagnostics?: ReturnType<typeof localDiagnostics.register>
+  browserDispose?: () => void
 }
 
 export function isIdleShell(name: string, shell: string): boolean {
@@ -92,12 +94,27 @@ export class LocalTerminalSessions {
 
     delete env.ELECTRON_RUN_AS_NODE
     delete env.NODE_OPTIONS
+    const browserTarget: { session?: TerminalSession } = {}
+    const browser = registerTerminalBrowser((url) => {
+      const target = browserTarget.session
+
+      if (!target || target.exited || target.owner.isDestroyed()) return false
+      target.owner.send('local-terminal:open-url', { id, url })
+
+      return true
+    })
     const pty = loadPtySpawn()(shell, process.platform === 'win32' ? ['-NoLogo'] : ['-l'], {
       name: 'xterm-256color',
       cols: terminalSize(cols, 80),
       rows: terminalSize(rows, 24),
       cwd,
-      env: { ...env, TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'Nuphos' },
+      env: {
+        ...env,
+        ...browser.env,
+        TERM: 'xterm-256color',
+        COLORTERM: 'truecolor',
+        TERM_PROGRAM: 'Nuphos',
+      },
     })
     const diagnostics =
       pty.pid > 1
@@ -120,8 +137,11 @@ export class LocalTerminalSessions {
       exited: false,
       conversationId,
       diagnostics,
+      browserDispose: browser.dispose,
       release: onPageGone(owner, () => this.close(owner, id)),
     }
+
+    browserTarget.session = session
 
     this.sessions.set(id, session)
     pty.onData((data) => {
@@ -239,6 +259,7 @@ export class LocalTerminalSessions {
     this.sessions.delete(id)
     session.release()
     session.diagnostics?.dispose()
+    session.browserDispose?.()
     // Hang up the terminal the way closing a window does. kill() only sends
     // SIGHUP and keeps the pty open, so a shell that does not act on it lives
     // on and holds this process open. destroy() is missing from IPty's types.

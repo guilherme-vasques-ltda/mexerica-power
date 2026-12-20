@@ -43,7 +43,12 @@ export const cursorRun = z.object({
     .object({ branches: z.array(z.object({ prUrl: z.string().max(2048).optional() })).max(500) })
     .optional(),
 })
-export const cursorAgent = z.object({ id, url: z.string().max(2048), status: state })
+export const cursorAgent = z.object({
+  id,
+  url: z.string().max(2048),
+  status: state,
+  latestRunId: id.nullish(),
+})
 
 export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value)

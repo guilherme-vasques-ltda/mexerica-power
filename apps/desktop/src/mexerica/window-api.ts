@@ -168,6 +168,9 @@ type MexericaBridge = AiBridge & {
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  /** The raw answer of the GitHub account rules route; parsed in github-account-rules/contract. */
+  atlasGithubAccountRules(teamId: string): Promise<unknown>
+  atlasWriteGithubAccountRules(teamId: string, input: unknown): Promise<unknown>
   /** The raw answer of the team's default model route; null when the server has none. */
   mexericaTeamDefaultModel(teamId: string): Promise<unknown>
   mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>

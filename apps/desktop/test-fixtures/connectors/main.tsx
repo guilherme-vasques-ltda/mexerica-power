@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 
 import { accountMocks } from './accounts'
 import { calendlyMocks } from './calendly'
+import { githubAccountRuleMocks } from './github-account-rules'
 import { linearMocks } from './linear'
 import { bots, officialMocks } from './official'
 import { ottoMocks } from './otto'
@@ -132,7 +133,6 @@ const known: Record<string, (...args: never[]) => unknown> = {
     ),
   atlasListTeams: () => Promise.resolve([{ id: 'demo', name: 'Pomar', role: 'owner' }]),
   atlasListTeamConnectors: () => Promise.resolve({ sharing: {} }),
-  atlasListPersonalCredentials: () => Promise.resolve([]),
   appOpenExternal: () => Promise.resolve(),
   agentListConversations: (_team: string, options: { scope?: string; kind?: string }) =>
     Promise.resolve({
@@ -145,6 +145,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   ...ottoMocks(params),
   ...calendlyMocks(params),
   ...linearMocks(params),
+  ...githubAccountRuleMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
@@ -165,6 +166,7 @@ const { ConnectorHeaderContext } = await import('../../src/views/cloud/connector
 const { IntegrationCatalog } = await import('../../src/views/cloud/team-home-table')
 const { ConnectorsPageLayout } = await import('../../src/mexerica/connectors/ConnectorsPage')
 const { AppRail } = await import('../../src/mexerica/shell/AppRail')
+const { PersonalAccountManager } = await import('../../src/views/cloud/personal-account-manager')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -177,7 +179,7 @@ export function Demo() {
     back?: () => void
     manage?: () => void
     parent?: { title: string; back: () => void }
-  } | null>(null)
+  } | null>(() => (params.get('github') ? { title: 'GitHub', back: () => {} } : null))
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
 
   return (
@@ -205,18 +207,26 @@ export function Demo() {
           onManage={header?.manage}
         >
           <ConnectorHeaderContext.Provider value={setHeader}>
-            <IntegrationCatalog
-              teamId="demo"
-              rows={[]}
-              visibleRows={[]}
-              githubInstallations={[]}
-              loading={false}
-              filter={filter}
-              onFilterChange={setFilter}
-              onAdd={() => {}}
-              onOpen={() => {}}
-              onOpenSettingsSection={() => {}}
-            />
+            {params.get('github') ? (
+              <PersonalAccountManager
+                teamId="demo"
+                provider="github"
+                onOpenTeamSettings={() => {}}
+              />
+            ) : (
+              <IntegrationCatalog
+                teamId="demo"
+                rows={[]}
+                visibleRows={[]}
+                githubInstallations={[]}
+                loading={false}
+                filter={filter}
+                onFilterChange={setFilter}
+                onAdd={() => {}}
+                onOpen={() => {}}
+                onOpenSettingsSection={() => {}}
+              />
+            )}
           </ConnectorHeaderContext.Provider>
         </ConnectorsPageLayout>
       </div>

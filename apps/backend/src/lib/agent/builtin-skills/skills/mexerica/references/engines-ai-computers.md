@@ -39,6 +39,7 @@ Connect and manage all AI sources in one screen:
     - *Resume from your phone* (on by default): after you pause the bots on this computer, you, as its owner, can resume them from your phone as well as from the computer. A teammate who manages the computer can pause, never resume. Needs a phone app that offers Resume; until then, resume on the computer.
     - These defaults are for a new install. A computer that already had Mexerica Desktop, and an older Desktop that does not send these switches, keep the previous, stricter behavior (browsers refused, a card per app, resume only on the computer) until you change them here.
   - **Sleep prevention (macOS only):** Off, While local tasks are running, or While signed in (+ only on power / keep screen on).
+  - **Open terminal links in the conversation (Linux and macOS, on by default):** when a command in a local terminal opens a web page, like a sign-in page, it opens as a tab in that conversation's browser instead of your computer's default browser. Turn it off in Computer settings; terminals you open after changing it use the new setting. A `BROWSER` you set yourself is left alone.
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 
 ### Watching a Computer's Screen Live

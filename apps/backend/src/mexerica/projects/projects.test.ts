@@ -55,7 +55,13 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
-function harness(notes = false, management = false, deliverables = false, comments = false) {
+function harness(
+  notes = false,
+  management = false,
+  deliverables = false,
+  comments = false,
+  workflows = false,
+) {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -83,6 +89,7 @@ function harness(notes = false, management = false, deliverables = false, commen
       management: () => management,
       deliverables: () => deliverables,
       deliverableComments: () => comments,
+      workflows: () => workflows,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
@@ -172,6 +179,23 @@ describe('contract', () => {
       botProjects: 1,
       reposForBots: 1,
       deliverables: 1,
+    })
+  })
+
+  test('project workflows are announced only while the operator turns them on', async () => {
+    const off = harness()
+    const on = harness(false, false, false, false, true)
+
+    expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+    })
+    expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+      projectWorkflows: 1,
     })
   })
 
