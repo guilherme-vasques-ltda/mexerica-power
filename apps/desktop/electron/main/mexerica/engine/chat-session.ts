@@ -86,7 +86,9 @@ export async function prompt({
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
-    await host.turn(instanceId, { ...turn.request, text })
+    const usage = await host.turn(instanceId, { ...turn.request, text })
+
+    if (usage) send({ sessionUpdate: 'turn_usage', usage, stopReason: 'end_turn' })
 
     return finish('end_turn')
   } catch {

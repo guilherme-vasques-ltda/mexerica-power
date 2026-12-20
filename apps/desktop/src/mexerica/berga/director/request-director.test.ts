@@ -93,12 +93,28 @@ test('lessons are checked before they leave', () => {
   assert.deepEqual(
     run({
       kind: 'directorAddLesson',
-      lesson: { scope: 'task', sessionId: 's1', words: ' subir ', meaning: 'publicar' },
+      lesson: {
+        scope: 'task',
+        sessionId: 's1',
+        words: ' subir ',
+        meaning: 'publicar',
+        evidence: '  PR #12 pediu revisão antes de subir  ',
+        confidence: 'high',
+        confounded: true,
+      },
     }),
     {
       method: 'POST',
       path: `${base}/director/lessons`,
-      body: { scope: 'task', sessionId: 's1', words: 'subir', meaning: 'publicar' },
+      body: {
+        scope: 'task',
+        sessionId: 's1',
+        words: 'subir',
+        meaning: 'publicar',
+        evidence: 'PR #12 pediu revisão antes de subir',
+        confidence: 'high',
+        confounded: true,
+      },
     },
   )
   assert.throws(() =>
@@ -107,10 +123,39 @@ test('lessons are checked before they leave', () => {
   assert.throws(() =>
     run({ kind: 'directorAddLesson', lesson: { scope: 'general', words: ' ', meaning: 'b' } }),
   )
+  for (const bad of [
+    { evidence: '   ' },
+    { evidence: 'x'.repeat(501) },
+    { evidence: null },
+    { confidence: 'certain' },
+    { confidence: null },
+    { confounded: 'yes' },
+    { confounded: null },
+  ]) {
+    assert.throws(() =>
+      run({
+        kind: 'directorAddLesson',
+        lesson: { scope: 'general', words: 'subir', meaning: 'publicar', ...bad },
+      }),
+    )
+  }
   assert.deepEqual(run({ kind: 'directorEditLesson', id: 'l1', lesson: { meaning: 'novo' } }), {
     method: 'PUT',
     path: `${base}/director/lessons/l1`,
     body: { meaning: 'novo' },
   })
+  assert.deepEqual(
+    run({
+      kind: 'directorEditLesson',
+      id: 'l1',
+      lesson: { evidence: null, confidence: null, confounded: null },
+    }),
+    {
+      method: 'PUT',
+      path: `${base}/director/lessons/l1`,
+      body: { evidence: null, confidence: null, confounded: null },
+    },
+  )
+  assert.throws(() => run({ kind: 'directorEditLesson', id: 'l1', lesson: { evidence: ' ' } }))
   assert.throws(() => run({ kind: 'directorEditLesson', id: 'l1', lesson: {} }))
 })

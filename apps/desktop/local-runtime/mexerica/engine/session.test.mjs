@@ -16,6 +16,7 @@ import { ProjectCatalog } from '../../../electron/project-memory/catalog.ts'
 import { checkDesktopEngine } from './mac.mjs'
 import { connections, speak, watchProcess } from './test-connection.mjs'
 import { chatSessions, flowTimeout } from './test-chat.mjs'
+import { responsesSessions } from './test-responses.mjs'
 
 function testModule() {
   const [app, arch] = process.argv.slice(2)
@@ -46,6 +47,7 @@ function testModule() {
 const file = testModule()
 
 chatSessions(file)
+responsesSessions(file)
 
 for (const [kind, protocol] of [
   ['direct', 'openai-chat'],
