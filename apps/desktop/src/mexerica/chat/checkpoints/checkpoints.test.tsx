@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { afterEach, test } from 'bun:test'
+import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -51,6 +51,14 @@ Reflect.set(dom, 'api', {
     return null
   },
 })
+
+const switchModule = '../../../../shared/mexerica/turn-undo'
+const turnUndo = { ...(await import(switchModule)) }
+/** The app's switch: on for the feature's tests, off for the one that checks nothing shows. */
+const switchUndo = (on: boolean) =>
+  mock.module(switchModule, () => ({ ...turnUndo, TURN_UNDO_ENABLED: on }))
+
+switchUndo(true)
 
 const { ChangesCard, UndoGate } = await import('./index')
 const { closeUndoPage, openUndoPage } = await import('./undoPage')
@@ -335,6 +343,26 @@ test('Settings › Security erases kept versions only after the destructive dial
   await act(async () => buttons('Erase versions').at(-1)?.click())
   await tick()
   assert.equal(asked.filter((r) => r.kind === 'erase').length, 1)
+})
+
+test('with the switch off, no card, link or file versions show, and nothing is asked', async () => {
+  switchUndo(false)
+  try {
+    turns = [turn()]
+    const tab = makeTab()
+    const el = await render(
+      <>
+        <ChangesCard tab={tab} message={messages[1]!} />
+        <UndoGate tab={tab} list={<p>transcript</p>} />
+        <FileVersionsBlock />
+      </>,
+    )
+
+    assert.equal(el.textContent, 'transcript')
+    assert.deepEqual(asked, [])
+  } finally {
+    switchUndo(true)
+  }
 })
 
 test('a later reply’s time shows the date when it is not today', () => {

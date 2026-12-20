@@ -2,6 +2,7 @@
 // conversation and shared by every card and the link of it.
 import { useEffect, useSyncExternalStore } from 'react'
 
+import { TURN_UNDO_ENABLED } from '../../../../shared/mexerica/turn-undo'
 import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 
 import { bindTurnReplies } from './replyKeys'
@@ -24,7 +25,7 @@ export async function askCheckpoints<R extends CheckpointsRequest>(
   request: R,
 ): Promise<CheckpointsReply<R['kind']> | null> {
   try {
-    const bridge = window.api.mexericaCheckpoints
+    const bridge = TURN_UNDO_ENABLED ? window.api.mexericaCheckpoints : undefined
 
     return bridge ? await bridge(request) : null
   } catch {
