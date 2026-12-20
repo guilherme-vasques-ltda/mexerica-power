@@ -12,7 +12,7 @@ function serve(reply: (seen: Seen) => Response) {
 
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const call: Seen = {
-      url: String(input),
+      url: input instanceof Request ? input.url : input.toString(),
       method: init?.method ?? 'GET',
       auth: new Headers(init?.headers).get('authorization'),
       redirect: init?.redirect,
@@ -172,4 +172,20 @@ test('a Captain chat starts after the newest message, paging forward past older 
     'limit=200&after=e2',
   ])
   expect(await agentClients.devin.start({ key, org: 'org-team' }, undefined)).toBeUndefined()
+})
+
+test('a key is tried with one light read before it is saved', async () => {
+  const seen = serve(() => json({ items: [], cursor: null }))
+
+  await agentClients.capy.check({ key })
+  await agentClients.devin.check({ key, org: 'org-team' })
+  expect(seen.map((call) => call.url)).toEqual([
+    'https://api.capy.ai/api/v1/captains?limit=1',
+    'https://api.devin.ai/v3/organizations/org-team/sessions?first=1',
+  ])
+  expect(
+    await agentClients.devin
+      .check({ key })
+      .catch((error: unknown) => (error as AgentApiError).kind),
+  ).toBe('rejected')
 })

@@ -9,7 +9,7 @@ import { t } from '../../i18n'
 
 import { openAgentChat, readRemotes, serviceName } from './agentChat'
 import { KeyForm, Picker } from './AgentConnectForms'
-import { bridgeCall } from './useExternalBots'
+import { bridgeCall, useExternalBots } from './useExternalBots'
 
 import type { AgentProviderId, AgentRemote } from '../../../shared/mexerica/bot-bridge'
 
@@ -24,18 +24,24 @@ const TITLES: Record<AgentProviderId, () => string> = {
   devin: () => t('Talk to Devin'),
 }
 
-/** Paste the key once, then pick who to talk to; the chat opens on the list of chats. */
+/**
+ * Paste the key once, then pick who to talk to; the chat opens on the list of chats. With
+ * `keyOnly`, only the key: the dialog closes once the new key is accepted.
+ */
 export function AgentConnectDialog({
   teamId,
   provider,
+  keyOnly = false,
   onClose,
   onCreated,
 }: {
   teamId: string
   provider: AgentProviderId
+  keyOnly?: boolean
   onClose: () => void
   onCreated: (channel: string) => void
 }) {
+  const external = useExternalBots(teamId)
   const [step, setStep] = useState<Step>({ kind: 'loading' })
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -55,7 +61,16 @@ export function AgentConnectDialog({
   }, [teamId, provider])
 
   return (
-    <Modal open title={TITLES[provider]()} appearance="prompt" width={480} onClose={onClose}>
+    <Modal
+      open
+      title={keyOnly ? t('{service} key', { service: serviceName(provider) }) : TITLES[provider]()}
+      appearance="prompt"
+      width={480}
+      focusFirstControl={false}
+      onClose={() => {
+        if (!sending.current) onClose()
+      }}
+    >
       <div className="titlebar-no-drag space-y-4 px-5 pt-1 pb-5 text-[13px]">
         {step.kind === 'loading' && (
           <p role="status" className="text-secondary">
@@ -86,8 +101,10 @@ export function AgentConnectDialog({
           <Picker
             provider={provider}
             remotes={step.remotes}
+            chats={chatsByRemote()}
             busy={busy}
             onOpen={(remote) => void open(remote)}
+            onShow={(channel) => onCreated(channel)}
             onDisconnect={() => setConfirm(true)}
           />
         )}
@@ -104,6 +121,7 @@ export function AgentConnectDialog({
         onConfirm={async () => {
           await run(async () => {
             await bridgeCall(teamId, { kind: 'agent-disconnect', provider })
+            await external.refresh()
             setStep({ kind: 'key' })
             setConfirm(false)
           }, t('Could not disconnect'))
@@ -113,7 +131,20 @@ export function AgentConnectDialog({
     </Modal>
   )
 
+  function chatsByRemote() {
+    return new Map(
+      external.links.flatMap((link) => {
+        const chat = link.conversations.find((grant) => grant.kind === 'direct')
+
+        return link.providerId === provider && link.agent?.remote && chat
+          ? [[link.agent.remote, chat.channel] as const]
+          : []
+      }),
+    )
+  }
+
   async function load(): Promise<Step> {
+    if (keyOnly) return { kind: 'key' }
     try {
       const status = await bridgeCall<{ provider: string; connected: boolean }[]>(teamId, {
         kind: 'agent-status',
@@ -145,7 +176,9 @@ export function AgentConnectDialog({
           key,
           ...(provider === 'devin' ? { org } : {}),
         })
-        setStep(await load())
+        await external.refresh()
+        if (keyOnly) onClose()
+        else setStep(await load())
       },
       t('Could not connect {service}', { service: serviceName(provider) }),
     )
@@ -167,7 +200,15 @@ export function AgentConnectDialog({
       await action()
     } catch (error) {
       if (refusedKey(error)) setStep({ kind: 'key', refused: true })
-      else toast.apiError(failure, error)
+      else
+        toast.apiError(failure, error, {
+          safeDescription: (code) =>
+            code === 'bridge_conflict'
+              ? t('You reached the limit of 12 external chats. Disconnect one to open another.')
+              : t('Could not reach {service}. Try again in a moment.', {
+                  service: serviceName(provider),
+                }),
+        })
     } finally {
       sending.current = false
       setBusy(false)

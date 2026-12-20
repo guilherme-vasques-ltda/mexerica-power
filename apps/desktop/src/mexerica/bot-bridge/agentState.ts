@@ -2,6 +2,8 @@
 import { t } from '../../i18n/index.ts'
 
 import type { StatusDotTone } from '../../components/ui/status-dot'
+import { isAgentProvider } from '../../../shared/mexerica/bot-bridge.ts'
+
 import type { AgentProviderId, BridgeLink } from '../../../shared/mexerica/bot-bridge'
 
 export const agentService = (link: Pick<BridgeLink, 'providerId'>) =>
@@ -31,6 +33,12 @@ export const agentHint = (link: BridgeLink) =>
     name: link.name,
     service: agentService(link),
   })
+
+/** The page's name: the connection with Grok, Capy or Devin. */
+export const connectionTitle = (link?: BridgeLink) =>
+  link && isAgentProvider(link.providerId)
+    ? t('Connection with {service}', { service: agentService(link) })
+    : t('Connection with Grok')
 
 export const agentProviderOf = (link: Pick<BridgeLink, 'providerId'>): AgentProviderId =>
   link.providerId === 'devin' ? 'devin' : 'capy'

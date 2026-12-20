@@ -48,16 +48,21 @@ export function KeyForm({
       </p>
       {refused && (
         <p role="alert" className="text-status-danger">
-          {t('{service} did not accept the key. Paste a new key.', {
-            service: serviceName(provider),
-          })}
+          {devin
+            ? t('Devin did not accept the key or the organization. Check both.')
+            : t('{service} did not accept the key. Paste a new key.', {
+                service: serviceName(provider),
+              })}
         </p>
       )}
-      <label className="block space-y-1.5">
-        <span className="font-medium text-main">
+      <div className="space-y-1.5">
+        <label htmlFor="agent-key" className="block font-medium text-main">
           {t('{service} key', { service: serviceName(provider) })}
-        </span>
+        </label>
         <input
+          id="agent-key"
+          aria-describedby="agent-key-help"
+          autoFocus
           type="password"
           autoComplete="off"
           spellCheck={false}
@@ -66,16 +71,20 @@ export function KeyForm({
           value={key}
           onChange={(event) => setKey(event.target.value)}
         />
-        <span className="block text-[12px] text-tertiary">
+        <p id="agent-key-help" className="text-[12px] text-tertiary">
           {devin
             ? t('In Devin, open Settings › API keys and create a key.')
             : t('In Capy, open Settings › API and create a key. It shows only once.')}
-        </span>
-      </label>
+        </p>
+      </div>
       {devin && (
-        <label className="block space-y-1.5">
-          <span className="font-medium text-main">{t('Devin organization')}</span>
+        <div className="space-y-1.5">
+          <label htmlFor="agent-org" className="block font-medium text-main">
+            {t('Devin organization')}
+          </label>
           <input
+            id="agent-org"
+            aria-describedby="agent-org-help"
             className={inputClasses}
             autoComplete="off"
             spellCheck={false}
@@ -83,10 +92,10 @@ export function KeyForm({
             value={org}
             onChange={(event) => setOrg(event.target.value)}
           />
-          <span className="block text-[12px] text-tertiary">
+          <p id="agent-org-help" className="text-[12px] text-tertiary">
             {t('It starts with org- and is on the same Devin page as the key.')}
-          </span>
-        </label>
+          </p>
+        </div>
       )}
       <p className="text-[12px] text-tertiary">
         {t(
@@ -114,18 +123,24 @@ export function KeyForm({
 export function Picker({
   provider,
   remotes,
+  chats,
   busy,
   onOpen,
+  onShow,
   onDisconnect,
 }: {
   provider: AgentProviderId
   remotes: AgentRemote[]
+  /** Captains that already have a chat here, and that chat. */
+  chats: ReadonlyMap<string, string>
   busy: boolean
   onOpen: (remote: AgentRemote) => void
+  onShow: (channel: string) => void
   onDisconnect: () => void
 }) {
   const [selected, setSelected] = useState(remotes[0]?.id ?? '')
   const remote = remotes.find((item) => item.id === selected)
+  const existing = remote ? chats.get(remote.id) : undefined
 
   return (
     <div className="space-y-4">
@@ -158,7 +173,14 @@ export function Picker({
                     : 'border-line-control hover:bg-state-hover',
                 )}
               >
-                <span className="text-[13px] font-medium text-primary">{option.name}</span>
+                <span className="flex items-center gap-1.5 text-[13px] font-medium text-primary">
+                  {option.name}
+                  {chats.has(option.id) && (
+                    <span className="rounded-full border border-line-control px-1.5 text-[11px] font-normal text-tertiary">
+                      {t('Chat open')}
+                    </span>
+                  )}
+                </span>
                 {option.description && (
                   <span className="text-[12px] leading-snug text-secondary">
                     {option.description}
@@ -173,7 +195,12 @@ export function Picker({
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onDisconnect}>
           {t('Disconnect {service}', { service: serviceName(provider) })}
         </Button>
-        {remote && (
+        {remote && existing && (
+          <Button type="button" disabled={busy} onClick={() => onShow(existing)}>
+            {t('Open chat')}
+          </Button>
+        )}
+        {remote && !existing && (
           <Button type="button" disabled={busy} onClick={() => onOpen(remote)}>
             {busy ? t('Opening…') : t('Start chat')}
           </Button>

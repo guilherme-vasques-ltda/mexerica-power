@@ -21,6 +21,7 @@ export class AgentApiError extends Error {
 const CAPY = 'https://api.capy.ai/api/v1'
 const DEVIN = 'https://api.devin.ai/v3'
 const TIMEOUT_MS = 15_000
+
 /** Text kept from one remote message; longer answers are cut with a note. */
 export const AGENT_TEXT_LIMIT = 8000
 
@@ -64,6 +65,8 @@ const clip = (text: string) =>
 const segment = (value: string) => encodeURIComponent(value)
 
 export type AgentClient = {
+  /** Whether the key (and organization) works, before it is saved. */
+  check(account: AgentAccount): Promise<void>
   /** Who the person can talk to: their Captains, or Devin itself. */
   remotes(account: AgentAccount): Promise<Remote[]>
   /** Where reading starts, so an existing history is not copied into the chat. */
@@ -78,6 +81,9 @@ type CapyMessage = { id: string; source: string; text?: string }
 type CapyPage = { items: CapyMessage[]; cursor: string | null; beforeCursor?: string | null }
 
 const capy: AgentClient = {
+  async check({ key }) {
+    await call(`${CAPY}/captains?limit=1`, key)
+  },
   async remotes({ key }) {
     const found: Remote[] = []
     let cursor: string | null = null
@@ -135,10 +141,8 @@ const capy: AgentClient = {
   },
   async read({ key }, { remoteId, cursor }) {
     if (!remoteId) return { items: [] }
-    const page = await call<CapyPage>(
-      `${CAPY}/threads/${segment(remoteId)}/messages${cursor ? `?after=${segment(cursor)}` : ''}`,
-      key,
-    )
+    const after = cursor ? `?after=${segment(cursor)}` : ''
+    const page = await call<CapyPage>(`${CAPY}/threads/${segment(remoteId)}/messages${after}`, key)
 
     return {
       items: page.items
@@ -153,6 +157,10 @@ type DevinMessage = { event_id: string; message?: string; source?: string }
 type DevinPage = { items: DevinMessage[]; end_cursor?: string | null }
 
 const devin: AgentClient = {
+  async check({ key, org }) {
+    if (!org) throw new AgentApiError('rejected')
+    await call(`${DEVIN}/organizations/${segment(org)}/sessions?first=1`, key)
+  },
   remotes: async () => [{ id: 'devin', name: 'Devin' }],
   // A new Devin session starts empty: its first message is the person's.
   start: async () => undefined,

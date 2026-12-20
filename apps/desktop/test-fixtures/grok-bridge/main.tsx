@@ -88,6 +88,7 @@ const bridge = async (_team: string, op: { kind: string }) => {
       { provider: 'devin', connected: false },
     ]
   if (op.kind === 'agent-remotes') return captains
+  if (op.kind === 'list') return [{ ...agentLink, agent: { reading: false, remote: 'jam_2' } }]
 
   throw new Error('preview')
 }

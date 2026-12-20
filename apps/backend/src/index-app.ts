@@ -13,9 +13,8 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
-import { startAgentSweep } from '@/mexerica/bot-bridge/agents'
-import { startBellSweep } from '@/mexerica/bot-bridge/bell'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
+import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
@@ -270,15 +269,13 @@ app.onError(errorHandler)
 
 let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
-let stopAgentSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
-  stopBellSweep = startBellSweep(config.botBridge)
-  stopAgentSweep = startAgentSweep(config.botBridge)
+  stopBellSweep = startBridgeSweeps(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()
@@ -297,7 +294,6 @@ export async function startMexericaJobs(): Promise<void> {
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
-  stopAgentSweep?.()
   stopLoopSweeper()
   stopIdleCompactionSweeper()
   await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])

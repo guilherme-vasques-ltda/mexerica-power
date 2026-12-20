@@ -27,6 +27,8 @@ export type AgentRemote = { id: string; name: string; description?: string }
 export type AgentView = {
   /** Mexerica is reading the answers right now (for a while after each message). */
   reading: boolean
+  /** Capy only: the Captain this chat talks to. */
+  remote?: string
   failed?: 'unauthorized' | 'unavailable' | 'rejected'
 }
 

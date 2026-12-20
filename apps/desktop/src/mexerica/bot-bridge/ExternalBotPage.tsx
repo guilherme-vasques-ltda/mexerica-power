@@ -12,7 +12,7 @@ import { PageCrumbs } from '../shell/PageCrumbs'
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { AgentLinkSection } from './AgentLinkSection'
-import { agentService } from './agentState'
+import { connectionTitle } from './agentState'
 import { bridgeState, connectorUrl } from './connectionState'
 import { GrokBell } from './GrokBell'
 import { CONNECTOR_NAME } from './grokSetup'
@@ -115,6 +115,7 @@ export function ExternalBotPage({
   bots,
   refresh,
   onClose,
+  onOpenChat,
 }: {
   teamId: string
   channel: string
@@ -122,6 +123,8 @@ export function ExternalBotPage({
   bots: BridgeLink[]
   refresh: () => Promise<unknown>
   onClose: () => void
+  /** Opens another chat (a new chat with the same Captain). */
+  onOpenChat?: (channel: string) => void
 }) {
   const now = useNow()
   const [credential] = useState(() => freshCredential(channel))
@@ -140,14 +143,7 @@ export function ExternalBotPage({
         <PageCrumbs
           home={title}
           onHome={onClose}
-          trail={[
-            {
-              label:
-                entries[0] && isAgentLink(entries[0].bot)
-                  ? t('Connection with {service}', { service: agentService(entries[0].bot) })
-                  : t('Connection with Grok'),
-            },
-          ]}
+          trail={[{ label: connectionTitle(entries[0]?.bot) }]}
         />
         {entries.map(({ bot, grant }) => {
           if (isAgentLink(bot))
@@ -159,6 +155,7 @@ export function ExternalBotPage({
                 bot={bot}
                 refresh={refresh}
                 onClose={onClose}
+                onOpenChat={onOpenChat ?? onClose}
               />
             )
           const state = bridgeState(bot, channel, now)

@@ -20,15 +20,18 @@ export function AgentLinkSection({
   bot,
   refresh,
   onClose,
+  onOpenChat,
 }: {
   teamId: string
   channel: string
   bot: BridgeLink
   refresh: () => Promise<unknown>
   onClose: () => void
+  /** Opens another chat, when the person starts a new one from here. */
+  onOpenChat: (channel: string) => void
 }) {
   const [confirm, setConfirm] = useState(false)
-  const [newKey, setNewKey] = useState(false)
+  const [dialog, setDialog] = useState<'key' | 'pick'>()
   const service = agentService(bot)
   const text = agentStateText(bot, channel)
 
@@ -53,9 +56,14 @@ export function AgentLinkSection({
           )}
         </p>
       </header>
-      {bot.agent?.failed === 'unauthorized' && (
-        <Button type="button" variant="secondary" size="sm" onClick={() => setNewKey(true)}>
-          {t('Paste a new key')}
+      {bot.agent?.failed && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => setDialog(bot.agent?.failed === 'unauthorized' ? 'key' : 'pick')}
+        >
+          {bot.agent.failed === 'unauthorized' ? t('Paste a new key') : t('Start a new chat')}
         </Button>
       )}
       <div className="space-y-2 border-t border-line-control/60 pt-4">
@@ -93,17 +101,19 @@ export function AgentLinkSection({
         }}
         onClose={() => setConfirm(false)}
       />
-      {newKey && (
+      {dialog && (
         <AgentConnectDialog
           teamId={teamId}
           provider={agentProviderOf(bot)}
+          keyOnly={dialog === 'key'}
           onClose={() => {
-            setNewKey(false)
+            setDialog(undefined)
             void refresh()
           }}
-          onCreated={() => {
-            setNewKey(false)
+          onCreated={(created) => {
+            setDialog(undefined)
             void refresh()
+            onOpenChat(created)
           }}
         />
       )}

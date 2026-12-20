@@ -3,7 +3,7 @@ import { t } from '../../i18n'
 
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
-import { agentHint } from './agentState'
+import { agentHint, agentStateText } from './agentState'
 import { bridgeState } from './connectionState'
 import { useNow } from './stateText'
 
@@ -25,7 +25,7 @@ export function ExternalBotHint({
   if (bot && isAgentLink(bot))
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {agentHint(bot)}
+        {bot.agent?.failed && channel ? agentStateText(bot, channel) : agentHint(bot)}
       </p>
     )
 

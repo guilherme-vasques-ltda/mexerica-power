@@ -14,8 +14,8 @@ import {
   connectAgent,
   disconnectAgent,
   openAgent,
-  serveDueAgents,
 } from './agents'
+import { serveDueAgents } from './agent-sweep'
 import { attach } from './channel'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
@@ -42,9 +42,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const now = new Date()
     const calls: { method: string; url: string; auth: string | null; body?: string }[] = []
     let answers = [{ id: 'old', source: 'assistant', text: 'history stays out' }]
+    let refuse = false
 
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-      const url = String(input)
+      const url = input instanceof Request ? input.url : input.toString()
       const method = init?.method ?? 'GET'
 
       calls.push({
@@ -53,6 +54,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         auth: new Headers(init?.headers).get('authorization'),
         ...(typeof init?.body === 'string' ? { body: init.body } : {}),
       })
+      if (refuse) return new Response('{}', { status: 401 })
       const body = url.endsWith('/captains?limit=100')
         ? { items: [{ id: 'cap-1', name: 'Mexerica Powers' }], cursor: null }
         : method === 'POST'
@@ -105,6 +107,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await expect(connectAgent(scope, 'devin', secret, 'not-an-org')).rejects.toMatchObject({
         status: 400,
       })
+      refuse = true
+      await expect(connectAgent(scope, 'capy', secret)).rejects.toMatchObject({ status: 409 })
+      expect(await agentAccounts().countDocuments({ ...scope })).toBe(0)
+      refuse = false
       await connectAgent(scope, 'capy', `Bearer ${secret}`)
       const stored = JSON.stringify(await agentAccounts().findOne({ ...scope }))
 
