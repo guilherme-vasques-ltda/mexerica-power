@@ -550,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:d44ed3706f6a4f3866ca0c486e37d6c9025dbbfa652313e34427ec76c5667575"
+          "version": "repo-file-v1:sha256:57dd31ecaf2fb1a67442c3047f9b3f6a801f94662138ffd80f726899bb53a527"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:ad10d54a9d30e255d6f83e9a618ebcc6224e8a48cfd988b4fe802564b5d6cd0e"
+          "version": "repo-file-v1:sha256:1cfad62e1d4724b5a7e990ffbb2576991272c4a1eb624932859c0349c0f2a9ea"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:a3a6ceffa0cd103f1122f465dc2132ef79b56e71a52ce9faf7c13344600b1e36"
+          "version": "repo-file-v1:sha256:dd34b5905200f2bc0952308d8393f7ab0566c70dc84fbd1b93cacfcd5f9cc77b"
         }
       ]
     },
@@ -804,11 +804,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:d44ed3706f6a4f3866ca0c486e37d6c9025dbbfa652313e34427ec76c5667575"
+          "version": "repo-file-v1:sha256:57dd31ecaf2fb1a67442c3047f9b3f6a801f94662138ffd80f726899bb53a527"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:ad10d54a9d30e255d6f83e9a618ebcc6224e8a48cfd988b4fe802564b5d6cd0e"
+          "version": "repo-file-v1:sha256:1cfad62e1d4724b5a7e990ffbb2576991272c4a1eb624932859c0349c0f2a9ea"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
