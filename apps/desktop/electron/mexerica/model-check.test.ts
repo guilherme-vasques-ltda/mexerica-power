@@ -265,3 +265,24 @@ test('a gateway card still receives a key from another company', async (t) => {
   })
   assert.ok(fetches.mock.callCount() > 0)
 })
+
+test('a tool test that cannot prove anything is refused before any prompt or request', async (t) => {
+  const { run, input, sender, requests } = await setup(t)
+  const fetched: string[] = []
+
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    fetched.push(url)
+
+    return new Response(null, { status: 500 })
+  })
+  sender.response = 1
+  const official = { ...input, baseUrl: 'https://api.openai.com/v1' }
+
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T12:00:00Z') })
+  assert.deepEqual(await run({ ...official, model: 'gpt-5-mini' }), { status: 'retired' })
+  assert.deepEqual(await run({ ...official, model: 'gpt-6.2-sol' }), { status: 'route' })
+  assert.deepEqual(await run({ ...official, model: 'gpt-6.3-astra' }), { status: 'route' })
+  assert.equal(sender.prompts.length, 0)
+  assert.deepEqual(fetched, [])
+  assert.deepEqual(requests, [])
+})

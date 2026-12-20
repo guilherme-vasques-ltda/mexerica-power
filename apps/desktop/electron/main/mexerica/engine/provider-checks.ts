@@ -15,13 +15,14 @@ import { provedKeyFailure } from '../provider-key-proof.ts'
 import { unavailable } from './bindings.ts'
 
 import type { ModelKinds } from './model-visibility.ts'
+import type { ConnectAiProvider } from '../../../../src/mexerica/connect-ai/catalog.ts'
 import type {
   CompatibleProtocol,
   CustomProviderSaved,
 } from '../../../../src/mexerica/compatible-provider-types.ts'
 
 type Result = {
-  status: 'ok' | 'key' | 'unreached' | 'api' | 'unverified'
+  status: 'ok' | 'key' | 'restricted' | 'unreached' | 'api' | 'unverified'
   models?: string[]
   /** What a model makes when it is not text, as the provider lists it. */
   kinds?: ModelKinds
@@ -29,19 +30,39 @@ type Result = {
 
 const refused = (response: Response) => response.status === 401 || response.status === 403
 
+/**
+ * A 403 from a provider whose keys carry permissions. Only the provider's own "missing scopes"
+ * answer proves a real key with limited permissions; any other 403 stays a refused key.
+ */
+async function forbidden(response: Response): Promise<Result['status']> {
+  const text = await response.text().catch(() => '')
+  let error: { code?: unknown; message?: unknown } | undefined
+
+  try {
+    error = (JSON.parse(text.slice(0, 4096)) as { error?: typeof error }).error
+  } catch {
+    error = undefined
+  }
+  if (error?.code === 'unsupported_country_region_territory') return 'api'
+  if (typeof error?.message === 'string' && /\bmissing scopes?\b/i.test(error.message))
+    return 'restricted'
+
+  return 'key'
+}
+
 async function catalog(
   action: 'list' | 'key',
   { url, format }: ReturnType<typeof providerModelList>,
   protocol: CompatibleProtocol,
   key: string,
   signal: AbortSignal,
-  scoped: boolean,
+  provider?: ConnectAiProvider,
 ): Promise<Result> {
   const headers: Record<string, string> =
     format === 'google' ? { 'x-goog-api-key': key } : compatibleHeaders(protocol, key)
   let response = await fetch(url, { headers, signal, redirect: 'manual' })
 
-  if (response.status === 403 && action === 'list' && scoped) {
+  if (response.status === 403 && action === 'list' && provider?.keyProofScoped) {
     void response.body?.cancel().catch(() => undefined)
     const anonymous = new Headers(headers)
 
@@ -50,6 +71,8 @@ async function catalog(
     anonymous.delete('x-goog-api-key')
     response = await fetch(url, { headers: anonymous, signal, redirect: 'manual' })
   }
+  if (response.status === 403 && provider?.keyPermissions)
+    return { status: await forbidden(response) }
   if (response.status !== 200) {
     void response.body?.cancel().catch(() => undefined)
 
@@ -119,7 +142,7 @@ export async function providerChecks(
       protocol,
       apiKey,
       deadline,
-      provider?.keyProofScoped === true,
+      provider,
     )
     const fallback = provider?.fallbackModels
 
@@ -166,7 +189,7 @@ export async function verifiedCard(
     signal,
   )
 
-  if (result.status !== 'ok') throw unavailable()
+  if (result.status !== 'ok' && result.status !== 'restricted') throw unavailable()
 
   return value.models[0]
 }

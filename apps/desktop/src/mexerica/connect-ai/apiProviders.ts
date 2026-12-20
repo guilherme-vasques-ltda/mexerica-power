@@ -126,6 +126,7 @@ export const ADDITIONAL_API_PROVIDERS = [
     baseUrl: 'https://api.openai.com/v1',
     protocol: 'openai-chat',
     keysUrl: 'https://platform.openai.com/api-keys',
+    keyPermissions: true,
     models: [],
   },
   {

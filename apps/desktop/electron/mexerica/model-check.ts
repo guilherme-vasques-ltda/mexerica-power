@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron'
 
 import { keyConflictAt, validModel } from '../../src/mexerica/connect-ai/checks.ts'
+import { modelLimit } from '../../src/mexerica/connect-ai/modelCapabilities.ts'
 import { showAppDialog } from '../app-dialog.ts'
 import { authSession } from '../auth-session.ts'
 import { t } from '../main/i18n.ts'
@@ -71,6 +72,10 @@ export async function modelCheck(event: IpcMainInvokeEvent, value: unknown): Pro
 
       return current() ? result : cancelled
     }
+    const limit = modelLimit(input, input.model)
+
+    if (limit === 'retired') return { status: 'retired' }
+    if (limit === 'tools-elsewhere') return { status: 'route' }
     const confirmed = await showAppDialog(window, {
       title: t('Connect your AI'),
       message: t('Test tool use?'),

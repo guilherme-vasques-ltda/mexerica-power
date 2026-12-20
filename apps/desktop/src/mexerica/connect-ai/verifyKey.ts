@@ -6,6 +6,12 @@ import { urlProblem } from '../../views/settings/customProviderDraft'
 import { keyIssuerConflict } from './apiKeyIssuer'
 import { chosenModels, providerEndpoint } from './catalog'
 import { validModel } from './checks'
+import {
+  capabilitySummary,
+  choosableModels,
+  modelLimit,
+  toolTestAllowed,
+} from './modelCapabilities'
 
 import type { ConnectAiProvider } from './catalog'
 import type { CheckInput, CheckResult } from './checks'
@@ -18,21 +24,28 @@ type Action = CheckInput['action']
 export type Status = CheckResult['status'] | 'checking'
 type Results = Partial<Record<Action, Status>> & { models?: string[] }
 
+type Route = Parameters<typeof modelLimit>[0]
+
 function modelSelection(
   entry: ConnectAiProvider | undefined,
   catalog: string[] | undefined,
   model: string,
   apiKey: string,
+  route: Route,
 ) {
-  const listed = catalog ?? []
+  const listed = choosableModels(route, catalog ?? [])
   const preferred = listed.length ? chosenModels(entry?.models ?? [], listed) : []
   const selected =
     model && listed.length && !listed.includes(model) ? '' : model || preferred[0] || ''
+  const limit = modelLimit(route, selected)
   const usable =
-    validModel(selected) && !selected.includes(apiKey) && (catalog !== undefined || !entry)
+    validModel(selected) &&
+    !selected.includes(apiKey) &&
+    (catalog !== undefined || !entry) &&
+    limit !== 'retired'
   const models = usable ? [selected, ...preferred.filter((id) => id !== selected)].slice(0, 50) : []
 
-  return { selected, models, usable }
+  return { selected, models, usable, limit, listed }
 }
 
 export function useConnectionChecks(
@@ -54,15 +67,32 @@ export function useConnectionChecks(
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const ready = Boolean(active && apiKey && hostOf(baseUrl) && !urlProblem(baseUrl, true))
-  const { selected, models, usable } = modelSelection(entry, results.models, model, apiKey)
+  const { selected, models, usable, limit, listed } = modelSelection(
+    entry,
+    results.models,
+    model,
+    apiKey,
+    input,
+  )
+  const accepted = results.key === 'ok' || results.key === 'restricted'
+  const toolsAllowed = usable && toolTestAllowed(limit)
+  const summary = capabilitySummary({
+    via: 'key',
+    key: results.key,
+    list: results.list,
+    listed: results.models && listed,
+    model: selected,
+    limit,
+    tools: results.tools,
+  })
   const value: CustomProviderInput | undefined =
-    ready && !busy && results.key === 'ok' && models.length
+    ready && !busy && accepted && models.length
       ? { baseUrl, models, apiKey, type: protocol, name: entry?.name ?? hostOf(baseUrl) }
       : undefined
 
   const clearTool = () => setState({ scope, results: { ...results, tools: undefined } })
   const check = async (action: Action) => {
-    if (!ready || busy || pending.current || (action === 'tools' && !usable)) return
+    if (!ready || busy || pending.current || (action === 'tools' && !toolsAllowed)) return
     if (!/^\S{1,4096}$/u.test(apiKey) || (entry && keyIssuerConflict(entry.id, apiKey))) {
       setState({ scope, results: { key: 'key' } })
 
@@ -99,8 +129,24 @@ export function useConnectionChecks(
       delete next.tools
     } else next[action] = result.status
     if (action === 'list' && result.status === 'ok') next.models = result.models ?? []
+    if (action === 'list' && result.status === 'restricted') next.models = []
     setState({ scope, results: next })
   }
 
-  return { check, results, busy, ready, selected, usable, value, protocol, setCustom, clearTool }
+  return {
+    check,
+    results,
+    busy,
+    ready,
+    selected,
+    usable,
+    toolsAllowed,
+    limit,
+    listed,
+    summary,
+    value,
+    protocol,
+    setCustom,
+    clearTool,
+  }
 }
