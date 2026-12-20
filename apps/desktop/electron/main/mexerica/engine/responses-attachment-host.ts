@@ -177,6 +177,7 @@ export class ResponsesAttachmentHost {
       context.check()
       if (entry.expires <= Date.now()) throw attachmentError('consent_required')
     }
+
     check()
     const consentSignal = AbortSignal.any([
       signal,

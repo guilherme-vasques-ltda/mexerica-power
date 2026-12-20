@@ -53,14 +53,12 @@ export class EngineHost {
   installResponsesAttachments(value: ResponsesAttachmentHost) {
     this.options.responsesAttachments ??= value
   }
-
   create() {
     verifiedProgram(this.options.file)
     const instanceId = createProfile(this.options.root, scopeOf(this.options.identity()))
 
     return { provider: engineProvider, instanceId }
   }
-
   private profile(id: string) {
     const identity = this.options.identity()
 
@@ -248,6 +246,7 @@ export class EngineHost {
     if (session.active.has(slot)) throw unavailable()
     const controller = new AbortController()
     const signals = [controller.signal]
+
     if (turn.signal) signals.push(turn.signal)
     if (turn.grant) signals.push(turn.grant.signal)
     const signal = AbortSignal.any(signals)
@@ -258,6 +257,7 @@ export class EngineHost {
     const key = liveBoundKey(this.options.keys, account, binding.revision, current, connection.key)
     const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
     const history = turnHistory(profile, turn, allowedTools)
+
     session.active.set(slot, controller)
     try {
       current()
