@@ -5,6 +5,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { MEXERIQUINHA_DEFAULTS } from '@/lib/agent/mexeriquinhas'
 import { derivedUpstreamAvatar } from '@/lib/agent/bot-avatars'
 import { hostedAvatarOwner } from '@/lib/identity/avatar-url'
@@ -227,7 +228,28 @@ test('advertises support for role avatars', async () => {
     mexericaEngineModelList: 1,
     channelReplyFailures: true,
     teamDefaultModel: 1,
+    botResourceMonitor: 1,
   })
+})
+
+test('the local monitor offer is additive for previous apps and absent when switched off', async () => {
+  const previous = config.mexericaBotResourceMonitor
+  const get = () =>
+    app.request('/agent/bots/capabilities', { headers: { authorization: 'Bearer test-token' } })
+
+  try {
+    config.mexericaBotResourceMonitor = true
+    const { botResourceMonitor, ...olderAppFields } = (await (await get()).json()) as Record<
+      string,
+      unknown
+    >
+
+    expect(botResourceMonitor).toBe(1)
+    config.mexericaBotResourceMonitor = false
+    expect(await (await get()).json()).toEqual(olderAppFields)
+  } finally {
+    config.mexericaBotResourceMonitor = previous
+  }
 })
 
 test('a legacy editor echo preserves the stored role; a face without a tint is a choice', async () => {

@@ -4,6 +4,7 @@ import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
+import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
@@ -106,6 +107,7 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ResourceMonitorApi &
   PersonalAreasWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &

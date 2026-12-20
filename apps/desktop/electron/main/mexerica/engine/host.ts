@@ -23,6 +23,7 @@ type Options = Sources & {
   root: string
   file: string
   identity: () => Identity | null
+  monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
 }
@@ -260,7 +261,6 @@ export class EngineHost {
       return value
     }
     const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories } = session
 
     session.active.set(slot, controller)
     try {
@@ -272,9 +272,10 @@ export class EngineHost {
           home,
           bytes,
           signal,
+          monitorAccount: this.options.monitorAccount?.(),
           key,
           tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: histories.get(historyId),
+          history: session.histories.get(historyId),
           check: current,
         },
         connection.baseUrl,
@@ -282,7 +283,7 @@ export class EngineHost {
       )
 
       current()
-      histories.set(historyId, reply.history)
+      session.histories.set(historyId, reply.history)
       session.tokens += reply.tokens
     } finally {
       session.active.delete(slot)
