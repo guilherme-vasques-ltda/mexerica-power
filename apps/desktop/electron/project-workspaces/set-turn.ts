@@ -21,6 +21,8 @@ export async function validateSetTurn(
     !stored ||
     stored.closedAt !== undefined ||
     stored.members.length !== set.members.length ||
+    stored.root !== setRootPath(store.directory, set.id) ||
+    set.members.some((member) => member.setId !== set.id || member.sessionId !== set.sessionId) ||
     set.root !== setRootPath(store.directory, set.id) ||
     (runtimeId && runtimeId !== set.runtimeId) ||
     (requested && requested !== set.root)

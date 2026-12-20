@@ -445,3 +445,53 @@ test('registry validation requires an absolute set root and a uuid member setId'
   registry.worktrees[0].setId = set.id
   assert.equal(validRegistry(registry), true)
 })
+
+test('a set saved without a root folder keeps the registry valid but cannot run turns', async (t) => {
+  const { directory, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const file = path.join(directory, 'registry.json')
+  const registry = JSON.parse(await readFile(file, 'utf8')) as { sets: { root?: string }[] }
+
+  delete registry.sets[0].root
+  assert.equal(validRegistry(registry), true)
+  await writeFile(file, JSON.stringify(registry))
+  const reopened = new Worktrees(directory)
+  const legacy = reopened.getSet(set.id)
+
+  assert.equal(legacy.root, '')
+  await assert.rejects(
+    validateSetTurn(reopened, legacy, undefined, undefined, new Set()),
+    /unavailable/,
+  )
+})
+
+test('turns refuse a set whose members belong to another set or conversation', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const foreign = {
+    ...set,
+    members: [{ ...set.members[0], setId: randomUUID() }, set.members[1]],
+  }
+  const otherSession = {
+    ...set,
+    members: [set.members[0], { ...set.members[1], sessionId: randomUUID() }],
+  }
+
+  for (const candidate of [foreign, otherSession])
+    await assert.rejects(
+      validateSetTurn(store, candidate, set.root, undefined, new Set()),
+      /unavailable/,
+    )
+})
+
+test('a member of an open set cannot be released on its own', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const member = set.members[0]
+
+  await assert.rejects(
+    store.release(member.id, String(member.sessionId), guard),
+    /cannot be detached individually/,
+  )
+  assert.equal(store.get(member.id).sessionId, member.sessionId)
+})

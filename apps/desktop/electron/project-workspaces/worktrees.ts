@@ -53,6 +53,12 @@ export class Worktrees {
     return conversationBinding(this.registry.readIntact(), sessionId)
   }
 
+  openSetMember(id: string) {
+    return (this.registry.read().sets ?? []).some(
+      (set) => !set.closedAt && set.members.includes(id),
+    )
+  }
+
   setBinding(sessionId: string) {
     return workspaceSets(this.registry.readIntact()).find(
       (set) => !set.closedAt && set.sessionId === sessionId,
@@ -258,6 +264,8 @@ export class Worktrees {
     return repositoryLocks.run(record.repositoryId, () => {
       guard()
       if (this.get(id).sessionId !== sessionId) return Promise.resolve(false)
+      if (this.openSetMember(id))
+        throw new Error('Workspace set members cannot be detached individually')
       this.patch(id, { sessionId: null })
 
       return Promise.resolve(true)
