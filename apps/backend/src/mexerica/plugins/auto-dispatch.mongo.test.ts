@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { harness as fixture, person, rule } from './auto-dispatch.fixture'
+import { announced } from './auto-dispatch'
+import { harness as fixture, person, proven, rule } from './auto-dispatch.fixture'
 import { operation } from './contract'
 import { advance } from './dispatch'
 import { pluginMarkedBots } from './private-bots'
@@ -33,12 +34,13 @@ describe.skipIf(!database)('Plugins • send without the card (MEP-1421)', () =>
     await closeDb()
   })
 
-  test('an existing connection keeps the card, and the server announces the feature', async () => {
+  test('an existing connection keeps the card; no runtime keeps a full record, so no announcement', async () => {
     const h = harness()
     const c = await h.connect('capy')
     const view = await h.user({ kind: 'list' })
 
-    expect(view.features).toContain('autoDispatch')
+    expect(view.features ?? []).not.toContain('autoDispatch')
+    expect(announced(view, proven).features).toContain('autoDispatch')
     expect(view.spendUnits).toEqual({
       capy: 'credits',
       devin: 'acu',

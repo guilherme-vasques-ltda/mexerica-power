@@ -7,4 +7,4 @@ Open `http://127.0.0.1:52388` for the editable plan or `http://127.0.0.1:52388/?
 
 Open http://127.0.0.1:52388/?single for one Capy task. Open http://127.0.0.1:52388/?page=chat for the Bot chat with sent plans as collapsed lines; add `&single&draft` for a plan waiting for confirmation and `&theme=light` for the light theme. Stop the preview process after capture.
 
-In **Gerenciar** of Capy and Devin, a Bot with send access shows **Enviar sem minha confirmação**, with its limits (Capy starts with Bento's rule on). Add `&held=daily` (or `unattended`, `steps`, `spend`, `refused`, `destructive`) to the plan to see why a connection with the rule still asks.
+In **Gerenciar** of Capy and Devin, each Bot's access has a fourth choice, **Enviar com limites**, with its limits below it (Capy starts with Bento's rule on). This preview plays a server that announces sending by rule; add `&noauto` to see today's server, which does not announce it, so the choice does not show. Add `&held=daily` (or `unattended`, `steps`, `spend`, `refused`, `destructive`, `unrecorded`) to the plan to see why a connection with the rule still asks.

@@ -12,6 +12,7 @@ const person: AutoTurn = {
   external: false,
   audience: 'owner',
   readOverview: false,
+  onlyPlanTools: true,
 }
 const rule = { maxSteps: 2, maxPerDay: 3, spendLimit: 10 }
 const capy: AutoTarget = {
@@ -124,6 +125,15 @@ describe('auto dispatch policy', () => {
     test(name, () => {
       expect(decide(input)).toEqual(expected)
     })
+
+  test("without the turn's full record of tools, the card stays", () => {
+    const turn = { ...person, onlyPlanTools: undefined }
+
+    expect(decide({ turn, steps: steps('capy'), targets: [capy], sentToday: {} })).toEqual({
+      auto: false,
+      reason: 'unrecorded',
+    })
+  })
 
   const unattended: [string, Partial<AutoTurn>][] = [
     ['a trigger or webhook turn', { person: false }],

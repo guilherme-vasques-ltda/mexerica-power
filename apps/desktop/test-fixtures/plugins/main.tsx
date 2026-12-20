@@ -120,7 +120,7 @@ let snapshot: Snapshot = {
   plans: [plan],
   providers: ['capy', 'devin', 'cursor', 'paradev', 't3'],
   services: ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'],
-  features: ['autoDispatch'],
+  features: params.has('noauto') ? [] : ['autoDispatch'],
   spendUnits: { capy: 'credits', devin: 'acu' },
 }
 const previewApi = {

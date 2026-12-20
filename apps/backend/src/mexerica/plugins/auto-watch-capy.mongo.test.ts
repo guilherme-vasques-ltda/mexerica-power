@@ -8,7 +8,7 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { proposeInTurn } from './auto-dispatch'
-import { harness as fixture, person } from './auto-dispatch.fixture'
+import { harness as fixture, person, proven } from './auto-dispatch.fixture'
 import { advance } from './dispatch'
 import { pluginMarkedBots } from './private-bots'
 import { createRestAdapters } from './rest'
@@ -57,7 +57,7 @@ async function sendWith(thread: () => Response) {
     { project: c.name, steps: [{ destination: c.id, prompt: 'Fix', result: true }] },
     undefined,
     person,
-    { held: async () => false, onlyReads: async () => false },
+    { held: async () => false, onlyReads: async () => false, records: proven },
   )
 
   expect(sent.approval).toBe('sent_by_rule')

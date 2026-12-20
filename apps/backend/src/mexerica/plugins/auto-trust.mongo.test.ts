@@ -9,7 +9,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { proposeInTurn } from './auto-dispatch'
-import { harness as fixture, person, rule } from './auto-dispatch.fixture'
+import { harness as fixture, person, proven, rule } from './auto-dispatch.fixture'
 import { pluginMarkedBots } from './private-bots'
 import { pluginConnections, pluginPlans, pluginReads } from './store'
 import { guardProjectReads, permissionAfterPluginRead } from './turn-guard'
@@ -48,7 +48,7 @@ async function turnRunning(tools: string[]) {
       { project: c.name, steps: [{ destination: c.id, prompt: 'Fix', result: false }] },
       turnKey,
       { ...person, turnKey },
-      { held: async () => false, onlyReads: async () => false },
+      { held: async () => false, onlyReads: async () => false, records: proven },
     )
 
   return { h, turnKey, propose }

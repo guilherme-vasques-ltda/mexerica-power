@@ -9,7 +9,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { Rejected } from './adapter'
 import { proposeInTurn } from './auto-dispatch'
-import { harness as fixture, person } from './auto-dispatch.fixture'
+import { harness as fixture, person, proven } from './auto-dispatch.fixture'
 import { autoStore } from './auto-store'
 import { day } from './contract'
 import { advance } from './dispatch'
@@ -81,7 +81,7 @@ describe.skipIf(!database)('Plugins • limits of the send-without-the-card rule
         { project: c.name, steps: [{ destination: c.id, prompt: 'Fix', result: false }] },
         undefined,
         person,
-        { held: async () => false, onlyReads: async () => false, store },
+        { held: async () => false, onlyReads: async () => false, store, records: proven },
       )
     const both = await Promise.all([ask(), ask()])
 
@@ -193,7 +193,7 @@ describe.skipIf(!database)('Plugins • limits of the send-without-the-card rule
       { project: c.name, steps: [{ destination: c.id, prompt: 'Fix', result: false }] },
       turnKey,
       { ...person, turnKey },
-      { held: async () => false, onlyReads: async () => false },
+      { held: async () => false, onlyReads: async () => false, records: proven },
     )
 
     expect(await h.plan(after.planId)).toMatchObject({ heldBy: 'untrusted' })

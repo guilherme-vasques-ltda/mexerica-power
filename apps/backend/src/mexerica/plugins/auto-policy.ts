@@ -58,6 +58,8 @@ export type AutoTurn = {
   readOverview: boolean
   /** The turn read text it cannot trust (another service, a conversation, a channel). */
   untrustedRead?: boolean
+  /** The server holds the turn's complete, closed record of tools, and it shows only the plan's. */
+  onlyPlanTools?: boolean
 }
 export type AutoTarget = {
   id: string
@@ -68,7 +70,15 @@ export type AutoTarget = {
   canStop: boolean
 }
 export type AutoReason =
-  'no_rule' | 'unattended' | 'untrusted' | 'destructive' | 'refused' | 'spend' | 'steps' | 'daily'
+  | 'no_rule'
+  | 'unattended'
+  | 'untrusted'
+  | 'destructive'
+  | 'refused'
+  | 'spend'
+  | 'steps'
+  | 'daily'
+  | 'unrecorded'
 export type AutoDecision =
   { auto: true; caps: (number | null)[] } | { auto: false; reason: AutoReason }
 
@@ -81,8 +91,9 @@ export const attended = (turn: AutoTurn) =>
   !turn.readOverview
 
 /**
- * Sends without the card only when a person is behind the turn, nothing in it is destructive, and
- * every external step falls in a connection whose owner turned the rule on, within its caps.
+ * Sends without the card only when a person is behind the turn, nothing in it is destructive,
+ * every external step falls in a connection whose owner turned the rule on, within its caps, and
+ * the turn's full record shows it ran only the plan's own tools. Anything else keeps the card.
  */
 export function decide(input: {
   turn: AutoTurn
@@ -120,6 +131,7 @@ export function decide(input: {
     if (steps.length > rule.maxSteps) return { auto: false, reason: 'steps' }
     if ((sentToday[id] ?? 0) + count > rule.maxPerDay) return { auto: false, reason: 'daily' }
   }
+  if (!turn.onlyPlanTools) return { auto: false, reason: 'unrecorded' }
 
   return {
     auto: true,

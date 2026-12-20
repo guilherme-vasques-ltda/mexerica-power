@@ -67,7 +67,7 @@ export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: s
  * while every tool it ran is here; any other one (a search, a document, MCP, a native or new
  * tool) leaves its plans on the card.
  */
-const AUTO_SAFE = new Set([
+export const AUTO_SAFE: ReadonlySet<string> = new Set([
   'plugin_destinations',
   'plugin_status',
   'plugin_propose',

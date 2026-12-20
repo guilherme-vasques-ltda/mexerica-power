@@ -79,6 +79,10 @@ export function heldText(reason: HeldBy | undefined) {
       return t('Waiting for you: the plan has more steps than your rule allows.')
     case 'daily':
       return t('Waiting for you: this connection reached its send limit for the last 24 hours.')
+    case 'unrecorded':
+      return t(
+        'Waiting for you: this chat cannot yet confirm every tool it used, so it asks first.',
+      )
     case 'no_rule':
     case undefined:
       return undefined

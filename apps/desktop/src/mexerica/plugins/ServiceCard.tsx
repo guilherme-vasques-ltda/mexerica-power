@@ -81,8 +81,8 @@ export function ServiceCard({
               senders > 0 &&
               ` · ${
                 senders === 1
-                  ? t('1 Bot sends without confirmation')
-                  : t('{count} Bots send without confirmation', { count: senders })
+                  ? t('1 Bot sends with limits')
+                  : t('{count} Bots send with limits', { count: senders })
               }`}
           </p>
         </div>

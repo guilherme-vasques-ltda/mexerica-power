@@ -8,6 +8,7 @@ import { autoStore } from './auto-store'
 import { invalid, missing, permit } from './contract'
 import { allowed, propose } from './service'
 import { turnOnlyReads } from './turn-guard'
+import { onlyPlanTools, turnRecords } from './turn-record'
 
 import type { AutoDecision, AutoTarget } from './auto-policy'
 import type {
@@ -27,6 +28,7 @@ type Checks = {
   held?: (sessionId: string) => Promise<boolean>
   store?: typeof autoStore
   onlyReads?: typeof turnOnlyReads
+  records?: typeof turnRecords
 }
 
 /** Devin holds its own ACU limit; any other service must let the worker read and stop it. */
@@ -48,10 +50,16 @@ const sends = (plan: RecordPlan) => {
   return [...count]
 }
 
-/** The server says it can send by rule, and for which services; an older app ignores both. */
-export const announced = (view: Snapshot): Snapshot => ({
+/**
+ * The server says it can send by rule, and for which services; an older app ignores both. Only
+ * while some runtime keeps a full record of its turns, so the app never offers what cannot happen.
+ */
+export const announced = (view: Snapshot, records = turnRecords): Snapshot => ({
   ...view,
-  features: [...(view.features ?? []), 'autoDispatch'],
+  features: [
+    ...(view.features ?? []),
+    ...(records.runtimes.length ? ['autoDispatch' as const] : []),
+  ],
   spendUnits: spendUnitsOf(view.services ?? view.providers),
 })
 
@@ -87,7 +95,12 @@ export async function sendByRule(
   who: Audience,
   plan: RecordPlan,
   facts: TurnFacts,
-  { held = heldByVoice, store = autoStore, onlyReads = turnOnlyReads }: Checks = {},
+  {
+    held = heldByVoice,
+    store = autoStore,
+    onlyReads = turnOnlyReads,
+    records = turnRecords,
+  }: Checks = {},
 ): Promise<AutoDecision> {
   const connections = await allowed(deps, who, who.botId)
   const ruled = connections.filter((c) => c.auto?.[who.botId])
@@ -127,6 +140,11 @@ export async function sendByRule(
       audience: await deps.audience(who, who.botId).catch(() => 'people' as const),
       readOverview: Boolean(plan.readOverview),
       untrustedRead: await untrusted(),
+      onlyPlanTools: onlyPlanTools(
+        await records
+          .read({ sessionId: facts.sessionId ?? who.sessionId, turnKey })
+          .catch(() => undefined),
+      ),
     },
     action: plan.action,
     steps: plan.steps,
