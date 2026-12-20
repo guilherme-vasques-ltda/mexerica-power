@@ -1,4 +1,6 @@
 // Workflows (MEP-1389): the prompt an agent_step stage wakes its Bot with. Pure and bounded.
+import { fenceUntrusted, UNTRUSTED_NOTE } from '@/lib/agent/untrusted-content'
+
 export const MAX_STAGE_PROMPT = 2000
 
 export type StagePromptInput = {
@@ -20,21 +22,43 @@ function clip(value: string, max: number): string {
 export function stagePrompt(stage: StagePromptInput): string {
   const head = `Workflow run ${stage.runId}, stage "${clip(stage.title.trim(), 80)}" (effect key ${stage.effectKey}).`
   const tail = `When this stage is done, call workflow_stage_report with runId "${stage.runId}", effectKey "${stage.effectKey}", outcome advance|retry|block|fail and a short summary.`
-  const labels = ['Instructions', 'Input', 'Previous stage output']
-  const values = [
-    stage.instructions.trim(),
-    (stage.input ?? '').trim() || '(none)',
-    (stage.previousOutput ?? '').trim() || '(none)',
+  const instructions = stage.instructions.trim()
+  const input = (stage.input ?? '').trim() || '(none)'
+  const previous = (stage.previousOutput ?? '').trim() || '(none)'
+  const render = ([instructionLimit, inputLimit, previousLimit]: readonly [
+    number,
+    number,
+    number,
+  ]) => {
+    const body = [
+      `Instructions:\n${clip(instructions, instructionLimit)}`,
+      `Input:\n${fenceUntrusted('workflow-input', clip(input, inputLimit), UNTRUSTED_NOTE)}`,
+      `Previous stage output:\n${fenceUntrusted('workflow-previous-output', clip(previous, previousLimit), UNTRUSTED_NOTE)}`,
+    ].join('\n\n')
+
+    return `${head}\n\n${body}\n\n${tail}`
+  }
+  let limits: [number, number, number] = [
+    Math.min(2000, instructions.length),
+    Math.min(400, input.length),
+    Math.min(400, previous.length),
   ]
-  const desired = [2000, 400, 400].map((max, index) => Math.min(max, (values[index] ?? '').length))
-  const overhead = labels.reduce((sum, label) => sum + label.length + 4, 0) + 2
-  const available = Math.max(0, MAX_STAGE_PROMPT - head.length - tail.length - overhead)
-  const total = desired.reduce((sum, value) => sum + value, 0)
-  const scaled =
-    total <= available ? desired : desired.map((length) => Math.floor((length * available) / total))
-  const contents = values.map((value, index) => clip(value, scaled[index] ?? 0))
+  let text = render(limits)
 
-  const body = labels.map((label, index) => `${label}:\n${contents[index] ?? ''}`).join('\n\n')
+  for (let step = 0; step < 20 && text.length > MAX_STAGE_PROMPT; step += 1) {
+    const empty = render([0, 0, 0])
+    const span = text.length - empty.length
 
-  return `${head}\n\n${body}\n\n${tail}`
+    if (span <= 0) break
+    const scale = Math.max(0, (MAX_STAGE_PROMPT - empty.length) / span)
+
+    limits = [
+      Math.floor(limits[0] * scale),
+      Math.floor(limits[1] * scale),
+      Math.floor(limits[2] * scale),
+    ]
+    text = render(limits)
+  }
+
+  return text.length <= MAX_STAGE_PROMPT ? text : clip(render([0, 0, 0]), MAX_STAGE_PROMPT)
 }

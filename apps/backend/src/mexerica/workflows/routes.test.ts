@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { errorHandler } from '@/lib/errors'
+import { projectCapabilities } from '@/mexerica/projects/capabilities'
+
 import { createWorkflowRoutes } from './routes'
 
 import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
 import type { ProjectDeps } from '@/mexerica/projects/service'
 import type { ProjectStore } from '@/mexerica/projects/store'
-
-import { errorHandler } from '@/lib/errors'
-import { projectCapabilities } from '@/mexerica/projects/capabilities'
 
 const emptyStore: ProjectStore = {
   list: async () => [],

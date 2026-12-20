@@ -1,15 +1,15 @@
 // Workflows (MEP-1389): real dispatch for agent steps and notice stages. Agent steps schedule one
 // reminder per effect key in the workflow's own conversation; notices land there without a turn.
-import { stagePrompt } from './policy'
-import { defaultStageRunners } from './ports'
-
-import type { StageRunners } from './ports'
-
 import { appendConversationMessages } from '@/lib/agent/db'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
+
+import { stagePrompt } from './policy'
+import { defaultStageRunners } from './ports'
+
+import type { StageRunners } from './ports'
 
 const REMINDER_DELAY_MS = 5_000
 

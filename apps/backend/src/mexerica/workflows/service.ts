@@ -2,8 +2,8 @@
 // is conditional on the run's version so concurrent replicas cannot apply a transition twice.
 import { ObjectId } from 'mongodb'
 
-import { AppError } from '@/lib/errors'
 import { agentConversations } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
 
 import {
   applyDecision,
@@ -11,9 +11,16 @@ import {
   pauseRun as pauseTransition,
   resumeRun as resumeTransition,
 } from './machine'
-import { transitionUpdate } from './transition-write'
-import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION, validateWorkflowInput } from './policy'
+import {
+  MAX_INPUT,
+  MAX_OPEN_RUNS_PER_WORKFLOW,
+  MAX_OUTPUT,
+  MAX_SESSION,
+  OPEN_RUN_STATUSES,
+  validateWorkflowInput,
+} from './policy'
 import { workflowRuns, workflows } from './store'
+import { transitionUpdate } from './transition-write'
 
 import type { RunState } from './machine'
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
@@ -91,6 +98,14 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
 
   if (!definition) throw new AppError(404, 'not_found', 'Workflow not found')
   if (!definition.enabled) throw new AppError(409, 'workflow_disabled', 'The workflow is disabled')
+  const open = await workflowRuns().countDocuments({
+    teamId: input.teamId,
+    workflowId: definition._id,
+    status: { $in: [...OPEN_RUN_STATUSES] },
+  })
+
+  if (open >= MAX_OPEN_RUNS_PER_WORKFLOW)
+    throw new AppError(409, 'too_many_runs', 'This workflow has too many open runs')
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')

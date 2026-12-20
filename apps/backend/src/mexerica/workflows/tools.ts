@@ -3,6 +3,14 @@
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db'
+import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
+import { AppError } from '@/lib/errors'
+import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { checkTurnTokens } from '@/mexerica/loops/advance'
+import { parseVerdictRecord } from '@/mexerica/loops/verdict'
+
 import { getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT } from './policy'
 import { reportAgentResult, startRun } from './service'
@@ -14,13 +22,6 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
-
-import { config } from '@/config'
-import { agentConversations } from '@/lib/agent/db'
-import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
-import { AppError } from '@/lib/errors'
-import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 
 export const STAGE_REPORT_TOOL = 'workflow_stage_report'
 export const START_TOOL = 'workflow_start'
@@ -95,6 +96,8 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           return toolError('This conversation cannot report this workflow run.')
         const summary = data.data.summary ?? ''
         const now = new Date()
+        const tokens =
+          (await checkTurnTokens(run.definitionSnapshot.sessionId, run.stageStartedAt)) ?? 0
         const verdict = parseVerdictRecord(summary, run.lastVerdict, now) ?? undefined
         const updated = await reportAgentResult(
           ctx.teamId,
@@ -102,7 +105,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           data.data.effectKey,
           data.data.outcome,
           summary,
-          undefined,
+          tokens,
           undefined,
           now,
           verdict,

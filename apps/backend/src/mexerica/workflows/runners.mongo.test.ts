@@ -3,17 +3,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
+import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
+
 import { resetStageRunners } from './ports'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
 import type { AgentStepStage, NotifyStage, StageDef } from './policy'
-
-import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
-import { closeDb, connectDb } from '@/lib/db'
-import { teams } from '@/lib/identity/shared'
 
 const teamId = new ObjectId()
 const team = teamId.toHexString()

@@ -3,6 +3,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { agentConversations } from '@/lib/agent/db/shared'
+import { agentTokenUsage } from '@/lib/agent/token-usage-db'
+import { closeDb, connectDb } from '@/lib/db'
+
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { createWorkflow, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -11,9 +15,6 @@ import { STAGE_REPORT_TOOL, START_TOOL, workflowToolModule } from './tools'
 
 import type { StageDef } from './policy'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
-
-import { agentConversations } from '@/lib/agent/db/shared'
-import { closeDb, connectDb } from '@/lib/db'
 
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
@@ -68,6 +69,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
   beforeEach(async () => {
     await workflows().deleteMany({ teamId })
     await workflowRuns().deleteMany({ teamId })
+    await agentTokenUsage().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
     await agentConversations().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
     await agentConversations().insertMany([conversation(sessionId), conversation(otherSession)])
     resetStageRunners()
@@ -75,6 +77,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
   afterAll(async () => {
     await workflows().deleteMany({ teamId })
     await workflowRuns().deleteMany({ teamId })
+    await agentTokenUsage().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
     await agentConversations().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
     resetStageRunners()
     await closeDb()
@@ -147,6 +150,64 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
     expect(saved.lastVerdict?.previous?.items).toEqual([
       { item: 'PR-1', state: 'OPEN', reason: 'waiting for checks' },
     ])
+  })
+
+  test('a report adds recorded turn usage since the stage started and fails past the token cap', async () => {
+    const definition = await create([agent('step')], { maxTokensPerRun: 100 })
+    const run = await start(definition._id)
+    const handlers = workflowToolModule(true).handlers(ctx())
+
+    setStageRunners({ ...defaultStageRunners, agentStep: () => Promise.resolve({ started: true }) })
+    await sweepWorkflows(later(1))
+
+    const pending = (await workflowRuns().findOne({ _id: run._id }))!
+
+    await agentTokenUsage().insertOne({
+      recordId: new ObjectId().toHexString(),
+      sessionId,
+      userId,
+      teamId,
+      operation: 'agent.turn',
+      source: 'agent-runtime',
+      kind: 'step_total',
+      accounting: 'upstream_reported',
+      provider: 'codex',
+      modelId: 'm',
+      tokens: { totalTokens: 150 },
+      createdAt: later(2),
+      turnSource: 'agent.resource',
+    } as never)
+    const result = (await handlers[STAGE_REPORT_TOOL]!({
+      runId: run._id.toHexString(),
+      effectKey: pending.pendingEffectKey!,
+      outcome: 'advance',
+      summary: 'done',
+    })) as Result
+
+    expect(result.isError).toBeUndefined()
+    expect(await workflowRuns().findOne({ _id: run._id })).toMatchObject({
+      status: 'failed',
+      reason: 'token_cap',
+      tokens: 150,
+    })
+  })
+
+  test('refuses a workflow_start past 20 open runs', async () => {
+    const definition = await create([agent('step')])
+
+    for (let index = 0; index < 20; index += 1) await start(definition._id)
+    const result = (await workflowToolModule(true).handlers(ctx())[START_TOOL]!({
+      workflowId: definition._id.toHexString(),
+    })) as Result
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0]!.text).toContain('too many open runs')
+    expect(
+      await workflowRuns().countDocuments({
+        workflowId: definition._id,
+        status: { $in: ['queued', 'running', 'waiting_approval', 'paused'] },
+      }),
+    ).toBe(20)
   })
 
   test('starts a run only from the workflow’s own conversation and project', async () => {

@@ -4,6 +4,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { createProjectRoutes } from '@/mexerica/projects/routes'
+
+import { startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -11,12 +18,6 @@ import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
 import type { ProjectDeps } from '@/mexerica/projects/service'
 import type { ProjectStore } from '@/mexerica/projects/store'
-
-import { config } from '@/config'
-import { agentConversations } from '@/lib/agent/db/shared'
-import { closeDb, connectDb } from '@/lib/db'
-import { errorHandler } from '@/lib/errors'
-import { createProjectRoutes } from '@/mexerica/projects/routes'
 
 const teamA = new ObjectId().toHexString()
 const teamB = new ObjectId().toHexString()
@@ -272,6 +273,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       ).status,
     ).toBe(404)
     expect((await call('POST', `/${projectB}/workflows/runs/${run.id}/pause`)).status).toBe(404)
+  })
+
+  test('starting a run past 20 open runs answers 409 too_many_runs', async () => {
+    const { call } = await harness()
+    const created = (await (await call('POST', `/${projectA}/workflows`, createBody())).json()) as {
+      id: string
+    }
+
+    for (let index = 0; index < 20; index += 1)
+      await startRun(
+        { teamId: teamA, projectId: projectA, workflowId: created.id, startedBy: ANA },
+        NOW,
+      )
+    const res = await call('POST', `/${projectA}/workflows/${created.id}/runs`, {})
+
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ error: { code: 'too_many_runs' } })
   })
 
   test('removing a workflow is refused while it has an open run, then works', async () => {
