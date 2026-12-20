@@ -4,7 +4,7 @@ import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
-import { GUARD_REFUSAL, guardToolCall, unanswered } from '@/mexerica/command-guard/guard'
+import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
@@ -137,19 +137,20 @@ export async function handleOpenAbPermissionRequest(
 
   const call = permissionCall(request.toolCall, args.knownTool)
   const revealedTool = call.name
-  const guard = guardToolCall(revealedTool, call.input, request.toolCall)
+  const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
+  commandGuard.recordGuardBlock(guard, 'permission_bridge')
+  const guarded = guard.catastrophic || guard.risk === 'reflect'
   const mustAsk =
+    guarded ||
     isAlwaysAskTool(revealedTool) ||
-    guard.catastrophic ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
-  const rawInput = guard.input
-  const shownInput = shownCuaInput(revealedTool, rawInput)
-  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
+  const shownInput = shownCuaInput(revealedTool, guard.input)
+  const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
-  if (guard.catastrophic && (guard.refusal || !allowOnce(request.options)))
-    return settleDenied(guard.refusal ?? GUARD_REFUSAL, 'reject')
+  if (guarded && (guard.refusal || !allowOnce(request.options)))
+    return settleDenied(guard.refusal ?? commandGuard.GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',
@@ -193,7 +194,7 @@ export async function handleOpenAbPermissionRequest(
   // Headless turns can only ask in the owner's Bot chat.
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(
-      unanswered(guard, () =>
+      commandGuard.unanswered(guard, () =>
         mustAsk ? alwaysAskDeniedText(call.shown.title) : unattendedDeniedText(call.shown.title),
       ),
       'reject',

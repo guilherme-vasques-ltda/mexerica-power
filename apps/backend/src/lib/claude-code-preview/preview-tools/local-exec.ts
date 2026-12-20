@@ -116,7 +116,13 @@ export async function localExecToolModule(ctx: PreviewToolContext): Promise<Prev
       },
       (name) => (name === 'local_terminal' ? terminals : devices),
       commandApproval(
-        { ...turn, ...(ctx.turnKey ? { turnKey: ctx.turnKey } : {}) },
+        {
+          ...turn,
+          ...(ctx.turnKey ? { turnKey: ctx.turnKey } : {}),
+          locale: ctx.locale,
+          allowReflection:
+            ctx.turnHuman === true && (!ctx.callerTurnKey || ctx.callerTurnKey === ctx.turnKey),
+        },
         ctx.agentRuntime,
       ),
     ),

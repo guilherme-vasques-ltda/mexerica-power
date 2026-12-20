@@ -19,6 +19,7 @@ const SYSTEM_PARENTS = new Set([
   'var',
 ])
 const HOME_PARENTS = new Set(['home', 'users'])
+const PROTECTED_CREDENTIAL_SUBPATHS = ['.ssh', '.gnupg', '.aws', '.kube', '.docker']
 /** Folders right under the root, by name, that a relative path may reach from an unknown folder. */
 const ROOT_NAMES = [
   ...SYSTEM_PARENTS,
@@ -64,7 +65,10 @@ export function absolutePath(word: string, cwd: string = UNKNOWN_FOLDER): string
 
 /** The folder a word names for the shell to move to; unknown when it cannot be read. */
 export function folderOf(word: string, cwd: string): string {
-  return unreadable(word) || /^[a-z]:/iu.test(word) ? UNKNOWN_FOLDER : absolutePath(word, cwd)
+  if (unreadable(word)) return UNKNOWN_FOLDER
+  if (/^[a-z]:/iu.test(word) && !isCredentialPath(word, cwd)) return UNKNOWN_FOLDER
+
+  return absolutePath(credentialProfile(word), cwd)
 }
 
 /** Whether a glob like `e*` or `[eu]*` may name one of these folders. */
@@ -137,8 +141,39 @@ function windowsCritical(path: string): boolean {
   return rest.length === 1 || (rest.length === 2 && /^users$/iu.test(rest[0] ?? ''))
 }
 
+function credentialProfile(word: string): string {
+  return word
+    .replace(/\\/gu, '/')
+    .replace(/^(?:%USERPROFILE%|\$env:USERPROFILE)(?=\/|$)/iu, '~')
+    .replace(/^([a-z]):(?=\/)/iu, '/$1:')
+}
+
+function isCredentialPath(word: string, cwd: string): boolean {
+  const parts = absolutePath(credentialProfile(word), credentialProfile(cwd)).split('/').slice(1)
+  const [root = '', user = ''] = parts
+  const names = PROTECTED_CREDENTIAL_SUBPATHS
+
+  if (root === UNKNOWN_FOLDER || root.toLowerCase() === 'root') return mayName(user, names)
+  if (/^[a-z]:$/iu.test(root)) {
+    if (!mayName(user, ['users'])) return false
+
+    return mayName(parts[3] ?? '', names)
+  }
+
+  return mayName(root, [...HOME_PARENTS]) && mayName(parts[2] ?? '', names)
+}
+
+export const CREDENTIAL_TARGET = 'changes a protected credential folder'
+
+export function credentialTarget(paths: string[], cwd: string): boolean {
+  return paths.some((path) =>
+    (braced(path) ?? [path]).some((candidate) => isCredentialPath(candidate, cwd)),
+  )
+}
+
 export function isCriticalPath(word: string, cwd?: string): boolean {
   if (windowsCritical(word)) return true
+  if (cwd && /^\/[a-z]:\//iu.test(cwd) && isCriticalPath(word, UNKNOWN_FOLDER)) return true
   const parts = absolutePath(word, cwd).split('/').filter(Boolean)
 
   if (parts.at(-1) === '*') parts.pop()
