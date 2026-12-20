@@ -62,14 +62,32 @@ function validateJson(text: string, key: string) {
 
 type Fragment = { slot: string; value: string }
 
+const responsesDeltas = new Set([
+  'response.output_text.delta',
+  'response.refusal.delta',
+  'response.reasoning_summary_text.delta',
+  'response.reasoning_text.delta',
+  'response.function_call_arguments.delta',
+])
+
 function* streamFragments(data: unknown): Generator<Fragment> {
   if (!data || typeof data !== 'object') return
-  const { choices, index, delta, type, content_block } = data as {
+  const { choices, index, delta, type, content_block, output_index } = data as {
     choices?: { index?: number; delta?: Record<string, unknown> }[]
     index?: number
-    delta?: Record<string, unknown>
+    delta?: Record<string, unknown> | string
     type?: string
     content_block?: Record<string, unknown>
+    output_index?: number
+  }
+  if (typeof delta === 'string') {
+    if (type && responsesDeltas.has(type)) {
+      yield { slot: `responses:${output_index}:${type}`, value: delta }
+      if (type === 'response.output_text.delta' || type === 'response.refusal.delta')
+        yield { slot: 'responses:visible:text', value: delta }
+    }
+
+    return
   }
   const block =
     type === 'content_block_delta'

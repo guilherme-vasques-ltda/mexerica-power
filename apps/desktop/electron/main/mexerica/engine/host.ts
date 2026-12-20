@@ -3,9 +3,16 @@ import { rmSync } from 'node:fs'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
-import { encode, readBinding, resolveBinding, runtimeBinding, unavailable } from './bindings.ts'
+import {
+  encode,
+  isManaged,
+  readBinding,
+  resolveBinding,
+  runtimeBinding,
+  unavailable,
+} from './bindings.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
-import { checkedTools, projectSettings } from './policy.ts'
+import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { inspectWorker, runTurn } from './turn.ts'
 
@@ -16,6 +23,7 @@ import type { EngineTool, Turn } from './turn.ts'
 
 type Session = {
   histories: Map<string, unknown[]>
+  toolCalls: Map<string, Set<string>>
   tokens: number
   active: Map<string, AbortController>
 }
@@ -88,6 +96,7 @@ export class EngineHost {
     // Mark the session before the first await. Late reads must not undo a sign-out.
     const session = this.sessions.get(account) ?? {
       histories: new Map<string, unknown[]>(),
+      toolCalls: new Map<string, Set<string>>(),
       tokens: 0,
       active: new Map<string, AbortController>(),
     }
@@ -124,7 +133,10 @@ export class EngineHost {
 
     check()
 
-    return { ...profile, connection }
+    return {
+      ...profile,
+      connection: { ...connection, protocol: engineProtocol(connection, isManaged(binding)) },
+    }
   }
 
   async probe(id: string) {
@@ -260,7 +272,7 @@ export class EngineHost {
       return value
     }
     const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories } = session
+    const { histories, toolCalls } = session
 
     session.active.set(slot, controller)
     try {
@@ -275,6 +287,15 @@ export class EngineHost {
           key,
           tools: turn.tools ? checkedTools(turn.tools) : tools,
           history: histories.get(historyId),
+          claimToolCall: (callId) => {
+            const calls = toolCalls.get(historyId) ?? new Set<string>()
+
+            if (calls.has(callId) || calls.size >= 4096) return false
+            calls.add(callId)
+            toolCalls.set(historyId, calls)
+
+            return true
+          },
           check: current,
         },
         connection.baseUrl,

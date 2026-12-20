@@ -5,13 +5,13 @@ export const enginePackage = {
   format: 'esm',
   variant: 'node',
   file: 'core.mjs',
-  sha256: 'c86d2c3859554cb1f6b9fc933c4270a11cb93b3ce0af76bb5ecd738e2e04a5b5',
+  sha256: '0fb48303907ab7ebbc6d064d8da97174ee31f8fc9b2c2023a9afe35f83535c1d',
   notices: 'THIRD-PARTY-NOTICES.txt',
   rolldown: {
     version: '1.1.8',
     creditsSha256: 'a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c',
   },
-  noticesSha256: '31abe7b368ea3e493c99d6a99dd5599c43b638c48e9fc423f9d2ae7286e8d508',
+  noticesSha256: 'b778ae88621d24c0fba292b7c46f60259aefc330cbb64085ffc8b37b5ab54f69',
   piLicenseSha256: '4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7',
   sources: {
     '@anthropic-ai/sdk': {
@@ -19,20 +19,20 @@ export const enginePackage = {
       sha256: 'dafba131471d2fe98faddbaed7fb8d590efa334dff881fdee6a0d8a6e1e2dfb2',
     },
     '@earendil-works/pi-agent-core': {
-      version: '1.8.0',
-      sha256: 'ad02103f436a48f718395352907a3512e95b74127d07d6b672d9912d9b65ed2c',
+      version: '1.10.0',
+      sha256: '41225b05f746b11f076c34a356d5ad991f8c0987f0f7a4587f116ebec318f3d2',
     },
     '@earendil-works/pi-ai': {
-      version: '1.8.0',
-      sha256: '5f8b002ff0e38fd7b6d4637c4bc0660ba5d0b833502013263827fd9f408ebcbc',
+      version: '1.10.0',
+      sha256: 'f420440083d4019e957ebaa8cad67d81873c666232f088b9bc4dd4ae558d7c11',
     },
     '@earendil-works/pi-schema': {
-      version: '1.8.0',
-      sha256: '363b10b5a2214f5714991e73970ad524417f330a979597f87b87500acf914807',
+      version: '1.10.0',
+      sha256: 'ded7720a2c28e6b51efe9b7533f5edfbdfedb643459b922c3d14fac8c554f9d8',
     },
     '@earendil-works/pi-telemetry': {
-      version: '1.8.0',
-      sha256: 'f92256a79eb918b1af2d5bfc5f95c3f3202306f1cf92367305a0e8a410f2a62e',
+      version: '1.10.0',
+      sha256: 'f99251ba6fec486209105467907dae43087ee2c7cb368bba4fb911149e0e8aed',
     },
     openai: {
       version: '7.59.0',

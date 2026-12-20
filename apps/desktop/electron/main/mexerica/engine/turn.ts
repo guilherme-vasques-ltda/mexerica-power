@@ -8,8 +8,8 @@ import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
+import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { ManagedGrant } from './managed.ts'
-import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 
 export type EngineTool = {
   name: string
@@ -41,9 +41,10 @@ type Launch = {
   home: string
   bytes: Buffer
   signal: AbortSignal
-  protocol: CompatibleProtocol
+  protocol: ProviderProtocol
   model: string
   history?: unknown[]
+  claimToolCall?: (callId: string) => boolean
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
@@ -54,7 +55,7 @@ type WorkerEvent =
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
-  | { kind: 'tool'; name: string; args: unknown }
+  | { kind: 'tool'; name: string; args: unknown; id?: string }
   | ({ kind: 'done' } & Reply)
   | { kind: 'error' }
 
@@ -117,6 +118,13 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           const tool = tools.find(({ name }) => name === message.name)
 
           if (!tool) return fail()
+          if (
+            protocol === 'openai-responses' &&
+            (typeof message.id !== 'string' ||
+              !/^[A-Za-z0-9_-]{1,64}$/u.test(message.id) ||
+              !launch.claimToolCall?.(message.id))
+          )
+            return fail()
           void tool
             .run(message.args, signal)
             .then((value) => {
@@ -234,7 +242,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
 
 export async function inspectWorker(
   { home, bytes, check, tools }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools'>,
-  { model, protocol, baseUrl }: { model: string; protocol: CompatibleProtocol; baseUrl: string },
+  { model, protocol, baseUrl }: { model: string; protocol: ProviderProtocol; baseUrl: string },
 ) {
   await runTurn(
     {

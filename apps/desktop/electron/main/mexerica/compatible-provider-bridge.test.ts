@@ -7,6 +7,90 @@ import { setTimeout } from 'node:timers/promises'
 
 import { compatibleBaseUrl, startCompatibleProviderBridge } from './compatible-provider-bridge.ts'
 
+test('Responses is confined to the official key, approved model and stateless function calls', async (t) => {
+  const baseUrl = 'https://api.openai.com/v1'
+  const protocol = 'openai-responses'
+  const key = 'sk-synthetic-bridge-fixture'
+  let activeKey = key
+  let reads = 0
+  const connection = {
+    protocol,
+    models: ['approved'],
+    key: async () => {
+      reads++
+
+      return activeKey
+    },
+  } as const
+
+  for (const wrong of [
+    'https://api.openai.com/v2',
+    'https://api.openai.com:3443/v1',
+    'https://openai.azure.com/v1',
+    'https://api.openai.com.example.invalid/v1',
+  ])
+    await assert.rejects(startCompatibleProviderBridge({ ...connection, baseUrl: wrong }))
+  const bridge = await startCompatibleProviderBridge({ ...connection, baseUrl })
+  const localFetch = fetch
+  let upstream = 0
+  let status = 200
+  const frames = [
+    { type: 'response.output_text.delta', output_index: 0, delta: key.slice(0, 7) },
+    { type: 'response.refusal.delta', output_index: 1, delta: key.slice(7) },
+  ]
+
+  t.after(() => bridge.close())
+  t.mock.method(globalThis, 'fetch', (url, options) => {
+    if (String(url).startsWith(bridge.origin + '/')) return localFetch(url, options)
+    upstream++
+    assert.equal(url, baseUrl + '/responses')
+    assert.equal(options.redirect, 'manual')
+
+    return Promise.resolve(
+      new Response(frames.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {
+        status,
+        headers: {
+          'content-type': 'text/event-stream',
+          location: 'https://example.invalid/v1/responses',
+        },
+      }),
+    )
+  })
+  const ticket = bridge.localSession()
+  const post = (override = {}, route = '/responses', credential = ticket) =>
+    localFetch(bridge.origin + route, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${credential}` },
+      body: JSON.stringify({ model: 'approved', store: false, ...override }),
+    })
+
+  assert.equal((await post({}, '/responses', 'unissued')).status, 401)
+  assert.equal((await post({}, '/chat/completions')).status, 404)
+  for (const blocked of [
+    { model: 'another' },
+    { store: true },
+    { background: true },
+    { conversation: 'conv_fixture' },
+    { previous_response_id: 'resp_fixture' },
+    { tools: [{ type: 'image_generation' }] },
+  ])
+    assert.equal((await post(blocked)).status, 400)
+  assert.equal(reads, 0)
+  activeKey = 'synthetic-subscription-token'
+  assert.equal((await post()).status, 403)
+  assert.equal(upstream, 0)
+  activeKey = key
+  status = 307
+  const redirect = await post()
+
+  assert.equal(redirect.status, 502)
+  assert.equal(redirect.headers.get('location'), null)
+  assert.equal(upstream, 1)
+  status = 200
+  await assert.rejects(post().then((reply) => reply.text()))
+  assert.equal(upstream, 2)
+})
+
 test('compatible providers accept HTTPS and loopback HTTP only, without credentials or query strings', () => {
   assert.equal(compatibleBaseUrl('http://localhost:8765/v1/'), 'http://localhost:8765/v1')
   for (const url of [

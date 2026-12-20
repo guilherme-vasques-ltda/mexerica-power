@@ -19,7 +19,7 @@ export type Connection = {
 type Direct = Connection & { kind?: undefined; key: string }
 type VaultBinding = { kind: 'vault'; model: string; managed: boolean }
 export type Binding = Direct | CardBinding | { kind: 'managed'; model: string } | VaultBinding
-const isManaged = (binding: Binding) =>
+export const isManaged = (binding: Binding) =>
   binding.kind === 'managed' || (binding.kind === 'vault' && binding.managed)
 
 type Stored = Binding & { revision: string }
@@ -153,7 +153,7 @@ export function runtimeBinding(
     check: () => void
     binding: Stored
     folder: string
-    session: { histories: Map<string, unknown[]> }
+    session: { histories: Map<string, unknown[]>; toolCalls: Map<string, Set<string>> }
   },
   modelList?: () => boolean,
 ) {
@@ -181,6 +181,11 @@ export function runtimeBinding(
       }
     },
     alive: (name: string) => session.histories.has(historyId(name)),
-    discard: (name: string) => session.histories.delete(historyId(name)),
+    discard: (name: string) => {
+      const id = historyId(name)
+
+      session.histories.delete(id)
+      session.toolCalls.delete(id)
+    },
   }
 }
