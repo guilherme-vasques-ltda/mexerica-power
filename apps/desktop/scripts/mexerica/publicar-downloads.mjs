@@ -3,6 +3,7 @@
 // an R2 bucket that is public only for reading). Run from apps/desktop:
 //
 //   node scripts/mexerica/publicar-downloads.mjs desktop release
+//   node scripts/mexerica/publicar-downloads.mjs desktop-files release   (no key: files only, feeds untouched)
 //   node scripts/mexerica/publicar-downloads.mjs cli <folder with nuphos-*.tar.gz> <X.Y.Z>
 //   node scripts/mexerica/publicar-downloads.mjs whatsapp-bridge
 //   node scripts/mexerica/publicar-downloads.mjs blockmap release/Mexerica-X.Y.Z-arm64.zip ...
@@ -626,6 +627,19 @@ export async function announcementState(plan, send = fetch) {
   return etags
 }
 
+/**
+ * A Desktop release without its feeds, for a machine that does not hold the release key:
+ * the live feeds are read only to check this version is newer, and are left as they are.
+ * The Mac with the key then runs `desktop` on the same folder to sign and switch the feeds.
+ */
+export async function desktopFilesPlan(dir, send = fetch) {
+  const plan = desktopPlan(dir)
+
+  await announcementState(plan, send)
+
+  return { ...plan, feeds: [] }
+}
+
 /** Reads a published file back from the public site and compares it byte for byte. */
 async function readBack(item) {
   const { bytes } = item
@@ -657,13 +671,15 @@ async function main([kind, dir, version]) {
       plan.files.some((item) => item.key.endsWith('.dmg'))
     )
       checkMacSignature(plan)
+  } else if (kind === 'desktop-files' && dir) {
+    plan = await desktopFilesPlan(dir)
   } else if (kind === 'cli' && dir) {
     plan = cliPlan(dir, version, join(here, '../../../cli/install.sh'))
   } else if (kind === 'whatsapp-bridge' && !dir) {
     plan = buildWhatsappBridge(here)
   } else {
     fail(
-      'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>...',
+      'usage: publicar-downloads.mjs desktop <release folder> | desktop-files <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>...',
     )
   }
   // Announcements (the update feeds, cli/latest and a component's latest.json) carry the release key.
@@ -677,7 +693,9 @@ async function main([kind, dir, version]) {
   // The file that names the version goes first: a publish that lost a race stops there.
   for (const item of plan.feeds) await put(item, NEVER_CACHED, etags.get(item.key))
   for (const item of plan.feeds) await readBack(item)
-  console.log(`done: ${kind} ${plan.version} is live at ${PUBLIC_URL}`)
+  if (!plan.feeds.length && kind === 'desktop-files')
+    console.log(`done: the files of ${plan.version} are up; the feeds were not changed`)
+  else console.log(`done: ${kind} ${plan.version} is live at ${PUBLIC_URL}`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

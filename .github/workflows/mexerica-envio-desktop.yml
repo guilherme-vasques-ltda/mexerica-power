@@ -1,0 +1,420 @@
+name: Mexerica envio Desktop
+
+# Builds the Mexerica Desktop release for every platform we ship and, only when
+# asked and approved, uploads its files to download.mexerica.app.
+# - Dispatch-only, from main of this repository; it builds a commit of main or of
+#   a release/* branch. No pull_request trigger, so no fork reaches the secrets.
+# - Mac arm64 and Intel are signed with the Developer ID and notarized (rtc-host
+#   and the other helpers included) in the "desktop-assinatura" environment,
+#   which waits for a required reviewer. Windows and Linux use no secret.
+# - "enviar" runs only with enviar=true, waits for a required reviewer of the
+#   "desktop-stable" environment and uploads the versioned files (installers and
+#   blockmaps). It saves the live feeds first, for a rollback, and never changes
+#   them: the feeds carry the release key, which stays on the Mac that publishes
+#   and switches them with publicar-downloads.mjs desktop on this same folder.
+# - enviar=false is the rehearsal: build, sign and notarize, nothing is uploaded.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA to build, on main or a release/* branch (its apps/desktop/package.json names the version)
+        type: string
+        required: true
+      enviar:
+        description: Upload the files to the download site after approval (off = rehearsal, nothing is uploaded; feeds are never changed here)
+        type: boolean
+        default: false
+
+concurrency:
+  group: mexerica-envio-desktop
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PUBLIC_FEEDS: https://download.mexerica.app/desktop/stable
+
+jobs:
+  fonte:
+    name: Check the source and version
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.fonte.outputs.sha }}
+      version: ${{ steps.fonte.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the commit and the version
+        id: fonte
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
+          on_branch=""
+          while read -r ref; do
+            if git merge-base --is-ancestor "$COMMIT" "$ref" 2>/dev/null; then on_branch="$ref"; break; fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
+          [ -n "$on_branch" ] || { echo '::error::commit is not on main or a release/* branch'; exit 1; }
+          version=$(git show "$COMMIT:apps/desktop/package.json" | jq -r .version)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }
+          live=$(curl -fsS --max-time 30 "$PUBLIC_FEEDS/latest-mac.yml" | sed -n 's/^version: *//p' | head -1)
+          [[ "$live" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Could not read the live feed'; exit 1; }
+          newest=$(printf '%s\n%s\n' "$live" "$version" | sort -V | tail -1)
+          [ "$newest" = "$version" ] && [ "$version" != "$live" ] || { echo "::error::$version is not newer than the live $live"; exit 1; }
+          { echo "sha=$COMMIT"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          echo "Desktop $version from $COMMIT (${on_branch#refs/remotes/origin/}); live feed: $live"
+
+  mac:
+    name: Build, sign and notarize (macOS ${{ matrix.arch }})
+    needs: fonte
+    runs-on: macos-26
+    timeout-minutes: 120
+    environment: desktop-assinatura
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [arm64, x64]
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.fonte.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Stage local runtime
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: node local-runtime/prepare.mjs --targets "darwin-$ARCH" --require
+      - name: Build application
+        run: pnpm exec vite build
+      - name: Restore the notarization key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/notary"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/notary/AuthKey.p8"
+      # Name the targets: with only an arch flag, electron-builder also builds the other arch.
+      - name: Sign and notarize
+        env:
+          ARCH: ${{ matrix.arch }}
+          CSC_LINK: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_API_KEY: ${{ runner.temp }}/notary/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: pnpm exec electron-builder --mac zip dmg --"$ARCH" --publish never --config.forceCodeSigning=true
+      - name: Remove the notarization key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/notary"
+      - name: Check signatures, notarization and rtc-host
+        env:
+          ARCH: ${{ matrix.arch }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          dir=release/mac-arm64; [ "$ARCH" = arm64 ] || dir=release/mac
+          app="$dir/Mexerica.app"
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute "$app"
+          xcrun stapler validate "$app" > /dev/null
+          rtc="$app/Contents/Resources/local-runtime/rtc-host"
+          codesign --verify --strict "$rtc"
+          authority() { codesign -dv --verbose=4 "$1" 2>&1 | grep '^Authority=Developer ID Application:' | head -1; }
+          [ -n "$(authority "$app")" ] && [ "$(authority "$rtc")" = "$(authority "$app")" ] || { echo '::error::rtc-host is not signed with the app Developer ID'; exit 1; }
+          lipo -archs "$rtc" | grep -qw "$([ "$ARCH" = arm64 ] && echo arm64 || echo x86_64)"
+          grep -q 'url: https://download.mexerica.app/desktop/stable' "$app/Contents/Resources/app-update.yml"
+          node --input-type=module -e "const m = await import('./scripts/mexerica/publicar-downloads.mjs'); m.checkMacSignature(m.desktopPlan('release'))"
+          echo "Signed, notarized and stapled: Mexerica $ARCH, rtc-host included"
+      - name: Open the app
+        if: matrix.arch == 'arm64'
+        run: node scripts/mexerica/abrir-app.mjs release/mac-arm64/Mexerica.app
+      - name: Keep the feed of this arch
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: cp release/latest-mac.yml "release/latest-mac-$ARCH.yml"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-mac-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/desktop/release/Mexerica-*-${{ matrix.arch }}.dmg
+            apps/desktop/release/Mexerica-*-${{ matrix.arch }}.zip
+            apps/desktop/release/Mexerica-*-${{ matrix.arch }}.zip.blockmap
+            apps/desktop/release/latest-mac-${{ matrix.arch }}.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Build (Windows x64)
+    needs: fonte
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.fonte.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Stage local runtime
+        run: node local-runtime/prepare.mjs --targets win32-x64 --require
+      - name: Build application
+        run: pnpm exec vite build
+      - name: Build the NSIS installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm exec electron-builder --win nsis:x64 --publish never
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/desktop/release/Mexerica-*-x64.exe
+            apps/desktop/release/Mexerica-*-x64.exe.blockmap
+            apps/desktop/release/latest.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    name: Build (Linux x64)
+    needs: fonte
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.fonte.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Stage local runtime
+        run: node local-runtime/prepare.mjs --targets linux-x64 --require
+      - name: Build application
+        run: pnpm exec vite build
+      - name: Build AppImage and deb
+        run: pnpm exec electron-builder --linux AppImage deb --x64 --publish never
+      - name: Open the app
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq xvfb > /dev/null
+          exe=$(find release/linux-unpacked -maxdepth 1 -type f -perm -u+x \( -name mexerica -o -name Mexerica -o -name k8s-gui \) | head -1)
+          [ -n "$exe" ] || { echo '::error::App executable not found'; ls release/linux-unpacked; exit 1; }
+          xvfb-run -a node scripts/mexerica/abrir-app.mjs "$exe" --no-sandbox
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/desktop/release/Mexerica-*-x86_64.AppImage
+            apps/desktop/release/Mexerica-*-amd64.deb
+            apps/desktop/release/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 7
+
+  conferir:
+    name: Assemble and check the release folder
+    needs: [fonte, mac, windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.fonte.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install script dependencies (no install scripts)
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: desktop-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/desktop/release
+          merge-multiple: true
+      # electron-updater reads one latest-mac.yml and picks the arch from it; arm64 stays the top-level path.
+      - name: Merge the Mac feed
+        env:
+          VERSION: ${{ needs.fonte.outputs.version }}
+        working-directory: apps/desktop/release
+        run: |
+          set -euo pipefail
+          yq '.files += load("latest-mac-x64.yml").files' latest-mac-arm64.yml > latest-mac.yml
+          yq -i '.minimumSystemVersion = (.minimumSystemVersion // "21.0.0")' latest-mac.yml
+          rm latest-mac-arm64.yml latest-mac-x64.yml
+          want=$(for f in arm64.dmg arm64.zip x64.dmg x64.zip; do echo "Mexerica-$VERSION-$f"; done)
+          got=$(yq '.files[].url' latest-mac.yml | LC_ALL=C sort)
+          [ "$got" = "$want" ] || { echo "::error::latest-mac.yml must list exactly: $want"; exit 1; }
+          for feed in latest.yml latest-linux.yml; do
+            [ "$(yq '.version' "$feed")" = "$VERSION" ] || { echo "::error::$feed is not $VERSION"; exit 1; }
+          done
+      - name: Check every file against its feed
+        run: |
+          set -euo pipefail
+          node --input-type=module -e "
+            const { desktopPlan } = await import('./scripts/mexerica/publicar-downloads.mjs')
+            const plan = desktopPlan('release')
+            for (const f of plan.files) console.log(f.key, f.bytes.length)
+          "
+          expected=13
+          count=$(ls release | wc -l)
+          [ "$count" -eq "$expected" ] || { echo "::error::Expected $expected files, got $count"; ls release; exit 1; }
+          (cd release && sha256sum -- * > SHA256SUMS.txt)
+      - name: Summary
+        env:
+          VERSION: ${{ needs.fonte.outputs.version }}
+          SOURCE_SHA: ${{ needs.fonte.outputs.sha }}
+          ENVIAR: ${{ inputs.enviar }}
+        working-directory: apps/desktop/release
+        run: |
+          set -euo pipefail
+          {
+            echo "### Desktop $VERSION"
+            echo
+            echo "- Commit: \`$SOURCE_SHA\`"
+            if [ "$ENVIAR" = true ]; then echo '- Next: upload the files after approval; the feeds stay as they are'; else echo '- Rehearsal: nothing is uploaded'; fi
+            echo
+            echo '\`\`\`'
+            cat SHA256SUMS.txt
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-release-${{ needs.fonte.outputs.version }}-${{ github.run_id }}
+          path: apps/desktop/release/*
+          if-no-files-found: error
+          retention-days: 30
+
+  enviar:
+    name: Upload the files to the download site
+    needs: [fonte, conferir]
+    if: inputs.enviar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: desktop-stable
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.fonte.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install script dependencies (no install scripts)
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: desktop-release-${{ needs.fonte.outputs.version }}-${{ github.run_id }}
+          path: apps/desktop/release
+      - name: Check the files
+        working-directory: apps/desktop/release
+        run: sha256sum --check --strict SHA256SUMS.txt
+      - name: Save the live feeds for a rollback
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/reversao"
+          for f in latest-mac.yml latest.yml latest-linux.yml; do
+            for s in "" .sig; do
+              curl -fsS --max-time 60 -o "$RUNNER_TEMP/reversao/$f$s" "$PUBLIC_FEEDS/$f$s"
+            done
+          done
+          live=$(sed -n 's/^version: *//p' "$RUNNER_TEMP/reversao/latest-mac.yml" | head -1)
+          [[ "$live" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Could not read the live feed'; exit 1; }
+          echo "LIVE_VERSION=$live" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-reversao-${{ env.LIVE_VERSION }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/reversao/*
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload the versioned files (feeds untouched)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_DOWNLOADS_ACCESS_KEY_ID: ${{ secrets.R2_DOWNLOADS_ACCESS_KEY_ID }}
+          R2_DOWNLOADS_SECRET_ACCESS_KEY: ${{ secrets.R2_DOWNLOADS_SECRET_ACCESS_KEY }}
+        run: node scripts/mexerica/publicar-downloads.mjs desktop-files release
+      - name: Summary
+        env:
+          VERSION: ${{ needs.fonte.outputs.version }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Desktop $VERSION: files uploaded, feeds unchanged"
+            echo
+            echo "Previous feeds saved as \`desktop-reversao-$LIVE_VERSION-$GITHUB_RUN_ID\`."
+            echo "To switch the feeds, on the Mac with the release key, from apps/desktop at the same commit:"
+            echo
+            echo '\`\`\`'
+            echo "gh run download $GITHUB_RUN_ID -R $GITHUB_REPOSITORY -n desktop-release-$VERSION-$GITHUB_RUN_ID -D release"
+            echo 'node scripts/mexerica/publicar-downloads.mjs desktop release'
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
