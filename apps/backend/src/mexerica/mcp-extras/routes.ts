@@ -1,18 +1,10 @@
 import { Hono } from 'hono'
 
-import { credentialSource } from '@/lib/agent/db/credential-source'
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { enforceConfiguredConnectionPolicy } from '@/mexerica/connection-policy-store'
 import { hasDuplicateKeys, readCappedBody } from '@/mexerica/strict-json'
-import {
-  assertConversationSendable,
-  readTeamIdCandidate,
-  resolveVerifiedTeamId,
-} from '@/routes/agent/team-scope'
-import { normalizeCredentialAccess } from '@/routes/agent-sessions/credential-normalize'
 
 import { validateElicitationContent } from './elicitation-schema'
 import { defaultElicitationStore, toElicitationCardView } from './elicitation-store'
@@ -25,7 +17,7 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 import type { ObjectId } from 'mongodb'
 
-type Ctx = Context<{ Variables: AuthVariables }>
+export type McpExtrasCtx = Context<{ Variables: AuthVariables }>
 export type PromptServerScope = { teamId: string; botId: string; mcpServerIds: string[] }
 
 const MAX_BODY_BYTES = 32 * 1024
@@ -33,7 +25,11 @@ const ID_RE = /^[A-Za-z0-9-]{1,64}$/u
 
 export type McpExtrasRouteDeps = {
   store: Pick<ElicitationStore, 'listPending' | 'get' | 'decide'>
-  resolveScope: (c: Ctx, userId: string, sessionId: string) => Promise<PromptServerScope | null>
+  resolveScope: (
+    c: McpExtrasCtx,
+    userId: string,
+    sessionId: string,
+  ) => Promise<PromptServerScope | null>
   findServers: (teamId: string, ids: ObjectId[]) => Promise<TeamMcpServer[]>
   decryptSecret: typeof decryptCustomMcpSecret
   enforcePolicy: typeof enforceConfiguredConnectionPolicy
@@ -42,31 +38,12 @@ export type McpExtrasRouteDeps = {
   now: () => number
 }
 
-async function defaultResolveScope(
-  c: Ctx,
-  userId: string,
-  sessionId: string,
-): Promise<PromptServerScope | null> {
-  const given = c.req.query('teamId')
-
-  if (given !== undefined && !given.trim()) return null
-  const asked = readTeamIdCandidate(c)
-  const teamId = await resolveVerifiedTeamId(c, asked)
-
-  if (asked && teamId !== asked) return null
-  if (!teamId || !(await getTeamMembership(userId, teamId))) return null
-  const conv = await assertConversationSendable(sessionId, userId, teamId)
-
-  if (!conv || conv.archivedAt || conv.kind === 'channel') return null
-  const source = await credentialSource(conv)
-  const access = normalizeCredentialAccess(source.credentialAccess)
-
-  return { teamId, botId: source.sessionId, mcpServerIds: access.mcpServerIds }
-}
-
-const liveDeps: McpExtrasRouteDeps = {
+/** The live dependencies; the route layer supplies how a session's scope is resolved. */
+export const liveMcpExtrasDeps = (
+  resolveScope: McpExtrasRouteDeps['resolveScope'],
+): McpExtrasRouteDeps => ({
   store: defaultElicitationStore,
-  resolveScope: defaultResolveScope,
+  resolveScope,
   findServers: async (teamId, ids) =>
     await teamMcpServers()
       .find({ teamId, _id: { $in: ids } })
@@ -76,7 +53,7 @@ const liveDeps: McpExtrasRouteDeps = {
   listPrompts: listRemoteMcpPrompts,
   getPrompt: getRemoteMcpPrompt,
   now: () => Date.now(),
-}
+})
 
 function parseJsonBody(raw: Uint8Array): Record<string, unknown> {
   let text: string
@@ -103,10 +80,10 @@ function parseJsonBody(raw: Uint8Array): Record<string, unknown> {
   return parsed as Record<string, unknown>
 }
 
-export function createMcpExtrasRoutes(deps: McpExtrasRouteDeps = liveDeps) {
+export function createMcpExtrasRoutes(deps: McpExtrasRouteDeps) {
   const routes = new Hono<{ Variables: AuthVariables }>()
 
-  async function requireHumanScope(c: Ctx): Promise<PromptServerScope> {
+  async function requireHumanScope(c: McpExtrasCtx): Promise<PromptServerScope> {
     c.header('Cache-Control', 'no-store')
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
       throw new AppError(403, 'session_required', 'Sign in on this device to access MCP controls.')

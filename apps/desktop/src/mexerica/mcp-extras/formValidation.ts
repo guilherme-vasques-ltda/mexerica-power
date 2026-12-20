@@ -1,5 +1,5 @@
 import type { mcpExtrasCopy } from './copy'
-import type { SanitizedFormField } from './contract'
+import type { SanitizedFormField } from '../../../shared/mexerica/mcp-extras'
 
 export type FieldValues = Record<string, string | boolean | string[]>
 

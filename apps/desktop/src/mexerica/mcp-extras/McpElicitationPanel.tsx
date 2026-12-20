@@ -9,7 +9,7 @@ import { mcpExtrasCopy } from './copy'
 import { subscribeMcpElicitationEvents } from './elicitationEvents'
 import { McpElicitationCard } from './McpElicitationCard'
 
-import type { ElicitationCardView } from './contract'
+import type { ElicitationCardView } from '../../../shared/mexerica/mcp-extras'
 
 const ACTIVE_POLL_MS = 1_500
 

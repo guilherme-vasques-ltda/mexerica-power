@@ -4,10 +4,10 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 
-import { MAX_PROMPT_ARG_CHARS, validatePromptArgs } from './contract'
+import { MAX_PROMPT_ARG_CHARS, validatePromptArgs } from '../../../shared/mexerica/mcp-extras'
 import { mcpExtrasCopy } from './copy'
 
-import type { ExpandedMcpPrompt, McpPromptDescriptor } from './contract'
+import type { ExpandedMcpPrompt, McpPromptDescriptor } from '../../../shared/mexerica/mcp-extras'
 
 export function McpPromptDialog({
   prompt,

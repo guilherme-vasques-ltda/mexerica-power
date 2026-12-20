@@ -7,7 +7,7 @@ import { AppSelect } from '../../components/ui/select'
 import { mcpExtrasCopy } from './copy'
 import { buildValidatedFormPayload, initialFormValues } from './formValidation'
 
-import type { ElicitationCardView, SanitizedFormField } from './contract'
+import type { ElicitationCardView, SanitizedFormField } from '../../../shared/mexerica/mcp-extras'
 import type { FieldValues } from './formValidation'
 import type { FormEvent } from 'react'
 

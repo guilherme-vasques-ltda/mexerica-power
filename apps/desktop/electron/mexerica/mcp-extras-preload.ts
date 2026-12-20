@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type { ElicitationDecisionPayload } from '../../src/mexerica/mcp-extras/contract'
+import type { ElicitationDecisionPayload } from '../../shared/mexerica/mcp-extras.ts'
 
 export const mcpExtrasPreloadApi = {
   mexericaListMcpElicitations: (sessionId: string, teamId: string) =>

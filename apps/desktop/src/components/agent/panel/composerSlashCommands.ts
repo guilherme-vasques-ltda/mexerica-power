@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 
-import type { McpPromptDescriptor } from '../../../mexerica/mcp-extras/contract.ts'
+import type { McpPromptDescriptor } from '../../../../shared/mexerica/mcp-extras.ts'
 import type { AgentCommand } from '../../../lib/runtimeExecution.ts'
 
 /** A Nuphos action the composer's `/` menu offers. It runs only when picked. */

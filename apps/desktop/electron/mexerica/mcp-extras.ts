@@ -6,7 +6,7 @@ import {
   parseExpandedPrompt,
   parseMcpPromptsResponse,
   validateHttpsUrl,
-} from '../../src/mexerica/mcp-extras/contract.ts'
+} from '../../shared/mexerica/mcp-extras.ts'
 import { call } from '../atlas/client.ts'
 
 const SESSION_RE = /^[^\s/?#\\]{1,200}$/u

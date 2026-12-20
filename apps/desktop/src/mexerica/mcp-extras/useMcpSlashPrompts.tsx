@@ -6,8 +6,8 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { McpPromptDialog } from './McpPromptDialog'
 
-import type { McpPromptDescriptor } from './contract'
-import type { McpPromptsResponse } from './contract'
+import type { McpPromptDescriptor } from '../../../shared/mexerica/mcp-extras'
+import type { McpPromptsResponse } from '../../../shared/mexerica/mcp-extras'
 import type { RefObject } from 'react'
 
 export function useMcpSlashPrompts(opts: {

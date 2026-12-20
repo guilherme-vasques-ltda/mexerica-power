@@ -8,7 +8,7 @@ import {
   parseMcpPromptsResponse,
   validateHttpsUrl,
   validatePromptArgs,
-} from './contract.ts'
+} from '../../../shared/mexerica/mcp-extras.ts'
 import { buildValidatedFormPayload } from './formValidation.ts'
 
 test('validateHttpsUrl accepts public https and rejects http, javascript, file, and credentials', () => {

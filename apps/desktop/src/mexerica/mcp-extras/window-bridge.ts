@@ -4,7 +4,7 @@ import type {
   ElicitationRespondResult,
   ExpandedMcpPrompt,
   McpPromptsResponse,
-} from './contract'
+} from '../../../shared/mexerica/mcp-extras'
 
 export type McpExtrasWindowApi = {
   mexericaListMcpElicitations(
