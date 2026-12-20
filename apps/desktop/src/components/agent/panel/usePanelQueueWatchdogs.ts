@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { parseAtlasError } from '../../../api/errors'
 import { t } from '../../../i18n/index.ts'
 import { runtimeAllows } from '../../../lib/runtimeExecution'
+import { stopConfirmingTurn } from '../../../mexerica/approval-default/confirm.ts'
 import { toast } from '../../ui/toast'
 
 import { retractTarget, withoutRetracted } from './composerRecall'
@@ -38,6 +39,7 @@ export function usePanelQueueWatchdogs({
   /** Stop the running turn; it says "Stopping…" at once, not when the runtime catches up. */
   const stopTab = useCallback(
     (tab: Tab) => {
+      stopConfirmingTurn(tab.streamId)
       setPhase(tab.id, 'stopping')
       void api.agentCancelRuntime(tab.sessionId, teamIdRef.current).then(
         ({ status }) => {
@@ -110,6 +112,7 @@ export function usePanelQueueWatchdogs({
         }),
       )
 
+    stopConfirmingTurn(tab.streamId)
     setTabs((prev) =>
       prev.map((t) => (t.id === tab.id ? { ...t, retracting: draft.id, phase: 'stopping' } : t)),
     )

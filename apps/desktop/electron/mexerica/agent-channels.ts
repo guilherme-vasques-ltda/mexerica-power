@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { adminChannels } from './admin'
+import { chatImageChannels } from './chat-images'
 import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
 import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
+import { googleAccessChannels } from './google-access-ipc'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
@@ -16,6 +18,7 @@ import { visionChannels } from './vision'
 /** The agent IPC channels Mexerica adds, spread into the app's (main.ts). */
 export const mexericaAgentChannels = {
   ...visionChannels,
+  ...chatImageChannels,
   ...messageQueueChannels,
   ...machineMemoryChannels,
   ...taskPlanChannels,
@@ -26,6 +29,7 @@ export const mexericaAgentChannels = {
   ...sessionRecentsChannels,
   ...connectAiChannels,
   ...engineChannels,
+  ...googleAccessChannels,
   ...deviceAppsChannels,
   ...deviceAppsLocalChannels(),
 }

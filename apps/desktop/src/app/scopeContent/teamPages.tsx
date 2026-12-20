@@ -50,6 +50,7 @@ export function renderTeamPages(ctx: ScopeRenderContext): React.ReactNode | unde
     onCount,
     onLoading,
     onExitToConnectors,
+    onOpenConversation,
     onOpenAgentChat,
     onOpenPlanInChat,
     isTeamAdmin,
@@ -186,6 +187,7 @@ export function renderTeamPages(ctx: ScopeRenderContext): React.ReactNode | unde
         refreshKey={refreshKey}
         onCount={onCount}
         onOpenConnectors={() => onSelectActive('team.integrations')}
+        onOpenTask={onOpenConversation}
       />,
     )
   }

@@ -1635,6 +1635,8 @@
   "GET /teams/:teamId/equivalent-models": "admin",
   "PUT /teams/:teamId/equivalent-models": "admin",
   "GET /teams/:teamId/linear": "member",
+  "POST /teams/:teamId/linear/task/preview": "member",
+  "POST /teams/:teamId/linear/task/confirm": "member",
   "POST /teams/:teamId/linear/keys": "member",
   "PATCH /teams/:teamId/linear/keys/:id": "member",
   "DELETE /teams/:teamId/linear/keys/:id": "member",
