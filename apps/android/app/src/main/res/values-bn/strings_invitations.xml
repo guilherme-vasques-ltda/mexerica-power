@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">দল আমন্ত্রণ</string>
+    <string name="invitations_banner_one">%1$s আপনাকে আমন্ত্রণ জানিয়েছেন</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$dটি টিম আমন্ত্রণ</item>
+        <item quantity="other">%1$dটি টিম আমন্ত্রণ</item>
+    </plurals>
+    <string name="invitations_review">পর্যালোচনা</string>
+    <string name="invitations_retry">আবার চেষ্টা করুন</string>
+    <string name="invitations_empty_hint">নতুন আমন্ত্রণ এখানে দেখা যাবে।</string>
+    <string name="invitations_accept">গ্রহণ করুন</string>
+    <string name="invitations_reject">প্রত্যাখ্যান করুন</string>
+    <string name="invitations_none">কোনো মুলতুবি আমন্ত্রণ নেই।</string>
+    <string name="invitations_gone">এই আমন্ত্রণ আগেই উত্তর দেওয়া বা তুলে নেওয়া হয়েছে।</string>
+    <string name="invitations_team_gone">এই টিমটি আর নেই।</string>
+    <string name="invitations_forbidden">আপনি এই আমন্ত্রণের উত্তর দিতে পারবেন না।</string>
+    <string name="invitations_failed">আমন্ত্রণের উত্তর দেওয়া যায়নি। আবার চেষ্টা করুন।</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">Turno fallito.</string>
+    <string name="failed_turn_timed_out">Turno scaduto.</string>
+    <string name="failed_turn_stopped">Fermato.</string>
+    <string name="failed_turn_retry">Riprova</string>
+    <string name="failed_turn_copy">Copia</string>
+    <string name="failed_turn_copied">Copiato</string>
+    <string name="failed_message_not_sent">Non inviato</string>
+    <string name="failed_message_edit">Modifica</string>
+</resources>

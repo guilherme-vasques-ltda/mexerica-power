@@ -81,7 +81,7 @@ export function RepoList({
     placeholder = t('No more repositories. Connect GitHub in Settings to see more.')
 
   return (
-    <div className="space-y-1.5">
+    <div id="project-section-repositories" tabIndex={-1} className="space-y-1.5 focus:outline-none">
       <div className="font-medium">{t('GitHub repositories')}</div>
       {toggle && repos.length > 0 && (
         <p className="text-[12px] text-secondary">

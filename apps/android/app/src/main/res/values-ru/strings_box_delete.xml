@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_delete">Удалить компьютер</string>
+    <string name="box_delete_named">Удалить %1$s?</string>
+    <string name="box_delete_failed">Не удалось удалить компьютер</string>
+    <string name="box_delete_body">Это безвозвратно удаляет компьютер, его файлы и входы в его инструменты искусственного интеллекта, а также останавливает выполнение задач, выполняемых на нем. История ваших задач сохраняется в Nuphos.</string>
+</resources>

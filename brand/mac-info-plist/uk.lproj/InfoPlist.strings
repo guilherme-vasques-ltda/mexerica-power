@@ -1,0 +1,4 @@
+"NSCalendarsFullAccessUsageDescription" = "Mexerica читає й змінює події календаря лише для Bot, якому ви дозволили користуватися Календарем на цьому Mac.";
+"NSRemindersFullAccessUsageDescription" = "Mexerica читає й змінює нагадування лише для Bot, якому ви дозволили користуватися Нагадуваннями на цьому Mac.";
+"NSContactsUsageDescription" = "Mexerica шукає контакти, лише за дозволеними вами полями, для Bot, якому ви дозволили користуватися Контактами на цьому Mac.";
+"NSAppleEventsUsageDescription" = "Mexerica використовує автоматизацію, щоб повідомляти Computer Use про завершення ходу Bot, а також шукати й редагувати нотатки в Нотатках, коли ви дозволяєте Bot користуватися Нотатками на цьому Mac.";

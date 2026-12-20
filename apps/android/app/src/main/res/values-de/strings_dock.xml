@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dock_new_tab">Neuer Tab</string>
+    <string name="chat_dock_recent">Neu</string>
+    <string name="chat_dock_workspace">Arbeitsbereich</string>
+    <string name="chat_dock_browser">Browser</string>
+    <string name="chat_dock_files">Dateien</string>
+    <string name="chat_dock_local_terminal">Lokales Terminal</string>
+    <string name="chat_dock_runtime_terminal">Laufzeitterminal</string>
+    <string name="chat_dock_architecture">Architektur</string>
+    <string name="chat_dock_designs">Designs</string>
+    <string name="chat_dock_dashboards">Dashboards</string>
+    <string name="chat_dock_monitoring">Überwachung</string>
+    <string name="chat_dock_opened_on_mac">%1$s ist auf deinem Mac geöffnet.</string>
+    <string name="chat_dock_favorites">Favoriten</string>
+    <string name="chat_dock_search_destinations">Suche nach Zielen oder Verlauf</string>
+    <string name="chat_dock_search_for">Suchen nach „%1$s“</string>
+</resources>

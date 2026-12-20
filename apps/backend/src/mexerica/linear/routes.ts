@@ -11,6 +11,7 @@ import { currentEntry } from '../official-mcp/membership'
 import { requireLinear } from './availability'
 import { connectAccount } from './connect'
 import { disconnectAccount, renameAccount } from './connections'
+import { setAccountBot, setNewBots } from './grants'
 import { linearStatus } from './status'
 
 import type { LinearDeps, Owner } from './connections'
@@ -18,6 +19,7 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const keyBody = z.object({ key: z.string().min(1).max(4096) }).strict()
 const nameBody = z.object({ name: z.string().trim().max(64).nullable() }).strict()
+const verbsBody = z.object({ verbs: z.array(z.unknown()).max(20) }).strict()
 
 type Vars = { Variables: AuthVariables & { teamId: string } }
 
@@ -65,6 +67,8 @@ export function createLinearRoutes(deps: LinearDeps = {}) {
 
   team.use('/keys', requireEnabled)
   team.use('/keys/*', requireEnabled)
+  team.use('/accounts', requireEnabled)
+  team.use('/accounts/*', requireEnabled)
 
   team.post('/keys', zv('json', keyBody), async (c) =>
     c.json(await connectAccount(await owner(c), c.req.valid('json').key, deps), 201),
@@ -79,6 +83,21 @@ export function createLinearRoutes(deps: LinearDeps = {}) {
 
     return c.body(null, 204)
   })
+
+  team.put('/accounts/:accountId/bots/:botId', zv('json', verbsBody), async (c) =>
+    c.json(
+      await setAccountBot(
+        await owner(c),
+        c.req.param('accountId'),
+        c.req.param('botId'),
+        c.req.valid('json').verbs,
+      ),
+    ),
+  )
+
+  team.put('/accounts/:accountId/new-bots', zv('json', verbsBody), async (c) =>
+    c.json(await setNewBots(await owner(c), c.req.param('accountId'), c.req.valid('json').verbs)),
+  )
 
   return { team }
 }

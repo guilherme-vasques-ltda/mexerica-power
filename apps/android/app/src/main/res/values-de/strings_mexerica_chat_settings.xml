@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot-Name</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot-Bild</string>
+    <string name="mexerica_chat_settings_bot_model_config">Modelleinstellungen</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Vorher</string>
+    <string name="mexerica_chat_settings_after">Nachher</string>
+    <string name="mexerica_chat_settings_empty">(leer)</string>
+    <string name="mexerica_chat_settings_expires">Gültig bis %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Autorisieren</string>
+    <string name="mexerica_chat_settings_keep">So lassen</string>
+    <string name="mexerica_chat_settings_executing">Änderung wird vorgenommen…</string>
+    <string name="mexerica_chat_settings_done">Fertig. Die Einstellung wurde geändert.</string>
+    <string name="mexerica_chat_settings_failed">Die Änderung wurde nicht vorgenommen. Nichts wurde geändert.</string>
+    <string name="mexerica_chat_settings_refused">Unverändert gelassen. Nichts wurde geändert.</string>
+    <string name="mexerica_chat_settings_expired">Dieser Vorschlag ist abgelaufen. Nichts wurde geändert.</string>
+    <string name="mexerica_chat_settings_load_failed">Diese Einstellungsänderung konnte nicht geladen werden.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Deine Entscheidung wurde nicht gespeichert: Nur du in der App kannst darüber entscheiden.</string>
+    <string name="mexerica_chat_settings_error_not_found">Deine Entscheidung wurde nicht gespeichert: Dieser Vorschlag existiert nicht mehr.</string>
+    <string name="mexerica_chat_settings_error_decided">Deine Entscheidung wurde nicht gespeichert: Dieser Vorschlag wurde bereits entschieden.</string>
+    <string name="mexerica_chat_settings_error_busy">Deine Entscheidung wurde nicht gespeichert: Eine andere Änderung läuft gerade. Versuche es gleich noch einmal.</string>
+    <string name="mexerica_chat_settings_error_not_open">Deine Entscheidung wurde nicht gespeichert: Diese Karte ist nicht mehr offen.</string>
+    <string name="mexerica_chat_settings_error_changed">Deine Entscheidung wurde nicht gespeichert: Die Einstellung hat sich seit dem Vorschlag geändert. Nichts wurde geändert.</string>
+    <string name="mexerica_chat_settings_error_failed">Deine Entscheidung wurde nicht gespeichert. Versuche es gleich noch einmal.</string>
+    <string name="mexerica_chat_settings_tool_read">Einstellungen lesen</string>
+    <string name="mexerica_chat_settings_tool_propose">Einstellungsänderung vorschlagen</string>
+    <string name="mexerica_chat_settings_unknown">Wir konnten nicht bestätigen, was mit dieser Änderung passiert ist.</string>
+    <string name="mexerica_chat_settings_other_team">Öffne das Team dieses Gesprächs, um die Änderung zu sehen.</string>
+    <string name="mexerica_chat_settings_detail_read">Einstellungen gelesen.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Änderung vorgeschlagen. Sieh dir die Karte an, um sie zu genehmigen.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Einstellungen konnten nicht gelesen werden.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Änderung konnte nicht vorgeschlagen werden.</string>
+    <string name="mexerica_chat_settings_check_again">Überprüfe es noch einmal</string>
+</resources>

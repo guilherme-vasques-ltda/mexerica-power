@@ -1,7 +1,8 @@
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_consent_title">Antes de usar agentes de IA</string>
     <string name="profile_consent_recipients_title">Quién recibe estos datos</string>
+    <string name="profile_consent_recipients_body_opencode">Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de OpenCode (OpenCode Zen cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio.</string>
     <string name="profile_consent_choice_title">Tu elección</string>
     <string name="profile_consent_read_privacy_policy">Leer la política de privacidad</string>
     <string name="profile_consent_agree">Aceptar y continuar</string>

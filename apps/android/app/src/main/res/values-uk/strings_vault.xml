@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Сховище</string>
+    <string name="vault_intro">Зберігайте секрети, доступні лише схваленим пристроям. Nuphos зберігає їх зашифрованими.</string>
+    <string name="vault_load_failed">Не вдалося завантажити ваше сховище.</string>
+    <string name="vault_failed">Щось пішло не так. Спробуйте ще раз.</string>
+    <string name="vault_changed">Змінено на іншому пристрої. Спробуйте ще раз.</string>
+    <string name="vault_unlock">Розблокувати Сейф</string>
+    <string name="vault_set_up">Налаштувати цей телефон</string>
+    <string name="vault_set_up_body">Додайте цей телефон до Сейфа. Ключ захищено на пристрої.</string>
+    <string name="vault_needs_lock">Установіть блокування екрана для роботи із Сейфом.</string>
+    <string name="vault_devices">Пристрої</string>
+    <string name="vault_this_device">%1$s (цей телефон)</string>
+    <string name="vault_waiting">Очікування затвердження</string>
+    <string name="vault_waiting_note">Схваліть цей телефон із пристрою в Сейфі.</string>
+    <string name="vault_approve">Затвердити</string>
+    <string name="vault_approve_title">Схвалити %1$s?</string>
+    <string name="vault_approve_body">Схвалюйте, лише якщо код збігається з іншим пристроєм:\n\n%1$s</string>
+    <string name="vault_remove">видалити</string>
+    <string name="vault_remove_title">Видалити %1$s зі свого сховища?</string>
+    <string name="vault_remove_body">Він перестане отримувати нові елементи.</string>
+    <string name="vault_items">Предмети</string>
+    <string name="vault_empty">Ваше сховище порожнє.</string>
+    <string name="vault_shared_with">Спільно з %1$s</string>
+    <string name="vault_add">Додати елемент</string>
+    <string name="vault_edit">Редагувати</string>
+    <string name="vault_save">зберегти</string>
+    <string name="vault_show">Показати</string>
+    <string name="vault_hide">Сховати</string>
+    <string name="vault_copy">Копіювати</string>
+    <string name="vault_delete">Видалити</string>
+    <string name="vault_delete_title">Видалити %1$s?</string>
+    <string name="vault_delete_body">Кожен пристрій втрачає його. Це неможливо скасувати.</string>
+    <string name="vault_name">Ім\'я</string>
+    <string name="vault_name_rules">Літери, цифри, «.», «_» або «-», до 128.</string>
+    <string name="vault_value">Значення</string>
+    <string name="vault_too_large">До 64 КіБ.</string>
+    <string name="vault_key_lost">Ключ на цьому телефоні більше не працює. Видаліть і налаштуйте заново.</string>
+    <string name="vault_backend_old">Ваш сервер Nuphos поки не підтримує додавання з телефона.</string>
+</resources>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
-<!-- Copied verbatim from iOS apps/ios/Shared/Localizable.xcstrings (CloudOnboardingTour, MobileOnboardingEntry, OnboardingConnectorActions, NubieOnboardingImport). -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="onboarding_more">Más</string>
     <string name="onboarding_switch_account">Cambiar de cuenta</string>
     <string name="onboarding_continue">Continuar</string>
@@ -38,6 +36,9 @@
     <string name="onboarding_computer_mail_tab">Correo · Re: Arranque del T3</string>
     <string name="onboarding_computer_calendar">Calendario</string>
     <string name="onboarding_computer_mail">Correo</string>
+    <string name="onboarding_computer_mail_subject">Re: Inicio del T3</string>
+    <string name="onboarding_computer_mail_to">Para: Dana Chen</string>
+    <string name="onboarding_computer_mail_greeting">Hola, Dana:</string>
     <string name="onboarding_computer_reply">El jueves a las 15:00 nos viene bien. Mañana envío la agenda.</string>
     <string name="onboarding_computer_tue">mar</string>
     <string name="onboarding_computer_wed">mié</string>
@@ -56,6 +57,8 @@
     <string name="onboarding_tools_more">AWS, Grafana, bases de datos y más de 20 se conectan desde Nuphos en tu ordenador.</string>
     <string name="onboarding_notifications_title">Entérate cuando tu Bot te necesite</string>
     <string name="onboarding_notifications_detail">Recibe un aviso cuando el trabajo termine o necesite una respuesta, y responde desde el propio aviso.</string>
+    <string name="onboarding_notifications_date">Viernes, 20 de noviembre</string>
+    <string name="onboarding_notifications_now">ahora</string>
     <string name="onboarding_notifications_standup_done">Listo. 5 puntos clave y 2 tareas pendientes.</string>
     <string name="onboarding_notifications_frida">Redacté respuestas a 3 correos. ¿Quieres revisarlas antes de que las envíe?</string>
     <string name="onboarding_notifications_on">Las notificaciones están activadas</string>
@@ -118,4 +121,5 @@
     <string name="onboarding_try_prompt_plaud">Plaud está conectado. Resume mi grabación más reciente.</string>
     <string name="onboarding_try_prompt_github">GitHub está conectado. Muéstrame hasta tres pull requests o issues recientes que necesiten mi atención.</string>
     <string name="onboarding_try_prompt_sentry">Sentry está conectado. Muéstrame hasta tres errores recientes sin resolver.</string>
+    <string name="my_workspace">Mi espacio de trabajo</string>
 </resources>

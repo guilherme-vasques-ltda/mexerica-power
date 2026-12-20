@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot नाम</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot चित्र</string>
+    <string name="mexerica_chat_settings_bot_model_config">मॉडल सेटिंग्स</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">पहले</string>
+    <string name="mexerica_chat_settings_after">बाद में</string>
+    <string name="mexerica_chat_settings_empty">(खाली)</string>
+    <string name="mexerica_chat_settings_expires">%1$s तक वैध</string>
+    <string name="mexerica_chat_settings_authorize">अधिकृत करें</string>
+    <string name="mexerica_chat_settings_keep">जैसा है वैसा रखें</string>
+    <string name="mexerica_chat_settings_executing">बदलाव लागू हो रहा है…</string>
+    <string name="mexerica_chat_settings_done">हो गया। सेटिंग बदल गई।</string>
+    <string name="mexerica_chat_settings_failed">बदलाव नहीं हुआ। कुछ नहीं बदला।</string>
+    <string name="mexerica_chat_settings_refused">पहले जैसा रखा गया। कुछ नहीं बदला।</string>
+    <string name="mexerica_chat_settings_expired">यह प्रस्ताव समाप्त हो गया। कुछ नहीं बदला।</string>
+    <string name="mexerica_chat_settings_load_failed">यह सेटिंग बदलाव लोड नहीं हो सका।</string>
+    <string name="mexerica_chat_settings_error_not_allowed">निर्णय सहेजा नहीं गया: ऐप में केवल आप ही यह तय कर सकते हैं।</string>
+    <string name="mexerica_chat_settings_error_not_found">निर्णय सहेजा नहीं गया: यह प्रस्ताव अब नहीं है।</string>
+    <string name="mexerica_chat_settings_error_decided">निर्णय सहेजा नहीं गया: यह प्रस्ताव पहले ही तय हो चुका है।</string>
+    <string name="mexerica_chat_settings_error_busy">निर्णय सहेजा नहीं गया: दूसरा बदलाव चल रहा है। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="mexerica_chat_settings_error_not_open">निर्णय सहेजा नहीं गया: यह कार्ड अब खुला नहीं है।</string>
+    <string name="mexerica_chat_settings_error_changed">निर्णय सहेजा नहीं गया: प्रस्ताव के बाद सेटिंग बदल गई। कुछ नहीं बदला।</string>
+    <string name="mexerica_chat_settings_error_failed">निर्णय सहेजा नहीं गया। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="mexerica_chat_settings_tool_read">सेटिंग्स पढ़ी जा रही हैं</string>
+    <string name="mexerica_chat_settings_tool_propose">सेटिंग बदलाव प्रस्तावित किया जा रहा है</string>
+    <string name="mexerica_chat_settings_unknown">हम पक्का नहीं कर सके कि इस बदलाव के साथ क्या हुआ।</string>
+    <string name="mexerica_chat_settings_other_team">यह बदलाव देखने के लिए इस बातचीत की टीम खोलें।</string>
+    <string name="mexerica_chat_settings_detail_read">सेटिंग्स पढ़ी गईं।</string>
+    <string name="mexerica_chat_settings_detail_proposed">बदलाव प्रस्तावित। अनुमति देने के लिए कार्ड देखें।</string>
+    <string name="mexerica_chat_settings_detail_read_failed">सेटिंग्स पढ़ी नहीं जा सकीं।</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">बदलाव का प्रस्ताव नहीं दिया जा सका।</string>
+    <string name="mexerica_chat_settings_check_again">दोबारा जांचें</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Oñemondóva ñe’ẽ rupive</string>
+    <string name="mexerica_voice_mark_delegated">Mba’égui: llamada</string>
+    <string name="mexerica_voice_suspended">Ojeikepaite oñemboty peteĩ ñe’ẽjerure rupive.</string>
+    <string name="mexerica_voice_suspended_type">Ojeikepaite oñemboty peteĩ ñe’ẽjerure rupive. Ehai peteĩ mba’ejerure pyahu reñepyrũ jey hag̃ua.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Jeike pavẽ opyta voz jerure rehe. Opa rire ehai pyahu.</string>
+    <string name="mexerica_voice_not_run">Ko ñe’ẽjerure ndojejapóikuri. Ehai pe mba’ejerure pe app-pe.</string>
+</resources>

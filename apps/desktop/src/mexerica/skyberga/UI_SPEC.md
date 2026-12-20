@@ -1438,7 +1438,7 @@ Faixa entre o corpo e o composer, com borda Laranja:
 - Menu: “Enviando o seu microfone e a sua tela para o Gemini Live” (ou só o microfone, ou só
   a tela), o medidor “01:05 · cerca de US$ 0,12 de US$ 1,00” e **Parar o Live** (`stopLive`).
 - Bloquear a tela ou pôr o Mac para dormir manda `stopLive`.
-- Textos nos 10 idiomas, em `live-indicator-copy.ts`, pela língua escolhida no app.
+- Textos nos 21 idiomas, em `live-indicator-copy.ts`, pela língua escolhida no app.
 - O que vai ao provedor continua sendo só a janela admitida: o próprio Mexerica (app, painel,
   auxiliares e páginas do app no navegador) e os apps protegidos nunca são admitidos (trava
   MEP-1076 em `safety-gate.ts`), e a captura é refeita a cada quadro.
@@ -1571,7 +1571,7 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   permanecem desabilitadas tanto na UI quanto na validação do processo principal.
 - **Retrocompatibilidade:** arquivos de preferências salvos antes desta mudança (sem o campo
   `quick`) continuam válidos. A chave pai aparece ligada, sem ativar as capacidades filhas.
-- **Idiomas:** os textos do cartão têm tradução nos 10 idiomas suportados pelo aplicativo
+- **Idiomas:** os textos do cartão têm tradução nos 21 idiomas suportados pelo aplicativo
   (`copy.quick.ts` + `copy.ts`).
 - **Arquivos:** `quick-preferences.ts`, `QuickSettings.tsx`, `copy.quick.ts`.
 

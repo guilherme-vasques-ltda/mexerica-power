@@ -1,7 +1,8 @@
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_consent_title">AI エージェントを使う前に</string>
     <string name="profile_consent_recipients_title">このデータの送信先</string>
+    <string name="profile_consent_recipients_body_opencode">ご利用の AI エンジンやモデルに応じて、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、OpenCode が利用するモデル提供元（未サインイン時は OpenCode Zen）、または Amazon Web Services が含まれます。追跡が有効な場合、Mexerica は診断とサービス改善のため、会話やツールの内容を含む実行記録を保存します。</string>
     <string name="profile_consent_choice_title">あなたの選択</string>
     <string name="profile_consent_read_privacy_policy">プライバシーポリシーを読む</string>
     <string name="profile_consent_agree">同意して続行</string>

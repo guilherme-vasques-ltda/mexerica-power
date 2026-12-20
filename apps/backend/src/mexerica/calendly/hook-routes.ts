@@ -6,7 +6,6 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { requireAuth } from '@/middleware/auth/core'
 
 import { calendlyAvailable, requireCalendly } from './availability'
 import { markNoticesSeen, sendPhoneNotice, unseenNotices } from './notice-views'
@@ -47,8 +46,8 @@ export function createCalendlyHookRoutes(send: NoticeSender = sendPhoneNotice) {
 
 const seenBody = z.object({ ids: z.array(z.string().max(24)).min(1).max(50) }).strict()
 
-/** `auth` stands in for the sign-in check in tests. */
-export function createCalendlyNoticeRoutes(auth: MiddlewareHandler = requireAuth) {
+/** `auth` is the sign-in check, passed in where the routes are mounted. */
+export function createCalendlyNoticeRoutes(auth: MiddlewareHandler) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', auth, personOnly, async (c, next) => {
@@ -69,4 +68,3 @@ export function createCalendlyNoticeRoutes(auth: MiddlewareHandler = requireAuth
 }
 
 export const calendlyHookRoutes = createCalendlyHookRoutes()
-export const calendlyNoticeRoutes = createCalendlyNoticeRoutes()

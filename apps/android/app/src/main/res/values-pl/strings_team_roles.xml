@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">Administrator</string>
+    <string name="team_role_editor">Redaktor</string>
+    <string name="team_role_viewer">Przeglądarka</string>
+    <string name="team_role_summary_administrator">Wszystko, co może zrobić redaktor, plus członkowie, integracje i ustawienia zespołu.</string>
+    <string name="team_role_summary_editor">Edytuje współdzieloną pracę zespołu i korzysta z jego danych uwierzytelniających, ale nie może łączyć integracji ani zarządzać członkami.</string>
+    <string name="team_role_summary_viewer">Widzi pracę zespołu, rozmawia z Bots i uruchamia zapytania do bazy danych w trybie tylko do odczytu, ale nie może edytować udostępnionej pracy ani korzystać z danych uwierzytelniających w chmurze, Kubernetes ani Git.</string>
+    <string name="team_role_can">Może</string>
+    <string name="team_role_cannot">Nie mogę</string>
+    <string name="team_capability_view_team">Zobacz członków zespołu, tablice, dashboardy i połączone konta</string>
+    <string name="team_capability_chat">Rozmawiaj z Bots i pracuj nad zadaniami</string>
+    <string name="team_capability_query_databases">Uruchamiaj zapytania tylko do odczytu w bazach danych zespołu</string>
+    <string name="team_capability_use_credentials">Skorzystaj z chmury zespołu, danych uwierzytelniających Kubernetes i Git</string>
+    <string name="team_capability_edit_shared_work">Twórz i edytuj tablice, projekty, diagramy architektury i pulpity nawigacyjne zespołów</string>
+    <string name="team_capability_change_databases">Twórz, zatwierdzaj i uruchamiaj zmiany w bazie danych</string>
+    <string name="team_capability_change_monitors">Dodawaj, zmieniaj i wstrzymuj monitory czasu pracy</string>
+    <string name="team_capability_write_team_knowledge">Zapisz umiejętności, instrukcje i wspomnienia zespołu</string>
+    <string name="team_capability_create_triggers">Utwórz wyzwalacze rozpoczynające pracę nad harmonogramem lub wydarzeniem</string>
+    <string name="team_capability_rename_team">Zmień nazwę zespołu i zmień jego wizerunek</string>
+    <string name="team_capability_connect_integrations">Połącz lub usuń konta w chmurze, klastry, bazy danych i inne integracje</string>
+    <string name="team_capability_manage_members">Zapraszaj ludzi, zmieniaj role i usuwaj członków</string>
+    <string name="team_capability_manage_team_settings">Zarządzaj serwerami webhooks, MCP, narzędziami AI i dozwolonymi domenami e-mail</string>
+    <string name="team_role_change_confirm">Zmienić %1$s na %2$s? %3$s</string>
+</resources>

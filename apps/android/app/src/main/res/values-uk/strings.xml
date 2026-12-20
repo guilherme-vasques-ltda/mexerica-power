@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">Увійдіть або створіть обліковий запис.</string>
+    <string name="sign_in">Увійдіть</string>
+    <string name="signing_in">Вхід…</string>
+    <string name="sign_out">Вийти</string>
+    <string name="account">Обліковий запис</string>
+    <string name="profile_close_account">Закрити обліковий запис</string>
+    <string name="done">Готово</string>
+    <string name="cancel">Скасувати</string>
+    <string name="try_again">Спробуйте знову</string>
+    <string name="search_plans">Пошук планів</string>
+    <string name="filter_chats">Фільтр завдань</string>
+    <string name="filter_plans">Фільтр планів</string>
+    <string name="team_chats">Завдання команди</string>
+    <string name="show_dismissed">Показати приховані</string>
+    <string name="ask_nuphos">Запитайте Nuphos про що завгодно…</string>
+    <string name="queue_message">Поставити повідомлення в чергу…</string>
+    <string name="send">Надіслати</string>
+    <string name="stop">СТІЙ</string>
+    <string name="no_chats">Завдань ще немає</string>
+    <string name="no_chats_body">Початі завдання з’являються тут. Натисніть +, щоб почати.</string>
+    <string name="couldnt_load_chats">Не вдалося завантажити завдання</string>
+    <string name="couldnt_load_plans">Не вдалося завантажити плани</string>
+    <string name="couldnt_load_teams">Не вдалося завантажити команди</string>
+    <string name="loading_chats">Завантаження завдань…</string>
+    <string name="page_agent">завдання</string>
+    <string name="page_triggers">Тригери</string>
+    <string name="switch_page">Перемкнути сторінку</string>
+    <string name="approve">Затвердити</string>
+    <string name="approve_once">Схвалити один раз</string>
+    <string name="deny">Заперечувати</string>
+    <string name="auto_mode">Автоматичний режим</string>
+    <string name="bypass_permissions">Повний доступ</string>
+    <string name="shell_desktop_trackpad">Тягніть для курсора. Торкніться для кліку; два пальці для прокрутки.</string>
+    <string name="reply_failed_tools">Ця модель не приймає інструменти. Виберіть іншу модель.</string>
+    <string name="reply_failed_offline">Комп\'ютер бота вимкнений або не підключений.</string>
+    <string name="reply_failed_auth">Ключ або постачальник Bot був відхилений.</string>
+    <string name="reply_failed_usage">Ліміт використання вичерпано.</string>
+    <string name="reply_failed_timeout">Bot відповідав занадто довго.</string>
+    <string name="reply_failed_opencode_config">Mexerica на цьому комп’ютері застаріла. Оновіть застосунок.</string>
+    <string name="reply_failed_no_model">Модель не вибрано. Підключіть ШІ або виберіть модель для цього Bot.</string>
+    <string name="reply_failed_unknown">Bot не зміг відповісти.</string>
+</resources>
