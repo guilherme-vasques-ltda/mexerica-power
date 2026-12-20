@@ -5,6 +5,8 @@
  * probabilities, the usage) never passes, and the model is always the name the caller asked for.
  */
 
+import { errorBody } from './ai-gateway-errors'
+
 type Json = Record<string, unknown>
 type Check = (value: unknown) => boolean
 
@@ -195,4 +197,89 @@ export function sseParser() {
       return [...events, ...finish()]
     },
   }
+}
+
+const SSE_HEADERS = {
+  'content-type': 'text/event-stream; charset=utf-8',
+  'cache-control': 'no-store',
+}
+const STREAM_FAILED = 502
+
+/** Relays sanitized SSE chunks from the gateway upstream and records final usage once. */
+export function streamGatewayResponse(options: {
+  upstream: Response
+  id: string
+  routeId: string
+  record: (status: number, usage: Json | undefined) => Promise<void>
+}): Response | null {
+  const { upstream, id, routeId, record } = options
+  const reader = upstream.body?.getReader()
+
+  if (!reader) return null
+  const decoder = new TextDecoder()
+  const encoder = new TextEncoder()
+  const parser = sseParser()
+  let finished = false
+  let usage: Json | undefined
+
+  const relay = (events: SseEvent[]) => {
+    const out: string[] = []
+
+    for (const event of events) {
+      if (finished) break
+      if (event.done) {
+        out.push('data: [DONE]')
+        finished = true
+        continue
+      }
+      const chunk = 'data' in event ? scrubCompletion(event.data, id, routeId) : null
+
+      if (!chunk) {
+        out.push(`data: ${JSON.stringify(errorBody('unavailable'))}`)
+        finished = true
+        usage = undefined
+
+        return { text: out, failed: true }
+      }
+      if (chunk.usage) usage = chunk.usage as Json
+      out.push(`data: ${JSON.stringify(chunk)}`)
+    }
+
+    return { text: out, failed: false }
+  }
+
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          const events = done
+            ? [...parser.take(decoder.decode()), ...parser.end()]
+            : parser.take(decoder.decode(value, { stream: true }))
+          const { text, failed: bad } = relay(events)
+
+          if (done && !bad && !finished)
+            text.push(`data: ${JSON.stringify(errorBody('unavailable'))}`)
+          if (text.length > 0) controller.enqueue(encoder.encode(`${text.join('\n\n')}\n\n`))
+          if (bad || finished || done) {
+            await record(bad || !finished ? STREAM_FAILED : upstream.status, usage)
+            await reader.cancel().catch(() => {})
+            controller.close()
+
+            return
+          }
+          if (text.length > 0) return
+        }
+      } catch {
+        await record(499, usage)
+        controller.error(new Error('IA do Mexerica stream ended'))
+      }
+    },
+    async cancel() {
+      await reader.cancel().catch(() => {})
+      await record(499, usage)
+    },
+  })
+
+  return new Response(body, { headers: SSE_HEADERS })
 }

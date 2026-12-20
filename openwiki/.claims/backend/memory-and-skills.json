@@ -95,12 +95,12 @@
           "version": "repo-lines-v1:sha256:9e9ede838c5cc2ce547ffb81355b6c4df23cdaeab2780447ba1ebf17daaf33b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAxNDFiNjY1MGZmMGEzOGQ2ZGI4YjA5ODIwMDU4OWIyMGU0MjhkZTU0YmYwZWViZWJmNDEzNTI0NTM2NjNjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVjMTY4NTU5ZjRjYmU4OGYyM2YxOGJhOWMyMTE5YjVmMWY0YTY3MDlmYmEyMzhmMDg5NTYwZjYyZWY3YTIzMCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts#L30-L33",
-          "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyZTExZjZkYWNhNTRmZDI1YzhkODE1NDQ5ZTI0ZDVlN2Q2MGQ5M2ZlMWY4ODBhMzg4NmU0OTU4NDhlY2Y2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg3NjJjNzAwZDQ0OWQyZmYzZjhkMDNhM2YzNTllZDhhMWY1ZGYzZmYyMmQzNGExZTcxOWM3OWE1MGQwNGNlOCJ9"
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts#L31-L34",
+          "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI4ZjNjNTg2YjAxNTYwZjVhNDU1NjZiMWM4ZjM1OGJkMzBiYWY3Yzg0YTU1YzliMTc3ODU2MWFkZGM2MmUwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg3NjJjNzAwZDQ0OWQyZmYzZjhkMDNhM2YzNTllZDhhMWY1ZGYzZmYyMmQzNGExZTcxOWM3OWE1MGQwNGNlOCJ9"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L7-L7",
-          "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI0MzNkMmQ0N2MxNmJlZWM2Nzc5ZmUwMDRhN2Y5ZmFlMDY4NzBlYWIzYmJlZTVkNDhlMmY5NWFjM2Q1NmFkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA3ZWI2ZTVkOTllZDM5M2U2ZTVjMGI4YTUzYjBlMzY1YzZiOTAyMmY2OTAzYmVkNTBmNWQ3YzYzNDhhYWJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
         }
       ]
     },
@@ -318,7 +318,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
-          "version": "repo-file-v1:sha256:7af45236592b17697b13bee78dd444715157fd185b618e691b0e8c69a6d34aac"
+          "version": "repo-file-v1:sha256:a0250cec1ebd15a1a706fc21a270af073ccc4e72cb66f7a3829024f1601db154"
         }
       ]
     },
@@ -430,7 +430,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/service/put.ts",
-          "version": "repo-file-v1:sha256:ed26126dc4f9943a9d0757c29166407bc4215b8437cc8bb95a4a785f68d1aab0"
+          "version": "repo-file-v1:sha256:d44854af4b63e0a8a8d2a6b1c78de427ba7db3ad4a427baaecdce72525e83684"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/service/delete.ts",
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts",
-          "version": "repo-file-v1:sha256:1f39d00c1ea8f9bb2a39c1bc5c9c243e41a5bdba3cbcc512fc0a2c25d4daa29b"
+          "version": "repo-file-v1:sha256:19a88beff35cc4a2b47f78ee63479e82838805d3b9c5bf54f2f6203cb946aff5"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/github/updates.ts",
@@ -482,11 +482,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts",
-          "version": "repo-file-v1:sha256:1f39d00c1ea8f9bb2a39c1bc5c9c243e41a5bdba3cbcc512fc0a2c25d4daa29b"
+          "version": "repo-file-v1:sha256:19a88beff35cc4a2b47f78ee63479e82838805d3b9c5bf54f2f6203cb946aff5"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.test.ts",
-          "version": "repo-file-v1:sha256:a543378d0fee3f441f784a890d962db572a37a6c384b0970e08c292977bcee61"
+          "version": "repo-file-v1:sha256:430f8e7dfc5f9e3b4f01aa94a7dc805eb6f15574ed50d084abdf1f61b0d99c80"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skill-validation/problem.ts",
@@ -587,6 +587,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
           "version": "repo-file-v1:sha256:e0b4717e3531c149673bf08fb4aa0adb7476623ed58d7d6f40e86317ec857cf6"
+        }
+      ]
+    },
+    {
+      "id": "claim_e384850ef50a2d767ea770c7beb1dafd",
+      "statement": "A runtime skill bundle is capped at 2,000 files and one GitHub-installed skill may use at most half of that.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts#L26-L26",
+          "version": "repo-lines-v1:sha256:9e9ede838c5cc2ce547ffb81355b6c4df23cdaeab2780447ba1ebf17daaf33b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAxNDFiNjY1MGZmMGEzOGQ2ZGI4YjA5ODIwMDU4OWIyMGU0MjhkZTU0YmYwZWViZWJmNDEzNTI0NTM2NjNjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVjMTY4NTU5ZjRjYmU4OGYyM2YxOGJhOWMyMTE5YjVmMWY0YTY3MDlmYmEyMzhmMDg5NTYwZjYyZWY3YTIzMCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts#L31-L34",
+          "version": "repo-lines-v1:sha256:3188e8111997f876cbb42de3f3ccf8db01819f792d5517fa57755991aa96c5f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTlkMzY2ZDc3NTk0NmRmNzVhMmYxNjMzNTUzMTE0ZTg3MDdkOGQ1ZWI3MzNmYmM0NGJmMWU2ZWFhZmZhN2Q3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI4ZjNjNTg2YjAxNTYwZjVhNDU1NjZiMWM4ZjM1OGJkMzBiYWY3Yzg0YTU1YzliMTc3ODU2MWFkZGM2MmUwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg3NjJjNzAwZDQ0OWQyZmYzZjhkMDNhM2YzNTllZDhhMWY1ZGYzZmYyMmQzNGExZTcxOWM3OWE1MGQwNGNlOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-validation/scan.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:2255aa8eab86321fe3747d55e0bdbcd620a3d3d7b5f3a0d4706632ede6263708:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI1NWFhOGVhYjg2MzIxZmUzNzQ3ZDU1ZTBiZGJjZDYyMGEzZDNkN2I1ZjNhMGQ0NzA2NjMyZWRlNjI2MzcwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzA3ZWI2ZTVkOTllZDM5M2U2ZTVjMGI4YTUzYjBlMzY1YzZiOTAyMmY2OTAzYmVkNTBmNWQ3YzYzNDhhYWJhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjVlOWJhYzYxNTI3ZWMwMDNhMDE4YTFjYTNkMDU5NmRhN2Q3MzBhZGY4YWNkMWM4ZDlkNDI4NGQ3ZTJmMGZiOCJ9"
         }
       ]
     }

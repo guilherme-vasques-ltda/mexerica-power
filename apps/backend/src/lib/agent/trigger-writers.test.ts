@@ -12,6 +12,7 @@ const CONFIG = new Set<string>([
   ...TRIGGER_CONFIG,
   'configRevision',
   'webhookSecret',
+  'webhookSigningSecret',
   'userId',
   'teamId',
 ])

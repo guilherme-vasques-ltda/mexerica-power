@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { loopToolModule, loopView, LIST_TOOL, RESOLVE_TOOL, SCHEDULE_TOOL } from './tools'
+import {
+  loopToolModule,
+  loopView,
+  LIST_TOOL,
+  REPORT_TOOL,
+  RESOLVE_TOOL,
+  SCHEDULE_TOOL,
+} from './tools'
 
 import type { Loop } from './store'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -17,11 +24,17 @@ const names = (module: ReturnType<typeof loopToolModule>) =>
   module.definitions.map((definition) => (definition as { name: string }).name)
 
 describe('loop tools', () => {
-  test('declares schedule, list and resolve while Loops are on', () => {
-    expect(names(loopToolModule(true))).toEqual([SCHEDULE_TOOL, LIST_TOOL, RESOLVE_TOOL])
+  test('declares schedule, list, report and resolve while Loops are on', () => {
+    expect(names(loopToolModule(true))).toEqual([
+      SCHEDULE_TOOL,
+      LIST_TOOL,
+      REPORT_TOOL,
+      RESOLVE_TOOL,
+    ])
     expect(Object.keys(loopToolModule(true).handlers(ctx))).toEqual([
       SCHEDULE_TOOL,
       LIST_TOOL,
+      REPORT_TOOL,
       RESOLVE_TOOL,
     ])
   })

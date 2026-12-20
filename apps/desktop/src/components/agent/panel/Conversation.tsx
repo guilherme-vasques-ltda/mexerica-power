@@ -9,6 +9,7 @@ import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRout
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
+import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
@@ -56,6 +57,7 @@ export function Conversation({
   isTeamAdmin = false,
   onLoadEarlier,
   onMessageFeedback,
+  onQuote,
 }: ConversationProps) {
   const ref = useRef<HTMLDivElement>(null)
   const shouldFollowRef = useRef(true)
@@ -166,6 +168,7 @@ export function Conversation({
       )}
       <div
         ref={ref}
+        data-quote-scroll-root=""
         onScroll={handleScroll}
         onWheel={handleWheel}
         onPointerDown={handleUserScrollIntent}
@@ -178,58 +181,64 @@ export function Conversation({
         // Room at the end for the bars floating above the composer, so the last message stays whole.
         style={{ paddingBottom: `calc(1rem + ${String(room)}px)` }}
       >
-        <ChatColumn sidebar={sidebar}>
-          {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
-          <ConversationMessageList
-            tab={tab}
-            teamId={teamId}
-            currentUrl={currentUrl}
-            lastMsg={lastMsg}
-            now={now}
-            statusLabel={displayStatusLabel}
-            sendingFeedback={sendingFeedback}
-            hasEarlier={hasEarlier}
-            captureEarlierAnchor={captureEarlierAnchor}
-            onLoadEarlier={onLoadEarlier}
-            activePlanCanAct={activePlanCanAct}
-            onOpenNuphosLink={onOpenNuphosLink}
-            onOpenAgentSettings={onOpenAgentSettings}
-            onEditMessage={onEditMessage}
-            isTeamAdmin={isTeamAdmin}
-            onMessageFeedback={onMessageFeedback}
-            onRequestFeedbackComment={setFeedbackCommentFor}
-          />
-          {tab.berga && showAddons && teamId && currentUserId && (
-            <>
-              <BergaInlineProposals
-                key={`proposals:${teamId}:${tab.sessionId}`}
+        <ConversationQuoteScope
+          root={ref}
+          onBeforeJump={lockScrollToHistory}
+          {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
+        >
+          <ChatColumn sidebar={sidebar}>
+            {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
+            <ConversationMessageList
+              tab={tab}
+              teamId={teamId}
+              currentUrl={currentUrl}
+              lastMsg={lastMsg}
+              now={now}
+              statusLabel={displayStatusLabel}
+              sendingFeedback={sendingFeedback}
+              hasEarlier={hasEarlier}
+              captureEarlierAnchor={captureEarlierAnchor}
+              onLoadEarlier={onLoadEarlier}
+              activePlanCanAct={activePlanCanAct}
+              onOpenNuphosLink={onOpenNuphosLink}
+              onOpenAgentSettings={onOpenAgentSettings}
+              onEditMessage={onEditMessage}
+              isTeamAdmin={isTeamAdmin}
+              onMessageFeedback={onMessageFeedback}
+              onRequestFeedbackComment={setFeedbackCommentFor}
+            />
+            {tab.berga && showAddons && teamId && currentUserId && (
+              <>
+                <BergaInlineProposals
+                  key={`proposals:${teamId}:${tab.sessionId}`}
+                  teamId={teamId}
+                  userId={currentUserId}
+                  sessionId={tab.sessionId}
+                  visible={visible}
+                  responseRevision={responseRevision}
+                  onOpenSession={
+                    onOpenNuphosLink ? (id) => onOpenNuphosLink(sessionHref(teamId, id)) : undefined
+                  }
+                />
+                <BergaVisualGuide
+                  teamId={teamId}
+                  userId={currentUserId}
+                  visible={visible}
+                  onAskBerga={onSendPrompt}
+                />
+              </>
+            )}
+            {showAddons && teamId && !tab.slackThread && (
+              <DirectBotPluginPlans
+                key={`${teamId}:${tab.sessionId}`}
                 teamId={teamId}
-                userId={currentUserId}
                 sessionId={tab.sessionId}
                 visible={visible}
                 responseRevision={responseRevision}
-                onOpenSession={
-                  onOpenNuphosLink ? (id) => onOpenNuphosLink(sessionHref(teamId, id)) : undefined
-                }
               />
-              <BergaVisualGuide
-                teamId={teamId}
-                userId={currentUserId}
-                visible={visible}
-                onAskBerga={onSendPrompt}
-              />
-            </>
-          )}
-          {showAddons && teamId && !tab.slackThread && (
-            <DirectBotPluginPlans
-              key={`${teamId}:${tab.sessionId}`}
-              teamId={teamId}
-              sessionId={tab.sessionId}
-              visible={visible}
-              responseRevision={responseRevision}
-            />
-          )}
-        </ChatColumn>
+            )}
+          </ChatColumn>
+        </ConversationQuoteScope>
       </div>
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
       <JumpToLatestButton

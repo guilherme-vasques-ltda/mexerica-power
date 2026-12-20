@@ -177,7 +177,37 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         await mutate({ ...accept, name: 'Muse', provider: 'muse' })
       ).json()) as typeof offer
 
-      await mutate({ ...muse, kind: 'enroll' })
+      const museKey = (
+        (await (await mutate({ ...muse, kind: 'enroll' })).json()) as { credential: string }
+      ).credential
+      const byAddress = (secret: string, headers: Record<string, string> = {}) =>
+        app.request(`/k/${secret}/mcp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headers },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+        })
+
+      expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
+        privateAddress: ['muse'],
+      })
+      expect((await byAddress(museKey)).status).toBe(200)
+      // A Grok link keeps its header: its secret in the address opens nothing.
+      expect((await byAddress(credential)).status).toBe(401)
+      expect((await byAddress(credential, { Authorization: `Bearer ${museKey}` })).status).toBe(401)
+      expect((await rpc('pull_directed_message', {}, museKey)).status).toBe(200)
+      expect((await mutate({ kind: 'rotate', id: muse.id }, foreign)).status).toBe(404)
+      const rotated = (await (await mutate({ kind: 'rotate', id: muse.id })).json()) as {
+        credential: string
+      }
+
+      expect(rotated.credential).toMatch(/^[\w-]{43}$/u)
+      expect(rotated.credential).not.toBe(museKey)
+      expect((await byAddress(museKey)).status).toBe(401)
+      expect((await rpc('pull_directed_message', {}, museKey)).status).toBe(401)
+      expect((await byAddress(rotated.credential)).status).toBe(200)
+      expect(JSON.stringify(await bridgeLinks().findOne({ _id: muse.id }))).not.toContain(
+        rotated.credential,
+      )
       const listed = (await (await mutate({ kind: 'list' })).json()) as { id: string }[]
 
       expect(listed.find((link) => link.id === muse.id)).toMatchObject({
@@ -186,6 +216,8 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         wake: 'poll',
       })
       await mutate({ kind: 'revoke', id: muse.id })
+      expect((await byAddress(rotated.credential)).status).toBe(401)
+      expect((await mutate({ kind: 'rotate', id: muse.id })).status).toBe(404)
       expect((await mutate(accept, token, otherTeamId)).status).toBe(404)
       expect((await mutate({ ...direct, channel: foreignChat })).status).toBe(404)
       const otherOffer = (await (await mutate(accept, foreign, otherTeamId)).json()) as typeof offer
@@ -427,6 +459,40 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         (await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Cheio' })).status,
       ).toBe(409)
       await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: before?.turns ?? [] } })
+      const first = await queued('Primeira da fila')
+      const second = await queued('Segunda da fila')
+      const checkIn = (await rpc('check_in', { room_id: room }, credential)).body as {
+        result: { structuredContent: { waiting: { request_id: string }[] } }
+      }
+
+      expect(checkIn).toMatchObject({
+        result: {
+          structuredContent: {
+            you: 'Sabiá',
+            owner: 'Synthetic holder',
+            conversation: 'room',
+            more: false,
+            waiting: [
+              { request_id: first.id, author: 'owner', text: 'Primeira da fila' },
+              { request_id: second.id, author: 'owner', text: 'Segunda da fila' },
+            ],
+          },
+        },
+      })
+      expect(JSON.stringify(checkIn)).toContain('Only Synthetic holder can OK anything outside')
+      for (const turn of [first, second])
+        expect(
+          (
+            await rpc(
+              'return_directed_reply',
+              { ...reply, request_id: turn.id, text: `Resposta ${turn.id}` },
+              credential,
+            )
+          ).body,
+        ).toMatchObject({ result: { structuredContent: { status: 'applied' } } })
+      expect((await rpc('check_in', { room_id: room }, credential)).body).toMatchObject({
+        result: { structuredContent: { waiting: [], more: false } },
+      })
       const expired = await queued('Prazo vence')
       const baseTime = Date.now()
 

@@ -15,7 +15,7 @@ import {
   openAgent,
 } from './agents'
 import { setBell, switchBell, testBell } from './bell'
-import { attach, enroll, invite, list, pause, revoke } from './channel'
+import { attach, enroll, invite, list, pause, revoke, rotate } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
@@ -25,6 +25,7 @@ import { bridgeLinks } from './store'
 import { ask } from './turns'
 
 import type { Scope } from './store'
+import type { Context } from 'hono'
 
 type BridgeVariables = {
   userId: string
@@ -68,6 +69,7 @@ const operation = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
+  z.object({ kind: z.literal('rotate'), id }).strict(),
   z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
   z
     .object({
@@ -106,10 +108,13 @@ export function createBotBridge({
   disabledTeams = [],
   prefix = GROK_BRIDGE_PATH,
   takeSlot = takeMcpSlot,
+  privateAddress = true,
 }: {
   allowed: readonly Scope[]
   global?: boolean
   disabledTeams?: readonly string[]
+  /** Whether the connector also answers at the address that carries its secret. */
+  privateAddress?: boolean
   prefix?: string
   takeSlot?: typeof takeMcpSlot
 }) {
@@ -146,23 +151,26 @@ export function createBotBridge({
     await withoutBridgeTelemetry(next)
   })
   const mcpPath = `${prefix}/mcp`
-  const mcp = createOriginalMcp(async (token, room) => {
-    await ensureIndexes()
-    try {
-      return await connector(token, room, { global, allowed, disabledTeams })
-    } catch (error) {
-      if (error instanceof AppError && error.status < 500) return undefined
-      throw error
-    }
-  }, mcpPath)
-
-  app.post('/mcp', async (c) => {
-    if (c.req.path !== mcpPath) return c.body(null, 404)
+  const inbox = (fromAddress: boolean) =>
+    createOriginalMcp(async (token, room) => {
+      await ensureIndexes()
+      try {
+        return await connector(token, room, { global, allowed, disabledTeams, fromAddress })
+      } catch (error) {
+        if (error instanceof AppError && error.status < 500) return undefined
+        throw error
+      }
+    }, mcpPath)
+  const byHeader = inbox(false)
+  const byAddress = inbox(true)
+  const serve = async (
+    c: Context<{ Variables: BridgeVariables }>,
+    credential: string | undefined,
+    mcp: ReturnType<typeof createOriginalMcp>,
+  ) => {
     if (c.req.raw.headers.has('Origin')) return c.body(null, 403)
     if (Number(c.req.header('Content-Length')) > 48_000) return c.body(null, 413)
-    const slot = await takeSlot(
-      /^Bearer ([\w-]{43})$/u.exec(c.req.header('Authorization') ?? '')?.[1],
-    )
+    const slot = await takeSlot(credential)
 
     if (slot === 'unavailable') return c.body(null, 503)
     if (slot === 'limited') {
@@ -177,8 +185,40 @@ export function createBotBridge({
 
       if (value !== undefined) headers.set(name, value)
     }
+    if (mcp === byAddress) headers.set('Authorization', `Bearer ${credential}`)
 
-    return mcp(new Request(c.req.raw, { headers }))
+    return mcp(
+      new Request(new URL(mcpPath, c.req.url).href, {
+        method: 'POST',
+        headers,
+        body: c.req.raw.body,
+        duplex: 'half',
+      } as RequestInit),
+    )
+  }
+
+  app.post('/mcp', async (c) => {
+    if (c.req.path !== mcpPath) return c.body(null, 404)
+
+    return serve(
+      c,
+      /^Bearer ([\w-]{43})$/u.exec(c.req.header('Authorization') ?? '')?.[1],
+      byHeader,
+    )
+  })
+  // For apps that add a connector with no sign-in: the secret is the address. It never reaches a
+  // log or trace (see `maskStorageTickets`), and `rotate` replaces it.
+  app.post('/k/:secret/mcp', async (c) => {
+    const secret = c.req.param('secret')
+
+    if (
+      !privateAddress ||
+      c.req.path !== `${prefix}/k/${secret}/mcp` ||
+      !/^[\w-]{43}$/u.test(secret)
+    )
+      return c.body(null, 404)
+
+    return serve(c, secret, byAddress)
   })
   app.post(
     '/owner/:teamId',
@@ -229,13 +269,14 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'capabilities') return c.json(bridgeCapabilities())
+      if (op.kind === 'capabilities') return c.json(bridgeCapabilities(privateAddress))
       if (op.kind === 'invite')
         return c.json(await invite(scope, op.name, op.account, op.provider ?? 'grok'))
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))
       if (op.kind === 'attach') await attach(scope, op.id, op.channel, op.mode)
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
+      if (op.kind === 'rotate') return c.json(await rotate(scope, op.id))
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)

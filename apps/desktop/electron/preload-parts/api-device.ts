@@ -25,6 +25,8 @@ export const deviceApi = {
   stopDockTabWatch: (tabId: string) => ipcRenderer.send('dock:stopWatch', tabId),
   agentTabOnScreen: (tabId: string, shown: boolean) =>
     ipcRenderer.send('browser:agentTabOnScreen', tabId, shown),
+  confirmIdleTabClose: (tabId: string, requestId: string): boolean =>
+    Boolean(ipcRenderer.sendSync('browser:confirmIdleTabClose', tabId, requestId)),
   deviceListAudit: (before?: string) => ipcRenderer.invoke('device:listAudit', before),
   localRuntimeSubmitClaudeLoginCode: (code: string) =>
     ipcRenderer.invoke('localRuntime:submitClaudeLoginCode', code),

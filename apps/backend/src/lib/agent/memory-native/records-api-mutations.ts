@@ -1,12 +1,35 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
 import { redactSecrets } from '@/lib/secrets/scan'
 
 import { agentMemories, LIVE_RECORD_FILTER, teamMemories } from './store'
+import { inMemoryPool } from './store/pool'
 
 import type { MemoryScope } from './records-api-types'
+import type { ClientSession } from 'mongodb'
+
+async function clearActiveReviews(
+  userId: string,
+  teamId: string | null,
+  memoryId: string,
+  session: ClientSession,
+): Promise<void> {
+  if (!teamId) return
+  await db()
+    .collection('mexerica_memory_reviews')
+    .deleteMany(
+      {
+        userId,
+        teamId,
+        state: { $ne: 'dismissed' },
+        $or: [{ memoryId }, { otherId: memoryId }],
+      },
+      { session },
+    )
+}
 
 // ── Delete (DELETE /memories/:memoryId) ─────────────────────────────────
 // Everything is a tombstone, never a hard delete (ADR-0005/0006): flat
@@ -80,27 +103,36 @@ export async function deleteMemoryItem(
 
     return softDeleted.matchedCount > 0
   }
-  // Tombstone, not delete (ADR-0005/0006): audit + restore + non-resurrection.
-  const disabled = await agentMemories().updateOne(
-    {
-      _id,
-      scope: 'personal',
-      ownerUserId: userId,
-      teamId: opts.teamId ?? null,
-      ...LIVE_RECORD_FILTER,
-    },
-    {
-      $inc: { revision: 1 },
-      $set: {
-        disabledAt: new Date(),
-        disabledBy: userId,
-        ...(reason ? { disabledReason: reason } : {}),
-      },
-      $unset: { profileSlot: '', recallTerms: '', hybridVector: '' },
-    },
-  )
+  const teamId = opts.teamId ?? null
+  const normalizedId = _id.toHexString()
 
-  return disabled.matchedCount > 0
+  return inMemoryPool({ scope: 'personal', userId, teamId }, async (session) => {
+    // Tombstone, not delete (ADR-0005/0006): audit + restore + non-resurrection.
+    const disabled = await agentMemories().updateOne(
+      {
+        _id,
+        scope: 'personal',
+        ownerUserId: userId,
+        teamId,
+        ...LIVE_RECORD_FILTER,
+      },
+      {
+        $inc: { revision: 1 },
+        $set: {
+          disabledAt: new Date(),
+          disabledBy: userId,
+          ...(reason ? { disabledReason: reason } : {}),
+        },
+        $unset: { profileSlot: '', recallTerms: '', hybridVector: '' },
+      },
+      { session },
+    )
+
+    if (disabled.matchedCount === 0) return false
+    await clearActiveReviews(userId, teamId, normalizedId, session)
+
+    return true
+  })
 }
 
 // ── Restore (POST /memories/:memoryId/restore, ADR-0005) ────────────────
@@ -188,29 +220,38 @@ export async function restoreMemoryItem(
 
     return res.matchedCount > 0
   }
-  // Same supersede guard as the team branch above.
-  const res = await agentMemories().updateOne(
-    {
-      _id,
-      scope: 'personal',
-      ownerUserId: userId,
-      teamId: opts.teamId ?? null,
-      disabledAt: { $exists: true },
-      supersededBy: { $exists: false },
-      forgottenAt: { $exists: false },
-    },
-    {
-      $inc: { revision: 1 },
-      $unset: {
-        disabledAt: '',
-        disabledBy: '',
-        disabledReason: '',
-        profileSlot: '',
-        recallTerms: '',
-        hybridVector: '',
-      },
-    },
-  )
+  const teamId = opts.teamId ?? null
+  const normalizedId = _id.toHexString()
 
-  return res.matchedCount > 0
+  return inMemoryPool({ scope: 'personal', userId, teamId }, async (session) => {
+    // Same supersede guard as the team branch above.
+    const res = await agentMemories().updateOne(
+      {
+        _id,
+        scope: 'personal',
+        ownerUserId: userId,
+        teamId,
+        disabledAt: { $exists: true },
+        supersededBy: { $exists: false },
+        forgottenAt: { $exists: false },
+      },
+      {
+        $inc: { revision: 1 },
+        $unset: {
+          disabledAt: '',
+          disabledBy: '',
+          disabledReason: '',
+          profileSlot: '',
+          recallTerms: '',
+          hybridVector: '',
+        },
+      },
+      { session },
+    )
+
+    if (res.matchedCount === 0) return false
+    await clearActiveReviews(userId, teamId, normalizedId, session)
+
+    return true
+  })
 }

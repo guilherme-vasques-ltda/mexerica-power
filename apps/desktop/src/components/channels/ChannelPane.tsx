@@ -16,6 +16,9 @@ import {
   externalMention,
   useExternalBots,
 } from '../../mexerica/bot-bridge/useExternalBots'
+import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
+import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
+import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -44,6 +47,7 @@ import { consumeChannelSeed, useChannelSeed } from './channelSeed'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
+import { openChannelAtPost } from './postJump'
 import { sendingPost, stillSending } from './sendingPosts'
 import { toolApprovalRows } from './toolApprovalRows'
 import { useBotChatCards } from './useBotChatCards'
@@ -57,6 +61,7 @@ import { useNamedBot } from './useNamedBot'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
+import type { ComposerQuote, QuoteSelectionTarget } from '../../mexerica/chat-quote/contract'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
 import type { AgentPromptSeed } from '../agent/panel/model'
@@ -135,7 +140,7 @@ export function ChannelPane({
   const externalPending = useRef(false)
   const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
   const [sending, setSending] = useState<AgentPersistedMessage[]>([])
-  const [replying, setReplying] = useState<AgentMessageReply | null>(null)
+  const [replying, setReplying] = useState<ComposerQuote | null>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const dropRef = useRef<((dt: DataTransfer) => void) | null>(null)
@@ -201,6 +206,21 @@ export function ChannelPane({
   const handleReply = useStableCallback((reply: AgentMessageReply) => {
     setReplying(reply)
     focusComposer()
+  })
+  const handleQuoteSelection = useStableCallback((selection: QuoteSelectionTarget) => {
+    setReplying({
+      id: selection.messageId,
+      authorName: selection.authorName || (bot && chat?.title.trim()) || t('Assistant'),
+      text: selection.text,
+      excerpt: true,
+    })
+    focusComposer()
+  })
+  const jumpToQuoted = useStableCallback((messageId: string) => {
+    jumpToMessage(messageId, {
+      scrollRoot: scrollRef.current,
+      onMissing: () => openChannelAtPost(channelId, messageId),
+    })
   })
   const send: ComposerSend = (text, filePaths, mentions, options) => {
     const destination = chooseExternalDestination(
@@ -275,13 +295,13 @@ export function ChannelPane({
         id,
         upload,
         mentions?.map((mention) => mention.id),
-        reply?.id,
+        reply?.excerpt && reply.id ? { messageId: reply.id, text: reply.text } : reply?.id,
       )
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
       setRestore({ text, filePaths: paths, nonce: Date.now() })
-      setReplying(reply ?? null)
+      setReplying((current) => current ?? reply ?? null)
 
       return
     }
@@ -369,6 +389,7 @@ export function ChannelPane({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               ref={scrollRef}
+              data-quote-scroll-root=""
               className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"
             >
               {/* The column: one box, so its height says when anything below grows, and
@@ -387,25 +408,32 @@ export function ChannelPane({
                   />
                 )}
                 {detail && (
-                  <VisualizePromptContext.Provider value={prompt.actions}>
-                    <ChannelMessages
-                      messages={messages}
-                      events={events}
-                      agents={agents}
-                      viewerId={user.id}
-                      teamId={teamId}
-                      onOpenBot={openBot}
-                      onOpenNuphosLink={onOpenNuphosLink}
-                      channelId={channelId}
-                      extraRows={timelineRows}
-                      fallbackBot={fallbackBot}
-                      onReply={detail.readOnly ? undefined : handleReply}
-                    />
-                  </VisualizePromptContext.Provider>
+                  <QuoteJumpContext.Provider value={jumpToQuoted}>
+                    <VisualizePromptContext.Provider value={prompt.actions}>
+                      <ChannelMessages
+                        messages={messages}
+                        events={events}
+                        agents={agents}
+                        viewerId={user.id}
+                        teamId={teamId}
+                        onOpenBot={openBot}
+                        onOpenNuphosLink={onOpenNuphosLink}
+                        channelId={channelId}
+                        extraRows={timelineRows}
+                        fallbackBot={fallbackBot}
+                        onReply={detail.readOnly ? undefined : handleReply}
+                      />
+                    </VisualizePromptContext.Provider>
+                  </QuoteJumpContext.Provider>
                 )}
                 {pluginPlans.pinned}
               </ChatColumn>
             </div>
+            <QuotePopover
+              rootRef={scrollRef}
+              active={visible && Boolean(detail && !detail.readOnly)}
+              onQuote={handleQuoteSelection}
+            />
             <ChatColumn className="@container">
               {/* Inset the composer past the faces on both sides once the column is wide enough. */}
               <div
@@ -419,7 +447,11 @@ export function ChannelPane({
                 <Composer
                   aboveStatus={
                     replying ? (
-                      <ReplyingBanner reply={replying} onCancel={setReplying} />
+                      replying.excerpt ? (
+                        <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
+                      ) : (
+                        <ReplyingBanner reply={replying} onCancel={setReplying} />
+                      )
                     ) : grokWaiting ? (
                       <ExternalBotHint bots={bridgeBots} channel={channelId} />
                     ) : (

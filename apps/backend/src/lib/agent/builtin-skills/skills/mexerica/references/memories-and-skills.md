@@ -15,6 +15,7 @@ Organized into **7 tabs**:
 
 ### Memory governance
 On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).
+- **Default freshness flags:** memories are never deleted automatically, but older records without a manual validity date are flagged as **stale** so you and Bots know to re-verify them first — **facts: 90 days**, **artifacts: 30 days**, **episodes: 14 days**. Pinned profile memories and preference/rule/policy memories never go stale by default.
 
 ## Skills (`Settings → Skills`)
 Reusable instruction packages that teach Bots how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what a Bot already has.
@@ -32,3 +33,4 @@ Reusable instruction packages that teach Bots how your team works. Skills guide 
   - **Blocked:** embedded secrets, unsafe file paths (`..`, control chars, `.merge-fingerprint`), or instructions to exfiltrate credentials/tokens.
   - **Requires review:** instructions trying to bypass permissions/approvals or remote code execution (`curl | bash`).
   - **Incomplete:** binary/non-UTF-8 files (including PDF/GIF), missing/empty `SKILL.md`, or size/timeout limits.
+- **Readiness check (non-blocking warnings):** when a skill passes the security scan, the skill upload and GitHub preview/install APIs and Bot skill create/update tools also return advisory warnings (not yet shown as a card in the Desktop UI) if `SKILL.md` is missing YAML frontmatter (`name` and `description`), its `name` does not match the skill folder, its `description` exceeds **100 characters**, or its body references a `scripts/<file>` helper missing from the skill package. Warnings never block saving, installing, or delivering legacy skills.

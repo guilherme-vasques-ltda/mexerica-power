@@ -191,6 +191,7 @@ export async function revise(
 
   if ((row.revision ?? 0) !== change.revision) stale()
   if (row.disabledAt && change.action !== 'forget') missing()
+  const priorRevision = row.revision
   const now = new Date()
 
   switch (change.action) {
@@ -228,7 +229,12 @@ export async function revise(
   row.revision = change.revision + 1
   row.updatedAt = now
   const written = await agentMemories().replaceOne(
-    { _id: row._id, teamId: viewer.teamId, scope: viewer.scope },
+    {
+      _id: row._id,
+      teamId: viewer.teamId,
+      scope: viewer.scope,
+      revision: priorRevision ?? { $exists: false },
+    },
     row,
     { session },
   )

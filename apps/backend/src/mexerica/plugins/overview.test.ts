@@ -351,6 +351,21 @@ describe('Secret filter', () => {
     )
   })
 
+  test('catches secrets and call credentials split by Unicode tags or BMP variation selectors while keeping emojis', () => {
+    const hidden = Array.from('secret', (ch) =>
+      String.fromCodePoint(0xe0000 + ch.codePointAt(0)!),
+    ).join('')
+    const byTag = redact(`Deploy OK 👨\u200D👩\u200D👧 ghp_${hidden}1234567890abcdef1234`, token)
+    const byBmpSelector = redact('ghp_\uFE0E1234567890abcdef1234 AKIA\uFE0FABCDEFGHIJKLMNOP', token)
+    const splitOwnToken = redact(`xx ${token.slice(0, 5)}\uFE0F${token.slice(5)} yy`, token)
+
+    expect(byTag).toContain('👨\u200D👩\u200D👧')
+    expect(byTag).toContain(REMOVED)
+    expect(byTag).not.toContain('1234567890abcdef1234')
+    expect(byBmpSelector).toBe(`${REMOVED} ${REMOVED}`)
+    expect(splitOwnToken).toBe(`xx ${REMOVED} yy`)
+  })
+
   test('PR links: https github.com only, no user, port, query or fragment', () => {
     expect(
       pullRequests(
