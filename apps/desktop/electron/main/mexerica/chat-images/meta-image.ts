@@ -4,9 +4,11 @@ import type { ImageWire } from './provider-contract.ts'
 
 export const metaImageSpec = { model: 'muse-image-2.0', credential: 'meta-image-key' } as const
 
+export const META_IMAGE_BASE = 'https://api.meta.ai/v1'
+
 export const metaImageWire: ImageWire = {
   request: ({ key, model, prompt }, source) => ({
-    url: `https://api.meta.ai/v1/images/${source ? 'edits' : 'generations'}`,
+    url: `${META_IMAGE_BASE}/images/${source ? 'edits' : 'generations'}`,
     headers: { authorization: `Bearer ${key}` },
     body: {
       model,

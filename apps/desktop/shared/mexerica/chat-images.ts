@@ -1,3 +1,5 @@
+import type { MetaImageConnectionApi } from './meta-image-access.ts'
+
 export const CHAT_IMAGE_MODELS = ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'] as const
 export const CHAT_IMAGE_PROMPT_LIMIT = 4_000
 export const CHAT_IMAGE_PRICING = 'https://developers.openai.com/api/docs/pricing#image-generation'
@@ -61,7 +63,7 @@ export type ChatImageDirectPrepared =
     }
   | ChatImageFailure
 
-export type ChatImageWindowApi = {
+export type ChatImageWindowApi = MetaImageConnectionApi & {
   imageStudioList(scope: ChatImageScope): Promise<ChatImageCatalog | null>
   imageStudioPrepare(scope: ChatImageScope, draft: ChatImageDraft): Promise<ChatImagePrepared>
   imageStudioRun(approvalId: string): Promise<ChatImageResult>
