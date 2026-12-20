@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
+
 import { applyDecision, applyStageOutcome, enterApproval, pauseRun, resumeRun } from './machine'
 import { GATE_POLL_MS, validateWorkflowInput } from './policy'
 
@@ -101,18 +103,31 @@ function stateOf(result: ReturnType<typeof applyStageOutcome>) {
   return result.state
 }
 
+function withHttpGates<T>(enabled: boolean, body: () => T): T {
+  const previous = config.mexericaScheduledGate.httpGatesEnabled
+
+  config.mexericaScheduledGate.httpGatesEnabled = enabled
+  try {
+    return body()
+  } finally {
+    config.mexericaScheduledGate.httpGatesEnabled = previous
+  }
+}
+
 describe('validateWorkflowInput', () => {
   test('applies defaults and normalizes every stage kind', () => {
-    const result = validateWorkflowInput({
-      name: 'Release',
-      createdBy: 'user-1',
-      stages: [
-        agent('work', { instructions: 'Do it' }),
-        gate(),
-        approval('approve', { prompt: 'Ok?', onReject: 'work' }),
-        notify(),
-      ],
-    })
+    const result = withHttpGates(true, () =>
+      validateWorkflowInput({
+        name: 'Release',
+        createdBy: 'user-1',
+        stages: [
+          agent('work', { instructions: 'Do it' }),
+          gate(),
+          approval('approve', { prompt: 'Ok?', onReject: 'work' }),
+          notify(),
+        ],
+      }),
+    )
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -180,11 +195,59 @@ describe('validateWorkflowInput', () => {
       }),
     ).toEqual({ ok: false, error: 'invalid_on_reject' })
     expect(
+      withHttpGates(true, () =>
+        validateWorkflowInput({
+          name: 'x',
+          stages: [{ key: 'check', title: 'Check', kind: 'gate_check', gate: { kind: 'http' } }],
+        }),
+      ),
+    ).toEqual({ ok: false, error: 'invalid_scheduled_gate' })
+  })
+
+  test('refuses exec gates, private hosts and HTTP gates disabled by the server', () => {
+    const execGate = validateWorkflowInput({
+      name: 'x',
+      stages: [
+        {
+          key: 'check',
+          title: 'Check',
+          kind: 'gate_check',
+          gate: { kind: 'exec', command: '/usr/bin/true', ownerConsent: true },
+        },
+      ],
+    })
+
+    expect(execGate).toEqual({ ok: false, error: 'gate_exec_not_allowed' })
+    const privateHost = withHttpGates(true, () =>
       validateWorkflowInput({
         name: 'x',
-        stages: [{ key: 'check', title: 'Check', kind: 'gate_check', gate: { kind: 'http' } }],
+        stages: [
+          {
+            key: 'check',
+            title: 'Check',
+            kind: 'gate_check',
+            gate: { kind: 'http', url: 'https://127.0.0.1/health' },
+          },
+        ],
       }),
-    ).toEqual({ ok: false, error: 'invalid_stage' })
+    )
+
+    expect(privateHost).toEqual({ ok: false, error: 'invalid_scheduled_gate' })
+    const disabled = withHttpGates(false, () =>
+      validateWorkflowInput({
+        name: 'x',
+        stages: [
+          {
+            key: 'check',
+            title: 'Check',
+            kind: 'gate_check',
+            gate: { kind: 'http', url: 'https://example.com/health' },
+          },
+        ],
+      }),
+    )
+
+    expect(disabled).toEqual({ ok: false, error: 'gate_http_disabled' })
   })
 
   test('validates the run limits', () => {

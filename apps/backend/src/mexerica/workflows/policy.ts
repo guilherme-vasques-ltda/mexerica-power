@@ -131,56 +131,69 @@ function parseTimeout(raw: unknown, kind: StageKind): number | null {
   return value
 }
 
-function parseGate(raw: unknown, ownerUserId: string): ScheduledGate | null {
-  const command =
-    isRecord(raw) && raw.kind === 'exec' && typeof raw.command === 'string' ? raw.command : null
-  const options = {
-    httpGatesEnabled: true,
-    ...(command === null ? {} : { execCommandAllowlist: [command] }),
-  }
+type GateResult = { ok: true; gate: ScheduledGate } | { ok: false; error: string }
+
+function parseGate(raw: unknown, ownerUserId: string): GateResult {
+  if (isRecord(raw) && raw.kind === 'exec') return { ok: false, error: 'gate_exec_not_allowed' }
 
   try {
-    return parseScheduledGate(raw, ownerUserId, ownerUserId, options)
-  } catch {
-    return null
+    return {
+      ok: true,
+      gate: parseScheduledGate(raw, { userId: ownerUserId }, ownerUserId),
+    }
+  } catch (error) {
+    const code =
+      isRecord(error) && typeof error.code === 'string' ? error.code : 'invalid_scheduled_gate'
+
+    return { ok: false, error: code }
   }
 }
 
-function parseStage(raw: unknown, ownerUserId: string): StageDef | null {
-  if (!isRecord(raw)) return null
+type StageResult = { ok: true; stage: StageDef } | { ok: false; error: string }
+
+function parseStage(raw: unknown, ownerUserId: string): StageResult {
+  if (!isRecord(raw)) return { ok: false, error: 'invalid_stage' }
   const key = typeof raw.key === 'string' ? raw.key : ''
   const title = parseText(raw.title, MAX_TITLE)
   const kind = STAGE_KINDS.find((value) => value === raw.kind)
 
-  if (!STAGE_KEY.test(key) || title === null || kind === undefined) return null
+  if (!STAGE_KEY.test(key) || title === null || kind === undefined)
+    return { ok: false, error: 'invalid_stage' }
   const timeoutMinutes = parseTimeout(raw.timeoutMinutes, kind)
 
-  if (timeoutMinutes === null) return null
+  if (timeoutMinutes === null) return { ok: false, error: 'invalid_stage' }
   const base = { key, title, timeoutMinutes, kind }
 
   if (kind === 'agent_step') {
     const instructions = parseText(raw.instructions, MAX_INSTRUCTIONS)
 
-    return instructions === null ? null : { ...base, kind, instructions }
+    return instructions === null
+      ? { ok: false, error: 'invalid_stage' }
+      : { ok: true, stage: { ...base, kind, instructions } }
   }
   if (kind === 'gate_check') {
-    const gate = parseGate(raw.gate, ownerUserId)
+    const parsed = parseGate(raw.gate, ownerUserId)
 
-    return gate === null ? null : { ...base, kind, gate }
+    return parsed.ok ? { ok: true, stage: { ...base, kind, gate: parsed.gate } } : parsed
   }
   if (kind === 'human_approval') {
     const prompt = parseText(raw.prompt, MAX_PROMPT)
 
-    if (prompt === null) return null
-    if (raw.onReject !== undefined && typeof raw.onReject !== 'string') return null
+    if (prompt === null) return { ok: false, error: 'invalid_stage' }
+    if (raw.onReject !== undefined && typeof raw.onReject !== 'string')
+      return { ok: false, error: 'invalid_stage' }
+    const stage: StageDef =
+      raw.onReject === undefined
+        ? { ...base, kind, prompt }
+        : { ...base, kind, prompt, onReject: raw.onReject }
 
-    return raw.onReject === undefined
-      ? { ...base, kind, prompt }
-      : { ...base, kind, prompt, onReject: raw.onReject }
+    return { ok: true, stage }
   }
   const message = parseText(raw.message, MAX_MESSAGE)
 
-  return message === null ? null : { ...base, kind: 'notify', message }
+  return message === null
+    ? { ok: false, error: 'invalid_stage' }
+    : { ok: true, stage: { ...base, kind: 'notify', message } }
 }
 
 type StagesResult = { ok: true; stages: StageDef[] } | { ok: false; error: string }
@@ -192,9 +205,11 @@ function parseStages(raw: unknown, owner: string): StagesResult {
   const seen = new Set<string>()
 
   for (const item of raw) {
-    const stage = parseStage(item, owner)
+    const parsed = parseStage(item, owner)
 
-    if (!stage) return { ok: false, error: 'invalid_stage' }
+    if (!parsed.ok) return parsed
+    const stage = parsed.stage
+
     if (seen.has(stage.key)) return { ok: false, error: 'duplicate_stage_key' }
     if (stage.kind === 'human_approval' && stage.onReject !== undefined) {
       const target = stages.findIndex((candidate) => candidate.key === stage.onReject)

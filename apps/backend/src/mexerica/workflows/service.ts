@@ -254,8 +254,9 @@ export async function cancelRun(
   return saveTransition(run, result.state, now)
 }
 
-/** Callers must verify the run belongs to their team before reporting (slice 2 routes will). */
+/** Callers must have verified the run belongs to the caller's team; teamId scopes reads and writes. */
 export async function reportAgentResult(
+  teamId: string,
   runId: string,
   effectKey: string,
   outcome: StageOutcome,
@@ -265,7 +266,7 @@ export async function reportAgentResult(
   now = new Date(),
 ): Promise<WorkflowRun | null> {
   if (!ObjectId.isValid(runId)) return null
-  const run = await workflowRuns().findOne({ _id: new ObjectId(runId) })
+  const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
   if (run.status !== 'running' || run.pendingEffectKey !== effectKey) return run
@@ -283,6 +284,7 @@ export async function reportAgentResult(
   const updated = await workflowRuns().findOneAndUpdate(
     {
       _id: run._id,
+      teamId,
       version: run.version,
       status: 'running',
       pendingEffectKey: effectKey,
@@ -293,5 +295,5 @@ export async function reportAgentResult(
 
   if (updated) return updated
 
-  return workflowRuns().findOne({ _id: run._id })
+  return workflowRuns().findOne({ _id: run._id, teamId })
 }

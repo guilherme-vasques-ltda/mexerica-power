@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { GATE_POLL_MS } from './policy'
@@ -211,6 +212,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
 
     expect(pending?.status).toBe('running')
     const applied = await reportAgentResult(
+      teamA,
       id,
       key,
       'advance',
@@ -222,6 +224,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
 
     expect(applied).toMatchObject({ status: 'running', stageIndex: 1, tokens: 7 })
     const duplicate = await reportAgentResult(
+      teamA,
       id,
       key,
       'advance',
@@ -240,6 +243,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(duplicate?.completedEffects).toEqual([key])
     expect(duplicate?.history).toHaveLength(1)
     const wrongKey = await reportAgentResult(
+      teamA,
       id,
       'wrong-key',
       'fail',
@@ -250,6 +254,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     )
 
     expect(wrongKey).toMatchObject({ status: 'running', stageIndex: 1, tokens: 7 })
+  })
+
+  test('reporting a result with another team id is a no-op and leaves the run untouched', async () => {
+    const definition = await create([agent('step1'), agent('step2')])
+    const run = await start(definition._id.toHexString())
+    const id = run._id.toHexString()
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ started: true }),
+    })
+    await sweepWorkflows(later(1))
+    const pending = await workflowRuns().findOne({ _id: run._id })
+    const key = pending!.pendingEffectKey!
+
+    expect(
+      await reportAgentResult(teamB, id, key, 'advance', 'hijack', 99, undefined, later(2)),
+    ).toBeNull()
+    const untouched = await workflowRuns().findOne({ _id: run._id })
+
+    expect(untouched).toMatchObject({ status: 'running', stageIndex: 0, tokens: 0 })
+    expect(untouched?.pendingEffectKey).toBe(key)
+    expect(untouched?.completedEffects).toEqual([])
   })
 
   test('default agent_step runner blocks as not wired', async () => {
@@ -342,18 +369,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
   })
 
   test('a not-yet gate waits with the same attempt and the timeout still retries it', async () => {
-    const definition = await create(
-      [
-        {
-          key: 'gate',
-          title: 'Gate',
-          kind: 'gate_check',
-          timeoutMinutes: 10,
-          gate: { kind: 'http', url: 'https://example.com' },
-        },
-      ],
-      { maxAttemptsPerStage: 3 },
-    )
+    const previous = config.mexericaScheduledGate.httpGatesEnabled
+    let definition
+
+    config.mexericaScheduledGate.httpGatesEnabled = true
+    try {
+      definition = await create(
+        [
+          {
+            key: 'gate',
+            title: 'Gate',
+            kind: 'gate_check',
+            timeoutMinutes: 10,
+            gate: { kind: 'http', url: 'https://example.com' },
+          },
+        ],
+        { maxAttemptsPerStage: 3 },
+      )
+    } finally {
+      config.mexericaScheduledGate.httpGatesEnabled = previous
+    }
     const run = await start(definition._id.toHexString(), T0)
     let calls = 0
 

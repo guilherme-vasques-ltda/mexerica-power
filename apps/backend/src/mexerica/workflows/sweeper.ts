@@ -138,6 +138,7 @@ async function executeRunning(now: Date): Promise<number> {
 
         if ('started' in result) continue
         await reportAgentResult(
+          claimed.teamId,
           claimed._id.toHexString(),
           effectKey,
           result.outcome,
@@ -150,6 +151,7 @@ async function executeRunning(now: Date): Promise<number> {
         const result = await runners.gateCheck(claimed, stage, effectKey)
 
         await reportAgentResult(
+          claimed.teamId,
           claimed._id.toHexString(),
           effectKey,
           result.outcome,
@@ -162,6 +164,7 @@ async function executeRunning(now: Date): Promise<number> {
         const result = await runners.notify(claimed, stage, effectKey)
 
         await reportAgentResult(
+          claimed.teamId,
           claimed._id.toHexString(),
           effectKey,
           result.outcome,
