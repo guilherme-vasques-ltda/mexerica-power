@@ -89,7 +89,6 @@ export class EngineHost {
 
   private session(account: string) {
     if (this.changing.has(account)) throw unavailable()
-    // Mark the session before the first await. Late reads must not undo a sign-out.
     const session = this.sessions.get(account) ?? bindingSession()
 
     this.sessions.set(account, session)

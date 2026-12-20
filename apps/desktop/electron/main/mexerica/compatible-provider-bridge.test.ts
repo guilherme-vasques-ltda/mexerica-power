@@ -40,11 +40,11 @@ test('Responses is confined to the official key, approved model and stateless fu
   ]
 
   t.after(() => bridge.close())
-  t.mock.method(globalThis, 'fetch', (url, options) => {
+  t.mock.method(globalThis, 'fetch', (url: Parameters<typeof fetch>[0], options?: RequestInit) => {
     if (String(url).startsWith(bridge.origin + '/')) return localFetch(url, options)
     upstream++
     assert.equal(url, baseUrl + '/responses')
-    assert.equal(options.redirect, 'manual')
+    assert.equal(options?.redirect, 'manual')
 
     return Promise.resolve(
       new Response(frames.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {
