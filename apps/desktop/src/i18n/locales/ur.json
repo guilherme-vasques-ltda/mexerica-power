@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "کلیدی راز ایک بار ظاہر ہوتا ہے جب آپ کلید بناتے ہیں۔ اسٹوریج سے پہلے خفیہ کردہ۔",
   "The key stopped working. Disconnect and paste a new one.": "کلید نے کام کرنا بند کر دیا۔ رابطہ منقطع کریں اور نئی چسپاں کریں۔",
   "The key was accepted with limited permissions. Some features may not work.": "کلید محدود اجازتوں کے ساتھ قبول کی گئی۔ کچھ سہولتیں شاید کام نہ کریں۔",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "کلید قبول ہو گئی، لیکن اس کی اجازتیں اس ماڈل کی اجازت نہیں دیتیں۔ کلید کی ترتیبات میں ماڈل کی اجازت دیں اور دوبارہ جانچیں۔",
   "The key was accepted.": "کلید قبول کر لی گئی۔",
   "The key was not accepted.": "کلید قبول نہیں کی گئی۔",
   "The last run failed": "آخری رن ناکام رہا",

@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "키를 만들 때 한 번만 표시되는 키 시크릿입니다. 저장 전에 암호화됩니다.",
   "The key stopped working. Disconnect and paste a new one.": "키가 더 이상 작동하지 않습니다. 연결을 해제하고 새 키를 붙여 넣으세요.",
   "The key was accepted with limited permissions. Some features may not work.": "키가 제한된 권한으로 승인되었습니다. 일부 기능이 작동하지 않을 수 있습니다.",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "키는 승인되었지만 키 권한으로는 이 모델을 쓸 수 없습니다. 키 설정에서 모델을 허용한 뒤 다시 테스트하세요.",
   "The key was accepted.": "키가 승인되었습니다.",
   "The key was not accepted.": "키가 승인되지 않았습니다.",
   "The last run failed": "마지막 실행이 실패했습니다",

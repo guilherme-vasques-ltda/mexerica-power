@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "キー作成時に一度だけ表示されるキーシークレット。保存前に暗号化されます。",
   "The key stopped working. Disconnect and paste a new one.": "キーが使えなくなりました。接続を解除して新しいキーを貼り付けてください。",
   "The key was accepted with limited permissions. Some features may not work.": "キーは権限が制限された状態で受け付けられました。一部の機能が動かない場合があります。",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "キーは受け付けられましたが、このキーの権限ではこのモデルを使えません。キーの設定でモデルを許可してから、もう一度テストしてください。",
   "The key was accepted.": "キーは受け付けられました。",
   "The key was not accepted.": "キーは受け付けられませんでした。",
   "The last run failed": "前回の実行に失敗しました",

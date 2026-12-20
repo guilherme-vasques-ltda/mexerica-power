@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "Pe secreto clave ojehechaukáva peteĩ jey remoheñóivo pe clave. Oñembotapykue oñeñongatu mboyve.",
   "The key stopped working. Disconnect and paste a new one.": "Pe clave ndoikovéima. Emboja'o ha emoĩ peteĩ pyahu.",
   "The key was accepted with limited permissions. Some features may not work.": "Pe clave oñemoneĩ, ha katu permiso michĩmíme. Unas funciones ikatu ndoikói.",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "Pe clave oñemoneĩ, katu imboheko ndohejái ko modelo. Emoneĩ clave ñemboheko-pe ha eha'ã jey.",
   "The key was accepted.": "Pe clave oñemoneĩma.",
   "The key was not accepted.": "Pe clave noñemoneĩri.",
   "The last run failed": "Pe carrera paha ndoikói",

@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "Секретний ключ, що відображається один раз під час створення ключа. Зашифровано перед зберіганням.",
   "The key stopped working. Disconnect and paste a new one.": "Ключ перестав працювати. Відключіть обліковий запис і вставте новий.",
   "The key was accepted with limited permissions. Some features may not work.": "Ключ прийнято з обмеженими правами. Деякі функції можуть не працювати.",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "Ключ прийнято, але його дозволи не дозволяють використовувати цю модель. Дозвольте її в налаштуваннях ключа й перевірте знову.",
   "The key was accepted.": "Ключ прийнято.",
   "The key was not accepted.": "Ключ не прийнято.",
   "The last run failed": "Останній запуск не вдався",

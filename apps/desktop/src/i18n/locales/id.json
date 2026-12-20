@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "Secret kunci yang ditampilkan sekali saat Anda membuat kunci. Dienkripsi sebelum disimpan.",
   "The key stopped working. Disconnect and paste a new one.": "Kunci berhenti berfungsi. Putuskan dan tempel yang baru.",
   "The key was accepted with limited permissions. Some features may not work.": "Kunci diterima dengan izin terbatas. Beberapa fitur mungkin tidak berfungsi.",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "Kunci diterima, tetapi izinnya tidak mengizinkan model ini. Izinkan model di pengaturan kunci, lalu uji lagi.",
   "The key was accepted.": "Kunci diterima.",
   "The key was not accepted.": "Kunci tidak diterima.",
   "The last run failed": "Eksekusi terakhir gagal",

@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "El secreto de la clave que se muestra una sola vez al crearla. Se cifra antes de guardarse.",
   "The key stopped working. Disconnect and paste a new one.": "La clave dejó de funcionar. Desconecta y pega una nueva.",
   "The key was accepted with limited permissions. Some features may not work.": "La clave fue aceptada con permisos limitados. Puede que algunas funciones no anden.",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "La clave fue aceptada, pero sus permisos no permiten este modelo. Permítelo en la configuración de la clave y vuelve a probar.",
   "The key was accepted.": "La clave fue aceptada.",
   "The key was not accepted.": "La clave no fue aceptada.",
   "The last run failed": "La última ejecución falló",

@@ -84,6 +84,10 @@ function toolsText(reason: string) {
       return t('Only after the key is accepted.')
     case 'not-requested':
       return t('The model did not request the test tool.')
+    case 'tools-restricted':
+      return t(
+        'The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.',
+      )
     case 'no-reasoning':
       return t('On this connection the model works only with reasoning turned off.')
     default:

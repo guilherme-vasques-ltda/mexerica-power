@@ -286,3 +286,50 @@ test('a tool test that cannot prove anything is refused before any prompt or req
   assert.deepEqual(fetched, [])
   assert.deepEqual(requests, [])
 })
+
+test('a real OpenAI key without permission for the model stays accepted when the tool test is refused', async (t) => {
+  const { run, input, sender } = await setup(t)
+  const official = { ...input, baseUrl: 'https://api.openai.com/v1', model: 'gpt-6-nova' }
+  const original = globalThis.fetch
+  const calls: string[] = []
+  let listing = (_keyed: boolean) =>
+    Response.json({ error: { message: 'Missing scopes: api.model.read' } }, { status: 403 })
+
+  t.mock.method(globalThis, 'fetch', (url: string, init?: RequestInit) => {
+    if (new URL(url).protocol === 'http:') return original(url, init)
+    const keyed = new Headers(init?.headers).get('authorization') === `Bearer ${input.apiKey}`
+
+    calls.push(`${init?.method ?? 'GET'} ${new URL(url).pathname}`)
+    if (init?.method === 'POST')
+      return Promise.resolve(
+        Response.json({ error: { message: 'Missing scopes: model.request' } }, { status: 403 }),
+      )
+
+    return Promise.resolve(listing(keyed))
+  })
+  sender.response = 1
+  assert.deepEqual(await run(official), { status: 'restricted' })
+  assert.deepEqual(calls, ['POST /v1/chat/completions', 'GET /v1/models'])
+  listing = (keyed) =>
+    keyed ? Response.json({ data: [{ id: 'gpt-6-nova' }] }) : new Response(null, { status: 401 })
+  assert.deepEqual(await run(official), { status: 'restricted' })
+  listing = () => new Response(null, { status: 403 })
+  assert.deepEqual(await run(official), { status: 'key' })
+  listing = () => Response.json({ error: { code: 'invalid_api_key' } }, { status: 401 })
+  assert.deepEqual(await run(official), { status: 'key' })
+  assert.equal(calls.filter((call) => call.startsWith('POST')).length, 4)
+})
+
+test('a refused tool test elsewhere stays a refused key with no extra request', async (t) => {
+  const { run, input, sender, requests } = await setup(t)
+  const original = globalThis.fetch
+
+  t.mock.method(globalThis, 'fetch', (url: string, init?: RequestInit) =>
+    init?.method === 'POST' && !url.includes('127.0.0.1')
+      ? Promise.resolve(new Response(null, { status: 403 }))
+      : original(url, init),
+  )
+  sender.response = 1
+  assert.deepEqual(await run(input), { status: 'key' })
+  assert.deepEqual(requests, [])
+})

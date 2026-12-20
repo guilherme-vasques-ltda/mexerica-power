@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "চাবিটি তৈরি করার সময় একবার দেখানো কী গোপনীয়তা। স্টোরেজ আগে এনক্রিপ্ট করা.",
   "The key stopped working. Disconnect and paste a new one.": "কী কাজ করা বন্ধ করেছে। সংযোগ বিচ্ছিন্ন করে নতুন একটি পেস্ট করুন।",
   "The key was accepted with limited permissions. Some features may not work.": "কী সীমিত অনুমতিসহ গ্রহণ করা হয়েছে। কিছু সুবিধা কাজ নাও করতে পারে।",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "কী গ্রহণ করা হয়েছে, কিন্তু এর অনুমতি এই মডেল ব্যবহার করতে দেয় না। কী-এর সেটিংসে মডেলটি অনুমতি দিন এবং আবার পরীক্ষা করুন।",
   "The key was accepted.": "কী গ্রহণ করা হয়েছে।",
   "The key was not accepted.": "কী গ্রহণ করা হয়নি।",
   "The last run failed": "শেষ রান ব্যর্থ হয়েছে",

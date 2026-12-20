@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "Секрет ключа отображается один раз при создании ключа. Шифруется перед хранением.",
   "The key stopped working. Disconnect and paste a new one.": "Ключ перестал работать. Отключите аккаунт и вставьте новый.",
   "The key was accepted with limited permissions. Some features may not work.": "Ключ принят с ограниченными правами. Некоторые функции могут не работать.",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "Ключ принят, но его разрешения не позволяют использовать эту модель. Разрешите её в настройках ключа и проверьте снова.",
   "The key was accepted.": "Ключ принят.",
   "The key was not accepted.": "Ключ не принят.",
   "The last run failed": "Последний запуск не удался",

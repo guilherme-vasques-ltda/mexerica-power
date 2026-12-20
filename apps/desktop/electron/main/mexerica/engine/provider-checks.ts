@@ -15,7 +15,6 @@ import { provedKeyFailure } from '../provider-key-proof.ts'
 import { unavailable } from './bindings.ts'
 
 import type { ModelKinds } from './model-visibility.ts'
-import type { ConnectAiProvider } from '../../../../src/mexerica/connect-ai/catalog.ts'
 import type {
   CompatibleProtocol,
   CustomProviderSaved,
@@ -56,7 +55,7 @@ async function catalog(
   protocol: CompatibleProtocol,
   key: string,
   signal: AbortSignal,
-  provider?: ConnectAiProvider,
+  provider?: ReturnType<typeof connectAiProviderFor>,
 ): Promise<Result> {
   const headers: Record<string, string> =
     format === 'google' ? { 'x-goog-api-key': key } : compatibleHeaders(protocol, key)

@@ -20,10 +20,20 @@ const after = Date.parse('2026-12-11T00:00:00Z')
 test('a model OpenAI retired is retired only on the official address and after its date', () => {
   assert.equal(modelLimit(openai, 'gpt-5-mini', after), 'retired')
   assert.equal(modelLimit(openai, 'gpt-5-mini-2025-08-07', after), 'retired')
-  assert.equal(
-    modelLimit({ ...openai, baseUrl: 'https://api.openai.com/v1/' }, 'gpt-5-mini', after),
-    'retired',
-  )
+  for (const baseUrl of [
+    'https://api.openai.com/v1/',
+    'https://api.openai.com/v2',
+    'http://api.openai.com/v1',
+  ])
+    assert.equal(modelLimit({ ...openai, baseUrl }, 'gpt-5-mini', after), undefined)
+  for (const model of ['gpt-5', 'gpt-5-2025-08-07', 'gpt-5-mini-2025-08-07'])
+    assert.equal(modelLimit(openai, model, after), 'retired', model)
+  for (const model of ['gpt-5', 'gpt-5-mini', 'gpt-5.1', 'gpt-5-2026-01-01', 'gpt-5-codex'])
+    assert.equal(
+      modelLimit(openai, model, before) ?? modelLimit(openai, model + '-x', after),
+      undefined,
+      model,
+    )
   assert.equal(modelLimit(openai, 'gpt-5-mini', before), undefined)
   assert.equal(modelLimit(other, 'gpt-5-mini', after), undefined)
   assert.equal(modelLimit(azure, 'gpt-5-mini', after), undefined)
@@ -35,12 +45,21 @@ test('a model OpenAI retired is retired only on the official address and after i
 })
 
 test('the models that call tools only through Responses are text only on Chat Completions', () => {
-  for (const model of ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra-2026-10-01'])
+  for (const model of [
+    'gpt-6.3-astra',
+    'gpt-6.2-astra',
+    'gpt-6.2-sol',
+    'gpt-6.1-sol',
+    'gpt-6.1-terra-2026-10-01',
+  ])
     assert.equal(modelLimit(openai, model), 'tools-elsewhere', model)
   assert.equal(modelLimit({ ...openai, protocol: 'anthropic-messages' }, 'gpt-6.2-sol'), undefined)
   assert.equal(modelLimit(other, 'openai/gpt-6.2-sol'), undefined)
   assert.equal(modelLimit(openai, 'gpt-6.3-astra-pro'), undefined)
   assert.equal(modelLimit(openai, 'gpt-6-luna'), 'no-reasoning')
+  assert.equal(modelLimit(openai, 'gpt-6-sol'), 'no-reasoning')
+  assert.equal(modelLimit(other, 'gpt-6-sol'), undefined)
+  assert.equal(modelLimit(openai, 'gpt-6-astra'), undefined)
   assert.equal(modelLimit(openai, ''), undefined)
   assert.equal(toolTestAllowed('tools-elsewhere'), false)
   assert.equal(toolTestAllowed('retired'), false)
@@ -148,4 +167,16 @@ test('a refused or unchecked key is never shown as connected', () => {
     capabilitySummary({ via: 'key', key: 'checking', model: '' }).connected.level,
     'checking',
   )
+})
+
+test('tools blocked by the key permissions keep the key and never claim tools', () => {
+  const summary = capabilitySummary({
+    via: 'key',
+    key: 'ok',
+    model: 'gpt-6-nova',
+    tools: 'restricted',
+  })
+
+  assert.equal(summary.connected.level, 'yes')
+  assert.deepEqual(summary.tools, { level: 'limited', reason: 'tools-restricted' })
 })

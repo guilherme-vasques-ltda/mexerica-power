@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
-import { modelLimit } from '../../../../src/mexerica/connect-ai/modelCapabilities.ts'
+import { modelLimit } from '../../../../shared/mexerica/model-limits.ts'
 import { compatibleHeaders, startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
 import { fields } from './chat-tools.ts'

@@ -1,7 +1,7 @@
 import { BrowserWindow } from 'electron'
 
 import { keyConflictAt, validModel } from '../../src/mexerica/connect-ai/checks.ts'
-import { modelLimit } from '../../src/mexerica/connect-ai/modelCapabilities.ts'
+import { modelLimit, officialOpenAiChat } from '../../shared/mexerica/model-limits.ts'
 import { showAppDialog } from '../app-dialog.ts'
 import { authSession } from '../auth-session.ts'
 import { t } from '../main/i18n.ts'
@@ -15,6 +15,22 @@ import type { CheckInput, CheckResult } from '../../src/mexerica/connect-ai/chec
 import type { IpcMainInvokeEvent } from 'electron'
 
 export { keyConflictAt }
+
+/**
+ * OpenAI refuses a completion with 401/403 both for a wrong key and for a real key without the
+ * permission to use the model. A free GET tells them apart: a key it proves (accepted, or limited
+ * by "missing scopes") is kept and the tools are reported as blocked by its permissions.
+ */
+async function keyLimitedForTools(
+  input: Omit<CheckInput, 'action'>,
+  signal: AbortSignal,
+): Promise<CheckResult['status']> {
+  const { status } = await providerChecks('key', input, signal)
+
+  if (status === 'ok' || status === 'restricted') return 'restricted'
+
+  return status === 'unverified' ? 'key' : status
+}
 
 const pending = new WeakSet<Electron.WebContents>()
 const cancelled: CheckResult = { status: 'cancelled' }
@@ -88,7 +104,10 @@ export async function modelCheck(event: IpcMainInvokeEvent, value: unknown): Pro
     })
 
     if (!confirmed || !current()) return cancelled
-    const status = await proveTool(input, lifetime)
+    let status: CheckResult['status'] = await proveTool(input, lifetime)
+
+    if (status === 'key' && officialOpenAiChat(input) && current())
+      status = await keyLimitedForTools(input, lifetime)
 
     return current() ? { status } : cancelled
   } catch {

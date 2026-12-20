@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "建立金鑰時只會顯示一次的金鑰密鑰。儲存前會先加密。",
   "The key stopped working. Disconnect and paste a new one.": "金鑰已失效。請中斷連接並貼上新金鑰。",
   "The key was accepted with limited permissions. Some features may not work.": "金鑰已被接受，但權限受限。部分功能可能無法使用。",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "金鑰已被接受，但其權限不允許使用此模型。請在金鑰設定中允許該模型，然後重新測試。",
   "The key was accepted.": "金鑰已被接受。",
   "The key was not accepted.": "金鑰未被接受。",
   "The last run failed": "上次執行失敗",

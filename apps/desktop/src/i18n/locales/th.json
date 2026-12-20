@@ -8723,6 +8723,7 @@
   "The key secret shown once when you create the key. Encrypted before storage.": "Key secret ที่แสดงเพียงครั้งเดียวเมื่อคุณสร้างคีย์ ระบบจะเข้ารหัสก่อนจัดเก็บ",
   "The key stopped working. Disconnect and paste a new one.": "คีย์ใช้งานไม่ได้แล้ว ยกเลิกการเชื่อมต่อแล้ววางคีย์ใหม่",
   "The key was accepted with limited permissions. Some features may not work.": "คีย์ได้รับการยอมรับแต่มีสิทธิ์จำกัด บางฟีเจอร์อาจใช้งานไม่ได้",
+  "The key was accepted, but its permissions do not allow this model. Allow it in the key settings and test again.": "คีย์ได้รับการยอมรับแล้ว แต่สิทธิ์ของคีย์ไม่อนุญาตโมเดลนี้ อนุญาตโมเดลในการตั้งค่าคีย์แล้วทดสอบอีกครั้ง",
   "The key was accepted.": "คีย์ได้รับการยอมรับแล้ว",
   "The key was not accepted.": "คีย์ไม่ได้รับการยอมรับ",
   "The last run failed": "การเรียกใช้ครั้งล่าสุดล้มเหลว",
