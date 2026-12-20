@@ -217,11 +217,11 @@ export function MobileSimulatorPanel({
                   {isDeviceOn(selected, started) && (
                     <SimulatorPreview
                       teamId={teamId}
-                      deviceId={selected.id}
-                      deviceName={selected.name}
+                      device={selected}
                       enabled
-                      refreshKey={simulator.previewKey}
+                      visible={visible}
                       onError={simulator.showError}
+                      onInput={(input) => simulator.sendInput(selected, input)}
                     />
                   )}
                 </>

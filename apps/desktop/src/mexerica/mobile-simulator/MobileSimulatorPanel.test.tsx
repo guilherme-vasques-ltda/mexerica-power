@@ -175,9 +175,56 @@ test('iOS unsupported with an On Android device shows its line, picker and scree
   assert.ok(image)
   assert.equal(image.getAttribute('alt'), 'Screen of Pixel 8')
   assert.ok(image.getAttribute('src')?.startsWith('blob:'))
-  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Refresh'))
+  assert.ok(![...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Refresh'))
   assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Light'))
   assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Dark'))
+  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Back'))
+  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Home'))
+  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Rotate'))
+  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Send'))
+  assert.doesNotMatch(
+    panel.body.textContent ?? '',
+    /To tap and type on the iPhone, use Open in Simulator\./,
+  )
+})
+
+test('an iPhone on keeps Open in Simulator and Light/Dark, hides Android controls and shows its hint', async () => {
+  const panel = await renderPanel((channel) => {
+    if (channel === 'mobile-simulator:diagnose')
+      return Promise.resolve({ ok: true, value: { ios: 'ready', android: 'ready' } })
+    if (channel === 'mobile-simulator:list')
+      return Promise.resolve({
+        ok: true,
+        value: [
+          {
+            id: 'ios:11111111-1111-1111-1111-111111111111',
+            platform: 'ios',
+            kind: 'simulator',
+            name: 'iPhone 17 Pro',
+            runtime: 'iOS 27.2',
+            state: 'booted',
+          },
+        ],
+      })
+    if (channel === 'mobile-simulator:screenshot')
+      return Promise.resolve({ ok: true, value: new Uint8Array([137, 80, 78, 71]) })
+
+    return Promise.resolve({ ok: true, value: true })
+  })
+
+  const text = panel.body.textContent ?? ''
+
+  assert.match(text, /iPhone 17 Pro · On/)
+  assert.ok(
+    [...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Open in Simulator'),
+  )
+  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Light'))
+  assert.ok([...panel.body.querySelectorAll('button')].some((b) => b.textContent === 'Dark'))
+  assert.match(text, /To tap and type on the iPhone, use Open in Simulator\./)
+  for (const label of ['Back', 'Home', 'Rotate', 'Send']) {
+    assert.ok(![...panel.body.querySelectorAll('button')].some((b) => b.textContent === label))
+  }
+  assert.equal(panel.body.querySelector('input[aria-label="Type text"]'), null)
 })
 
 test('no devices shows the one-line empty message and Try again', async () => {

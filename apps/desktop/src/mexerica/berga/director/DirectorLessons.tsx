@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -10,15 +11,91 @@ import { queryClient } from '../../../lib/query/client'
 import { useServerProjects } from '../../projects/queries'
 
 import { addDirectorLesson, editDirectorLesson, removeDirectorLesson } from './director-client'
-import { scopeLabel } from './director-labels'
+import { confidenceLabel, scopeLabel } from './director-labels'
 import { directorKeys, directorLessonsQuery } from './director-queries'
 import { DIRECTOR_LIMITS } from './director-types'
 import { LessonForm } from './LessonForm'
 
-import type { DirectorLesson, DirectorLessonInput } from './director-types'
+import type {
+  DirectorLesson,
+  DirectorLessonConfidence,
+  DirectorLessonInput,
+  DirectorLessonPatch,
+} from './director-types'
 
 type Target = { sessionId: string; title: string }
 type Editing = 'new' | DirectorLesson | null
+type LessonWrite =
+  { id: string } | { lesson: DirectorLessonInput } | { id: string; lesson: DirectorLessonPatch }
+
+const CONFIDENCE_TONE: Record<DirectorLessonConfidence, string> = {
+  high: 'bg-status-success/10 text-status-success',
+  medium: 'border border-line-control bg-surface-raised text-secondary',
+  low: 'border border-dashed border-line-subtle bg-transparent text-tertiary',
+}
+
+function LessonRow({
+  lesson,
+  location,
+  busy,
+  onEdit,
+  onDelete,
+}: {
+  lesson: DirectorLesson
+  location: string | undefined
+  busy: boolean
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  return (
+    <li className="flex items-start gap-2 rounded-md bg-surface-sunken px-2 py-1.5">
+      <div className="min-w-0 flex-1 text-[12.5px]">
+        <p className="font-medium text-primary">“{lesson.words}”</p>
+        <p className="text-secondary">{lesson.meaning}</p>
+        {lesson.evidence && (
+          <p
+            className="mt-0.5 line-clamp-2 border-l-2 border-line-subtle pl-2 text-[11.5px] text-tertiary"
+            title={lesson.evidence}
+          >
+            “{lesson.evidence}”
+          </p>
+        )}
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-tertiary">
+          <span>{[scopeLabel(lesson.scope), location].filter(Boolean).join(' · ')}</span>
+          {lesson.confidence && (
+            <span
+              className={clsx(
+                'rounded px-1.5 py-0.5 text-[11px] font-medium',
+                CONFIDENCE_TONE[lesson.confidence],
+              )}
+            >
+              {confidenceLabel(lesson.confidence)}
+            </span>
+          )}
+          {lesson.confounded && (
+            <span className="rounded bg-status-attention/15 px-1.5 py-0.5 text-[11px] font-medium text-status-warning">
+              {t('Uncertain attribution|director')}
+            </span>
+          )}
+        </div>
+      </div>
+      <IconButton
+        size="sm"
+        label={t('Edit')}
+        icon={<Pencil aria-hidden />}
+        disabled={busy}
+        onClick={onEdit}
+      />
+      <IconButton
+        size="sm"
+        label={t('Delete')}
+        icon={<Trash2 aria-hidden />}
+        disabled={busy}
+        onClick={onDelete}
+      />
+    </li>
+  )
+}
 
 /** The Director's lessons: what a word or phrase means to this person, for a task, a project or all. */
 export function DirectorLessons({
@@ -39,10 +116,12 @@ export function DirectorLessons({
     queryClient.invalidateQueries({ queryKey: directorKeys.view(teamId, userId) })
   const write = useMutation(
     {
-      mutationFn: async (change: { id?: string; lesson?: DirectorLessonInput }) => {
-        if (change.id && !change.lesson) return removeDirectorLesson(teamId, change.id)
-        if (change.id && change.lesson) return editDirectorLesson(teamId, change.id, change.lesson)
-        if (change.lesson) return addDirectorLesson(teamId, change.lesson)
+      mutationFn: async (change: LessonWrite) => {
+        if ('id' in change && 'lesson' in change)
+          return editDirectorLesson(teamId, change.id, change.lesson)
+        if ('id' in change) return removeDirectorLesson(teamId, change.id)
+
+        return addDirectorLesson(teamId, change.lesson)
       },
       networkMode: 'always',
       onSuccess: () => {
@@ -121,32 +200,14 @@ export function DirectorLessons({
               />
             </li>
           ) : (
-            <li
+            <LessonRow
               key={lesson.id}
-              className="flex items-start gap-2 rounded-md bg-surface-sunken px-2 py-1.5"
-            >
-              <div className="min-w-0 flex-1 text-[12.5px]">
-                <p className="font-medium text-primary">“{lesson.words}”</p>
-                <p className="text-secondary">{lesson.meaning}</p>
-                <p className="text-[11px] text-tertiary">
-                  {[scopeLabel(lesson.scope), where(lesson)].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-              <IconButton
-                size="sm"
-                label={t('Edit')}
-                icon={<Pencil aria-hidden />}
-                disabled={write.isPending}
-                onClick={() => setEditing(lesson)}
-              />
-              <IconButton
-                size="sm"
-                label={t('Delete')}
-                icon={<Trash2 aria-hidden />}
-                disabled={write.isPending}
-                onClick={() => write.mutate({ id: lesson.id })}
-              />
-            </li>
+              lesson={lesson}
+              location={where(lesson)}
+              busy={write.isPending}
+              onEdit={() => setEditing(lesson)}
+              onDelete={() => write.mutate({ id: lesson.id })}
+            />
           ),
         )}
       </ul>

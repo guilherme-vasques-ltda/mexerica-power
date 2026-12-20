@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
+          "version": "repo-file-v1:sha256:5b0f32f2c405b6bc92bb4b1abe2473f392b80ed3fbf435fc45648e0abfea7fb5"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-upgrade.test.mjs",
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",

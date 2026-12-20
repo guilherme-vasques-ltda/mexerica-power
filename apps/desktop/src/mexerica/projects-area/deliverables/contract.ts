@@ -1,8 +1,10 @@
 // Project deliverables (MEP-1296) as the server sends them: specs, plans, tasks, reviews,
 // walkthroughs and files a person or a Bot leaves inside a project. Unknown fields are ignored.
 import { commentRequest } from './commentContract.ts'
+import { HISTORY_OPERATION_KINDS, historyRequest, isHistoryOperation } from './historyContract.ts'
 
 import type { DeliverableCommentsOperation } from './commentContract.ts'
+import type { DeliverableHistoryOperation } from './historyContract.ts'
 
 export const DELIVERABLE_KINDS = ['spec', 'plan', 'task', 'review', 'walkthrough', 'file'] as const
 export const DELIVERABLE_STATUSES = ['todo', 'in_progress', 'done'] as const
@@ -62,6 +64,7 @@ export { COMMENT_LIMITS, COMMENT_STATUSES } from './commentContract.ts'
 
 export type DeliverablesOperation =
   | DeliverableCommentsOperation
+  | DeliverableHistoryOperation
   | { kind: 'deliverables'; projectId: string; filter?: DeliverableFilter }
   | { kind: 'deliverable'; projectId: string; deliverableId: string }
   | { kind: 'createDeliverable'; projectId: string; draft: DeliverableDraft }
@@ -89,6 +92,7 @@ const OPERATION_KINDS = new Set([
   'createDeliverableComment',
   'replyDeliverableComment',
   'setDeliverableCommentStatus',
+  ...HISTORY_OPERATION_KINDS,
 ])
 
 export const isDeliverablesOperation = (
@@ -192,6 +196,7 @@ export function deliverablesRequest(
   const unchecked = op as DeliverablesOperation | null | undefined
 
   if (!unchecked) throw new Error('Invalid deliverables request')
+  if (isHistoryOperation(unchecked)) return historyRequest(base, unchecked, uuid)
   switch (unchecked.kind) {
     case 'deliverables': {
       const project = uuid(unchecked.projectId)

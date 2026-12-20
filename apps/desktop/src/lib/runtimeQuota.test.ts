@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  CLAUDE_USAGE_URL,
+  claudeUsageUnsupported,
   formatResetsDuration,
   formatResetsIn,
   quotaDetailLines,
@@ -9,7 +11,9 @@ import {
   quotaSignedOut,
   quotaSummary,
   quotaTone,
+  quotaWindowLabel,
   quotaWindowTone,
+  vaultUsage,
 } from './runtimeQuota.ts'
 
 import type { RuntimeQuota } from '../types/runtime.ts'
@@ -136,4 +140,43 @@ test('only the probe finding no sign-in reads as signed out', () => {
   assert.equal(quotaSignedOut({ ...signedOut, reason: 'Usage lookup failed' }), false)
   assert.equal(quotaSignedOut({ ...signedOut, available: true }), false)
   assert.equal(quotaSignedOut(undefined), false)
+})
+
+test('a long-lived Claude sign-in says Claude does not report its plan usage', () => {
+  const unsupported: RuntimeQuota = {
+    ...quota([], false),
+    reason: 'No usage windows reported',
+    usageUnavailable: 'unsupported-credential',
+  }
+
+  assert.equal(claudeUsageUnsupported(unsupported), true)
+  assert.equal(
+    quotaNote(unsupported),
+    'Claude doesn’t report plan usage for a long-lived access code or an API key.',
+  )
+  assert.equal(quotaSummary(unsupported), null)
+  assert.equal(quotaSignedOut(unsupported), false)
+  assert.equal(claudeUsageUnsupported({ ...unsupported, provider: 'codex' }), false)
+  assert.equal(CLAUDE_USAGE_URL, 'https://claude.ai/settings/usage')
+})
+
+test('an older server leaves the marker out and its reason still reads in plain words', () => {
+  const older: RuntimeQuota = { ...quota([], false), reason: 'No usage windows reported' }
+
+  assert.equal(claudeUsageUnsupported(older), false)
+  assert.equal(quotaNote(older), 'Not reported')
+  assert.equal(quotaNote({ ...older, reason: 'Unrecognized usage response' }), 'Not reported')
+})
+
+test('a Vault token keeps its own note and counts as a sign-in Claude does not report', () => {
+  const read = vaultUsage({ ...quota([], false), reason: 'No usage windows reported' }, true)
+
+  assert.equal(quotaNote(read), 'Not reported for access codes from the Vault')
+  assert.equal(claudeUsageUnsupported(read), true)
+  assert.equal(vaultUsage(quota([], false), false)?.usageUnavailable, undefined)
+})
+
+test('in English a window keeps the name the server gave it', () => {
+  for (const label of ['5-hour', 'Weekly', 'Weekly · Opus', 'Monthly', 'Rolling window'])
+    assert.equal(quotaWindowLabel({ id: label, label, usedPercent: 0, resetsAt: null }), label)
 })

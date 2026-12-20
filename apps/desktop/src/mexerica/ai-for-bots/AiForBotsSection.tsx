@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { SectionHeader } from '../../views/settings/shared'
+import { EquivalentModelsSection } from '../ai-fallback/EquivalentModelsSection'
 import { bergaCapabilitiesQuery } from '../berga/queries'
 import { cardName } from '../connect-ai/cardName'
 import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
@@ -193,6 +194,7 @@ export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
           <PlanRuntimeCards teamId={teamId} />
           <AutoUpdatesRow />
         </Part>
+        {teamId && userId && <EquivalentModelsSection teamId={teamId} userId={userId} />}
         {guideOffered && (
           <Part title={t('Guide for choosing an AI')}>
             <p className="text-[12px] text-secondary">

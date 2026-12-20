@@ -141,6 +141,7 @@ export type WorkspaceTabState = {
   scope: Scope
   active: string
   projectCommands?: CommandContext
+  turnChanges?: { worktreeId: string }
   filter: string
   browserUrl?: string
   refreshKey: number

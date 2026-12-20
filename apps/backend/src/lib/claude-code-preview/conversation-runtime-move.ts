@@ -2,12 +2,13 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { updateConversationSettings } from '@/lib/agent/db/settings-history'
+import { conversationSettings, updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverWaitingAnswers, wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
+import { fallbackModelPick } from '@/mexerica/ai-fallback/equivalent-models'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 
@@ -37,6 +38,7 @@ export async function moveConversationRuntime(
     reason?: RuntimeFallbackReason
     claimed?: boolean
     by?: SettingsChangeBy
+    equivalentModel?: { from: string; to: string }
     /** Mexerica (MEP-1018): the project folder, when the destination has it too. */
     workspace?: NonNullable<AgentConversation['workspace']>
     /** Mexerica (MEP-1353): runs once the session claim and lock are held, before the move commits. */
@@ -113,6 +115,15 @@ export async function moveConversationRuntime(
       userId: ownerId,
       'runtimeOperation.token': token,
     })
+    const equivalent = options.equivalentModel
+    const settingsRevision = latest?.settingsRevision ?? { $exists: false }
+
+    if (equivalent && (!latest || conversationSettings(latest).model?.value !== equivalent.from))
+      throw new AppError(
+        409,
+        'runtime_move_conflict',
+        'The conversation changed. Refresh and retry.',
+      )
 
     // A person's move, likely off a runtime that just failed a turn: it runs again there.
     retry = options.reason ? null : await lastFailedPrompt(conversation.sessionId, ownerId)
@@ -123,13 +134,16 @@ export async function moveConversationRuntime(
     // where none is, so the moved Task never runs on a level nobody sees.
     // Another provider's ids mean nothing there: its choices start over.
     const sameProvider = target.provider === provider
-    const pick = await offeredSessionConfig(
-      (model) => runtimeModelCatalog(teamId, target.id, model, userId),
-      (sameProvider && saved) || {},
-    ).then(
-      ({ kept }) => kept,
-      () => (sameProvider ? (saved ?? {}) : undefined),
-    )
+    const preferred = sameProvider ? (saved ?? {}) : {}
+    const catalog = (model?: string) => runtimeModelCatalog(teamId, target.id, model, userId)
+    const pick = equivalent
+      ? await fallbackModelPick(equivalent.to, preferred, (selection) =>
+          offeredSessionConfig(catalog, selection),
+        )
+      : await offeredSessionConfig(catalog, preferred).then(
+          ({ kept }) => kept,
+          () => (sameProvider ? (saved ?? {}) : undefined),
+        )
     const from = parseLocalRuntimeId(conversation.runtimeId ?? '')
     const to = parseLocalRuntimeId(target.id)
     // Every agent on one computer works in the same home, so a move between them leaves none.
@@ -150,6 +164,7 @@ export async function moveConversationRuntime(
         sessionId: conversation.sessionId,
         teamId,
         userId: ownerId,
+        ...(equivalent ? { settingsRevision } : {}),
         'runtimeOperation.token': token,
         'runtimeOperation.expiresAt': { $gt: new Date() },
       },
