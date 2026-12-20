@@ -5,7 +5,11 @@ import { t } from '../../i18n'
 
 import { chatImageFailureText } from './chatImageCopy'
 
-import type { ChatImageDraft, ChatImageResult, ChatImageScope } from '../../../shared/mexerica/chat-images'
+import type {
+  ChatImageDraft,
+  ChatImageResult,
+  ChatImageScope,
+} from '../../../shared/mexerica/chat-images'
 
 export type ChatImagePhase = 'idle' | 'preparing' | 'ready' | 'running'
 

@@ -6,10 +6,7 @@ import {
 import { containsProviderKey } from '../compatible-provider-response.ts'
 import { cleanVisionImage } from '../vision/image.ts'
 
-import type {
-  ChatImageDraft,
-  ChatImageFailure,
-} from '../../../../shared/mexerica/chat-images.ts'
+import type { ChatImageDraft, ChatImageFailure } from '../../../../shared/mexerica/chat-images.ts'
 import type { ReadableStream } from 'node:stream/web'
 
 export const MAX_CHAT_IMAGE_BYTES = 8 * 1024 * 1024
