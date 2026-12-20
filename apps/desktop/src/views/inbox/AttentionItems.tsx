@@ -1,4 +1,4 @@
-import { CirclePause, CircleX } from 'lucide-react'
+import { CircleMinus, CirclePause, CircleX } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -9,6 +9,13 @@ import {
 } from '../../mexerica/berga/attention'
 
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
+
+function iconFor(kind: BergaAttentionItem['kind']) {
+  if (kind === 'task_failed') return CircleX
+  if (kind === 'step_blocked') return CircleMinus
+
+  return CirclePause
+}
 
 /**
  * Tasks that failed and routines the server paused: they wait on the person like a question,
@@ -37,7 +44,7 @@ export function AttentionItems({
         {items.map((item) => {
           const detail = attentionDetail(item)
           const { sessionId } = item
-          const Icon = item.kind === 'task_failed' ? CircleX : CirclePause
+          const Icon = iconFor(item.kind)
 
           return (
             <li key={item.key} className="flex items-start gap-2.5 px-4 py-2.5 text-[12.5px]">

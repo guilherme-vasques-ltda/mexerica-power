@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">拍照</string>
+    <string name="mx_composer_no_camera">此设备没有相机应用。请改为从“照片”中选择。</string>
+</resources>

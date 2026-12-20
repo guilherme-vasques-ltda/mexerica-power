@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_engine_bundled">Mexerica Engine — มาพร้อมแอปและผ่านการทดสอบแล้ว</string>
+    <string name="mexerica_engine_builtin_name">AI ในตัว</string>
+    <string name="mexerica_engine_bundled">AI ในตัว — มาพร้อมแอปและผ่านการทดสอบแล้ว</string>
     <string name="mexerica_external_opencode">OpenCode — ติดตั้งในคอมพิวเตอร์เครื่องนี้</string>
     <string name="mexerica_legacy_opencode">OpenCode — การตั้งค่าก่อนหน้า</string>
     <string name="mexerica_external_pi">Pi — ติดตั้งในคอมพิวเตอร์เครื่องนี้</string>

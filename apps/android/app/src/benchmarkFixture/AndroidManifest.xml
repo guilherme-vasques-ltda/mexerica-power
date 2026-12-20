@@ -7,6 +7,14 @@
             android:exported="true"
             android:label="Benchmark fixture"
             android:theme="@style/Theme.Nuphos"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <!-- Mexerica (MEP-1285): screenshots on a cloud phone, which opens links but not explicit intents. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mexerica-fixture" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -104,6 +104,43 @@ test('Concentrate AI proves a key on a lookup that names nothing, only while no 
   assert.equal(openrouter.asked.length, 1)
 })
 
+test('Vercel AI Gateway accepts a Token Pass-restricted key only when no key gets 401', async () => {
+  const baseUrl = 'https://ai-gateway.vercel.sh/v1'
+  const proof = (keyed: number, anonymous: number) => {
+    const asked: { url: string; key?: string }[] = []
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      const key = (init?.headers as Record<string, string>).authorization
+
+      asked.push({ url, key })
+      assert.equal(init?.redirect, 'manual')
+
+      return new Response('{}', { status: key ? keyed : anonymous })
+    }) as unknown as typeof fetch
+
+    return { asked, run: () => provedKeyFailure(baseUrl, 'openai-chat', 'k', fetchImpl) }
+  }
+  const accepted = proof(403, 401)
+
+  assert.equal(await accepted.run(), undefined)
+  assert.deepEqual(accepted.asked, [
+    { url: `${baseUrl}/credits`, key: 'Bearer k' },
+    { url: `${baseUrl}/credits`, key: undefined },
+  ])
+  assert.deepEqual(await proof(403, 403).run(), {
+    failure: { reason: 'api', request: 'GET /credits → 403' },
+  })
+  assert.equal(await proof(200, 401).run(), undefined)
+  assert.deepEqual(await proof(403, 200).run(), {
+    failure: { reason: 'api', request: 'GET /credits → 403' },
+  })
+  const invalid = proof(401, 401)
+
+  assert.deepEqual(await invalid.run(), {
+    failure: { reason: 'key', request: 'GET /credits → 401' },
+  })
+  assert.equal(invalid.asked.length, 1)
+})
+
 test('the other cards prove the key with their model list, which refuses a wrong one', async () => {
   for (const provider of CONNECT_AI_PROVIDERS.filter((item) => !item.keyProof)) {
     const quiet = answering(200)

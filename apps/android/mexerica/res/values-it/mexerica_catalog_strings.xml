@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Aggiungi dal catalogo</string>
+    <string name="mexerica_catalog_empty">Connetti altri servizi con il tuo account. Consenti ogni Bot nei dettagli Bot.</string>
+    <string name="mexerica_catalog_each_starts_empty">Ogni connessione inizia senza Bot consentito. Consentilo per Bot nei dettagli Bot.</string>
+    <string name="mexerica_catalog_reconnect_required">Riconnessione richiesta</string>
+    <string name="mexerica_catalog_reconnect">Riconnettiti</string>
+    <string name="mexerica_catalog_rename">Rinominare</string>
+    <string name="mexerica_catalog_remove">Rimuovi</string>
+    <string name="mexerica_catalog_save">Salva</string>
+    <string name="mexerica_catalog_only_me">Solo io</string>
+    <string name="mexerica_catalog_project_confirmed">Progetto confermato</string>
+    <string name="mexerica_catalog_remove_title">Rimuovere questa connessione?</string>
+    <string name="mexerica_catalog_remove_body">Bots perde immediatamente l\'accesso a %1$s e l\'account viene disconnesso dal servizio.</string>
+    <string name="mexerica_catalog_remove_failed">Impossibile rimuovere la connessione</string>
+    <string name="mexerica_catalog_remove_changed">La connessione è cambiata; elenco ricaricato. Riprova.</string>
+    <string name="mexerica_catalog_stays_private">Account trasferito dalla connessione diretta a Google: rimane solo con te.</string>
+    <string name="mexerica_catalog_rename_title">Rinominare la connessione</string>
+    <string name="mexerica_catalog_rename_hint">Lasciarlo vuoto per utilizzare il nome automatico con un numero.</string>
+    <string name="mexerica_catalog_rename_taken">Questo nome è già in uso.</string>
+    <string name="mexerica_catalog_rename_invalid">Utilizzare un nome da 1 a 64 caratteri.</string>
+    <string name="mexerica_catalog_rename_stale">Questo collegamento nel frattempo è cambiato. Riprova.</string>
+    <string name="mexerica_catalog_connected">%1$s collegato</string>
+    <string name="mexerica_catalog_cancelled">La connessione è stata annullata.</string>
+    <string name="mexerica_catalog_search">Servizi di ricerca</string>
+    <string name="mexerica_catalog_sign_in_note">Accedi alla pagina del servizio; Mexerica non vede mai la tua password. Le nuove connessioni iniziano senza Bot consentito.</string>
+    <string name="mexerica_catalog_connect">Connettiti</string>
+    <string name="mexerica_catalog_show_more">Mostra di più</string>
+    <string name="mexerica_catalog_none_found">Nessun servizio corrisponde a questa ricerca.</string>
+    <string name="mexerica_catalog_needs_preparation">I servizi che richiedono la tua chiave o una configurazione una tantum da parte di chi gestisce questo server non possono ancora essere connessi.</string>
+    <string name="mexerica_catalog_auth_sign_in">Si connette con l\'accesso</string>
+    <string name="mexerica_catalog_auth_key">Si connette con la tua chiave</string>
+    <string name="mexerica_catalog_auth_setup">Necessita di configurazione</string>
+    <string name="mexerica_catalog_other_account_body">L\'account restituito non è quello che stavi ricollegando. Aggiungilo come nuova connessione?</string>
+    <string name="mexerica_catalog_my_connections">Le mie connessioni del catalogo</string>
+    <string name="mexerica_catalog_rename_failed">Impossibile rinominare la connessione</string>
+    <string name="mexerica_catalog_waiting">Completa l’accesso nella pagina del servizio. Questa schermata continua al termine.</string>
+    <string name="mexerica_catalog_load_failed">Impossibile caricare il catalogo.</string>
+</resources>

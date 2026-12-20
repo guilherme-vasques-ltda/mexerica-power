@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Файлы</string>
+    <string name="mexerica_files_open">Файлы и медиа</string>
+    <string name="mexerica_files_takes_up">Занимает %1$s</string>
+    <string name="mexerica_files_usage">Использовано %1$d%% · %2$s из %3$s · свободно %4$s</string>
+    <string name="mexerica_files_usage_near">Почти вне космоса. Удалите файлы или очистите корзину, чтобы освободить часть.</string>
+    <string name="mexerica_files_usage_full">Не осталось места. Bot не может хранить новые файлы, пока вы не освободите некоторые из них.</string>
+    <string name="mexerica_files_usage_zero">В этом аккаунте нет места для файлов. Bot не может хранить новые файлы.</string>
+    <string name="mexerica_files_biggest">Занимает больше всего места</string>
+    <string name="mexerica_files_folder_received">Получено</string>
+    <string name="mexerica_files_folder_generated">Сгенерировано</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Разговоры</string>
+    <string name="mexerica_files_folder_backups">Резервные копии</string>
+    <string name="mexerica_files_folder_exports">Экспорт</string>
+    <string name="mexerica_files_trash">мусор</string>
+    <string name="mexerica_files_trash_note">Файлы в корзине по-прежнему занимают место. Восстановите их или удалите навсегда.</string>
+    <string name="mexerica_files_empty_trash">Очистить корзину</string>
+    <string name="mexerica_files_empty_trash_title">Очистить корзину?</string>
+    <string name="mexerica_files_delete_many_title">Удалить эти файлы навсегда?</string>
+    <string name="mexerica_files_delete_many_body">Это невозможно отменить. %1$s (%2$s) будет удален навсегда и не подлежит восстановлению.</string>
+    <string name="mexerica_files_delete_one_title">Удалить «%1$s» навсегда?</string>
+    <string name="mexerica_files_delete_one_body">Это невозможно отменить. Файл удаляется навсегда и не подлежит восстановлению.</string>
+    <string name="mexerica_files_delete_for_good">Удалить навсегда</string>
+    <string name="mexerica_files_cancel">Отмена</string>
+    <string name="mexerica_files_move_to_trash">Переместить в корзину</string>
+    <string name="mexerica_files_restore">Восстановить</string>
+    <string name="mexerica_files_download">Скачать</string>
+    <string name="mexerica_files_deletion_title">Bot просит удалить файлы навсегда</string>
+    <string name="mexerica_files_deletion_lost">Что будет потеряно: %1$s, %2$s. Это невозможно отменить.</string>
+    <string name="mexerica_files_and_more">и %1$d ещё</string>
+    <string name="mexerica_files_already_confirmed">Вы уже подтвердили. Удаление остановилось, не успев завершиться.</string>
+    <string name="mexerica_files_decline">Снижение</string>
+    <string name="mexerica_files_confirm">Подтвердить</string>
+    <string name="mexerica_files_finish_deleting">Завершить удаление</string>
+    <string name="mexerica_files_trash_empty">Корзина пуста</string>
+    <string name="mexerica_files_folder_empty">В этой папке ничего нет</string>
+    <string name="mexerica_files_failed_load">Не удалось загрузить файлы</string>
+    <string name="mexerica_files_failed_change">Не удалось изменить файл</string>
+    <string name="mexerica_files_failed_download">Не удалось скачать файл</string>
+    <string name="mexerica_files_saved">Файл сохранен.</string>
+    <string name="mexerica_files_not_available">Недоступно</string>
+    <string name="mexerica_files_purge_on">Удалено навсегда %1$s</string>
+    <string name="mexerica_files_bucket_note">Если эти файлы находятся в вашей собственной корзине, старые версии и оставшиеся там копии остаются у владельца этой корзины.</string>
+    <string name="mexerica_files_back">Назад</string>
+    <string name="mexerica_files_retry">Попробуйте еще раз</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
+</resources>

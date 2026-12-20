@@ -1,5 +1,26 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { LanguagePref } from './storage'
+import { BN } from './i18n-locales/bn'
+import { DE } from './i18n-locales/de'
+import { ES } from './i18n-locales/es'
+import { ES_AR } from './i18n-locales/es-AR'
+import { FR } from './i18n-locales/fr'
+import { GN } from './i18n-locales/gn'
+import { HI } from './i18n-locales/hi'
+import { ID } from './i18n-locales/id'
+import { IT } from './i18n-locales/it'
+import { JA } from './i18n-locales/ja'
+import { KO } from './i18n-locales/ko'
+import { PL } from './i18n-locales/pl'
+import { PT_PT } from './i18n-locales/pt-PT'
+import { RU } from './i18n-locales/ru'
+import { TH } from './i18n-locales/th'
+import { UK } from './i18n-locales/uk'
+import { UR } from './i18n-locales/ur'
+import { ZH_CN } from './i18n-locales/zh-CN'
+import { ZH_TW } from './i18n-locales/zh-TW'
+import { SUPPORTED_LOCALES } from './storage'
+
+import type { ExtensionLocale, LanguagePref } from './storage'
 
 const PT_BR = {
   appName: 'Mexerica',
@@ -190,10 +211,10 @@ const EN: Record<keyof typeof PT_BR, string> = {
   chooseBotHint: 'Or pick a bot:',
   talkingToBot: 'Talking to {name}',
   newChat: 'New chat',
-  modelRuntime: 'Runtime / Model',
-  runtimeLabel: 'Runtime',
+  modelRuntime: 'AI Engine / Model',
+  runtimeLabel: 'AI Engine',
   modelLabel: 'Model',
-  runtimeAuto: 'Runtime: Automatic',
+  runtimeAuto: 'AI Engine: Automatic',
   modelAuto: 'Model: Default',
   prefsToggle: 'Preferences',
   composerPlaceholder: 'Ask about this page or request a browser task…',
@@ -313,10 +334,94 @@ const EN: Record<keyof typeof PT_BR, string> = {
 
 export type MessageKey = keyof typeof PT_BR
 
-let activeLocale: 'pt-BR' | 'en' = 'pt-BR'
+const MESSAGES: Record<ExtensionLocale, Record<MessageKey, string>> = {
+  en: EN,
+  'pt-BR': PT_BR,
+  'pt-PT': PT_PT,
+  es: ES,
+  'es-AR': ES_AR,
+  fr: FR,
+  id: ID,
+  ja: JA,
+  ko: KO,
+  th: TH,
+  'zh-CN': ZH_CN,
+  'zh-TW': ZH_TW,
+  hi: HI,
+  it: IT,
+  bn: BN,
+  ru: RU,
+  ur: UR,
+  gn: GN,
+  de: DE,
+  pl: PL,
+  uk: UK,
+}
 
-export function setLocale(pref: LanguagePref): 'pt-BR' | 'en' {
-  if (pref === 'pt-BR' || pref === 'en') {
+export const LOCALE_OPTIONS: ReadonlyArray<readonly [ExtensionLocale, string]> = [
+  ['en', 'English (United States)'],
+  ['zh-TW', '繁體中文 (台灣)'],
+  ['zh-CN', '简体中文 (中国)'],
+  ['ja', '日本語 (日本)'],
+  ['ko', '한국어 (대한민국)'],
+  ['th', 'ไทย (ประเทศไทย)'],
+  ['id', 'Bahasa Indonesia (Indonesia)'],
+  ['es', 'Español (España)'],
+  ['es-AR', 'Español (Argentina)'],
+  ['pt-BR', 'Português (Brasil)'],
+  ['pt-PT', 'Português (Portugal)'],
+  ['fr', 'Français (France)'],
+  ['hi', 'हिन्दी (भारत)'],
+  ['it', 'Italiano (Italia)'],
+  ['bn', 'বাংলা (বাংলাদেশ)'],
+  ['ru', 'Русский (Россия)'],
+  ['ur', 'اردو (پاکستان)'],
+  ['gn', "Avañe'ẽ (Paraguái)"],
+  ['de', 'Deutsch (Deutschland)'],
+  ['pl', 'Polski (Polska)'],
+  ['uk', 'Українська (Україна)'],
+]
+
+const RTL_LOCALES = new Set<ExtensionLocale>(['ur'])
+
+export function isRtl(locale: ExtensionLocale): boolean {
+  return RTL_LOCALES.has(locale)
+}
+
+export function matchLocale(tag: string): ExtensionLocale {
+  const clean = (tag.trim().split(/[.@]/)[0] ?? '').replaceAll('_', '-').toLowerCase()
+  const parts = clean.split('-')
+  const base = parts[0] ?? ''
+  const region = parts[1] ?? ''
+
+  if (base === 'zh') {
+    const traditional = parts
+      .slice(1)
+      .some((p) => p === 'tw' || p === 'hk' || p === 'mo' || p === 'hant')
+
+    return traditional ? 'zh-TW' : 'zh-CN'
+  }
+  if (base === 'pt') {
+    return region === 'pt' ? 'pt-PT' : 'pt-BR'
+  }
+  if (base === 'es') {
+    return region === 'ar' ? 'es-AR' : 'es'
+  }
+  if (base === 'in') {
+    return 'id'
+  }
+  const exact = SUPPORTED_LOCALES.find((l) => l.toLowerCase() === clean)
+
+  if (exact) return exact
+  const byBase = SUPPORTED_LOCALES.find((l) => l.toLowerCase() === base)
+
+  return byBase ?? 'en'
+}
+
+let activeLocale: ExtensionLocale = 'pt-BR'
+
+export function setLocale(pref: LanguagePref): ExtensionLocale {
+  if (pref !== 'auto' && SUPPORTED_LOCALES.includes(pref)) {
     activeLocale = pref
   } else {
     const ui =
@@ -326,18 +431,23 @@ export function setLocale(pref: LanguagePref): 'pt-BR' | 'en' {
           ? navigator.language
           : 'pt-BR'
 
-    activeLocale = ui.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en'
+    activeLocale = matchLocale(ui)
+  }
+
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = activeLocale
+    document.documentElement.dir = isRtl(activeLocale) ? 'rtl' : 'ltr'
   }
 
   return activeLocale
 }
 
-export function currentLocale(): 'pt-BR' | 'en' {
+export function currentLocale(): ExtensionLocale {
   return activeLocale
 }
 
 export function t(key: MessageKey, vars?: Record<string, string | number>): string {
-  const table = activeLocale === 'pt-BR' ? PT_BR : EN
+  const table = MESSAGES[activeLocale] ?? EN
   let text: string = table[key]
 
   if (vars) {

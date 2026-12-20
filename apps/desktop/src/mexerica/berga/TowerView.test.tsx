@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { AutopilotRule, AutopilotSettings, BergaOperation, BergaResponse } from './contract'
+import type { TowerFilter } from './tower-model'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -150,6 +151,7 @@ Object.assign(dom, {
 })
 
 const { locale } = await import('../../i18n')
+const { TowerCompactFilters } = await import('./TowerCompactFilters')
 const { TowerView } = await import('./TowerView')
 const { bergaKeys } = await import('./queries')
 const { shortTime } = await import('./labels')
@@ -238,9 +240,211 @@ test('groups work by state and lists a request once, with its steps inside', asy
 test('the request detail shows the route and the owned Task report without duplicating a row', async () => {
   const view = await render()
 
+  await view.click('Show steps')
+  assert.match(view.text(), /Agenda offline/)
   await view.click('Contrato da Aurora')
+  assert.equal(view.container.querySelector('ol[id^="berga-request-steps"]'), null)
   assert.match(view.text(), /Assinatura conferida/)
   assert.match(view.text(), /Mac da equipe por regra do bot/)
+  await act(() => view.root.unmount())
+})
+
+test('an open detail sits in the center, keeps the request rail clickable and returns with Back', async () => {
+  const base = tower.requests[0]
+
+  assert.ok(base)
+  const second = {
+    ...base,
+    id: 'req-2',
+    title: 'Publicar resumo',
+    status: 'blocked',
+    steps: [
+      {
+        sessionId: 'step-2',
+        botId: 'inbox',
+        title: 'Revisar textos',
+        status: 'blocked',
+      },
+    ],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [...tower.requests, second] } }
+      : serve(op)
+  const view = await render()
+
+  assert.ok(view.container.querySelector('[data-tower-overview]'))
+  assert.equal(
+    view.container.querySelector('h1')?.nextElementSibling?.textContent,
+    '1 waiting for you · 1 in progress · 2 blocked',
+  )
+  assert.match(view.button('Chat with Berga')?.getAttribute('class') ?? '', /bg-action-primary/)
+  await view.click('Contrato da Aurora')
+  const work = view.container.querySelector<HTMLElement>('[data-tower-work]')
+  const detail = view.container.querySelector<HTMLElement>('[data-tower-detail]')
+  const content = view.container.querySelector<HTMLElement>('[data-tower-detail-content]')
+  const header = view.container.querySelector<HTMLElement>('[data-tower-detail-header]')
+  const meta = view.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
+  const titleHeading = view.container.querySelector<HTMLElement>('[data-tower-detail-title]')
+  const actions = view.container.querySelector<HTMLElement>('[data-tower-detail-actions]')
+
+  assert.ok(work && detail && content && header && meta && titleHeading && actions)
+  assert.equal(work.nextElementSibling, detail)
+  assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:w-72/)
+  assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:bg-surface-panel/)
+  assert.match(detail.getAttribute('class') ?? '', /flex-1/)
+  assert.match(content.getAttribute('class') ?? '', /mx-auto/)
+  assert.match(content.getAttribute('class') ?? '', /max-w-\[54rem\]/)
+  assert.equal(view.container.querySelector('[data-tower-overview]'), null)
+  assert.equal(detail.querySelector('aside'), null)
+  assert.match(header.getAttribute('class') ?? '', /flex-col/)
+  assert.equal(header.children[0], meta.parentElement)
+  assert.equal(header.children[1], titleHeading)
+  assert.equal(header.children[2], actions)
+  assert.ok(meta.parentElement?.querySelector('button[aria-label="Close details"]'))
+  assert.equal(actions.querySelector('button[aria-label="Close details"]'), null)
+  assert.match(meta.textContent ?? '', /In progress/)
+  assert.match(meta.textContent ?? '', /1 of 2 completed · 1 waits for you · Created at /)
+  assert.ok(
+    [...actions.querySelectorAll('button')].some(
+      (node) => node.textContent?.trim() === 'Open origin conversation',
+    ),
+  )
+  assert.ok(
+    [...actions.querySelectorAll('button')].some(
+      (node) => node.textContent?.trim() === 'Ask Berga',
+    ),
+  )
+  const openOrigin = view.button('Open origin conversation')
+  const chat = view.button('Chat with Berga')
+
+  assert.match(openOrigin?.getAttribute('class') ?? '', /bg-action-primary/)
+  assert.match(chat?.getAttribute('class') ?? '', /bg-surface-raised/)
+  assert.doesNotMatch(chat?.getAttribute('class') ?? '', /bg-action-primary/)
+  const steps = [
+    ...detail.querySelectorAll('section[aria-labelledby="berga-detail-steps"] ol > li'),
+  ]
+  const stepsList = detail.querySelector('section[aria-labelledby="berga-detail-steps"] ol')
+
+  assert.match(stepsList?.getAttribute('class') ?? '', /divide-y/)
+  assert.match(stepsList?.getAttribute('class') ?? '', /divide-line-control\/60/)
+  assert.equal(steps.length, 2)
+  assert.match(
+    steps[0]?.querySelector('p')?.getAttribute('class') ?? '',
+    /text-\[14px\] font-semibold/,
+  )
+  const openConversation = [...(steps[0]?.querySelectorAll('button') ?? [])].find(
+    (node) => node.textContent?.trim() === 'Open conversation',
+  )
+
+  assert.ok(openConversation)
+  assert.match(openConversation.getAttribute('class') ?? '', /text-link/)
+  assert.equal(openConversation.parentElement, steps[0]?.querySelector('p')?.parentElement)
+
+  const railRow = (title: string) =>
+    [...work.querySelectorAll<HTMLElement>('[data-tower-row]')].find((node) =>
+      node.textContent?.includes(title),
+    )
+
+  assert.match(railRow('Contrato da Aurora')?.textContent ?? '', /In progress/)
+  assert.doesNotMatch(railRow('Contrato da Aurora')?.textContent ?? '', /1 of 2 steps/)
+  assert.match(railRow('Publicar resumo')?.textContent ?? '', /Blocked/)
+
+  // The rail stays clickable while the detail is open, and the detail swaps in place.
+  await view.click('Publicar resumo')
+  assert.equal(view.container.querySelector('[data-tower-detail]'), detail)
+  assert.match(detail.textContent ?? '', /Publicar resumo/)
+  assert.match(detail.textContent ?? '', /Revisar textos/)
+
+  // Back returns to the list (the narrow-screen path).
+  await view.click('Back to the list')
+  assert.equal(view.container.querySelector('[data-tower-detail]'), null)
+  assert.ok(view.container.querySelector('[data-tower-overview]'))
+  assert.match(view.text(), /1 of 2 steps/)
+  await act(() => view.root.unmount())
+})
+
+test('the narrow rail folds executor and origin into Filters with an active count', async () => {
+  const changed: Partial<TowerFilter>[] = []
+  const container = dom.document.createElement('div')
+  const names = new Map([
+    ['inbox', 'Inbox'],
+    ['code', 'Código'],
+  ])
+  const counts = { all: 4, needs: 1, active: 1, blocked: 1, done: 1 }
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const filter = (extra: Partial<TowerFilter> = {}): TowerFilter => ({
+    query: '',
+    tab: 'all',
+    botId: '',
+    source: '',
+    ...extra,
+  })
+  const renderFilters = async (value: TowerFilter) => {
+    await act(() =>
+      root.render(
+        createElement(TowerCompactFilters, {
+          filter: value,
+          counts,
+          names,
+          change: (next) => changed.push(next),
+        }),
+      ),
+    )
+    await settle()
+  }
+  const filtersButton = () =>
+    [...container.querySelectorAll('button')].find((node) => node.textContent?.includes('Filters'))
+
+  try {
+    await renderFilters(filter())
+    assert.ok(container.querySelector('input[aria-label="Search work"]'))
+    assert.ok(container.querySelector('button[aria-label="Filter by state"]'))
+    assert.equal(container.querySelector('button[aria-label="Executor"]'), null)
+    assert.equal(container.querySelector('button[aria-label="Origin"]'), null)
+    const first = filtersButton()
+
+    assert.ok(first)
+    assert.doesNotMatch(first.textContent ?? '', /\d/)
+    await act(async () => first.click())
+    assert.ok(dom.document.body.querySelector('button[aria-label="Executor"]'))
+    assert.ok(dom.document.body.querySelector('button[aria-label="Origin"]'))
+    assert.match(dom.document.body.textContent ?? '', /Every executor/)
+    assert.match(dom.document.body.textContent ?? '', /Every origin/)
+    await act(async () => first.click())
+
+    await renderFilters(filter({ botId: 'inbox', source: 'task' }))
+    const active = filtersButton()
+
+    assert.ok(active)
+    assert.match(active.textContent ?? '', /Filters\s*2/)
+    await act(async () => active.click())
+    const clear = [...dom.document.body.querySelectorAll('button')].find(
+      (node) => node.textContent?.trim() === 'Clear filters',
+    )
+
+    assert.ok(clear)
+    await act(async () => clear.click())
+    assert.deepEqual(changed.at(-1), { botId: '', source: '' })
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
+test('the tower header omits zero counts and keeps only the singular waiting count', async () => {
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, items: [tower.items[0]], requests: [] } }
+      : serve(op)
+  const view = await render()
+
+  assert.equal(
+    view.container.querySelector('h1')?.nextElementSibling?.textContent,
+    '1 waiting for you',
+  )
   await act(() => view.root.unmount())
 })
 
@@ -1670,4 +1874,216 @@ test('Open task buttons distinguish multiple quotes even across rules with ident
   }
   assert.deepEqual(view.opened, ['one', 'two', 'three', 'four', 'five', 'six'])
   await act(() => view.root.unmount())
+})
+
+test('a step outcome shows its label, plain-text details and a held reply notice', async () => {
+  const requestWithOutcome = {
+    ...tower.requests[0]!,
+    steps: [
+      {
+        sessionId: 'step-1',
+        botId: 'inbox',
+        title: 'Conferir contrato',
+        status: 'blocked',
+        held: true,
+        outcome: {
+          kind: 'incomplete',
+          summary: 'Faltou a página 2.',
+          evidence: 'Conferiu <b>página 1</b>\nSegunda linha.',
+          remaining: 'Pedir a página 2.',
+          at: '2026-12-19T12:00:00Z',
+        },
+      },
+      {
+        sessionId: 'step-blocked',
+        botId: 'inbox',
+        title: 'Publicar resumo',
+        status: 'blocked',
+        outcome: {
+          kind: 'blocked',
+          summary: 'Sem permissão.',
+          evidence: 'Tentou publicar.',
+          remaining: 'Dar permissão.',
+          at: '2026-12-19T12:02:00Z',
+        },
+      },
+      {
+        sessionId: 'step-handoff',
+        botId: 'inbox',
+        title: 'Aprovar agenda',
+        status: 'blocked',
+        outcome: {
+          kind: 'handoff_needed',
+          summary: 'Precisa da diretoria.',
+          evidence: 'Consultou a agenda.',
+          remaining: 'Repassar.',
+          at: '2026-12-19T12:03:00Z',
+        },
+      },
+      {
+        botId: 'agenda',
+        title: 'Conferir valores',
+        status: 'done',
+        outcome: {
+          kind: 'done',
+          summary: 'Os valores conferem.',
+          evidence: 'Conferiu os itens 1 a 4.',
+          remaining: '',
+          at: '2026-12-19T12:01:00Z',
+        },
+      },
+      {
+        botId: 'agenda',
+        title: 'Separar horários',
+        status: 'ready',
+        reasonCode: 'missing_outcome',
+      },
+    ],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [requestWithOutcome] } }
+      : serve(op)
+  const view = await render()
+
+  await view.click('Contrato da Aurora')
+  const details = view.container.querySelector('details')
+  const summary = details?.querySelector('summary')
+
+  assert.ok(details && summary, 'outcome details summary')
+  assert.equal(details.open, false)
+  assert.equal(summary.getAttribute('aria-label'), 'Outcome details')
+  assert.match(view.text(), /Faltou a página 2/)
+  assert.match(view.text(), /View details/)
+  await act(async () => (summary as HTMLElement).click())
+  assert.equal(details.open, true)
+  assert.match(view.text(), /Incomplete/)
+  assert.match(
+    view.text(),
+    /A newer reply arrived after the outcome. Open the conversation to review it\./,
+  )
+  assert.match(view.text(), /Evidence/)
+  assert.match(view.text(), /Next steps/)
+  assert.match(view.text(), /Faltou a página 2/)
+  assert.match(view.text(), /Conferiu <b>página 1<\/b>/)
+  assert.match(view.text(), /Pedir a página 2/)
+  assert.equal(view.container.querySelector('details b'), null)
+  assert.ok(view.container.querySelector('p.whitespace-pre-wrap'))
+  assert.match(view.text(), /Ready for review/)
+  assert.match(view.text(), /It finished without evidence\./)
+  assert.match(view.text(), /Incomplete · Bot Inbox/)
+
+  const icon = (label: string) => {
+    const node = view.container.querySelector(`svg[aria-label="${label}"]`)
+
+    assert.ok(node, `icon for ${label}`)
+
+    return node.getAttribute('class') ?? ''
+  }
+
+  assert.match(icon('Incomplete'), /lucide-contrast/)
+  assert.match(icon('Incomplete'), /text-status-warning/)
+  assert.match(icon('Blocked'), /lucide-triangle-alert/)
+  assert.match(icon('Blocked'), /text-status-danger/)
+  assert.match(icon('Needs handoff'), /lucide-forward/)
+  assert.match(icon('Needs handoff'), /text-status-attention/)
+  assert.match(icon('Completed'), /lucide-circle-check/)
+  assert.match(icon('Completed'), /text-status-success/)
+  assert.match(icon('Ready for review'), /lucide-clock-3/)
+  assert.match(icon('Ready for review'), /text-status-warning/)
+  assert.equal(view.container.querySelector('svg.lucide-octagon-alert'), null)
+
+  const stepWord = (label: string) =>
+    [...view.container.querySelectorAll('section[aria-labelledby="berga-detail-steps"] ol span')]
+      .filter((node) => node.textContent === label)
+      .map((node) => node.getAttribute('class') ?? '')
+      .find((className) => className.includes('font-medium'))
+
+  assert.match(stepWord('Incomplete') ?? '', /text-status-warning/)
+  assert.match(stepWord('Blocked') ?? '', /text-status-danger/)
+  assert.match(stepWord('Needs handoff') ?? '', /text-status-attention/)
+  assert.match(stepWord('Completed') ?? '', /text-status-success/)
+  assert.match(stepWord('Ready for review') ?? '', /text-status-warning/)
+  await act(() => view.root.unmount())
+})
+
+test('a failed request paused by outcomes shows needs you in the list and header, not failed', async () => {
+  const outcome = {
+    summary: 'Resumo',
+    evidence: 'Evidência',
+    remaining: '',
+    at: '2026-12-19T12:00:00Z',
+  }
+  const paused = {
+    ...tower.requests[0]!,
+    status: 'failed',
+    steps: [
+      {
+        sessionId: 'p-1',
+        botId: 'inbox',
+        title: 'Incompleta',
+        status: 'blocked',
+        outcome: { ...outcome, kind: 'incomplete' as const },
+      },
+      { botId: 'inbox', title: 'Aguardando', status: 'ready', reasonCode: 'missing_outcome' },
+      {
+        sessionId: 'p-2',
+        botId: 'inbox',
+        title: 'Concluída',
+        status: 'done',
+        outcome: { ...outcome, kind: 'done' as const },
+      },
+    ],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower' ? { ok: true, value: { ...tower, requests: [paused] } } : serve(op)
+  const view = await render()
+
+  const row = () =>
+    [...view.container.querySelectorAll<HTMLElement>('[data-tower-row]')].find((node) =>
+      node.textContent?.includes('Contrato da Aurora'),
+    )
+
+  assert.doesNotMatch(view.text(), /Needs you ·/)
+  assert.doesNotMatch(view.text(), /Failed/)
+  assert.equal(
+    view.container.querySelector('h1')?.nextElementSibling?.textContent,
+    '2 waiting for you · 1 blocked',
+  )
+  assert.match(row()?.textContent ?? '', /1 of 3 steps/)
+  assert.match(row()?.textContent ?? '', /Needs you/)
+  await view.click('Contrato da Aurora')
+  const meta = view.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
+  const badge = meta?.querySelector('span')
+  const metaText = meta?.textContent ?? ''
+
+  assert.equal(badge?.textContent?.trim(), 'Needs you')
+  assert.doesNotMatch(metaText, /Needs you ·/)
+  assert.match(metaText, /1 of 3 completed · 2 wait for you · Created at /)
+  assert.match(row()?.textContent ?? '', /Needs you/)
+  assert.doesNotMatch(row()?.textContent ?? '', /1 of 3 steps/)
+  await act(() => view.root.unmount())
+  queryClient.clear()
+
+  const realFailure = {
+    ...paused,
+    steps: [...paused.steps, { botId: 'inbox', title: 'Falhou', status: 'failed' }],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower' ? { ok: true, value: { ...tower, requests: [realFailure] } } : serve(op)
+  const failedView = await render()
+
+  assert.match(failedView.text(), /Failed/)
+  assert.doesNotMatch(failedView.text(), /Needs you ·/)
+  await failedView.click('Contrato da Aurora')
+  const failedMeta = failedView.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
+  const failedMetaText = failedMeta?.textContent ?? ''
+
+  assert.match(failedMetaText, /Failed/)
+  assert.doesNotMatch(failedMetaText, /Needs you/)
+  assert.match(failedMetaText, /1 of 4 completed · 2 wait for you · Created at /)
+  await act(() => failedView.root.unmount())
 })

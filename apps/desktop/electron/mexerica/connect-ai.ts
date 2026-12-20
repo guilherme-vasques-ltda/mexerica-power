@@ -18,7 +18,7 @@ import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
 import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
 import { appWindow } from './app-window.ts'
-import { modelCheck } from './model-check.ts'
+import { keyConflictAt, modelCheck } from './model-check.ts'
 
 import type { ConnectAiLink } from '../../src/mexerica/connect-ai/links.ts'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -74,7 +74,9 @@ export const connectAiChannels = {
       typeof key !== 'string'
     )
       throw new Error('Invalid request.')
-    if (!/^\S{1,4096}$/u.test(key.trim())) return { failure: { reason: 'key', request: '' } }
+
+    if (!/^\S{1,4096}$/u.test(key.trim()) || keyConflictAt(baseUrl, key))
+      return { failure: { reason: 'key', request: '' } }
 
     return provedKeyFailure(baseUrl, protocol, key.trim())
   },

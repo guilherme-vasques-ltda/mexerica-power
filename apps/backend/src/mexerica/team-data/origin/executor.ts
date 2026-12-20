@@ -5,7 +5,10 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 
+import { anonymize } from './anonymize'
+
 import {
+  BLOCKED,
   LostLease,
   Superseded,
   ackEffect,
@@ -116,14 +119,16 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
     return { state: 'superseded' }
   }
   if (check !== 'ok') return { state: 'held', reason: 'parent_missing', detail: check }
+  const destroying = destroy(job, token, plan, target)
+
+  // Once every block held, the person stops being identifiable, whatever the job still waits for.
+  if (BLOCKED.includes(job.state)) await anonymize(job, token, plan.parent, target, destroying)
   // Nothing goes on, the parent least of all, while a domain has not found what it erases.
   if (job.state !== 'discover' && (await undiscovered(job, plan))) {
     await advance(job._id, token, job.state, 'discover')
 
     return { state: 'discover' }
   }
-  const destroying = destroy(job, token, plan, target)
-
   switch (job.state) {
     case 'discover':
       for (const domain of plan.domains)

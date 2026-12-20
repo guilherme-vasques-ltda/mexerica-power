@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:ded8f7070c863701f6bcb39a252a0697803e63326f4d07a4e9d43a4b71b0fb6e"
+          "version": "repo-file-v1:sha256:f7300045f0620ecdaadcb117040782ed064345d9931ac378c16fb0039607d7b8"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
-          "version": "repo-file-v1:sha256:b2ea5bfe60b1a9ac4b300714f9102467ccddeecf98fd1b46e66fa21c5d6435c7"
+          "version": "repo-file-v1:sha256:d5d908bc381f3c0cd7addf8ba9cafa1409e35238499d5a3510408be1e8318740"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:6e0d42c708ae77ac6ce6e7acaa85551bd259f71a8c62fc0aba1d5badce0073de"
+          "version": "repo-file-v1:sha256:ffc02596e982b46203a3de3005eeea3e388b7e02a7df982206794a487a9e801f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:83cab433745b94bd1dd919ed639e608c527c609a6e94b15f67d63de977d0a478"
+          "version": "repo-file-v1:sha256:2d5550d143a254855f5a66f526c8755db93959a5a4ddc88dd5edb3b95c39aec7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",
-          "version": "repo-lines-v1:sha256:71f88261c89a32ffd4a7c4bdbdbfae29c84f6779672fc7423fb48d5acbf8a28f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
+          "version": "repo-lines-v1:sha256:d90094928a64a094c93068f3a21bee7c259de9656b53437d587e98e212ad6aaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
         }
       ]
     },
@@ -182,7 +182,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
-          "version": "repo-file-v1:sha256:82b2662f1423983621c54c9e4732b239381df888eba43bc1a83b99c834d243f5"
+          "version": "repo-file-v1:sha256:7db3a5473b7bb324f6cb2fcb636ffc4f2473aa2eecec90ec11dfb6c5d4a9ad5c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -324,7 +324,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
-          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+          "version": "repo-file-v1:sha256:1740204ca6350daac7575cffe6d22d318895faeec8b8ecdeb3a08618999f3685"
         }
       ]
     },
@@ -356,11 +356,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
-          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+          "version": "repo-file-v1:sha256:1740204ca6350daac7575cffe6d22d318895faeec8b8ecdeb3a08618999f3685"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         }
       ]
     },
@@ -392,7 +392,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-store.ts",
-          "version": "repo-file-v1:sha256:b2d2080d338fd74706c312b79f54f05059187c04300b4c5130c5baec045d9d68"
+          "version": "repo-file-v1:sha256:30025ce9031c9abc6c35751a481ea935c0d48dd623ee404b17677c5519594d39"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
@@ -406,11 +406,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:969755e02f53b7ab09cebea2ac6f86f9613d6b222427f70f04cca9c36f107b53"
+          "version": "repo-file-v1:sha256:b6d2eed5ec09c7cbd0538238b24f0bdb42b64b51b5e8bc54de91aaa3775687b4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:940738a5a31eb9a100c5154e24e881fbf8cc366feac0f3fe95ccc1c5696b8595"
+          "version": "repo-file-v1:sha256:461af463c33ec436e7e4fb1a06cd13a2ea3dfe9ef83bc83f98b47a2470dcd85b"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         }
       ]
     },
@@ -438,11 +438,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:969755e02f53b7ab09cebea2ac6f86f9613d6b222427f70f04cca9c36f107b53"
+          "version": "repo-file-v1:sha256:b6d2eed5ec09c7cbd0538238b24f0bdb42b64b51b5e8bc54de91aaa3775687b4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:940738a5a31eb9a100c5154e24e881fbf8cc366feac0f3fe95ccc1c5696b8595"
+          "version": "repo-file-v1:sha256:461af463c33ec436e7e4fb1a06cd13a2ea3dfe9ef83bc83f98b47a2470dcd85b"
         },
         {
           "resource": "repo://deploy/mexerica/producao.md#L280-L299",
@@ -488,11 +488,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-reads.ts",
-          "version": "repo-file-v1:sha256:af320a8bb5e25da28bba7e77cd9448e6471d1804f136460da7546fcbbe9f9122"
+          "version": "repo-file-v1:sha256:92231f2fdd819946c23f39e58646211c9282e2db89155e2878128c86c2c821e0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
-          "version": "repo-file-v1:sha256:215f99ab203d8e0862b5d285defe29d5bd19727bfb68a5eb4b66f9e9e5dfa4a3"
+          "version": "repo-file-v1:sha256:7af883d8fd88d8e386375795637c35516be19705640774405f600ee2993f4189"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:0d84b5e698cf98581560251b62aa63f2d5a6dd86669d86c89c5e65b70fde96e9"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         }
       ]
     },
@@ -610,7 +610,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
-          "version": "repo-file-v1:sha256:7081959fb15dd89616043d7fe620f6bfec34f42a0ddb0a3a442d6a3221e9c3a3"
+          "version": "repo-file-v1:sha256:c010fc5de8785c6a213d8b56a9ea974d812c109c58e87cf00f9599afe7172e5d"
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
@@ -670,7 +670,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
-          "version": "repo-file-v1:sha256:a880460c7cb830a7ec6080a4ac228c6db9d84ec0117d7542bcf0c5541208476f"
+          "version": "repo-file-v1:sha256:a0b59d852aca7e1982e47bb5b6523d2ac1294f77529d3f8d90388ba6287ced2f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
@@ -688,15 +688,15 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts",
-          "version": "repo-file-v1:sha256:e93cd5ded55302085cc3e087b4db72415a2eb3541bacb6b8f1ad27f73c42552f"
+          "version": "repo-file-v1:sha256:fd64874e5004a6a0d2707ab07c4bf86d5c9c8a9a7c40453be99bd3230510967f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
-          "version": "repo-file-v1:sha256:eaddc4ef4bd9551b495f65c64570cbefad6f442a69781b6bf3fe5e467454712f"
+          "version": "repo-file-v1:sha256:34af04f00c7969dc9e3c4f43b9d60c88c865d9d91227b6c0a9f763aa2de9787c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
-          "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
+          "version": "repo-file-v1:sha256:eced99f819966dfa24806755717ae7d8abb46912c1edcce8c875ad4231a727fd"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx",
@@ -704,7 +704,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx",
-          "version": "repo-file-v1:sha256:fee1fcc8cb2c0794af687620c3340f4f737cc07b8b2919a6e8a16ec532150d0c"
+          "version": "repo-file-v1:sha256:ebe692e52dede41e5b233aefe16cd0c90b1931f109ca964c66b47c475437ff86"
         }
       ]
     },
@@ -714,7 +714,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:ded8f7070c863701f6bcb39a252a0697803e63326f4d07a4e9d43a4b71b0fb6e"
+          "version": "repo-file-v1:sha256:f7300045f0620ecdaadcb117040782ed064345d9931ac378c16fb0039607d7b8"
         }
       ]
     },
@@ -772,7 +772,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
-          "version": "repo-file-v1:sha256:b2ea5bfe60b1a9ac4b300714f9102467ccddeecf98fd1b46e66fa21c5d6435c7"
+          "version": "repo-file-v1:sha256:d5d908bc381f3c0cd7addf8ba9cafa1409e35238499d5a3510408be1e8318740"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
@@ -780,7 +780,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:6e0d42c708ae77ac6ce6e7acaa85551bd259f71a8c62fc0aba1d5badce0073de"
+          "version": "repo-file-v1:sha256:ffc02596e982b46203a3de3005eeea3e388b7e02a7df982206794a487a9e801f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -818,7 +818,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:83cab433745b94bd1dd919ed639e608c527c609a6e94b15f67d63de977d0a478"
+          "version": "repo-file-v1:sha256:2d5550d143a254855f5a66f526c8755db93959a5a4ddc88dd5edb3b95c39aec7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -872,11 +872,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/mask.ts",
-          "version": "repo-file-v1:sha256:1c68c1fc5db19276e760ce520871254532c3365ea0ff3cadde7a1e84ef08ec95"
+          "version": "repo-file-v1:sha256:aa4debb437129c66f523a8aac10080057266a311f7629db47de65c070ce06213"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
-          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
+          "version": "repo-file-v1:sha256:05ba48a9232ff665a5ab8c420acbdd23a135249f84dfc8ca387539d4e6d2310d"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
@@ -900,11 +900,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
-          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
+          "version": "repo-file-v1:sha256:05ba48a9232ff665a5ab8c420acbdd23a135249f84dfc8ca387539d4e6d2310d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/issue.ts",
-          "version": "repo-file-v1:sha256:e299dae42c91371077245d2e2bccb836fbd3c1d377a1616a1cf20e64888afbe2"
+          "version": "repo-file-v1:sha256:ee7f15d0904b30324961dad333f9cf58c6091b7655788b036f84afeb3914cb8c"
         }
       ]
     },
@@ -914,11 +914,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-reads.ts",
-          "version": "repo-file-v1:sha256:af320a8bb5e25da28bba7e77cd9448e6471d1804f136460da7546fcbbe9f9122"
+          "version": "repo-file-v1:sha256:92231f2fdd819946c23f39e58646211c9282e2db89155e2878128c86c2c821e0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
-          "version": "repo-file-v1:sha256:215f99ab203d8e0862b5d285defe29d5bd19727bfb68a5eb4b66f9e9e5dfa4a3"
+          "version": "repo-file-v1:sha256:7af883d8fd88d8e386375795637c35516be19705640774405f600ee2993f4189"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
@@ -934,7 +934,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:0d84b5e698cf98581560251b62aa63f2d5a6dd86669d86c89c5e65b70fde96e9"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         }
       ]
     },
@@ -944,7 +944,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:0d84b5e698cf98581560251b62aa63f2d5a6dd86669d86c89c5e65b70fde96e9"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
@@ -972,7 +972,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:0d84b5e698cf98581560251b62aa63f2d5a6dd86669d86c89c5e65b70fde96e9"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
@@ -986,7 +986,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
-          "version": "repo-file-v1:sha256:eaddc4ef4bd9551b495f65c64570cbefad6f442a69781b6bf3fe5e467454712f"
+          "version": "repo-file-v1:sha256:34af04f00c7969dc9e3c4f43b9d60c88c865d9d91227b6c0a9f763aa2de9787c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx",
@@ -994,7 +994,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
-          "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
+          "version": "repo-file-v1:sha256:eced99f819966dfa24806755717ae7d8abb46912c1edcce8c875ad4231a727fd"
         }
       ]
     },
@@ -1008,7 +1008,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
-          "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
+          "version": "repo-file-v1:sha256:eced99f819966dfa24806755717ae7d8abb46912c1edcce8c875ad4231a727fd"
         }
       ]
     },
@@ -1055,6 +1055,88 @@
         {
           "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L75-L85",
           "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5375f380067ff672efc91465b34a1570",
+      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. An explicit team-member setting, off by default, lets active administrators and editors assign work to another eligible member of their own team without a configured pair. It does not give anyone access to tasks they did not send or receive. Each participant's task list remains bounded. Legacy deployments can still configure one distinct pair per team. Providing a nonempty pair setting prevents team-member mode; invalid pair entries leave that mode unavailable and grant no pair access. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. The recipient selector, task lists and details distinguish people with identical display names by using usernames already available in the team. Labels omit emails and internal IDs. Ambiguous recipients are not offered; for an existing task, an unavailable label stays generic without changing who can read the task. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.ts",
+          "version": "repo-file-v1:sha256:8f09b5f5342e8c872cc7e327f8da1d3d9a6e9bf56f0ce4addf53a9a0925507b7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/access.ts",
+          "version": "repo-file-v1:sha256:573769f3670b0cd0826f23c87e972f0c377be5ab3c60de42c66b6247441a23e3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/collection.ts",
+          "version": "repo-file-v1:sha256:fa1763c1006cf1dc71c6daa8b3f27848b8f1e528de5d21098d29e488c42ab704"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/erasure.ts",
+          "version": "repo-file-v1:sha256:a5e955cd521e4366f1b2474321b45c00f9d767c7e97fb30a5df1bb1700649991"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
+          "version": "repo-file-v1:sha256:883bc31884ebb6a7deb702804088218bfb3edf4999e9d444cd74f840b6d1aca3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b86db918226d2d246c1b5f2b0d75d026aeb4d76cdd3565220efa319c3a9c6748"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx",
+          "version": "repo-file-v1:sha256:15c98b5410ae38d9ebe66aa52a660e9e82925454b9fe944c173dda74be39007a"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.test.ts",
+          "version": "repo-file-v1:sha256:d4425724391662d1330f9dee20fe91da6471bd77718cde5161aee67b2001e458"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts",
+          "version": "repo-file-v1:sha256:a4843b6f7c47a48b607f8f02c25a6066822c31602ac11a91c6427e93a3c0e0c4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/board.ts",
+          "version": "repo-file-v1:sha256:401a53c51f5695223dc3be4ae4ba81bd71ded2a38a885d9ba47c214e493f7058"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:707bb8da78e49125b2c03465b22eef8e0229ef060632a2213f5e245ef310a81d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/store.ts",
+          "version": "repo-file-v1:sha256:33ba0973d9e1707712f0c70e149e1cc6cf5ec8c44329a4df28ff777387be2d7a"
+        },
+        {
+          "resource": "repo://apps/backend/src/otel/metrics.ts",
+          "version": "repo-file-v1:sha256:7a4c14bc832dda65773a82b338b37ef03c2ecdc08fff467a3735b3ba6b94f076"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx",
+          "version": "repo-file-v1:sha256:5397e9b5f75ea530a3866edefe8539f06ca8f59e8f89803c34a9e4c0499738aa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
+          "version": "repo-file-v1:sha256:c010fc5de8785c6a213d8b56a9ea974d812c109c58e87cf00f9599afe7172e5d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
+          "version": "repo-file-v1:sha256:504176da727ab229c263686b0f4c4cea44657359f143f1cbeeee5cf3f6d7c946"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/departure.ts",
+          "version": "repo-file-v1:sha256:783f871769a8021cf1ea11c4f3cd8a8f655ceeb3dffc5912c99b4562eb81c3cf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/reads.ts",
+          "version": "repo-file-v1:sha256:52740c14b0f29a191e58116e154e6b688eabdf061b48f56338c2a9a6c1cab782"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/members/memberColumns.tsx",
+          "version": "repo-file-v1:sha256:b34b33badaaf9753556ebdfa2b1b8b68f7091848d1ee89cac49aa3637390e403"
         }
       ]
     }

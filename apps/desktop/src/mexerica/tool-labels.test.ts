@@ -55,6 +55,29 @@ test('the calendar tools are shown by translated labels', () => {
   assert.equal(MESSAGES['pt-BR']['Delete appointment'], 'Apagar compromisso')
 })
 
+test('the Calendly tools are shown by translated labels', () => {
+  const labels = {
+    calendly_accounts: 'See your Calendly accounts',
+    calendly_events: 'Read Calendly meetings',
+    calendly_meeting: 'Read a Calendly meeting',
+    calendly_event_types: 'See Calendly links',
+    calendly_available_times: 'See open times in Calendly',
+    calendly_single_use_link: 'Create a single-use Calendly link',
+    calendly_book: 'Book a Calendly meeting',
+    calendly_cancel: 'Cancel a Calendly meeting',
+    calendly_reschedule: 'Move a Calendly meeting',
+    calendly_no_show: 'Mark a Calendly no-show',
+  }
+
+  for (const [tool, label] of Object.entries(labels)) {
+    assert.equal(toolDisplayName(`mcp__nuphos-tools__${tool}`), label)
+    for (const [code, messages] of Object.entries(MESSAGES)) {
+      assert.ok(messages[label], `${code}: ${label}`)
+    }
+  }
+  assert.equal(MESSAGES['pt-BR']['Read Calendly meetings'], 'Ler reuniões do Calendly')
+})
+
 test('an internal tool name is read the same way as before, and no input makes it slow', () => {
   assert.equal(toolDisplayName('mcp__linear__create_issue'), 'Create issue')
   assert.equal(toolDisplayName('mcp__a__b__c'), 'B c')

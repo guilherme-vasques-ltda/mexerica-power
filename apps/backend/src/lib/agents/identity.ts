@@ -12,6 +12,8 @@ export type AgentRef = {
    * never has to trust a runtime named by the request or read back by a route.
    */
   runtimeId?: string
+  /** Durable runtime provider of the conversation, so hints match the tools the Bot receives. */
+  agentRuntime?: string
   /** Durable conversation/run owner when execution is delegated from a shared channel. */
   conversationOwnerUserId?: string
   /**
@@ -34,12 +36,17 @@ export async function verifyAgent(userId: string, sessionId: string): Promise<Ag
   if (!sessionId || sessionId.length === 0) return null
   const conv = await agentConversations().findOne(
     { sessionId, userId },
-    { projection: { _id: 1, runtimeId: 1 } },
+    { projection: { _id: 1, runtimeId: 1, agentRuntime: 1 } },
   )
 
   if (!conv) return null
 
-  return { userId, sessionId, ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}) }
+  return {
+    userId,
+    sessionId,
+    ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
+    ...(conv.agentRuntime ? { agentRuntime: conv.agentRuntime } : {}),
+  }
 }
 
 /**
@@ -63,6 +70,7 @@ export async function verifyAgentForActor(
         _id: 0,
         ...ACCESS_PROJECTION,
         runtimeId: 1,
+        agentRuntime: 1,
       },
     },
   )
@@ -74,5 +82,6 @@ export async function verifyAgentForActor(
     sessionId,
     conversationOwnerUserId,
     ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
+    ...(conv.agentRuntime ? { agentRuntime: conv.agentRuntime } : {}),
   }
 }

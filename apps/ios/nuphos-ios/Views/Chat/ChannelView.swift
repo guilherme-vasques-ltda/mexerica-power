@@ -863,7 +863,7 @@ private struct ChannelPostRow: View {
                 AgentAvatar(agentId: post.senderId, runtime: post.runtime, size: Self.avatar)
             } else {
                 AvatarView(user: NuphosUser(id: post.senderId, email: "", name: post.name, username: "",
-                                            avatarURL: post.avatar?.absoluteString ?? ""), size: Self.avatar)
+                                            avatarURL: post.avatar?.absoluteString ?? "", removed: post.removed), size: Self.avatar)
             }
             Text(post.name).font(Theme.Text.caption.weight(.medium)).foregroundStyle(Theme.body).lineLimit(1)
             if post.isAgent {

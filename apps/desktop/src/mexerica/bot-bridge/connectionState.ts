@@ -7,6 +7,8 @@ export type BridgeState =
   | { kind: 'expired' }
   | { kind: 'setup' }
   | { kind: 'waiting' }
+  | { kind: 'rung'; at: string }
+  | { kind: 'missed' }
   | { kind: 'seen'; at: string }
   | { kind: 'unknown' }
 
@@ -20,15 +22,16 @@ export function connectorUrl(apiUrl: string) {
 }
 
 /** One plain name: "Grok", then "Grok 2", "Grok 3" when the person connects another. */
-export function nextBotName(taken: readonly string[]) {
+export function nextBotName(taken: readonly string[], base = 'Grok') {
   const names = new Set(taken.map((name) => name.trim().toLowerCase()))
+  const lower = base.toLowerCase()
 
-  if (!names.has('grok')) return 'Grok'
+  if (!names.has(lower)) return base
   let n = 2
 
-  while (names.has(`grok ${String(n)}`)) n++
+  while (names.has(`${lower} ${String(n)}`)) n++
 
-  return `Grok ${String(n)}`
+  return `${base} ${String(n)}`
 }
 
 export function bridgeState(link: BridgeLink, channel: string, now: number): BridgeState {
@@ -39,6 +42,11 @@ export function bridgeState(link: BridgeLink, channel: string, now: number): Bri
   // An older server says nothing about Grok's visits.
   if (link.seenAt === undefined) return { kind: 'unknown' }
   if (link.seenAt === null) return { kind: 'setup' }
+  const bell = link.bell?.configured ? link.bell : undefined
+
+  if (grant?.waiting && (bell?.state === 'missed' || bell?.failed)) return { kind: 'missed' }
+  if (grant?.waiting && bell?.state === 'rung' && bell.notifiedAt)
+    return { kind: 'rung', at: bell.notifiedAt }
   if (grant?.waiting) return { kind: 'waiting' }
 
   return { kind: 'seen', at: link.seenAt }

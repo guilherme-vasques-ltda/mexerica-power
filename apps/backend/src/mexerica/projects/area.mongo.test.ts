@@ -94,6 +94,7 @@ function harness() {
       now: () => at,
       notes: () => false,
       area: () => config.projectsArea,
+      management: () => false,
       owns: async (_scope, _connection, thread) => thread !== 'thread_elsewhere',
     }),
   )
@@ -210,7 +211,11 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     const { call } = harness()
 
     config.projectsArea = false
-    expect(await json(await call('GET', '/capabilities'))).toEqual({ projects: 1, botProjects: 1 })
+    expect(await json(await call('GET', '/capabilities'))).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+    })
     expect((await call('GET', `/${open._id}/area`)).status).toBe(404)
     expect((await call('POST', `/${open._id}/area/groups`, { name: 'A' })).status).toBe(404)
     const id = randomUUID()
@@ -225,6 +230,7 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     expect(await json(await call('GET', '/capabilities'))).toEqual({
       projects: 1,
       botProjects: 1,
+      reposForBots: 1,
       projectsArea: 1,
     })
   })

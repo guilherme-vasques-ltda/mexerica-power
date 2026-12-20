@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { fromInlineStart } from '../../mexerica/shell/inline-direction'
+
 import {
   DEFAULT_COLLAPSED_GROUPS,
   MAX_SIDEBAR_WIDTH,
@@ -74,7 +76,12 @@ export function useSidebarChrome({
   useEffect(() => {
     if (!dragging) return
     function move(e: MouseEvent) {
-      setWidth(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, e.clientX - leading)))
+      setWidth(
+        Math.min(
+          MAX_SIDEBAR_WIDTH,
+          Math.max(MIN_SIDEBAR_WIDTH, fromInlineStart(e.clientX) - leading),
+        ),
+      )
     }
     function up() {
       setDragging(false)

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Dodaj z katalogu</string>
+    <string name="mexerica_catalog_empty">Połącz inne usługi z własnym kontem. Zezwól każdemu Bot na szczegóły Bot.</string>
+    <string name="mexerica_catalog_each_starts_empty">Każde połączenie rozpoczyna się bez dozwolonego Bot. Zezwól na to dla Bot w szczegółach Bot.</string>
+    <string name="mexerica_catalog_reconnect_required">Wymagane ponowne połączenie</string>
+    <string name="mexerica_catalog_reconnect">Połącz ponownie</string>
+    <string name="mexerica_catalog_rename">Zmień nazwę</string>
+    <string name="mexerica_catalog_remove">Usuń</string>
+    <string name="mexerica_catalog_save">Zapisz</string>
+    <string name="mexerica_catalog_only_me">Tylko ja</string>
+    <string name="mexerica_catalog_project_confirmed">Projekt potwierdzony</string>
+    <string name="mexerica_catalog_remove_title">Usunąć to połączenie?</string>
+    <string name="mexerica_catalog_remove_body">Bots natychmiast traci dostęp do %1$s, a konto zostaje odłączone w serwisie.</string>
+    <string name="mexerica_catalog_remove_failed">Nie można usunąć połączenia</string>
+    <string name="mexerica_catalog_remove_changed">Połączenie się zmieniło; lista została odświeżona. Spróbuj ponownie.</string>
+    <string name="mexerica_catalog_stays_private">Konto przeniesione z bezpośredniego połączenia Google: pozostaje tylko u Ciebie.</string>
+    <string name="mexerica_catalog_rename_title">Zmień nazwę połączenia</string>
+    <string name="mexerica_catalog_rename_hint">Pozostaw to pole puste, aby użyć automatycznej nazwy z numerem.</string>
+    <string name="mexerica_catalog_rename_taken">Ta nazwa jest już używana.</string>
+    <string name="mexerica_catalog_rename_invalid">Użyj nazwy o długości od 1 do 64 znaków.</string>
+    <string name="mexerica_catalog_rename_stale">W międzyczasie to połączenie uległo zmianie. Spróbuj ponownie.</string>
+    <string name="mexerica_catalog_connected">%1$s połączono</string>
+    <string name="mexerica_catalog_cancelled">Połączenie zostało anulowane.</string>
+    <string name="mexerica_catalog_search">Wyszukaj usługi</string>
+    <string name="mexerica_catalog_sign_in_note">Logujesz się na stronie usługi; Mexerica nigdy nie widzi Twojego hasła. Nowe połączenia rozpoczynają się bez dozwolonego Bot.</string>
+    <string name="mexerica_catalog_connect">Połącz</string>
+    <string name="mexerica_catalog_show_more">Pokaż więcej</string>
+    <string name="mexerica_catalog_none_found">Żadne usługi nie pasują do tego wyszukiwania.</string>
+    <string name="mexerica_catalog_needs_preparation">Nie można jeszcze połączyć usług wymagających własnego klucza lub jednorazowej konfiguracji przez osobę obsługującą ten serwer.</string>
+    <string name="mexerica_catalog_auth_sign_in">Łączy się z logowaniem</string>
+    <string name="mexerica_catalog_auth_key">Łączy się z Twoim kluczem</string>
+    <string name="mexerica_catalog_auth_setup">Wymaga konfiguracji</string>
+    <string name="mexerica_catalog_other_account_body">Konto, które wróciło, nie jest tym, które łączyłeś ponownie. Dodać to jako nowe połączenie?</string>
+    <string name="mexerica_catalog_my_connections">Moje połączenia z katalogu</string>
+    <string name="mexerica_catalog_rename_failed">Nie udało się zmienić nazwy połączenia</string>
+    <string name="mexerica_catalog_waiting">Dokończ logowanie na stronie usługi. Ekran przejdzie dalej, gdy skończysz.</string>
+    <string name="mexerica_catalog_load_failed">Nie udało się wczytać katalogu.</string>
+</resources>

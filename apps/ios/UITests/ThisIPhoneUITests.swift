@@ -64,8 +64,8 @@ final class ThisIPhoneUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push"] + (offered ? ["-preview-this-iphone"] : [])
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        let page = app.buttons["Computers & runtimes"].firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 10), "No Computers & runtimes on the toolbar")
+        let page = app.buttons["Computers & AI"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "No Computers & AI on the toolbar")
         page.tap()
         return app
     }

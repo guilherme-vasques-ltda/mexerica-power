@@ -137,6 +137,24 @@ test('a new connection: pick the service, see where each value is, and fix a bad
     assert.ok(text.includes('Cloudflare R2') && text.includes('Bunny Storage'))
     assert.ok(text.includes('Being tested'))
     assert.ok(text.includes('R2 Object Storage'))
+    assert.ok(text.includes('No fee when your files are downloaded.'))
+    assert.equal(view.container.querySelectorAll('[role="radio"] img').length, SERVICES.length)
+    const steps = view.container.querySelector('[data-testid="storage-steps"]')
+    const link = steps?.querySelector('a') as HTMLAnchorElement
+
+    assert.ok(steps?.textContent?.includes('How to connect Cloudflare R2'))
+    assert.equal(steps?.querySelectorAll('li').length, 3)
+    assert.equal(link.textContent, 'How to get the keys')
+    assert.equal(link.getAttribute('href'), 'https://docs.mexerica.app/en/storage/r2')
+    assert.equal(link.getAttribute('target'), '_blank')
+    const where = [...view.container.querySelectorAll('details')]
+
+    assert.equal(where.length, 3)
+    assert.ok(where.every((item) => !item.open))
+    assert.ok(
+      where.every((item) => item.querySelector('summary')?.textContent === 'Where do I find this?'),
+    )
+    assert.ok(where[0]?.textContent?.includes("copy the bucket's name"))
     assert.equal(view.container.querySelector('input[name="region"]'), null)
     assert.equal(
       (view.container.querySelector('input[name="secretAccessKey"]') as HTMLInputElement).type,
@@ -163,6 +181,11 @@ test('Amazon S3 asks for the region instead of an address, and the bucket is tes
     await act(async () => aws.click())
     await settle()
     assert.equal(view.container.querySelector('input[name="endpoint"]'), null)
+    assert.equal(
+      view.container.querySelector('[data-testid="storage-steps"] a')?.getAttribute('href'),
+      'https://docs.mexerica.app/en/storage/aws-s3',
+    )
+    assert.ok(view.container.textContent?.includes('In IAM, create a user'))
     await type(view.container, 'bucket', 'fotos-da-familia')
     await type(view.container, 'region', 'sa-east-1')
     await type(view.container, 'accessKeyId', 'AKIAEXEMPLO7Q2K')
@@ -220,6 +243,7 @@ test('connected: the bucket and key ending, a change keeps all but the keys, and
 
     assert.ok(card.includes('fotos-da-familia') && card.includes('Backblaze B2'))
     assert.ok(card.includes('7Q2K'))
+    assert.ok(view.container.querySelector('[data-testid="storage-connected"] img'))
     await act(async () => button(view.container, 'Change')?.click())
     await settle()
     const value = (name: string) =>

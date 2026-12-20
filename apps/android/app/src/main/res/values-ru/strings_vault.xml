@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Хранилище</string>
+    <string name="vault_intro">Храните секреты, доступные только одобренным устройствам. Nuphos хранит их зашифрованными.</string>
+    <string name="vault_load_failed">Не удалось загрузить хранилище.</string>
+    <string name="vault_failed">Что-то пошло не так. Попробуйте снова.</string>
+    <string name="vault_changed">Изменено на другом устройстве. Попробуйте снова.</string>
+    <string name="vault_unlock">Разблокировать Сейф</string>
+    <string name="vault_set_up">Настроить этот телефон</string>
+    <string name="vault_set_up_body">Добавьте этот телефон в Сейф. Ключ защищён на устройстве.</string>
+    <string name="vault_needs_lock">Установите блокировку экрана для работы с Сейфом.</string>
+    <string name="vault_devices">Устройства</string>
+    <string name="vault_this_device">%1$s (этот телефон)</string>
+    <string name="vault_waiting">Ожидание одобрения</string>
+    <string name="vault_waiting_note">Одобрите этот телефон с устройства в Сейфе.</string>
+    <string name="vault_approve">Утвердить</string>
+    <string name="vault_approve_title">Утвердить %1$s?</string>
+    <string name="vault_approve_body">Одобряйте, только если код совпадает с другим устройством:\n\n%1$s</string>
+    <string name="vault_remove">Удалить</string>
+    <string name="vault_remove_title">Удалить %1$s из хранилища?</string>
+    <string name="vault_remove_body">Оно перестанет получать новые элементы.</string>
+    <string name="vault_items">Предметы</string>
+    <string name="vault_empty">Ваше хранилище пусто.</string>
+    <string name="vault_shared_with">Совместно с %1$s</string>
+    <string name="vault_add">Добавить элемент</string>
+    <string name="vault_edit">Редактировать</string>
+    <string name="vault_save">Сохранить</string>
+    <string name="vault_show">Показать</string>
+    <string name="vault_hide">Скрыть</string>
+    <string name="vault_copy">Копировать</string>
+    <string name="vault_delete">Удалить</string>
+    <string name="vault_delete_title">Удалить %1$s?</string>
+    <string name="vault_delete_body">Каждое устройство теряет его. Это невозможно отменить.</string>
+    <string name="vault_name">Имя</string>
+    <string name="vault_name_rules">Буквы, цифры, «.», «_» или «-», до 128.</string>
+    <string name="vault_value">Значение</string>
+    <string name="vault_too_large">До 64 КиБ.</string>
+    <string name="vault_key_lost">Ключ на этом телефоне больше не работает. Удалите и настройте заново.</string>
+    <string name="vault_backend_old">Ваш сервер Nuphos пока не поддерживает добавление с телефона.</string>
+</resources>

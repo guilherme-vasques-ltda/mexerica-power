@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">Познайомтеся з Berga і вашою командою Bot.\nУвійдіть, щоб залишатися синхронізованим.</string>
+    <string name="welcome_sign_in">Увійти або створити обліковий запис</string>
+    <string name="welcome_own_server">Використовувати свій сервер</string>
+    <string name="welcome_art">Ілюстрація Bot, що сидять за довгим столом</string>
+    <string name="welcome_language">Мова</string>
+    <string name="welcome_sync_hint">Використовуйте той самий обліковий запис, що й на Desktop, для синхронізації Berga, Bot і комп’ютерів.</string>
+</resources>

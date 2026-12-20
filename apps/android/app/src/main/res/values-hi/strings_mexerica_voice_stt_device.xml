@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">यह फ़ोन (ऑफ़लाइन, मुफ़्त)</string>
+    <string name="mexerica_voice_stt_device_help">यह फ़ोन खुद आवाज़ को टेक्स्ट में बदलता है। रिकॉर्डिंग बाहर नहीं जाती।</string>
+    <string name="mexerica_voice_stt_device_language">ऑफ़लाइन पहचान उपलब्ध नहीं। Android सेटिंग्स में भाषा डाउनलोड करें।</string>
+    <string name="mexerica_voice_stt_device_unavailable">ऑफ़लाइन आवाज़ पहचान नहीं। खाता &gt; आवाज़ में दूसरा विकल्प चुनें।</string>
+    <string name="mexerica_voice_stt_device_failed">यह फ़ोन रिकॉर्डिंग को टेक्स्ट में नहीं बदल सका।</string>
+</resources>

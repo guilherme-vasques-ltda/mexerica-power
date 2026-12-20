@@ -10,9 +10,9 @@ import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
 import { CatalogRows } from './CatalogRows'
 import { serviceCards } from './service-cards'
-import { AgendasDialog } from '../agendas/AgendasDialog'
 import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
+import { ottoCards } from '../otto/use-otto-card'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
@@ -54,6 +54,7 @@ export function ConnectorBrowse({
       ...(sections.find((section) => section.id === id)?.cards ?? []),
       ...(id === 'more' ? [] : officialMcpCards(grid.official, id)),
       ...(id === 'more' ? [] : agendasCards(grid.agendas, id)),
+      ...(id === 'more' ? [] : ottoCards(grid.otto, id)),
     ].filter((card) => inView(card, view))
   const count = (id: CategoryPick, view: CardView) => own(id, view).length + grid.countIn(id, view)
   const categories: { id: CategoryPick; title: string }[] = [
@@ -138,7 +139,6 @@ export function ConnectorBrowse({
           <CatalogRows blocks={blocks} more={grid.stream.hasNext} onNear={grid.stream.fetchNext} />
           <CatalogGrid grid={grid} />
           <OfficialMcpDialogs state={grid.official} />
-          <AgendasDialog card={grid.agendas} />
           {nothing && (
             <div
               role="status"

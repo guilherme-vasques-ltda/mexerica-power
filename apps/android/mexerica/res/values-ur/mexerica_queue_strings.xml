@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">ابھی بھیجیں</string>
+    <string name="mexerica_queue_send_now_hint">ابھی بھیجیں جاری باری میں شامل ہوتا ہے اور چل رہے ٹول کو روک سکتا ہے۔</string>
+    <string name="mexerica_queue_reorder_failed">ترتیب نہیں بدلی جا سکی۔ قطار سرور کی ترتیب میں واپس آ گئی۔</string>
+    <string name="mexerica_queue_drag">ترتیب بدلنے کے لیے دبائے رکھیں اور کھینچیں</string>
+    <string name="mexerica_queue_edit">ترمیم کریں</string>
+</resources>

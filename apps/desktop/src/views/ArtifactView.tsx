@@ -32,6 +32,7 @@ import {
   subscribeFilePreviews,
 } from '../lib/filePreviews'
 import { ARTIFACT_PAGE, pickArtifactVersion } from '../lib/sessionArtifacts'
+import { DocumentScroll } from '../mexerica/minimap/DocumentScroll'
 
 import { SpreadsheetView } from './SpreadsheetView'
 
@@ -258,7 +259,7 @@ function ArtifactBody({
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
+    <DocumentScroll content={version.content}>
       <article
         ref={(el) => {
           citeRef.current = el
@@ -274,7 +275,7 @@ function ArtifactBody({
         draftKey={draftKey}
         target={{ kind: 'file', filePath: version.title, mode: 'document' }}
       />
-    </div>
+    </DocumentScroll>
   )
 }
 

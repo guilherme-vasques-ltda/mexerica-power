@@ -22,6 +22,7 @@ const keys = [
   'MEXERICA_VOICE_BOT_VOICE',
   'MEXERICA_VOICE_AUDIO_TOOLS',
   'MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT',
+  'MEXERICA_VOICE_COST',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -57,7 +58,19 @@ describe('mexericaVoiceConfig', () => {
       audioToolsDailyLimit: 20,
       berga: false,
       bergaActs: false,
+      cost: false,
     })
+  })
+
+  test('the voice cost screen is on with voice by default and has a switch to turn it off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_COST
+    expect(mexericaVoiceConfig().cost).toBe(true)
+    process.env.MEXERICA_VOICE_COST = 'false'
+    expect(mexericaVoiceConfig().cost).toBe(false)
+    process.env.MEXERICA_VOICE = 'false'
+    process.env.MEXERICA_VOICE_COST = 'true'
+    expect(mexericaVoiceConfig().cost).toBe(false)
   })
 
   test('the audio tools for Bots are on with voice by default, with a daily limit per Bot', () => {

@@ -270,7 +270,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt",
-          "version": "repo-file-v1:sha256:1834b16424b3ea3eba015be44bfc3f7a8d4369c1cabc8bb022d6256bdc653266"
+          "version": "repo-file-v1:sha256:1983f867535b8f4d34f0586c93df65f29ed8c6401500330b84da95575ac85efd"
         }
       ]
     },
@@ -280,7 +280,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
+          "version": "repo-file-v1:sha256:dd016eb5dc1738d40059f1012a078791f2911205e2180cfc44bc467cfe524ac7"
         }
       ]
     },
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt",
-          "version": "repo-file-v1:sha256:fad517dffa298b147788d24ca106618e279a8d18a14d1174d80078ed8f7cd9e3"
+          "version": "repo-file-v1:sha256:6ab354fad12f52cf24925d224b59a4163af7475e8a3e49f32e6724baaf2c37f8"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt",
@@ -358,11 +358,11 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt",
-          "version": "repo-file-v1:sha256:1f4ea4a2073c8cfe5ffcbe23b7c910622ba16825f7e5c78b210e10cb867fd649"
+          "version": "repo-file-v1:sha256:eb2b45a16a3439d378698220be4d297dbe3edd44877463be979581760b2d3c6c"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt",
-          "version": "repo-file-v1:sha256:3a2838343b20922173e4bc8507438c07603839302b8a7af0aba6b479decfe66c"
+          "version": "repo-file-v1:sha256:e50dfd5ca01c52f103f26ccaaef4eb2839478d2c120c67191af57e6ac2ba019a"
         }
       ]
     },
@@ -372,15 +372,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
+          "version": "repo-file-v1:sha256:051b20b76c85b5a1e8ada356185ca14fb69733577d2a417bd6d1ad96885aa7e8"
         },
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
+          "version": "repo-file-v1:sha256:051b20b76c85b5a1e8ada356185ca14fb69733577d2a417bd6d1ad96885aa7e8"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",
-          "version": "repo-file-v1:sha256:003c3805315ad11b46123022094bf84b9470d9357d92705bc89e347317d9fdea"
+          "version": "repo-file-v1:sha256:dff46dd9b02fedec0ba5308038671f7882b133fbaa35806fbfe4e803ba86ceaa"
         }
       ]
     },
@@ -390,7 +390,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:619214d32075affcf9876a50929ddd3ccc04e2a4dc8766980eae282d11e4c954"
+          "version": "repo-file-v1:sha256:4948716c2fb48970b3f4fe186100923ceae7f83664ccd3827cb2937b598ba275"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
@@ -408,7 +408,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:619214d32075affcf9876a50929ddd3ccc04e2a4dc8766980eae282d11e4c954"
+          "version": "repo-file-v1:sha256:4948716c2fb48970b3f4fe186100923ceae7f83664ccd3827cb2937b598ba275"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",
@@ -440,7 +440,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt",
-          "version": "repo-file-v1:sha256:54ffa546d279aa458a2862cfce8a2442659cd3372f5e2688368678f40ef4e10e"
+          "version": "repo-file-v1:sha256:8300d22c29abb50d36c3129c5a575d69c454fdcb2e22c0ef22595b85a3071575"
         }
       ]
     },

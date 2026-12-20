@@ -6,6 +6,7 @@ import { skillPackChannels } from './skill-packs'
 import { skillsDiscoverChannels } from './skills-discover'
 import { whatsappChannels } from './whatsapp'
 
+export { startCalendlyNotices } from './calendly-notices'
 export { startSkillPackNotices } from './skill-pack-notices'
 
 /** The IPC channels Mexerica adds to the main process, spread into main.ts's. */

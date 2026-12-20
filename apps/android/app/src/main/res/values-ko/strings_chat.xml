@@ -135,7 +135,7 @@
     <string name="chat_upload_cancel">업로드 취소</string>
     <string name="chat_upload_retry">첨부 파일 메시지 다시 시도</string>
     <string name="chat_upload_remove">첨부 파일 메시지 제거</string>
-    <string name="chat_computers_and_runtimes">컴퓨터 및 런타임</string>
+    <string name="chat_computers_and_runtimes">컴퓨터 및 AI</string>
     <string name="chat_agent_fallback_title">작업</string>
     <string name="chat_memory_updated">메모리 업데이트됨</string>
     <string name="chat_reasoning_thinking">생각 중…</string>

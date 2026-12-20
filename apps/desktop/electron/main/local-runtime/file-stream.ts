@@ -6,7 +6,7 @@ import {
   RUNTIME_FILE_PROGRAM,
 } from '../../../../backend/src/lib/claude-code-preview/runtime-file-program.ts'
 
-import { folderExistsReply } from '../mexerica/conversation-move/folder.ts'
+import { moveFolderReply } from '../mexerica/conversation-move/folder.ts'
 
 import type { LocalRuntimeState } from './controller-types.ts'
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
@@ -72,9 +72,11 @@ export class LocalFileStream implements SocketLike {
     } catch {
       return this.close()
     }
-    // Mexerica (MEP-1018): whether a folder exists here, for a conversation moving in.
-    if (request.action === 'folder')
-      return void folderExistsReply(request.path).then((data) => {
+    // Mexerica (MEP-1018, MEP-1314): the folder a conversation moving in works in here.
+    const moving = moveFolderReply(request)
+
+    if (moving)
+      return void moving.then((data) => {
         if (this.readyState !== 1) return
         this.emit('message', { data })
         this.close()
