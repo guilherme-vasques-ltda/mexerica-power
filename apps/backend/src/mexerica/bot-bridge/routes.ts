@@ -1,25 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 
-import {
-  agentProviders,
-  agentRemotes,
-  agentStatus,
-  connectAgent,
-  disconnectAgent,
-  openAgent,
-} from './agents'
+import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
 import { setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
+import { operation } from './operations'
 import { withoutBridgeTelemetry } from './privacy'
-import { bridgeCapabilities, bridgeProviderIds, offeredProviders } from './providers'
+import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
@@ -38,83 +31,6 @@ type BridgeVariables = {
 }
 export const GROK_BRIDGE_PATH = '/mexerica-bot-bridge'
 const mcpHeaders = ['Authorization', 'Origin', 'Content-Type', 'Accept', 'MCP-Protocol-Version']
-const id = z.string().uuid()
-const label = z
-  .string()
-  .trim()
-  .min(1)
-  .max(80)
-  .regex(/^[\p{L}\p{M}\p{N} ._-]+$/u)
-const operation = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('list') }).strict(),
-  z.object({ kind: z.literal('capabilities') }).strict(),
-  z
-    .object({
-      kind: z.literal('invite'),
-      name: label,
-      account: label,
-      provider: z.enum(bridgeProviderIds).optional(),
-    })
-    .strict(),
-  z.object({ kind: z.literal('enroll'), id, code: z.string().regex(/^[\w-]{43}$/u) }).strict(),
-  z
-    .object({ kind: z.literal('attach'), id, channel: id, mode: z.enum(['direct', 'room']) })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('ask'),
-      id,
-      channel: id,
-      request: id,
-      text: z.string().trim().min(1).max(4000),
-    })
-    .strict(),
-  z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
-  z.object({ kind: z.literal('rotate'), id }).strict(),
-  z
-    .object({
-      kind: z.literal('schedule'),
-      id,
-      from: z.number().int().min(0).max(23),
-      to: z.number().int().min(0).max(23),
-      timeZone: z
-        .string()
-        .min(1)
-        .max(64)
-        .refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone)),
-    })
-    .strict(),
-  z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
-  z
-    .object({
-      kind: z.literal('bell'),
-      id,
-      url: z.string().min(1).max(2048),
-      key: z.string().min(1).max(600),
-    })
-    .strict(),
-  z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
-  z.object({ kind: z.literal('bell-test'), id }).strict(),
-  z.object({ kind: z.literal('agent-status') }).strict(),
-  z
-    .object({
-      kind: z.literal('agent-connect'),
-      provider: z.enum(agentProviders),
-      key: z.string().min(1).max(600),
-      org: z.string().max(100).optional(),
-    })
-    .strict(),
-  z.object({ kind: z.literal('agent-remotes'), provider: z.enum(agentProviders) }).strict(),
-  z
-    .object({
-      kind: z.literal('agent-open'),
-      provider: z.enum(agentProviders),
-      remote: z.string().min(1).max(100),
-      name: label,
-    })
-    .strict(),
-  z.object({ kind: z.literal('agent-disconnect'), provider: z.enum(agentProviders) }).strict(),
-])
 
 export function createBotBridge({
   allowed,
