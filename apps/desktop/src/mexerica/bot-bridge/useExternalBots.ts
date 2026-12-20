@@ -5,7 +5,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { isBridgeId } from '../../../shared/mexerica/bot-bridge'
+import { bridgeProviders, isBridgeId, isBridgeProvider } from '../../../shared/mexerica/bot-bridge'
 
 import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 
@@ -35,7 +35,9 @@ export function decodeLinks(value: unknown): BridgeLink[] {
       isBridgeId(item.id) &&
       typeof item.name === 'string' &&
       typeof item.account === 'string' &&
-      item.provider === 'Grok Bot' &&
+      (item.providerId === undefined
+        ? item.provider === bridgeProviders.grok.label
+        : isBridgeProvider(item.providerId)) &&
       item.activation === 'manual' &&
       Array.isArray(item.conversations) &&
       item.conversations.every(

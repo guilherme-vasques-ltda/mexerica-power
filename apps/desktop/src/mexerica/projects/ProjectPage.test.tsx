@@ -335,3 +335,28 @@ test('a list refreshed while the page is open never lends its revision to the ol
   ])
   assert.equal(left(), false)
 })
+
+test('a saved project lists its sections on top only where the server has more than the form', async () => {
+  await render(saved)
+  assert.equal(body.querySelector('nav[aria-label="Project sections"]'), null)
+  await act(async () => root.unmount())
+  queryClient.clear()
+  capabilities = { projects: 1, projectManagement: 1, projectFolders: 1 }
+  await render(saved)
+  const nav = body.querySelector('nav[aria-label="Project sections"]')
+
+  assert.deepEqual(
+    [...(nav?.querySelectorAll('button') ?? [])].map((item) => item.textContent),
+    ['General', 'Repositories', 'Folders'],
+  )
+  assert.ok(body.querySelector('#project-section-general'))
+  assert.ok(body.querySelector('#project-section-repositories'))
+  assert.ok(body.querySelector('section#project-section-folders'))
+})
+
+test('a new project has no sections yet', async () => {
+  capabilities = { projects: 1, projectManagement: 1, projectFolders: 1 }
+  await render()
+  assert.equal(body.querySelector('nav[aria-label="Project sections"]'), null)
+  assert.equal(body.querySelector('section#project-section-folders'), null)
+})
