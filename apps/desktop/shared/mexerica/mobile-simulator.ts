@@ -36,6 +36,22 @@ export type MobileSimulatorInput =
   | { type: 'key'; key: 'back' | 'home' }
   | { type: 'rotate'; rotation: MobileSimulatorRotation }
 
+export class MobileSimulatorFailure extends Error {
+  readonly code: MobileSimulatorErrorCode
+  readonly detail: string | undefined
+
+  constructor(code: MobileSimulatorErrorCode, detail?: string) {
+    super(code)
+    this.name = 'MobileSimulatorFailure'
+    this.code = code
+    this.detail = detail
+  }
+}
+
+export function failureCode(error: unknown): MobileSimulatorErrorCode {
+  return error instanceof MobileSimulatorFailure ? error.code : 'failed'
+}
+
 export type MobileSimulatorResult<T = boolean> =
   { ok: true; value: T } | { ok: false; error: MobileSimulatorErrorCode }
 
@@ -43,7 +59,10 @@ export type MobileSimulatorRequests = {
   'mobile-simulator:diagnose': { input: null; result: MobileSimulatorDiagnosis }
   'mobile-simulator:list': { input: null; result: MobileSimulatorDevice[] }
   'mobile-simulator:boot': { input: { deviceId: string; ownerId: string }; result: boolean }
-  'mobile-simulator:shutdown': { input: { deviceId: string }; result: boolean }
+  'mobile-simulator:shutdown': {
+    input: { deviceId: string; ownerId: string }
+    result: boolean
+  }
   'mobile-simulator:screenshot': {
     input: { deviceId: string }
     result: Uint8Array<ArrayBuffer>

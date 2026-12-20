@@ -1,91 +1,179 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { RotateCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Input } from '@base-ui/react/input'
+import { ArrowLeft, House, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
 
+import { mapPoint } from '../../../shared/mexerica/mobile-simulator-geometry.ts'
 import { Button } from '../../components/ui/button.tsx'
+import { fieldClass } from '../../components/ui/input-group.tsx'
 import { t } from '../../i18n/index.ts'
 
-import { simulatorCall } from './client.ts'
+import { useLiveScreen } from './useLiveScreen.ts'
 
-import type { MobileSimulatorErrorCode } from '../../../shared/mexerica/mobile-simulator.ts'
+import type {
+  MobileSimulatorDevice,
+  MobileSimulatorErrorCode,
+  MobileSimulatorInput,
+  MobileSimulatorRotation,
+} from '../../../shared/mexerica/mobile-simulator.ts'
+import type { MouseEvent } from 'react'
 
-function useSimulatorScreenshot({
-  teamId,
-  deviceId,
-  enabled,
-  refreshKey,
-  onError,
-}: {
-  teamId: string
-  deviceId: string
-  enabled: boolean
-  refreshKey: number
-  onError: (code: MobileSimulatorErrorCode) => void
-}) {
-  const [tick, setTick] = useState(0)
-  const requestKey = `${teamId}|${deviceId}|${String(enabled)}|${String(tick)}|${String(refreshKey)}`
-  const [result, setResult] = useState<{ key: string; url: string | null } | null>(null)
-  const loading = enabled && result?.key !== requestKey
-  const url = enabled && result?.key === requestKey ? result.url : null
+const TEXT_ALLOWED = /^[A-Za-z0-9 .,@_-]{1,200}$/
 
-  useEffect(() => {
-    if (!enabled) return
-    let current = true
-    let objectUrl: string | null = null
-
-    void simulatorCall('mobile-simulator:screenshot', teamId, { deviceId }).then((reply) => {
-      if (!current) return
-      if (!reply.ok) {
-        setResult({ key: requestKey, url: null })
-        onError(reply.error)
-
-        return
-      }
-      objectUrl = URL.createObjectURL(new Blob([reply.value], { type: 'image/png' }))
-      setResult({ key: requestKey, url: objectUrl })
-    })
-
-    return () => {
-      current = false
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [teamId, deviceId, enabled, requestKey, onError])
-
-  return { url, loading, refresh: () => setTick((value) => value + 1) }
+function validText(value: string): boolean {
+  return !value.startsWith('-') && TEXT_ALLOWED.test(value)
 }
 
-/** One still screenshot of the running device; a polling hook can replace the single fetch. */
+function AndroidControls({
+  rotation,
+  onRotation,
+  onInput,
+}: {
+  rotation: MobileSimulatorRotation
+  onRotation: (rotation: MobileSimulatorRotation) => void
+  onInput: (input: MobileSimulatorInput) => Promise<boolean>
+}) {
+  const [text, setText] = useState('')
+  const [invalid, setInvalid] = useState(false)
+
+  async function sendText() {
+    if (!validText(text)) {
+      setInvalid(true)
+
+      return
+    }
+    setInvalid(false)
+    const ok = await onInput({ type: 'text', text })
+
+    if (ok) setText('')
+  }
+
+  function rotate() {
+    const next: MobileSimulatorRotation = rotation === 'portrait' ? 'landscape' : 'portrait'
+
+    onRotation(next)
+    void onInput({ type: 'rotate', rotation: next })
+  }
+
+  return (
+    <div className="flex w-full max-w-72 flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => void onInput({ type: 'key', key: 'back' })}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+          {t('Back')}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => void onInput({ type: 'key', key: 'home' })}
+        >
+          <House className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+          {t('Home')}
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={rotate}>
+          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+          {t('Rotate')}
+        </Button>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Input
+          aria-label={t('Type text')}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? 'mobile-simulator-text-hint' : undefined}
+          placeholder={t('Type text')}
+          value={text}
+          onInput={(event) => {
+            setText(event.currentTarget.value)
+            if (invalid) setInvalid(false)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              void sendText()
+            }
+          }}
+          className={`${fieldClass} h-8 min-w-0 flex-1`}
+        />
+        <Button type="button" variant="secondary" size="sm" onClick={() => void sendText()}>
+          {t('Send')}
+        </Button>
+      </div>
+      {invalid && (
+        <p id="mobile-simulator-text-hint" role="alert" className="text-[12px] text-status-danger">
+          {t('Use letters, numbers, spaces and . , @ _ -')}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function SimulatorPreview({
   teamId,
-  deviceId,
-  deviceName,
+  device,
   enabled,
-  refreshKey = 0,
+  visible,
   onError,
+  onInput,
 }: {
   teamId: string
-  deviceId: string
-  deviceName: string
+  device: MobileSimulatorDevice
   enabled: boolean
-  refreshKey?: number
+  visible: boolean
   onError: (code: MobileSimulatorErrorCode) => void
+  onInput: (input: MobileSimulatorInput) => Promise<boolean>
 }) {
-  const { url, loading, refresh } = useSimulatorScreenshot({
+  const { url, loading, failed, paused, resume, retry } = useLiveScreen({
     teamId,
-    deviceId,
+    deviceId: device.id,
     enabled,
-    refreshKey,
+    visible,
     onError,
   })
+  const [rotationState, setRotationState] = useState<{
+    deviceId: string
+    rotation: MobileSimulatorRotation
+  }>({ deviceId: device.id, rotation: 'portrait' })
+  const rotation = rotationState.deviceId === device.id ? rotationState.rotation : 'portrait'
+  const setRotation = (next: MobileSimulatorRotation) =>
+    setRotationState({ deviceId: device.id, rotation: next })
+
+  function tap(event: MouseEvent<HTMLImageElement>) {
+    if (device.platform !== 'android') return
+    const image = event.currentTarget
+    const rect = image.getBoundingClientRect()
+
+    if (rect.width <= 0 || rect.height <= 0) return
+    const width = image.naturalWidth > 0 ? image.naturalWidth : rect.width
+    const height = image.naturalHeight > 0 ? image.naturalHeight : rect.height
+    const landscapeImage = rotation === 'landscape' && width > height
+    const deviceW = landscapeImage ? height : width
+    const deviceH = landscapeImage ? width : height
+
+    try {
+      const point = mapPoint(
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+        rect.width,
+        rect.height,
+        deviceW,
+        deviceH,
+        rotation,
+      )
+
+      void onInput({ type: 'tap', x: point.x, y: point.y })
+    } catch {
+      // A click outside a laid-out screen has no place on the device.
+    }
+  }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-2">
-      <div className="flex w-full items-center justify-end">
-        <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={refresh}>
-          <RotateCw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-          {t('Refresh')}
-        </Button>
-      </div>
       <div className="flex min-h-0 w-full max-w-72 flex-1 items-start justify-center">
         {loading && !url && (
           <div aria-busy="true" className="h-48 w-28 animate-pulse rounded-xl bg-surface-muted" />
@@ -93,11 +181,36 @@ export function SimulatorPreview({
         {url && (
           <img
             src={url}
-            alt={t('Screen of {device}', { device: deviceName })}
-            className="max-h-full w-full rounded-2xl border border-line-control object-contain"
+            alt={t('Screen of {device}', { device: device.name })}
+            onClick={device.platform === 'android' ? tap : undefined}
+            className={`max-h-full w-full rounded-2xl border border-line-control object-contain${
+              device.platform === 'android' ? ' cursor-pointer' : ''
+            }`}
           />
         )}
       </div>
+      {paused && (
+        <div className="flex items-center gap-2">
+          <span role="status" className="text-[12px] text-tertiary">
+            {t('Paused')}
+          </span>
+          <Button type="button" variant="ghost" size="xs" onClick={resume}>
+            {t('Resume')}
+          </Button>
+        </div>
+      )}
+      {failed && (
+        <Button type="button" variant="secondary" size="sm" onClick={retry}>
+          {t('Try again')}
+        </Button>
+      )}
+      {device.platform === 'android' ? (
+        <AndroidControls rotation={rotation} onRotation={setRotation} onInput={onInput} />
+      ) : (
+        <p role="status" className="text-[12px] text-tertiary">
+          {t('To tap and type on the iPhone, use Open in Simulator.')}
+        </p>
+      )}
     </div>
   )
 }
