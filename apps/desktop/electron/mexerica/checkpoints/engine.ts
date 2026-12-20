@@ -73,12 +73,16 @@ export async function vaultBytes(vault: string): Promise<number> {
   return total
 }
 
+// A rewrite in the same clock tick as the last scan keeps its times (2 s on FAT), so it is read again.
+const SETTLED_MS = 3_000
+
 const loadIndex = async (vault: string) =>
   (await readJson<FolderIndex>(path.join(vault, 'index.json'))) ?? {}
 
-/** The previous copy of a file whose size, times and inode did not move. */
+/** The previous copy of a file whose size, times and inode did not move, once they are settled. */
 async function known(vault: string, previous: IndexEntry | undefined, now: IndexEntry) {
   if (!previous?.hash || previous.kind !== 'file' || !statSame(previous, now)) return
+  if (Date.now() - Math.max(now.mtimeMs, now.ctimeMs) < SETTLED_MS) return
   if (await hasBlob(vault, previous.hash)) return previous.hash
 }
 

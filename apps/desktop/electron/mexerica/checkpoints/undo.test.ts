@@ -196,8 +196,11 @@ test('one undo at a time per folder', async (t) => {
   release()
   const outcomes = await Promise.all([first, second])
 
-  assert.ok(outcomes[0].ok)
-  assert.deepEqual(outcomes[1], { ok: false, block: 'undoing' })
+  assert.equal(outcomes.filter((outcome) => outcome.ok).length, 1)
+  assert.deepEqual(
+    outcomes.filter((outcome) => !outcome.ok),
+    [{ ok: false, block: 'undoing' }],
+  )
   assert.equal(undo.busy(), false)
 })
 
