@@ -40,6 +40,25 @@ export type ChatImageFailure = {
 export type ChatImagePrepared = { ok: true; approvalId: string } | ChatImageFailure
 export type ChatImageResult = { ok: true; attachment: ChatImageAttachment } | ChatImageFailure
 
+export type ChatImageDirectDraft = Omit<ChatImageDraft, 'model'> & { model: string }
+export type ChatImageDirectOption = {
+  providerId: string
+  provider: 'gemini' | 'meta' | 'grok'
+  name: string
+  model: string
+  operation: 'create' | 'edit'
+}
+export type ChatImageDirectPrepared =
+  | {
+      ok: true
+      approvalId: string
+      quote: ChatImageDirectOption & {
+        payerLabel: string
+        usdMicros: number
+      }
+    }
+  | ChatImageFailure
+
 export type ChatImageWindowApi = {
   imageStudioList(scope: ChatImageScope): Promise<ChatImageCatalog | null>
   imageStudioPrepare(scope: ChatImageScope, draft: ChatImageDraft): Promise<ChatImagePrepared>
@@ -47,4 +66,9 @@ export type ChatImageWindowApi = {
   imageStudioCancel(approvalId: string): Promise<void>
   imageStudioRead(scope: ChatImageScope, id: string): Promise<Uint8Array<ArrayBuffer> | null>
   imageStudioDelete(scope: ChatImageScope, id: string): Promise<boolean>
+  imageStudioDirectList?(scope: ChatImageScope): Promise<ChatImageDirectOption[]>
+  imageStudioDirectPrepare?(
+    scope: ChatImageScope,
+    draft: ChatImageDirectDraft,
+  ): Promise<ChatImageDirectPrepared>
 }

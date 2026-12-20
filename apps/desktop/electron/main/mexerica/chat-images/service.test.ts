@@ -11,6 +11,7 @@ import { createChatImageService } from './service.ts'
 import { createChatImageStore, imageConversation } from './store.ts'
 
 import type { ChatImageDraft } from '../../../../shared/mexerica/chat-images.ts'
+import type { DirectImageOffer } from './direct-offers.ts'
 import type { ChatImageDiscovery, ChatImageDiscoveryInput } from './models.ts'
 import type { TestContext } from 'node:test'
 
@@ -69,6 +70,7 @@ function fixture(t: TestContext, timeoutMs?: number) {
     baseUrl: endpoint,
     savedModels: ['some-text-model'],
     listed: [flare, 'some-text-model'],
+    direct: [] as DirectImageOffer[],
     cards: true,
     now: 10,
     readKeys: 0,
@@ -92,11 +94,12 @@ function fixture(t: TestContext, timeoutMs?: number) {
 
         return Promise.resolve(state.permitted ? 'allowed' : 'denied')
       },
-      discover: (input, signal) => {
-        lookups.push({ input, signal })
+      discover: (input, discoverySignal) => {
+        lookups.push({ input, signal: discoverySignal })
 
         return state.listModels()
       },
+      directOffers: () => Promise.resolve(state.direct),
       cards: () =>
         state.cards
           ? [
@@ -139,6 +142,100 @@ function fixture(t: TestContext, timeoutMs?: number) {
 
   return { root, owner, signal, store, make, service, prepare, state, requests, lookups }
 }
+
+const mediaModel = 'grok-imagine-image-2.0'
+const offer: DirectImageOffer = {
+  providerId,
+  name: 'Grok fixture',
+  key: fixtureKey,
+  access: { provider: 'grok', credential: 'grok-api-key', model: mediaModel, operation: 'create' },
+  payer: { id: 'payer-a', label: 'API account A' },
+  quote: { revision: 'price-1', usdMicros: 40_000 },
+}
+
+test('direct selection quotes from main and an approval sends once without switching accounts', async (t) => {
+  const { service, state, requests } = fixture(t)
+  const request = { ...draft, model: mediaModel }
+
+  assert.deepEqual(await service.listDirect(scope), [])
+  state.direct = [offer]
+  assert.deepEqual(await service.listDirect(scope), [
+    {
+      providerId,
+      provider: 'grok',
+      name: offer.name,
+      model: mediaModel,
+      operation: 'create',
+    },
+  ])
+  assert.deepEqual(service.prepare(1, scope, request), { ok: false, reason: 'invalid' })
+  const prepared = await service.prepareDirect(1, scope, {
+    ...request,
+    payerLabel: 'Renderer supplied',
+    usdMicros: 1,
+    evidence: { unrestricted: true },
+  })
+
+  assert.equal(prepared.ok, true)
+  assert.equal(prepared.quote.payerLabel, offer.payer.label)
+  assert.equal(prepared.quote.usdMicros, offer.quote.usdMicros)
+  assert.equal(requests.length, 0)
+
+  const result = await service.run(1, prepared.approvalId)
+
+  assert.equal(result.ok, true)
+  assert.deepEqual(await service.read(scope, result.attachment.id), Uint8Array.from(png))
+  assert.deepEqual(await service.run(1, prepared.approvalId), { ok: false, reason: 'expired' })
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0]?.url, 'https://api.grok.com/v1/images/generations')
+})
+
+test('direct execution fails closed if access, payer, key or quote changes after confirmation', async (t) => {
+  const { service, state, requests } = fixture(t)
+
+  for (const next of [
+    { ...offer, key: 'rotated-test-key' },
+    { ...offer, access: { ...offer.access, credential: 'voice' } },
+    { ...offer, payer: { id: 'payer-b', label: 'Other account' } },
+    { ...offer, quote: { ...offer.quote, usdMicros: 41_000 } },
+  ]) {
+    state.direct = [offer]
+    const prepared = await service.prepareDirect(1, scope, { ...draft, model: mediaModel })
+
+    assert.equal(prepared.ok, true)
+    state.direct = [next]
+
+    assert.deepEqual(await service.run(1, prepared.approvalId), {
+      ok: false,
+      reason: 'unavailable',
+    })
+  }
+  assert.equal(requests.length, 0)
+})
+
+test('direct edit requires the original in this conversation and does not retry an uncertain send', async (t) => {
+  const { service, store, owner, state, requests } = fixture(t)
+  const source = store().save(imageConversation(owner, scope), png)
+  const edit = { ...draft, model: mediaModel, sourceId: source.id }
+
+  state.direct = [{ ...offer, access: { ...offer.access, operation: 'edit' } }]
+  assert.deepEqual(await service.prepareDirect(7, otherScope, edit), {
+    ok: false,
+    reason: 'invalid',
+  })
+  const prepared = await service.prepareDirect(7, scope, edit)
+
+  assert.equal(prepared.ok, true)
+  assert.equal(prepared.quote.operation, 'edit')
+  state.respond = () => Promise.reject(new Error('test connection dropped during dispatch'))
+  assert.deepEqual(await service.run(7, prepared.approvalId), { ok: false, reason: 'failed' })
+  assert.deepEqual(await service.run(7, prepared.approvalId), { ok: false, reason: 'expired' })
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0]?.url, 'https://api.grok.com/v1/images/edits')
+  assert.deepEqual(await service.read(scope, source.id), Uint8Array.from(png))
+  assert.equal(await service.remove(scope, source.id), true)
+  assert.equal(await service.read(scope, source.id), null)
+})
 
 test('requires a single confirmation, generates one PNG, reopens it, edits only that file and deletes it', async (t) => {
   const { service, make, prepare, requests, lookups, state } = fixture(t)
