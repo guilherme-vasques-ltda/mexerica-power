@@ -203,7 +203,7 @@ struct GeminiTermsSheet: View {
             Button(action: accept) {
                 Text("Accept and continue").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             Button("Not now", action: decline)
                 .frame(maxWidth: .infinity)
         }

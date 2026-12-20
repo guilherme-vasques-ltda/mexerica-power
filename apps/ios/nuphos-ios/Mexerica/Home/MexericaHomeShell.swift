@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The iPhone home's frame (MEP-413): the floating bar in place of the system tab bar, Search over
-/// the open tab, the account sheet, the Session sheets and the toasts. It reads what the server
-/// offers on each team change and each return to the app. Wide layouts keep the system tabs.
+/// The iOS home shell: compact 44 pt Liquid Glass floating bar (with separated Search lens),
+/// leading-edge swipe-to-open Atalhos drawer (works on iPhone, iPhone Duo, and iPad), Search over
+/// the open tab, the Account sheet, Session sheets, and toasts.
 struct MexericaHomeShell: ViewModifier {
     let enabled: Bool
     let page: HomePage
@@ -20,8 +20,9 @@ struct MexericaHomeShell: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var home = home
         content
-            .overlay(alignment: .trailing) {
-                if enabled, page == .chats, !home.searchOpen, !home.railOpen {
+            // Leading-edge swipe left-to-right opens the Atalhos drawer on Meus Agentes.
+            .overlay(alignment: .leading) {
+                if page == .chats, !home.searchOpen, !home.railOpen {
                     Color.clear
                         .frame(width: 24)
                         .frame(maxHeight: .infinity)
@@ -29,9 +30,9 @@ struct MexericaHomeShell: ViewModifier {
                         .gesture(
                             DragGesture(minimumDistance: 16)
                                 .onEnded { value in
-                                    let isLeftSwipe = value.translation.width < -36
+                                    let isRightSwipe = value.translation.width > 36
                                         && abs(value.translation.width) > abs(value.translation.height) * 1.4
-                                    guard isLeftSwipe else { return }
+                                    guard isRightSwipe else { return }
                                     if reduceMotion {
                                         home.railOpen = true
                                     } else {
@@ -56,7 +57,7 @@ struct MexericaHomeShell: ViewModifier {
                             inbox?.selected = question.id
                         }
                     )
-                    .safeAreaPadding(.bottom, 72)
+                    .safeAreaPadding(.bottom, 64)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -74,9 +75,10 @@ struct MexericaHomeShell: ViewModifier {
                 }
             }
             .overlay {
-                if enabled, home.railOpen {
+                if home.railOpen {
                     MexericaRailDrawer(
                         page: page,
+                        user: user,
                         inboxCount: inbox?.waiting.count ?? 0,
                         select: select,
                         account: account,
@@ -88,7 +90,7 @@ struct MexericaHomeShell: ViewModifier {
                             }
                         }
                     )
-                    .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
                 }
             }
             .onChange(of: page) { _, _ in home.railOpen = false }
@@ -117,12 +119,12 @@ struct MexericaHomeShell: ViewModifier {
 }
 
 extension View {
-    /// A tab under the floating bar: no system tab bar, and room at the bottom for the bar.
+    /// A tab under the floating bar: no system tab bar, and room at the bottom for the compact 44 pt bar.
     @ViewBuilder
     func mexericaTab(_ enabled: Bool) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
-                .safeAreaPadding(.bottom, 72)
+                .safeAreaPadding(.bottom, 64)
         } else {
             self
         }

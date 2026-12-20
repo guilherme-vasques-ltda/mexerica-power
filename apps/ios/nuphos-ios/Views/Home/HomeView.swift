@@ -37,6 +37,7 @@ struct HomeView: View {
     @State private var showNewGroupChat = false
     @State private var openAfterSheet: AgentPage.OpenChat?
     @State private var workspacePage: HomePage? = Self.initialWorkspacePage
+    @State private var mexericaSheet: MexericaAccountSheet.Destination?
     @State private var store: AgentStore?
     @State private var plans: PlansStore?
     @State private var connectors: ConnectorsStore?
@@ -126,11 +127,22 @@ struct HomeView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .navigationTitle("")
+            .navigationTitle(page == .chats ? Text("My Agents") : page == .agent ? Text("Tasks") : Text("Inbox"))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
-                if !coverHeader, let store, store.selectedTeam != nil {
-                    workspaceToolbarItem(store)
+                if !coverHeader {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            withAnimation(.snappy(duration: 0.24)) { home.railOpen = true }
+                        } label: {
+                            Image(systemName: "line.3.horizontal")
+                                .font(.system(size: 16, weight: .medium))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                        }
+                        .accessibilityLabel("Shortcuts")
+                        .accessibilityIdentifier("home.shortcuts.button")
+                    }
                 }
                 if !coverHeader, sizeClass != .regular || openChat != nil || usesCompactWorkspaceSwitcher {
                     if usesCompactWorkspaceSwitcher || usesConversationDrawer {
@@ -196,6 +208,11 @@ struct HomeView: View {
             .onAppear { if TwoFactorView.takeResume() { resumeTwoFactor = true; showProfile = true } }
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
                 ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
+            }
+            .sheet(item: $mexericaSheet) { destination in
+                if let store {
+                    mexericaDestinationView(destination, store: store)
+                }
             }
             .sheet(item: workspaceSheet) { destination in
                 NavigationStack {
@@ -460,12 +477,24 @@ struct HomeView: View {
         } action: { sideTabBar = $0 }
         if coverHeader {
             measured.safeAreaInset(edge: .top) {
-                HStack {
-                    if let store, store.selectedTeam != nil {
-                        teamButton(store).buttonStyle(.plain).padding(.horizontal, 12).frame(height: 44)
-                            .glass(interactive: true, in: Capsule())
+                HStack(spacing: 8) {
+                    Button {
+                        withAnimation(.snappy(duration: 0.24)) { home.railOpen = true }
+                    } label: {
+                        Image(systemName: "line.3.horizontal")
+                            .font(.system(size: 16, weight: .medium))
+                            .frame(width: 44, height: 44)
                     }
-                    Spacer()
+                    .buttonStyle(.plain)
+                    .glass(interactive: true, in: Circle())
+                    .accessibilityLabel("Shortcuts")
+                    .accessibilityIdentifier("home.shortcuts.button")
+                    Spacer(minLength: 4)
+                    Text(page == .chats ? LocalizedStringKey("My Agents") : page == .agent ? LocalizedStringKey("Tasks") : LocalizedStringKey("Inbox"))
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(Theme.heading)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
                     HStack(spacing: 0) { homeActions }.buttonStyle(.plain).padding(.horizontal, 4)
                         .glass(interactive: true, in: Capsule())
                 }
@@ -557,14 +586,14 @@ struct HomeView: View {
 
     private var pageContent: some View {
         TabView(selection: Binding(get: { page }, set: show)) {
-            Tab("Bots", image: "home-tab-bots", value: HomePage.chats) {
+            Tab("Agents", image: "mx-bots", value: HomePage.chats) {
                 withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar)
             }
-            Tab("Tasks", image: "home-tab-tasks", value: HomePage.agent) {
+            Tab("Tasks", image: "mx-tasks", value: HomePage.agent) {
                 withCoverHeader(homeList(.agent)).mexericaTab(usesMexericaBar)
             }
             .badge(store?.unreadTaskCount ?? 0)
-            Tab("Inbox", image: "home-tab-inbox", value: HomePage.inbox) {
+            Tab("Inbox", image: "mx-inbox", value: HomePage.inbox) {
                 withCoverHeader(InboxPage(inbox: inbox, wide: sizeClass == .regular)).mexericaTab(usesMexericaBar)
             }
             .badge(inbox?.waiting.count ?? 0)
@@ -594,10 +623,49 @@ struct HomeView: View {
         switch destination {
         case .agenda: home.searchOpen = false; home.tasksView = .agenda; show(.agent)
         case .runtimes: workspacePage = .runtimes
-        case .plugins: workspacePage = .connectors
+        case .plugins, .mcp: workspacePage = .connectors
+        case .notes, .people, .tower, .vault: mexericaSheet = destination
         case .switchTeam: showTeamPicker = true
         case .settings: showProfile = true
         case .signOut: session.signOut()
+        }
+    }
+
+    @ViewBuilder
+    private func mexericaDestinationView(_ destination: MexericaAccountSheet.Destination, store: AgentStore) -> some View {
+        let teamId = store.selectedTeam?.id ?? ""
+        switch destination {
+        case .notes:
+            MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
+        case .people:
+            MexericaPeopleView(
+                token: store.token,
+                teamId: teamId,
+                userId: user.id,
+                openConversation: { sessionId in _ = openListed(sessionId) }
+            ) { mexericaSheet = nil }
+        case .tower:
+            MexericaTowerView(
+                token: store.token,
+                teamId: teamId,
+                openSession: { sessionId in
+                    if !openListed(sessionId) {
+                        openChat = .init(session: store.session(sessionId: sessionId, title: bergaName))
+                    }
+                }
+            ) { mexericaSheet = nil }
+        case .vault:
+            NavigationStack {
+                VaultView(token: store.token, userId: user.id)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { mexericaSheet = nil } label: { MexericaIcon("x", size: 17) }
+                                .accessibilityLabel("Close")
+                        }
+                    }
+            }
+        default:
+            EmptyView()
         }
     }
 

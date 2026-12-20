@@ -147,11 +147,18 @@ struct MexericaBergaRequests: View {
                 Button(proposal.handoff ? String(localized: "Approve handoff") : String(localized: "Create without connections")) {
                     if proposal.handoff { Task { await berga.answer(proposal, accept: true) } } else { berga.confirming = proposal }
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .accessibilityIdentifier("berga.approve.\(proposal.id)")
-                Button("Not now") { Task { await berga.answer(proposal, accept: false) } }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("berga.decline.\(proposal.id)")
+                Button { Task { await berga.answer(proposal, accept: false) } } label: {
+                    Text("Not now")
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .foregroundStyle(Theme.heading)
+                        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("berga.decline.\(proposal.id)")
             }
             .disabled(busy)
             .padding(.top, 6)
@@ -196,10 +203,10 @@ private struct BergaRequestCard: View {
                     if request.pending == 0 { Text("All steps have already been dispatched.") }
                 }
                 if request.allows(.pause) {
-                    Button("Pause next steps") { change(.pause) }.buttonStyle(.borderedProminent)
+                    Button("Pause next steps") { change(.pause) }.prominentButton()
                 }
                 if request.allows(.resume) {
-                    Button("Resume request") { confirming = .resume }.buttonStyle(.borderedProminent)
+                    Button("Resume request") { confirming = .resume }.prominentButton()
                 }
                 Button("Cancel request", role: .destructive) { confirming = .stop }.buttonStyle(.borderless)
             }

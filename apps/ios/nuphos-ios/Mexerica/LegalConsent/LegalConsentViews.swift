@@ -276,9 +276,7 @@ struct LegalDocumentSheet: View {
                         .foregroundStyle(Theme.link)
                     Spacer()
                     Button("Close") { dismiss() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.actionPrimary)
-                        .controlSize(.small)
+                        .prominentButton()
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)

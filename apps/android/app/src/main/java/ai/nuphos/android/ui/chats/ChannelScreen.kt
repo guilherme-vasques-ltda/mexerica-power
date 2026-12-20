@@ -1481,8 +1481,10 @@ internal fun ReplyChip(reply: ChannelReply, onCancel: () -> Unit) {
             Text(reply.text, style = IosText.caption, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("channel-reply-chip-text"))
         }
-        Icon(Icons.Outlined.Cancel, stringResource(R.string.chats_cancel_reply),
-            Modifier.size(17.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onCancel), tint = colors.onSurfaceVariant)
+        IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Outlined.Cancel, stringResource(R.string.chats_cancel_reply),
+                Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+        }
     }
 }
 

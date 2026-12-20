@@ -1,130 +1,68 @@
 import SwiftUI
 
-/// Compact Liquid Glass quick-rail drawer opened by swiping left from the trailing edge on the Bots
-/// tab. Mirrors Desktop's slim `AppRail` using only destinations that already exist on iOS, plus a
-/// clean swipe-right / tap-outside dismiss.
+/// Leading-edge "Atalhos" drawer opened by swiping left-to-right on Meus Agentes or tapping the
+/// top-left menu button (works on iPhone, iPhone Duo, and iPad). Uses Mexerica's flat monochrome
+/// exclusive icons in calm neutral squircles with warm brand accent solely on the active tile.
 struct MexericaRailDrawer: View {
     let page: HomePage
+    let user: NuphosUser
     let inboxCount: Int
     let select: (HomePage) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
     let close: () -> Void
 
+    @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragOffset: CGFloat = 0
 
     private let panelShape = UnevenRoundedRectangle(
-        topLeadingRadius: 28,
-        bottomLeadingRadius: 28,
-        bottomTrailingRadius: 0,
-        topTrailingRadius: 0,
+        topLeadingRadius: 0,
+        bottomLeadingRadius: 0,
+        bottomTrailingRadius: 28,
+        topTrailingRadius: 28,
         style: .continuous
     )
 
+    private let columns = [
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8),
+    ]
+
     var body: some View {
-        ZStack(alignment: .trailing) {
-            Color.black.opacity(0.18)
+        ZStack(alignment: .leading) {
+            Color.black.opacity(0.28)
                 .ignoresSafeArea()
                 .onTapGesture(perform: close)
                 .accessibilityLabel("Close")
                 .accessibilityAddTraits(.isButton)
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 10) {
-                    Image("NuphosMark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 22, height: 22)
-                        .accessibilityHidden(true)
-                    Text(verbatim: "Mexerica")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.heading)
-                    Spacer(minLength: 4)
-                    Button(action: close) {
-                        MexericaIcon("x", size: 16)
-                            .foregroundStyle(Theme.muted)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close")
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 12)
-                .padding(.bottom, 6)
-
+            VStack(alignment: .leading, spacing: 12) {
+                header
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 2) {
-                        railRow(icon: "bots", title: "Bots", selected: !home.searchOpen && page == .chats) {
-                            close()
-                            home.searchOpen = false
-                            select(.chats)
-                        }
-                        railRow(icon: "tasks", title: "Tasks", selected: !home.searchOpen && page == .agent) {
-                            close()
-                            home.searchOpen = false
-                            select(.agent)
-                        }
-                        railRow(
-                            icon: "inbox",
-                            title: "Inbox",
-                            selected: !home.searchOpen && page == .inbox,
-                            badge: inboxCount
-                        ) {
-                            close()
-                            home.searchOpen = false
-                            select(.inbox)
-                        }
-                        if home.showsAgenda {
-                            railRow(icon: "calendar", title: "Automations agenda", selected: false) {
-                                close()
-                                account(.agenda)
-                            }
-                        }
-
-                        Theme.separator
-                            .frame(height: 1)
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 8)
-
-                        railRow(icon: "computer", title: "Computers & runtimes", selected: false) {
-                            close()
-                            account(.runtimes)
-                        }
-                        railRow(icon: "plugins", title: "Mexerica Plugins", selected: false) {
-                            close()
-                            account(.plugins)
-                        }
-                        railRow(icon: "settings", title: "Settings", selected: false) {
-                            close()
-                            account(.settings)
-                        }
+                    VStack(alignment: .leading, spacing: 14) {
+                        accountsSection
+                        shortcutsSection
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 16)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
+                footerPills
             }
-            .frame(width: 272)
+            .frame(width: 318)
             .frame(maxHeight: .infinity, alignment: .top)
-            .glass(interactive: true, in: panelShape)
+            .background(Theme.canvas, in: panelShape)
             .overlay(panelShape.strokeBorder(Theme.hairline, lineWidth: 0.75))
-            .overlay(alignment: .leading) {
-                Capsule()
-                    .fill(Theme.muted.opacity(0.45))
-                    .frame(width: 4, height: 34)
-                    .padding(.leading, 5)
-                    .accessibilityHidden(true)
-            }
-            .offset(x: max(0, dragOffset))
+            .offset(x: min(0, dragOffset))
             .gesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
-                        dragOffset = max(0, value.translation.width)
+                        dragOffset = min(0, value.translation.width)
                     }
                     .onEnded { value in
-                        let shouldClose = value.translation.width > 64 || value.predictedEndTranslation.width > 120
+                        let shouldClose = value.translation.width < -64 || value.predictedEndTranslation.width < -120
                         if shouldClose {
                             close()
                         } else if reduceMotion {
@@ -141,43 +79,278 @@ struct MexericaRailDrawer: View {
         }
     }
 
-    private func railRow(
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image("NuphosMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
+            Text(verbatim: "Mexerica")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(Theme.heading)
+            Spacer(minLength: 4)
+            Button(action: close) {
+                MexericaIcon("x", size: 15)
+                    .foregroundStyle(Theme.heading)
+                    .frame(width: 36, height: 36)
+                    .glass(interactive: true, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 0.6))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+    }
+
+    private var accountsSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("My accounts")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 4)
+
+            VStack(spacing: 0) {
+                let teams = Array(store.teams.prefix(3))
+                if teams.isEmpty {
+                    Button {
+                        close()
+                        account(.switchTeam)
+                    } label: {
+                        accountRow(title: user.name, subtitle: user.email, initials: initials(user.name), selected: true)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    ForEach(Array(teams.enumerated()), id: \.element.id) { index, team in
+                        let isSelected = team.id == store.selectedTeam?.id
+                        Button {
+                            if !isSelected { store.select(team: team) }
+                            close()
+                        } label: {
+                            accountRow(
+                                title: team.name,
+                                subtitle: user.email,
+                                initials: initials(team.name),
+                                selected: isSelected
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        if index < teams.count - 1 {
+                            Theme.separator.frame(height: 1).padding(.leading, 54)
+                        }
+                    }
+                    if store.teams.count > 3 {
+                        Theme.separator.frame(height: 1).padding(.leading, 54)
+                        Button {
+                            close()
+                            account(.switchTeam)
+                        } label: {
+                            HStack {
+                                Text("Switch workspace")
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(Theme.link)
+                                Spacer()
+                                MexericaIcon("chev-r", size: 14)
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+        }
+    }
+
+    private func accountRow(title: String, subtitle: String, initials: String, selected: Bool) -> some View {
+        HStack(spacing: 10) {
+            Text(verbatim: initials)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.heading)
+                .frame(width: 34, height: 34)
+                .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(1)
+                if !subtitle.isEmpty {
+                    Text(verbatim: subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 4)
+            if selected {
+                MexericaIcon("check", size: 16)
+                    .foregroundStyle(Theme.actionPrimary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+
+    private var shortcutsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Shortcuts")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 4)
+
+            LazyVGrid(columns: columns, spacing: 8) {
+                shortcutTile(icon: "bots", title: "Agents", active: !home.searchOpen && page == .chats) {
+                    close()
+                    home.searchOpen = false
+                    select(.chats)
+                }
+                shortcutTile(icon: "inbox", title: "Inbox", active: !home.searchOpen && page == .inbox, badge: inboxCount) {
+                    close()
+                    home.searchOpen = false
+                    select(.inbox)
+                }
+                shortcutTile(icon: "calendar", title: "Calendar", active: false) {
+                    close()
+                    account(.agenda)
+                }
+                shortcutTile(icon: "tasks", title: "Tasks", active: !home.searchOpen && page == .agent) {
+                    close()
+                    home.searchOpen = false
+                    select(.agent)
+                }
+                shortcutTile(icon: "people", title: "People", active: false) {
+                    close()
+                    account(.people)
+                }
+                shortcutTile(icon: "notes", title: "Notes", active: false) {
+                    close()
+                    account(.notes)
+                }
+                shortcutTile(icon: "tower", title: "Tower", active: false) {
+                    close()
+                    account(.tower)
+                }
+                shortcutTile(icon: "plugins", title: "Plugins", active: false) {
+                    close()
+                    account(.plugins)
+                }
+                shortcutTile(icon: "mcp", title: LocalizedStringKey("MCP"), active: false) {
+                    close()
+                    account(.mcp)
+                }
+            }
+        }
+    }
+
+    private func shortcutTile(
         icon: String,
         title: LocalizedStringKey,
-        selected: Bool,
+        active: Bool,
         badge: Int = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                MexericaIcon(icon, size: 19)
-                    .foregroundStyle(selected ? Theme.actionPrimary : Theme.body)
+            VStack(spacing: 7) {
+                MexericaIcon(icon, size: 22)
+                    .foregroundStyle(active ? Theme.textInverse : Theme.heading)
+                    .frame(width: 40, height: 40)
+                    .background(
+                        active ? Theme.actionPrimary : Theme.sunken,
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
                 Text(title)
-                    .font(.subheadline.weight(selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? Theme.actionPrimary : Theme.heading)
+                    .font(.caption.weight(active ? .semibold : .medium))
+                    .foregroundStyle(active ? Theme.actionPrimary : Theme.heading)
+                    .multilineTextAlignment(.center)
                     .lineLimit(2)
-                Spacer(minLength: 4)
+                    .minimumScaleFactor(0.85)
+                    .frame(minHeight: 26)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 96)
+            .background(
+                active ? Theme.actionPrimary.opacity(0.08) : Theme.raised,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(active ? Theme.actionPrimary.opacity(0.45) : Theme.hairline, lineWidth: active ? 1.25 : 0.75)
+            )
+            .overlay(alignment: .topTrailing) {
                 if badge > 0 {
-                    Text(badge, format: .number)
-                        .font(.caption2.weight(.semibold).monospacedDigit())
+                    Text(badge > 99 ? "99+" : "\(badge)")
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.textInverse)
-                        .padding(.horizontal, 6)
-                        .frame(minWidth: 20, minHeight: 20)
+                        .padding(.horizontal, 5)
+                        .frame(minWidth: 18, minHeight: 18)
                         .background(Theme.attention, in: Capsule())
+                        .padding(6)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Theme.actionPrimary.opacity(0.14))
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
+    }
+
+    private var footerPills: some View {
+        HStack(spacing: 8) {
+            footerPill(icon: "computer", title: "Computers") {
+                close()
+                account(.runtimes)
+            }
+            footerPill(icon: "vault", title: "Vault") {
+                close()
+                account(.vault)
+            }
+            Button {
+                close()
+                account(.settings)
+            } label: {
+                MexericaIcon("settings", size: 19)
+                    .foregroundStyle(Theme.heading)
+                    .frame(width: 48, height: 48)
+                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 26)
+    }
+
+    private func footerPill(icon: String, title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                MexericaIcon(icon, size: 18)
+                    .foregroundStyle(Theme.body)
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func initials(_ text: String) -> String {
+        let parts = text.split(whereSeparator: \.isWhitespace)
+        let letters = parts.prefix(2).compactMap(\.first)
+        return letters.isEmpty ? "M" : String(letters).uppercased()
     }
 }

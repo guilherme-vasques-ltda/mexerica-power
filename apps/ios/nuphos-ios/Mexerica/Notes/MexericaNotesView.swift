@@ -1,0 +1,315 @@
+import SwiftUI
+
+/// Native Personal Notes screen connected to `/teams/:teamId/personal-notes/v1`.
+struct MexericaNotesView: View {
+    let token: String
+    let teamId: String
+    let userId: String
+    let onClose: () -> Void
+
+    @State private var store: MexericaNotesStore
+    @State private var editingNew = false
+    @State private var openedNote: MexericaNote?
+    @State private var loadingNoteId: String?
+
+    init(token: String, teamId: String, userId: String, onClose: @escaping () -> Void) {
+        self.token = token
+        self.teamId = teamId
+        self.userId = userId
+        self.onClose = onClose
+        _store = State(initialValue: MexericaNotesStore(token: token, teamId: teamId, userId: userId))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch store.phase {
+                case .loading:
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("Loading notes…")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.canvas)
+
+                case .unavailable:
+                    VStack(spacing: 14) {
+                        MexericaIcon("notes", size: 36)
+                            .foregroundStyle(Theme.muted)
+                        Text("Notes not available yet")
+                            .font(.headline)
+                            .foregroundStyle(Theme.heading)
+                        Text("This workspace doesn't have Personal Notes turned on yet.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.canvas)
+
+                case .error(let message):
+                    VStack(spacing: 14) {
+                        Text(message)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                            .multilineTextAlignment(.center)
+                        Button("Try again") { Task { await store.load() } }
+                            .prominentButton()
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.canvas)
+
+                case .ready:
+                    readyContent
+                }
+            }
+            .navigationTitle("Notes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: onClose) {
+                        MexericaIcon("x", size: 17)
+                            .foregroundStyle(Theme.heading)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Close")
+                }
+                if store.phase == .ready {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { editingNew = true } label: {
+                            MexericaIcon("plus", size: 18)
+                                .foregroundStyle(Theme.heading)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("New note")
+                    }
+                }
+            }
+            .task { await store.load() }
+            .sheet(isPresented: $editingNew) {
+                MexericaNoteEditorSheet(store: store, existing: nil) { editingNew = false }
+            }
+            .sheet(item: $openedNote) { note in
+                MexericaNoteEditorSheet(store: store, existing: note) { openedNote = nil }
+            }
+        }
+    }
+
+    private var readyContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if let notice = store.notice {
+                    Text(notice)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.attention)
+                        .padding(.horizontal, 16)
+                }
+
+                if !store.categories.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            MexericaChip(title: Text("All"), selected: store.selectedCategory == nil) {
+                                store.selectedCategory = nil
+                            }
+                            ForEach(store.categories, id: \.self) { category in
+                                MexericaChip(title: Text(verbatim: category), selected: store.selectedCategory == category) {
+                                    store.selectedCategory = store.selectedCategory == category ? nil : category
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
+
+                if store.visibleNotes.isEmpty {
+                    VStack(spacing: 12) {
+                        MexericaIcon("notes", size: 36)
+                            .foregroundStyle(Theme.muted)
+                        Text(store.query.isEmpty ? LocalizedStringKey("No notes yet") : LocalizedStringKey("No matching notes"))
+                            .font(.headline)
+                            .foregroundStyle(Theme.heading)
+                        Text("Save ideas, decisions and meeting notes for you and your agents.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.body)
+                            .multilineTextAlignment(.center)
+                        if store.query.isEmpty {
+                            Button("New note") { editingNew = true }
+                                .prominentButton()
+                                .padding(.top, 4)
+                        }
+                    }
+                    .padding(32)
+                    .frame(maxWidth: .infinity)
+                } else {
+                    LazyVStack(spacing: 10) {
+                        ForEach(store.visibleNotes) { note in
+                            Button { openNote(note) } label: {
+                                noteRow(note)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+            .padding(.vertical, 12)
+        }
+        .background(Theme.canvas)
+        .searchable(text: $store.query, prompt: Text("Search notes"))
+        .onChange(of: store.query) { _, _ in
+            Task { await store.runSearch() }
+        }
+        .refreshable { await store.load() }
+    }
+
+    private func noteRow(_ note: MexericaNoteSummary) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(note.title.isEmpty ? String(localized: "Untitled") : note.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if loadingNoteId == note.id {
+                    ProgressView().controlSize(.small)
+                } else if note.pinned {
+                    Image(systemName: "pin.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.actionPrimary)
+                        .accessibilityLabel("Pinned")
+                }
+            }
+            if !note.preview.isEmpty {
+                Text(note.preview)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.body)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            HStack(spacing: 8) {
+                if !note.category.isEmpty {
+                    Text(verbatim: note.category)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.muted)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Theme.sunken, in: Capsule())
+                }
+                Spacer()
+                if !note.updatedAt.isEmpty {
+                    Text(formattedDate(note.updatedAt))
+                        .font(.caption)
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .raisedCard(cornerRadius: 14)
+    }
+
+    private func openNote(_ summary: MexericaNoteSummary) {
+        loadingNoteId = summary.id
+        Task {
+            defer { loadingNoteId = nil }
+            do {
+                openedNote = try await store.read(id: summary.id)
+            } catch {
+                store.notice = String(localized: "Couldn't open this note. Try again.")
+            }
+        }
+    }
+
+    private func formattedDate(_ iso: String) -> String {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+        guard let date else { return "" }
+        return date.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+private struct MexericaNoteEditorSheet: View {
+    let store: MexericaNotesStore
+    let existing: MexericaNote?
+    let onDismiss: () -> Void
+
+    @State private var title: String
+    @State private var category: String
+    @State private var bodyText: String
+    @State private var pinned: Bool
+    @State private var confirmDelete = false
+
+    init(store: MexericaNotesStore, existing: MexericaNote?, onDismiss: @escaping () -> Void) {
+        self.store = store
+        self.existing = existing
+        self.onDismiss = onDismiss
+        _title = State(initialValue: existing?.title ?? "")
+        _category = State(initialValue: existing?.category ?? "")
+        _bodyText = State(initialValue: existing?.body ?? "")
+        _pinned = State(initialValue: existing?.pinned ?? false)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Title", text: $title)
+                        .font(.headline)
+                    TextField("Category", text: $category)
+                        .font(.subheadline)
+                    if store.capabilities?.extras == true {
+                        Toggle("Pin note", isOn: $pinned)
+                    }
+                }
+                Section("Content") {
+                    TextEditor(text: $bodyText)
+                        .frame(minHeight: 220)
+                }
+                if existing != nil {
+                    Section {
+                        Button("Delete note", role: .destructive) { confirmDelete = true }
+                            .disabled(store.busy)
+                    }
+                }
+            }
+            .navigationTitle(existing == nil ? "New note" : "Edit note")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onDismiss)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        Task {
+                            if await store.save(
+                                existing: existing,
+                                title: title,
+                                body: bodyText,
+                                category: category,
+                                pinned: pinned,
+                                archived: existing?.archived ?? false
+                            ) {
+                                onDismiss()
+                            }
+                        }
+                    }
+                    .disabled(store.busy || (title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                }
+            }
+            .confirmationDialog("Delete this note?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete note", role: .destructive) {
+                    guard let existing else { return }
+                    Task {
+                        if await store.delete(existing) { onDismiss() }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+}
