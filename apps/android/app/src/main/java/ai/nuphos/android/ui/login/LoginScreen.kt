@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.nuphos.android.session.AuthSession
 import ai.nuphos.android.ui.LocalAuthSession
+import ai.nuphos.android.mexerica.MadeInBrazilFooter
 
 /** Social providers offered by the server, discovered on each visit like iOS. */
 internal sealed interface ProviderOptions {
@@ -109,6 +110,8 @@ fun LoginScreen(
                 header = {
                     Box(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(top = LoginMetrics.ToolbarInset + LoginMetrics.HeaderTop), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(painterResource(R.drawable.mexerica_login_mascot), contentDescription = null, modifier = Modifier.size(60.dp))
+                            Spacer(Modifier.height(6.dp))
                             Image(painterResource(R.drawable.nuphos_lockup), contentDescription = stringResource(R.string.app_name), modifier = Modifier.height(LoginMetrics.LogoHeight))
                             Spacer(Modifier.height(8.dp))
                             Text(stringResource(R.string.welcome_body), style = LoginText.Subheadline,
@@ -173,6 +176,11 @@ fun LoginScreen(
                             } }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    MadeInBrazilFooter(
+                        textColor = palette.body.copy(alpha = 0.78f),
+                        linkColor = palette.heading,
+                    )
                 },
             )
         }
