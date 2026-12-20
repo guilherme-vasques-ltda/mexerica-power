@@ -18,6 +18,7 @@ import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
@@ -93,6 +94,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
+  ...BOX_ACCOUNTS_TEAM_DATA,
   {
     collection: 'mexerica_ai_fallback_settings',
     holds: 'The equivalent models the team chooses for automatic AI switching',

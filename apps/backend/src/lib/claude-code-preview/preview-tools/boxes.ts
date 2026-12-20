@@ -16,7 +16,7 @@ import { announcedBoxProviders } from '@/mexerica/box-drivers/providers'
 import {
   UPDATE_BOX_ACTIONS_HELP,
   assertBoxAction,
-  assertBoxCreation,
+  assertInstaboxCreation,
   boxProviderField,
   boxToolDeps,
   confirmBoxAction,
@@ -145,7 +145,7 @@ export function boxToolModule(
           .strict(),
         execute: async ({ accountId, name, vcpus, provider }) => {
           if (provider && !isInstabox(provider))
-            return createDriverBox(ctx, provider, boxToolDeps(boxDeps))
+            return createDriverBox(ctx, provider, boxToolDeps(boxDeps), accountId)
           const accounts = await teamAccounts(ctx)
           const account = accountId ?? (accounts.length === 1 ? accounts[0]?.id : undefined)
 
@@ -157,7 +157,13 @@ export function boxToolModule(
             )
           if ((await deviceAccessDeps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
             throw new Error('Only a team administrator can create a Box.')
-          await assertBoxCreation(ctx, 'instabox', boxToolDeps(boxDeps), name ?? 'Agent Box')
+          await assertInstaboxCreation(
+            ctx,
+            { id: account, label: accounts.find((a) => a.id === account)?.label ?? account },
+            vcpus,
+            name ?? 'Agent Box',
+            boxToolDeps(boxDeps),
+          )
           const device = await createBox(ctx.userId, ctx.teamId, name ?? 'Agent Box', {
             vcpus,
             accountId: account,

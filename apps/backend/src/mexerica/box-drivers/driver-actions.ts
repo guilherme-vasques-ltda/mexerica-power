@@ -50,7 +50,7 @@ export async function updateDriverBox(
   if (row?.teamId !== ctx.teamId || row.provider !== provider || row.endingAt)
     throw new AppError(404, 'not_found', `${deviceId} is not a computer from ${provider} here.`)
   const done = { deviceId, provider, action, done: true }
-  const ask = (more: { snapshot?: string; detail?: string } = {}) =>
+  const ask = (more: Omit<Parameters<BoxConfirm>[0], 'deviceId' | 'box'> = {}) =>
     confirm({ deviceId, box: device.label, ...more })
 
   if (action === 'delete') {
@@ -107,7 +107,7 @@ export async function updateDriverBox(
     case 'resize': {
       const size = need(input.size, 'size', action)
 
-      await ask({ detail: size })
+      await ask({ detail: size, spend: { accountId: row.accountId, size } })
       await driver.resize?.(machine, size)
 
       return done
@@ -116,7 +116,7 @@ export async function updateDriverBox(
       const hours = need(input.hours, 'hours', action)
       const until = new Date(deps.now().getTime() + hours * 3_600_000)
 
-      await ask({ detail: `${String(hours)} h` })
+      await ask({ detail: `${String(hours)} h`, spend: { accountId: row.accountId, hours } })
       await driver.extend?.(machine, until)
       if (row.ephemeral) await deps.lifecycle.machines.setExpiresAt(row._id, until)
 

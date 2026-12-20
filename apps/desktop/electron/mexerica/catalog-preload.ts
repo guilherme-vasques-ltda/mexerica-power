@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { BoxAccountBind, BoxAccountChange } from '../../shared/mexerica/box-accounts'
 import type { CalendlyEffect, CalendlyNoticeSwitches } from '../../shared/mexerica/calendly'
 import type {
   GoogleCalendarAccountChange,
@@ -90,6 +91,14 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:googleCalendarRenameFeed', teamId, feedId, name),
   mexericaGoogleCalendarRemoveFeed: (teamId: string, feedId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarRemoveFeed', teamId, feedId),
+  mexericaBoxAccountsList: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:boxAccountsList', teamId),
+  mexericaBoxAccountBind: (teamId: string, bind: BoxAccountBind) =>
+    ipcRenderer.invoke('mexerica:boxAccountBind', teamId, bind),
+  mexericaBoxAccountChange: (teamId: string, id: string, change: BoxAccountChange) =>
+    ipcRenderer.invoke('mexerica:boxAccountChange', teamId, id, change),
+  mexericaBoxAccountRemove: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:boxAccountRemove', teamId, id),
   mexericaOttoList: (teamId: string) => ipcRenderer.invoke('mexerica:ottoList', teamId),
   mexericaOttoConnect: (teamId: string, key: string, name?: string) =>
     ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name),

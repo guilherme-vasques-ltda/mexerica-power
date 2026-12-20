@@ -23,6 +23,7 @@ const CONNECTORS = [
   'aws-accounts',
   'azure-accounts',
   'betterstack-integrations',
+  'box-accounts',
   'cloudflare-accounts',
   'database-connections',
   'gcp-projects',

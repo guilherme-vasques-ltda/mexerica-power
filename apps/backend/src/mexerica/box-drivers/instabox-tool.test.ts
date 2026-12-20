@@ -34,6 +34,7 @@ function setup(state = 'stopped', answer: CardOutcome = 'approved', limit = true
     instaboxConnection: async () => api.conn,
     instaboxSize: async (vcpus) => ({ vcpus, memMiB: vcpus * 2048 }),
     withinAccountLimit: async () => limit,
+    boxAccounts: async () => [],
     card: async (_ctx, request) => {
       cards.push(request)
 

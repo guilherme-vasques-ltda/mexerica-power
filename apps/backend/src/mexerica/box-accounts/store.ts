@@ -1,0 +1,140 @@
+// mexerica_box_accounts: a team's own accounts with a cloud machine provider other than instabox
+// and k8s, each with its limits. The key is sealed with the cloud machines' BYOS sealer (the one
+// instabox accounts use) inside an envelope bound to the team, the account and the provider, as
+// the coding plugins' store does, so a copied envelope opens nowhere else. Only this file opens it.
+import { sealers } from '@/lib/byos/secrets'
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+import type { EncryptedSecret } from '@/lib/byos/secrets'
+import type { Collection } from 'mongodb'
+
+export const BOX_ACCOUNTS = 'mexerica_box_accounts'
+
+/** What the account may spend before the person is asked on a card. */
+export type BoxAccountLimits = {
+  /** Machines running at the same time. */
+  maxRunning: number
+  /** The sizes a machine may have; the largest is the account's maximum. Empty takes any. */
+  sizes: string[]
+  /** Every machine ends on its own after this long, and is never kept longer at once. */
+  autoStopHours: number
+  createsPerDay: number
+  /** Only where the provider says what the account spent. */
+  usdPerDay?: number
+}
+
+export type BoxAccount = {
+  _id: string
+  teamId: string
+  provider: string
+  label: string
+  limits: BoxAccountLimits
+  /** Set when the provider refused the key; a new key clears it. */
+  keyRejectedAt?: Date
+  createdBy: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+type BoxAccountRow = BoxAccount & { secret: EncryptedSecret }
+
+const SEALER = sealers.instabox
+const KIND = 'box-account-key'
+
+export const boxAccountsCollection = (): Collection<BoxAccountRow> =>
+  db().collection<BoxAccountRow>(BOX_ACCOUNTS)
+
+let indexed: Promise<unknown> | null = null
+
+function ensureIndexes(): Promise<unknown> {
+  indexed ??= boxAccountsCollection()
+    .createIndex({ teamId: 1, provider: 1 })
+    .catch((error: unknown) => {
+      indexed = null
+      throw error
+    })
+
+  return indexed
+}
+
+type Owner = Pick<BoxAccount, '_id' | 'teamId' | 'provider'>
+
+function seal(owner: Owner, apiKey: string): EncryptedSecret {
+  const { _id: id, teamId, provider } = owner
+
+  return SEALER.seal(JSON.stringify({ id, teamId, provider, kind: KIND, value: apiKey }))
+}
+
+function open(row: BoxAccountRow): string {
+  const data = JSON.parse(SEALER.open(row.secret)) as Record<string, unknown>
+
+  if (
+    data.kind !== KIND ||
+    data.id !== row._id ||
+    data.teamId !== row.teamId ||
+    data.provider !== row.provider ||
+    typeof data.value !== 'string'
+  )
+    throw new AppError(409, 'box_account_key_unreadable', 'Paste the account key again.')
+
+  return data.value
+}
+
+/** Whether this server can keep a key at all. */
+export const canSealBoxKeys = () => SEALER.available()
+
+const NO_SECRET = { projection: { secret: 0 } } as const
+
+export async function insertBoxAccount(account: BoxAccount, apiKey: string): Promise<void> {
+  await ensureIndexes()
+  await boxAccountsCollection().insertOne({ ...account, secret: seal(account, apiKey) })
+}
+
+export const listBoxAccounts = (teamId: string, provider?: string): Promise<BoxAccount[]> =>
+  boxAccountsCollection()
+    .find({ teamId, ...(provider ? { provider } : {}) }, NO_SECRET)
+    .sort({ createdAt: 1 })
+    .toArray()
+
+export const findBoxAccount = (teamId: string, id: string): Promise<BoxAccount | null> =>
+  boxAccountsCollection().findOne({ _id: id, teamId }, NO_SECRET)
+
+/** A new key for the same account, so its machines stay on it; clears a refusal. */
+export async function replaceBoxAccountKey(account: Owner, apiKey: string, now: Date) {
+  await boxAccountsCollection().updateOne(
+    { _id: account._id, teamId: account.teamId },
+    { $set: { secret: seal(account, apiKey), updatedAt: now }, $unset: { keyRejectedAt: '' } },
+  )
+}
+
+export async function updateBoxAccount(
+  account: Owner,
+  changes: Partial<Pick<BoxAccount, 'label' | 'limits'>>,
+  now: Date,
+) {
+  await boxAccountsCollection().updateOne(
+    { _id: account._id, teamId: account.teamId },
+    { $set: { ...changes, updatedAt: now } },
+  )
+}
+
+export async function markBoxAccountKeyRejected(account: Owner, now: Date) {
+  await boxAccountsCollection().updateOne(
+    { _id: account._id, teamId: account.teamId, keyRejectedAt: { $exists: false } },
+    { $set: { keyRejectedAt: now } },
+  )
+}
+
+export async function removeBoxAccount(teamId: string, id: string): Promise<void> {
+  await boxAccountsCollection().deleteOne({ _id: id, teamId })
+}
+
+/** The key, for the provider's driver only; never for a response, a log or an error. */
+export async function boxAccountKey(teamId: string, id: string): Promise<string> {
+  const row = await boxAccountsCollection().findOne({ _id: id, teamId })
+
+  if (!row) throw new AppError(404, 'box_account_not_found', 'No such account in this team.')
+
+  return open(row)
+}

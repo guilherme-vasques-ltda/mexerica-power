@@ -40,6 +40,7 @@ export function setup(options: { limit?: string; driver?: Partial<BoxDriver> } =
 
       return true
     },
+    boxAccounts: async () => [],
     card: async () => 'approved',
     now: () => NOW,
   }

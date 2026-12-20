@@ -36,8 +36,20 @@ export type BoxSnapshot = { snapshotId: string; name?: string; createdAt?: strin
 /** What the team's account with the provider has left, when the provider says. */
 export type BoxBalance = { amount: number; currency: string }
 
+/** How a team connects its own account with the provider (E0b). */
+export type BoxAccountSupport = {
+  /** A read that costs nothing; refuses a key the provider does not take with a 400. */
+  verifyKey: (apiKey: string) => Promise<void>
+  /** What may cost the team money without anyone asking, said on the screen before the key. */
+  costNotice?: 'auto_recharge'
+  /** What the account spent today in dollars, where the provider says; the account may cap it. */
+  spentTodayUsd?: (accountId: string) => Promise<number>
+}
+
 export type BoxDriver = {
   provider: string
+  /** Only a provider with this takes the team's own accounts. */
+  account?: BoxAccountSupport
   /** The machine ends on its own after a while, so its record carries an expiry. */
   ephemeral: boolean
   macos: boolean

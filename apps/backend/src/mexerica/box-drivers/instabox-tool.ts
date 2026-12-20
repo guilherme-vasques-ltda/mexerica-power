@@ -47,7 +47,7 @@ export async function updateInstaboxBox(
   if (!box || !sandboxId)
     throw new AppError(409, 'box_state', 'The computer is still being created')
   const done = { deviceId, action, done: true }
-  const ask = (more: { snapshot?: string; detail?: string } = {}) =>
+  const ask = (more: Omit<Parameters<BoxConfirm>[0], 'deviceId' | 'box'> = {}) =>
     confirm({ deviceId, box: device.label, ...more })
 
   try {
@@ -77,7 +77,7 @@ export async function updateInstaboxBox(
       case 'resize': {
         const size = await deps.instaboxSize(vcpus, box)
 
-        await ask({ detail: `${String(size.vcpus)} vCPU` })
+        await ask({ detail: `${String(size.vcpus)} vCPU`, spend: { vcpus: size.vcpus } })
         await shutDownMachine(conn, sandboxId)
         await resizeMachine(conn, sandboxId, size)
 
