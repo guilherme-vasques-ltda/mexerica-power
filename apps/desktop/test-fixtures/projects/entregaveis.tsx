@@ -23,6 +23,7 @@ import {
   conversations,
   items,
 } from './entregaveis-data'
+import { commentAnswer } from './entregaveis-comments'
 
 const now = '2026-12-19T18:30:00.000Z'
 const params = new URLSearchParams(location.search)
@@ -65,6 +66,7 @@ const api = {
           projectNotes: 0,
           sealedProjectNotes: 0,
           deliverables: screen === 'noserver' ? 0 : 1,
+          deliverableComments: params.has('nocomments') ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -118,7 +120,7 @@ const api = {
           : found
 
       return item
-        ? { ok: true, value: { item } }
+        ? { ok: true, value: { item: screen === 'viewer' ? { ...item, canManage: false } : item } }
         : failure(404, 'deliverable_not_found', 'Not found')
     }
     if (op.kind === 'updateDeliverable') {
@@ -143,6 +145,9 @@ const api = {
       return { ok: true, value: { item: updated } }
     }
     if (op.kind === 'removeDeliverable') return { ok: true, value: {} }
+    const commented = commentAnswer(op, screen)
+
+    if (commented) return commented
     if (op.kind === 'createDeliverable') {
       const created: Deliverable = {
         id: '29999999-9999-4999-8999-999999999999',

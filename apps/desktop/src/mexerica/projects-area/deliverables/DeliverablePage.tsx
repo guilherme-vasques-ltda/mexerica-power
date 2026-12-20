@@ -19,9 +19,9 @@ import {
   removeDeliverable,
   updateDeliverable,
 } from './client'
+import { DeliverableText } from './DeliverableComments'
 import { DeliverableHeader } from './DeliverableHeader'
 import {
-  DeliverableBody,
   DeliverableConflict,
   DeliverableEditor,
   DeliverableMissing,
@@ -36,6 +36,7 @@ import {
   deliverableKeys,
   deliverableQuery,
   refreshDeliverables,
+  useDeliverableCommentsEnabled,
   useDeliverablesEnabled,
 } from './queries'
 
@@ -55,6 +56,7 @@ export function DeliverablePage({
   onOpenConversation: (sessionId: string) => void
 }) {
   const enabled = useDeliverablesEnabled(teamId)
+  const commentsEnabled = useDeliverableCommentsEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
   const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
@@ -92,6 +94,11 @@ export function DeliverablePage({
     toast.apiError(title, error)
   }
 
+  const keep = (saved: Deliverable) => {
+    queryClient.setQueryData(deliverableKeys.one(teamId, userId, projectId, deliverableId), saved)
+    void refreshDeliverables(teamId, userId, projectId)
+  }
+
   const saveEdit = useMutation(
     {
       mutationFn: (input: { current: Deliverable; changes: DeliverableChanges }) =>
@@ -103,11 +110,7 @@ export function DeliverablePage({
           input.changes,
         ),
       onSuccess: (saved) => {
-        queryClient.setQueryData(
-          deliverableKeys.one(teamId, userId, projectId, deliverableId),
-          saved,
-        )
-        void refreshDeliverables(teamId, userId, projectId)
+        keep(saved)
         setEditing(false)
         setDraft(null)
         setConflict(false)
@@ -123,11 +126,7 @@ export function DeliverablePage({
           status: input.status,
         }),
       onSuccess: (saved) => {
-        queryClient.setQueryData(
-          deliverableKeys.one(teamId, userId, projectId, deliverableId),
-          saved,
-        )
-        void refreshDeliverables(teamId, userId, projectId)
+        keep(saved)
         setConflict(false)
       },
       onError: (error: unknown) => handleError(error, t('Could not change the status')),
@@ -239,7 +238,7 @@ export function DeliverablePage({
   }
 
   return (
-    <ProjectPageFrame area={area} onClose={goHome} trail={trail}>
+    <ProjectPageFrame area={area} onClose={goHome} trail={trail} wide={commentsEnabled && !editing}>
       {conflict && (
         <DeliverableConflict
           busy={busy}
@@ -292,7 +291,7 @@ export function DeliverablePage({
             onOpenConversation={onOpenConversation}
             summaryAction={<DeliverableSummaryAction teamId={teamId} item={item} size="sm" />}
           />
-          <DeliverableBody teamId={teamId} item={item} />
+          <DeliverableText teamId={teamId} item={item} comments={commentsEnabled} />
         </>
       )}
     </ProjectPageFrame>
