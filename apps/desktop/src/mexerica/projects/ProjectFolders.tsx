@@ -1,140 +1,31 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 
-import { chatTime } from '../../components/sidebar/chat-preview'
-import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { LoadFailed } from '../../views/settings/shared'
 
+import { OtherComputerCard, ThisComputerCard } from './clone/FolderCards'
+import { setProjectCloneEnabled, useProjectCloneEnabled } from './clone/projectClonePref'
 import {
+  cancelRepositoryClone,
   chooseProjectFolder,
+  cloneRepository,
   forgetComputer,
+  loadClones,
   loadComputers,
   loadThisComputer,
   useDefaultFolder as defaultProjectFolder,
 } from './folders-client'
 import { projectKeys } from './queries'
 
-import type {
-  ComputerFolders,
-  RepoFolder,
-  ThisComputer,
-} from '../../../shared/mexerica/project-folders'
+import type { RepoCloneState } from '../../../shared/mexerica/project-clone'
+import type { CloneControl } from './clone/RepoStates'
 import type { ProjectSectionProps } from './project-sections'
 
-function RepoStates({ repos, here }: { repos: RepoFolder[]; here: boolean }) {
-  if (repos.length === 0) return null
-
-  return (
-    <ul className="space-y-1">
-      {repos.map((repo) => (
-        <li key={repo.fullName} className="flex items-center gap-2 text-[12px]">
-          <span className="min-w-0 flex-1 truncate text-secondary">{repo.fullName}</span>
-          {repo.state === 'ready' ? (
-            <span className="shrink-0 text-secondary">{t('Ready')}</span>
-          ) : (
-            <span
-              className="shrink-0 text-tertiary"
-              title={t('A task clones it the first time it needs it.')}
-            >
-              {here ? t('Not cloned here yet') : t('Not cloned there yet')}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function ThisComputerCard({
-  computer,
-  busy,
-  onChoose,
-  onDefault,
-}: {
-  computer: ThisComputer
-  busy: boolean
-  onChoose: () => void
-  onDefault: () => void
-}) {
-  const moved = computer.folder === 'moved'
-
-  return (
-    <div className="space-y-2 rounded-lg border border-line-control bg-surface-sunken p-3">
-      <p className="text-[13px] font-medium text-main">
-        {computer.label} · {t('this computer')}
-      </p>
-      {moved ? (
-        <p role="alert" className="text-[12px] text-status-warning">
-          {t('The folder moved. Choose it again.')}
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {computer.path && (
-            <p className="min-w-0 flex-1 truncate text-[12px] text-secondary" title={computer.path}>
-              {computer.path}
-            </p>
-          )}
-          <span className="shrink-0 rounded border border-line-control px-1.5 text-[11px] text-secondary">
-            {computer.folder === 'default' ? t('Default folder') : t('Chosen folder')}
-          </span>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" disabled={busy} onClick={onChoose}>
-          {moved ? t('Choose again') : t('Choose folder…')}
-        </Button>
-        {computer.folder !== 'default' && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={onDefault}>
-            {t('Use the default folder')}
-          </Button>
-        )}
-      </div>
-      <RepoStates repos={computer.repos} here />
-    </div>
-  )
-}
-
-function OtherComputerCard({
-  computer,
-  busy,
-  onForget,
-}: {
-  computer: ComputerFolders
-  busy: boolean
-  onForget: () => void
-}) {
-  return (
-    <div className="space-y-2 rounded-lg border border-line-control bg-surface-sunken p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-[13px] font-medium text-main">{computer.label}</p>
-          <p className="text-[12px] text-secondary">
-            {t('Updated {when}', { when: chatTime(computer.updatedAt) ?? '' })}
-          </p>
-        </div>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t('Forget {name}', { name: computer.label })}
-          disabled={busy}
-          onClick={onForget}
-        >
-          <Trash2 className="size-3.5" aria-hidden />
-        </Button>
-      </div>
-      {computer.folder === 'moved' && (
-        <p className="text-[12px] text-status-warning">
-          {t('The folder moved there. Fix it on that computer.')}
-        </p>
-      )}
-      <RepoStates repos={computer.repos} here={false} />
-    </div>
-  )
-}
+const CLONE_POLL_MS = 2000
 
 /** The Folders section of a project: this computer and the person's others. */
 export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
@@ -142,7 +33,9 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
   const base = [...projectKeys.all(teamId, userId), 'folders', project.id] as const
   const thisKey = [...base, 'this'] as const
   const computersKey = [...base, 'computers'] as const
+  const clonesKey = [...base, 'clones'] as const
   const ready = Boolean(teamId && userId)
+  const cloneEnabled = useProjectCloneEnabled()
 
   const mine = useQuery(
     {
@@ -157,6 +50,17 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
       queryKey: computersKey,
       queryFn: () => loadComputers(teamId, project.id),
       enabled: ready,
+    },
+    queryClient,
+  )
+  const thisComputer = mine.data
+  const clones = useQuery(
+    {
+      queryKey: clonesKey,
+      queryFn: () => loadClones(teamId, project.id),
+      enabled: ready && cloneEnabled && thisComputer?.folder !== 'moved',
+      refetchInterval: (query) =>
+        query.state.data?.some((item) => item.state === 'cloning') ? CLONE_POLL_MS : false,
     },
     queryClient,
   )
@@ -193,11 +97,61 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
     },
     queryClient,
   )
+  const startClone = useMutation(
+    {
+      mutationFn: (fullName: string) => cloneRepository(teamId, project, fullName),
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: clonesKey })
+      },
+      onError: () => toast.error(t("Couldn't clone this repository. Try again.")),
+    },
+    queryClient,
+  )
+  const stopClone = useMutation(
+    {
+      mutationFn: (fullName: string) => cancelRepositoryClone(teamId, project.id, fullName),
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: clonesKey })
+      },
+      onError: () => toast.error(t("Couldn't stop the clone. Try again.")),
+    },
+    queryClient,
+  )
+  const refetchedClones = useRef<Map<string, RepoCloneState['state']> | undefined>(undefined)
+
+  useEffect(() => {
+    const data = clones.data
+
+    if (!data) return
+    const before = refetchedClones.current
+    const settled = data.some((item) => {
+      const previous = before?.get(item.fullName)
+
+      return (
+        (previous === 'cloning' && item.state !== 'cloning') ||
+        (before === undefined && item.state === 'ready')
+      )
+    })
+
+    refetchedClones.current = new Map(data.map((item) => [item.fullName, item.state]))
+    if (settled)
+      void queryClient.invalidateQueries({
+        queryKey: [...projectKeys.all(teamId, userId), 'folders', project.id, 'this'],
+      })
+  }, [clones.data, teamId, userId, project.id])
+
   const busy = choose.isPending || defaultFolder.isPending || forget.isPending
-  const thisComputer = mine.data
   const others = thisComputer
     ? (computers.data ?? []).filter((computer) => computer.device !== thisComputer.device)
     : []
+  const clone: CloneControl | undefined = cloneEnabled
+    ? {
+        states: clones.data ?? [],
+        busy: startClone.isPending || stopClone.isPending,
+        onClone: (fullName) => startClone.mutate(fullName),
+        onCancel: (fullName) => stopClone.mutate(fullName),
+      }
+    : undefined
 
   return (
     <div className="space-y-4">
@@ -222,10 +176,16 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
       )}
       {thisComputer && (
         <ThisComputerCard
+          teamId={teamId}
+          project={project}
           computer={thisComputer}
           busy={busy}
+          cloneEnabled={cloneEnabled}
+          onToggleClone={setProjectCloneEnabled}
           onChoose={() => choose.mutate()}
           onDefault={() => defaultFolder.mutate()}
+          clone={clone}
+          onCloneStarted={() => void queryClient.invalidateQueries({ queryKey: clonesKey })}
         />
       )}
       {others.length > 0 && (
