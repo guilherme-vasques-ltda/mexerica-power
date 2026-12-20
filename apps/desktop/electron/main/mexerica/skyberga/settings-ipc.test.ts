@@ -3,20 +3,26 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { skybergaFixtures } from '../../../../../../packages/skyberga/src/fixtures.ts'
-import { isPointingSelection } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { isPointingSelection, JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { guardSettings } from '../../../../src/mexerica/skyberga/settings-guard.ts'
 import { createSkybergaPreloadApi } from '../../../preload-parts/skyberga.ts'
 
 import { testTypeSafeConnection } from './decision-providers.ts'
 import { createDecisionCredentials } from './decision-credentials.ts'
+import { ownDecision, ownDecisionPatch } from './byok-settings.ts'
+import { jevKeyAccount } from './decision-http.ts'
 import { SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { registerSkybergaSettingsIpc } from './settings-ipc.ts'
 import { OPENROUTER_KEY_ACCOUNT, TYPESAFE_KEY_ACCOUNT } from './decision-client.ts'
 import { DEFAULT_QUICK_SETTINGS, SETTINGS_IPC, isCropRef } from './settings-wire.ts'
 
-import type { SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type { MutableSettings, SkybergaSettingsState } from './settings-wire.ts'
+import type { JevKeySource, SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type {
+  MutableSettings,
+  SkybergaSettingsPatch,
+  SkybergaSettingsState,
+} from './settings-wire.ts'
 import type { IpcMain, IpcMainInvokeEvent, Protocol, WebContents, WebFrameMain } from 'electron'
 import type { TestContext } from 'node:test'
 
@@ -43,9 +49,11 @@ function setup(
   provider?: () => Promise<unknown>,
   directTest?: (source: 'gemini' | 'openai', key: string, signal: AbortSignal) => Promise<unknown>,
   beforeKeyRead?: () => Promise<void>,
+  installed = false,
 ) {
   const handlers = new Map<string, Handler>()
   const push = new Map<string, Listener>()
+  let auth = new AbortController()
   let engine: unknown = { state: 'ready', version: '0.76.7' }
   const protocol = new Map<string, HandlerProtocol>()
   const ipc = {
@@ -110,6 +118,8 @@ function setup(
   )
   let openrouter = 0
   let opened = 0
+  const prompts: unknown[] = []
+  const patches: SkybergaSettingsPatch[] = []
   let cloud = 0
   let byok = 0
   let active: SessionSnapshot | null = Object.values(skybergaFixtures).find(
@@ -124,6 +134,7 @@ function setup(
   )
   let publish: ((snapshot: SessionSnapshot) => void) | undefined
   const native = registerSkybergaSettingsIpc(ipc, {
+    authSignal: () => auth.signal,
     trusted: (value) =>
       value === sender
         ? { url: frame.url, owner: () => person, approvalFocused: () => false }
@@ -156,9 +167,24 @@ function setup(
     mandatoryApps: [mandatory],
     now: () => clock,
     ...(directTest ? { credentials, directTest } : {}),
-    load: async () => values,
-    update: async (_user, patch) => {
+    ...(installed && {
+      manageDecisionKey: async (_sender, key, revoke, current) => {
+        prompts.push(key)
+        await revoke()
+        if (!current()) return false
+        keys.set(jevKeyAccount(key.source), 'fixture-installed-key')
+
+        return true
+      },
+    }),
+    load: async () => (installed ? { ...values, decision: ownDecision(values, true) } : values),
+    update: async (_user, incoming) => {
+      patches.push(incoming)
+      const patch = installed
+        ? ownDecisionPatch(incoming, () => ownDecision(values, true))
+        : incoming
       const { source, consent, shortcuts, quick, ...rest } = patch
+      const selected = source ?? values.decision.source
 
       values = {
         ...values,
@@ -166,7 +192,9 @@ function setup(
         shortcuts: { ...values.shortcuts, ...shortcuts },
         ...(quick ? { quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick, ...quick } } : {}),
         decision: {
-          source: source ?? values.decision.source,
+          ...(installed && selected === 'byok'
+            ? { source: selected, model: JEV_MODELS.byok }
+            : { source: selected }),
           consent: consent ?? values.decision.consent,
           availability: 'available',
         },
@@ -224,6 +252,12 @@ function setup(
     connectedWithOAuth,
     reused,
     keyReads,
+    prompts,
+    patches,
+    switchAccount() {
+      auth.abort()
+      auth = new AbortController()
+    },
     selectSource: (
       source: MutableSettings['decision']['source'],
       reuse?: 'geminiReuseMexericaKey' | 'openaiReuseMexericaKey',
@@ -310,6 +344,111 @@ test('main alone opens and saves the native key, never leaks it or probes automa
   assert.deepEqual(p.calls(), [1, 1, 1])
   p.native.dispose()
 })
+
+test('installed settings allow only the four dedicated sources and probe only the consented selection', async (t) => {
+  const directCalls: JevKeySource[] = []
+  const p = setup(
+    undefined,
+    undefined,
+    async (source, key) => {
+      assert.equal(key, 'fixture-installed-key')
+      directCalls.push(source)
+
+      return { ok: true, model: JEV_MODELS[source], latencyMs: 1 }
+    },
+    undefined,
+    true,
+  )
+  const settings = p.api.settings
+  const raw = (channel: string, payload: unknown) => p.handlers.get(channel)!(p.event, payload)
+  const model = 'google/gemini-decision-2'
+
+  t.after(() => p.native.dispose())
+  assert.equal((await settings.load()).decision.source, 'byok')
+  assert.equal((await settings.load()).decision.consent, false)
+  for (const patch of [
+    { source: 'cloud' },
+    { openrouterModel: 'unlisted-model' },
+    { geminiReuseMexericaKey: true },
+    { openaiReuseMexericaKey: false },
+  ])
+    assert.equal(await raw(SETTINGS_IPC.update, patch), null)
+  assert.equal(await raw(SETTINGS_IPC.openKeyPrompt, 'cloud'), null)
+  assert.equal(await raw(SETTINGS_IPC.testConnection, 'cloud'), null)
+  assert.equal((await settings.update({ openrouterModel: model })).openrouterModel, model)
+  const slots = [
+    ['byok', 'keySaved'],
+    ['openrouter', 'openrouterKeySaved'],
+    ['gemini', 'geminiKeySaved'],
+    ['openai', 'openaiKeySaved'],
+  ] as const
+
+  p.mexerica.set('gemini', 'fixture-unrelated-key')
+  for (const [source, keyStatus] of slots) {
+    const selected = await settings.update({ source })
+
+    assert.equal(selected.decision.source, source)
+    assert.equal(selected.decision.model, source === 'openrouter' ? model : JEV_MODELS[source])
+    assert.equal(selected.decision.consent, false)
+    assert.equal(await raw(SETTINGS_IPC.update, { consent: true }), null)
+    const opened = await settings.openKeyPrompt(source)
+
+    assert.equal(opened.saved, true)
+    assert.equal(opened.settings[keyStatus], true)
+    assert.doesNotMatch(JSON.stringify(opened), /fixture-installed-key|fixture-unrelated-key/)
+    assert.deepEqual(p.prompts.at(-1), { source, openrouterModel: model })
+    assert.deepEqual(p.patches.at(-1), { consent: false })
+    assert.equal((await settings.update({ consent: true })).decision.consent, true)
+    assert.equal((await settings.testConnection(source)).ok, true)
+    for (const [other] of slots) {
+      if (other !== source)
+        assert.deepEqual(await settings.testConnection(other), {
+          ok: false,
+          reason: 'consent_required',
+        })
+    }
+  }
+  assert.deepEqual(directCalls, ['gemini', 'openai'])
+  assert.deepEqual(p.reused, [])
+  assert.deepEqual(p.calls(), [0, 0, 1])
+  assert.equal(p.openrouterCalls(), 1)
+  assert.equal((await settings.update({ source: 'byok', consent: true })).decision.consent, false)
+  assert.deepEqual(p.patches.at(-1), { source: 'byok', consent: false })
+  assert.equal((await settings.update({ consent: true })).decision.consent, true)
+})
+
+for (const change of ['provider', 'account'] as const) {
+  test(`a pending installed consent check is revoked when the ${change} changes`, async (t) => {
+    const reading = deferred<void>()
+    const release = deferred<void>()
+    let wait = true
+    const p = setup(
+      undefined,
+      undefined,
+      undefined,
+      async () => {
+        if (!wait) return
+        wait = false
+        reading.resolve()
+        await release.promise
+      },
+      true,
+    )
+    const { api, event, handlers } = p
+
+    t.after(() => p.native.dispose())
+    p.keys.set(jevKeyAccount('byok'), 'fixture-installed-key')
+    const pending = handlers.get(SETTINGS_IPC.update)!(event, { consent: true })
+
+    await reading.promise
+    if (change === 'provider')
+      assert.equal((await api.settings.update({ source: 'openai' })).decision.consent, false)
+    else p.switchAccount()
+    release.resolve()
+    assert.equal(await pending, null)
+    assert.equal((await api.settings.load()).decision.consent, false)
+  })
+}
 
 test('settings use only the authorized document and cannot remove mandatory apps or claim Control+Option', async () => {
   const p = setup()
