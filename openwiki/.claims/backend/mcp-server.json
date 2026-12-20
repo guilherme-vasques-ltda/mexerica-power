@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e538b871bbde6c8a7c03dc860f16379d2fe2147ed898fcdb26ee694e25e94985",
+  "pageVersion": "sha256:56a2ea27a9ec6e3ea3bfa45655c36ba0e6d697d486080b8d3cd4128229fdb503",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
       "statement": "The MCP protocol layer is dependency-free (no config, DB or agent imports) so it can be unit-tested without environment setup, and a tool surface is a server name, instructions and tool definitions with handlers injected by each endpoint.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L1-L32",
-          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
+          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L2-L33",
+          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
         }
       ]
     },
@@ -32,7 +32,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
         }
       ]
     },
@@ -132,11 +132,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
-          "version": "repo-file-v1:sha256:ebd2c0c2210857391e1d45f84167c4041216b14ccf15a3b36a61e469d500fec3"
+          "version": "repo-file-v1:sha256:67a9dfbfc95414ea5c7536d5473fa0a51c3489facea757c60f9e5489343e8737"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
-          "version": "repo-file-v1:sha256:8cbdeed7aeeaf6d6567d57518e84cb65a2508f675a1c7744d78bad4365930a89"
+          "version": "repo-file-v1:sha256:c729e5200ab39056b260d943f330a3b10e68dbdcf9802d57d7330a971bcfc77f"
         }
       ]
     },
@@ -306,11 +306,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:d60438e9c9ad8280009e1541babb26319097bcaaa4f8201421980453681b1a6a"
+          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
-          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
+          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
         }
       ]
     },
@@ -332,7 +332,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
-          "version": "repo-file-v1:sha256:b65682bcb63d642f039cb6f716b649f5277a398ed6ef5301d88fed121494d034"
+          "version": "repo-file-v1:sha256:def7b1a4e295956459c541502dff823330776bef3d316c02b5b6d10b7e1eebb8"
         }
       ]
     },
@@ -346,7 +346,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
-          "version": "repo-file-v1:sha256:ed6ac5ab5956eaea78162200fa79d8998d15e1750f2f54dd993f81f78d9cde47"
+          "version": "repo-file-v1:sha256:806c6eafbe2a301e1c22da75ec76752dc0eac0464b0834739e674fcee5132d01"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
@@ -388,11 +388,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts",
-          "version": "repo-file-v1:sha256:812ffb238931a2e92599dd682a304d9bb7c6138010343b35b69207461cb2dbe0"
+          "version": "repo-file-v1:sha256:5562585cbdd96abb5372c790809de3b501f05744b5bac91a5143a2c9b0ccfefa"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx",
-          "version": "repo-file-v1:sha256:fdf10873ccf0a0a766adde7ae64a74e4c1938db51adf37a525de562021bd4479"
+          "version": "repo-file-v1:sha256:39beb4987a41abb4820b93d0968c454ac1c8eff93d4cc743f3efb22e9c085a02"
         }
       ]
     },
@@ -513,6 +513,148 @@
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-probe-auth.test.ts",
           "version": "repo-file-v1:sha256:fa56c8cbad605f53e9c4fb47e2c565c42459c10955da26a0062facaee67bf2c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_b91139c4ff5c1f958a406994582a12b0",
+      "statement": "External reads and query replies identify returned content as data without consuming the remote block or byte budget.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/outside-content.test.ts",
+          "version": "repo-file-v1:sha256:9b8710c528a7be388545c8c164fad3aeb4e8d0576b5b13f52435dd966e51a66c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-query-response.ts",
+          "version": "repo-file-v1:sha256:741e5eb805653a87a4f2d6dcaa22d8a9fa6c51e444af4d669f0d7ed374e5c7c6"
+        }
+      ]
+    },
+    {
+      "id": "claim_be4e43da2f45dea8591516cf0d20a045",
+      "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action. Discovery and experimental login are not changed. For an expired shared Mexerica Plugins account, only an administrator can select a team connection to reconnect. The repaired connection keeps its id, but members and bot grants are not restored automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
+          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
+          "version": "repo-file-v1:sha256:806c6eafbe2a301e1c22da75ec76752dc0eac0464b0834739e674fcee5132d01"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
+          "version": "repo-file-v1:sha256:5c4bde85aff6785f88af78a90576b60c42879aaeece4183372399224dd93dd41"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
+          "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
+        }
+      ]
+    },
+    {
+      "id": "claim_0bc7cf9e73c42a675060bda891bfc53a",
+      "statement": "A remote team MCP server can use official OAuth sign-in through the backend, which ends when the person leaves the team and is cleaned up without a new sign-in.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts",
+          "version": "repo-file-v1:sha256:d82ac79912c252037d75ee84cadc86c314ab48cb9fced7a0ea9ac3176492dda1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
+          "version": "repo-file-v1:sha256:38bad67b6d3bc9cb3228772b2041a58f2bfdeb4dcbb8b3033142680761153ee3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",
+          "version": "repo-file-v1:sha256:33c83598e08c1b18907e3c423fb4344cc887a6e30d9821c4f1b5a7317ce3576c"
+        }
+      ]
+    },
+    {
+      "id": "claim_817e04fcabe920554f1c7fdafe825e5d",
+      "statement": "/mcp accepts an MCP OAuth access token, a Mexerica session token or a CLI token, and answers unauthenticated requests with an RFC 9728 WWW-Authenticate challenge pointing at the protected resource metadata.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a02b95175397da8021394b13614c189",
+      "statement": "POST /mcp handles JSON-RPC in JSON-response mode, returning 202 with no body for notification-only payloads, and GET /mcp subscribes to a session's state over SSE rebuilt from persisted answers; a dropped request never cancels the agent's run.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L2-L16",
+          "version": "repo-lines-v1:sha256:e9f60c2e264635e5b6706c144f0730f159563e49e8758c401693d1cc6a9d823d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDhlM2JlMzAzYTRlNzU1NzcxN2Q4OTVlMDlhYTcwZGY2MDQ2OThmMGM5ODIwODg4MWY0ZTk1YmFiZTY4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGU0MGY3NGM4YmVmZTZjZmMyMDFmYWEyOWMxYjEzYzU2MjQ5MjdiZDJjM2UyYTk4MTM4OWNiOGQ2MWY5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzdjOTAzZDc2OWI2ZGFmN2QzZTc2Njc4MTY2NWNlMzY5MTRkZDlhNjgxMThhNjA2NzM3MDAzNmFmYjFlMzAifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_c691b640986a532f6c8c7cd3c66cb5d4",
+      "statement": "Connector sign-in follows the account’s two-factor settings, and authorization codes and tokens follow the account’s sign-out and deletion state.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts",
+          "version": "repo-file-v1:sha256:1268a782afe1101e11bafb1c1eabe3a490dce2ac0420327be8ef80d36ed0e0c1"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/token.ts",
+          "version": "repo-file-v1:sha256:2ed3449b3be6a0066edcbfa92dc1e5a8f4a09282c486bc95c31c70560f539aee"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae478b58a390ef9e7858b08a805e64d8",
+      "statement": "An agent principal cannot change a session’s credential selection through MCP.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
+          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
+          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
+        }
+      ]
+    },
+    {
+      "id": "claim_7b8455345c891209b8e6f537c5aaea7f",
+      "statement": "The MCP protocol layer is dependency-free (no config, DB or agent imports) so it can be unit-tested without environment setup, and a tool surface is a server name, instructions and tool definitions with handlers injected by each endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L2-L33",
+          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_259155ceefd2d44e8ce8ba95bd2eb6b6",
+      "statement": "An authorized Desktop retest addresses the already registered server by id. The private-chat check rejects private DNS answers even on deployments that permit private proxy routes. It bounds negotiation to five seconds and returns a localized diagnosis, not the destination, raw provider errors or tool output. Retesting lists tools without calling them and does not start the experimental MCP login.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
+          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:116ca4827d4fecc2938b04dd638db2172d420dd264eba7f9924f847f9a4d5699"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
+          "version": "repo-file-v1:sha256:44cf1edc2e30814edf49065bf87756a773fe6b745848116875c9a6d047218a9a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
+          "version": "repo-file-v1:sha256:def7b1a4e295956459c541502dff823330776bef3d316c02b5b6d10b7e1eebb8"
         }
       ]
     }

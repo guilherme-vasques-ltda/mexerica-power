@@ -164,7 +164,7 @@ class VoiceMarkTest {
         val expected = names(res.resolve("values"))
         assertEquals(6, expected.size)
         val languages = res.listFiles { dir -> dir.name.startsWith("values-") && dir.resolve("strings.xml").exists() }!!
-        assertEquals(setOf("es", "fr", "in", "ja", "ko", "pt", "pt-rBR", "th", "zh-rCN", "zh-rTW"), languages.map { it.name.removePrefix("values-") }.toSet())
+        assertEquals(setOf("es", "fr", "in", "ja", "ko", "pt", "pt-rBR", "th", "zh-rCN", "zh-rTW", "b+gn", "bn", "de", "es-rAR", "hi", "it", "pl", "pt-rPT", "ru", "uk", "ur"), languages.map { it.name.removePrefix("values-") }.toSet())
         languages.forEach { assertEquals(it.name, expected, names(it)) }
         val portuguese = res.resolve("values-pt-rBR/strings_mexerica_voice_mark.xml").readText()
         listOf("Enviado por voz", "Origem: ligação", "Acesso total suspenso por um pedido de voz.", "Acesso total suspenso por um pedido de voz. Digite um novo pedido para retomar.",

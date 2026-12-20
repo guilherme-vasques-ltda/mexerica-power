@@ -56,6 +56,96 @@ describe('outOfUsageUntilReset', () => {
   const wrapped = (notice: string) =>
     new OpenAbRpcError(`**Internal Error** (code: -32603)\nInternal error: ${notice}`, -32603)
 
+  test('provider credit refusals do not wait for a reset or expose provider details', () => {
+    const codex = new OpenAbRpcError(
+      '**Internal Error** (code: -32603)\nInternal error\n> Your workspace is out of credits. Request sample-id.',
+      -32603,
+      { code: -32603, message: 'Internal error' },
+    )
+    const cases = [
+      [codex, 'Your workspace is out of credits'],
+      [
+        wrapped('The model provider refused the request: Free usage exceeded, subscribe to Go'),
+        'The model provider refused the request: Free usage exceeded',
+      ],
+      [
+        wrapped('This request requires more credits, or fewer max_tokens. Request sample-id.'),
+        'This request requires more credits',
+      ],
+    ] as const
+
+    for (const [error, message] of cases) {
+      expect(turnFailureCause(error)).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(error)).toBe(message)
+      expect(outOfUsageUntilReset(error)).toBe(false)
+    }
+    expect(turnFailureCause(wrapped('Tool says: Free usage exceeded'))).toBe('other')
+  })
+
+  test('an OpenRouter prompt-token limit refusal is out of usage without exposing its key management URL', () => {
+    const raw =
+      "Prompt tokens limit exceeded: 42000 > 12000. To increase, visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef and adjust the key's total limit"
+
+    for (const notice of [raw, `The model provider refused the request: ${raw}`]) {
+      const refused = wrapped(notice)
+      const shown = runtimeUsageExhaustedMessage(refused)
+
+      expect(turnFailureCause(refused)).toBe('usage_limit')
+      expect(outOfUsageUntilReset(refused)).toBe(true)
+      expect(shown).toContain('no usage left')
+      expect(shown).toContain('switch to another agent')
+      expect(shown).not.toContain('example-workspace')
+      expect(shown).not.toContain('0123456789abcdef')
+      expect(shown).not.toContain('/workspaces/')
+      expect(shown).not.toContain("adjust the key's total limit")
+    }
+  })
+
+  test('a credit refusal keeps its short credit prefix even with an OpenRouter management link', () => {
+    const refused = wrapped(
+      'This request requires more credits, or fewer max_tokens. Visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef',
+    )
+    const shown = runtimeUsageExhaustedMessage(refused)
+
+    expect(turnFailureCause(refused)).toBe('usage_limit')
+    expect(outOfUsageUntilReset(refused)).toBe(false)
+    expect(shown).toBe('This request requires more credits')
+    expect(shown).not.toContain('wait for its allowance')
+    expect(shown).not.toContain('example-workspace')
+    expect(shown).not.toContain('0123456789abcdef')
+  })
+
+  test('a spent OpenRouter key notice carrying a workspace URL falls back to the plain out-of-usage sentence', () => {
+    const refused = wrapped(
+      'Key limit exceeded (total limit). Visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef to increase.',
+    )
+    const shown = runtimeUsageExhaustedMessage(refused)
+
+    expect(turnFailureCause(refused)).toBe('usage_limit')
+    expect(shown).toContain('no usage left')
+    expect(shown).not.toContain('example-workspace')
+    expect(shown).not.toContain('0123456789abcdef')
+  })
+
+  test('DeepSeek balance needs a top-up, not a wait, and exposes no request details', () => {
+    for (const notice of [
+      'Insufficient Balance',
+      'turn failed: Insufficient Balance (request_id: sample-request)',
+    ]) {
+      const error = wrapped(notice)
+
+      expect(turnFailureCause(error)).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(error)).toBe('Insufficient Balance')
+      expect(outOfUsageUntilReset(error)).toBe(false)
+    }
+    for (const notice of [
+      'Found a report about Insufficient Balance',
+      'turn failed: Insufficient Balance Check Failed',
+    ]) {
+      expect(turnFailureCause(wrapped(notice))).toBe('other')
+    }
+  })
+
   test('a usage limit passes with its reset; an account held for verification does not', () => {
     expect(outOfUsageUntilReset(wrapped("You've hit your weekly limit · resets 4pm (UTC)"))).toBe(
       true,

@@ -142,8 +142,8 @@ test('one inline plan, local first, only authorized project; edited text must sa
       select.value = 'local'
       select.dispatchEvent(new dom.Event('change', { bubbles: true }))
     })
-    assert.equal(button(view.container, 'Confirm plan and send'), undefined)
-    await act(() => button(view.container, 'Save changes to review').click())
+    assert.equal(button(view.container, 'Confirm and send'), undefined)
+    await act(() => button(view.container, 'Save to review').click())
     assert.equal(calls[0]?.kind, 'revise')
     assert.equal((calls[0] as Extract<PluginOp, { kind: 'revise' }>).steps[0]?.destination, 'local')
   } finally {
@@ -163,7 +163,7 @@ test('revision checked confirm sends exactly one operation; stale plans cannot c
     }),
   )
 
-  await act(() => button(view.container, 'Confirm plan and send').click())
+  await act(() => button(view.container, 'Confirm and send').click())
   assert.deepEqual(calls, [{ kind: 'confirm', id: 'plan', revision: 'r1' }])
   await view.close()
   const stale = await render(
@@ -176,7 +176,7 @@ test('revision checked confirm sends exactly one operation; stale plans cannot c
     }),
   )
 
-  assert.equal(button(stale.container, 'Confirm plan and send').disabled, true)
+  assert.equal(button(stale.container, 'Confirm and send').disabled, true)
   await stale.close()
 })
 test('Devin stop clearly warns of permanent termination and only prepares a confirmation card', async () => {
@@ -300,10 +300,10 @@ test('splitting a draft defaults to local, never sends and can be undone', async
     await act(() => button(view.container, '+ Split into steps').click())
     assert.equal(view.container.querySelectorAll('textarea').length, 2)
     assert.equal(view.container.querySelectorAll('select')[1]?.value, 'local')
-    assert.equal(button(view.container, 'Save changes to review').disabled, true)
+    assert.equal(button(view.container, 'Save to review').disabled, true)
     await act(() => button(view.container, 'Remove last step').click())
     assert.equal(view.container.querySelectorAll('textarea').length, 1)
-    assert.equal(button(view.container, 'Confirm plan and send').disabled, false)
+    assert.equal(button(view.container, 'Confirm and send').disabled, false)
   } finally {
     await view.close()
   }

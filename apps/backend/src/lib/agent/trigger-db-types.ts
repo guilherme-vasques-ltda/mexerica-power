@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-precheck'
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
+import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 import type { ObjectId } from 'mongodb'
 
 export const TRIGGER_TYPES = ['cron', 'webhook', 'composio'] as const
@@ -84,6 +86,12 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
+  precheck?: TriggerPrecheck
+  /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */
+  precheckRevision?: number
+  /** Mexerica (MEP-902): latest result of the HTTP precheck. */
+  precheckState?: TriggerPrecheckState
   webhookSecret?: string
   composio?: ComposioTriggerBinding
   /**
@@ -109,6 +117,8 @@ export type AgentTrigger = {
   minIntervalSeconds?: number
   /** Webhook and Composio only: a delivery that fails these rules is answered and starts no turn. */
   payloadFilters?: PayloadFilter[]
+  /** Mexerica (MEP-1207): cron only zero-token gate checked before scheduled fires. */
+  scheduledGate?: ScheduledGate
   /**
    * Optimistic fence for execution-affecting edits. Legacy rows without this
    * field are revision 0; new triggers start at revision 1.

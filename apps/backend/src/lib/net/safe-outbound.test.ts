@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import http from 'node:http'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -262,11 +263,60 @@ describe('pinnedRequest', () => {
   })
 })
 
-describe('IPv4-mapped addresses', () => {
+describe('IPv4-mapped and special-purpose IPv6 addresses', () => {
   test('are classified by the embedded IPv4 address', () => {
     expect(isBlockedAddress('::ffff:127.0.0.1')).toBe(true)
     expect(isBlockedAddress('::ffff:a9fe:a9fe')).toBe(true)
     expect(isBlockedAddress('::ffff:93.184.216.34')).toBe(false)
+    expect(isBlockedAddress('0:0:0:0:0:ffff:93.184.216.34')).toBe(false)
     expect(isBlockedAddress('93.184.216.34')).toBe(false)
+  })
+
+  test('blocks IANA IPv6 special-purpose, documentation, SRv6 and non-global ranges', () => {
+    for (const addr of [
+      '::127.0.0.1',
+      '::93.184.216.34',
+      '::ffff:0:127.0.0.1',
+      '100:0:0:1::1',
+      '2001:2::1',
+      '2001:10::1',
+      '2001:db8::1',
+      '3fff::1',
+      '3fff:fff::ffff',
+      '5f00::1',
+      'fec0::1',
+      '4000::1',
+    ]) {
+      expect([addr, isBlockedAddress(addr)]).toEqual([addr, true])
+    }
+    for (const addr of ['2606:4700::1', '2001:4860:4860::8888']) {
+      expect([addr, isBlockedAddress(addr)]).toEqual([addr, false])
+    }
+  })
+
+  test('pinnedRequest opens a fresh unpooled socket per call instead of reusing keep-alive pools', async () => {
+    const clientPorts: number[] = []
+    const srv = http.createServer((req, res) => {
+      clientPorts.push(req.socket.remotePort ?? 0)
+      res.end('ok')
+    })
+
+    await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve))
+    const srvPort = (srv.address() as AddressInfo).port
+
+    try {
+      const target = { hostname: 'pool-check.example.com', address: '127.0.0.1', family: 4 }
+      const url = new URL(`http://pool-check.example.com:${String(srvPort)}/check`)
+      const first = await pinnedRequest({ url, method: 'GET', headers: new Headers(), target })
+
+      expect(await first.text()).toBe('ok')
+      const second = await pinnedRequest({ url, method: 'GET', headers: new Headers(), target })
+
+      expect(await second.text()).toBe('ok')
+      expect(clientPorts).toHaveLength(2)
+      expect(clientPorts[0]).not.toBe(clientPorts[1])
+    } finally {
+      srv.close()
+    }
   })
 })

@@ -1,5 +1,7 @@
+import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// The "Files" entry of a Bot's details (MEP-180). Shown only when the server announces bot files and
 /// the Bot's own space answers: an old server, or a Bot that is not the person's, shows nothing.
@@ -127,7 +129,7 @@ struct MexericaBotFilesView: View {
             if deviceOff { Section { MexericaDeviceOffNote() } }
             if let usage {
                 Section { usageBar(usage).accessibilityIdentifier("mexerica-files-usage") }
-                if capabilities.move { MexericaStoragePlaceSection(api: api) }
+                if capabilities.move { MexericaStoragePlaceSection(api: api, canConnect: capabilities.s3) }
                 if capabilities.backup {
                     MexericaSaveCopiesSection(api: api, onOpen: { place = $0 }, onDeviceOff: { deviceOff = true })
                 }
@@ -256,6 +258,9 @@ struct MexericaBotFilesView: View {
                     .accessibilityIdentifier("mexerica-files-empty-trash")
                 }
             }
+            if let here = place, listing?.canWrite == true, botUploadFolderAllowed(here) {
+                MexericaUploadFile(api: api, folder: here) { version += 1 }
+            }
             if let here = place, here.contains("/") {
                 Button { place = String(here[..<here.lastIndex(of: "/")!]) } label: {
                     Label { Text("Back") } icon: { Image(systemName: "chevron.left") }
@@ -364,6 +369,112 @@ struct MexericaBotFilesView: View {
                      primaryButton: .destructive(Text("Delete for good")) { change(action) },
                      secondaryButton: .cancel())
     }
+}
+
+/// "Upload file" in an open folder (MEP-1270): a file from the Files app or a photo or video, streamed from disk
+/// to the short link the server gives, never read whole into memory.
+struct MexericaUploadFile: View {
+    enum Status: Equatable {
+        case running(String)
+        case done(String)
+        case failed(String?)
+    }
+
+    let api: BotStorageAPI
+    let folder: String
+    let onUploaded: () -> Void
+    @State private var importing = false
+    @State private var picking = false
+    @State private var photo: PhotosPickerItem?
+    @State private var status: Status?
+
+    private var running: Bool { if case .running = status { true } else { false } }
+
+    var body: some View {
+        Menu {
+            Button { importing = true } label: { Label("Files", systemImage: "folder") }
+            Button { picking = true } label: { Label("Photos", systemImage: "photo") }
+        } label: {
+            Label { Text("Upload file") } icon: { LucideIcon("arrow-up", size: 16) }
+                .frame(minHeight: 44)
+        }
+        .disabled(running)
+        .accessibilityIdentifier("mexerica-files-upload")
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
+            guard case .success(let url) = result else { return }
+            send(url, name: url.lastPathComponent, scoped: true, cleanup: nil)
+        }
+        .photosPicker(isPresented: $picking, selection: $photo, matching: .any(of: [.images, .videos]))
+        .onChange(of: photo) { _, item in
+            guard let item else { return }
+            photo = nil
+            Task {
+                guard let picked = try? await item.loadTransferable(type: PickedMedia.self) else {
+                    status = .failed(nil)
+                    return
+                }
+                send(picked.url, name: picked.url.lastPathComponent, scoped: false, cleanup: picked.url.deletingLastPathComponent())
+            }
+        }
+        if let status { statusRow(status) }
+    }
+
+    @ViewBuilder private func statusRow(_ status: Status) -> some View {
+        switch status {
+        case .running(let name):
+            HStack(spacing: Theme.Space.small) {
+                ProgressView()
+                Text("Uploading “\(name)”…").font(Theme.Text.secondary).foregroundStyle(Theme.body).lineLimit(2)
+            }
+            .accessibilityElement(children: .combine)
+        case .done(let name):
+            Label { Text("“\(name)” was uploaded").lineLimit(2) } icon: { LucideIcon("circle-check", size: 16) }
+                .font(Theme.Text.secondary).foregroundStyle(Theme.success)
+        case .failed(let message):
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Could not upload the file").foregroundStyle(Theme.attention)
+                    if let message { Text(message).foregroundStyle(Theme.body) }
+                }
+            } icon: {
+                LucideIcon("triangle-alert", size: 16).foregroundStyle(Theme.attention)
+            }
+            .font(Theme.Text.secondary)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func send(_ url: URL, name: String, scoped: Bool, cleanup: URL?) {
+        guard !running else { return }
+        status = .running(name)
+        Task {
+            let access = scoped && url.startAccessingSecurityScopedResource()
+            defer {
+                if access { url.stopAccessingSecurityScopedResource() }
+                if let cleanup { try? FileManager.default.removeItem(at: cleanup) }
+            }
+            do {
+                let type = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
+                let file = try await api.upload(url, name: name, folder: folder, contentType: type)
+                status = .done(file.name)
+                onUploaded()
+            } catch {
+                status = .failed(BotStorageAPI.message(error))
+            }
+        }
+    }
+}
+
+/// A photo or video from the library, copied to its own temporary folder so it is sent from disk.
+private struct PickedMedia: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { try copy($0.file) }
+        FileRepresentation(importedContentType: .image) { try copy($0.file) }
+    }
+
+    private static func copy(_ file: URL) throws -> PickedMedia { PickedMedia(url: try botUploadCopy(file)) }
 }
 
 /// The system share sheet for a downloaded file: the person saves it to Files or sends it on.

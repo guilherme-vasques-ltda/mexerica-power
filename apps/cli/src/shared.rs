@@ -147,17 +147,27 @@ pub fn conversation_title(c: &Value) -> String {
     clean(title.lines().next().unwrap_or_default()).chars().take(70).collect()
 }
 
+fn plain_path_id(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 128
+        && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 /// The conversation a sidebar favorite points at, as the desktop reads it:
 /// an `agent-session:<id>` key, or a `/teams/<team>/agent/<id>` path.
 pub fn pinned_session(entry: &Value) -> Option<String> {
     let key = entry["key"].as_str().unwrap_or_default();
     if let Some(id) = key.strip_prefix("agent-session:") {
-        return Some(id.to_string()).filter(|id| !id.is_empty());
+        return Some(id.to_string()).filter(|id| plain_path_id(id));
     }
     let href = key.strip_prefix("fav-href:").or(entry["href"].as_str())?;
     let path = href.split(['?', '#']).next()?;
     match path.trim_matches('/').split('/').collect::<Vec<_>>()[..] {
-        ["teams", _, "agent" | "chats", id] if !["memories", "archived", "skills"].contains(&id) => Some(id.into()),
+        ["teams", team, "agent" | "chats", id]
+            if plain_path_id(team) && plain_path_id(id) && !["memories", "archived", "skills"].contains(&id) =>
+        {
+            Some(id.into())
+        }
         _ => None,
     }
 }
@@ -200,6 +210,17 @@ mod tests {
         assert_eq!(id(serde_json::json!({ "key": "fav-href:/teams/t1/chats/abc?x=1" })), Some("abc".into()));
         assert_eq!(id(serde_json::json!({ "href": "/teams/t1/agent/skills" })), None);
         assert_eq!(id(serde_json::json!({ "href": "/teams/t1/plans" })), None);
+        assert_eq!(id(serde_json::json!({ "href": "/teams/t1/agent/a-1_2" })), Some("a-1_2".into()));
+        for bad in [
+            serde_json::json!({ "key": "agent-session:../other" }),
+            serde_json::json!({ "href": "/teams/t1/agent/.." }),
+            serde_json::json!({ "href": "/teams/../agent/abc" }),
+            serde_json::json!({ "href": "/teams/t1/agent/a%2Fb" }),
+            serde_json::json!({ "href": "/teams/t1/agent/a%5Cb" }),
+            serde_json::json!({ "href": "/teams/t1/agent/abc/extra" }),
+        ] {
+            assert_eq!(id(bad.clone()), None, "{bad}");
+        }
     }
 
     #[test]

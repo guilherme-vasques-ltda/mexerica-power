@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">Как получить ключ</string>
+    <string name="mexerica_connector_get_setup">Как настроить</string>
+    <string name="mexerica_connector_help_label">Название, по которому ты узнаешь этот аккаунт, например «Продакшн».</string>
+    <string name="mexerica_connector_help_url">Адрес, который ты открываешь в браузере, чтобы войти в %1$s.</string>
+    <string name="mexerica_connector_help_secret">Ключи и пароли остаются на сервере и больше никогда не показываются в приложении.</string>
+    <string name="mexerica_connector_summary_aws">Позволяет твоим ботам работать с ресурсами этого аккаунта AWS.</string>
+    <string name="mexerica_connector_summary_azure">Позволяет твоим ботам работать с ресурсами этой подписки Azure.</string>
+    <string name="mexerica_connector_summary_linode">Позволяет твоим ботам работать с твоими серверами Linode.</string>
+    <string name="mexerica_connector_summary_hetzner">Позволяет твоим ботам работать с твоими серверами Hetzner Cloud.</string>
+    <string name="mexerica_connector_summary_zeabur">Позволяет твоим ботам работать с твоими проектами Zeabur.</string>
+    <string name="mexerica_connector_summary_betterstack">Позволяет твоим ботам видеть мониторы, инциденты и логи в Better Stack.</string>
+    <string name="mexerica_connector_summary_uptime_kuma">Позволяет твоим ботам видеть мониторы в твоём Uptime Kuma.</string>
+    <string name="mexerica_connector_summary_grafana">Позволяет твоим ботам читать дашборды и оповещения из Grafana.</string>
+    <string name="mexerica_connector_summary_tailscale">Позволяет твоим ботам видеть устройства в твоей сети Tailscale.</string>
+    <string name="mexerica_connector_summary_vanta">Позволяет твоим ботам следить за тестами и контролями соответствия в Vanta.</string>
+    <string name="mexerica_connector_summary_secureframe">Позволяет твоим ботам следить за тестами и контролями соответствия в Secureframe.</string>
+    <string name="mexerica_connector_summary_sonarqube">Позволяет твоим ботам читать проблемы качества и безопасности кода из SonarQube.</string>
+    <string name="mexerica_connector_summary_notion">Позволяет твоим ботам читать и изменять страницы Notion, которыми ты поделился с интеграцией.</string>
+    <string name="mexerica_connector_summary_upstash">Позволяет твоим ботам работать с твоими базами данных Upstash.</string>
+    <string name="mexerica_connector_summary_resend">Позволяет твоим ботам отправлять письма и следить за доставкой через Resend.</string>
+    <string name="mexerica_connector_either_betterstack">Заполни хотя бы один из двух ключей.</string>
+    <string name="mexerica_connector_either_uptime_kuma">Используй ключ или имя пользователя и пароль.</string>
+</resources>

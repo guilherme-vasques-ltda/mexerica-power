@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">How to get the key</string>
+    <string name="mexerica_connector_get_setup">How to set it up</string>
+    <string name="mexerica_connector_help_label">A name to recognize this account, like “Production”.</string>
+    <string name="mexerica_connector_help_url">The address you open in the browser to sign in to %1$s.</string>
+    <string name="mexerica_connector_help_secret">Keys and passwords stay on the server and never show in the app again.</string>
+    <string name="mexerica_connector_summary_aws">Lets your Bots work with the resources in this AWS account.</string>
+    <string name="mexerica_connector_summary_azure">Lets your Bots work with the resources in this Azure subscription.</string>
+    <string name="mexerica_connector_summary_linode">Lets your Bots work with your Linode servers.</string>
+    <string name="mexerica_connector_summary_hetzner">Lets your Bots work with your Hetzner Cloud servers.</string>
+    <string name="mexerica_connector_summary_zeabur">Lets your Bots work with your Zeabur projects.</string>
+    <string name="mexerica_connector_summary_betterstack">Lets your Bots see monitors, incidents and logs in Better Stack.</string>
+    <string name="mexerica_connector_summary_uptime_kuma">Lets your Bots see the monitors on your Uptime Kuma.</string>
+    <string name="mexerica_connector_summary_grafana">Lets your Bots read dashboards and alerts from Grafana.</string>
+    <string name="mexerica_connector_summary_tailscale">Lets your Bots see the devices on your Tailscale network.</string>
+    <string name="mexerica_connector_summary_vanta">Lets your Bots follow your compliance tests and controls in Vanta.</string>
+    <string name="mexerica_connector_summary_secureframe">Lets your Bots follow your compliance tests and controls in Secureframe.</string>
+    <string name="mexerica_connector_summary_sonarqube">Lets your Bots read code quality and security issues from SonarQube.</string>
+    <string name="mexerica_connector_summary_notion">Lets your Bots read and write the Notion pages you share with the integration.</string>
+    <string name="mexerica_connector_summary_upstash">Lets your Bots work with your Upstash databases.</string>
+    <string name="mexerica_connector_summary_resend">Lets your Bots send email and follow deliveries through Resend.</string>
+    <string name="mexerica_connector_either_betterstack">Fill in at least one of the two keys.</string>
+    <string name="mexerica_connector_either_uptime_kuma">Use the key, or the username and password.</string>
+</resources>

@@ -17,6 +17,9 @@ import { gmailAccountId, legacyGmailId, requireGmailAccount } from './gmail-poli
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 import type { PersonalCredentialProvider } from '@/models'
 
+/** The conversation's credential selection, shared with the native Linear access check. */
+export { effectiveCredentialAccess }
+
 /** What the access check reads from a verified conversation token. */
 export type OwnerAccessClaims = Pick<PreviewMcpClaims, 'sub' | 'own' | 'sid' | 'tid'> & {
   hum?: boolean

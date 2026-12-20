@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">Voce</string>
+    <string name="mexerica_voice_privacy">Parla con il tuo Bots e ascolta le loro risposte. Durante una chiamata, l\'audio passa direttamente da questo dispositivo al fornitore vocale; dettatura e lettura ad alta voce con la chiave passata attraverso questo server, che non conserva nulla. Mexerica non memorizza mai l\'audio; solo il testo si unisce alla conversazione.</string>
+    <string name="mexerica_voice_call_answers">In una chiamata, le risposte vocali dell\'Bot vanno al fornitore vocale della tua chiave. Possono citare la conversazione, i file e i risultati dello strumento.</string>
+    <string name="mexerica_voice_limits">Le chiamate terminano dopo %1$d minuti o dopo %2$d secondi di silenzio.</string>
+</resources>

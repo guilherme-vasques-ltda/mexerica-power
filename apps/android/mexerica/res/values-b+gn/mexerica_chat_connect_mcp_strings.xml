@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">Nde MCP servidor tee</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">Aty administrador omoĩ MCP servidores Configuración-pe.</string>
+    <string name="mexerica_chat_connect_mcp_add">Emoĩ peteĩ MCP servidor</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Ko servidor ndaikatúi oñembohapéva Bots-pe g̃uarã ñemongeta guive.</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">Opaite tembiapo ko servidor rehegua, umíva apytépe umi ipyahúva</string>
+    <string name="mexerica_chat_connect_mcp_new">Servidor MCP pyahu</string>
+    <string name="mexerica_chat_connect_mcp_name">Téra</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">Umi iñakãrapu’ãva</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">Oñemondóva opaite mba’ejerure ndive, p.e. Autorización: Portador &lt;key&gt; rehegua. Umi mba’ekuaarã oñeñongatu cifrado ha araka’eve ndojehechaukavéima.</string>
+    <string name="mexerica_chat_connect_mcp_header_name">Akãrapu’ã réra</string>
+    <string name="mexerica_chat_connect_mcp_header_value">Akãrapu’ã mba’ekuaarã</string>
+    <string name="mexerica_chat_connect_mcp_add_header">Oñemoĩve iñakãrapu’ãva</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">Oipe’a iñakãrapu’ã</string>
+    <string name="mexerica_chat_connect_mcp_save">Oñongatu</string>
+    <string name="mexerica_chat_connect_mcp_missing">Eme’ẽ MCP servidor-pe téra ha URL oikóva.</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">Ndaikatúi oñongatu MCP servidor</string>
+</resources>

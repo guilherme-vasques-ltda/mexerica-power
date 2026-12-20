@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">Zaloguj się lub utwórz konto.</string>
+    <string name="sign_in">Zaloguj się</string>
+    <string name="signing_in">Logowanie…</string>
+    <string name="sign_out">Wyloguj się</string>
+    <string name="account">Konto</string>
+    <string name="profile_close_account">Zamknij konto</string>
+    <string name="done">Gotowe</string>
+    <string name="cancel">Anuluj</string>
+    <string name="try_again">Spróbuj ponownie</string>
+    <string name="search_plans">Szukaj planów</string>
+    <string name="filter_chats">Filtruj zadania</string>
+    <string name="filter_plans">Filtruj plany</string>
+    <string name="team_chats">Zadania zespołu</string>
+    <string name="show_dismissed">Pokaż odrzucone</string>
+    <string name="ask_nuphos">Zapytaj Nuphos o cokolwiek…</string>
+    <string name="queue_message">Dodaj wiadomość do kolejki…</string>
+    <string name="send">Wyślij</string>
+    <string name="stop">Zatrzymywać się</string>
+    <string name="no_chats">Nie ma jeszcze żadnych zadań</string>
+    <string name="no_chats_body">Rozpoczęte zadania pojawiają się tutaj. Dotknij +, aby zacząć.</string>
+    <string name="couldnt_load_chats">Nie udało się wczytać zadań</string>
+    <string name="couldnt_load_plans">Nie udało się wczytać planów</string>
+    <string name="couldnt_load_teams">Nie udało się wczytać zespołów</string>
+    <string name="loading_chats">Wczytywanie zadań…</string>
+    <string name="page_agent">Zadania</string>
+    <string name="page_triggers">Wyzwalacze</string>
+    <string name="switch_page">Zmień stronę</string>
+    <string name="approve">Zatwierdź</string>
+    <string name="approve_once">Zatwierdź raz</string>
+    <string name="deny">Odmów</string>
+    <string name="auto_mode">Tryb automatyczny</string>
+    <string name="bypass_permissions">Pełny dostęp</string>
+    <string name="shell_desktop_trackpad">Przeciągnij, aby poruszać kursorem. Dotknij, aby kliknąć; dwa palce do przewijania.</string>
+    <string name="reply_failed_tools">Ten model nie akceptuje narzędzi. Wybierz inny model.</string>
+    <string name="reply_failed_offline">Komputer bota jest wyłączony lub nie podłączony.</string>
+    <string name="reply_failed_auth">Klucz lub dostawca Bota został odrzucony.</string>
+    <string name="reply_failed_usage">Osiągnięto limit użycia.</string>
+    <string name="reply_failed_timeout">Bot odpowiadał zbyt długo.</string>
+    <string name="reply_failed_opencode_config">Mexerica na tym komputerze jest nieaktualna. Zaktualizuj aplikację.</string>
+    <string name="reply_failed_no_model">Nie wybrano modelu. Połącz AI lub wybierz model dla tego Bota.</string>
+    <string name="reply_failed_unknown">Bot nie mógł odpowiedzieć.</string>
+</resources>

@@ -9,7 +9,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Audio, OpenAudio } from './live-audio.ts'
 import { maxAudioBytes } from './live-transport.ts'
-import type { Connect, LiveTransport, ToolCall } from './live-transport.ts'
+import type { Connect, LiveTransport, Speaker, ToolCall, ToolOutcome } from './live-transport.ts'
 import { createLiveVideo } from './live-video.ts'
 import type { MaskedFrame } from './live-video.ts'
 
@@ -25,8 +25,10 @@ export type LiveOptions = {
     grant: SkybergaGrant,
     call: ToolCall,
     signal: AbortSignal,
-  ) => Promise<boolean>
+  ) => Promise<ToolOutcome>
   cancelTools: (grant: SkybergaGrant) => void
+  /** The person's cap per session, in cents. */
+  capCents?: () => number | undefined
   now?: () => number
 }
 export type Media = {
@@ -39,7 +41,7 @@ type Options = {
   connect: Connect
   openAudio: OpenAudio
   capture: (signal: AbortSignal) => Promise<MaskedFrame | null>
-  tool: (call: ToolCall) => Promise<boolean>
+  tool: (call: ToolCall) => Promise<ToolOutcome>
   check: () => boolean
   current: () => boolean
   admitted: () => LiveAudioFacts | null
@@ -48,6 +50,7 @@ type Options = {
   interrupt: () => void
   pause: (reason: LivePauseReason) => void
   frameSent: () => void
+  caption: (speaker: Speaker, text: string) => void
   now: () => number
 }
 
@@ -81,6 +84,7 @@ export async function connectMedia(
     },
     disconnected: () => options.pause('provider_disconnected'),
     tool: options.tool,
+    caption: options.caption,
   })
 
   if (!options.check()) {

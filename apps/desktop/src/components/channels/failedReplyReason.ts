@@ -12,6 +12,7 @@ export type FailedReplyCause =
   | 'agent_cli_unstartable'
   | 'provider_unreachable'
   | 'usage_limit'
+  | 'balance_exhausted'
   | 'auth'
   | 'other'
 
@@ -32,9 +33,17 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ],
   ['provider_unreachable', /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u],
   [
+    'balance_exhausted',
+    /(?:^|\n)(?:Internal error: |> )?(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?(?=$|\n)/u,
+  ],
+  [
+    'balance_exhausted',
+    /(?:^|\n)(?:Internal error: |> )?(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
+  ],
+  [
     'usage_limit',
     new RegExp(
-      String.raw`\(status 402 Payment Required\)|${LEAD}(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded)\b)`,
+      String.raw`\(status 402 Payment Required\)|${LEAD}(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded|Prompt tokens limit exceeded)\b)`,
       'u',
     ),
   ],
@@ -62,6 +71,7 @@ export function failedReplyReason(cause: FailedReplyCause): string {
     case 'provider_unreachable':
       return t('Couldn’t reach the model provider')
     case 'usage_limit':
+    case 'balance_exhausted':
       return t('Usage limit reached')
     case 'auth':
       return t('The API key or sign-in was rejected')

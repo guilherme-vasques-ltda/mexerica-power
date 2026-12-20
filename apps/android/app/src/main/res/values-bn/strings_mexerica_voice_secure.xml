@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">ভয়েস HTTPS সহ একটি সার্ভার প্রয়োজন৷ এই সার্ভারটি সাধারণ HTTP ব্যবহার করে, তাই আপনার কী এবং বার্তাগুলি ব্যক্তিগত রাখতে ভয়েস এখানে বন্ধ রয়েছে৷</string>
+</resources>

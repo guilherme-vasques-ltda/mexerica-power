@@ -118,6 +118,28 @@ enum VoiceCapabilitiesTests {
         check(VoiceAnswer.limit(status: 200, mimeType: "application/json", audio: true) == nil, "JSON answering 200 is not audio")
         check(VoiceAnswer.limit(status: 500, mimeType: "audio/mpeg", audio: true) == VoiceAnswer.maxBytes, "an error is read with the small limit")
         check(VoiceAnswer.limit(status: 200, mimeType: "audio/mpeg", audio: false) == VoiceAnswer.maxBytes, "other routes keep the small limit")
+        // The Voice screen in blocks: announced by \`settingsV2: true\` on the v1 offer, absent on older servers (MEP-940).
+        let relay = #""relay":{"protocol":1,"audio":["pcm16-24k"],"maxCallSeconds":1800,"providers":["google"]}"#
+        let older = parse(#"{"voice":{"version":1,"keys":["openai","google"],"stt":["openai"],"tts":["google"],"# + relay + "," + limits + "}}")
+        check(older?.settingsV2 == false, "a server without the field keeps the earlier screen")
+        let blocks = parse(#"{"voice":{"version":1,"keys":["openai","google"],"stt":["openai"],"tts":["google"],"settingsV2":true,"# + relay + "," + limits + "}}")
+        check(blocks?.settingsV2 == true, "a server with the field shows the blocks")
+        var same = blocks
+        same?.settingsV2 = false
+        check(same == older, "the field changes nothing else in the offer")
+        for value in ["false", "1", "\"true\"", "null", "{}"] {
+            check(parse(#"{"voice":{"version":1,"settingsV2":"# + value + "," + limits + "}}")?.settingsV2 == false,
+                  "only a JSON true shows the blocks, not \(value)")
+        }
+        check(blocks?.forOrigin(URL(string: "http://api.example.test")!).settingsV2 == true, "a plain HTTP server keeps the blocks to say why voice is off")
+        if let blocks {
+            check(VoiceKey.uses(of: "openai", in: blocks) == [.dictation], "a key serves the blocks its provider is offered in")
+            check(VoiceKey.uses(of: "google", in: blocks) == [.botVoice, .liveConversation], "one key serves reading aloud and calls")
+            check(VoiceKey.uses(of: "xai", in: blocks).isEmpty, "a provider offered nowhere serves no block")
+        }
+        let keyed = [VoiceKey(provider: "openai", last4: "f1x7", working: true), VoiceKey(provider: "google", last4: "AB12", working: false)]
+        check(VoiceKey.works("openai", in: keyed), "a working key pays for its provider")
+        check(!VoiceKey.works("google", in: keyed) && !VoiceKey.works("xai", in: keyed), "a broken or missing key still needs connecting")
         print("VoiceCapabilitiesTests passed")
     }
 }

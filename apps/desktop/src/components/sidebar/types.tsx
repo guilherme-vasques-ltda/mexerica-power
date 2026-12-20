@@ -76,8 +76,6 @@ export type Item = {
   face?: ReactNode
   /** A Bot's chat (a channel with only the Bot in it): the Bot's session id. */
   botChannelOf?: string
-  /** Agents already reachable through this channel, including group chats. */
-  channelAgentIds?: string[]
   /** A group chat whose photo the viewer may change: what its picker starts from. */
   groupPhotoChat?: Pick<AgentConversation, 'faces' | 'groupPhoto'>
   /** An agent the viewer does not own: no rename or unlink, which are the owner's. */
@@ -88,6 +86,8 @@ export type Item = {
   leavable?: boolean
   /** Why the row carries its dot, for attention navigation. */
   dot?: RowDot
+  /** Its run already reports a failure (the alert mark in ChatRowStatus). */
+  failed?: boolean
   /** A task's project folder. */
   projectPath?: string
   /** The team project a task opened in, or a Bot was moved into (MEP-500). */

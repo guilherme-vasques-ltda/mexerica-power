@@ -145,7 +145,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       respond: (_req, res, target) =>
         res.end(JSON.stringify([{ ...target, url: 'http://127.0.0.1:5173/index.html' }])),
     })
-    await assert.rejects(discoverRenderer({ port, deadline: deadline(100) }), /deadline exceeded/u)
+    // A request still open at the deadline ends on its own timeout, which is capped at the time left.
+    await assert.rejects(
+      discoverRenderer({ port, deadline: deadline(100) }),
+      /deadline exceeded|CDP discovery HTTP timed out/u,
+    )
   })
 
   for (const [name, change, error] of [

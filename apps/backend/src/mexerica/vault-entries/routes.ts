@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { approvalEnabled } from '@/mexerica/vault-approval/approval'
 import { refuseRetiredWrites, restartEnabled } from '@/mexerica/vault-restart/generation'
+import { vaultPasswordEnabled, vaultPasswordRoutes } from '@/mexerica/vault-password/routes'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
@@ -110,8 +111,11 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
       ...(approvalEnabled() ? { vaultApproval: 2 } : {}),
       // Starting the Vault again after losing every device in it (MEP-539).
       ...(restartEnabled() ? { vaultRestart: 1 } : {}),
+      // A new device joins with the Vault password, without another device (MEP-1017).
+      ...(vaultPasswordEnabled() ? { vaultPassword: 1 } : {}),
     }),
   )
+  app.route('/password', vaultPasswordRoutes(refuseRetired))
   const ready: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
     if (!settings().enabled)
       throw new AppError(

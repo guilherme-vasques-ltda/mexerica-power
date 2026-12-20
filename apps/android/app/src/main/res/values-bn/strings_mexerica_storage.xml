@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">ফাইল যেখানে রাখা হয়</string>
+    <string name="mexerica_storage_place_bucket">নতুন ফাইল আপনার বাকেট “%1$s”-এ যায়।</string>
+    <string name="mexerica_storage_place_none">এই টিমে নিজস্ব কোনো বাকেট যুক্ত নেই।</string>
+    <string name="mexerica_storage_move_start">আমার ফাইল সরান</string>
+    <string name="mexerica_storage_move_start_note">ফাইল নতুন জায়গায় কপি করে। আপনার সম্মতি পর্যন্ত পুরোনো কপি থাকবে।</string>
+    <string name="mexerica_storage_move_progress">ফাইল সরানো হচ্ছে… %1$d / %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">আপনার বাকেট “%1$s”-এ</string>
+    <string name="mexerica_storage_move_to_device">আপনার কম্পিউটারে</string>
+    <string name="mexerica_storage_move_to_server">এই সার্ভারের স্থানে</string>
+    <string name="mexerica_storage_move_cancel">স্থানান্তর থামান</string>
+    <string name="mexerica_storage_move_copied">ফাইল কপি হয়েছে। পুরোনো কপি এখনো জায়গা নিচ্ছে: %1$s।</string>
+    <string name="mexerica_storage_move_cancelled">স্থানান্তর থামানো হয়েছে। কপি হওয়া ফাইলের পুরোনো কপি রাখা আছে: %1$s।</string>
+    <string name="mexerica_storage_move_destination_changed">স্থানান্তর বন্ধ করা হয়েছে কারণ নতুন ফাইল যেখানে যায় পরিবর্তিত হয়।</string>
+    <string name="mexerica_storage_move_cleaning">পুরোনো কপি সরানো হচ্ছে…</string>
+    <string name="mexerica_storage_move_done">স্থানান্তর শেষ হয়েছে।</string>
+    <string name="mexerica_storage_move_remove_old">পুরোনো কপি সরান</string>
+    <string name="mexerica_storage_move_confirm_title">পুরোনো কপি মুছবেন?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s-এর কপি নতুন জায়গায় আছে। পুরোনো কপি স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="mexerica_storage_move_confirm_yes">হ্যাঁ, মুছুন</string>
+    <string name="mexerica_storage_move_failed">সরানো যায়নি:</string>
+    <string name="mexerica_storage_move_unnamed">একটি ফাইল</string>
+    <string name="mexerica_storage_move_retrying">আবার চেষ্টা করবে</string>
+    <string name="mexerica_storage_move_running">একটি স্থানান্তর আগেই চলছে। শেষ হতে দিন।</string>
+    <string name="mexerica_storage_backup_title">ব্যাকআপ ও এক্সপোর্ট</string>
+    <string name="mexerica_storage_backup_note">Bot বা এর কথোপকথনের কপি নিজস্ব স্থানে রাখে।</string>
+    <string name="mexerica_storage_backup_make">Bot-এর ব্যাকআপ নিন</string>
+    <string name="mexerica_storage_export_make">কথোপকথন রপ্তানি করুন</string>
+    <string name="mexerica_storage_backup_done">ব্যাকআপে সংরক্ষিত হয়েছে।</string>
+    <string name="mexerica_storage_backup_left">কিছু আইটেম ব্যাকআপে ধরেনি: %1$d।</string>
+    <string name="mexerica_storage_open_folder">ফোল্ডার খুলুন</string>
+    <string name="mexerica_storage_busy">অন্য একটি কপি তৈরি হচ্ছে। একটু পর চেষ্টা করুন।</string>
+    <string name="mexerica_storage_device_off">এটি আপনার কম্পিউটারে যা বন্ধ। সেখানে Mexerica চালু করুন।</string>
+    <string name="mexerica_storage_failed">এটি করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_storage_cancel">বাতিল করুন</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$dটি কথোপকথন কথোপকথনে সংরক্ষিত হয়েছে।</item>
+        <item quantity="other">%1$dটি কথোপকথন কথোপকথনে সংরক্ষিত হয়েছে।</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$dটি কথোপকথন জায়গায় ধরেনি তাই বাদ দেওয়া হয়েছে।</item>
+        <item quantity="other">%1$dটি কথোপকথন জায়গায় ধরেনি তাই বাদ দেওয়া হয়েছে।</item>
+    </plurals>
+</resources>

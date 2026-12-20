@@ -9,6 +9,7 @@ import {
   parseStorageCapabilities,
 } from './contract.ts'
 import { downloadUrl } from './download-url.ts'
+import { parsePendingUpload, uploadSlotRequest } from './upload.ts'
 import { parseMediaRemoval } from './whatsapp-media.ts'
 
 import type {
@@ -19,6 +20,7 @@ import type {
   StorageCapabilities,
   StorageQuota,
 } from './contract.ts'
+import type { UploadRequest } from './upload.ts'
 import type { MediaRemoval } from './whatsapp-media.ts'
 
 /** A signed-in JSON request to the server; it throws on any refusal or lost connection. */
@@ -93,6 +95,23 @@ export async function botDownloadLink(
   if (!url) throw new Error('The server answered without a download link')
 
   return url
+}
+
+/** A slot for one file in a Bot's folder, and the server's own signed link its bytes go to. */
+export async function openUploadSlot(
+  request: StorageRequest,
+  server: string,
+  teamId: string | undefined,
+  sessionId: string,
+  file: UploadRequest,
+): Promise<{ name: string; url: string }> {
+  const { method, path, body } = uploadSlotRequest(sessionId, teamId, file)
+  const pending = parsePendingUpload(await request(method, path, body))
+  const url = pending && downloadUrl(pending.upload, server)
+
+  if (!pending || !url) throw new Error('The server answered without an upload link')
+
+  return { name: pending.file.name, url }
 }
 
 /** The bytes of a download link; a redirect is refused, so the link checked is the one fetched. */

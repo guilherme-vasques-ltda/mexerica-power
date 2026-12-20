@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Ваші голосові клавіші</string>
+    <string name="mexerica_voice_keys_help">Дзвінки в реальному часі та голосові зв’язки постачальника послуг використовують ваш власний ключ, рахунок за який постачальник виставляє вам. Ключ перевіряється, потім зберігається в зашифрованому вигляді на сервері; він більше ніколи не відображається і ніколи не потрапляє на ваш Bots або чат.</string>
+    <string name="mexerica_voice_key_none">Немає ключа</string>
+    <string name="mexerica_voice_key_ending">Ключ закінчується на %1$s</string>
+    <string name="mexerica_voice_key_broken">Ключ, що закінчується на %1$s, перестав працювати</string>
+    <string name="mexerica_voice_key_paste">Вставте ключ</string>
+    <string name="mexerica_voice_key_replace">Замініть ключ</string>
+    <string name="mexerica_voice_key_save">зберегти</string>
+    <string name="mexerica_voice_key_test">Тест</string>
+    <string name="mexerica_voice_key_remove">видалити</string>
+    <string name="mexerica_voice_key_invalid">Провайдер не прийняв цей ключ.</string>
+    <string name="mexerica_voice_key_malformed">Це не схоже на ключ API.</string>
+    <string name="mexerica_voice_key_limited">Забагато перевірок ключів. Повторіть спробу пізніше.</string>
+    <string name="mexerica_voice_key_unreachable">Не вдалося зв’язатися з оператором голосового зв’язку. Спробуйте знову.</string>
+    <string name="mexerica_voice_key_testing">Тестування…</string>
+    <string name="mexerica_voice_key_works">Цей ключ працює.</string>
+    <string name="mexerica_voice_key_test_failed">Не вдалося перевірити ключ. Спробуйте знову.</string>
+    <string name="mexerica_voice_key_get_openai">Отримайте ключ OpenAI</string>
+    <string name="mexerica_voice_key_get_google">Отримайте ключ Google</string>
+    <string name="mexerica_voice_key_get_xai">Отримайте ключ Grok (xAI).</string>
+</resources>

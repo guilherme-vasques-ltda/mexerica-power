@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_bot_tools_title">Bot টুলস</string>
+    <string name="mexerica_bot_tools_transcription">ট্রান্সক্রিপশন টুল</string>
+    <string name="mexerica_bot_tools_translation">অনুবাদ টুল</string>
+    <string name="mexerica_bot_tools_notice">যে কেউ বটের সাথে কথা বলে এইগুলি ব্যবহার করতে পারে এবং আপনি তাদের জন্য অর্থ প্রদান করেন।</string>
+</resources>

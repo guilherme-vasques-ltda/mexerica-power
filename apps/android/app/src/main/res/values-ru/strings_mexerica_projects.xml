@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_projects_title">Проекты</string>
+    <string name="mexerica_projects_leave">Покинуть проект</string>
+    <string name="mexerica_projects_failed">Не удалось сохранить. Попробуйте еще раз.</string>
+    <string name="mexerica_projects_empty">Проектов пока нет. Проект объединяет репозитории GitHub команды и инструкции.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d репозиторий</item>
+        <item quantity="few">%1$d репозитория</item>
+        <item quantity="many">%1$d репозиториев</item>
+        <item quantity="other">%1$d репозитория</item>
+    </plurals>
+    <string name="mexerica_projects_new">Новый проект</string>
+    <string name="mexerica_projects_who_team">Все в команде</string>
+    <string name="mexerica_projects_who_me">Только я</string>
+    <string name="mexerica_projects_who_members">Люди, которых я выбираю</string>
+    <string name="mexerica_projects_edit">Изменить проект</string>
+    <string name="mexerica_projects_folder">Папка на каждом компьютере: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub репозитории</string>
+    <string name="mexerica_projects_no_repos">Репозиториев пока нет.</string>
+    <string name="mexerica_projects_instructions">Инструкции по проекту</string>
+    <string name="mexerica_projects_inside">Задачи и Bot внутри</string>
+    <string name="mexerica_projects_inside_empty">В этом проекте пока ничего не открыто.</string>
+    <string name="mexerica_projects_new_task">Новая задача в этом проекте</string>
+    <string name="mexerica_projects_name">Название проекта</string>
+    <string name="mexerica_projects_branch">Филиал</string>
+    <string name="mexerica_projects_remove_repo">Удалить %1$s</string>
+    <string name="mexerica_projects_loading_repos">Загрузка репозиториев…</string>
+    <string name="mexerica_projects_no_more_repos">Больше никаких репозиториев. Подключите GitHub в настройках, чтобы увидеть больше.</string>
+    <string name="mexerica_projects_add_repo">Свяжите репозиторий GitHub</string>
+    <string name="mexerica_projects_who">Кто это видит</string>
+    <string name="mexerica_projects_shared_bots">Bots другие люди, с которыми общаются, могут присоединяться только к проектам, которые видит вся команда.</string>
+    <string name="mexerica_projects_delete">Удалить проект</string>
+    <string name="mexerica_projects_create">Создать проект</string>
+    <string name="mexerica_projects_save">Сохранить</string>
+    <string name="mexerica_projects_delete_title">Удалить %1$s?</string>
+    <string name="mexerica_projects_delete_body">Его задачи и Bots остаются без проекта. Клоны, уже находящиеся на компьютерах, не удаляются.</string>
+    <string name="mexerica_projects_bot_menu">Проект</string>
+    <string name="mexerica_projects_bot_title">Проект для %1$s</string>
+    <string name="mexerica_projects_none">Нет проекта</string>
+</resources>

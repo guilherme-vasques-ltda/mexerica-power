@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">Poznaj Berga i swój zespół Botów.\nZaloguj się, aby pozostać w synchronizacji.</string>
+    <string name="welcome_sign_in">Zaloguj się lub utwórz konto</string>
+    <string name="welcome_own_server">Użyj własnego serwera</string>
+    <string name="welcome_art">Ilustracja Botów siedzących przy długim stole</string>
+    <string name="welcome_language">Język</string>
+    <string name="welcome_sync_hint">Użyj tego samego konta co na Desktopie, aby zsynchronizować Berga, Boty i komputery.</string>
+</resources>

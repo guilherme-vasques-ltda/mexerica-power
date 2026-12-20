@@ -10,9 +10,16 @@ import { createMiddleware } from 'hono/factory'
 import { config } from '@/config'
 import { db } from '@/lib/db'
 
+import { googleCalendarAvailable } from '../google-calendar/availability'
+import { feedsAvailable } from '../google-calendar/feeds/feeds'
+
 import { humanTurnToken } from './runtime-caller'
 
 import type { AuthVariables } from '@/middleware/auth'
+
+/** Device apps and the calendars all answer only the person's own typed message. */
+export const humanTurnsNeeded = () =>
+  config.mexericaDeviceApps.enabled || googleCalendarAvailable() || feedsAvailable()
 
 type HumanTurnDoc = {
   _id: string
@@ -106,7 +113,7 @@ export function sentMessageId(body: unknown): { sessionId: string; messageId: st
 
 /** Runs ahead of the Nuphos chat route; records only a person's own session, never fails it. */
 export function humanTurnRecorder(
-  enabled: () => boolean = () => config.mexericaDeviceApps.enabled,
+  enabled: () => boolean = humanTurnsNeeded,
   store: () => HumanTurnStore = mongoHumanTurnStore,
 ) {
   return createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
@@ -149,7 +156,7 @@ export async function bindHumanTurn(
   },
   turnKey: string | undefined,
   mcpServers: McpServer[],
-  enabled: () => boolean = () => config.mexericaDeviceApps.enabled,
+  enabled: () => boolean = humanTurnsNeeded,
   store: () => HumanTurnStore = mongoHumanTurnStore,
 ): Promise<void> {
   const mark = requests.getStore()

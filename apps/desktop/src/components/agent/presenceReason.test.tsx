@@ -34,10 +34,10 @@ test('every offline reason has its own plain words and a next step', () => {
 test('the owner is told the fix, anyone else whom to ask', () => {
   const out = offline('runtime_disabled')
 
-  assert.equal(presenceNextStep(out, { owner: true }), 'Switch this Bot to another runtime.')
+  assert.equal(presenceNextStep(out, { owner: true }), 'Switch this Bot to another AI.')
   assert.equal(
     presenceNextStep(out, { owner: false, ownerName: 'Olga' }),
-    'Ask Olga to switch this Bot to another runtime.',
+    'Ask Olga to switch this Bot to another AI.',
   )
   assert.equal(presenceNextStep(out, { owner: false }), 'Ask the Bot’s owner to fix this.')
   assert.equal(

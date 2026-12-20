@@ -4,6 +4,8 @@ import { optional } from './env'
 export const USAGE_SERVICES = [
   'mexerica-ai',
   'voice-live',
+  'voice-speech',
+  'voice-dictation',
   'transcription',
   'translation',
   'web-search',

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Motor oĩva ipype — oike ha ojejapókuri prueba</string>
+    <string name="mexerica_external_opencode">OpenCode — oñemboguapyva’ekue ko komputadórape</string>
+    <string name="mexerica_legacy_opencode">OpenCode — ñemboheko mboyvegua</string>
+    <string name="mexerica_external_pi">Pi — oñemboguapyva’ekue ko komputadórape</string>
+    <string name="mexerica_engine_builtin_name">IA oúva ndive</string>
+</resources>

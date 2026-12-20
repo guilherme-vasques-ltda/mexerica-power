@@ -54,7 +54,7 @@ private fun ProblemText(problem: StorageProblem) =
  * Typing a bucket's keys is not here. The old copies go only after the person's explicit yes.
  */
 @Composable
-internal fun MoveSection(api: BotStorageApi) {
+internal fun MoveSection(api: BotStorageApi, onConnect: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var connection by remember { mutableStateOf<StorageConnection?>(null) }
@@ -94,6 +94,9 @@ internal fun MoveSection(api: BotStorageApi) {
         val bucket = connection?.bucket
         Text(if (bucket != null) stringResource(R.string.mexerica_storage_place_bucket, bucket) else stringResource(R.string.mexerica_storage_place_none),
             style = MaterialTheme.typography.bodySmall)
+        if (onConnect != null) OutlinedButton(onClick = onConnect, modifier = Modifier.testTag("mexerica-storage-connect")) {
+            Text(stringResource(if (bucket != null) R.string.mexerica_my_storage_change else R.string.mexerica_my_storage_title))
+        }
         latest?.let { move -> MoveState(context, move) }
         problem?.let { ProblemText(it) }
         val move = latest

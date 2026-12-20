@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { defaultRemarkPlugins } from 'streamdown'
 
 import { remarkCodexDirectives } from '../../lib/codexDirectives'
+import { remarkCallouts } from '../../mexerica/chat-ui/remarkCallouts'
 
 import { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors'
 import { VisualizeBlock } from './visualize/VisualizeBlock'
@@ -15,7 +16,11 @@ import type { CodeHighlighterPlugin, DiagramPlugin, MathPlugin, PluginConfig } f
 export { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors'
 
 // Streamdown's defaults (GFM), then Codex directives, which need GFM's nodes.
-export const messageRemarkPlugins = [...Object.values(defaultRemarkPlugins), remarkCodexDirectives]
+export const messageRemarkPlugins = [
+  ...Object.values(defaultRemarkPlugins),
+  remarkCodexDirectives,
+  remarkCallouts,
+]
 
 // A ```nuphos-visualize fence runs its HTML in a sandboxed frame; elsewhere it stays code.
 const visualizeRenderers = [{ language: VISUALIZE_LANGUAGES, component: VisualizeBlock }]
@@ -112,7 +117,7 @@ function getCachedPlugins(
 export function useMessagePlugins(markdown: string, visualize: boolean): PluginConfig {
   const needsCode = hasCodeFence(markdown)
   const needsMath = hasMathBlock(markdown)
-  const needsMermaid = hasMermaidFence(markdown)
+  const needsMermaid = needsCode && hasMermaidFence(markdown)
   const needsAny = needsCode || needsMath || needsMermaid
 
   useEffect(() => {

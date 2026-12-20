@@ -57,12 +57,12 @@ export async function steerRunningTurn(
   channel: Pick<AgentConversation, 'sessionId' | 'external'>,
   metadata: MessageMetadata,
 ) {
-  // Lazy so importing this does not pull in the runtime graph.
-  const [{ addRunChannels }, { activeRunForSession }, { steerConversationRuntime }] =
+  const [{ addRunChannels }, { activeRunForSession }, { steerConversationRuntime }, ownerTyped] =
     await Promise.all([
       import('@/lib/agent/run-store'),
       import('@/lib/agent/run-admission'),
       import('@/lib/claude-code-preview/session-execution-state'),
+      import('@/mexerica/owner-typed'),
     ])
   const active = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
@@ -80,18 +80,19 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
+  await ownerTyped.insertedUnsigned(agent.sessionId)
   try {
-    await steerConversationRuntime(
-      agent,
-      { text: messages[0].renderedText, userId: agent.userId, metadata: messages[0].metadata },
-      randomUUID(),
-    )
+    const steer = {
+      text: messages[0].renderedText,
+      userId: agent.userId,
+      metadata: messages[0].metadata,
+      expectedTurnKey: agent.claudeCodePreviewContext?.activeTurnKey,
+    }
+
+    await steerConversationRuntime(agent, steer, randomUUID())
   } catch (error) {
-    // OpenAB stopped waiting for the agent's answer, not the agent for the steer: the posts
-    // are most likely in the turn, so they are taken as an acknowledged steer, not sent again.
     if (!(error instanceof OpenAbRpcError && error.code === STEER_UNACKNOWLEDGED)) return false
   }
-  // Refresh the existing channel attribution after acknowledged delivery.
   await addRunChannels(agent.userId, active.streamId, [channel.sessionId])
   await markRead()
 

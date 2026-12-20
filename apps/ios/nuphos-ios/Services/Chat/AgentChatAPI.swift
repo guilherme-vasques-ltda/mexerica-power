@@ -21,7 +21,7 @@ enum AgentChatAPI {
         var agentRuntime: String?
         var runtimeId: String?
         var initialSessionConfig: [String: String]?
-        var clientCapabilities: [String: Bool]?
+        var clientCapabilities: [String: JSONValue]?
         /// The project a new task opens in (MEP-500), on its first message only.
         var mexericaProjectId: String?
     }

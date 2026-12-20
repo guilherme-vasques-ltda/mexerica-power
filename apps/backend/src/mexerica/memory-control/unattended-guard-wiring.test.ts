@@ -156,6 +156,106 @@ describe('the memory tools refuse a direct write in an unattended turn', () => {
   })
 })
 
+describe('the owner’s own post in their private chat with a Bot counts as their turn', () => {
+  const run = (ownerPost: () => Promise<boolean>, audience: 'private' | 'team' = 'private') => {
+    const p = provider()
+    const tools = guardedMemoryTools(
+      'native',
+      p.provider,
+      ctx,
+      async () => audience,
+      async () => {},
+      'turn',
+      { origin: 'trigger', human: false, ownerPost },
+    )
+
+    return { calls: p.calls, save: () => tools.save_memory!.execute!(save, {} as never) }
+  }
+
+  test('a trigger turn the server proved is the owner’s post saves', async () => {
+    const { calls, save: execute } = run(async () => true)
+
+    expect(await execute()).toEqual({ ok: true, scope: 'personal', memoryId: 'm1' })
+    expect(calls).toHaveLength(1)
+  })
+
+  test('without that proof, or when the proof fails, it is still refused', async () => {
+    for (const ownerPost of [
+      async () => false,
+      async () => {
+        throw new Error('db down')
+      },
+    ]) {
+      const { calls, save: execute } = run(ownerPost)
+
+      expect(((await execute()) as { ok: boolean }).ok).toBe(false)
+      expect(calls).toEqual([])
+    }
+  })
+
+  test('a proof revoked before the write stops it', async () => {
+    let checks = 0
+    const { calls, save: execute } = run(async () => ++checks === 1)
+
+    expect(((await execute()) as { ok: boolean }).ok).toBe(false)
+    expect(checks).toBe(2)
+    expect(calls).toEqual([])
+  })
+
+  test('an audience that leaves the private chat before the write stops it', async () => {
+    const p = provider()
+    let reads = 0
+    const tools = guardedMemoryTools(
+      'native',
+      p.provider,
+      ctx,
+      async () => (++reads === 1 ? 'private' : null),
+      async () => {},
+      'turn',
+      { origin: 'trigger', human: false, ownerPost: async () => true },
+    )
+
+    expect(((await tools.save_memory!.execute!(save, {} as never)) as { ok: boolean }).ok).toBe(
+      false,
+    )
+    expect(p.calls).toEqual([])
+  })
+
+  test('a person’s own turn never needs the proof', async () => {
+    const p = provider()
+    let checks = 0
+    const tools = guardedMemoryTools(
+      'native',
+      p.provider,
+      ctx,
+      async () => 'private',
+      async () => {},
+      'turn',
+      {
+        origin: 'user',
+        human: true,
+        ownerPost: async () => {
+          checks++
+
+          return false
+        },
+      },
+    )
+
+    expect(((await tools.save_memory!.execute!(save, {} as never)) as { ok: boolean }).ok).toBe(
+      true,
+    )
+    expect(checks).toBe(0)
+  })
+
+  test('the proof does not open a group audience', async () => {
+    const { calls, save: execute } = run(async () => true, 'team')
+
+    expect(((await execute()) as { ok: boolean }).ok).toBe(false)
+    expect(calls).toEqual([])
+  })
+})
+
 describe('save_memory never replaces what the owner wrote', () => {
   test('superseding an owner memory is refused before anything is written', async () => {
     storedOrigin = 'human'

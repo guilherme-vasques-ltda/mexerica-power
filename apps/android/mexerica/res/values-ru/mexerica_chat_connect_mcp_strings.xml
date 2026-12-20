@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">Ваш собственный сервер MCP</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">Администратор команды добавляет серверы MCP в Настройках.</string>
+    <string name="mexerica_chat_connect_mcp_add">Добавьте сервер MCP</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Этот сервер нельзя включить для Bots из чата.</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">Все действия этого сервера, включая новые</string>
+    <string name="mexerica_chat_connect_mcp_new">Новый сервер MCP</string>
+    <string name="mexerica_chat_connect_mcp_name">Имя</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">Заголовки</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">Отправляется с каждым запросом, например. Авторизация: носитель &lt;key&gt;. Значения хранятся в зашифрованном виде и никогда больше не отображаются.</string>
+    <string name="mexerica_chat_connect_mcp_header_name">Название заголовка</string>
+    <string name="mexerica_chat_connect_mcp_header_value">Значение заголовка</string>
+    <string name="mexerica_chat_connect_mcp_add_header">Добавить заголовок</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">Удалить заголовок</string>
+    <string name="mexerica_chat_connect_mcp_save">Сохранить</string>
+    <string name="mexerica_chat_connect_mcp_missing">Дайте серверу MCP имя и действительный URL.</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">Не удалось сохранить сервер MCP.</string>
+</resources>

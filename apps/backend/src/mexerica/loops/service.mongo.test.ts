@@ -1,0 +1,274 @@
+// Loops against a real MongoDB: each check is a reminder, the sweep follows it and schedules the
+// next, and the limits, the scope and the token count are query semantics. Runs when
+// TEST_MONGODB_URI is set.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
+import { agentTokenUsage } from '@/lib/agent/token-usage-db'
+import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
+
+import { MAX_LOOPS_PER_BOT } from './policy'
+import { advanceLoops, CHECK_TURN_SOURCE, countLoopTokens } from './advance'
+import { listLoops, pauseLoop, removeLoop, resumeLoop, scheduleLoop, settleLoop } from './service'
+import { loops, setupLoopIndexes } from './store'
+
+const userId = new ObjectId().toHexString()
+const strangerId = new ObjectId().toHexString()
+const teamId = new ObjectId()
+const team = teamId.toHexString()
+const sessionId = `loop-test-${team}`
+const otherSession = `${sessionId}-other`
+const T0 = new Date('2026-12-17T21:00:00.000Z')
+const minutes = (n: number) => new Date(T0.getTime() + n * 60_000)
+const owner = { userId, teamId: team }
+
+const schedule = (request: Record<string, unknown> = {}, session = sessionId, now = T0) =>
+  scheduleLoop(
+    {
+      ...owner,
+      sessionId: session,
+      requestedBy: userId,
+      request: { reason: 'PR merge', check: 'Is PR 12 merged?', ...request },
+    },
+    now,
+  )
+
+/** The reminders' sweep handed the pending check to the conversation. */
+async function deliver(reminderId: string | undefined, at: Date) {
+  await reminders().updateOne(
+    { _id: new ObjectId(reminderId) },
+    { $set: { status: 'delivered', dispatchedAt: at, ackedAt: at, attempts: 1 } },
+  )
+}
+
+const reload = async (id: ObjectId) => (await loops().findOne({ _id: id }))!
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Loops', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await setupReminderIndexes()
+    await setupLoopIndexes()
+    await teams().insertOne({
+      _id: teamId,
+      name: 'loop-test',
+      avatarUrl: '',
+      ownerID: new ObjectId(userId),
+      contactEmails: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      members: [{ userId: new ObjectId(userId), role: 'ADMIN', joinedAt: new Date() }],
+    } as never)
+    for (const id of [sessionId, otherSession])
+      await agentConversations().insertOne({
+        sessionId: id,
+        teamId: team,
+        userId,
+        title: id,
+        firstMessage: 'hi',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+  })
+  beforeEach(async () => {
+    await loops().deleteMany({ teamId: team })
+    await reminders().deleteMany({ userId })
+    await agentTokenUsage().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
+  })
+  afterAll(async () => {
+    await loops().deleteMany({ teamId: team })
+    await reminders().deleteMany({ userId })
+    await agentTokenUsage().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionId, otherSession] } })
+    await teams().deleteOne({ _id: teamId })
+    await closeDb()
+  })
+
+  test('scheduling puts the first check in the conversation as an alarm it set itself', async () => {
+    const loop = await schedule({ inMinutes: 30 })
+    const reminder = await reminders().findOne({ _id: new ObjectId(loop.reminderId) })
+
+    expect(loop.status).toBe('active')
+    expect(loop.nextCheckAt).toEqual(minutes(30))
+    expect(reminder).toMatchObject({
+      sessionId,
+      kind: 'alarm',
+      createdBy: 'conversation',
+      status: 'pending',
+      dueAt: minutes(30),
+    })
+    expect(reminder!.text).toContain(`Loop ${loop._id.toHexString()}, check 1 of at most 8`)
+  })
+
+  test('an unsettled check is followed by the next, waiting longer each time, until the last', async () => {
+    const loop = await schedule({ inMinutes: 15, maxChecks: 3 })
+
+    await deliver(loop.reminderId, minutes(15))
+    expect(await advanceLoops(minutes(16))).toBe(1)
+    let now = await reload(loop._id)
+
+    expect(now.checks).toBe(1)
+    expect(now.wakes.map((wake) => wake.at)).toEqual([minutes(15)])
+    expect(now.nextCheckAt).toEqual(minutes(31))
+    expect(now.reminderId).not.toBe(loop.reminderId)
+
+    await deliver(now.reminderId, minutes(31))
+    await advanceLoops(minutes(32))
+    now = await reload(loop._id)
+    expect(now.nextCheckAt).toEqual(minutes(92))
+    const last = await reminders().findOne({ _id: new ObjectId(now.reminderId) })
+
+    expect(last!.text).toContain('This is the last check')
+
+    await deliver(now.reminderId, minutes(92))
+    await advanceLoops(minutes(93))
+    now = await reload(loop._id)
+    expect(now).toMatchObject({ status: 'exhausted', checks: 3 })
+    expect(now.reminderId).toBeUndefined()
+    expect(now.expireAt).toBeInstanceOf(Date)
+  })
+
+  test('a second sweep over the same delivery counts it once', async () => {
+    const loop = await schedule()
+
+    await deliver(loop.reminderId, minutes(15))
+    await Promise.all([advanceLoops(minutes(16)), advanceLoops(minutes(16))])
+    const now = await reload(loop._id)
+
+    expect(now.checks).toBe(1)
+    expect(await reminders().countDocuments({ userId, status: 'pending' })).toBe(1)
+  })
+
+  test('the deadline ends the loop even with checks left', async () => {
+    const loop = await schedule({ inMinutes: 50, deadlineHours: 1 })
+
+    await deliver(loop.reminderId, minutes(50))
+    await advanceLoops(minutes(51))
+    let now = await reload(loop._id)
+
+    expect(now.nextCheckAt).toEqual(minutes(60))
+    await deliver(now.reminderId, minutes(60))
+    await advanceLoops(minutes(60))
+    now = await reload(loop._id)
+    expect(now.status).toBe('exhausted')
+  })
+
+  test('settling takes back the pending check and repeats safely', async () => {
+    const loop = await schedule()
+    const id = loop._id.toHexString()
+    const done = await settleLoop({ ...owner, sessionId }, id, 'done', 'merged', minutes(1))
+
+    expect(done).toMatchObject({ status: 'resolved', outcome: 'merged' })
+    expect((await reminders().findOne({ _id: new ObjectId(loop.reminderId) }))!.status).toBe(
+      'cancelled',
+    )
+    expect((await settleLoop({ ...owner, sessionId }, id, 'done', undefined)).status).toBe(
+      'resolved',
+    )
+    await expect(settleLoop({ ...owner, sessionId }, id, 'cancelled', undefined)).rejects.toThrow(
+      'already ended',
+    )
+    await advanceLoops(minutes(2))
+    expect((await reload(loop._id)).status).toBe('resolved')
+  })
+
+  test('a Bot settles only its own conversation’s loops, and nobody else’s', async () => {
+    const loop = await schedule()
+    const id = loop._id.toHexString()
+
+    await expect(
+      settleLoop({ ...owner, sessionId: otherSession }, id, 'done', undefined),
+    ).rejects.toThrow('Loop not found')
+    await expect(
+      settleLoop({ userId: strangerId, teamId: team }, id, 'done', undefined),
+    ).rejects.toThrow('Loop not found')
+    expect(await listLoops({ userId: strangerId, teamId: team })).toHaveLength(0)
+    expect(await listLoops({ ...owner, sessionId: otherSession })).toHaveLength(0)
+    expect(await listLoops(owner)).toHaveLength(1)
+  })
+
+  test('a conversation holds at most the Bot limit of open loops', async () => {
+    for (let i = 0; i < MAX_LOOPS_PER_BOT; i += 1) await schedule()
+    await expect(schedule()).rejects.toThrow('open loops')
+    await schedule({}, otherSession)
+  })
+
+  test('pause takes back the check; resume schedules the next one', async () => {
+    const loop = await schedule()
+    const id = loop._id.toHexString()
+    const paused = await pauseLoop(owner, id, minutes(1))
+
+    expect(paused.status).toBe('paused')
+    expect(paused.reminderId).toBeUndefined()
+    expect((await reminders().findOne({ _id: new ObjectId(loop.reminderId) }))!.status).toBe(
+      'cancelled',
+    )
+    await advanceLoops(minutes(2))
+    expect((await reload(loop._id)).status).toBe('paused')
+    const resumed = await resumeLoop(owner, id, minutes(60))
+
+    expect(resumed.status).toBe('active')
+    expect(resumed.nextCheckAt).toEqual(minutes(75))
+    expect((await reminders().findOne({ _id: new ObjectId(resumed.reminderId) }))!.status).toBe(
+      'pending',
+    )
+  })
+
+  test('removing ends the loop, and it stays listed as ended', async () => {
+    const loop = await schedule()
+    const removed = await removeLoop(owner, loop._id.toHexString(), minutes(1))
+
+    expect(removed.status).toBe('cancelled')
+    expect((await listLoops(owner, minutes(2))).map((row) => row.status)).toEqual(['cancelled'])
+  })
+
+  test('a check the conversation can no longer receive ends the loop', async () => {
+    const loop = await schedule()
+
+    await reminders().updateOne(
+      { _id: new ObjectId(loop.reminderId) },
+      { $set: { status: 'failed', failureReason: 'gone' } },
+    )
+    await advanceLoops(minutes(16))
+    expect((await reload(loop._id)).status).toBe('cancelled')
+  })
+
+  test('each check adds the tokens of the turn it started, once', async () => {
+    const loop = await schedule()
+    const row = (createdAt: Date, totalTokens: number, turnSource = CHECK_TURN_SOURCE) => ({
+      recordId: new ObjectId().toHexString(),
+      sessionId,
+      userId,
+      teamId: team,
+      operation: 'agent.turn',
+      source: 'agent-runtime' as const,
+      kind: 'step_total' as const,
+      accounting: 'upstream_reported' as const,
+      provider: 'codex',
+      modelId: 'm',
+      tokens: { totalTokens },
+      createdAt,
+      turnSource,
+    })
+
+    await agentTokenUsage().insertMany([
+      row(minutes(14), 999),
+      row(minutes(16), 1200, 'app'),
+      row(minutes(17), 3000),
+      row(minutes(17), 500),
+      row(minutes(40), 7000),
+    ] as never)
+    await deliver(loop.reminderId, minutes(15))
+    await advanceLoops(minutes(16))
+    expect(await countLoopTokens(minutes(20))).toBe(0)
+    expect(await countLoopTokens(minutes(31))).toBe(1)
+    expect(await countLoopTokens(minutes(32))).toBe(0)
+    const now = await reload(loop._id)
+
+    expect(now.tokens).toBe(3500)
+    expect(now.wakes[0]).toMatchObject({ tokens: 3500, counted: true })
+  })
+})

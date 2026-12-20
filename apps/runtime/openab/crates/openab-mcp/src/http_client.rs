@@ -82,7 +82,7 @@ impl OAuthHttp {
         request: oauth2::HttpRequest,
         redirect_policy: OAuthHttpRedirectPolicy,
     ) -> Result<oauth2::HttpResponse, OAuthHttpClientError> {
-        let error = |e: reqwest::Error| OAuthHttpClientError::new(e.to_string());
+        let error = |e: reqwest::Error| OAuthHttpClientError::from(e.to_string());
         let client = match redirect_policy {
             OAuthHttpRedirectPolicy::Stop => &self.stop,
             _ => &self.follow,
@@ -98,7 +98,7 @@ impl OAuthHttp {
         let mut body = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(error)? {
             if chunk.len() > OAUTH_MAX_BODY_BYTES - body.len() {
-                return Err(OAuthHttpClientError::new(format!(
+                return Err(OAuthHttpClientError::from(format!(
                     "OAuth HTTP response body exceeds {OAUTH_MAX_BODY_BYTES} bytes"
                 )));
             }
@@ -106,7 +106,7 @@ impl OAuthHttp {
         }
         builder
             .body(body)
-            .map_err(|e| OAuthHttpClientError::new(e.to_string()))
+            .map_err(|e| OAuthHttpClientError::from(e.to_string()))
     }
 }
 

@@ -37,6 +37,22 @@ export const SKILL_PACK_SOURCES: readonly SkillPackSource[] = [
     license: { spdx: 'MIT', marker: 'Permission is hereby granted, free of charge' },
     maxBytes: 5_000_000,
   },
+  {
+    id: 'cinetic',
+    host: 'github.com',
+    owner: 'Leonxlnx',
+    repo: 'cinetic',
+    title: 'Cinetic',
+    publisher: 'Leonxlnx',
+    description: {
+      en: 'Motion design for Bots: launch films, product demos and explainer videos rendered from code. Start with Cinetic Studio (Python and FFmpeg). The older cinetic kit uses Remotion, which has its own license.',
+      'pt-BR':
+        'Motion design para Bots: vídeos de lançamento, demonstrações de produto e vídeos explicativos feitos a partir de código. Comece pelo Cinetic Studio (Python e FFmpeg). O kit antigo cinetic usa o Remotion, que tem licença própria.',
+    },
+    homepage: 'https://github.com/Leonxlnx/cinetic',
+    license: { spdx: 'MIT', marker: 'Permission is hereby granted, free of charge' },
+    maxBytes: 15_000_000,
+  },
 ]
 
 export const packRepo = (pack: SkillPackSource) => `${pack.owner}/${pack.repo}`

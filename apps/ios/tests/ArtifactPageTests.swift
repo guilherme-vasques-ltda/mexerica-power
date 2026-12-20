@@ -34,6 +34,12 @@ struct ArtifactPageTests {
         let visualization = Visualize.document("<p>v</p>", dark: false)
         check(visualization.contains("require-trusted-types-for 'script'"), "a visualization requires Trusted Types too")
         check(visualization.range(of: "createPolicy('default'")!.lowerBound < visualization.range(of: "<p>v</p>")!.lowerBound, "its default policy comes first")
+        let template = #"<template SHADOWROOTMODE="open"><p>Template sample</p></template>"#
+        for preview in [ArtifactPage.page(template), Visualize.document(template, dark: false)] {
+            let content = preview.range(of: "<template")!.lowerBound
+            check(preview.range(of: "MutationObserver")!.lowerBound < content, "the frame guard comes before the template")
+            check(preview[content...].hasPrefix(#"<template data-removed-shadowrootmode="open">"#), "the template stays inert")
+        }
 
         let d = directives(doc)
         let cdns = ["https://cdn.jsdelivr.net", "https://unpkg.com", "https://cdnjs.cloudflare.com"]

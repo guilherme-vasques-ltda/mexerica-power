@@ -2,6 +2,7 @@
 // source confirmed and what it did not, and offers a next step without taking it.
 import { MINUTE, localTime, meetingPhase } from './brief-policy'
 
+import type { PreMeetingPrep } from './brief-meeting-prep'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefSignal } from './brief-store'
 import type {
@@ -24,6 +25,7 @@ export function meetingDraft(
   check: NonNullable<TriggerCheck>,
   prefs: BriefPreferences,
   now: Date,
+  prep?: PreMeetingPrep,
 ): Draft | null {
   const id = (variant: string) => `s.${String(signal._id)}.${variant}`
   const limit =
@@ -72,6 +74,10 @@ export function meetingDraft(
   const minutes = Math.ceil((signal.startsAt.getTime() - now.getTime()) / MINUTE)
   const time = localTime(signal.startsAt, prefs.timeZone)
   const leads = [...(signal.leads ?? [])].sort((a, b) => b - a).join(' e ')
+  const recapBullets = prep?.bullets ?? []
+  const formattedBullets = recapBullets.map((bullet) => `• ${bullet}`).join(' ')
+  const recapLine =
+    recapBullets.length > 0 ? ` Notas recentes de reuniões: ${formattedBullets}` : ''
 
   return {
     id: id(phase),
@@ -81,8 +87,8 @@ export function meetingDraft(
         : `Reunião às ${time}`,
     detail:
       phase === 'imminent'
-        ? `Começa por volta de ${time}. Se ainda precisar, abra o link pelo convite no seu calendário.`
-        : `Começa por volta de ${time}, em ${String(minutes)} minutos. Horário calculado pelo aviso de ${leads} min do seu gatilho. ${AGENDA_SUGGESTION}`,
+        ? `Começa por volta de ${time}. Se ainda precisar, abra o link pelo convite no seu calendário.${recapLine}`
+        : `Começa por volta de ${time}, em ${String(minutes)} minutos. Horário calculado pelo aviso de ${leads} min do seu gatilho. ${AGENDA_SUGGESTION}${recapLine}`,
     at: signal.startsAt.toISOString(),
     source: 'calendar',
     kind: 'meeting',
@@ -90,6 +96,9 @@ export function meetingDraft(
     verified: [
       'O calendário avisou que a reunião vai começar',
       'Nenhum cancelamento ou alteração chegou depois do aviso',
+      ...(recapBullets.length > 0
+        ? ['As notas recentes vieram da sua categoria Reuniões (máx. 3 trechos)']
+        : []),
     ],
     unverified: ['Link da chamada', ...unverified],
     ...(phase === 'soon' ? { suggestion: AGENDA_SUGGESTION } : {}),

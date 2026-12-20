@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_task_title">Новая задача</string>
+    <string name="new_task_cancel">Отмена</string>
+    <string name="new_task_welcome">Что дальше?</string>
+    <string name="new_task_welcome_name">Что дальше, %1$s?</string>
+</resources>

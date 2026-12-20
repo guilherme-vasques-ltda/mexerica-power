@@ -235,7 +235,7 @@ export const CREDENTIAL_LISTERS: Record<SelectionKey, Lister> = {
     provider: 'personal',
     available: (o) => o.personalCredentials,
     idOf: (c) => c.provider,
-    details: personalCredentialDetails,
+    details: (c, _id, options) => personalCredentialDetails(c, options),
     unsetMeansAll: true,
   }),
   deviceIds: (selectedIds, options) => {
@@ -284,19 +284,22 @@ export function gmailEntries(gmail: GmailAccess): ClaudeCodeCredentialEntry[] {
     id: accounts.length === 1 ? 'gmail' : `gmail:${account.id}`,
     credentialPath: `personal-credentials/gmail/token?connectionId=${account.id}`,
     label: `${account.displayName} (${account.login})`,
-    hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
+    hint: `${gmail.hint} Raw OAuth tokens stay server-side; call POST /teams/$TEAM/personal-credentials/google/read (direct reads), POST /teams/$TEAM/personal-credentials/gmail/send (direct send), or \`bash skills/google-workspace/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'\`; see skills/google-workspace/SKILL.md.`,
   }))
 }
 
 export async function listSessionCredentials(
   agent: AgentRef,
   teamId: string,
+  agentRuntime?: string,
 ): Promise<SessionCredentials> {
   const [selection, options] = await Promise.all([
     getAgentCredentialAccess(agent, teamId),
     getAgentCredentialOptions(teamId, agent.userId),
   ])
-
+  const runtime = agentRuntime ?? agent.agentRuntime
+  const withRuntime = (value: AgentCredentialOptions): AgentCredentialOptions =>
+    runtime ? { ...value, agentRuntime: runtime } : value
   const owner = agent.conversationOwnerUserId
 
   if (!owner || owner === agent.userId) {
@@ -304,9 +307,14 @@ export async function listSessionCredentials(
       ? await catalogGmailAccess(agent, teamId)
       : undefined
 
-    if (!gmail) return withCatalogEntries(agent, teamId, partitionCredentials(selection, options))
+    if (!gmail)
+      return withCatalogEntries(
+        agent,
+        teamId,
+        partitionCredentials(selection, withRuntime(options)),
+      )
     const listed = partitionCredentials(selection, {
-      ...options,
+      ...withRuntime(options),
       personalCredentials: options.personalCredentials.filter(
         (entry) => entry.provider !== 'gmail',
       ),
@@ -324,7 +332,7 @@ export async function listSessionCredentials(
   return partitionCredentials(
     { ...selection, deviceIds: ownerSelection.deviceIds },
     {
-      ...options,
+      ...withRuntime(options),
       devices: ownerOptions.devices,
       personalCredentials: options.personalCredentials.filter(
         (entry) => entry.provider !== 'gmail',
@@ -336,6 +344,7 @@ export async function listSessionCredentials(
 export async function listSelectedCredentials(
   agent: AgentRef,
   teamId: string,
+  agentRuntime?: string,
 ): Promise<ClaudeCodeCredentialEntry[]> {
-  return (await listSessionCredentials(agent, teamId)).selected
+  return (await listSessionCredentials(agent, teamId, agentRuntime)).selected
 }

@@ -70,11 +70,38 @@ const DETAIL_NOTICE = /(?:^|\n)Internal error\n> (?:Error running remote compact
  * in its own error), and a spent OpenRouter key (`Key limit exceeded (total limit)`).
  */
 const CLAUDE_USAGE_LIMIT =
-  /^(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded)\b)/u
+  /^(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded|Prompt tokens limit exceeded)\b)/u
 /** A credential the CLI can no longer use: Claude's `Failed to authenticate: …`, Codex's refusals and 401s, a provider key disabled or revoked (403). */
 const CLAUDE_AUTH_FAILED =
   /^(?:Failed to authenticate\b|Invalid API key\b|unexpected status 401 Unauthorized\b|.*Please run \/login\b|workspace routing discovery unauthorized\b|Your access token could not be refreshed\b|(?:The model provider refused the request: )?403 Forbidden, Authorization failed\b)/u
-const isProductStateNotice = (n: string) => CLAUDE_USAGE_LIMIT.test(n) || CLAUDE_AUTH_FAILED.test(n)
+const BALANCE_EXHAUSTED =
+  /^(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?$/u
+const CREDITS_EXHAUSTED =
+  /^(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u
+
+export const isBalanceExhaustedNotice = (notice: string) =>
+  BALANCE_EXHAUSTED.test(notice) || CREDITS_EXHAUSTED.test(notice)
+const isProductStateNotice = (n: string) =>
+  CLAUDE_USAGE_LIMIT.test(n) || CLAUDE_AUTH_FAILED.test(n) || isBalanceExhaustedNotice(n)
+
+/**
+ * Provider workspace and key management links embedded in upstream error text (such as
+ * OpenRouter's `/workspaces/...` or `/settings/keys/...` URLs) are trimmed to the provider origin
+ * so end users are not shown unactionable dashboard paths.
+ */
+const PROVIDER_MANAGEMENT_URL =
+  /https?:\/\/(?:www\.)?openrouter\.ai\/(?:workspaces|keys|settings\/keys)(?:\/[^\s"'<>()`*\]]*)?(?![\w-])/giu
+const TRAILING_PUNCTUATION = new Set(['.', ',', ';', ':', '!', '?'])
+
+export function sanitizeUpstreamErrorText(text: string): string {
+  return text.replace(PROVIDER_MANAGEMENT_URL, (url) => {
+    let end = url.length
+
+    while (end > 0 && TRAILING_PUNCTUATION.has(url.charAt(end - 1))) end -= 1
+
+    return `https://openrouter.ai${url.slice(end)}`
+  })
+}
 
 /** The agent's own reason: after `Internal error: `, or a usage/sign-in notice on a `> ` line. */
 export function claudeNotice(error: unknown): string | undefined {
@@ -105,11 +132,27 @@ export function isRuntimeAuthRequired(error: unknown): boolean {
 
 export const RUNTIME_USAGE_EXHAUSTED_CODE = 'runtime_usage_exhausted'
 
+function usageExhaustedNotice(reason?: string): string {
+  const detail = reason ? ` (${reason})` : ''
+
+  return `This agent’s provider account has no usage left${detail}. Add credits or wait for its allowance to reset, or switch to another agent, then resend your message.`
+}
+
 /** The sentence a client shows for a provider that refuses to bill, or undefined. */
 export function runtimeUsageExhaustedMessage(error: unknown): string | undefined {
   const notice = claudeNotice(error)
 
-  if (notice && CLAUDE_USAGE_LIMIT.test(notice)) return notice
+  if (notice && BALANCE_EXHAUSTED.test(notice)) return 'Insufficient Balance'
+  if (notice) {
+    const credits = CREDITS_EXHAUSTED.exec(notice)
+
+    if (credits) return credits[0]
+    if (CLAUDE_USAGE_LIMIT.test(notice)) {
+      if (sanitizeUpstreamErrorText(notice) !== notice) return usageExhaustedNotice()
+
+      return notice
+    }
+  }
   // A caller may wrap the gateway's refusal, so its causes are read too.
   let match: RegExpExecArray | null = null
   let cause = error
@@ -120,10 +163,9 @@ export function runtimeUsageExhaustedMessage(error: unknown): string | undefined
   }
   if (!match) return undefined
   // The gateway appends its request id, which means nothing to the user.
-  const reason = match[1]?.split(' requestId=')[0]?.trim()
-  const detail = reason ? ` (${reason})` : ''
+  const reason = sanitizeUpstreamErrorText(match[1]?.split(' requestId=')[0]?.trim() ?? '')
 
-  return `This agent’s provider account has no usage left${detail}. Add credits or wait for its allowance to reset, or switch to another agent, then resend your message.`
+  return usageExhaustedNotice(reason)
 }
 
 /**

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { ArrowUp, Loader2, Square, X } from 'lucide-react'
+import { ArrowUp, Loader2, Paperclip, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
@@ -84,6 +84,7 @@ export function DictationBar({
   onCancel,
   onStop,
   onSend,
+  onAttachAudio,
 }: {
   phase: VoicePhase
   elapsedMs: number
@@ -91,6 +92,7 @@ export function DictationBar({
   onCancel: () => void
   onStop: () => void
   onSend: () => void
+  onAttachAudio?: () => void
 }) {
   const stop = useRef<HTMLButtonElement>(null)
   const discard = useRef<HTMLButtonElement>(null)
@@ -145,6 +147,18 @@ export function DictationBar({
           <Loader2 className="size-4 shrink-0 animate-spin" />
           {t('Transcribing…')}
         </span>
+      )}
+      {onAttachAudio && (
+        <button
+          type="button"
+          onClick={onAttachAudio}
+          disabled={!recording}
+          className={GREY}
+          title={t('Attach audio recording')}
+          aria-label={t('Attach audio recording')}
+        >
+          <Paperclip className="size-3.5" />
+        </button>
       )}
       <button
         ref={stop}

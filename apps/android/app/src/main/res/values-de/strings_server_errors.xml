@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Falsche E-Mail-Adresse oder falsches Passwort</string>
+    <string name="mx_server_error_otp_invalid">Falscher oder abgelaufener Code</string>
+    <string name="mx_server_error_otp_cooldown">Zu viele Codes angefordert – versuche es später noch einmal</string>
+    <string name="mx_server_error_unauthorized">Ungültige oder abgelaufene Sitzung. Melde dich erneut an.</string>
+    <string name="mx_server_error_forbidden">Du bist kein Mitglied dieses Teams</string>
+    <string name="mx_server_error_validation_error">Ungültige Eingabe</string>
+    <string name="mx_server_error_internal_error">Interner Serverfehler</string>
+    <string name="mx_server_error_runtime_offline">Der Computer ist offline. Öffne es und versuche es erneut.</string>
+    <string name="mx_server_error_sign_in_failed">Die Anmeldung ist fehlgeschlagen. Verwende deine bestehende Anmeldemethode oder versuche es erneut.</string>
+    <string name="mx_server_error_account_exists">Nutz deine bisherige Anmeldemethode.</string>
+    <string name="mx_server_error_invalid_state">Anmeldung abgelaufen. Bitte versuche es erneut.</string>
+    <string name="mx_server_error_invalid_handle">Starte die Anmeldung erneut über die App</string>
+    <string name="mx_server_error_invalid_mfa_code">Dieser Code ist ungültig</string>
+    <string name="mx_server_error_mfa_challenge_expired">Diese Anmeldung ist abgelaufen. Melde dich erneut an.</string>
+    <string name="mx_server_error_rate_limited">Zu viele Versuche; warte ein paar Minuten</string>
+    <string name="mx_server_error_user_not_found">Dein Konto existiert nicht mehr</string>
+    <string name="mx_server_error_username_taken">Dieser Benutzername wird bereits verwendet</string>
+    <string name="mx_server_error_invalid_user_code">Dieser Code ist falsch oder abgelaufen</string>
+    <string name="mx_server_error_email_not_configured">Die E-Mail-Anmeldung ist auf diesem Server nicht verfügbar</string>
+    <string name="mx_server_error_session_required">Melde dich erneut an, um fortzufahren</string>
+    <string name="mx_server_error_ai_consent_required">Lesen und akzeptiere den aktuellen Hinweis zur KI-Datenfreigabe in der App, bevor du KI-Funktionen nutzen</string>
+    <string name="mx_server_error_forbidden_roles">Erfordert eine der Rollen: %1$s.</string>
+    <string name="mx_server_error_bad_request">Prüfe die Angaben und versuche es erneut.</string>
+    <string name="mx_server_error_unauthorized_status">Melde dich erneut an.</string>
+    <string name="mx_server_error_forbidden_status">Du hast dafür keine Berechtigung.</string>
+    <string name="mx_server_error_not_found_status">Dies existiert nicht mehr.</string>
+    <string name="mx_server_error_conflict">Etwas hat sich beim Bearbeiten geändert. Aktualisiere und versuche es erneut.</string>
+    <string name="mx_server_error_too_large">Zu groß.</string>
+    <string name="mx_server_error_too_many_attempts">Zu viele Versuche. Warte kurz.</string>
+    <string name="mx_server_error_server_problem">Der Server hatte ein Problem. Versuche es erneut.</string>
+    <string name="mx_server_error_offline">Du bist offline. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="mx_server_error_timeout">Der Server hat zu lange gebraucht. Versuche es erneut.</string>
+    <string name="mx_server_error_unreachable">Server nicht erreichbar. Versuche es erneut.</string>
+    <string name="mx_server_error_credential_key_unavailable">Sicherer Speicher ist auf diesem Server nicht verfügbar. Sag der Person Bescheid, die ihn verwaltet.</string>
+</resources>

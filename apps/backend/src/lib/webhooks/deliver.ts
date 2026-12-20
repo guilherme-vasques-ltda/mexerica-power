@@ -42,7 +42,7 @@ export async function sendWebhook(
 
   for (const header of hook.headers) headers.set(header.name, decryptWebhookSecret(header.value))
   headers.set('content-type', 'application/json')
-  headers.set('user-agent', 'Nuphos-Webhooks/1.0')
+  headers.set('user-agent', 'Mexerica-Webhooks/1.0')
   headers.set('webhook-id', id)
   headers.set('webhook-timestamp', String(Math.floor(at.getTime() / 1000)))
   try {
@@ -100,8 +100,8 @@ async function prepare(
       data: {
         ...params,
         next: {
-          check: { tool: 'nuphos_check', session_id: delivery.sessionId },
-          reply: { tool: 'nuphos_ask', session_id: delivery.sessionId },
+          check: { action: 'check', tool: 'nuphos_check', session_id: delivery.sessionId },
+          reply: { action: 'reply', tool: 'nuphos_ask', session_id: delivery.sessionId },
         },
       },
     }),

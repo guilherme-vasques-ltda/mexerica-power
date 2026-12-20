@@ -2,6 +2,7 @@
 // anything: whether the owner still wants this message sent, right now.
 import { fileByteLimit } from './bridge-media'
 import { checkpointJob, claimJob, finishJob, releaseJob } from './jobs'
+import { DEFAULT_TRANSCRIPTION_PREFERENCE, providerFor } from './preferences'
 import { transcribes } from './settings'
 import {
   isManaged,
@@ -14,6 +15,7 @@ import {
 import type { TranscriptionJob } from './jobs'
 import type { StoredMediaSource } from './media-upload'
 import type { BotChoice } from './bot-settings'
+import type { TranscriptionPreference, TranscriptionProvider } from './preferences'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { ProviderUse } from '@/mexerica/metering/sources'
 import type { Upstream } from '@/mexerica/voice/keys'
@@ -59,8 +61,10 @@ export type WorkerDeps = {
   keys: () => SessionSealKeys
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   choice(botId: string): Promise<BotChoice>
-  /** The owner's own provider key, opened, with its revision; null when they saved none. */
-  ownerKey(userId: string): Promise<OwnerKey | null>
+  /** The owner's own key for a provider (Mamute when unnamed), opened; null when they saved none. */
+  ownerKey(userId: string, provider?: TranscriptionProvider): Promise<OwnerKey | null>
+  /** The owner's provider and sources; today's behaviour, Mamute with every source on, if unset. */
+  preference?: (userId: string) => Promise<TranscriptionPreference>
   /** The bridge while it is linked; null otherwise. */
   bridge(): Pick<BridgeClient, 'request' | 'features'> | null
   target(botId: string, chat: string, waId: string): Promise<TranscriptTarget | null>
@@ -85,7 +89,9 @@ export type WorkerDeps = {
   log?: (event: string) => void
 }
 
-export type Allowed = { ok: true; key: OwnerKey } | { ok: false; state: TranscriptState }
+export type Allowed =
+  | { ok: true; key: OwnerKey; provider: TranscriptionProvider }
+  | { ok: false; state: TranscriptState }
 
 /**
  * Whether the owner still wants this message sent right now: transcription on, the message still
@@ -126,9 +132,28 @@ export async function allowed(
   if (job.seconds > settings.maxFileMinutes * 60 || job.bytes > fileByteLimit(settings)) {
     return { ok: false, state: 'too_long' }
   }
-  // Past the first step, the record goes on only with the key that started it. The owner's own
-  // key pays first; without it, the operator's, where the operator offers it.
+  const preference = (await deps.preference?.(job.ownerId)) ?? DEFAULT_TRANSCRIPTION_PREFERENCE
+  const picked = providerFor(preference, 'whatsapp')
+
+  if (!picked.ok && picked.code === 'transcription_source_off') return { ok: false, state: 'off' }
+  // Past the first step, the record goes on only with the key that started it.
   const started = job.step === 'queued' ? sameKey?.revision : job.keyRevision
+
+  // A provider the operator no longer offers, or Deepgram without the owner's own key, fails
+  // clearly: the media never goes to another provider than the one picked.
+  if (!picked.ok || picked.provider === 'deepgram') {
+    const own = picked.ok ? await deps.ownerKey(job.ownerId, 'deepgram') : null
+
+    if (!own) {
+      deps.log?.(`transcription.${picked.ok ? 'transcription_key_missing' : picked.code}`)
+
+      return { ok: false, state: 'failed' }
+    }
+    if (started !== undefined && own.revision !== started) return { ok: false, state: 'off' }
+
+    return { ok: true, key: own, provider: 'deepgram' }
+  }
+  // The owner's own key pays first; without it, the operator's, where the operator offers it.
   const own = isManaged(started) ? null : await deps.ownerKey(job.ownerId)
   const managed = settings.managedKey
     ? { key: settings.managedKey, revision: managedRevision(settings.managedKey) }
@@ -138,7 +163,7 @@ export async function allowed(
   if (!key || (job.step !== 'queued' && !job.keyRevision)) return { ok: false, state: 'off' }
   if (started !== undefined && key.revision !== started) return { ok: false, state: 'off' }
 
-  return { ok: true, key }
+  return { ok: true, key, provider: 'mamute' }
 }
 
 /**
@@ -152,6 +177,7 @@ export async function settleFile(
   billedSeconds: number | undefined,
   settings: MexericaTranscriptionSettings,
   at: Date,
+  provider?: string,
 ): Promise<void> {
   const managed = isManaged(payer)
 
@@ -170,5 +196,6 @@ export async function settleFile(
     ok: billedSeconds !== undefined,
     at,
     context: { teamId: job.teamId, botId: job.botId },
+    ...(provider ? { provider } : {}),
   })
 }

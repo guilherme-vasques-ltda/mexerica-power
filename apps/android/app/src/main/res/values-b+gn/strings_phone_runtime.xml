@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">Ko teléfono motor IA</string>
+    <string name="phone_runtime_notification_title">Nuphos omba’apo ko teléfono-pe</string>
+    <string name="phone_runtime_notification_text">Bots ikatu omba’apo Nuphos oĩ aja tapykuépe.</string>
+    <string name="phone_runtime_this_phone">Ko teléfono</string>
+    <string name="phone_runtime_off">Off</string>
+    <string name="phone_runtime_starting">Oñepyrũvo</string>
+    <string name="phone_runtime_connecting">Oñembojoajúvo</string>
+    <string name="phone_runtime_online">En línea-pe</string>
+    <string name="phone_runtime_online_sign_in">Online · eike Codex-pe</string>
+    <string name="phone_runtime_paused">Opyta eipe’a peve Nuphos</string>
+    <string name="phone_runtime_unavailable">Ndojeguerekói</string>
+    <string name="phone_runtime_unavailable_body">Ko Nuphos ndoguerekói teléfono motor IA.</string>
+    <string name="phone_runtime_failed">Ndaikatúi oñepyrũ</string>
+    <string name="phone_runtime_failed_body">Teléfono motor IA opyta. Eha’ã jey.</string>
+    <string name="phone_runtime_use">Eiporu ko teléfono</string>
+    <string name="phone_runtime_use_body">Emongu’e Bots ko teléfono-pe. Opyta ojoajúpe ejoko peve.</string>
+    <string name="phone_runtime_stop">Epyta</string>
+</resources>

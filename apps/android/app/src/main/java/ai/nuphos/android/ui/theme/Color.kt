@@ -14,36 +14,36 @@ import androidx.compose.ui.graphics.toArgb
  */
 
 // Ink & actions (`text.*`, `action.primary`)
-val BrandLight = Color(0xFF1C1A17)
+val BrandLight = Color(0xFF242424)
 val BrandDark = Color(0xFFF2F0EC)
-val BodyLight = Color(0xFF5E4E42)
+val BodyLight = Color(0xFF494B4E)
 val BodyDark = Color(0xFFAEB4BC)
-val MutedLight = Color(0xFF5E4E42)
+val MutedLight = Color(0xFF494B4E)
 val MutedDark = Color(0xFFAEB4BC)
 val InverseInkLight = Color(0xFFFFF8EE)
 val InverseInkDark = Color(0xFF171A1D)
 val BrandTextLight = Color(0xFF2F4F7F)
 val BrandTextDark = Color(0xFF7C9CCB)
-val AvatarGradientLight = listOf(Color(0xFF5C5852), BrandLight)
+val AvatarGradientLight = listOf(Color(0xFF5E6064), BrandLight)
 val AvatarGradientDark = listOf(Color(0xFFB8B4AD), BrandDark)
 
-// Warm surfaces (`surface.canvas`, `surface.sheet`, `surface.raised`, `surface.sunken`)
-val CanvasLight = Color(0xFFF3E9DA)
+// Neutral light surfaces, slate dark (`surface.canvas`, `surface.sheet`, `surface.raised`, `surface.sunken`)
+val CanvasLight = Color(0xFFF4F5F6)
 val CanvasDark = Color(0xFF0F1113)
-val SurfaceLight = Color(0xFFFFF8EE)
+val SurfaceLight = Color(0xFFFFFFFF)
 val SurfaceDark = Color(0xFF171A1D)
-val RaisedLight = Color(0xFFFFFDF9)
+val RaisedLight = Color(0xFFFFFFFF)
 val RaisedDark = Color(0xFF1D2024)
 val SunkenDark = Color(0xFF0B0D0F)
 val SurfaceLowDark = Color(0xFF1A1D21)
 /** iOS `Theme.chatCanvas` aliases `Theme.surface` (`surface.sheet`). */
 val ChatCanvasLight = SurfaceLight
 val ChatCanvasDark = SurfaceDark
-val BubbleLight = Color(0xFFF0E6D6)
+val BubbleLight = Color(0xFFEEEFF1)
 val BubbleDark = Color(0xFF282C31)
 
 // Control strokes (`line.control`)
-val LineControlLight = Color(0xFFEADFCF)
+val LineControlLight = Color(0xFFDCDDE0)
 val LineControlDark = Color(0xFF32373D)
 
 // Status (`status.success`, `status.warning`, `status.danger`, `status.attention`)
@@ -60,7 +60,7 @@ val AttentionLight = Color(0xFFB83A0A)
 val AttentionDark = Color(0xFFF47A3F)
 
 /**
- * Colors from `packages/design-tokens` (`tokens.mjs`): Cream surfaces and burnt-orange action in
+ * Colors from `packages/design-tokens` (`tokens.mjs`): neutral surfaces and burnt-orange action in
  * light, slate surfaces and brand orange in dark. The characters a Bot wears are drawn for light
  * discs, so the tints below stay light in the dark theme.
  */

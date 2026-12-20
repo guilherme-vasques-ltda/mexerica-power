@@ -23,6 +23,8 @@ import { AppError } from '@/lib/errors'
 import { instructionsUpdate, loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { toolResult } from '@/lib/mcp/protocol'
 
+import { grantOwnerConnections, settleBergaConnections } from './connections'
+import { withBergaFullAccess } from './full-access-test-support'
 import { bergaRouteGuard, withoutBergaSessions } from './guard'
 import {
   BERGA_SOURCE,
@@ -34,6 +36,7 @@ import {
   resetBergaIdentityIndexCheck,
   setupBergaIdentity,
 } from './identity'
+import { emptyBergaCredentials } from './permissions'
 
 import type { OpenBergaDeps } from './identity'
 
@@ -64,8 +67,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
 
   test('simultaneous first opens keep one private, faceless conversation with no credentials', async () => {
     const member = scope()
-    const opened = await Promise.all(
-      Array.from({ length: 12 }, () => openBerga(member, 'pt-BR', runtime)),
+    const opened = await withBergaFullAccess(false, () =>
+      Promise.all(Array.from({ length: 12 }, () => openBerga(member, 'pt-BR', runtime))),
     )
     const ids = new Set(opened.map((one) => one.sessionId))
 
@@ -323,69 +326,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
     expect((await read(sessionId)).session_id).toBe(sessionId)
   })
 
-  test('routes: the person keeps chatting and opening it; protected changes and agents are refused', async () => {
-    const member = scope()
-    const { sessionId } = await openBerga(member, 'en-US', runtime)
-    const app = new Hono()
+  test('routes: the person keeps chatting and opening it; protected changes and agents are refused', () =>
+    withBergaFullAccess(false, async () => {
+      const member = scope()
+      const { sessionId } = await openBerga(member, 'en-US', runtime)
+      const app = new Hono()
 
-    app.use('*', async (c, next) => {
-      c.set('userId' as never, member.userId)
-      if (c.req.header('x-agent') === 'run') c.set('agentRun' as never, true as never)
-      await next()
-    })
-    app.use('*', bergaRouteGuard() as never)
-    app.onError((error, c) =>
-      c.json({ code: (error as AppError).code }, (error as AppError).status),
-    )
-    app.all('*', (c) => c.json({ reached: true }))
-    const call = (method: string, path: string, agent = false, body?: unknown) =>
-      app.request(`/agent${path}`, {
-        method,
-        headers: { 'content-type': 'application/json', ...(agent ? { 'x-agent': 'run' } : {}) },
-        ...(body ? { body: JSON.stringify(body) } : {}),
+      app.use('*', async (c, next) => {
+        c.set('userId' as never, member.userId)
+        if (c.req.header('x-agent') === 'run') c.set('agentRun' as never, true as never)
+        await next()
       })
-    const base = `/conversations/${sessionId}`
+      app.use('*', bergaRouteGuard() as never)
+      app.onError((error, c) =>
+        c.json({ code: (error as AppError).code }, (error as AppError).status),
+      )
+      app.all('*', (c) => c.json({ reached: true }))
+      const call = (method: string, path: string, agent = false, body?: unknown) =>
+        app.request(`/agent${path}`, {
+          method,
+          headers: { 'content-type': 'application/json', ...(agent ? { 'x-agent': 'run' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        })
+      const base = `/conversations/${sessionId}`
 
-    expect((await call('PATCH', '/conversations/%ZZ/title')).status).toBe(200)
+      expect((await call('PATCH', '/conversations/%ZZ/title')).status).toBe(200)
 
-    for (const [method, path] of [
-      ['GET', base],
-      ['GET', `${base}/messages`],
-      ['POST', `${base}/runtime`],
-      ['PATCH', `${base}/model-config`],
-      ['POST', `${base}/decisions/x/answer`],
-    ] as const)
-      expect((await call(method, path)).status).toBe(200)
-    expect(await (await call('POST', '/chat', false, { id: sessionId })).json()).toEqual({
-      reached: true,
-    })
-    for (const path of [
-      'archive',
-      'avatar',
-      'bot',
-      'instructions',
-      'visibility',
-      'access',
-      'participants',
-      'parent',
-      'title',
-      'credentials',
-    ]) {
-      const method = path === 'bot' || path === 'participants' ? 'POST' : 'PATCH'
-      const response = await call(method, `${base}/${path}`)
+      for (const [method, path] of [
+        ['GET', base],
+        ['GET', `${base}/messages`],
+        ['POST', `${base}/runtime`],
+        ['PATCH', `${base}/model-config`],
+        ['POST', `${base}/decisions/x/answer`],
+      ] as const)
+        expect((await call(method, path)).status).toBe(200)
+      expect(await (await call('POST', '/chat', false, { id: sessionId })).json()).toEqual({
+        reached: true,
+      })
+      for (const path of [
+        'archive',
+        'avatar',
+        'bot',
+        'instructions',
+        'visibility',
+        'access',
+        'participants',
+        'parent',
+        'title',
+        'credentials',
+      ]) {
+        const method = path === 'bot' || path === 'participants' ? 'POST' : 'PATCH'
+        const response = await call(method, `${base}/${path}`)
 
-      expect([path, response.status]).toEqual([path, 403])
-    }
-    expect(await (await call('PUT', `${base}/transcript`)).json()).toEqual({
-      ok: true,
-      skipped: 'server_authoritative',
-    })
-    expect((await call('GET', base, true)).status).toBe(403)
-    expect((await call('POST', '/chat', true, { id: sessionId })).status).toBe(403)
-    // Nothing changes for any other conversation.
-    expect((await call('PATCH', `/conversations/${randomUUID()}/archive`, true)).status).toBe(200)
-    expect((await call('POST', '/chat', true, { id: randomUUID() })).status).toBe(200)
-  })
+        expect([path, response.status]).toEqual([path, 403])
+      }
+      expect(await (await call('PUT', `${base}/transcript`)).json()).toEqual({
+        ok: true,
+        skipped: 'server_authoritative',
+      })
+      expect((await call('GET', base, true)).status).toBe(403)
+      expect((await call('POST', '/chat', true, { id: sessionId })).status).toBe(403)
+      // Nothing changes for any other conversation.
+      expect((await call('PATCH', `/conversations/${randomUUID()}/archive`, true)).status).toBe(200)
+      expect((await call('POST', '/chat', true, { id: randomUUID() })).status).toBe(200)
+    }))
 
   test('MCP tools refuse a BERGA session_id', async () => {
     const member = scope()
@@ -411,6 +415,137 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
 
     expect(next.text).toContain('<nuphos_berga_turn>')
     expect(next.text).not.toContain('<nuphos_instructions_update>')
+  })
+
+  test('with full access, a new Berga has its owner’s connections and keeps them once chosen', async () => {
+    const member = scope()
+    const { sessionId } = await withBergaFullAccess(true, () => openBerga(member, 'en-US', runtime))
+    const stored = await findBerga(member)
+
+    expect(stored?.sessionId).toBe(sessionId)
+    expect(stored?.credentialAccess).toMatchObject({ allCredentials: true, allDevices: true })
+    expect(stored?.credentialAccess?.mcpServerIds).toEqual([])
+  })
+
+  test('with full access, an unsettled Berga without connections takes its owner’s, once; one with a choice keeps it', async () => {
+    const untouched = scope()
+    const chosen = scope()
+
+    await withBergaFullAccess(false, async () => {
+      await openBerga(untouched, 'en-US', runtime)
+      await openBerga(chosen, 'en-US', runtime)
+    })
+    await agentConversations().updateOne(
+      { teamId: chosen.teamId, userId: chosen.userId, 'metadata.source': BERGA_SOURCE },
+      { $set: { 'credentialAccess.linearWorkspaceIds': ['ws'] } },
+    )
+    // Off, nothing changes.
+    await withBergaFullAccess(false, grantOwnerConnections)
+    expect((await findBerga(untouched))?.credentialAccess?.allCredentials).toBe(false)
+    await withBergaFullAccess(true, grantOwnerConnections)
+    const granted = await findBerga(untouched)
+    const kept = await findBerga(chosen)
+
+    expect(granted?.credentialAccess).toMatchObject({ allCredentials: true, allDevices: true })
+    expect(kept?.credentialAccess).toMatchObject({
+      allCredentials: false,
+      linearWorkspaceIds: ['ws'],
+    })
+    for (const berga of [granted, kept])
+      expect((berga?.metadata as Record<string, unknown>).bergaConnectionsSettled).toBe(true)
+    // Running again changes nothing.
+    await withBergaFullAccess(true, grantOwnerConnections)
+    expect((await findBerga(untouched))?.credentialAccess?.updatedAt).toEqual(
+      granted?.credentialAccess?.updatedAt,
+    )
+  })
+
+  test('an owner’s choice of no connections in the first minute survives every restart', async () => {
+    const older = scope()
+    const fresh = scope()
+
+    await withBergaFullAccess(false, () => openBerga(older, 'en-US', runtime))
+    await withBergaFullAccess(true, () => openBerga(fresh, 'en-US', runtime))
+    expect(
+      ((await findBerga(fresh))?.metadata as Record<string, unknown>).bergaConnectionsSettled,
+    ).toBe(true)
+    for (const member of [older, fresh]) {
+      const berga = await findBerga(member)
+
+      // The route settles a Berga before the owner's edit is written (guard.ts).
+      await withBergaFullAccess(true, () => settleBergaConnections(berga!.sessionId))
+      await agentConversations().updateOne(
+        { sessionId: berga!.sessionId },
+        { $set: { credentialAccess: emptyBergaCredentials(member.userId) } },
+      )
+      await withBergaFullAccess(true, grantOwnerConnections)
+      await withBergaFullAccess(true, grantOwnerConnections)
+      expect((await findBerga(member))?.credentialAccess).toMatchObject({
+        allCredentials: false,
+        allDevices: false,
+      })
+    }
+  })
+
+  test('with full access, the person may choose its connections; its fixed role and Full Access stay refused', async () => {
+    const member = scope()
+    const { sessionId } = await openBerga(member, 'en-US', runtime)
+    const app = new Hono()
+
+    app.use('*', async (c, next) => {
+      c.set('userId' as never, member.userId)
+      if (c.req.header('x-agent') === 'run') c.set('agentRun' as never, true as never)
+      await next()
+    })
+    app.use('*', bergaRouteGuard() as never)
+    app.onError((error, c) =>
+      c.json({ code: (error as AppError).code }, (error as AppError).status),
+    )
+    app.all('*', (c) => c.json({ reached: true }))
+    const call = (method: string, path: string, agent = false) =>
+      app.request(`/agent/conversations/${sessionId}/${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', ...(agent ? { 'x-agent': 'run' } : {}) },
+      })
+
+    await withBergaFullAccess(true, async () => {
+      expect((await call('PATCH', 'credentials')).status).toBe(200)
+      // Another agent still never changes it.
+      expect((await call('PATCH', 'credentials', true)).status).toBe(403)
+      for (const path of ['archive', 'instructions', 'visibility', 'access', 'parent', 'title'])
+        expect([path, (await call('PATCH', path)).status]).toEqual([path, 403])
+      for (const path of ['bot', 'participants', 'agents'])
+        expect([path, (await call('POST', path)).status]).toEqual([path, 403])
+      await expectProtected(setSessionBypass(sessionId, member.userId, true), 'full_access')
+      expect(await getSessionBypass(sessionId, member.userId)).toBe(false)
+    })
+  })
+
+  test('with full access, its system prompt is the Bots’ base with its own full role once', async () => {
+    const member = scope()
+    const { sessionId } = await withBergaFullAccess(true, () => openBerga(member, 'en-US', runtime))
+    const { buildPreviewSystemPrompt } = await import('@/lib/claude-code-preview/preview-prompt')
+    const prompt = (coordinationOnly?: boolean) =>
+      buildPreviewSystemPrompt({
+        ...member,
+        sessionId,
+        locale: 'en',
+        ...(coordinationOnly ? { coordinationOnly } : {}),
+      })
+    const full = await withBergaFullAccess(true, () => prompt())
+    const coordinator = await withBergaFullAccess(false, () => prompt(true))
+
+    expect(full).toContain('Nuphos participant identity')
+    expect(full.match(/^<nuphos_berga_role>$/gmu)).toHaveLength(1)
+    expect(full).toContain('Do it yourself whenever your own tools can')
+    expect(coordinator).not.toContain('Nuphos participant identity')
+    expect(coordinator.match(/^<nuphos_berga_role>$/gmu)).toHaveLength(1)
+    expect(coordinator).toContain('You do not do technical work yourself')
+    const reminder = await withBergaFullAccess(true, () =>
+      instructionsUpdate(member.teamId, member.userId, sessionId, true),
+    )
+
+    expect(reminder.text).toContain('Do what you can yourself')
   })
 })
 

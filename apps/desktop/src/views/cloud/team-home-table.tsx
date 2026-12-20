@@ -5,19 +5,20 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
+import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
+import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
+import { LinearConnectorDetail } from '../../mexerica/linear/LinearConnectorDetail'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
-import { BrowseActions } from './connector-browse-actions'
-import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
 import { searchTerms, withVisibleConnectors } from './connector-suggestions'
-import { ConnectorServiceDetail } from './ConnectorServiceDetail'
 import { githubConnectedSummary, visibleGithubInstallations } from './github-installation-display'
 import { PersonalConnectors } from './personal-connectors'
 import { InstalledList } from './team-home-installed'
@@ -70,7 +71,6 @@ export function IntegrationCatalog({
   filter,
   onFilterChange,
   onAdd,
-  onOpenAddModal,
   onOpen,
   onOpenSettingsSection,
 }: {
@@ -82,7 +82,6 @@ export function IntegrationCatalog({
   filter: string
   onFilterChange: (filter: string) => void
   onAdd: (key: AddIntegrationKey) => void
-  onOpenAddModal: () => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
   onOpenSettingsSection: (section: string) => void
 }) {
@@ -92,7 +91,7 @@ export function IntegrationCatalog({
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
-  const visibleCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
+  const allCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -115,7 +114,10 @@ export function IntegrationCatalog({
     queryFn: () => api.atlasListTeamConnectors(teamId),
   })
   const sharing = sharingQuery.data?.sharing
-  const setHeader = useContext(ConnectorHeaderContext)
+  const mcpIcons = useMcpIcons(teamId) ?? null
+  const setHeader = Plugins.useConnectorPageHeader(plugins)
+  const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
+  const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
   useEffect(() => {
     setHeader?.({
@@ -138,9 +140,28 @@ export function IntegrationCatalog({
   const openPersonalCredentials = (provider: PersonalCredentialProvider) =>
     setPersonalProvider(provider)
 
+  const search = (
+    <ConnectorSearch
+      catalog={catalog}
+      filter={filter}
+      onFilterChange={onFilterChange}
+      installed={installedKeys}
+      personal={personal.filter((item) => item.provider in PERSONAL_CATEGORY)}
+      {...plugins.searchProps(openPersonalCredentials)}
+      onPick={(item) => {
+        const installed = rows.filter((row) => row.provider === item.key)
+
+        if (item.key === 'github' || item.key === 'linear') openPersonalCredentials(item.key)
+        else if (installed.length > 0) onOpen(installed)
+        else onAdd(item.key)
+      }}
+    />
+  )
+
+  if (Plugins.connectorPage(plugins)) return <Plugins.ConnectorDetailPage grid={plugins} />
   if (personalProvider)
     return (
-      <ConnectorServiceDetail
+      <LinearConnectorDetail
         team={teamQuery.data}
         personalProvider={personalProvider}
         rows={rows}
@@ -154,35 +175,21 @@ export function IntegrationCatalog({
     )
 
   return (
-    <div className="connector-quiet-focus flex-1 overflow-y-auto">
-      <div className="w-full px-6 pb-8 pt-2 selectable">
-        <header className="mb-8">
+    <div className="connector-quiet-focus flex-1" style={headerStyle}>
+      <div className="@container w-full px-6 pb-8 pt-2 selectable">
+        <header ref={measureHeader} className={catalogTab === 'browse' ? STICKY_HEADER : 'mb-8'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
-              {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
-            </h1>
-            {catalogTab === 'browse' && (
-              <BrowseActions onAdd={onOpenAddModal} onManage={() => setCatalogTab('mine')} />
+            {!framed && (
+              <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
+                {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
+              </h1>
             )}
+            {catalogTab === 'browse' && <div className="w-80 max-w-full">{search}</div>}
           </div>
-          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
-            {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
+          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary empty:hidden">
+            {!framed && t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
           </p>
-          <ConnectorSearch
-            catalog={catalog}
-            filter={filter}
-            onFilterChange={onFilterChange}
-            installed={installedKeys}
-            personal={personal.filter((item) => item.provider in PERSONAL_CATEGORY)}
-            {...plugins.searchProps(openPersonalCredentials)}
-            onPick={(item) => {
-              const installed = rows.filter((row) => row.provider === item.key)
-
-              if (item.key === 'github' || item.key === 'linear') openPersonalCredentials(item.key)
-              else if (installed.length > 0) onOpen(installed)
-              else onAdd(item.key)
-            }}
-          />
+          {catalogTab !== 'browse' && search}
           {catalogTab !== 'browse' && (
             <div className="mt-5 flex gap-2">
               {(['mine', 'shared'] as const).map((tab) => (
@@ -225,73 +232,68 @@ export function IntegrationCatalog({
         )}
         {loading && <InstalledList loading rows={[]} filter={filter} onOpen={onOpen} />}
 
-        {catalogTab === 'browse' &&
-        (visibleCategories.length > 0 || personal.length > 0 || plugins.hasRows) ? (
-          <div className="space-y-8 pt-4">
-            {visibleCategories.map((category) => (
-              <section key={category.id}>
-                <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
-                  {category.title}
-                </h2>
-                <div className="-mx-2 grid grid-cols-1 gap-x-5 gap-y-0.5 sm:grid-cols-2">
-                  {category.items.map((item) => {
-                    const installed = rows.filter((row) => row.provider === item.key)
+        {catalogTab === 'browse' && (
+          <Plugins.ConnectorBrowse
+            grid={plugins}
+            sections={allCategories.map((category) => ({
+              id: category.id,
+              title: category.title,
+              cards: [
+                ...withCustomMcpCards(category.items, rows, mcpIcons).map((item) => {
+                  const installed = item.card?.rows ?? rows.filter((r) => r.provider === item.key)
+                  const personalProvider =
+                    item.key === 'github' || item.key === 'linear' ? item.key : null
+                  const own =
+                    personalProvider &&
+                    credentialsFor(credentialsQuery.data ?? null, personalProvider, teamId).at(0)
+                  const summary = summarizeConnection(item, installed, githubInstallations)
+                  const connectedSummary = plugins.summary(
+                    item.key,
+                    own
+                      ? {
+                          text: installed.length
+                            ? t('{n} connections', { n: installed.length + 1 })
+                            : `${t('Only me')} · ${own.login}`,
+                          attention: summary?.attention ?? false,
+                        }
+                      : summary,
+                  )
 
-                    const personalProvider =
-                      item.key === 'github' || item.key === 'linear' ? item.key : null
-                    const own =
-                      personalProvider &&
-                      credentialsFor(credentialsQuery.data ?? null, personalProvider, teamId).at(0)
-                    const summary = summarizeConnection(item, installed, githubInstallations)
-
-                    return (
+                  return {
+                    key: item.card?.key ?? item.key,
+                    name: item.name,
+                    connected: connectedSummary !== null,
+                    shared:
+                      installed.some((row) => sharing?.[row.key]?.shared === true) ||
+                      plugins.flags(item.key).shared,
+                    node: (
                       <CatalogConnector
-                        key={item.key}
+                        key={item.card?.key ?? item.key}
                         item={item}
+                        logo={item.card?.icon ? <McpIcon image={item.card.icon} /> : undefined}
                         installed={installed}
-                        connectedSummary={plugins.summary(
-                          item.key,
-                          own
-                            ? {
-                                text: installed.length
-                                  ? t('{n} connections', { n: installed.length + 1 })
-                                  : `${t('Only me')} · ${own.login}`,
-                                attention: summary?.attention ?? false,
-                              }
-                            : summary,
-                        )}
+                        connectedSummary={connectedSummary}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}
                         onActivate={plugins.activate(item, personalProvider, setPersonalProvider)}
                         onAdd={onAdd}
                         onOpen={onOpen}
                       />
-                    )
-                  })}
-                  <Plugins.CatalogCategoryCards grid={plugins} category={category.id} />
-                </div>
-                {category.personalItems.length > 0 && (
-                  <Plugins.CatalogPersonal
-                    grid={plugins}
-                    hideHeading
-                    teamId={teamId}
-                    items={category.personalItems}
-                    onOpenAccount={openPersonalCredentials}
-                  />
-                )}
-              </section>
-            ))}
-            <Plugins.CatalogGrid grid={plugins} />
-          </div>
-        ) : catalogTab === 'browse' ? (
-          <div
-            role="status"
-            className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary"
-          >
-            {plugins.searching
-              ? t('Loading…')
-              : t('No connectors match “{query}”.', { query: filter.trim() })}
-          </div>
-        ) : null}
+                    ),
+                  }
+                }),
+                ...Plugins.personalCards({
+                  grid: plugins,
+                  items: category.personalItems,
+                  credentials: credentialsQuery.data ?? null,
+                  onOpenAccount: openPersonalCredentials,
+                }),
+              ],
+            }))}
+            query={filter.trim()}
+            onAddOwn={() => onAdd('mcp')}
+            onManage={() => setCatalogTab(plugins.view === 'shared' ? 'shared' : 'mine')}
+          />
+        )}
       </div>
     </div>
   )

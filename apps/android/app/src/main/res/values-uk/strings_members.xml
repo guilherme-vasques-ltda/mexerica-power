@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">Учасники команди</string>
+    <string name="members_entry">Члени</string>
+    <string name="members_section_members">Члени</string>
+    <string name="members_section_invitations">Очікувані запрошення</string>
+    <string name="members_invite_title">Запросити поштою</string>
+    <string name="members_email">Адреса ел. пошти</string>
+    <string name="members_role">Роль</string>
+    <string name="members_invite">Запросити</string>
+    <string name="members_owner">Власник</string>
+    <string name="members_actions">Дії для %1$s</string>
+    <string name="members_resend">Надіслати знову</string>
+    <string name="members_cancel_invite">Скасувати запрошення</string>
+    <string name="members_remove">Видалити з команди</string>
+    <string name="members_remove_confirm">Видалити %1$s із команди? Доступ закриється одразу.</string>
+    <string name="members_cancel_confirm">Скасувати запрошення для %1$s?</string>
+    <string name="members_leave">Покинути команду</string>
+    <string name="members_leave_confirm">Вийти з команди? Ви втратите доступ, доки вас знову не запросять.</string>
+    <string name="members_invited">Запрошення надіслано %1$s.</string>
+    <string name="members_invited_no_email">Запрошення для %1$s створено, але лист не надіслано.</string>
+    <string name="members_resent">Запрошення знову надіслано %1$s.</string>
+    <string name="members_resent_no_email">Запрошення для %1$s ще відкрите, але лист не надіслано.</string>
+    <string name="members_cancelled">Запрошення для %1$s скасовано.</string>
+    <string name="members_role_changed">%1$s тепер %2$s.</string>
+    <string name="members_removed">%1$s видалено з команди.</string>
+    <string name="members_load_failed">Не вдалося завантажити учасників команди.</string>
+    <string name="members_err_invalid_email">Введіть дійсну адресу електронної пошти.</string>
+    <string name="members_err_invite">Не вдалося надіслати запрошення.</string>
+    <string name="members_err_member">Не вдалося оновити учасника.</string>
+    <string name="members_err_leave">Не вдалося вийти з команди.</string>
+    <string name="members_err_owner_role">Роль власника не можна змінити.</string>
+    <string name="members_err_self_role">Не можна змінити власну роль.</string>
+    <string name="members_err_owner_remove">Власника не можна видалити.</string>
+    <string name="members_err_self_remove">Не можна видалити себе. Використовуйте Вийти з команди.</string>
+    <string name="members_err_last_admin">Команді потрібен принаймні один адміністратор.</string>
+    <string name="members_err_owner_leave">Власник не може вийти. Спочатку передайте або видаліть команду.</string>
+    <string name="members_err_last_admin_leave">Ви останній адміністратор. Спочатку призначте іншого.</string>
+    <string name="members_err_member_gone">Цього учасника вже немає.</string>
+    <string name="members_err_invite_gone">Це запрошення вже видалено.</string>
+    <string name="members_err_already_invited">Цю адресу вже запрошено.</string>
+    <string name="members_err_resend_too_soon">Це запрошення надіслано щойно. Спробуйте за кілька хвилин.</string>
+    <string name="members_err_forbidden">Це можуть робити лише адміністратори команди.</string>
+</resources>

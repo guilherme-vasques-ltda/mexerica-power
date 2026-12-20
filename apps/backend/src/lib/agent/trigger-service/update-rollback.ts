@@ -1,3 +1,4 @@
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
@@ -51,5 +52,45 @@ export async function rollbackTriggerUpdate(input: {
         trigger_id: triggerId,
       })
     }
+  }
+}
+
+export async function reconcileUpdatedCronTrigger(input: {
+  _id: ObjectId
+  triggerId: string
+  trigger: AgentTrigger
+  updated: AgentTrigger
+  currentConfigRevision: number
+  reconcileCron: boolean
+}): Promise<void> {
+  const { _id, triggerId, updated, currentConfigRevision, reconcileCron } = input
+
+  try {
+    if (reconcileCron) {
+      const expression = updated.cronExpression
+
+      if (updated.enabled && expression)
+        await scheduleCronTrigger(triggerId, expression, updated.timeZone)
+      else await unscheduleCronTrigger(triggerId)
+
+      // If the row was deleted or changed while BullMQ was updating, the
+      // other write wins: remove any schedule this call may just have created.
+      const stillCurrent = await agentTriggers().findOne(
+        { _id, ...triggerConfigRevisionFilter(currentConfigRevision + 1) },
+        { projection: { _id: 1 } },
+      )
+
+      if (!stillCurrent) {
+        await unscheduleCronTrigger(triggerId)
+        throw new AppError(
+          409,
+          'trigger_changed',
+          'Trigger changed concurrently; reload it and retry',
+        )
+      }
+    }
+  } catch (err) {
+    await rollbackTriggerUpdate(input)
+    throw err
   }
 }

@@ -1,15 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { mongoStore } from '@/mexerica/plugins/store'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import {
   isActionIntent,
   isActionResultFor,
   isCuaGateResult,
+  isBrowserStartOrigin,
+  isPreparedBrowser,
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
   ActionResult,
   BrowserBinding,
   SkybergaErrorCode,
+  SkybergaGrant,
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
@@ -31,6 +36,49 @@ export const skybergaTools = {
 } as const
 type Name = keyof typeof skybergaTools
 const turn = (value: string) => /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
+
+// Only the selected device can supply the initial PID, window and tab.
+export async function prepareBrowser(
+  link: { request: (op: string, fields?: Record<string, unknown>) => Promise<unknown> },
+  grant: SkybergaGrant,
+  args: Record<string, unknown>,
+  mark: () => Promise<void>,
+) {
+  const page = args.args
+
+  if (
+    grant.mode === 'show' ||
+    Object.keys(args).length !== 2 ||
+    !page ||
+    typeof page !== 'object' ||
+    Object.keys(page).length !== 1 ||
+    !Object.hasOwn(page, 'url')
+  )
+    return null
+  const url: unknown = Reflect.get(page, 'url')
+
+  if (typeof url !== 'string' || !url.endsWith('/')) return null
+  const origin = url.slice(0, -1)
+
+  if (!isBrowserStartOrigin(origin)) return null
+  await mark()
+  const bound = await link.request('prepareBrowser', { grant, origin })
+
+  return isPreparedBrowser(bound) && bound.browser.origin === origin ? bound : null
+}
+
+export async function markSkybergaRead(ctx: PreviewToolContext, turnId: string) {
+  const { teamId, userId, sessionId, conversationOwnerUserId } = ctx
+
+  if (
+    !config.byos.linear.encryptionKey ||
+    !turn(turnId) ||
+    turnId !== ctx.turnKey ||
+    (conversationOwnerUserId && conversationOwnerUserId !== userId)
+  )
+    throw new Error('Skyberga read guard unavailable')
+  await mongoStore.markRead({ teamId, userId }, turnId, [sessionId])
+}
 
 type Options = {
   enabled?: () => boolean

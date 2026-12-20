@@ -14,6 +14,7 @@
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api'
 
 import { config } from '@/config'
+import { isBridgeRequest } from '@/mexerica/bot-bridge/privacy'
 import { SHARED_TASKS_COLLECTION } from '@/mexerica/shared-tasks/privacy'
 import { getTracer } from '@/otel/api'
 import { metricsRegistry } from '@/otel/metrics'
@@ -91,7 +92,7 @@ export function instrumentMongoClient(client: MongoClient): void {
     const collection =
       typeof event.command?.[cmdName] === 'string' ? (event.command[cmdName] as string) : undefined
 
-    if (collection === SHARED_TASKS_COLLECTION) return
+    if (collection === SHARED_TASKS_COLLECTION || isBridgeRequest()) return
 
     const span = tracer.startSpan(`mongodb.${cmdName}`, {
       kind: SpanKind.CLIENT,

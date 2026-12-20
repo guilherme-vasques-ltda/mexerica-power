@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">Модель</string>
+    <string name="mexerica_voice_voice">Голос</string>
+    <string name="mexerica_voice_preview">Прослушать превью</string>
+    <string name="mexerica_voice_preview_stop">Остановить предварительный просмотр</string>
+    <string name="mexerica_voice_preview_text">Привет! Это голос, который будет читать вам ответы.</string>
+    <string name="mexerica_voice_choice_failed">Не удалось сохранить голос</string>
+    <string name="mexerica_voice_choices_failed">Не удалось загрузить голоса</string>
+    <string name="mexerica_voice_choices_retry">Попробуйте еще раз</string>
+    <string name="mexerica_voice_preview_failed">Не удалось воспроизвести предварительный просмотр</string>
+</resources>

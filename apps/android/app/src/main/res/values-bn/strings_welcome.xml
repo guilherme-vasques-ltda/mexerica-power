@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">Berga ও আপনার Bots টিমের সাথে পরিচিত হন।\nসিঙ্ক থাকতে সাইন ইন করুন।</string>
+    <string name="welcome_sign_in">সাইন ইন করুন বা অ্যাকাউন্ট তৈরি করুন</string>
+    <string name="welcome_own_server">নিজের সার্ভার ব্যবহার করুন</string>
+    <string name="welcome_art">লম্বা টেবিলের পাশে বসে থাকা Bots-এর চিত্র</string>
+    <string name="welcome_language">ভাষা</string>
+    <string name="welcome_sync_hint">Berga, Bots ও কম্পিউটার সিঙ্ক করতে Desktop-এর অ্যাকাউন্ট ব্যবহার করুন।</string>
+</resources>

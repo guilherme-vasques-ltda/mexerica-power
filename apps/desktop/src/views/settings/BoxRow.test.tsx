@@ -32,11 +32,11 @@ mock.module('./useComputerUpdate', () => ({
 
 const { BoxRow } = await import('./BoxRow')
 
-const device = (access: AgentDevice['access']): AgentDevice =>
+const device = (access: AgentDevice['access'], label = "Bryan's MacBook Pro"): AgentDevice =>
   ({
     userId: 'owner',
     deviceId: 'd1',
-    label: "Bryan's MacBook Pro",
+    label,
     platform: 'darwin',
     allowLocalExec: true,
     online: true,
@@ -45,7 +45,7 @@ const device = (access: AgentDevice['access']): AgentDevice =>
     updatedAt: '2026-11-16T00:00:00Z',
   }) as unknown as AgentDevice
 
-async function mount(access: AgentDevice['access']) {
+async function mount(access: AgentDevice['access'], label?: string) {
   const dom = new Window()
 
   // Every desktop call stays pending: the row renders from its props alone.
@@ -72,7 +72,7 @@ async function mount(access: AgentDevice['access']) {
       createElement(BoxRow, {
         thisComputer: false,
         teamId: 'team',
-        device: device(access),
+        device: device(access, label),
         agents: [],
         onSelect: () => {},
         onChanged: () => {},
@@ -116,6 +116,17 @@ test('someone who only uses a computer gets no Share button', async () => {
 
   try {
     assert.equal(shareButton(container), undefined)
+  } finally {
+    await unmount()
+  }
+})
+
+test('a computer named by its network shows the name people read, not name.local', async () => {
+  const { container, unmount } = await mount('manage', 'MacBook-Pro-de-Ana.local')
+
+  try {
+    assert.match(container.querySelector('h3')?.textContent ?? '', /^MacBook Pro de Ana/)
+    assert.doesNotMatch(container.textContent ?? '', /\.local\b/)
   } finally {
     await unmount()
   }

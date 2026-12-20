@@ -7,10 +7,12 @@ import {
   LIVE_BARGE_IN_BUDGET_MS,
   LIVE_BARGE_IN_CAUSES,
   LIVE_ERRORS,
+  LIVE_PROVIDERS,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   LiveConfig,
   LivePauseReason,
+  LiveProvider,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { createLiveController } from './live-controller.ts'
@@ -83,7 +85,7 @@ function rig(params: Partial<Parameters<typeof createLiveController>[0]> = {}) {
       }
     },
     capture: async () => null,
-    tool: async () => false,
+    tool: async () => ({ ok: false, reason: 'failed' }) as const,
     cancelTools() {},
     ...params,
   })
@@ -191,9 +193,9 @@ for (const error of LIVE_ERRORS) {
   test('the closed Live error is valid for its start config: ' + error, async (t) => {
     const selected = {
       ...config,
-      provider: error.startsWith('openai_')
-        ? ('openai_realtime' as const)
-        : ('gemini_live' as const),
+      provider: (LIVE_PROVIDERS.find((each) => error.startsWith(each + '_')) ??
+        'gemini_live') as LiveProvider,
+      ...(error.startsWith('openai_live_') && { videoEnabled: false, maxFps: 0 }),
     }
     const r = rig({
       connect: async () => {
@@ -289,4 +291,95 @@ test('a late handshake is closed on revocation and cannot activate media', async
   assert.equal((await pending).ok, false)
   assert.equal(closed, 1)
   assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'protected_app')
+})
+
+test('the meter shows time on the air and the estimated spend against the cap', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 100 })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  clock += 60_000
+  t.mock.timers.tick(1000)
+  const { broadcast } = r.live.snapshot()!
+
+  assert.equal(broadcast.state, 'live_listening')
+  assert.equal(broadcast.liveMs, 60_000)
+  assert.equal(broadcast.spentMicroUsd, 38_000)
+  assert.equal(broadcast.capMicroUsd, 1_000_000)
+})
+
+test('reaching the cap ends the stream, and starting again in the session is refused', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  let cap = 10
+  const r = rig({ now: () => clock, capCents: () => cap })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  clock += 2 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(r.live.snapshot()?.broadcast.state, 'live_listening')
+  clock += 60_000
+  t.mock.timers.tick(1000)
+  const paused = r.live.snapshot()!.broadcast
+
+  assert.equal(paused.state, 'live_paused')
+  assert.equal(paused.pausedReason, 'cost_cap')
+  assert.equal(paused.micLive || paused.screenLive, false)
+  assert.ok(r.calls.closed >= 2, 'the provider socket and the microphone are closed')
+  const chunks = r.calls.chunks
+
+  r.input().audio(Uint8Array.of(1, 0))
+  assert.equal(r.calls.chunks, chunks, 'nothing more goes out')
+  assert.deepEqual(await r.live.command(start), { ok: false, error: 'live_cost_cap' })
+  assert.deepEqual(
+    await r.live.command({ ...scope, type: 'unmuteMic' }),
+    { ok: false, error: 'live_cost_cap' },
+    'no other command turns it back on',
+  )
+  // Raising the cap is the person's choice, and lets the session go on.
+  cap = 100
+  assert.ok((await r.live.command(start)).ok)
+})
+
+test('a new Skyberga session starts the meter from zero', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 10 })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  clock += 5 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'cost_cap')
+  const next = { sessionId: 'live-next', generation: 1 }
+
+  r.live.sync(next)
+  assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 0)
+})
+
+test('a second tool while one runs is refused as busy, and a tool while paused as live_paused', async (t) => {
+  let release: () => void = () => {}
+  const r = rig({
+    tool: () =>
+      new Promise((resolve) => {
+        release = () => resolve({ ok: true })
+      }),
+  })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  const call = { id: 't1', tool: 'show' as const, input: {} }
+  const first = r.provider().tool(call)
+
+  assert.deepEqual(await r.provider().tool({ ...call, id: 't2' }), { ok: false, reason: 'busy' })
+  release()
+  assert.deepEqual(await first, { ok: true })
+  r.block('window_lost')
+  assert.deepEqual(await r.provider().tool({ ...call, id: 't3' }), {
+    ok: false,
+    reason: 'live_paused',
+  })
 })

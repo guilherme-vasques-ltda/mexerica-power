@@ -1,7 +1,26 @@
 import clsx from 'clsx'
-import { Check, Pause, Webhook, X } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  Link2,
+  ListTodo,
+  Pause,
+  Repeat,
+  Send,
+  Webhook,
+  X,
+} from 'lucide-react'
 
-import type { CalendarOccurrence } from './calendarData'
+import {
+  isAutomationEvent,
+  isGoogleEvent,
+  isLoopEvent,
+  isOttoEvent,
+  isReminderEvent,
+} from './calendarData'
+
+import type { CalendarEvent, CalendarOccurrence } from './calendarData'
 
 const icons = { started: Check, missed: X, paused: Pause, webhook: Webhook, scheduled: undefined }
 const colors = {
@@ -12,7 +31,23 @@ const colors = {
   scheduled: '',
 }
 
-export function StatusMark({ status }: { status: CalendarOccurrence['status'] }) {
+/**
+ * An automation's run carries its status; a loop check, a reminder or a task, its own mark. The
+ * legend passes a bare status.
+ */
+export function StatusMark(
+  props: { row: CalendarEvent } | { status: CalendarOccurrence['status'] },
+) {
+  if ('row' in props && !isAutomationEvent(props.row)) {
+    const { row } = props
+    let Kind = isLoopEvent(row) ? Repeat : isReminderEvent(row) ? Bell : ListTodo
+
+    if (isGoogleEvent(row)) Kind = row.google.source === 'feed' ? Link2 : CalendarDays
+    if (isOttoEvent(row)) Kind = Send
+
+    return <Kind aria-hidden strokeWidth={2.5} className="size-3 shrink-0 text-secondary" />
+  }
+  const status = 'row' in props ? props.row.status : props.status
   const Icon = icons[status]
 
   return (

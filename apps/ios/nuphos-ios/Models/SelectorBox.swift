@@ -124,8 +124,8 @@ struct SelectorBox: Identifiable {
 
     /// Inside its computer a runtime goes by its own name, or its provider's; never "<name> in <computer>".
     static func agentName(_ runtime: RuntimeInstance) -> String {
-        guard let local = runtime.local else { return runtime.label }
-        return local.agentLabel ?? runtime.providerName
+        guard let local = runtime.local else { return RuntimeInstance.Provider.shown(runtime.label) }
+        return local.agentLabel.map(RuntimeInstance.Provider.shown) ?? runtime.providerName
     }
 
     /// Desktop's `agentNameTaken`: a name a runtime on this computer already goes by.

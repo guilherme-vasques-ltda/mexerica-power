@@ -45,3 +45,36 @@ export function currentContextUsage(runtime: RuntimeExecution | undefined, confi
 
   if (model && usage?.model === model && validReading(usage)) return usage
 }
+
+export type ContextUsageReading = Omit<NonNullable<RuntimeExecution['contextUsage']>, 'model'>
+
+export type ContextUsageRow = {
+  id: 'total' | 'freshTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'outputTokens'
+  value: string
+}
+
+const DETAIL_ROWS = ['freshTokens', 'cacheReadTokens', 'cacheWriteTokens', 'outputTokens'] as const
+
+const count = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+/** Some of the reply's counts came, but not all: the provider leaves the others out. */
+export function contextUsageIsPartial(usage: ContextUsageReading) {
+  const reported = DETAIL_ROWS.filter((id) => count(usage[id])).length
+
+  return reported > 0 && reported < DETAIL_ROWS.length
+}
+
+/** The meter's detail lines: the total, then each count the provider reported, none invented. */
+export function contextUsageRows(usage: ContextUsageReading, locale: string): ContextUsageRow[] {
+  const format = (value: number) => value.toLocaleString(locale)
+
+  return [
+    { id: 'total', value: format(usage.usedTokens) },
+    ...DETAIL_ROWS.flatMap((id) => {
+      const value = usage[id]
+
+      return count(value) ? [{ id, value: format(value) }] : []
+    }),
+  ]
+}

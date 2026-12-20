@@ -92,7 +92,7 @@ describe('the shared voice approval policy', () => {
     expect(sensitive({ tool, title, input })).toBe(false)
   })
 
-  test('it holds the lists for the ten languages', () => {
+  test('it holds the lists for the ten legacy language groups', () => {
     for (const lists of [policy.yes, policy.no, policy.notYes])
       expect(Object.keys(lists).sort((a, b) => a.localeCompare(b, 'en'))).toEqual([
         'en',
