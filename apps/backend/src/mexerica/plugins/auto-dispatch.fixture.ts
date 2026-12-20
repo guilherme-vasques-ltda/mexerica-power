@@ -15,11 +15,15 @@ import type { TurnRecord, TurnRecords } from './turn-record'
 export const person = { turnOrigin: 'user' as const, turnHuman: true }
 export const rule = { maxSteps: 2, maxPerDay: 2, spendLimit: 10 }
 /** A synthetic runtime whose turn record is full and shows only the plan's own tools. */
-export const recorded = (record: TurnRecord | undefined): TurnRecords => ({
-  runtimes: ['synthetic'],
+export const recorded = (
+  record: TurnRecord | undefined,
+  runtimes: readonly string[] = ['synthetic'],
+): TurnRecords => ({
+  runtimes,
   read: async () => record,
 })
 export const proven = recorded({
+  runtime: 'synthetic',
   complete: true,
   closed: true,
   tools: ['plugin_destinations', 'plugin_propose'],

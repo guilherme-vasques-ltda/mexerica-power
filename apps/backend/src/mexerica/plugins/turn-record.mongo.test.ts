@@ -23,18 +23,22 @@ const safe = ['plugin_destinations', 'plugin_status', 'plugin_propose']
 const states: [string, TurnRecord | undefined, 'sent_by_rule' | 'pending'][] = [
   [
     "complete, closed, only the plan's tools",
-    { complete: true, closed: true, tools: safe },
+    { runtime: 'synthetic', complete: true, closed: true, tools: safe },
     'sent_by_rule',
   ],
   [
     'complete, closed, with another tool',
-    { complete: true, closed: true, tools: [...safe, 'web_search'] },
+    { runtime: 'synthetic', complete: true, closed: true, tools: [...safe, 'web_search'] },
     'pending',
   ],
   ['missing', undefined, 'pending'],
-  ['incomplete', { complete: false, closed: true, tools: safe }, 'pending'],
-  ['not closed yet', { complete: true, closed: false, tools: safe }, 'pending'],
-  ['empty', { complete: true, closed: true, tools: [] }, 'pending'],
+  ['incomplete', { runtime: 'synthetic', complete: false, closed: true, tools: safe }, 'pending'],
+  [
+    'not closed yet',
+    { runtime: 'synthetic', complete: true, closed: false, tools: safe },
+    'pending',
+  ],
+  ['empty', { runtime: 'synthetic', complete: true, closed: true, tools: [] }, 'pending'],
 ]
 
 describe.skipIf(!database)('Plugins • the turn record decides the card (MEP-1421)', () => {
@@ -70,6 +74,34 @@ describe.skipIf(!database)('Plugins • the turn record decides the card (MEP-14
         expect(h.launches).toEqual(['Fix'])
       }
     })
+
+  test("a full record of only the plan's tools counts only from a declared runtime", async () => {
+    const h = fixture(teamId)
+    const c = await h.connect('capy')
+    const record: TurnRecord = { runtime: 'synthetic', complete: true, closed: true, tools: safe }
+
+    await h.user({ kind: 'autoDispatch', id: c.id, botId: 'bento', rule })
+    const undeclared = await h.ask(c.name, [c.id], person, async () => false, recorded(record, []))
+    const other = await h.ask(
+      c.name,
+      [c.id],
+      person,
+      async () => false,
+      recorded(record, ['another-runtime']),
+    )
+
+    expect(undeclared.approval).toBe('pending')
+    expect(other.approval).toBe('pending')
+    expect((await h.plan(undeclared.planId))?.heldBy).toBe('unrecorded')
+    expect((await h.plan(other.planId))?.heldBy).toBe('unrecorded')
+    expect(h.launches).toEqual([])
+
+    const declared = await h.ask(c.name, [c.id], person, async () => false, recorded(record))
+
+    expect(declared.approval).toBe('sent_by_rule')
+    await advance(h.deps, h.owner, declared.planId)
+    expect(h.launches).toEqual(['Fix'])
+  })
 
   test('no runtime keeps such a record today, so every plan keeps the card', async () => {
     const h = fixture(teamId)

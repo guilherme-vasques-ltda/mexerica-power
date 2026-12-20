@@ -144,6 +144,7 @@ export async function sendByRule(
         await records
           .read({ sessionId: facts.sessionId ?? who.sessionId, turnKey })
           .catch(() => undefined),
+        records.runtimes,
       ),
     },
     action: plan.action,
