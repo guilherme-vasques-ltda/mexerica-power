@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">শুরু করার আগে পর্যালোচনা করে সম্মত হন</string>
+    <string name="mexerica_legal_lead">আপনার Mexerica অ্যাকাউন্ট ব্যবহার করতে নিচের দুটি নথি পর্যালোচনা করে সম্মত হন। আপনি প্রতিটি এখানেই পড়তে পারবেন।</string>
+    <string name="mexerica_legal_terms">পরিষেবার শর্তাবলি</string>
+    <string name="mexerica_legal_privacy">গোপনীয়তা নীতি</string>
+    <string name="mexerica_legal_read">পড়ুন</string>
+    <string name="mexerica_legal_accepted">গৃহীত</string>
+    <string name="mexerica_legal_pending">মুলতুবি</string>
+    <string name="mexerica_legal_accept_continue">সম্মত হয়ে চালিয়ে যান</string>
+    <string name="mexerica_legal_saving">সংরক্ষণ করা হচ্ছে...</string>
+    <string name="mexerica_legal_check_both_hint">চালিয়ে যেতে পরিষেবার শর্তাবলি এবং গোপনীয়তা নীতি উভয়ই নির্বাচন করুন।</string>
+    <string name="mexerica_legal_try_again">আবার চেষ্টা করুন</string>
+    <string name="mexerica_legal_close">বন্ধ</string>
+    <string name="mexerica_legal_open_site">mexerica.app-এ খুলুন</string>
+    <string name="mexerica_legal_unavailable">এই মুহূর্তে অফিসিয়াল নথি লোড করা যায়নি। আপনি এটি ব্রাউজারে খুলতে পারেন।</string>
+    <string name="mexerica_legal_section_title">শর্তাবলি ও গোপনীয়তা</string>
+    <string name="mexerica_legal_section_sub">আপনার Mexerica অ্যাকাউন্টে সম্মতির রেকর্ড সংরক্ষিত আছে।</string>
+    <string name="mexerica_legal_version_accepted">সংস্করণ %1$s · %2$s-এ সম্মত</string>
+    <string name="mexerica_legal_version_pending">সংস্করণ %1$s · এখনো সম্মত হননি</string>
+</resources>

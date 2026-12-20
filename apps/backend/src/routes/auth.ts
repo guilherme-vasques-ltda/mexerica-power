@@ -28,6 +28,7 @@ import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
+import { authLegalConsent } from '@/routes/auth-legal-consent'
 import { authMfa } from '@/routes/auth-mfa'
 import { authSessions } from '@/routes/auth-sessions'
 
@@ -43,6 +44,7 @@ auth.route('/social', socialAuth)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
+auth.route('/legal-consent', authLegalConsent)
 
 auth.get('/me', requireAuth, (c) => {
   const cliToken = c.get('cliToken')

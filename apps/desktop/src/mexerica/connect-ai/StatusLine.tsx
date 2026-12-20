@@ -1,10 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Check, Loader2, X } from 'lucide-react'
+import { Check, CircleAlert, Loader2, X } from 'lucide-react'
 
 import { t } from '../../i18n'
 
 import type { Status } from './verifyKey'
+
+const TONES = {
+  ok: { Icon: Check, tone: 'text-success' },
+  restricted: { Icon: CircleAlert, tone: 'text-warning' },
+  failed: { Icon: X, tone: 'text-error' },
+}
 
 export function StatusLine({
   status,
@@ -24,12 +30,12 @@ export function StatusLine({
       </p>
     )
   const ok = status === 'ok'
-  const Icon = ok ? Check : X
+  const { Icon, tone } = TONES[status === 'ok' || status === 'restricted' ? status : 'failed']
 
   return (
     <p
-      role={ok ? 'status' : 'alert'}
-      className={clsx('flex items-start gap-1.5 text-xs', ok ? 'text-success' : 'text-error')}
+      role={tone === 'text-error' ? 'alert' : 'status'}
+      className={clsx('flex items-start gap-1.5 text-xs', tone)}
     >
       <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       {ok ? success : statusText(status, name)}
@@ -47,6 +53,12 @@ function statusText(status: Status, name: string): string {
       return t('This provider lists models publicly. The key could not be verified.')
     case 'unsupported':
       return t('The model did not request the test tool this time.')
+    case 'restricted':
+      return t('{name} accepted this key, but its permissions do not allow this check.', { name })
+    case 'retired':
+      return t('The provider retired this model. Nothing was sent.')
+    case 'route':
+      return t('This model cannot use tools on this connection. Nothing was sent.')
     case 'ok':
     case 'api':
     case 'cancelled':

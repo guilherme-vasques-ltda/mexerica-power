@@ -41,4 +41,5 @@
     <string name="reply_failed_opencode_config">এই কম্পিউটারে Mexerica পুরোনো। অ্যাপ আপডেট করুন।</string>
     <string name="reply_failed_no_model">কোনো মডেল বাছা হয়নি। এই Bot-এর জন্য AI যুক্ত বা মডেল বাছুন।</string>
     <string name="reply_failed_unknown">Bot উত্তর দিতে পারেনি।</string>
+    <string name="reply_failed_chat_model_incompatible">এই মডেলে কথোপকথন করা যায় না। অন্য একটি মডেল বেছে নিন।</string>
 </resources>

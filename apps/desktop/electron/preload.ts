@@ -4,6 +4,7 @@ import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
 import { clockPreloadApi } from './mexerica/clock-format-preload'
 import { draftPreloadApi } from './mexerica/draft-preload'
+import { resourceMonitorApi } from './mexerica/resource-monitor-preload'
 import { windowCaptureApi } from './mexerica/window-capture-preload'
 import { agentApi } from './preload-parts/api-agent'
 import { appConfigApi } from './preload-parts/api-app-config'
@@ -50,6 +51,7 @@ const api = {
   ...draftPreloadApi,
   ...appConfigApi,
   ...localDiagnosticsApi,
+  ...resourceMonitorApi,
   ...localTerminalApi,
   ...projectWorkspaceApi,
   ...mobileSimulatorApi,

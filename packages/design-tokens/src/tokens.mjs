@@ -56,6 +56,10 @@ export const themes = {
     // Something needs the person's attention: unread counts, waiting questions.
     'status.attention': '#B83A0A',
 
+    // Diff marks for color-blind mode: blue for added lines, orange for removed lines.
+    'diff.added': '#155C9E',
+    'diff.removed': '#9A4A00',
+
     // Data series and heatmaps: one muted blue, intensity by opacity.
     'data.1': '#2F4F7F',
 
@@ -102,6 +106,10 @@ export const themes = {
     // Lifted a shade (was #EF6252) so it keeps 4.5:1 on the slate sunken surface.
     'status.danger': '#F06757',
     'status.attention': '#F47A3F',
+
+    // Diff marks for color-blind mode: blue for added lines, orange for removed lines.
+    'diff.added': '#7DB7F2',
+    'diff.removed': '#F2A65A',
 
     'data.1': '#7C9CCB',
 

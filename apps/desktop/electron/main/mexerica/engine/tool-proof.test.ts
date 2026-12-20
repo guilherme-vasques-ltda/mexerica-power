@@ -20,6 +20,7 @@ type Request = {
   }[]
   max_tokens?: number
   max_completion_tokens?: number
+  reasoning_effort?: string
   stream: boolean
 }
 
@@ -202,4 +203,18 @@ test('the direct OpenAI request uses its token limit with no retry', async (t) =
   assert.equal(seen.length, 1)
   assert.equal(seen[0].max_completion_tokens, 128)
   assert.equal(seen[0].max_tokens, undefined)
+  assert.equal(seen[0].reasoning_effort, undefined)
+  assert.equal(await proveTool({ ...input, baseUrl, model: 'gpt-6-luna' }, t.signal), 'ok')
+  assert.equal(seen[1].reasoning_effort, 'none')
+  assert.equal(await proveTool({ ...input, baseUrl, model: 'gpt-6-sol' }, t.signal), 'ok')
+  assert.equal(seen[2].reasoning_effort, 'none')
+})
+
+test('only the official OpenAI address turns reasoning off for a model that needs it', async (t) => {
+  const { input, seen } = await provider(t, 'openai-chat', (body, response) => {
+    send(response, answer('openai-chat', codeIn(body)))
+  })
+
+  assert.equal(await proveTool({ ...input, model: 'gpt-6-luna' }, t.signal), 'ok')
+  assert.equal(seen[0].reasoning_effort, undefined)
 })

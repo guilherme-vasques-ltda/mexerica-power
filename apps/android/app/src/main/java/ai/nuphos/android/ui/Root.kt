@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import ai.nuphos.android.ui.profile.ConsentScreen
 import ai.nuphos.android.ui.profile.ConsentRecoveryScreen
+import ai.nuphos.android.mexerica.legal.LegalConsentScreen
 import ai.nuphos.android.data.AccountApi
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -55,6 +56,9 @@ fun NuphosRoot(auth: AuthSession) {
                 AuthSession.State.Restoring -> "restoring"
                 is AuthSession.State.SignedOut, AuthSession.State.SigningIn -> "login"
                 is AuthSession.State.SignedIn -> when {
+                    auth.legalConsentError != null -> "legal-consent"
+                    !auth.legalConsentLoaded -> "restoring"
+                    !auth.legalConsentAccepted -> "legal-consent"
                     auth.aiAllowed -> "home"
                     auth.consentBusy && auth.consentVersion == null -> "restoring"
                     auth.consentVersion == AccountApi.AI_CONSENT_VERSION -> "consent"
@@ -81,6 +85,7 @@ fun NuphosRoot(auth: AuthSession) {
                             }
                         }
                         // Outgoing Home must never turn into a consent form during the fade.
+                        else if (user != null && key == "legal-consent") LegalConsentScreen(user)
                         else if (user != null && key == "consent" && auth.consentVersion == AccountApi.AI_CONSENT_VERSION) ConsentScreen(user)
                         else if (user != null && key == "consent-recovery") ConsentRecoveryScreen(user)
                         else if (user != null) SplashScreen()

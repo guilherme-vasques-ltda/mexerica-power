@@ -96,10 +96,30 @@ test('walks through all 4 stops, spotlights real targets, persists completion, a
 
   assert.match(view.host.textContent ?? '', /Your Inbox for approvals/)
   assert.ok(dom.document.querySelector('[data-ui-spotlight="inbox"]'))
+  const inboxImgs = [...view.host.querySelectorAll('img')].map(
+    (img) => img.getAttribute('src') ?? '',
+  )
+
+  assert.ok(inboxImgs.some((src) => src.includes('/mexerica/mexeriquinhas/suporte/')))
+  assert.equal(
+    inboxImgs.some((src) => src.includes('/gentileza/')),
+    false,
+  )
 
   await view.click('Next')
   assert.match(view.host.textContent ?? '', /My Bots and your team/)
   assert.ok(dom.document.querySelector('[data-ui-spotlight="bots"]'))
+  const botsImgs = [...view.host.querySelectorAll('img')].map(
+    (img) => img.getAttribute('src') ?? '',
+  )
+
+  assert.ok(botsImgs.some((src) => src.includes('/mexerica/mexeriquinhas/berga/')))
+  assert.ok(botsImgs.some((src) => src.includes('/mexerica/mexeriquinhas/suporte/')))
+  assert.ok(botsImgs.some((src) => src.includes('/mexerica/mexeriquinhas/assistente/')))
+  assert.equal(
+    botsImgs.some((src) => src.includes('/gentileza/') || src.includes('/agendrica/')),
+    false,
+  )
 
   await view.click('Next')
   assert.match(view.host.textContent ?? '', /Connectors, Bot by Bot/)

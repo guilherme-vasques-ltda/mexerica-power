@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import { runtimeProductStateMessage } from './openab-acp-errors'
+import { OpenAbRpcError, runtimeProductStateMessage } from './openab-acp-errors'
 
 export const CONTEXT_TOO_LONG_MESSAGE =
   'This conversation is too long for the model. Start a new Task, or switch to a model with a larger context.'
@@ -10,6 +10,18 @@ export const PROVIDER_UNREACHABLE_MESSAGE =
   "This computer couldn't reach the model provider's API. Check its network, proxy or VPN, then resend your message."
 export const AGENT_CLI_UNSTARTABLE_MESSAGE =
   "This runtime couldn't start on its computer. Switch this Bot to another runtime, or reinstall it there from its official installer, then resend your message."
+export const CHAT_MODEL_INCOMPATIBLE_CODE = 'chat_model_incompatible'
+export const CHAT_MODEL_INCOMPATIBLE_MESSAGE =
+  'This model does not support chat. Choose another model.'
+
+export function chatModelRefusal(error: unknown): AppError | undefined {
+  if (
+    error instanceof OpenAbRpcError &&
+    error.code === -32003 &&
+    error.message === CHAT_MODEL_INCOMPATIBLE_MESSAGE
+  )
+    return new AppError(409, CHAT_MODEL_INCOMPATIBLE_CODE, CHAT_MODEL_INCOMPATIBLE_MESSAGE)
+}
 
 /**
  * How each provider words a prompt over its model's context, through any adapter. DeepSeek
@@ -74,6 +86,8 @@ export function plainTurnFailure(error: unknown): string | undefined {
   const setup = userSetupFailure(error)
 
   if (setup) return USER_SETUP_MESSAGE[setup]
+  if (error instanceof AppError && error.code === CHAT_MODEL_INCOMPATIBLE_CODE)
+    return CHAT_MODEL_INCOMPATIBLE_MESSAGE
 
   // attachmentFailure's message already names the file and what to change.
   return error instanceof AppError && error.code === 'attachment_failed'

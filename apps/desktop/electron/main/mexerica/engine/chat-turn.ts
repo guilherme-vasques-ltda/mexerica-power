@@ -89,6 +89,7 @@ export function chatTurn(
   )
 
   if (scope !== session.scope) throw unavailable()
+  runtime.checkChatModel(model)
 
   const prompt = promptText(params.prompt)
   const { identity, revision, check } = runtime
@@ -127,6 +128,7 @@ export function chatTurn(
         },
       },
       signal: stop.signal,
+      monitorStop: cancel,
       revision,
       prompt,
       systemPrompt: instructions(systemPrompt),

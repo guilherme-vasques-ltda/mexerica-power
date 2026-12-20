@@ -104,6 +104,7 @@ import ai.nuphos.android.session.MobileOnboardingSwitch
 import ai.nuphos.android.session.SignedOutGate
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.onboarding.rememberReduceMotion
+import ai.nuphos.android.mexerica.MadeInBrazilFooter
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -221,6 +222,11 @@ private fun Actions(onSignIn: () -> Unit, onUseOwnServer: () -> Unit) {
         TextButton(onClick = onUseOwnServer, modifier = Modifier.heightIn(min = 44.dp)) {
             Text(stringResource(R.string.welcome_own_server), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Ink.copy(alpha = 0.7f))
         }
+        MadeInBrazilFooter(
+            textColor = Ink.copy(alpha = 0.65f),
+            linkColor = Ink,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -291,8 +297,17 @@ private val seatArt = listOf(
 /** Seconds for the whole cast to pass once. */
 private const val PERIOD = 75.0
 
-private class TableArt(val seats: List<Seat>, val sky: ImageBitmap, val sea: ImageBitmap, val face: ImageBitmap, val left: ImageBitmap, val right: ImageBitmap) {
+private class TableArt(
+    val seats: List<Seat>,
+    val sky: ImageBitmap,
+    val sea: ImageBitmap,
+    val top: ImageBitmap,
+    val face: ImageBitmap,
+    val left: ImageBitmap,
+    val right: ImageBitmap,
+) {
     val seaBrush = ShaderBrush(ImageShader(sea, TileMode.Repeated, TileMode.Repeated))
+    val topBrush = ShaderBrush(ImageShader(top, TileMode.Repeated, TileMode.Repeated))
     val faceBrush = ShaderBrush(ImageShader(face, TileMode.Repeated, TileMode.Repeated))
 }
 
@@ -304,9 +319,15 @@ private class TableArt(val seats: List<Seat>, val sky: ImageBitmap, val sea: Ima
 @Composable
 private fun OnboardingLongTable(reduceMotion: Boolean, modifier: Modifier = Modifier) {
     val seats = seatArt.map { (id, rest) -> Seat(ImageBitmap.imageResource(id), rest) }
-    val art = TableArt(seats, ImageBitmap.imageResource(R.drawable.welcome_sky), ImageBitmap.imageResource(R.drawable.welcome_sea),
-        ImageBitmap.imageResource(R.drawable.welcome_face), ImageBitmap.imageResource(R.drawable.welcome_column_left),
-        ImageBitmap.imageResource(R.drawable.welcome_column_right))
+    val art = TableArt(
+        seats,
+        ImageBitmap.imageResource(R.drawable.welcome_sky),
+        ImageBitmap.imageResource(R.drawable.welcome_sea),
+        ImageBitmap.imageResource(R.drawable.welcome_table_top),
+        ImageBitmap.imageResource(R.drawable.welcome_face),
+        ImageBitmap.imageResource(R.drawable.welcome_column_left),
+        ImageBitmap.imageResource(R.drawable.welcome_column_right),
+    )
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var elapsed by remember { mutableDoubleStateOf(0.0) }
     LaunchedEffect(reduceMotion, lifecycle) {
@@ -394,11 +415,10 @@ private fun DrawScope.drawLongTable(art: TableArt, turn: Double, time: Double, r
         }
     }
 
-    // The table: a smooth pale stone top, then cut stone blocks on the front face.
+    // The table: the felt scene's wooden top, then the planks of the front face.
     val faceTop = tableTop + surface
     val faceHeight = max(40f * d, height - faceTop)
-    drawRect(Brush.verticalGradient(listOf(Color(0.93f, 0.88f, 0.81f), Color(0.97f, 0.94f, 0.89f)), startY = tableTop, endY = faceTop),
-        Offset(0f, tableTop), Size(width, surface))
+    drawTiled(art.topBrush, Rect(0f, tableTop, width, faceTop), -travel, tableTop, surface / art.top.height)
     drawTiled(art.faceBrush, Rect(0f, faceTop, width, faceTop + faceHeight), -travel, faceTop, faceHeight / art.face.height)
     // Rounded lip: a bright edge and a soft shadow just under it.
     drawRect(Color.White.copy(alpha = 0.55f), Offset(0f, faceTop - 1.5f * d), Size(width, 3f * d))
