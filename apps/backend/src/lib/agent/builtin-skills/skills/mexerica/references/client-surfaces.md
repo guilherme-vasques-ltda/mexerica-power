@@ -6,6 +6,9 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 ### Main workspace areas
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
+### Analyze an image
+In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. By default, large pictures are reduced to fit 1568 px and 5 MB; turn off **Reduce attached images** in the dialog to send the original file untouched when it is 5 MB or smaller, so long screenshots stay sharp. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
+
 ### New Tab & Split Panes beside a chat
 Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Projects** (when enabled on the server)
