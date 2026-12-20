@@ -1,3 +1,4 @@
+import { areaObject, voicePace, voiceTone } from '../../shared/mexerica/voice/bot-voice-areas.ts'
 import {
   readJsonUpTo,
   readUpTo,
@@ -14,11 +15,11 @@ import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
-import { voiceChannels as keyAndSpeechChannels, voiceErrorFor, voiceRequest } from './voice.ts'
 import { INSECURE_SERVER } from './voice-errors.ts'
 import { relayChannels } from './voice-relay.ts'
+import { voiceChannels as keyAndSpeechChannels, voiceErrorFor, voiceRequest } from './voice.ts'
 
-import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
 
 const realtimePath = (provider: VoiceProvider, part: string) =>
   `/mexerica-voice/realtime/${encodeURIComponent(provider)}/${part}`
@@ -52,6 +53,7 @@ export async function previewLiveVoice(
   language: unknown,
   model?: unknown,
   stop?: AbortSignal,
+  direction?: unknown,
 ) {
   const provider = providerOf(providerName)
   const account = await signedIn()
@@ -59,6 +61,7 @@ export async function previewLiveVoice(
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   let res: Response
+  const { tone, pace } = areaObject(direction)
 
   try {
     res = await fetch(`${account.api}${realtimePath(provider, 'preview')}`, {
@@ -74,6 +77,8 @@ export async function previewLiveVoice(
         model: choiceText(model),
         voice: choiceText(voice),
         language: languageText(language),
+        tone: voiceTone(tone),
+        pace: voicePace(pace),
       }),
       redirect: 'error',
       cache: 'no-store',
@@ -90,7 +95,7 @@ export async function previewLiveVoice(
   const type = speechAudioType(res.headers.get('content-type'))
 
   if (!type) {
-    await res.body?.cancel().catch(() => undefined)
+    await res.body?.cancel().catch(() => {})
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   }
 
@@ -106,13 +111,14 @@ async function previewFor(
   voice: unknown,
   language: unknown,
   model?: unknown,
+  direction?: unknown,
 ) {
   const stop = new AbortController()
   const id = typeof requestId === 'string' && requestId.length <= 100 ? requestId : undefined
 
   if (id) previewing.set(id, stop)
   try {
-    return await previewLiveVoice(provider, voice, language, model, stop.signal)
+    return await previewLiveVoice(provider, voice, language, model, stop.signal, direction)
   } finally {
     if (id && previewing.get(id) === stop) previewing.delete(id)
   }
@@ -128,7 +134,8 @@ export const liveCallChannels = {
     voice: unknown,
     language: unknown,
     model?: unknown,
-  ) => previewFor(requestId, provider, voice, language, model),
+    direction?: unknown,
+  ) => previewFor(requestId, provider, voice, language, model, direction),
   'mexerica:stopLiveCallPreview': (_e: unknown, requestId: unknown) => {
     if (typeof requestId === 'string') previewing.get(requestId)?.abort()
   },

@@ -49,7 +49,7 @@ const offer = {
 }
 
 function show(voice: object | null, view: object | null, owned = true) {
-  queryClient.setQueryData([...voiceKey(USER), 'capabilities'], voice)
+  queryClient.setQueryData([...voiceKey(USER), 'capabilities', TEAM], voice)
   queryClient.setQueryData([...voiceKey(USER), 'keys'], [])
   queryClient.setQueryData([...voiceKey(USER), 'bots', TEAM, BOT], view)
 
@@ -171,6 +171,23 @@ test('nothing shows on an older server, for a Bot that is not yours, or before t
   assert.equal(show(older, view), '')
   assert.equal(show(offer, view, false), '')
   assert.equal(show(offer, null), '')
+})
+
+test('team voice areas replace the legacy settings with a link to the authoritative editor', () => {
+  const modern = {
+    ...offer,
+    botVoiceAreas: { version: 1, maxBots: 50, tuning: { readAloud: [], live: [] } },
+  }
+  const legacy = { voice: { mode: 'default', speaks: false }, badge: 'none' }
+
+  for (const view of [null, legacy]) {
+    const html = show(modern, view)
+
+    assert.ok(html.includes('In Settings &gt; Voice, select this Bot'))
+    assert.ok(html.includes('Open Voice'))
+    assert.doesNotMatch(html, /No voice|This Bot can speak|Who pays|role="switch"/)
+  }
+  assert.equal(show(modern, legacy, false), '')
 })
 
 test('each badge says in a few words what the Bot can do', () => {

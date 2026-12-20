@@ -108,9 +108,15 @@ test('the voice per Bot is announced only with its switch on, as one more option
   }
 
   expect(body.voice.botVoice).toBe(1)
+  expect(body.voice.botVoiceAreas).toBeUndefined()
+  const modern = await read({ ...on, botVoice: true, settingsV2: true })
+
+  expect(modern.body).toMatchObject({
+    voice: { botVoice: 1, botVoiceAreas: { version: 1, maxBots: 50 } },
+  })
   expect((await read({ ...on, botVoice: false })).body).toEqual(before)
   expect((await read({ ...off, botVoice: true })).body).toEqual({})
-  const { botVoice: _, ...rest } = body.voice
+  const { botVoice: _, botVoiceAreas: _areas, ...rest } = body.voice
 
   expect(rest).toEqual(before.voice)
   expect(rest.version).toBe(1)

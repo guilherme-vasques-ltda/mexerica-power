@@ -165,8 +165,15 @@ export async function readAloud(
   choice?: SpeechChoice,
   withdrawn?: () => void,
   deviceVoice?: string,
+  options?: {
+    bot?: { teamId: string; botId: string; revision: string }
+    language?: string
+    account?: string
+    reserve?: { revision: string; used: () => void }
+  },
 ): Promise<void> {
   const speakable = speakableText(text)
+  const { bot, language = locale } = options ?? {}
   let reader = voice
 
   // Nothing to hear leaves whatever is playing alone.
@@ -181,7 +188,7 @@ export async function readAloud(
     id,
     stop: () => {
       state.stopped = true
-      if (state.request) void window.api.mexericaStopSpeaking(state.request).catch(() => undefined)
+      if (state.request) void window.api.mexericaStopSpeaking(state.request).catch(() => {})
       state.audio?.pause()
       if (reader === 'device') window.speechSynthesis.cancel()
     },
@@ -190,17 +197,27 @@ export async function readAloud(
   current = playback
   changed()
   listenForOtherWindows()
-  void window.api.mexericaReadingStarted().catch(() => undefined)
+  void window.api.mexericaReadingStarted().catch(() => {})
   try {
     const chunks = speechChunks(speakable)
+    const reserve = chunks.length === 1 ? options?.reserve : undefined
+    const reserveArgs: [] | [string | undefined, string | undefined] =
+      reserve || options?.account ? [reserve?.revision, options?.account] : []
 
     for (let part = 0; part < chunks.length; part++) {
       const chunk = chunks[part]
 
       if (state.stopped) return
       if (reader === 'device') {
-        const lang = locale === 'en' ? 'en-US' : locale
-        const own = localVoice(await installedVoices(), lang, deviceVoice)
+        const lang = language === 'en' ? 'en-US' : language
+        const installed = await installedVoices()
+        const voices = options?.language
+          ? installed.filter(
+              (voice) =>
+                voice.lang.toLowerCase().split('-')[0] === lang.toLowerCase().split('-')[0],
+            )
+          : installed
+        const own = localVoice(voices, lang, deviceVoice)
 
         if (state.stopped) return
         if (!own) throw new NoLocalVoice()
@@ -228,10 +245,19 @@ export async function readAloud(
       let spoken: Awaited<ReturnType<typeof window.api.mexericaSpeak>>
 
       try {
-        spoken = await window.api.mexericaSpeak(request, reader, chunk, choice)
+        spoken = bot
+          ? await window.api.mexericaSpeakAsBot(
+              request,
+              bot.teamId,
+              bot.botId,
+              chunk,
+              bot.revision,
+              ...reserveArgs,
+            )
+          : await window.api.mexericaSpeak(request, reader, chunk, choice, ...reserveArgs)
       } catch (error) {
         if (state.stopped) return
-        if (choice || parseAtlasError(error).code !== 'not_found') throw error
+        if (bot || choice || reserve || parseAtlasError(error).code !== 'not_found') throw error
         reader = 'device'
         withdrawn?.()
         part--
@@ -240,6 +266,7 @@ export async function readAloud(
         state.request = null
       }
       if (state.stopped) return
+      if (reserve && spoken.reserveUsed) reserve.used()
       const url = URL.createObjectURL(
         new Blob([new Uint8Array(spoken.audio)], { type: spoken.type }),
       )
