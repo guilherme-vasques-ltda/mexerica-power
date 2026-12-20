@@ -1,5 +1,7 @@
+import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
+
 import { record } from './contract.ts'
-import { parseCoverage } from './coverage.ts'
+import { parseCoverage, parseVideoCoverage } from './coverage.ts'
 
 import type { Coverage, SendMeta } from './contract.ts'
 
@@ -9,7 +11,11 @@ import type { Coverage, SendMeta } from './contract.ts'
  */
 type Armed = { conversationId: string; paths: string; meta: SendMeta; names: Names }
 type Names = Readonly<Record<string, string>>
-export type ShownCoverage = { coverage: Coverage[]; names: Names }
+export type ShownCoverage = {
+  coverage: Coverage[]
+  names: Names
+  video?: ReturnType<typeof parseVideoCoverage>
+}
 
 export const COVERAGE_FRAME = 'data-responses-attachment-coverage'
 
@@ -55,7 +61,16 @@ export function receiptTurn(conversationId: string | undefined, filePaths: strin
   const fields = takeResponsesAttachments(conversationId, filePaths)
   const receipt = Boolean(fields.responsesAttachments)
 
-  return { fields, receipt, sentPaths: receipt ? [] : filePaths }
+  if (!receipt && filePaths.some(videoPath))
+    return { fields, receipt, sentPaths: [], blocked: true, videoMessageId: undefined }
+
+  return {
+    fields,
+    receipt,
+    sentPaths: receipt ? [] : filePaths,
+    ...(receipt &&
+      filePaths.some(videoPath) && { videoMessageId: fields.responsesAttachments?.turnId }),
+  }
 }
 
 /** Keeps the coverage frame out of the transcript and shows it for the conversation only. */
@@ -65,9 +80,14 @@ export function noteResponsesCoverage(conversationId: string | undefined, frame:
   if (body?.type !== COVERAGE_FRAME) return false
   const data = record(body.data)
   const coverage = data?.version === 1 ? parseCoverage(data.coverage) : []
+  const video = data?.version === 1 ? parseVideoCoverage(data.coverage) : []
 
-  if (conversationId && coverage.length > 0) {
-    shown.set(conversationId, { coverage, names: sentNames.get(conversationId) ?? {} })
+  if (conversationId && (coverage.length || video.length)) {
+    shown.set(conversationId, {
+      coverage,
+      names: sentNames.get(conversationId) ?? {},
+      ...(video.length && { video }),
+    })
     emit()
   }
 

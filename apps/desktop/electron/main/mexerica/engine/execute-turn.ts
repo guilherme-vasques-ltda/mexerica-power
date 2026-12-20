@@ -2,11 +2,20 @@ import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
 import { checkedTools } from './policy.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
+import { attachmentCoverage, attachmentReferences } from './responses-attachment-coverage.ts'
+import { responsesAttachmentInput } from './responses-attachment-input.ts'
+import { containsResponsesMedia } from './responses-request.ts'
+import {
+  admitSelectedVideo,
+  selectedVideoText,
+  videoInstructions,
+} from './selected-video-admission.ts'
 import { runTurn } from './turn.ts'
 import { turnHistory } from './responses-history.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { OriginalPdfEngine } from './original-pdf-engine.ts'
 import type { Identity } from './profile.ts'
@@ -33,8 +42,104 @@ type Hooks = {
   adapter?: NativeToolAdapter
   responsesAttachments?: ResponsesAttachmentHost
   originalPdf?: OriginalPdfEngine
+  nativeProviders?: NativeProviderSource
   currentBinding: () => Promise<{ revision: string }>
   monitorAccount: () => AbortSignal | undefined
+}
+
+async function executeSelectedVideo(
+  ready: Ready,
+  turn: Turn,
+  hooks: Hooks,
+  context: Pick<Parameters<typeof runTurn>[0], 'signal' | 'check' | 'key'>,
+) {
+  const host = hooks.responsesAttachments
+
+  if (!host) throw attachmentError('unsupported')
+  const { options, policy, reviews } = await host.claimVideo(
+    ready,
+    turn,
+    context,
+    hooks.nativeProviders,
+  )
+  const { account, home, bytes, binding, connection, session } = ready
+  const { adapter } = hooks
+  const { value, coverage } = await admitSelectedVideo(
+    options,
+    policy,
+    reviews,
+    ready.identity,
+    async (media) => {
+      if (policy.via === 'gemini') {
+        if (adapter?.id !== 'google-generate-content' || adapter.tools.length > 0)
+          throw attachmentError('unsupported')
+        await runNativeToolTurn(
+          adapter,
+          {
+            ledger: session.exchanges,
+            account,
+            bindingRevision: binding.revision,
+            model: connection.model,
+            baseUrl: connection.baseUrl,
+            ...context,
+          },
+          { ...turn, selectedVideo: media.gemini },
+        )
+
+        return { usage: undefined, legacy: [] }
+      }
+      const tools: readonly EngineTool[] = []
+      const history = turnHistory(ready, turn, tools)
+      const outbound =
+        policy.via === 'responses'
+          ? responsesAttachmentInput(
+              {
+                instructions: videoInstructions,
+                input: [
+                  { content: [...media.responses, { type: 'input_text', text: turn.prompt }] },
+                ],
+              },
+              turn.prompt,
+              media.check,
+            )
+          : undefined
+      const omission = policy.via === 'text' ? selectedVideoText(turn.prompt) : undefined
+      const request = omission ? { ...turn, prompt: omission.dispatch } : turn
+
+      media.check()
+      const reply = await runTurn(
+        {
+          protocol: connection.protocol,
+          model: connection.model,
+          home,
+          bytes,
+          tools,
+          monitorAccount: hooks.monitorAccount(),
+          ...history.launch,
+          ...context,
+          ...(outbound && { responsesInput: outbound.apply }),
+        },
+        connection.baseUrl,
+        request,
+      )
+
+      if (outbound && (!outbound.submitted() || containsResponsesMedia(reply.history, true)))
+        throw attachmentError('unavailable')
+      context.check()
+      session.tokens += reply.tokens
+
+      return {
+        usage: history.finish(
+          omission ? { ...reply, history: omission.history(reply.history) } : reply,
+        ),
+        legacy: attachmentCoverage(options.selections, attachmentReferences(reply.history)).filter(
+          ({ submitted }) => submitted.kind !== 'video',
+        ),
+      }
+    },
+  )
+
+  return { coverage: [...value.legacy, ...coverage], usage: value.usage }
 }
 
 async function runSelectedTurn(
@@ -84,6 +189,8 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
   session.active.set(slot, controller)
   try {
     current()
+    if (turn.attachments && hooks.responsesAttachments?.isVideo(turn.attachments))
+      return await executeSelectedVideo(ready, turn, hooks, { signal, check: current, key })
     if (
       !adapter &&
       turn.attachments &&

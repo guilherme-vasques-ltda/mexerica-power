@@ -234,6 +234,7 @@ export async function withResponsesAttachments<T>(
           const number = index + 1
 
           authorizeDispatch()
+          if (range.kind === 'video') throw attachmentError('unsupported')
           const location =
             range.kind === 'pdf'
               ? `original PDF pages ${range.firstPage}–${range.lastPage}`
@@ -288,12 +289,14 @@ export function validateAttachmentSelections(selections: readonly Selection[]) {
               lastPage: range.lastPage,
               pageCount: range.pageCount,
             }
-          : {
-              kind: 'audio',
-              startMs: range.startMs,
-              endMs: range.endMs,
-              durationMs: range.durationMs,
-            },
+          : range.kind === 'audio'
+            ? {
+                kind: 'audio',
+                startMs: range.startMs,
+                endMs: range.endMs,
+                durationMs: range.durationMs,
+              }
+            : { kind: 'video', mime: range.mime, size: range.size, durationMs: range.durationMs },
     }
   })
 }

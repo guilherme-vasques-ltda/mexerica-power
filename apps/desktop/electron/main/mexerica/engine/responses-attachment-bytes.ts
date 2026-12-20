@@ -1,6 +1,9 @@
+import { validVideoRange } from '../../../../shared/mexerica/video-attachments.ts'
+import type { VideoRange } from '../../../../shared/mexerica/video-attachments.ts'
+
 export type PdfRange = { kind: 'pdf'; firstPage: number; lastPage: number; pageCount: number }
 export type AudioRange = { kind: 'audio'; startMs: number; endMs: number; durationMs: number }
-export type AttachmentRange = PdfRange | AudioRange
+export type AttachmentRange = PdfRange | AudioRange | VideoRange
 export type Selection = {
   readonly id: string
   readonly version: string
@@ -10,6 +13,7 @@ export type AttachmentSource = {
   version: string
   range: AttachmentRange
   size: number
+  name?: string
   check: () => void
   open: (signal: AbortSignal) => ReadableStream<Uint8Array>
   release?: () => void
@@ -30,6 +34,11 @@ export const nonnegative = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
 
 export function validateRange(range: AttachmentRange) {
+  if (range.kind === 'video') {
+    if (!validVideoRange(range)) throw attachmentError('invalid_media')
+
+    return
+  }
   if (range.kind === 'pdf') {
     if (
       !nonnegative(range.firstPage) ||
@@ -139,6 +148,7 @@ export async function attachmentPart(
   index: number,
   signal: AbortSignal,
 ): Promise<MediaPart> {
+  if (range.kind === 'video') throw attachmentError('unsupported')
   const bytes = await readBytes(source, signal)
 
   try {

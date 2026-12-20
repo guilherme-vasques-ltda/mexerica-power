@@ -14,8 +14,11 @@ import {
   withResponsesAttachments,
 } from './responses-attachments.ts'
 import { containsResponsesMedia } from './responses-request.ts'
+import { selectedVideoPolicy, selectedVideoReviews } from './selected-video-policy.ts'
 import { runTurn } from './turn.ts'
 
+import type { VideoReview } from '../../../../shared/mexerica/video-attachments.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
 import type {
   OriginalPdfContext,
   OriginalPdfDestination,
@@ -40,8 +43,10 @@ export type StageAttachmentRequest = {
   prompt: string
   selections: readonly Selection[]
   capabilityVersion?: 2
+  videoVersion?: 1
 }
 type Original = { engine: OriginalPdfEngine; context: OriginalPdfContext }
+type Video = { context: OriginalPdfContext; source?: NativeProviderSource }
 type Pending = {
   scope: AttachmentScope
   selections: readonly Selection[]
@@ -49,6 +54,11 @@ type Pending = {
   original?: OriginalPdfContext
   proof?: string
   destination?: OriginalPdfDestination
+  video?: {
+    context: OriginalPdfContext
+    policy: NonNullable<Awaited<ReturnType<typeof selectedVideoPolicy>>>
+    reviews: Record<string, VideoReview>
+  }
   prompt: string
   authorize: AuthorizeResponsesAttachment
   expires: number
@@ -60,6 +70,8 @@ export type AuthorizeResponsesAttachment = (request: {
   signal: AbortSignal
   check: () => void
   destination?: OriginalPdfDestination
+  video?: Record<string, VideoReview>
+  videoProvider?: { provider: 'google' | 'openai'; model: string }
 }) => Promise<Resolver | null>
 type Context = Parameters<typeof runTurn>[0]
 
@@ -98,24 +110,65 @@ export class ResponsesAttachmentHost {
       : null
   }
 
+  async videoCapability(profile: Ready, video: Video) {
+    const policy = await selectedVideoPolicy(
+      profile,
+      video.context,
+      this.route(profile),
+      video.source,
+    )
+
+    if (!policy) return null
+
+    return {
+      version: 1 as const,
+      inputs: policy.inputs,
+      transport: policy.transport,
+      via: policy.via,
+    }
+  }
+
+  private async videoStage(profile: Ready, request: StageAttachmentRequest, video?: Video) {
+    if (request.videoVersion !== 1) return
+    if (
+      !video ||
+      video.context.team !== request.teamId ||
+      video.context.chat !== request.conversationId
+    )
+      throw attachmentError('unsupported')
+    const policy = await selectedVideoPolicy(
+      profile,
+      video.context,
+      this.route(profile),
+      video.source,
+    )
+
+    if (!policy) throw attachmentError('unsupported')
+
+    return {
+      context: video.context,
+      policy,
+      reviews: selectedVideoReviews(request.selections, policy),
+    }
+  }
+
   async stage(
     profile: Ready,
     request: StageAttachmentRequest,
     authorize: AuthorizeResponsesAttachment,
     original?: Original,
+    video?: Video,
   ) {
     const { teamId, conversationId, turnId, prompt, selections } = request
     const openAi = this.route(profile)
     const selectedRoute =
+      request.videoVersion === undefined &&
       !openAi &&
       original &&
       original.context.team === teamId &&
       original.context.chat === conversationId
         ? await original.engine.eligible(profile, original.context)
         : undefined
-    const route = openAi ?? selectedRoute?.route
-
-    if (!route || request.model !== route.model) throw attachmentError('unsupported')
     if ((request.capabilityVersion === 2) !== Boolean(selectedRoute))
       throw attachmentError('unsupported')
     if (typeof authorize !== 'function') throw attachmentError('consent_required')
@@ -131,6 +184,19 @@ export class ResponsesAttachmentHost {
     )
       throw attachmentError('invalid_media')
     const selected = validateAttachmentSelections(selections)
+    const videoSelected = await this.videoStage(
+      profile,
+      { ...request, selections: selected },
+      video,
+    )
+    const route = videoSelected?.policy.route ?? openAi ?? selectedRoute?.route
+
+    if (
+      !route ||
+      request.model !== route.model ||
+      selected.some(({ range }) => range.kind === 'video') !== Boolean(videoSelected)
+    )
+      throw attachmentError('unsupported')
 
     if (selectedRoute && !acceptsOriginalPdf(selected, selectedRoute.offer.limits.pages))
       throw attachmentError('unsupported')
@@ -154,6 +220,7 @@ export class ResponsesAttachmentHost {
       route,
       prompt,
       authorize,
+      video: videoSelected,
       ...(selectedRoute &&
         original && {
           original: original.context,
@@ -211,6 +278,14 @@ export class ResponsesAttachmentHost {
       prompt,
       selections: entry.selections,
       destination: entry.destination,
+      video: entry.video?.reviews,
+      videoProvider:
+        entry.video && entry.video.policy.via !== 'text'
+          ? {
+              provider: entry.video.policy.via === 'responses' ? 'openai' : 'google',
+              model: route.model,
+            }
+          : undefined,
       signal: consentSignal,
       check,
     })
@@ -232,6 +307,45 @@ export class ResponsesAttachmentHost {
 
   isOriginal(attachments: AttachmentIntent) {
     return Boolean(this.pending.get(attachments.receipt)?.original)
+  }
+
+  isVideo(attachments: AttachmentIntent) {
+    return Boolean(this.pending.get(attachments.receipt)?.video)
+  }
+
+  videoVia(attachments: AttachmentIntent) {
+    return this.pending.get(attachments.receipt)?.video?.policy.via
+  }
+
+  async claimVideo(
+    profile: Ready,
+    turn: Turn,
+    context: Pick<Context, 'signal' | 'check'>,
+    source?: NativeProviderSource,
+  ) {
+    const { attachments, access, conversation } = turn
+    const video = attachments && this.pending.get(attachments.receipt)?.video
+
+    if (!video || !access?.sessionEpoch) throw attachmentError('consent_required')
+    const current = {
+      instanceId: access.instanceId,
+      team: access.team,
+      chat: access.chat,
+      conversation,
+      sessionEpoch: access.sessionEpoch,
+    }
+    const policy = await selectedVideoPolicy(
+      { ...profile, check: context.check },
+      current,
+      this.route(profile),
+      source,
+    )
+
+    if (!isDeepStrictEqual(current, video.context) || !isDeepStrictEqual(policy, video.policy))
+      throw attachmentError('consent_required')
+    const options = await this.claim(profile, turn, context, video.policy.route)
+
+    return { options, ...video }
   }
 
   async runOriginal(

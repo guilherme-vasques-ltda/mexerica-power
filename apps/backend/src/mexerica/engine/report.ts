@@ -23,7 +23,10 @@ export const engineCapabilities = () =>
         mexericaEnginePlatforms,
         mexericaEngineProfileSwitch: 1,
         mexericaEngineModelList: 1,
-        ...(responsesAttachmentsEnabled() && { mexericaResponsesAttachments: 1 }),
+        ...(responsesAttachmentsEnabled() && {
+          mexericaResponsesAttachments: 1,
+          mexericaVideoAttachments: 1,
+        }),
         ...(cardsOff().length && { mexericaEngineCardsOff: cardsOff() }),
       }
     : {}

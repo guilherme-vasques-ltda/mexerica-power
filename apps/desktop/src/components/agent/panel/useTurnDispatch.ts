@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { videoPath } from '../../../../shared/mexerica/video-attachments.ts'
+
 import { useCallback } from 'react'
 
 import { api } from '../../../api.ts'
@@ -340,6 +342,16 @@ export function useTurnDispatch(acc: Acc) {
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
       const trimmed = text.trim()
+      const video = filePaths.some(videoPath)
+
+      if (video && (activeId === HOME_TAB_ID || mode === 'computerWait')) {
+        toast.error(
+          t('Video attachments are not available here.'),
+          t('Remove the video to send your message.'),
+        )
+
+        return false
+      }
 
       if (!trimmed && filePaths.length === 0) return false
       if (filePaths.length > 0 && !teamId) {
@@ -430,7 +442,7 @@ export function useTurnDispatch(acc: Acc) {
           tab.runtimeState,
           turnKind,
           questionId,
-          replyTo || mode === 'computerWait' ? 'queue' : mode,
+          replyTo || mode === 'computerWait' || video ? 'queue' : mode,
         )
 
         // A refused steer falls back to the same server queue as an explicit queued send.

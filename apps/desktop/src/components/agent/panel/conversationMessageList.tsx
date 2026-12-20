@@ -7,6 +7,7 @@ import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
+import { LocalVideo, useLocalVideos } from '../../../mexerica/video-attachments/history'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -78,6 +79,11 @@ function MessageList({
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const localVideos = useLocalVideos(
+    tab.foreign || tab.readOnly ? undefined : teamId,
+    tab.sessionId,
+    tab.streaming,
+  )
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
@@ -205,6 +211,13 @@ function MessageList({
                   onEdit={onEditMessage?.allowed(m) ? onEditMessage.edit : undefined}
                   reactTo={reactTo}
                 />
+                {localVideos.scope && localVideos.ids?.has(m.id) && (
+                  <LocalVideo
+                    key={`${localVideos.scope.owner}:${m.id}`}
+                    scope={localVideos.scope}
+                    id={m.id}
+                  />
+                )}
               </div>
             ) : (
               renderAssistant(m, isLast, isStreamingMessage, prevCreatedAt)

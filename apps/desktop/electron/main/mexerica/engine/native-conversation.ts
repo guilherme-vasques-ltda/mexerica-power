@@ -34,6 +34,7 @@ export async function runNativeConversation<T>(
   ready: NativeReady,
   source: NativeProviderSource | undefined,
   run: (request: Turn, adapter?: NativeToolAdapter) => Promise<T>,
+  selectedVideo = false,
 ) {
   const { conversation, access } = turn
   const { binding, connection, identity, session, check } = ready
@@ -41,7 +42,12 @@ export async function runNativeConversation<T>(
   const previous = nativeTurns.get(conversation)
   const native = previous?.mode === 'native' || previous?.mode === 'blocked'
 
-  if (turn.attachments || !source || !access || !nativeProvider(source, { id, connection })) {
+  if (
+    (turn.attachments && !selectedVideo) ||
+    !source ||
+    !access ||
+    !nativeProvider(source, { id, connection })
+  ) {
     if (native) throw unavailable()
 
     return run(turn)
@@ -87,7 +93,7 @@ export async function runNativeConversation<T>(
         revision: binding.revision,
         connection,
         turn: request,
-        tools,
+        tools: selectedVideo ? [] : tools,
         check,
       })
     : undefined

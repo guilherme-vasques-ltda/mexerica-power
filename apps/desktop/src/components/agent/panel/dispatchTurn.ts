@@ -109,14 +109,28 @@ export async function runDispatchTurn(
     return
   }
   ctx.stoppedRunIdsRef.current.delete(tab.sessionId)
-  const { fields, receipt, sentPaths } = receiptTurn(tab.sessionId, filePaths)
+  const { fields, receipt, sentPaths, blocked, videoMessageId } = receiptTurn(
+    tab.sessionId,
+    filePaths,
+  )
+
+  if (blocked) {
+    toast.error(
+      t('Video attachments are not available here.'),
+      t('Remove the video to send your message.'),
+    )
+    ctx.completeWait?.(false)
+    ctx.onSendFailed?.()
+
+    return
+  }
   const draft = makeAttachmentTurn(text, sentPaths, ctx.teamId!, {
     turnKind,
     currentUser: ctx.currentUser,
     mentions,
     replyTo: ctx.replyTo,
     modelHint,
-    draftMessageId: ctx.outbox?.id,
+    draftMessageId: ctx.outbox?.id ?? videoMessageId,
   })
   const { messageId, buildUserMsg } = draft
   const baseMessages =

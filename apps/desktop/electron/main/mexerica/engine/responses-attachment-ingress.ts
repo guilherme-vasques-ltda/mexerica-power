@@ -1,6 +1,7 @@
 import { attachmentError } from './responses-attachment-bytes.ts'
 
 import type { bindingSession } from './bindings.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
 import type {
   OriginalPdfEngine,
   OriginalPdfContext,
@@ -22,6 +23,7 @@ export function attachmentIngress(
     revision?: string,
   ) => Promise<Ready & { session: ReturnType<typeof bindingSession> }>,
   engine: () => OriginalPdfEngine,
+  source: () => NativeProviderSource | undefined,
 ) {
   return {
     async prove(
@@ -55,6 +57,16 @@ export function attachmentIngress(
           )
         : null
     },
+    async videoCapability(id: string, model: string, context: OriginalPdfContext) {
+      const host = configured()
+
+      return host
+        ? profile(id, model).then(
+            (found) => host.videoCapability(found, { context, source: source() }),
+            () => null,
+          )
+        : null
+    },
     async stage(
       id: string,
       request: StageAttachmentRequest,
@@ -70,6 +82,7 @@ export function attachmentIngress(
         request,
         authorize,
         context ? { engine: engine(), context } : undefined,
+        context && request.videoVersion === 1 ? { context, source: source() } : undefined,
       )
     },
   }

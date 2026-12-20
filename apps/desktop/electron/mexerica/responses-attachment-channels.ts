@@ -18,6 +18,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 const files = new ResponsesAttachmentFiles()
 const transport = new ResponsesAttachmentHost()
 const enabled = new WeakSet<AbortSignal>()
+const videoEnabled = new WeakSet<AbortSignal>()
 
 type DocumentScope = { teamId: string; chatId: string }
 type Trial = DocumentScope & { instanceId: string; model: string }
@@ -98,6 +99,48 @@ async function capability(
   }
 }
 
+async function videoCapability(
+  event: IpcMainInvokeEvent,
+  id: string,
+  model: string,
+  scope?: DocumentScope,
+) {
+  if (!engineWindow(event) || !embeddedEngine || !validEngine(id)) return null
+  const { selectedVideoStorageAvailable } = await import('./video-attachments/archive-electron.ts')
+
+  if (!selectedVideoStorageAvailable()) return null
+  const account = await agentAccount()
+  const offer = await callJson<{
+    mexericaVideoAttachments?: unknown
+    mexericaResponsesAttachments?: unknown
+  }>('GET', '/agent/bots/capabilities', undefined, 5000, account).catch(() => null)
+
+  stillCurrent(account)
+  if (offer?.mexericaVideoAttachments !== 1 || offer.mexericaResponsesAttachments !== 1) {
+    videoEnabled.delete(account.signal)
+
+    return null
+  }
+  const target = await documentTarget(id, model, scope)
+
+  if (!target) return null
+  embeddedEngine.installResponsesAttachments(transport)
+  const available = await embeddedEngine.attachmentIngress.videoCapability(
+    id,
+    model,
+    documentContext(target),
+  )
+
+  stillCurrent(account)
+  target.check()
+  if (available) {
+    enabled.add(account.signal)
+    videoEnabled.add(account.signal)
+  }
+
+  return available
+}
+
 export async function rememberResponsesAttachmentPaths(event: IpcMainInvokeEvent, paths: string[]) {
   if (!engineWindow(event)) return
   const page = attachmentPage(event)
@@ -119,6 +162,7 @@ function issue(error: unknown) {
 
 export const responsesAttachmentChannels = {
   'mexerica:responsesAttachmentCapability': capability,
+  'mexerica:videoAttachmentCapability': videoCapability,
   'mexerica:proveOriginalPdf': async (event: IpcMainInvokeEvent, input: Trial) => {
     if (
       !engineWindow(event) ||
@@ -168,6 +212,7 @@ export const responsesAttachmentChannels = {
         account.signal,
         guarded(page, account),
         (names, signal) => confirmAttachmentInspection(event.sender, names, signal),
+        videoEnabled.has(account.signal),
       )
     } catch {
       return null
@@ -185,22 +230,28 @@ export const responsesAttachmentChannels = {
       const guard = guarded(page, account)
 
       const scope = { teamId: request.teamId, chatId: request.conversationId }
-      const available = await capability(event, instanceId, request.model, scope)
+      const video = request.videoVersion === 1
+      const available = video
+        ? await videoCapability(event, instanceId, request.model, scope)
+        : await capability(event, instanceId, request.model, scope)
 
       if (!available) return { ok: false, issue: 'unsupported' } as const
       if ((available.version === 2) !== (request.capabilityVersion === 2))
         return { ok: false, issue: 'unsupported' } as const
       const target =
-        available.version === 2 ? await documentTarget(instanceId, request.model, scope) : undefined
+        video || available.version === 2
+          ? await documentTarget(instanceId, request.model, scope)
+          : undefined
 
-      if (available.version === 2 && !target) return { ok: false, issue: 'unsupported' } as const
+      if ((video || available.version === 2) && !target)
+        return { ok: false, issue: 'unsupported' } as const
       const authorize = files.allowTurn(
         page,
         request,
         account.signal,
         guard,
-        (prompt, picked, signal, destination) =>
-          confirmAttachmentSend(event.sender, prompt, picked, signal, destination),
+        (prompt, picked, signal, destination, provider) =>
+          confirmAttachmentSend(event.sender, prompt, picked, signal, destination, provider),
       )
       const context = target && documentContext(target)
       const result = await embeddedEngine.attachmentIngress.stage(

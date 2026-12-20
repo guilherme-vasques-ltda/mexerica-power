@@ -1,3 +1,5 @@
+import type { SelectedVideoCallback } from './selected-video-admission.ts'
+
 import { spawn } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
@@ -39,6 +41,7 @@ export type Turn = {
   monitorStop?: () => void
   grant?: ManagedGrant
   attachments?: AttachmentIntent
+  selectedVideo?: SelectedVideoCallback
   access?: {
     team: string
     chat: string

@@ -18,7 +18,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
   const sender = Object.assign(new EventEmitter(), { mainFrame: frame })
   let event = { sender, senderFrame: frame } as IpcMainInvokeEvent
   let account = new AbortController()
-  let offer: { mexericaResponsesAttachments?: number } = {}
+  let offer: { mexericaResponsesAttachments?: number; mexericaVideoAttachments?: number } = {}
   let allow = false
   const nativeConfirm = t.mock.fn(async () => allow)
   const receipt = { receipt: randomUUID(), expiresAt: Date.now() + 300_000 }
@@ -28,6 +28,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
   const model = 'gpt-6.3-astra'
   const originalModel = 'claude-opus-5-5'
   const selection = { teamId: 'team', chatId: 'conversation' }
+  const videoOffer = { version: 1, via: 'responses', inputs: ['image'], transport: { image: true } }
   const destination = {
     provider: 'anthropic',
     model: originalModel,
@@ -83,6 +84,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
                 : null
               : { version: 1, count: 4, bytes: 25_000_000, audioMs: 1_200_000 },
           stage,
+          videoCapability: async () => videoOffer,
         },
       },
     },
@@ -90,6 +92,11 @@ test('the preload and main negotiate support before inspecting and staging a pic
   t.mock.module('electron', {
     namedExports: {
       BrowserWindow: { fromWebContents: () => ({}) },
+      safeStorage: {
+        isEncryptionAvailable: () => true,
+        getSelectedStorageBackend: () => 'fixture',
+      },
+      app: {},
       webUtils: { getPathForFile: () => file },
       ipcRenderer: {
         invoke: async (name: string, ...args: unknown[]) => {
@@ -196,4 +203,10 @@ test('the preload and main negotiate support before inspecting and staging a pic
     issue: 'unavailable',
   })
   assert.equal(stage.mock.callCount(), 2)
+  assert.equal(await api.mexericaVideoAttachmentCapability(instanceId, model, selection), null)
+  offer = { mexericaResponsesAttachments: 1, mexericaVideoAttachments: 1 }
+  assert.deepEqual(
+    await api.mexericaVideoAttachmentCapability(instanceId, model, selection),
+    videoOffer,
+  )
 })

@@ -1,9 +1,12 @@
 import { X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
+import { videoPath } from '../../../shared/mexerica/video-attachments.ts'
 import { modelName } from '../../components/agent/panel/modelSelectorParts'
 import { IconButton } from '../../components/ui/icon-button'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { VideoAttachmentDetails } from '../video-attachments/details'
 
 import { AttachmentCoverage } from './AttachmentCoverage'
 import { windowApi } from './contract.ts'
@@ -70,11 +73,21 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
     (text, paths, people, options) => {
       const context = consentContext(target)
 
-      if (!context || !offered(paths)) return send(text, paths, people, options)
+      const video = paths.some(videoPath)
+
+      if (video && (!context || !text.trim() || options?.mode === 'computerWait')) {
+        toast.error(
+          t('Video attachments are not available here.'),
+          t('Remove the video to send your message.'),
+        )
+
+        return false
+      }
+      if (!context || (!video && !offered(paths))) return send(text, paths, people, options)
 
       return consent.request(paths, context, text.trim()).then(async (outcome) => {
         if (outcome.kind === 'cancelled') return false
-        if (outcome.kind === 'legacy') return send(text, paths, people, options)
+        if (outcome.kind === 'legacy') return video ? false : send(text, paths, people, options)
         armResponsesAttachments(context.conversationId, paths, outcome.meta, outcome.names)
         try {
           // A steer would upload the files the old way; a queued turn takes the receipt instead.
@@ -99,7 +112,17 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
               onClick={() => dismissResponsesCoverage(target.sessionId!)}
             />
           </div>
-          <AttachmentCoverage coverage={shown.coverage} names={shown.names} />
+          {shown.coverage.length > 0 && (
+            <AttachmentCoverage coverage={shown.coverage} names={shown.names} />
+          )}
+          {shown.video?.map(({ id, review }) => (
+            <VideoAttachmentDetails
+              key={id}
+              name={shown.names[id] ?? t('Video')}
+              review={review}
+              afterSend
+            />
+          ))}
         </div>
       )}
     </>

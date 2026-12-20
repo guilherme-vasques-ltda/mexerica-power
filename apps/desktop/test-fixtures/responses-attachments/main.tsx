@@ -3,6 +3,8 @@
 // ?theme=light|dark and ?view=dialog|mixed|coverage|claude|google.
 import { createRoot } from 'react-dom/client'
 
+import { frameTimes } from '../../shared/mexerica/video-attachments'
+
 import type { Coverage } from '../../src/mexerica/responses-attachments/contract'
 import type { Offer } from '../../src/mexerica/responses-attachments/consent-flow'
 
@@ -55,6 +57,25 @@ const openai: Offer = {
       : [],
 }
 const [pdf] = openai.picked
+const clip = { kind: 'video', mime: 'video/webm', size: 2_500_000, durationMs: 10_000 } as const
+const mode = view === 'video-native' ? 'native' : view === 'video-omitted' ? 'omitted' : 'frames'
+const review = {
+  mode,
+  durationMs: clip.durationMs,
+  atMs: mode === 'frames' ? frameTimes(clip.durationMs) : [],
+} as const
+const video: Offer = {
+  limits,
+  picked: [
+    {
+      path: '/ficticio/gravacao.webm',
+      file: { ...clip, id: 'v', name: 'gravacao.webm', version: 'v1' },
+      range: clip,
+    },
+  ],
+  skipped: [],
+  video: { provider: mode === 'native' ? 'Google' : mode === 'frames' ? 'OpenAI' : null, review },
+}
 const original: Record<string, { offer: Offer; provider: string; model: string }> = {
   claude: {
     provider: 'Anthropic',
@@ -80,7 +101,7 @@ const original: Record<string, { offer: Offer; provider: string; model: string }
   },
 }
 const shown = (view && original[view]) || {
-  offer: openai,
+  offer: view?.startsWith('video-') ? video : openai,
   provider: 'OpenAI',
   model: 'Modelo de exemplo',
 }
@@ -105,6 +126,7 @@ const { AttachmentConsentDialog } =
   await import('../../src/mexerica/responses-attachments/AttachmentConsentDialog')
 const { AttachmentCoverage } =
   await import('../../src/mexerica/responses-attachments/AttachmentCoverage')
+const { VideoAttachmentDetails } = await import('../../src/mexerica/video-attachments/details')
 
 await import('../../src/index.css')
 
@@ -115,7 +137,11 @@ if (root)
   createRoot(root).render(
     <ThemeProvider>
       <main className="min-h-screen bg-appBg p-8 text-primary">
-        {view === 'coverage' ? (
+        {view === 'video-coverage' ? (
+          <div className="mx-auto max-w-[640px] rounded-[14px] surface-raised px-3 py-2.5">
+            <VideoAttachmentDetails name="gravacao.webm" review={review} afterSend />
+          </div>
+        ) : view === 'coverage' ? (
           <div className="mx-auto max-w-[640px] rounded-[14px] surface-raised px-3 py-2.5">
             <AttachmentCoverage coverage={coverage} names={names} />
           </div>

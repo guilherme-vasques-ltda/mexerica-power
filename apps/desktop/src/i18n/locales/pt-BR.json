@@ -11837,5 +11837,21 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ pelo menos",
   "≥ {pct}% of Limit": "≥ {pct}% do limite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "1 frame, no audio": "1 quadro, sem áudio",
+  "{count} frames, no audio": "{count} quadros, sem áudio",
+  "Full video": "Vídeo completo",
+  "Video not sent to the AI": "Vídeo não enviado à IA",
+  "The original stays on this device.": "O original fica neste aparelho.",
+  "Keep video on this device?": "Guardar o vídeo neste aparelho?",
+  "Video attachments are not available here.": "Não dá para anexar vídeos aqui.",
+  "Remove the video to send your message.": "Remova o vídeo para enviar a mensagem.",
+  "Review video attachment": "Revisar o vídeo anexado",
+  "Remove the files that cannot be read.": "Remova os arquivos que não podem ser lidos.",
+  "Choose a video of up to 16 MB and 60 seconds.": "Escolha um vídeo de até 16 MB e 60 segundos.",
+  "Remove the local video?": "Remover o vídeo deste aparelho?",
+  "This removes the copy kept in this conversation.": "Isso apaga a cópia guardada nesta conversa.",
+  "Mexerica reads the original only on this device.": "O Mexerica lê o original só neste aparelho.",
+  "Only parts of the video were sent.": "Só partes do vídeo foram enviadas.",
+  "Frame times: {times}": "Horários dos quadros: {times}"
 }

@@ -34,16 +34,38 @@ const evidence = z.union([
   z.object({ kind: z.literal('pdf'), page: whole, excerpt }),
   z.object({ kind: z.literal('audio'), startMs: whole, endMs: whole, excerpt }),
 ])
+const videoCoverage = z
+  .object({
+    id: z.string().regex(uuid),
+    status: z.enum(['partial', 'unknown']),
+    video: z.object({
+      mode: z.enum(['native', 'frames', 'omitted']),
+      durationMs: z.number().int().min(1).max(60_000),
+      atMs: z.array(whole).max(12),
+    }),
+  })
+  .refine(({ video, status }) => {
+    const { mode, durationMs, atMs } = video
+
+    return mode === 'frames'
+      ? status === 'partial' &&
+          atMs.length > 0 &&
+          atMs.every((ms, index) => ms < durationMs && (index === 0 || ms > atMs[index - 1]))
+      : atMs.length === 0 && status === (mode === 'native' ? 'unknown' : 'partial')
+  })
 const coverageFrame = z.object({
   version: z.literal(1),
   coverage: z
     .array(
-      z.object({
-        id: z.string().max(200),
-        submitted: z.union([pdfRange, audioRange]),
-        status: z.enum(['partial', 'unknown']),
-        evidence: z.array(evidence).max(64),
-      }),
+      z.union([
+        z.object({
+          id: z.string().max(200),
+          submitted: z.union([pdfRange, audioRange]),
+          status: z.enum(['partial', 'unknown']),
+          evidence: z.array(evidence).max(64),
+        }),
+        videoCoverage,
+      ]),
     )
     .max(4),
 })

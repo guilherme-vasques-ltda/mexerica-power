@@ -5,7 +5,8 @@ import type {
   ConversationMoveFilesSummary,
 } from '../../src/api/agent-types'
 import type { AgentProvider } from '../../src/types/runtime'
-import { AtlasHttpError, callJson, teamQuery } from './http.ts'
+import { stillCurrent } from '../account-request.ts'
+import { agentAccount, AtlasHttpError, callJson, teamQuery } from './http.ts'
 import { importInChunks } from './transcript-import.ts'
 import { storedMessageCountFromDetails } from './transcript-window.ts'
 
@@ -203,9 +204,21 @@ export async function syncConversationTranscript(args: {
 }
 
 export async function deleteConversation(sessionId: string, teamId?: string): Promise<void> {
+  const account = await agentAccount()
+
   await callJson<{ ok: boolean }>(
     'DELETE',
     `/agent/conversations/${encodeURIComponent(sessionId)}${teamQuery(teamId)}`,
+    undefined,
+    undefined,
+    account,
+  )
+  if (!teamId || !account.userId) return
+  const { selectedVideoArchive } = await import('../mexerica/video-attachments/archive-electron.ts')
+
+  await selectedVideoArchive().removeConversation(
+    { hub: account.api, account: account.userId, team: teamId, conversation: sessionId },
+    () => stillCurrent(account),
   )
 }
 

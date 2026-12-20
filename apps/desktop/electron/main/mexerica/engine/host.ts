@@ -54,6 +54,7 @@ export class EngineHost {
     (id, model, conversation = '', revision) =>
       this.ready(id, { model, conversation, revision, prompt: '', text: () => undefined }),
     () => this.originalPdf,
+    () => this.options.nativeProviders,
   )
   constructor(options: Options) {
     this.options = options
@@ -272,15 +273,27 @@ export class EngineHost {
       executeTurn(ready, request, {
         adapter: selected,
         originalPdf: this.originalPdf,
+        nativeProviders: this.options.nativeProviders,
         responsesAttachments: this.options.responsesAttachments,
         currentBinding: () => readBinding(this.options.keys, ready.account),
         monitorAccount: () => this.options.monitorAccount?.(),
       })
 
+    const attachments = this.options.responsesAttachments
+    const videoVia = turn.attachments && attachments?.videoVia(turn.attachments)
+
     return adapter ||
-      (turn.attachments && this.options.responsesAttachments?.isOriginal(turn.attachments))
+      (turn.attachments && attachments?.isOriginal(turn.attachments)) ||
+      (videoVia && videoVia !== 'gemini')
       ? run(turn, adapter)
-      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run)
+      : runNativeConversation(
+          id,
+          turn,
+          ready,
+          this.options.nativeProviders,
+          run,
+          videoVia === 'gemini',
+        )
   }
 
   close() {

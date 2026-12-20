@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { PDFDocument } from 'pdf-lib'
 
+import { VIDEO_LIMITS, videoPath } from '../../shared/mexerica/video-attachments.ts'
 import {
   attachmentError,
   responsesAttachmentLimits,
@@ -13,7 +14,9 @@ import {
 import { validateAttachmentSelections } from '../main/mexerica/engine/responses-attachments.ts'
 
 import { clipAudio, sameFile, verifiedBytes } from './responses-attachment-local-bytes.ts'
+import { videoHeader } from './video-attachments/header.ts'
 
+import type { VideoMime, VideoReview } from '../../shared/mexerica/video-attachments.ts'
 import type { BigIntStats } from 'node:fs'
 import type {
   AuthorizeResponsesAttachment,
@@ -24,17 +27,29 @@ import type { AttachmentSource, Selection } from '../main/mexerica/engine/respon
 const maxPicks = 32
 const expiresMs = 5 * 60_000
 
-type FileKind = { kind: 'pdf'; pageCount: number } | { kind: 'audio'; durationMs: number }
+type FileKind =
+  | { kind: 'pdf'; pageCount: number }
+  | { kind: 'audio'; durationMs: number }
+  | { kind: 'video'; durationMs: number; mime: VideoMime }
 type Inspection = FileKind & { id: string; version: string; name: string; size: number }
 type Pick = { until: number; inspected?: Inspection; stat: BigIntStats; signal: AbortSignal }
 type LocalFile = { file: string; pick: Pick; inspected: Inspection }
 type Guard = { signal: AbortSignal; check: () => void }
-type ReviewFile = { name: string; range: Selection['range'] }
+type ReviewFile = { name: string; range: Selection['range']; video?: VideoReview }
 type InspectionResult = ({ ok: true } & Inspection) | { ok: false; issue: string }
 
 const stat = (file: string) => lstatSync(file, { bigint: true })
 
-async function fileKind(file: string, bytes: Buffer): Promise<FileKind> {
+async function fileKind(file: string, bytes: Buffer, signal: AbortSignal): Promise<FileKind> {
+  if (videoPath(file)) {
+    const mime = videoHeader(file, bytes)
+
+    if (!mime) throw attachmentError('invalid_media')
+    const { decodeSelectedVideo } = await import('./video-attachments/decode-window.ts')
+    const { durationMs } = await decodeSelectedVideo({ mime, bytes }, 'omitted', signal)
+
+    return { kind: 'video', mime, durationMs }
+  }
   if (path.extname(file).toLowerCase() === '.wav')
     return { kind: 'audio', durationMs: wavMediaInfo(bytes).durationMs }
   try {
@@ -55,6 +70,10 @@ function permittedRange(info: Inspection, range: Selection['range']) {
       range.firstPage === 1 &&
       range.lastPage === info.pageCount &&
       range.pageCount === info.pageCount
+    )
+  if (info.kind === 'video' && range.kind === 'video')
+    return (
+      info.durationMs === range.durationMs && info.size === range.size && info.mime === range.mime
     )
 
   return info.kind === 'audio' && range.kind === 'audio' && info.durationMs === range.durationMs
@@ -107,7 +126,7 @@ export class ResponsesAttachmentFiles {
         typeof file !== 'string' ||
         file.length > 4096 ||
         !path.isAbsolute(file) ||
-        !['.pdf', '.wav'].includes(path.extname(file).toLowerCase())
+        (!['.pdf', '.wav'].includes(path.extname(file).toLowerCase()) && !videoPath(file))
       )
         continue
       try {
@@ -141,12 +160,14 @@ export class ResponsesAttachmentFiles {
 
     check()
     if (pick.stat.size <= 0n) throw attachmentError('invalid_media')
-    if (pick.stat.size > BigInt(responsesAttachmentLimits.bytes)) throw attachmentError('limit')
+    const limit = videoPath(file) ? VIDEO_LIMITS.bytes : responsesAttachmentLimits.bytes
+
+    if (pick.stat.size > BigInt(limit)) throw attachmentError('limit')
     if (pick.inspected) return pick.inspected
     const bytes = await verifiedBytes(file, pick.stat, check)
 
     try {
-      const kind = await fileKind(file, bytes)
+      const kind = await fileKind(file, bytes, guard.signal)
 
       check()
       pick.inspected = {
@@ -169,13 +190,16 @@ export class ResponsesAttachmentFiles {
     account: AbortSignal,
     guard: Guard,
     confirm: (names: readonly string[], signal: AbortSignal) => Promise<boolean>,
+    video = false,
   ): Promise<InspectionResult[] | null> {
     guard.check()
     if (!Array.isArray(paths) || paths.length > maxPicks) return null
     const picks = paths.map((file) => {
       const pick = this.picks.get(window)?.get(file)
 
-      return pick?.signal === account && pick.until > Date.now() ? pick : null
+      return pick?.signal === account && pick.until > Date.now() && (video || !videoPath(file))
+        ? pick
+        : null
     })
     const names = paths.flatMap((file, i) => (picks[i] ? [path.basename(file)] : []))
 
@@ -213,6 +237,7 @@ export class ResponsesAttachmentFiles {
       files: readonly ReviewFile[],
       signal: AbortSignal,
       destination?: Parameters<AuthorizeResponsesAttachment>[0]['destination'],
+      videoProvider?: Parameters<AuthorizeResponsesAttachment>[0]['videoProvider'],
     ) => Promise<boolean>,
   ): AuthorizeResponsesAttachment {
     guard.check()
@@ -268,7 +293,15 @@ export class ResponsesAttachmentFiles {
       }
 
       check()
-      if (!(await confirm(current.prompt, reviewed, signal, current.destination))) return null
+      const review = reviewed.map((file, i) => ({
+        ...file,
+        ...(current.video?.[selections[i].id] && { video: current.video[selections[i].id] }),
+      }))
+
+      if (
+        !(await confirm(current.prompt, review, signal, current.destination, current.videoProvider))
+      )
+        return null
       check()
 
       return async (scope, selection) => {
@@ -276,7 +309,10 @@ export class ResponsesAttachmentFiles {
           return null
         const index = selections.findIndex((item) => isDeepStrictEqual(item, selection))
 
-        return index === -1 ? null : approvedSource(files[index], selection, check)
+        if (index < 0) return null
+        const source = await approvedSource(files[index], selection, check)
+
+        return { ...source, name: files[index].inspected.name }
       }
     }
   }
