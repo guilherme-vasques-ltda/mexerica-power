@@ -112,7 +112,7 @@ export class EngineHost {
   }
 
   async runtime(id: string) {
-    return runtimeBinding(await this.context(id), this.options.modelList)
+    return runtimeBinding(await this.context(id), this.options)
   }
 
   private async ready(id: string, turn?: Turn) {

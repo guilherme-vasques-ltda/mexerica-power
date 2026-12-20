@@ -21,6 +21,13 @@ Disabling the server refuses existing embedded sessions rather than moving them
 silently to another provider. New mobile catalog support and the
 CLI `mexerica-engine` build feature also stay off by default.
 
+The chat model guard filters published incompatibilities for the connection's
+own provider and channel, using the same rule before executing a turn. The
+connection's model preferences and existing conversation settings remain
+unchanged. To turn the guard off without editing preferences, set
+`MEXERICA_ENGINE_CHAT_MODEL_GUARD=0` in the Desktop or embedded Linux host
+process environment and restart that host; unset it to restore the guard.
+
 Each direct provider can have several numbered connections. Existing direct
 profiles appear as connection 1 without changing their stored credentials or
 runtime IDs. Renaming changes only the profile label. Rotating a key keeps the
