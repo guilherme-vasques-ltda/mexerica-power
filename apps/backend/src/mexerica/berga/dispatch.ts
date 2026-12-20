@@ -9,6 +9,7 @@ import { redisEnabled } from '@/lib/redis'
 import { confirmedCall } from '@/mexerica/voice/relay/berga-delegate-voice'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
+import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
 import { assertMember } from './dispatch-reads'
@@ -154,8 +155,11 @@ export async function dispatchBerga(
   const existing = await bergaRequests().findOne({ _id: id })
 
   if (existing) return resume(existing, origin, stepsHash)
+  const bots = new Map<string, AgentConversation>()
+
   for (const botId of new Set(parsed.map((step) => step.botId)))
-    await eligibleBot(scope, botId, origin.sessionId)
+    bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
+  await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   const { delegationThreadId } = await import('@/lib/agent/thread-delegation')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()

@@ -32,6 +32,10 @@ export const shellApi = {
   localTerminalClose: (id: string) => window.api.localTerminalClose(id),
   onLocalTerminalEvent: (...args: Parameters<typeof window.api.onLocalTerminalEvent>) =>
     window.api.onLocalTerminalEvent(...args),
+  onLocalTerminalOpenUrl: (...args: Parameters<typeof window.api.onLocalTerminalOpenUrl>) =>
+    window.api.onLocalTerminalOpenUrl(...args),
+  mexericaTerminalLinksGet: () => window.api.mexericaTerminalLinksGet(),
+  mexericaTerminalLinksSet: (enabled: boolean) => window.api.mexericaTerminalLinksSet(enabled),
   runtimeDesktopStart: (...args: Parameters<typeof window.api.runtimeDesktopStart>) =>
     window.api.runtimeDesktopStart(...args),
   runtimeDesktopInput: (id: string, data: string) => window.api.runtimeDesktopInput(id, data),

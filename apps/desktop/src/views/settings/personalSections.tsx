@@ -8,7 +8,11 @@ import { useTheme } from '../../hooks/useTheme'
 import { api } from '../../api'
 import { LOCALES, locale, setLocale, t } from '../../i18n'
 import { AppIconPicker } from '../../mexerica/AppIconPicker'
+<<<<<<< HEAD
 import { MobileSimulatorPreference } from '../../mexerica/settings/MobileSimulatorPreference'
+=======
+import { MentionModelsPreference } from '../../mexerica/settings/MentionModelsPreference'
+>>>>>>> origin/main
 import { SidebarCountersPreference } from '../../mexerica/settings/SidebarCountersPreference'
 import { StylePicker } from '../../mexerica/theme/StylePicker'
 import { AuditLogView } from '../AuditLogView'
@@ -161,7 +165,11 @@ export function AppearanceSection({
         </Field>
       </div>
       <SidebarCountersPreference />
+<<<<<<< HEAD
       <MobileSimulatorPreference />
+=======
+      <MentionModelsPreference />
+>>>>>>> origin/main
       <AppIconPicker />
     </div>
   )

@@ -29,7 +29,11 @@ import { fileNameFromPath } from './textUtils.ts'
 import { useQueueActions } from './useQueueActions.ts'
 import { useSteering } from './useSteering.ts'
 
-import type { AgentMessageMention, AgentMessageReply } from '../../../api/agent-types'
+import type {
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+} from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { ComposerSendMode } from './composerMentionChips'
 import type { PanelCtx } from './ctx'
@@ -261,6 +265,7 @@ export function useTurnDispatch(acc: Acc) {
       completeWait?: (accepted: boolean) => void,
       replyTo?: AgentMessageReply,
       onSendFailed?: () => void,
+      modelHint?: AgentMessageModelHint,
     ) =>
       runDispatchTurn(
         {
@@ -286,6 +291,7 @@ export function useTurnDispatch(acc: Acc) {
         filePaths,
         turnKind,
         mentions,
+        modelHint,
       ),
     [
       currentUser,
@@ -329,6 +335,7 @@ export function useTurnDispatch(acc: Acc) {
       completeWait?: (accepted: boolean) => void,
       replyTo?: AgentMessageReply,
       onSendFailed?: () => void,
+      modelHint?: AgentMessageModelHint,
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
@@ -384,6 +391,9 @@ export function useTurnDispatch(acc: Acc) {
             if (activate) setActiveId(heldTab)
             if (!accepted) toast.error(t('Could not send the message'))
           },
+          undefined,
+          undefined,
+          modelHint,
         )
 
         return true
@@ -397,7 +407,7 @@ export function useTurnDispatch(acc: Acc) {
           text,
           filePaths,
           teamId!,
-          { turnKind, currentUser, mentions, replyTo, handoff },
+          { turnKind, currentUser, mentions, replyTo, handoff, modelHint },
         )
 
         return startChatWith(
@@ -467,6 +477,7 @@ export function useTurnDispatch(acc: Acc) {
           completeWait,
           replyTo,
           onSendFailed,
+          modelHint,
         ).catch(() => onSendFailed?.())
 
         return true

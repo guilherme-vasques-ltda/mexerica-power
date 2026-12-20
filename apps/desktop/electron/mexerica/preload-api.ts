@@ -129,6 +129,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
       ipcRenderer.invoke('atlas:renameConnection', target, change),
+    atlasGithubAccountRules: (teamId: string): Promise<unknown> =>
+      ipcRenderer.invoke('atlas:githubAccountRules', teamId),
+    atlasWriteGithubAccountRules: (teamId: string, input: unknown): Promise<unknown> =>
+      ipcRenderer.invoke('atlas:writeGithubAccountRules', teamId, input),
     mexericaTeamDefaultModel: (teamId: string) =>
       ipcRenderer.invoke('mexerica:teamDefaultModel', teamId),
     mexericaSaveTeamDefaultModel: (teamId: string, value: unknown) =>
