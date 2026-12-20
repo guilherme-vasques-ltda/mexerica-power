@@ -275,7 +275,7 @@ export async function listRuntimeFiles(
  * transfer belongs to the user, not the conversation, so opening a file in
  * Files does not add a download card to the chat.
  */
-async function shareRuntimeFileAt(
+export async function shareRuntimeFile(
   teamId: string,
   userId: string,
   runtimeId: string,
@@ -320,16 +320,6 @@ async function shareRuntimeFileAt(
   return { groupId: transfer.groupId, fileId: file.id, fileName: name, size, url }
 }
 
-export async function shareRuntimeFile(
-  teamId: string,
-  userId: string,
-  runtimeId: string,
-  sessionId: string,
-  path: string,
-) {
-  return shareRuntimeFileAt(teamId, userId, runtimeId, sessionId, path)
-}
-
 export async function conversationFileManifest(
   teamId: string,
   userId: string,
@@ -363,7 +353,7 @@ export async function stageConversationFile(
   )
     throw new AppError(400, 'invalid_path', 'Invalid file path.')
   const path = file.area === 'home' ? file.path : `imported/${sessionId}/${file.path}`
-  const { groupId, url, size } = await shareRuntimeFileAt(
+  const { groupId, url, size } = await shareRuntimeFile(
     teamId,
     userId,
     runtimeId,
