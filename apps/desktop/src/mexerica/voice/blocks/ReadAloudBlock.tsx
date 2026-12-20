@@ -20,8 +20,8 @@ export function ReadAloudBlock({
 }) {
   return (
     <SettingsCard
-      title={t('Bot voice (read aloud)')}
-      description={t('The listen button under each reply: the Bot reads what it wrote.')}
+      title={t('Read aloud')}
+      description={t('Use the speaker under a reply to hear what the Bot wrote.')}
     >
       <ReadAloudSetting
         userId={userId}
@@ -29,6 +29,7 @@ export function ReadAloudBlock({
         choices={voice.speechVoices}
         keys={keys}
         label={t('Reading voice')}
+        showSample
       />
       <div className="space-y-2 px-4 py-3">
         <VoiceOptionLines

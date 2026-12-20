@@ -80,6 +80,7 @@ describe('the audio tools block', () => {
     const html = block({ ...choice, enabled: false }, [])
 
     assert.match(html, /Not connected/)
+    assert.match(html, /Connect this account in Add connection so your Bots can use it\./)
     assert.equal(switchOf(html, 'Use ElevenLabs with Bots')?.[2], ' disabled=""')
   })
 

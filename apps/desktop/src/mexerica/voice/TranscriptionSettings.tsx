@@ -51,26 +51,25 @@ export function TranscriptionSettings({
 
   if (block)
     return (
-      <>
-        <SettingsCard
-          title={t('Transcribe audio and video')}
-          description={t('Your Bots can turn the audio and video messages they receive into text.')}
-        >
-          <div className="space-y-2 px-4 py-3 text-[12px]">
-            {!offer && (
-              <p role="status" className="text-tertiary">
-                {t('Transcribing audio and video is not available on this server.')}
-              </p>
-            )}
-            {offer && !offer.choice && <p className="text-tertiary">{retentionText('mamute')}</p>}
-            {usageLines}
-          </div>
-          {offer?.choice && (
-            <TranscriptionChoice userId={userId} choice={offer.choice} keys={keys.data} />
+      <SettingsCard
+        title={t('Transcribe audio and video')}
+        description={t(
+          'Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.',
+        )}
+      >
+        <div className="space-y-2 px-4 py-3 text-[12px]">
+          {!offer && (
+            <p role="status" className="text-tertiary">
+              {t('Transcribing audio and video is not available on this server.')}
+            </p>
           )}
-        </SettingsCard>
-        {saved}
-      </>
+          {offer && !offer.choice && <p className="text-tertiary">{retentionText('mamute')}</p>}
+          {usageLines}
+        </div>
+        {offer?.choice && (
+          <TranscriptionChoice userId={userId} choice={offer.choice} keys={keys.data} />
+        )}
+      </SettingsCard>
     )
   if (!offer) return saved || null
 
@@ -136,12 +135,14 @@ function UsageLines({
 }
 
 /** Keys saved while the own key was offered, shown where it no longer is: they can only be removed. */
-function SavedTranscriptionKeys({
+export function SavedTranscriptionKeys({
   userId,
   saved,
+  hideKeySuffix = false,
 }: {
   userId: string
   saved: SavedKey<TranscriptionProvider>[]
+  hideKeySuffix?: boolean
 }) {
   const change = useVoiceKeyChange(userId, TRANSCRIPTION_KEY_VAULT)
 
@@ -161,14 +162,16 @@ function SavedTranscriptionKeys({
               {TRANSCRIPTION_NAMES[key.provider]}
             </div>
             <div className="text-[12px] text-tertiary">
-              {voiceKeyStatusText(key.status, key.last4)}
+              {voiceKeyStatusText(key.status, key.last4, hideKeySuffix)}
             </div>
           </div>
           <Button
             size="xs"
             variant="ghost"
-            disabled={change.isPending}
-            onClick={() => change.mutate({ kind: 'remove', provider: key.provider })}
+            disabled={Boolean(change.pending)}
+            onClick={() => {
+              if (!change.isBusy()) change.mutate({ kind: 'remove', provider: key.provider })
+            }}
           >
             {t('Remove')}
           </Button>

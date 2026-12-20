@@ -90,7 +90,7 @@ export function TranscriptionChoice({
         )}
         {keyMissing && (
           <p role="status" className="text-[12px] text-warning">
-            {t('Save your Deepgram key in Connected accounts. Until then, nothing is transcribed.')}
+            {t('Save your Deepgram key under Add connection. Until then, nothing is transcribed.')}
           </p>
         )}
         {picked === 'deepgram' && choice.sources.includes('whatsapp') && (

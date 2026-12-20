@@ -1,6 +1,10 @@
-import { useState, useSyncExternalStore } from 'react'
+import { Tabs } from '@base-ui/react/tabs'
+import { AudioLines, Languages, Phone } from 'lucide-react'
+import { useId, useState, useSyncExternalStore } from 'react'
 
+import { t } from '../../../i18n'
 import { GlobalDictationCard } from '../GlobalDictationCard'
+import { stopVoiceSample } from '../preview-turn'
 import { TranscriptionSettings } from '../TranscriptionSettings'
 import { useVoiceCost } from '../use-voice-cost'
 
@@ -11,16 +15,20 @@ import { CostLine } from './CostLine'
 import { DictationBlock } from './DictationBlock'
 import { LiveCallBlock } from './LiveCallBlock'
 import { ReadAloudBlock } from './ReadAloudBlock'
-import { VoiceCostCard } from './VoiceCostCard'
 import { deviceVoiceStore } from './voice-blocks'
+import { CapStatus, VoiceCostCard } from './VoiceCostCard'
 
 import type { VoiceCapabilities, VoiceKey } from '../contract'
 import type { ReactNode } from 'react'
 
-/**
- * Settings > Voice in five blocks, each tied to one button the person knows and each working with
- * nothing to set up, then the accounts whose keys serve them all.
- */
+const tabClass =
+  'flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-1 py-3 ' +
+  'text-[14px] font-medium text-secondary hover:text-primary aria-selected:border-action-primary ' +
+  'aria-selected:text-link focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus'
+const panelClass = 'outline-none focus-visible:ring-2 focus-visible:ring-line-focus'
+
+type VoiceTab = 'reading' | 'live' | 'transcription'
+
 export function VoiceBlocksScreen({
   userId,
   teamId,
@@ -43,25 +51,76 @@ export function VoiceBlocksScreen({
   const deviceVoices = useSyncExternalStore(voices.subscribe, voices.count, () => null)
   const read = useVoiceCost(userId, Boolean(voice.cost))
   const cost = voice.cost ? read : undefined
+  const liveCostId = useId()
+  const [tab, setTab] = useState<VoiceTab>('reading')
 
   return (
-    <div>
-      {intro}
-      <DictationBlock userId={userId} voice={voice} keys={keys} />
-      <CostLine block="dictation" cost={cost} />
-      <GlobalDictationCard />
-      <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
-      <CostLine block="readAloud" cost={cost} />
-      <LiveCallBlock userId={userId} voice={voice} keys={keys} />
-      <CostLine block="live" cost={cost} />
+    <div className="min-w-0">
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[22px] font-semibold text-primary">{t('Bot voice')}</h1>
+          <p className="mt-1 max-w-prose text-[13px] text-secondary">
+            {t('Choose how your Bots speak and what they can do with audio.')}
+          </p>
+        </div>
+        <ConnectedAccounts userId={userId} voice={voice} removable={removable} />
+      </header>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(next: unknown) => {
+          if (next !== 'reading' && next !== 'live' && next !== 'transcription') return
+          if (next !== 'reading') stopVoiceSample()
+          setTab(next)
+        }}
+      >
+        <Tabs.List
+          aria-label={t('Voice settings')}
+          className="scrollbar-thin flex gap-4 overflow-x-auto pb-1"
+        >
+          <Tabs.Tab value="reading" className={tabClass}>
+            <AudioLines aria-hidden className="size-4" />
+            {t('Reading and dictation')}
+          </Tabs.Tab>
+          <Tabs.Tab value="live" className={tabClass} aria-describedby={liveCostId}>
+            <Phone aria-hidden className="size-4" />
+            {t('Live voice')}
+            <span id={liveCostId} aria-hidden className="text-[12px] text-warning">
+              {t('costs more')}
+            </span>
+          </Tabs.Tab>
+          <Tabs.Tab value="transcription" className={tabClass}>
+            <Languages aria-hidden className="size-4" />
+            {t('Transcription and translation')}
+          </Tabs.Tab>
+        </Tabs.List>
+        <div className="mt-4">
+          {intro}
+          {cost && (cost.cap.state === 'near' || cost.cap.state === 'reached') && (
+            <p className="text-[12px]">
+              <CapStatus cost={cost} />
+            </p>
+          )}
+        </div>
+        <Tabs.Panel value="reading" className={panelClass} keepMounted>
+          <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
+          <CostLine block="readAloud" cost={cost} />
+          <DictationBlock userId={userId} voice={voice} keys={keys} />
+          <CostLine block="dictation" cost={cost} />
+          <GlobalDictationCard />
+        </Tabs.Panel>
+        <Tabs.Panel value="live" className={panelClass} keepMounted>
+          <LiveCallBlock userId={userId} voice={voice} keys={keys} active={tab === 'live'} />
+          <CostLine block="live" cost={cost} />
+        </Tabs.Panel>
+        <Tabs.Panel value="transcription" className={panelClass} keepMounted>
+          <TranscriptionSettings userId={userId} block />
+          {cost?.blocks.transcription.uses ? <CostLine block="transcription" cost={cost} /> : null}
+        </Tabs.Panel>
+      </Tabs.Root>
       {voice.botVoice && <BotVoicesRow />}
-      <TranscriptionSettings userId={userId} block />
-      {cost?.blocks.transcription.uses ? <CostLine block="transcription" cost={cost} /> : null}
       <AudioToolsBlock userId={userId} teamId={teamId} offer={voice.audioTools} keys={keys} />
       {voice.audioTools && <CostLine block="audioTools" cost={cost} />}
       {cost && <VoiceCostCard userId={userId} cost={cost} />}
-      <ConnectedAccounts userId={userId} voice={voice} />
-      {removable}
     </div>
   )
 }

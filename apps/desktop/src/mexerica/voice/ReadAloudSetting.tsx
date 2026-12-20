@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
+import { stopVoiceSample } from './preview-turn'
 import { VOICE_PROVIDER_INFO } from './providers'
 import { saveReadAloudVoice, savedReadAloudVoice } from './read-aloud'
 import { SettingsRow } from './SettingsCard'
@@ -19,6 +20,7 @@ export function ReadAloudSetting({
   choices,
   keys,
   label = t('Read aloud'),
+  showSample = false,
 }: {
   userId: string
   providers: VoiceProvider[]
@@ -26,6 +28,7 @@ export function ReadAloudSetting({
   choices: VoiceProvider[]
   keys: VoiceKey[] | undefined
   label?: string
+  showSample?: boolean
 }) {
   const [chosen, setChosen] = useState<ReadAloudVoice>(() => savedReadAloudVoice(userId))
   const usable = providers.filter((provider) =>
@@ -41,7 +44,7 @@ export function ReadAloudSetting({
   return (
     <SettingsRow
       label={label}
-      description={t('The listen button under each reply.')}
+      description={showSample ? undefined : t('The listen button under each reply.')}
       control={
         <AppSelect
           size="sm"
@@ -49,6 +52,7 @@ export function ReadAloudSetting({
           value={shown}
           options={options}
           onValueChange={(value) => {
+            if (showSample) stopVoiceSample()
             saveReadAloudVoice(userId, value as ReadAloudVoice)
             setChosen(value as ReadAloudVoice)
           }}
@@ -57,7 +61,7 @@ export function ReadAloudSetting({
       }
     >
       {shown !== 'device' && choices.includes(shown) && (
-        <SpeechVoicePicker key={shown} userId={userId} provider={shown} />
+        <SpeechVoicePicker key={shown} userId={userId} provider={shown} showSample={showSample} />
       )}
       {shown !== 'device' && <ProviderVoiceNotice provider={shown} />}
     </SettingsRow>

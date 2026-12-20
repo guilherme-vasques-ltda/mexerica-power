@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery } from '@tanstack/react-query'
 
 import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
@@ -140,9 +140,18 @@ type KeyChange<P extends string> =
 
 export function useVoiceKeyChange<P extends string>(userId: string, vault: KeyVault<P>) {
   const queryKey = vault.queryKey(userId)
-
-  return useMutation(
+  const filters = { mutationKey: [...queryKey, 'change'], exact: true } as const
+  const pending = useMutationState(
     {
+      filters: { ...filters, status: 'pending' },
+      select: (mutation) => mutation.state.variables as KeyChange<P>,
+    },
+    queryClient,
+  ).at(0)
+
+  const { mutate, mutateAsync } = useMutation(
+    {
+      mutationKey: filters.mutationKey,
       mutationFn: async (change: KeyChange<P>) => {
         if (change.kind === 'save') return change.sent
         if (change.kind === 'test') return vault.test(change.provider)
@@ -181,6 +190,8 @@ export function useVoiceKeyChange<P extends string>(userId: string, vault: KeyVa
     },
     queryClient,
   )
+
+  return { pending, isBusy: () => queryClient.isMutating(filters) > 0, mutate, mutateAsync }
 }
 
 /** Null while loading and on a server without transcription: the section is not shown. */

@@ -3,27 +3,83 @@ import assert from 'node:assert/strict'
 
 import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { createElement } from 'react'
+import { act, createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 // Reads not set below never answer: the screen renders what it was given.
 const stored = new Map([['nuphos.locale', 'en']])
+const dom = new Window()
+const speechPreviews: unknown[][] = []
+const callPreviews: unknown[][] = []
+const stoppedPreviews: string[] = []
+const stoppedCalls: string[] = []
+const noop = () => null
+const unanswered = () => new Promise(noop)
+let changeVoiceKey: (action: string, provider: string, secret?: string) => Promise<unknown> =
+  unanswered
+let readVoiceKeys: () => Promise<unknown> = unanswered
 
-Object.assign(globalThis, {
-  window: Object.assign(new Window(), {
-    api: new Proxy(
-      { apiUrlSync: () => 'https://voice.example.test' },
-      { get: (api, name) => Reflect.get(api, name) ?? (() => new Promise(() => {})) },
-    ),
-  }),
+Object.assign(dom, {
+  api: new Proxy(
+    {
+      apiUrlSync: () => 'https://voice.example.test',
+      globalDictationGetState: async () => ({ enabled: true, shortcut: 'Alt+Shift+D' }),
+      mexericaVoiceKeys: () => readVoiceKeys(),
+      mexericaTestVoiceKey: (provider: string) => changeVoiceKey('test', provider),
+      mexericaSaveVoiceKey: (provider: string, secret: string) =>
+        changeVoiceKey('save', provider, secret),
+      mexericaRemoveVoiceKey: (provider: string) => changeVoiceKey('remove', provider),
+      onMexericaStopReading: () => noop,
+      mexericaSpeak: (_request: string, ...args: unknown[]) => {
+        speechPreviews.push(args)
+
+        return unanswered()
+      },
+      mexericaStopSpeaking: async (request: string) => {
+        stoppedPreviews.push(request)
+      },
+      mexericaLiveCallOptions: async (provider: string) => ({
+        provider,
+        models: ['fixture-model'],
+        defaultModel: 'fixture-model',
+        voices: ['marin'],
+        defaultVoice: 'marin',
+      }),
+      mexericaLiveCallPreview: (_request: string, ...args: unknown[]) => {
+        callPreviews.push(args)
+
+        return unanswered()
+      },
+      mexericaStopLiveCallPreview: async (request: string) => {
+        stoppedCalls.push(request)
+      },
+    },
+    { get: (api, name) => Reflect.get(api, name) ?? unanswered },
+  ),
+})
+for (const [key, value] of Object.entries({
+  window: dom,
+  document: dom.document,
+  HTMLElement: dom.HTMLElement,
+  Element: dom.Element,
+  Node: dom.Node,
+  MutationObserver: dom.MutationObserver,
+  requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+  cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+  getComputedStyle: dom.getComputedStyle.bind(dom),
+  IS_REACT_ACT_ENVIRONMENT: true,
   localStorage: {
     getItem: (name: string) => stored.get(name) ?? null,
-    setItem: (name: string, value: string) => stored.set(name, value),
+    setItem: (name: string, text: string) => stored.set(name, text),
   },
-})
+})) {
+  Object.defineProperty(globalThis, key, { configurable: true, value })
+}
+const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
 const { voiceKey } = await import('../use-voice')
 const { VoiceSettingsSection } = await import('../VoiceSettingsSection')
+const { stopReading } = await import('../read-aloud')
 
 const USER = 'user-1'
 const at = (...rest: string[]) => [...voiceKey(USER), ...rest]
@@ -46,29 +102,85 @@ const relay = {
   geminiTerms: 1,
 }
 const key = (provider: string) => ({ provider, last4: 'f1x7', status: 'ok', checkedAt: null })
-const BLOCKS = [
-  'Dictation (microphone)',
-  'Bot voice (read aloud)',
-  'Live conversation',
-  'Transcribe audio and video',
-  'Audio tools for Bots',
-  'Connected accounts',
-]
+const TABS = ['Reading and dictation', 'Live voice', 'Transcription and translation']
 
-function show(voice: object | null, keys: object[] = []) {
+function seed(voice: object | null, keys: object[] = []) {
   queryClient.setQueryData(at('capabilities'), voice)
   queryClient.setQueryData(at('keys'), keys)
+}
+
+function show(voice: object | null, keys: object[] = []) {
+  seed(voice, keys)
 
   return renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
 }
 
+let mounted: ReturnType<typeof createRoot> | undefined
+
+async function mount(voice: object | null, keys: object[] = []) {
+  seed(voice, keys)
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  mounted = root
+  await act(async () => root.render(createElement(VoiceSettingsSection, { userId: USER })))
+
+  return container
+}
+
+const connectionDialog = () => dom.document.querySelector('[role="dialog"]')
+
+async function click(label: string, scope = connectionDialog() ?? dom.document.body) {
+  const button = [...scope.querySelectorAll('button')].find((item) => {
+    const labelledBy = item.getAttribute('aria-labelledby')
+    const name = labelledBy && dom.document.getElementById(labelledBy)?.textContent
+
+    return (item.getAttribute('aria-label') || name || item.textContent)?.startsWith(label)
+  })
+
+  assert.ok(button, `Missing ${label}`)
+  await act(async () => button.click())
+}
+
+async function updateQueries(update: () => void) {
+  await act(async () => {
+    update()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+}
+
 const order = (html: string, words: string[]) => words.map((word) => html.indexOf(word))
+const activePanel = () =>
+  dom.document.querySelector('[role="tabpanel"]:not([inert])')?.textContent ?? ''
 
-afterEach(() => queryClient.clear())
+afterEach(async () => {
+  const root = mounted
 
-test('a server that announces the screen in blocks shows the five blocks and the accounts, in order', () => {
+  mounted = undefined
+  if (root) await act(() => root.unmount())
+  dom.document.body.replaceChildren()
+  stopReading()
+  stored.delete(`mexerica.voice.readAloud.${USER}`)
+  speechPreviews.length = 0
+  callPreviews.length = 0
+  stoppedPreviews.length = 0
+  stoppedCalls.length = 0
+  changeVoiceKey = unanswered
+  readVoiceKeys = unanswered
+  queryClient.clear()
+})
+
+test('a server that announces the new screen puts one shared action above three tabs', () => {
   const html = show({ ...offer, settingsV2: true })
-  const places = order(html, BLOCKS)
+  const places = order(html, [
+    'Bot voice',
+    'Add connection',
+    ...TABS,
+    'Read aloud',
+    'Dictation (microphone)',
+  ])
 
   assert.ok(
     places.every((place) => place >= 0),
@@ -78,24 +190,30 @@ test('a server that announces the screen in blocks shows the five blocks and the
     places,
     [...places].sort((a, b) => a - b),
   )
+  assert.equal(html.split('Add connection').length, 2)
+  assert.equal(html.match(/role="tabpanel"/g)?.length, 3)
+  assert.equal(html.match(/hidden=""[^>]*role="tabpanel"/g)?.length, 2)
+  assert.ok(html.includes('costs more'), html)
   assert.ok(!html.includes('Engine'), html)
 })
 
 test('a server before it, or with its switch off, keeps the earlier screen', () => {
   for (const html of [show(offer), show({ ...offer, settingsV2: false })]) {
     assert.ok(html.includes('Engine'), html)
-    for (const title of BLOCKS) assert.ok(!html.includes(title), title)
+    for (const title of [TABS[0], TABS[2], 'Add connection', 'Audio tools for Bots'])
+      assert.ok(!html.includes(title), title)
   }
 })
 
 test('a server without voice shows no block', () => {
   const html = show(null)
 
-  for (const title of BLOCKS) assert.ok(!html.includes(title), title)
+  for (const title of TABS) assert.ok(!html.includes(title), title)
 })
 
-test('with no key, every block works by default and says what is still to connect', () => {
-  const html = show({ ...offer, settingsV2: true })
+test('without a key, reading and dictation show their defaults and keep the shortcut', async () => {
+  const container = await mount({ ...offer, settingsV2: true })
+  const html = container.innerHTML
 
   assert.ok(html.includes('Standard dictation'), html)
   assert.ok(html.includes('Included'), html)
@@ -103,52 +221,222 @@ test('with no key, every block works by default and says what is still to connec
   assert.ok(html.includes('Free'), html)
   assert.ok(html.includes('Needs connecting'), html)
   assert.ok(!html.includes('Paid to the provider, with your key'), html)
-  assert.ok(html.includes('Live conversation is not available on this server right now.'), html)
   assert.ok(html.includes('Coming soon'), html)
-  assert.ok(html.includes('No key'), html)
+  assert.match(container.textContent ?? '', /Dictate in other apps/)
+  await click('Live voice')
+  assert.match(
+    container.textContent ?? '',
+    /Live conversation is not available on this server right now./,
+  )
+  assert.doesNotMatch(activePanel(), /Dictation \(microphone\)/)
+  await click('Add connection')
+  assert.match(dom.document.body.textContent ?? '', /No key/)
 })
 
-test('a working key is marked as paid with it, and its account lists every block it serves', () => {
-  const html = show({ ...offer, settingsV2: true, relay }, [key('openai')])
+test('a working key is marked as paid and connected without exposing its suffix', async () => {
+  const container = await mount({ ...offer, settingsV2: true, relay }, [key('openai')])
+  let html = container.innerHTML
 
   assert.ok(html.includes('Paid to the provider, with your key'), html)
-  assert.ok(html.includes('Key ending in f1x7'), html)
-  assert.ok(html.includes('Used for: Dictation, Live conversation'), html)
+  await click('Live voice')
+  html = container.innerHTML
   assert.ok(html.includes('Who answers the call'), html)
   assert.ok(html.includes('costs more'), html)
   assert.ok(!html.includes('not available on this server right now'), html)
+  assert.match(container.textContent ?? '', /files and tool results/)
+  await click('Add connection')
+  const dialog = dom.document.querySelector('[role="dialog"]')
+
+  assert.match(
+    dialog?.textContent ?? '',
+    /OpenAI.*Used for: Dictation, Live conversation.*Connected/s,
+  )
+  await click('OpenAI')
+  assert.match(dialog?.textContent ?? '', /TestRemove/)
+  assert.ok(dialog?.querySelector('input[type="password"]'))
+  assert.doesNotMatch(dom.document.body.innerHTML, /f1x7/)
 })
 
-test('a server that offers no provider still shows the blocks with what works without one', () => {
-  const html = show({ ...offer, settingsV2: true, stt: [], tts: [], keys: [] })
+for (const [action, button] of [
+  ['test', 'Test'],
+  ['save', 'Save'],
+  ['remove', 'Remove'],
+]) {
+  test(`a pending key ${action} survives folding the row and reopening the dialog`, async () => {
+    const reply = Promise.withResolvers<ReturnType<typeof key> | undefined>()
+    const requests: string[][] = []
+    const saved = [key('openai')]
+    const draft = 'fixture-draft'
+
+    readVoiceKeys = async () => saved
+    changeVoiceKey = (kind, provider, secret) => {
+      requests.push([kind, provider, ...(secret ? [secret] : [])])
+
+      return reply.promise
+    }
+
+    const container = await mount({ ...offer, settingsV2: true }, saved)
+    const field = () =>
+      connectionDialog()?.querySelector<HTMLInputElement>('input[type="password"]')
+    const enterDraft = async () => {
+      const input = field()
+
+      assert.ok(input)
+      await act(() => {
+        Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+          input,
+          draft,
+        )
+        input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+      })
+    }
+    const assertBlocked = async () => {
+      assert.equal(field()?.value, '')
+      await enterDraft()
+      for (const label of ['Test', 'Save', 'Remove']) {
+        const control = Array.from(connectionDialog()?.querySelectorAll('button') ?? []).find(
+          (item) => item.textContent?.startsWith(label),
+        )
+
+        assert.equal(control?.disabled, true, label)
+        await click(label)
+      }
+      assert.equal(requests.length, 1)
+    }
+
+    await click('Add connection')
+    await click('OpenAI')
+    await enterDraft()
+    await click(button)
+    assert.deepEqual(requests, [[action, 'openai', ...(action === 'save' ? [draft] : [])]])
+    assert.doesNotMatch(
+      JSON.stringify(
+        queryClient
+          .getMutationCache()
+          .getAll()
+          .map((mutation) => mutation.state.variables),
+      ),
+      /fixture-draft/,
+    )
+
+    await click('OpenAI')
+    assert.equal(field(), null)
+    await click('OpenAI')
+    await assertBlocked()
+    await click('Close modal')
+    assert.equal(field(), null)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 200)))
+    assert.equal(connectionDialog(), null)
+    await click('Add connection', container)
+    await click('OpenAI')
+    await assertBlocked()
+    await click('Close modal')
+    if (action === 'remove') saved.splice(0, 1)
+    await updateQueries(() => reply.resolve(saved[0]))
+    await click('Add connection', container)
+    await click('OpenAI')
+    assert.equal(field()?.value, '')
+    const text = connectionDialog()?.textContent ?? ''
+
+    if (action === 'test') assert.match(text, /This key works\./)
+    if (action === 'remove') assert.match(text, /No key/)
+    if (action === 'save') assert.match(text, /Connected/)
+    await enterDraft()
+    assert.equal(
+      Array.from(connectionDialog()?.querySelectorAll('button') ?? []).find(
+        (item) => item.textContent === 'Save',
+      )?.disabled,
+      false,
+    )
+  })
+}
+
+test('previews use only the shown provider, voice, model and the localized sample or language', async () => {
+  const choice = { model: 'eleven_v4_turbo', voice: 'fixture-voice' }
+  const sample =
+    "Hi, I'm Mexerica! I'm here to help you organize your day and bring your ideas to life."
+
+  stored.set(`mexerica.voice.readAloud.${USER}`, 'elevenlabs')
+  queryClient.setQueryData(at('speech-voices'), {
+    elevenlabs: {
+      models: [choice.model, 'eleven_v4'],
+      voices: [choice.voice],
+      chosen: choice,
+    },
+  })
+  const container = await mount(
+    {
+      ...offer,
+      keys: [...offer.keys, 'elevenlabs'],
+      tts: ['elevenlabs'],
+      speechVoices: ['elevenlabs'],
+      settingsV2: true,
+      relay,
+    },
+    [key('openai'), key('elevenlabs')],
+  )
+
+  assert.ok(container.textContent?.includes(sample))
+  await click('Listen to a preview')
+  assert.deepEqual(speechPreviews, [['elevenlabs', sample, choice]])
+  await click('Live voice')
+  assert.equal(stoppedPreviews.length, 1)
+  await updateQueries(noop)
+  const preview = container.querySelector<HTMLButtonElement>('button[aria-label="Hear preview"]')
+
+  assert.ok(preview)
+  await act(async () => preview.click())
+  assert.deepEqual(callPreviews, [['openai', 'marin', 'en', 'fixture-model']])
+  await click('Transcription and translation')
+  assert.equal(stoppedCalls.length, 1)
+  assert.doesNotMatch(activePanel(), /Who answers the call/)
+})
+
+test('a server that offers no provider still shows what works without one', async () => {
+  const container = await mount({ ...offer, settingsV2: true, stt: [], tts: [], keys: [] })
+  const html = container.innerHTML
 
   assert.ok(html.includes('Dictation (microphone)'), html)
   assert.ok(html.includes('Standard dictation'), html)
   assert.ok(html.includes('This computer’s voice'), html)
-  assert.ok(html.includes('Live conversation is not available on this server right now.'), html)
   assert.ok(!html.includes('Needs connecting'), html)
-  assert.ok(!html.includes('Connected accounts'), html)
+  assert.ok(!html.includes('Add connection'), html)
+  await click('Live voice')
+  assert.match(
+    container.textContent ?? '',
+    /Live conversation is not available on this server right now./,
+  )
 })
 
-test('the transcription block says when it is not offered, and the 7 days when it is', () => {
-  let html = show({ ...offer, settingsV2: true })
+test('transcription has no file control and preserves the unavailable and retention notices', async () => {
+  const container = await mount({ ...offer, settingsV2: true })
 
-  assert.ok(html.includes('Transcribing audio and video is not available on this server.'), html)
-  queryClient.setQueryData(at('transcription', 'capabilities'), {
-    version: 1,
-    personalKey: true,
-    managed: false,
-    overage: false,
+  await click('Transcription and translation')
+  assert.match(
+    container.textContent ?? '',
+    /Transcribing audio and video is not available on this server./,
+  )
+  assert.match(container.textContent ?? '', /Nothing is processed here/)
+  assert.equal(container.querySelector('input[type="file"]'), null)
+  await updateQueries(() => {
+    queryClient.setQueryData(at('transcription', 'capabilities'), {
+      version: 1,
+      personalKey: true,
+      managed: false,
+      overage: false,
+    })
+    queryClient.setQueryData(at('transcription', 'keys'), [])
   })
-  queryClient.setQueryData(at('transcription', 'keys'), [])
-  html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
-  assert.ok(html.includes('Mamute keeps the audio and the text for 7 days'), html)
-  assert.ok(html.includes('Used for: Transcribe audio and video'), html)
-  assert.equal(html.split('Mamute access key').length, 2, html)
+  assert.match(container.textContent ?? '', /Mamute keeps the audio and the text for 7 days/)
+  await click('Add connection')
+  await click('Mamute')
+  const dialog = dom.document.querySelector('[role="dialog"]')
+
+  assert.match(dialog?.textContent ?? '', /Used for: Transcribe audio and video/)
+  assert.equal(dialog?.querySelectorAll('input[type="password"]').length, 1)
 })
 
-test('Deepgram gets its own account row where the server offers it or a key of it is saved', () => {
-  show({ ...offer, settingsV2: true })
+test('Deepgram uses one account for both tabs and a retired key stays removable', async () => {
   queryClient.setQueryData(at('transcription', 'capabilities'), {
     version: 1,
     personalKey: true,
@@ -157,23 +445,28 @@ test('Deepgram gets its own account row where the server offers it or a key of i
     choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
   })
   queryClient.setQueryData(at('transcription', 'keys'), [key('deepgram')])
-  let html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
+  await mount({ ...offer, settingsV2: true, dictation: { providers: ['deepgram'] } })
+  await click('Add connection')
+  await click('Deepgram')
+  const dialog = dom.document.querySelector('[role="dialog"]')
 
-  assert.equal(html.split('Used for: Transcribe audio and video').length, 3, html)
-  assert.ok(html.includes('Get a Deepgram key'), html)
-  assert.ok(html.includes('f1x7'), html)
-
-  queryClient.setQueryData(at('transcription', 'capabilities'), {
-    version: 1,
-    personalKey: true,
-    managed: false,
-    overage: false,
+  assert.match(dialog?.textContent ?? '', /Used for: Dictation, Transcribe audio and video/)
+  assert.match(dialog?.textContent ?? '', /Get a Deepgram key/)
+  assert.equal(dialog?.querySelectorAll('input[type="password"]').length, 1)
+  await updateQueries(() => {
+    queryClient.setQueryData(at('capabilities'), { ...offer, settingsV2: true })
+    queryClient.setQueryData(at('transcription', 'capabilities'), {
+      version: 1,
+      personalKey: false,
+      managed: true,
+      overage: false,
+    })
   })
-  html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
-  assert.ok(html.includes('Deepgram'), 'a saved key stays removable')
-  queryClient.setQueryData(at('transcription', 'keys'), [])
-  html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
-  assert.ok(!html.includes('Deepgram'), html)
+  assert.match(dialog?.textContent ?? '', /Deepgram.*Remove/s)
+  assert.doesNotMatch(dialog?.textContent ?? '', /Get a Deepgram key|f1x7/)
+  assert.equal(dialog?.querySelector('input[type="password"]'), null)
+  await updateQueries(() => queryClient.setQueryData(at('transcription', 'keys'), []))
+  assert.doesNotMatch(dialog?.textContent ?? '', /Deepgram/)
 })
 
 test('no visible word of jargon on the new screen', () => {

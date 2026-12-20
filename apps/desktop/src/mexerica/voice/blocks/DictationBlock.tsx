@@ -33,13 +33,21 @@ export function DictationBlock({
   return (
     <SettingsCard
       title={t('Dictation (microphone)')}
-      description={t('You speak on the microphone button and the text appears in the message box.')}
+      description={t(
+        'Use the microphone in a chat to turn your speech into text before you send it.',
+      )}
     >
       <VoiceToTextSetting
         userId={userId}
         voice={voice}
         keys={all}
         label={t('Who turns your speech into text')}
+        providerNote={(provider) =>
+          dictationAudioText(provider) ??
+          t(
+            'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
+          )
+        }
       />
       <div className="px-4 py-3">
         <VoiceOptionLines

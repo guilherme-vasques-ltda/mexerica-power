@@ -22,14 +22,20 @@ import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 /** The title, one line on privacy, and the rest behind "Learn more". */
-function VoiceIntro({ voice }: { voice: VoiceCapabilities }) {
+function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; compact?: boolean }) {
   const [open, setOpen] = useState(false)
 
   return (
     <div className="mb-2">
-      <h1 className="text-[20px] font-semibold text-main">{t('Voice')}</h1>
-      <p className="mt-1 text-[13px] text-tertiary">
-        {t('Mexerica never stores the audio; only the text joins the conversation.')}{' '}
+      {!compact && <h1 className="text-[20px] font-semibold text-main">{t('Voice')}</h1>}
+      <p
+        className={
+          compact ? 'mt-1 max-w-prose text-[13px] text-secondary' : 'mt-1 text-[13px] text-tertiary'
+        }
+      >
+        {compact
+          ? t('Connected services receive the audio or text they use and may charge your account.')
+          : t('Mexerica never stores the audio; only the text joins the conversation.')}{' '}
         <button
           type="button"
           className="text-secondary underline hover:text-main"
@@ -136,12 +142,15 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
   const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
   const [picked, setPicked] = useState(() => savedVoiceEngine(userId))
-  const removable = (
+  const removableKeys = keysOnlyToRemove(voice, saved.keys)
+  const removableOffline = !voice?.keys.length && saved.offline
+  const removable = (removableKeys.length > 0 || removableOffline) && (
     <SavedVoiceKeys
       userId={userId}
-      keys={keysOnlyToRemove(voice, saved.keys)}
-      offline={!voice?.keys.length && saved.offline}
+      keys={removableKeys}
+      offline={removableOffline}
       onRetry={saved.retry}
+      hideKeySuffix={voice?.settingsV2}
     />
   )
 
@@ -152,7 +161,7 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
         teamId={teamId}
         voice={voice}
         keys={keys}
-        intro={<VoiceIntro voice={voice} />}
+        intro={<VoiceIntro voice={voice} compact />}
         removable={removable}
       />
     )

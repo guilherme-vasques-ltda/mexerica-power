@@ -6,8 +6,11 @@
 // ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 // ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
 // ?dictate=off (dictation in other apps turned off; on by default).
+import '@fontsource-variable/nunito'
+
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
+
 import { block, costMonth, costPrices } from './cost-data'
 
 const params = new URLSearchParams(location.search)
@@ -79,8 +82,10 @@ const dictationState = {
   enabled: params.get('dictate') !== 'off',
   shortcut: 'CommandOrControl+Alt+Shift+D',
 }
+const noop = () => null
 const known: Record<string, (...args: unknown[]) => unknown> = {
   apiUrlSync: () => 'https://voz.exemplo.test',
+  onMexericaStopReading: () => noop,
   mexericaVoiceCapabilities: () => voice,
   mexericaVoiceKeys: () => [
     { provider: 'openai', last4: 'f1x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' },
@@ -185,7 +190,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
 }
 const api = new Proxy(known, {
   get: (target, key: string) =>
-    key === 'apiUrlSync'
+    key === 'apiUrlSync' || key === 'onMexericaStopReading'
       ? target[key]
       : (...args: unknown[]) => Promise.resolve(target[key]?.(...args) ?? null),
 })
@@ -249,8 +254,8 @@ createRoot(root).render(
         </CurrentUserContext.Provider>
       ) : (
         <div className="flex min-h-screen bg-appBg text-main">
-          <main className="m-2 flex-1 rounded-2xl border border-main bg-main">
-            <div className="mx-auto max-w-2xl px-8 py-10">
+          <main className="m-2 min-w-0 flex-1 rounded-2xl border border-main bg-main">
+            <div className="mx-auto max-w-[640px] px-8 py-10">
               {params.get('bot') ? (
                 <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
                   <ul className="mb-6 space-y-2 text-[13px]">

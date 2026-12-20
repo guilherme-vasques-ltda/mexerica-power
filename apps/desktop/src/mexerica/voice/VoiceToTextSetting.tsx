@@ -15,7 +15,7 @@ import {
 } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { DictationKey } from './dictation-offer'
+import type { DictationKey, SpeechToText } from './dictation-offer'
 import type { VoiceToText } from './voice-to-text'
 
 /** Who turns dictation into text: the server's dictation, or a provider the person has a key for. */
@@ -24,11 +24,13 @@ export function VoiceToTextSetting({
   voice,
   keys,
   label = t('Voice to text'),
+  providerNote,
 }: {
   userId: string
   voice: VoiceCapabilities | null
   keys: DictationKey[] | undefined
   label?: string
+  providerNote?: (provider: SpeechToText) => string
 }) {
   const [chosen, setChosen] = useState<VoiceToText | null>(() =>
     savedVoiceToText(currentVoiceToTextAccount(userId)),
@@ -65,6 +67,9 @@ export function VoiceToTextSetting({
         <p role="status" className="text-[12px] text-error">
           {t('The voice key you chose is not working. Change it in Settings > Voice.')}
         </p>
+      )}
+      {!lost && shown !== 'server' && providerNote && (
+        <p className="text-[12px] text-secondary">{providerNote(shown)}</p>
       )}
     </SettingsRow>
   )

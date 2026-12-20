@@ -1,5 +1,11 @@
 import { onReadingChange, readingId, stopReading } from './read-aloud.ts'
 
+export const VOICE_SAMPLE_ID = 'mexerica-voice-preview'
+
+export function stopVoiceSample() {
+  if (readingId() === VOICE_SAMPLE_ID) stopReading()
+}
+
 /**
  * A live-call preview and reading aloud never talk at once. Starting the preview stops any reading,
  * in every window, with the audio it is still waiting for; any reading that starts stops the preview.
