@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- one context menu for every sidebar item kind */
 import {
   Archive,
   Bell,
@@ -25,6 +26,7 @@ import { moveToItems } from '../../mexerica/home/moveToItems'
 import { botProjectItems } from '../../mexerica/projects/botMenu'
 import { leaveSession } from '../agent/channelPeople'
 import { agentSessionUrl } from '../agent/sessionUrl'
+import { lifecycleMenuItems } from '../../mexerica/conversation-lifecycle/sidebarLifecycleItems'
 import { makeBot } from '../channels/botChannel'
 import { ContextMenu } from '../ContextMenu'
 import { toast } from '../ui/toast'
@@ -34,6 +36,7 @@ import { canBecomeBot } from './make-bot'
 
 import type { Item, ItemMenuRequest } from './types'
 import type { SidebarFavorite } from '../../lib/sidebarFavorites'
+import type { ConversationLifecycleChange } from '../../mexerica/conversation-lifecycle/contract'
 
 export function SidebarItemContextMenu({
   menu,
@@ -48,6 +51,9 @@ export function SidebarItemContextMenu({
   unlinkChat,
   renameChat,
   changeGroupPhoto,
+  lifecycleEnabled = false,
+  onLifecycleState,
+  onPickSnoozeTime,
 }: {
   menu: ItemMenuRequest
   teamId: string
@@ -61,6 +67,10 @@ export function SidebarItemContextMenu({
   confirmLeaveTask: (sessionId: string) => void
   unlinkChat: (sessionId: string) => Promise<void>
   changeGroupPhoto: Parameters<typeof groupPhotoMenuItems>[2]
+  /** The server announced lifecycle and the local switch is on. */
+  lifecycleEnabled?: boolean
+  onLifecycleState?: (sessionId: string, change: ConversationLifecycleChange) => void
+  onPickSnoozeTime?: (sessionId: string) => void
 }) {
   // A Bot's channel shares its pin controls with the Bot row.
   const channel = menu.item.channel === true
@@ -78,6 +88,15 @@ export function SidebarItemContextMenu({
   const viewerId = useCurrentUser()?.id ?? ''
   const moveTo = moveToItems(teamId, viewerId, menu.item, favoriteMatch, toggleFavorite)
   const project = botProjectItems(teamId, viewerId, menu.item)
+  const lifecycle = lifecycleEnabled && menu.item.lifecycle ? menu.item.lifecycle : null
+  const lifecycleItems = lifecycle
+    ? lifecycleMenuItems({
+        lifecycle,
+        sessionId,
+        onState: onLifecycleState,
+        onPickSnoozeTime,
+      })
+    : []
 
   return (
     <ContextMenu
@@ -210,6 +229,7 @@ export function SidebarItemContextMenu({
               },
             ]
           : []),
+        ...lifecycleItems,
         ...(noun !== 'chat' &&
         menu.item.key.startsWith('agent-session:') &&
         // Someone else's Task is archived for you alone.
