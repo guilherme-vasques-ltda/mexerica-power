@@ -1,7 +1,8 @@
-import { isAutomationEvent, isGoogleEvent, isLoopEvent } from './calendarData'
+import { isAutomationEvent, isGoogleEvent, isLoopEvent, isOttoEvent } from './calendarData'
 import { GoogleEventDetails } from './GoogleEventDetails'
 import { LoopCheckDetails } from './LoopCheckDetails'
 import { OccurrenceDetails } from './OccurrenceDetails'
+import { OttoPostDetails } from './OttoPostDetails'
 import { PersonalItemDetails } from './PersonalItemDetails'
 
 import type { CalendarEvent } from './calendarData'
@@ -36,6 +37,7 @@ export function EventDetails({
     )
   if (isGoogleEvent(row))
     return <GoogleEventDetails row={row} teamId={teamId} timeZone={timeZone} onDone={onDone} />
+  if (isOttoEvent(row)) return <OttoPostDetails row={row} timeZone={timeZone} />
   if (isLoopEvent(row))
     return (
       <LoopCheckDetails

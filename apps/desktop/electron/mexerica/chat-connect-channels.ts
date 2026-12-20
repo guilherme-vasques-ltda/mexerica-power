@@ -13,6 +13,7 @@ import { answerChatConnect } from './connection-policies'
 import { googleCalendarChannels, startGoogleCalendar } from './google-calendar'
 import { googleCalendarDataChannels } from './google-calendar-data'
 import { officialMcpChannels, startOfficialMcp } from './official-mcp'
+import { ottoChannels } from './otto'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
@@ -37,6 +38,7 @@ export const chatConnectChannels = {
   ) => startOfficialMcp(teamId, provider, acceptBroad, target).then(openExternal),
   ...googleCalendarChannels,
   ...googleCalendarDataChannels,
+  ...ottoChannels,
   ...calendlyChannels,
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
