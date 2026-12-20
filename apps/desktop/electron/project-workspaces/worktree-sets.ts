@@ -182,6 +182,9 @@ export async function createFolderSet(store: Worktrees, input: SetFolderInput, g
   )
     throw new Error('Workspace set repositories must be distinct')
   const parent = await store.project(input.projectId)
+
+  if (store.registry.read().projects.some((grant) => grant.id === parent.id && grant.parentId))
+    throw new Error('Choose the source project folder')
   const managedRoot = path.dirname(store.directory)
   const available = new Set((await store.projectRepositories(parent.id)).map((entry) => entry.name))
   const folders: { path: string; identity: string }[] = []

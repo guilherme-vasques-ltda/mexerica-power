@@ -34,8 +34,10 @@ export async function authorizeProject(
   registry.update((data) => {
     const old = data.projects.find((project) => project.id === grant.id)
 
-    if (old) old.revoked = false
-    else data.projects.push(grant)
+    if (old) {
+      old.revoked = false
+      delete old.parentId
+    } else data.projects.push(grant)
   })
 
   return projectFor(registry, grant.id)
