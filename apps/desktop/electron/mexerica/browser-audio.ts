@@ -5,10 +5,7 @@ import { parseAgentTabToken } from './browser-adblock-rules.ts'
 
 import type { WebContents } from 'electron'
 
-type AudioContents = Pick<
-  WebContents,
-  'isDestroyed' | 'isAudioMuted' | 'setAudioMuted'
-> & {
+type AudioContents = Pick<WebContents, 'isDestroyed' | 'isAudioMuted' | 'setAudioMuted'> & {
   getType(): string
   hostWebContents: object | null
   session: object
@@ -42,7 +39,8 @@ export function prepareBrowserGuestAudio(
     ?.split(',')
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${BROWSER_TAB_MUTED_PREF}=`))
-  const muted = saved === `${BROWSER_TAB_MUTED_PREF}=yes` || (bot && saved !== `${BROWSER_TAB_MUTED_PREF}=no`)
+  const muted =
+    saved === `${BROWSER_TAB_MUTED_PREF}=yes` || (bot && saved !== `${BROWSER_TAB_MUTED_PREF}=no`)
 
   if ((!bot && !muted) || event.defaultPrevented) return
   const cleanup = () => app.off('web-contents-created', onCreated)

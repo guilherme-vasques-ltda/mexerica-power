@@ -163,16 +163,26 @@ test('browser audio is scoped to the owning top frame and its own Bot guest', ()
   assert.equal('mexericaTabMuted' in prefs, false)
   assert.deepEqual(contents.setAudioMuted.mock.calls[0].arguments, [true])
   contents.emit('audio-state-changed', { audible: true })
-  assert.deepEqual(owner.send.mock.calls[0].arguments, [BROWSER_AUDIBILITY_CHANNEL, contents.id, true])
+  assert.deepEqual(owner.send.mock.calls[0].arguments, [
+    BROWSER_AUDIBILITY_CHANNEL,
+    contents.id,
+    true,
+  ])
   ipcMain.emit(BROWSER_POPUP_AUDIO_CHANNEL, { sender: owner, senderFrame: {} }, contents.id, false)
   const foreign = { mainFrame: {} }
 
   ipcMain.emit(
-    BROWSER_POPUP_AUDIO_CHANNEL, { sender: foreign, senderFrame: foreign.mainFrame }, contents.id, false,
+    BROWSER_POPUP_AUDIO_CHANNEL,
+    { sender: foreign, senderFrame: foreign.mainFrame },
+    contents.id,
+    false,
   )
   assert.equal(contents.setAudioMuted.mock.callCount(), 1)
   ipcMain.emit(
-    BROWSER_POPUP_AUDIO_CHANNEL, { sender: owner, senderFrame: owner.mainFrame }, contents.id, false,
+    BROWSER_POPUP_AUDIO_CHANNEL,
+    { sender: owner, senderFrame: owner.mainFrame },
+    contents.id,
+    false,
   )
   assert.deepEqual(contents.setAudioMuted.mock.calls[1].arguments, [false])
   webContents.delete(contents.id)

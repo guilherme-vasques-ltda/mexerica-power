@@ -392,7 +392,7 @@ As duas confirmações usam janelas isoladas do app, abertas pelo processo princ
 
 O navegador embutido do Desktop usa `IconButton` com `Volume2` ou `VolumeX` na barra e, quando uma aba está silenciada ou reproduz som, também na faixa de abas. A faixa reserva o espaço do botão para o título não mudar de largura e mantém o indicador de iPhone e o botão de fechar em posições separadas. O botão tem foco visível, nome acessível estável e estado pressionado quando silenciado; a dica e o menu da aba dizem **Silenciar aba** ou **Ativar som da aba**.
 
-Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, incluindo as janelas filhas. O controle vale só para a aba e, quando aberta por um Bot, para suas janelas filhas; a escolha dura até fechar a aba, mesmo ao recarregar a página. Não muda o som de voz ou de chamadas.
+Abas pessoais começam com som liberado. Abas que um Bot abre começam sem som, incluindo as janelas filhas. O controle vale só para a aba e, quando aberta por um Bot, para suas janelas filhas. A escolha dura até fechar a aba, mesmo ao recarregar a página ou ao restaurar a aba numa nova sessão do Desktop. Não muda o som de voz ou de chamadas.
 
 ## 6. Padrões de tela e estados
 

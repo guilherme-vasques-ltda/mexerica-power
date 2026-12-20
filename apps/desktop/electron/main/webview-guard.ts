@@ -71,7 +71,12 @@ export function initWebviewGuard() {
   const browserSession = session.fromPartition('persist:browser')
 
   ipcMain.on(BROWSER_POPUP_AUDIO_CHANNEL, (event, guestId: unknown, muted: unknown) => {
-    if (event.senderFrame !== event.sender.mainFrame || typeof guestId !== 'number' || !Number.isSafeInteger(guestId)) return
+    if (
+      event.senderFrame !== event.sender.mainFrame ||
+      typeof guestId !== 'number' ||
+      !Number.isSafeInteger(guestId)
+    )
+      return
     setBrowserPopupAudio(event.sender, webContents.fromId(guestId) ?? undefined, muted)
   })
 

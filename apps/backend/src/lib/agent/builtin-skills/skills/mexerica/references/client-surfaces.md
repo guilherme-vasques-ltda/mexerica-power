@@ -24,7 +24,7 @@ In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture 
 Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Projects** (when enabled on the server)
 - **Browser** (*Navegador*): embedded web browser with page-level **pin comments** and extension support.
-  - Tabs and pop-up windows that Bots open start muted. Your own tabs start with sound enabled. Use the speaker button in the browser toolbar or on the tab, or choose **Mute tab** or **Unmute tab** from the tab menu. The choice applies only to that tab and, for a Bot tab, any windows it opened. It stays in effect while the tab is open, even if the page reloads. It doesn't change voice or calls.
+  - Tabs and pop-up windows that Bots open start muted. Your own tabs start with sound enabled. Use the speaker button in the browser toolbar or on the tab, or choose **Mute tab** or **Unmute tab** from the tab menu. The choice applies only to that tab and, for a Bot tab, any windows it opened. It stays in effect until you close the tab, even when the page reloads or the Desktop app restores the tab. It doesn't change voice or calls.
   - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
 - **Files** (*Arquivos*): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
 - **Local terminal** (*Terminal local*): interactive shell on your own machine.

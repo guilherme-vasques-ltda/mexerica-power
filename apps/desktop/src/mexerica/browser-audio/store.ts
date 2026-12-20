@@ -7,9 +7,12 @@ type BrowserAudio = {
   agentToken?: string
 }
 
+export type SavedBrowserAudio = { bot?: true; muted?: boolean }
+
 const defaultAudio: BrowserAudio = { audible: false, muted: false, userOverride: false }
 const audio = new Map<string, BrowserAudio>()
 const subscribers = new Map<string, Set<() => void>>()
+const preferenceListeners = new Set<(tabId: string) => void>()
 const views = new Map<string, () => void>()
 
 export function getBrowserAudio(tabId: string): BrowserAudio {
@@ -34,10 +37,39 @@ function write(tabId: string, state: BrowserAudio): void {
   for (const listener of subscribers.get(tabId) ?? []) listener()
 }
 
+export function subscribeBrowserAudioPreferences(listener: (tabId: string) => void): () => void {
+  preferenceListeners.add(listener)
+
+  return () => preferenceListeners.delete(listener)
+}
+
+export function saveBrowserAudio(tabId: string): SavedBrowserAudio | undefined {
+  const { agentToken, userOverride, muted } = getBrowserAudio(tabId)
+
+  if (!agentToken && !userOverride) return undefined
+
+  return { bot: agentToken ? true : undefined, muted: userOverride ? muted : undefined }
+}
+
+export function restoreBrowserAudio(tabId: string, saved: unknown): void {
+  if (!saved || typeof saved !== 'object') return
+  const bot = 'bot' in saved && saved.bot === true
+  const muted = 'muted' in saved && typeof saved.muted === 'boolean' ? saved.muted : undefined
+
+  if (bot || muted !== undefined)
+    write(tabId, {
+      audible: false,
+      muted: muted ?? bot,
+      userOverride: muted !== undefined,
+      agentToken: bot ? tabId : undefined,
+    })
+}
+
 export function markBrowserAudioAgent(tabId: string, agentToken: string): void {
   const current = getBrowserAudio(tabId)
 
-  write(tabId, { ...current, agentToken, muted: current.userOverride ? current.muted : true })
+  write(tabId, { ...current, agentToken, muted: !current.userOverride || current.muted })
+  for (const listener of preferenceListeners) listener(tabId)
 }
 
 export function toggleBrowserAudio(tabId: string): void {
@@ -45,6 +77,7 @@ export function toggleBrowserAudio(tabId: string): void {
 
   write(tabId, { ...current, muted: !current.muted, userOverride: true })
   views.get(tabId)?.()
+  for (const listener of preferenceListeners) listener(tabId)
 }
 
 export function clearBrowserAudio(tabId: string): void {
@@ -59,7 +92,8 @@ export function browserAudioPreferences(tabId: string, base: string): string {
     state.agentToken && !base.includes(',mexericaAgentTab=')
       ? `,mexericaAgentTab=${state.agentToken}`
       : ''
-  const muted = state.userOverride ? `,${BROWSER_TAB_MUTED_PREF}=${state.muted ? 'yes' : 'no'}` : ''
+  const value = state.muted ? 'yes' : 'no'
+  const muted = state.userOverride ? `,${BROWSER_TAB_MUTED_PREF}=${value}` : ''
 
   return `${base}${token}${muted}`
 }

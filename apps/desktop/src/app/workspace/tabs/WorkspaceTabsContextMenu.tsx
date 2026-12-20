@@ -1,4 +1,14 @@
-import { Copy, Link, Plus, SquareArrowOutUpRight, Star, StarOff, Volume2, VolumeX, X } from 'lucide-react'
+import {
+  Copy,
+  Link,
+  Plus,
+  SquareArrowOutUpRight,
+  Star,
+  StarOff,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 
 import { ContextMenu } from '../../../components/ContextMenu'
 import { Kbd } from '../../../components/ui/kbd'

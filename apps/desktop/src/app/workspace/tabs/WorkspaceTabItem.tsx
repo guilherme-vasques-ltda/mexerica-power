@@ -8,7 +8,6 @@ import { t } from '../../../i18n'
 import { logTabClicked } from '../../../lib/tabSwitchLog'
 import { toAbsoluteAtlasUrl } from '../../../lib/webBaseUrl'
 import { BrowserAudioButton } from '../../../mexerica/browser-audio/BrowserAudioButton'
-import { useBrowserAudio } from '../../../mexerica/browser-audio/use-browser-audio'
 import { isPermanentSidebarPage } from '../../navItems'
 import { workspaceTabDisplayMeta } from '../../tabDisplayMeta'
 import { useWatchedDockTab } from '../watchedDockTabs'
@@ -80,8 +79,8 @@ export function WorkspaceTabItem({
   const viewedFromPhone = watch !== undefined && !watch.agent
   const trailingSlot = canFavorite || viewedFromPhone
   const browser = tab.active === 'team.browser'
-  const { audible, muted } = useBrowserAudio(tab.id)
   const trailingCount = Number(showClose) + Number(trailingSlot)
+  const padding = browser ? ['pe-8', 'pe-14', 'pe-20'] : ['pe-2.5', 'pe-7', 'pe-10']
   const tabStyle: CSSProperties & {
     '--tab-drag-x'?: string
     '--tab-preview-x'?: string
@@ -170,13 +169,8 @@ export function WorkspaceTabItem({
             'titlebar-no-drag h-[30px] w-full min-w-0 select-none cursor-grab active:cursor-grabbing flex items-center gap-1.5 text-[12.5px] transition-colors outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
             // Reserve the trailing slots up front so revealing them on
             // hover never reflows the title.
-            browser
-              ? clsx('ps-2.5', ['pe-8', 'pe-14', 'pe-20'][trailingCount])
-              : trailingCount === 2
-                ? 'ps-2.5 pe-10'
-                : trailingCount === 1
-                  ? 'ps-2.5 pe-7'
-                  : 'px-2.5',
+            'ps-2.5',
+            padding[trailingCount],
             'rounded-[9px]',
             selected
               ? 'bg-state-selected text-main'
@@ -201,17 +195,7 @@ export function WorkspaceTabItem({
             {meta.title}
           </span>
         </button>
-        {browser && (muted || audible) && (
-          <BrowserAudioButton
-            tabId={tab.id}
-            compact
-            muted={muted}
-            className={clsx(
-              'titlebar-no-drag absolute top-1/2 z-10 -translate-y-1/2',
-              ['end-1', 'end-6', 'end-11'][trailingCount],
-            )}
-          />
-        )}
+        {browser && <BrowserAudioButton tabId={tab.id} trailingCount={trailingCount} />}
         {viewedFromPhone && (
           <Tooltip content={t('Viewing from iPhone. Click to stop.')}>
             <button

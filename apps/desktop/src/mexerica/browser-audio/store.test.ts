@@ -56,7 +56,9 @@ test('reload and guest replacement apply the choice until the tab closes', () =>
   markBrowserAudioAgent('reload', 'agent-2')
   const first = new Guest()
   const previews: boolean[] = []
-  const unbind = bindBrowserAudio('reload', first, { applyToPopups: (muted) => previews.push(muted) })
+  const unbind = bindBrowserAudio('reload', first, {
+    applyToPopups: (muted) => previews.push(muted),
+  })
 
   first.emit('dom-ready')
   assert.equal(first.muted, true)

@@ -159,15 +159,9 @@ function claimAwaitingEntry(
 ): void {
   if (!guest || typeof guest.id !== 'number') return
   if (typeof guest.getType === 'function' && guest.getType() !== 'webview') return
-  if (fromAppEvent) {
-    if (!isWebviewGuestOfHost(guest, host)) return
-  } else if (
-    guest.hostWebContents !== undefined &&
-    guest.hostWebContents !== null &&
-    guest.hostWebContents !== host
-  ) {
-    return
-  }
+  const ownsGuest = isWebviewGuestOfHost(guest, host)
+
+  if (!ownsGuest && (fromAppEvent || guest.hostWebContents != null)) return
   const guestUrl = typeof guest.getURL === 'function' ? guest.getURL() : ''
 
   for (const entry of state.entries) {
