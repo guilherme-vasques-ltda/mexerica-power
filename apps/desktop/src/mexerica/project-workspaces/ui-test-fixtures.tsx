@@ -70,7 +70,6 @@ export async function renderUi<T>(
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
     getComputedStyle: dom.getComputedStyle.bind(dom),
     IS_REACT_ACT_ENVIRONMENT: true,
-    localStorage: dom.localStorage,
   }
   const descriptors = new Map(
     Object.keys(values).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),
