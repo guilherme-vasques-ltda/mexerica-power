@@ -18,7 +18,12 @@ import {
 } from './store'
 import { agentView } from './agents'
 import { bellView } from './bell'
-import { externalBotProviderIds, externalBotProviders, linkProvider } from './providers'
+import {
+  externalBotProviderIds,
+  externalBotProviders,
+  linkProvider,
+  supportsDelivery,
+} from './providers'
 import { touch } from './turns'
 
 import type { BridgeProvider } from './providers'
@@ -68,18 +73,32 @@ export async function list(scope: Scope) {
       ...(providerId === 'capy' || providerId === 'devin' ? { agent: agentView(link) } : {}),
       seenAt: seenAt?.toISOString() ?? null,
       expiresAt: expiresAt.toISOString(),
-      conversations: grants.map(({ channel, epoch, kind, paused }) => ({
-        channel,
-        kind,
-        ...(paused ? { paused } : {}),
-        waiting: turns.some(
-          (turn) =>
-            turn.channel === channel &&
-            turn.epoch === epoch &&
-            turn.state === 'pending' &&
-            turn.expiresAt > mongoNow,
-        ),
-      })),
+      conversations: grants.map(({ channel, epoch, kind, paused }) => {
+        const active = turns.filter(
+          (turn) => turn.channel === channel && turn.epoch === epoch && turn.expiresAt > mongoNow,
+        )
+        const last =
+          !paused && supportsDelivery(providerId)
+            ? active.findLast((turn) => turn.state !== 'canceled')
+            : undefined
+
+        return {
+          channel,
+          kind,
+          ...(paused ? { paused } : {}),
+          waiting: active.some((turn) => turn.state === 'pending'),
+          ...(last && {
+            delivery: {
+              requestId: last.id,
+              ...(last.noticeAcceptedAt && {
+                noticeAcceptedAt: last.noticeAcceptedAt.toISOString(),
+              }),
+              ...(last.fetchedAt && { fetchedAt: last.fetchedAt.toISOString() }),
+              ...(last.answeredAt && { answeredAt: last.answeredAt.toISOString() }),
+            },
+          }),
+        }
+      }),
     }
   })
 }

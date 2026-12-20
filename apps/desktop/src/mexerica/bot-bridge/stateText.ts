@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { locale, t } from '../../i18n'
 
 import { ago } from './connectionState'
+import { deliveryText } from './deliveryText'
 
 import type { StatusDotTone } from '../../components/ui/status-dot'
 import type { BridgeState } from './connectionState'
@@ -23,6 +24,10 @@ export function useNow() {
 
 export function stateText(state: BridgeState, now: number) {
   switch (state.kind) {
+    case 'noticed':
+    case 'fetched':
+    case 'answered':
+      return deliveryText(state, now, 'Grok')
     case 'paused':
       return t('External Bot paused')
     case 'expired':

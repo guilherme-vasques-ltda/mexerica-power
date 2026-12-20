@@ -114,6 +114,7 @@ data class AgentConversationDetail(
     /** Answered questions whose agent has not run the answer yet, with the line their row shows. */
     val waitingAnswers: List<WaitingAnswer> = emptyList(),
     val promptSuggestion: String? = null,
+    val nextPrompt: ai.nuphos.android.mexerica.nextprompt.NextPromptCapability? = null,
     /** `channel` for a chat; such a session never runs an agent turn of its own. */
     val kind: String? = null,
     val messageCount: Int? = null,

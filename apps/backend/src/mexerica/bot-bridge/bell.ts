@@ -54,7 +54,13 @@ export async function switchBell(scope: Scope, id: string, on: boolean) {
       ? { $unset: { 'bell.off': '' } }
       : {
           $set: { 'bell.off': true as const },
-          $unset: { 'bell.dueAt': '', 'bell.missedAt': '', 'bell.attempts': '' },
+          $unset: {
+            'bell.dueAt': '',
+            'bell.missedAt': '',
+            'bell.attempts': '',
+            'bell.lastAttemptIds': '',
+            'bell.test': '',
+          },
         },
   )
 
@@ -74,7 +80,7 @@ export async function testBell(scope: Scope, id: string) {
           'bell.test': true,
         },
       },
-      { $unset: ['bell.missedAt', 'bell.failed'] },
+      { $unset: ['bell.missedAt', 'bell.failed', 'bell.lastAttemptIds'] },
     ],
   )
 
@@ -102,7 +108,7 @@ export async function ringFor(id: string) {
           'bell.attempts': 0,
         },
       },
-      { $unset: ['bell.missedAt', 'bell.failed'] },
+      { $unset: ['bell.missedAt', 'bell.failed', 'bell.lastAttemptIds'] },
     ],
   )
 }
@@ -156,8 +162,16 @@ async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
 async function handle(link: Due) {
   const bell = link.bell
   const now = new Date()
-  const waiting = link.turns.filter((turn) => turn.state === 'pending' && turn.expiresAt > now)
-  const step = nextStep(bell, waiting.length, link.seenAt, now)
+  const waiting = link.turns.filter(
+    (turn) =>
+      turn.state === 'pending' &&
+      turn.expiresAt > now &&
+      link.grants.some(
+        (grant) => !grant.paused && grant.channel === turn.channel && grant.epoch === turn.epoch,
+      ),
+  )
+  const ids = waiting.map((turn) => turn.id)
+  const step = nextStep(bell, ids, now)
   const mine = { _id: link._id, 'bell.claim': bell.claim }
   const release = { 'bell.claim': '', 'bell.claimUntil': '', 'bell.test': '' } as const
 
@@ -187,20 +201,39 @@ async function handle(link: Due) {
     return
   }
   const sent = await ring(bell, Math.max(waiting.length, 1))
+  const acceptedAt = new Date()
+  const track = sent.ok && ids.length > 0
   const attempts = step === 'again' ? 1 : (bell.attempts ?? 0) + 1
   const sameHour =
     bell.hour && now.getTime() - bell.hour.start.getTime() < 3_600_000 ? bell.hour : undefined
   const minutes = RING_CHECKS[Math.min(attempts, RING_CHECKS.length) - 1]!
 
-  await bridgeLinks().updateOne(mine, {
-    $set: {
-      'bell.attempts': attempts,
-      'bell.dueAt': new Date(now.getTime() + minutes * 60_000),
-      'bell.hour': { start: sameHour?.start ?? now, count: (sameHour?.count ?? 0) + 1 },
-      ...(sent.ok ? { 'bell.notifiedAt': now } : { 'bell.failed': sent.failed }),
+  await bridgeLinks().updateOne(
+    mine,
+    {
+      $set: {
+        'bell.attempts': attempts,
+        'bell.lastAttemptIds': ids,
+        'bell.dueAt': new Date(now.getTime() + minutes * 60_000),
+        'bell.hour': { start: sameHour?.start ?? now, count: (sameHour?.count ?? 0) + 1 },
+        ...(sent.ok ? { 'bell.notifiedAt': acceptedAt } : { 'bell.failed': sent.failed }),
+        ...(track && { 'turns.$[target].noticeAcceptedAt': acceptedAt }),
+      },
+      $unset: { ...release, ...(sent.ok ? { 'bell.failed': '' } : {}) },
     },
-    $unset: { ...release, ...(sent.ok ? { 'bell.failed': '' } : {}) },
-  })
+    track
+      ? {
+          arrayFilters: [
+            {
+              'target.id': { $in: ids },
+              'target.expiresAt': { $gt: acceptedAt },
+              'target.state': { $ne: 'canceled' },
+              'target.noticeAcceptedAt': { $exists: false },
+            },
+          ],
+        }
+      : undefined,
+  )
 }
 
 export async function ringDueBells(skipTeams: readonly string[] = [], limit = 10) {

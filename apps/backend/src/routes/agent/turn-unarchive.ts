@@ -11,7 +11,12 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
 type ArchivableConversation = Pick<
   AgentConversation,
-  'sessionId' | 'archivedAt' | 'memberSettledAt' | 'memberSnoozedUntil' | 'memberSnoozeWoke'
+  | 'sessionId'
+  | 'archivedAt'
+  | 'memberSettledAt'
+  | 'memberSnoozedUntil'
+  | 'memberSnoozeWoke'
+  | 'taskCompletion'
 >
 
 type Turn = { userId: string; origin?: AgentSessionOrigin; messages: { metadata?: unknown }[] }

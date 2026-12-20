@@ -157,7 +157,7 @@ export async function adoptRuntimeHandoff(
       sessionHomeEpoch: conversation.sessionHomeEpoch,
       bot: isBot(conversation),
       ...(coordinationOnlyFor(conversation) ? { coordinationOnly: true } : {}),
-      agentRuntime: endpoint.provider,
+      agentRuntime: endpoint.provider ?? 'claude-code',
       toolsVersion: await nuphosToolsVersion({
         userId: handoff.actorUserId,
         conversationOwnerUserId: handoff.ownerUserId,

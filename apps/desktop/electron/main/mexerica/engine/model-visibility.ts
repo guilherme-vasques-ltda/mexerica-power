@@ -3,7 +3,7 @@ import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path'
 
 export type ModelKind = 'image' | 'video' | 'audio'
-/** What a model makes when it is not text; a model missing here makes text. */
+/** Non-text outputs projected for the legacy list. No entry does not establish text support. */
 export type ModelKinds = Record<string, ModelKind>
 
 export type ModelVisibility = {
@@ -38,9 +38,11 @@ export function observeModels(
   previous: ModelVisibility,
   listed: unknown[],
   kinds?: ModelKinds,
+  completeness: 'complete' | 'partial' = 'complete',
 ): ModelVisibility {
-  const available = ids(listed)
-  const made = kindsOf(available, kinds)
+  const complete = completeness === 'complete'
+  const available = ids(complete ? listed : [...previous.available, ...listed])
+  const made = kindsOf(available, complete ? kinds : { ...previous.kinds, ...kinds })
   const visibility = new Map(previous.seen.map(({ id, visible }) => [id, visible]))
   const seen = [...new Set([...available, ...visibility.keys()])].slice(0, limit * 2)
 

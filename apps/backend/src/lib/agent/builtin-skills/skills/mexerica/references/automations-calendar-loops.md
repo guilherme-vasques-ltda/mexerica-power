@@ -50,7 +50,7 @@ Loops let a Bot schedule a future check on itself when waiting for something ext
 - **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.
 
 ## Workflows
-A workflow is a short sequence of steps that runs inside one project, with a Bot doing the work and a person approving when needed. The project page will show and manage workflows; that screen arrives with an app update.
+A workflow is a short sequence of steps that runs inside one project, with a Bot doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.
 - **Stages:** an **agent step** wakes the project conversation and asks the Bot to do a piece of work; a **human approval** waits for a person to approve or reject; a **gate check** watches an outside condition before moving on; and a **notice** posts a message in the conversation without waking the Bot.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
 - **Controls:** pause, resume or cancel a run at any time. Deleting a workflow is refused while it still has runs in progress.

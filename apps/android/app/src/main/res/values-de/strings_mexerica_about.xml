@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Über Mexerica</string>
+    <string name="mexerica_about_version">Version</string>
+    <string name="mexerica_about_version_unavailable">Version nicht verfügbar</string>
+    <string name="mexerica_about_copy">Version kopieren</string>
+    <string name="mexerica_about_copied">Version kopiert</string>
+    <string name="mexerica_about_copy_failed">Kopieren fehlgeschlagen. Markiere die Version und kopiere sie von Hand.</string>
+    <string name="mexerica_about_open_failed">Link konnte nicht geöffnet werden. Versuche es noch einmal.</string>
+    <string name="mexerica_about_help">Hilfe</string>
+    <string name="mexerica_about_policies">Richtlinien</string>
+    <string name="mexerica_about_downloads">Downloads</string>
+    <string name="mexerica_about_documentation">Dokumentation</string>
+    <string name="mexerica_about_website">Website</string>
+    <string name="mexerica_about_terms">Nutzungsbedingungen</string>
+    <string name="mexerica_about_privacy">Datenschutzerklärung</string>
+    <string name="mexerica_about_security">Sicherheit</string>
+    <string name="mexerica_about_subprocessors">Unterauftragsverarbeiter</string>
+    <string name="mexerica_about_license">Lizenz</string>
+    <string name="mexerica_about_notices">Urheberrechtshinweise</string>
+    <string name="mexerica_about_art_license">Lizenz der Grafiken</string>
+    <string name="mexerica_about_desktop">App für Mac, Windows und Linux</string>
+    <string name="mexerica_about_ios_beta">Beta für iPhone und iPad</string>
+    <string name="mexerica_about_ios_beta_note">TestFlight-Beta mit begrenzten Plätzen</string>
+    <string name="mexerica_about_chrome">Chrome-Erweiterung</string>
+    <string name="mexerica_about_policy_note">Das sind die Richtlinien des Produkts. Deine eigenen Datenschutzeinstellungen bleiben in den Einstellungen der App.</string>
+</resources>

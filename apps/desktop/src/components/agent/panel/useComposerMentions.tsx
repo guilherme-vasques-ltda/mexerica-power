@@ -2,13 +2,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { supportReady } from '../../../../shared/mexerica/support'
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
-import { supportReady } from '../../../../shared/mexerica/support'
 import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
-import { useMentionModelsEnabled } from '../../../mexerica/mention/preference'
-import { useMentionModels } from '../../../mexerica/mention/useMentionModels'
+import { useMentionExtras } from '../../../mexerica/mention/useMentionExtras'
 import { offersDevMention } from '../../../mexerica/support/dev-mention'
 import { useSupportCapabilities } from '../../../mexerica/support/use-support'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
@@ -16,24 +15,18 @@ import { AppAlertDialog } from '../../ui/alert-dialog'
 import { computerUseNeeded, needsComputerUse } from '../computerUse'
 import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
-import {
-  matchDevices,
-  matchMembers,
-  matchModels,
-  matchSessions,
-  mentionQuery,
-} from './composerMention'
-import { mentionedChipOffsetsFor } from './draftMentionSpans'
+import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
 import { optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
+import { mentionedChipOffsetsFor } from './draftMentionSpans'
 import { announceTimelineChange } from './timelineEvents'
 
 import type { ChannelAgent } from '../../../api/agent-types'
+import type { TeamMember } from '../../../types'
 import type { ComputerUseRequest } from '../computerUse'
 import type { MentionSession } from './composerMention'
 import type { ComposerSend, MentionOption } from './composerMentionChips'
 import type { CredentialSelectorControl } from './credentialSections'
-import type { TeamMember } from '../../../types'
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
 
 /** The text node the caret sits in and the text before it, when inside `el`. */
@@ -104,8 +97,8 @@ export function useComposerMentions(
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
   const reports = supportReady(useSupportCapabilities())
-  const modelsEnabled = useMentionModelsEnabled()
-  const models = useMentionModels(scope?.teamId, modelsEnabled)
+  const extras = useMentionExtras(scope?.teamId, scope?.sessionId, query)
+  const modelsEnabled = extras.modelsEnabled
   const matches: MentionOption[] =
     query === null || loading
       ? []
@@ -121,9 +114,7 @@ export function useComposerMentions(
             kind: 'session',
             session,
           })),
-          ...(modelsEnabled
-            ? matchModels(models, query).map((model): MentionOption => ({ kind: 'model', model }))
-            : []),
+          ...extras.options,
           ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),
         ]
 

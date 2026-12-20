@@ -1,0 +1,96 @@
+import clsx from 'clsx'
+import { Check, Loader2, UserCheck, X } from 'lucide-react'
+
+import { t } from '../../../i18n'
+
+import { stageStateLabel } from './labels'
+import { stageStates } from './stage-state'
+
+import type { WorkflowRun, WorkflowStage } from './model'
+import type { StageState } from './stage-state'
+
+function StageIcon({ state, running }: { state: StageState; running: boolean }) {
+  if (state === 'done')
+    return <Check className="size-4 text-status-success" strokeWidth={2} aria-hidden />
+  if (state === 'failed')
+    return <X className="size-4 text-status-danger" strokeWidth={2} aria-hidden />
+  if (state === 'waiting')
+    return <UserCheck className="size-4 text-status-attention" strokeWidth={1.8} aria-hidden />
+  if (state === 'current' && running)
+    return (
+      <Loader2
+        className="size-4 animate-spin text-secondary motion-reduce:animate-none"
+        strokeWidth={2}
+        aria-hidden
+      />
+    )
+  if (state === 'current')
+    return (
+      <span className="flex size-4 items-center justify-center text-secondary" aria-hidden>
+        <span className="size-2 rounded-full bg-current" />
+      </span>
+    )
+
+  return (
+    <span className="flex size-4 items-center justify-center text-tertiary" aria-hidden>
+      <span className="size-2.5 rounded-full border border-current" />
+    </span>
+  )
+}
+
+function stateTextClass(state: StageState): string {
+  if (state === 'failed') return 'text-status-danger'
+  if (state === 'waiting') return 'text-status-attention'
+
+  return 'text-tertiary'
+}
+
+/** A run's stages in order: what is done, where it is, what waits for a person and what failed. */
+export function StageLine({
+  stages,
+  run,
+}: {
+  stages: readonly WorkflowStage[]
+  run: Pick<WorkflowRun, 'status' | 'stageIndex'>
+}) {
+  const states = stageStates(stages, run)
+
+  return (
+    <ol aria-label={t('Steps')} className="space-y-0">
+      {stages.map((stage, index) => {
+        const state = states[index] ?? 'pending'
+        const current = state === 'current' || state === 'waiting'
+        const highlighted = current || state === 'failed'
+
+        return (
+          <li
+            key={stage.key}
+            data-stage-state={state}
+            aria-current={current ? 'step' : undefined}
+            className="flex items-stretch gap-2.5"
+          >
+            <span className="flex w-4 shrink-0 flex-col items-center">
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <StageIcon state={state} running={run.status === 'running'} />
+              </span>
+              {index < stages.length - 1 && (
+                <span className="my-0.5 w-px flex-1 bg-line-control" aria-hidden />
+              )}
+            </span>
+            <span
+              className={clsx(
+                'flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 pb-3 text-[13px]',
+                highlighted ? 'text-main' : 'text-secondary',
+              )}
+            >
+              <span className={clsx(highlighted && 'font-medium')}>{stage.title}</span>
+              <span className={clsx('text-[12px]', stateTextClass(state))}>
+                {stageStateLabel(state, run.status === 'paused')}
+              </span>
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

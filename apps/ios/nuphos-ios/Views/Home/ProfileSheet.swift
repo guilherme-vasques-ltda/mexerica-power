@@ -117,6 +117,9 @@ struct ProfileSheet: View {
                 .listRowBackground(Theme.surface)
 
                 ClockFormatSection()
+
+                NextPromptSetting(account: session.user?.id)
+
                 ConversationSwipeSettingsSection()
 
                 ComposerSendKeySettingsSection()
@@ -147,6 +150,11 @@ struct ProfileSheet: View {
                     Text("Privacy")
                 } footer: {
                     Text("Usage data shows Mexerica which features are used, never what you write. It is sent only while you use Mexerica. This setting is saved on this device.")
+                }
+                .listRowBackground(Theme.surface)
+
+                Section {
+                    NavigationLink("About Mexerica") { MexericaAboutView() }
                 }
                 .listRowBackground(Theme.surface)
 
