@@ -234,16 +234,17 @@ internal fun ProfileContent(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { voiceSettings() }
             }
-            if (onComputerNotifications != null || onComputerAccess != null || notifyOnCompletion != null) {
+            if (notifyOnCompletion != null) {
                 ProfileGroup(
                     stringResource(R.string.account_notifications),
-                    footer = if (onComputerNotifications != null || onComputerAccess != null)
-                        stringResource(R.string.computer_notifications_help) else null,
+                    footer = stringResource(R.string.mexerica_notify_on_completion_help),
+                ) { notifyOnCompletion() }
+            }
+            if (onComputerNotifications != null || onComputerAccess != null) {
+                ProfileGroup(
+                    title = if (notifyOnCompletion == null) stringResource(R.string.account_notifications) else null,
+                    footer = stringResource(R.string.computer_notifications_help),
                 ) {
-                    if (notifyOnCompletion != null) {
-                        notifyOnCompletion()
-                        if (onComputerNotifications != null || onComputerAccess != null) ProfileDivider()
-                    }
                     if (onComputerNotifications != null) {
                         ProfileAction(stringResource(R.string.account_computer_alerts), disclosure = true,
                             onClick = onComputerNotifications)
@@ -302,9 +303,9 @@ internal fun ProfileContent(
 }
 
 @Composable
-private fun ProfileGroup(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun ProfileGroup(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(
+        if (title != null) Text(
             title,
             // SwiftUI inset-grouped section headers have a 40pt cell at the default text size.
             modifier = Modifier.testTag("profile-header-$title").fillMaxWidth().heightIn(min = 40.dp).wrapContentHeight()
@@ -312,7 +313,11 @@ private fun ProfileGroup(title: String, footer: String? = null, content: @Compos
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Surface(modifier = Modifier.testTag("profile-group-$title"), shape = CardShape, color = MaterialTheme.colorScheme.surface) {
+        Surface(
+            modifier = Modifier.then(if (title != null) Modifier.testTag("profile-group-$title") else Modifier),
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
             Column(Modifier.fillMaxWidth(), content = content)
         }
         if (footer != null) Text(

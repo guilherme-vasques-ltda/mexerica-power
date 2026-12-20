@@ -81,7 +81,7 @@ class NotifyOnCompletionFixtureDeviceTest {
     private val requests = CopyOnWriteArrayList<String>()
 
     private val label = "Avisar quando uma resposta ficar pronta"
-    private val help = "Desative para ser avisado só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
+    private val help = "Desative para receber avisos só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
     private val team = "64b5f1c2e4b0a1d2c3e4f5a6"
 
     @Suppress("UNCHECKED_CAST")

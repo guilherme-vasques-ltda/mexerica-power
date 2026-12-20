@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_notify_on_completion">M\'avertir quand une réponse est prête</string>
-    <string name="mexerica_notify_on_completion_help">Désactivez pour n\'être averti que lorsqu\'une conversation a besoin de vous : approbations, questions, plans et erreurs.</string>
+    <string name="mexerica_notify_on_completion_help">Désactivez pour recevoir des alertes uniquement lorsqu\'une conversation a besoin de vous : approbations, questions, plans et erreurs.</string>
 </resources>

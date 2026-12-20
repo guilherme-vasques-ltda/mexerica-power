@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_notify_on_completion">Benachrichtigen, wenn eine Antwort fertig ist</string>
-    <string name="mexerica_notify_on_completion_help">Deaktiviere dies, um nur benachrichtigt zu werden, wenn ein Gespräch dich braucht: Genehmigungen, Fragen, Pläne und Fehler.</string>
+    <string name="mexerica_notify_on_completion_help">Deaktiviere dies, um nur dann Benachrichtigungen zu erhalten, wenn ein Gespräch dich braucht: Genehmigungen, Fragen, Pläne und Fehler.</string>
 </resources>

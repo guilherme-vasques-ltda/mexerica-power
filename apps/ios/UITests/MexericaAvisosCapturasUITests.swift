@@ -6,7 +6,7 @@ import XCTest
 /// is "claro" or "escuro".
 final class MexericaAvisosCapturasUITests: XCTestCase {
     private static let label = "Avisar quando uma resposta ficar pronta"
-    private static let help = "Desative para ser avisado só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
+    private static let help = "Desative para receber avisos só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
     private var app: XCUIApplication!
     private var folder: URL!
     private var style = "claro"

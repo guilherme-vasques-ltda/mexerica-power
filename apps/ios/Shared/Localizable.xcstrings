@@ -318899,18 +318899,18 @@
         }
       }
     },
-    "Turn off to get notified only when a conversation needs you: approvals, questions, plans and errors." : {
+    "Turn off to get alerts only when a conversation needs you: approvals, questions, plans and errors." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বন্ধ করলে শুধু তখনই জানানো হবে যখন কথোপকথনের আপনার দরকার: অনুমোদন, প্রশ্ন, পরিকল্পনা ও ত্রুটি।"
+            "value" : "বন্ধ করলে শুধু তখনই বিজ্ঞপ্তি পাবেন যখন কথোপকথনের আপনার দরকার: অনুমোদন, প্রশ্ন, পরিকল্পনা ও ত্রুটি।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deaktiviere dies, um nur benachrichtigt zu werden, wenn ein Gespräch dich braucht: Genehmigungen, Fragen, Pläne und Fehler."
+            "value" : "Deaktiviere dies, um nur dann Benachrichtigungen zu erhalten, wenn ein Gespräch dich braucht: Genehmigungen, Fragen, Pläne und Fehler."
           }
         },
         "es" : {
@@ -318928,7 +318928,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Désactivez pour n'être averti que lorsqu'une conversation a besoin de vous : approbations, questions, plans et erreurs."
+            "value" : "Désactivez pour recevoir des alertes uniquement lorsqu'une conversation a besoin de vous : approbations, questions, plans et erreurs."
           }
         },
         "gn" : {
@@ -318940,13 +318940,13 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बंद करने पर सूचना केवल तब मिलेगी जब बातचीत को आपकी ज़रूरत हो: मंज़ूरी, सवाल, योजनाएँ और गलतियाँ।"
+            "value" : "बंद करने पर सूचनाएँ केवल तब मिलेंगी जब बातचीत को आपकी ज़रूरत हो: मंज़ूरी, सवाल, योजनाएँ और गलतियाँ।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Matikan agar hanya diberi tahu saat percakapan membutuhkan Anda: persetujuan, pertanyaan, rencana, dan kesalahan."
+            "value" : "Matikan agar hanya menerima notifikasi saat percakapan membutuhkan Anda: persetujuan, pertanyaan, rencana, dan kesalahan."
           }
         },
         "it" : {
@@ -318958,7 +318958,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフにすると、会話であなたが必要なときだけ通知されます：承認、質問、計画、エラー。"
+            "value" : "オフにすると、会話であなたが必要なときだけ通知を受け取れます：承認、質問、計画、エラー。"
           }
         },
         "ko" : {
@@ -318976,7 +318976,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desative para ser avisado só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
+            "value" : "Desative para receber avisos só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
           }
         },
         "pt-PT" : {
@@ -318988,7 +318988,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выключите, чтобы получать уведомления только когда разговор нуждается в вас: подтверждения, вопросы, планы и ошибки."
+            "value" : "Выключите, чтобы получать уведомления только тогда, когда разговор нуждается в вас: подтверждения, вопросы, планы и ошибки."
           }
         },
         "th" : {
@@ -319012,13 +319012,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭后，仅在对话需要你时通知：审批、问题、计划和错误。"
+            "value" : "关闭后，仅在对话需要你时接收通知：审批、问题、计划和错误。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關閉後，僅在對話需要你時通知：核准、問題、計畫和錯誤。"
+            "value" : "關閉後，僅在對話需要你時接收通知：核准、問題、計畫和錯誤。"
           }
         }
       }

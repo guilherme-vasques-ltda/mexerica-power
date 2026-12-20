@@ -1,20 +1,44 @@
 import SwiftUI
 
 /// Account sheet switch for "Notify when a reply is ready", shown once the server supports it.
-struct NotifyOnCompletionToggle: View {
+/// When supported it owns the Notifications section and leaves Computer notifications below it;
+/// without support it keeps the original Computer notifications section with its header.
+struct NotifyOnCompletionToggle<ComputerNotifications: View>: View {
     @AppStorage(NotifyOnCompletion.enabledKey) private var enabled = true
     @AppStorage(NotifyOnCompletion.supportsKey) private var supported = false
+    private let computerNotifications: () -> ComputerNotifications
+
+    init(@ViewBuilder computerNotifications: @escaping () -> ComputerNotifications) {
+        self.computerNotifications = computerNotifications
+    }
 
     var body: some View {
         if supported {
-            VStack(alignment: .leading, spacing: 4) {
+            Section {
                 Toggle("Notify when a reply is ready", isOn: $enabled)
                     .accessibilityIdentifier("push.notifyOnCompletion")
-                Text("Turn off to get notified only when a conversation needs you: approvals, questions, plans and errors.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
+                    .onChange(of: enabled) { _, _ in PushNotifications.shared.notifyOnCompletionChanged() }
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text("Turn off to get alerts only when a conversation needs you: approvals, questions, plans and errors.")
             }
-            .onChange(of: enabled) { _, _ in PushNotifications.shared.notifyOnCompletionChanged() }
+            .listRowBackground(Theme.surface)
+            Section {
+                computerNotifications()
+            } footer: {
+                Text("Off by default. Choose which computers you want to hear about.")
+            }
+            .listRowBackground(Theme.surface)
+        } else {
+            Section {
+                computerNotifications()
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text("Off by default. Choose which computers you want to hear about.")
+            }
+            .listRowBackground(Theme.surface)
         }
     }
 }
