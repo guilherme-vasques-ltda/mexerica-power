@@ -10,6 +10,7 @@ import {
 } from './settings-wire.ts'
 import type { ProtectedApp } from '../../../../src/mexerica/skyberga/bridge.ts'
 import type {
+  JevKeySource,
   JevKeyStatus,
   OpenRouterDecisionModel,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -26,6 +27,7 @@ import type { TrustedFrame } from './ipc.ts'
 
 export type SettingsOptions = {
   trusted: (sender: WebContents) => TrustedFrame | undefined
+  authSignal?: () => AbortSignal
   controller: Pick<
     SkybergaSessionController,
     'snapshot' | 'readCropPreview' | 'subscribe' | 'pointProtectionChanged'
@@ -41,10 +43,11 @@ export type SettingsOptions = {
   }
   liveKeys?: () => Promise<{ geminiLiveKeySaved: boolean; openaiRealtimeKeySaved: boolean }>
   credentials?: ReturnType<typeof import('./decision-credentials.ts').createDecisionCredentials>
-  manageByok?: (
+  manageDecisionKey?: (
+    sender: WebContents,
+    key: { source: JevKeySource; openrouterModel: OpenRouterDecisionModel },
     revoke: () => Promise<void>,
     current: () => boolean,
-    sender: WebContents,
   ) => Promise<boolean>
   directTest?: (source: 'gemini' | 'openai', key: string, signal: AbortSignal) => Promise<unknown>
   openCredential: OpenCredentialDialog
@@ -52,13 +55,26 @@ export type SettingsOptions = {
   cloudTest: (owner: Owner) => Promise<unknown>
   /** The engine in use or why it cannot act (MEP-1078); read only, nothing installs. */
   engine?: () => Promise<unknown>
-  byokTest: (key: string) => Promise<unknown>
+  byokTest: (key: string, signal: AbortSignal) => Promise<unknown>
   openrouterTest?: (
     key: string,
     model: OpenRouterDecisionModel,
     signal: AbortSignal,
   ) => Promise<unknown>
   now?: () => number
+}
+
+export const hasDecisionKey = async (keychain: SettingsOptions['keychain'], source: JevKeySource) =>
+  Boolean(await keychain.get(jevKeyAccount(source)).catch(() => null))
+
+async function installedKeyStatus(keychain: SettingsOptions['keychain']): Promise<JevKeyStatus> {
+  const [keySaved, openrouterKeySaved, geminiKeySaved, openaiKeySaved] = await Promise.all(
+    (['byok', 'openrouter', 'gemini', 'openai'] as const).map((source) =>
+      hasDecisionKey(keychain, source),
+    ),
+  )
+
+  return { keySaved, openrouterKeySaved, geminiKeySaved, openaiKeySaved }
 }
 
 export const shortcutAllowed = (combo: string) => {
@@ -119,15 +135,13 @@ export async function settingsView(
   mandatoryApps: readonly ProtectedApp[],
   mandatory: ReadonlySet<string>,
 ): Promise<SkybergaSettingsState> {
-  const keys = options.manageByok
-    ? { keySaved: Boolean(await options.keychain.get(jevKeyAccount('byok')).catch(() => null)) }
+  const keys = options.manageDecisionKey
+    ? await installedKeyStatus(options.keychain)
     : options.credentials
       ? await options.credentials.status()
       : {
-          keySaved: Boolean(await options.keychain.get(jevKeyAccount('byok')).catch(() => null)),
-          openrouterKeySaved: Boolean(
-            await options.keychain.get(jevKeyAccount('openrouter')).catch(() => null),
-          ),
+          keySaved: await hasDecisionKey(options.keychain, 'byok'),
+          openrouterKeySaved: await hasDecisionKey(options.keychain, 'openrouter'),
         }
   const liveKeys = await options.liveKeys?.()
   const values = await options.load(user)
@@ -136,7 +150,7 @@ export async function settingsView(
       keyStatusFields.filter((key) => Object.hasOwn(keys, key)).map((key) => [key, keys[key]]),
     ),
     keySaved: keys.keySaved,
-    ...(!options.manageByok &&
+    ...(!options.manageDecisionKey &&
       Object.fromEntries(
         reuseFields.filter((key) => Object.hasOwn(values, key)).map((key) => [key, values[key]]),
       )),

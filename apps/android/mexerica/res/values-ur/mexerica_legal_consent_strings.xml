@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">شروع کرنے سے پہلے جائزہ لیں اور قبول کریں</string>
+    <string name="mexerica_legal_lead">اپنا Mexerica اکاؤنٹ استعمال کرنے کے لیے نیچے دی گئی دونوں دستاویزات کا جائزہ لیں اور قبول کریں۔ آپ ہر ایک کو یہیں پڑھ سکتے ہیں۔</string>
+    <string name="mexerica_legal_terms">سروس کی شرائط</string>
+    <string name="mexerica_legal_privacy">رازداری کی پالیسی</string>
+    <string name="mexerica_legal_read">پڑھیں</string>
+    <string name="mexerica_legal_accepted">قبول کر لیا</string>
+    <string name="mexerica_legal_pending">زیر التواء</string>
+    <string name="mexerica_legal_accept_continue">قبول کریں اور جاری رکھیں</string>
+    <string name="mexerica_legal_saving">محفوظ ہو رہا ہے…</string>
+    <string name="mexerica_legal_check_both_hint">جاری رکھنے کے لیے سروس کی شرائط اور رازداری کی پالیسی دونوں کو منتخب کریں۔</string>
+    <string name="mexerica_legal_try_again">دوبارہ کوشش کریں</string>
+    <string name="mexerica_legal_close">بند</string>
+    <string name="mexerica_legal_open_site">mexerica.app پر کھولیں</string>
+    <string name="mexerica_legal_unavailable">اس وقت سرکاری دستاویز لوڈ نہیں ہو سکی۔ آپ اسے اپنے براؤزر میں کھول سکتے ہیں۔</string>
+    <string name="mexerica_legal_section_title">شرائط اور رازداری</string>
+    <string name="mexerica_legal_section_sub">آپ کے Mexerica اکاؤنٹ میں منظوری کا ریکارڈ محفوظ ہے۔</string>
+    <string name="mexerica_legal_version_accepted">ورژن %1$s · %2$s کو قبول کیا گیا</string>
+    <string name="mexerica_legal_version_pending">ورژن %1$s · ابھی قبول نہیں کیا گیا</string>
+</resources>

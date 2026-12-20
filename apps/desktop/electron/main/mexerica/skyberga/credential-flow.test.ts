@@ -99,21 +99,36 @@ test('six destinations use the same isolated page without a stored credential or
     setActiveLocale('en')
   })
   assert.equal(credentialSlots.length, 6)
-  assert.equal(credentialTitle('openai_realtime'), 'Chave da OpenAI')
-  assert.equal(credentialTitle('gemini_live'), 'Chave do Google')
+  const titles = {
+    byok: 'Chave da TypeSafe',
+    openrouter: 'Chave do OpenRouter',
+    gemini: 'Chave do Google',
+    openai: 'Chave da OpenAI',
+    gemini_live: 'Chave do Google',
+    openai_realtime: 'Chave da OpenAI',
+  }
+
   for (const slot of credentialSlots) {
     const html = decodeURIComponent(credentialPage(slot, true, true).split(',')[1])
+    const actions = ['remove', 'test', 'cancel', 'save'].map((id) => html.indexOf(`id="${id}"`))
 
+    assert.equal(credentialTitle(slot), titles[slot])
     assert.ok(html.includes(`<h1>${credentialTitle(slot)}</h1>`))
     assert.match(html, /lang="pt-BR"/)
     assert.match(html, /type="password"/)
     assert.match(html, /default-src 'none'/)
     assert.match(html, />Salvar</)
     assert.match(html, /aria-label="Colar"/)
-    assert.doesNotMatch(html, />Testar</)
+    assert.match(html, /id="keys">Onde consigo a chave\?</)
+    assert.match(html, /data-working="Chave funcionando\."/)
+    assert.match(html, /id="test" disabled>Testar</)
+    assert.ok(actions.every((index, at) => index > (actions[at - 1] ?? -1)))
     assert.doesNotMatch(html, /id="reuse"/)
-    // Only the provider's name: no internal part, code name or product label.
-    assert.doesNotMatch(html, /Jev|TypeSafe|Realtime|Decisions|Skyberga|Credenciais/)
+    assert.doesNotMatch(html, /Jev|Realtime|Decisions|Credenciais|https?:\/\//)
+    assert.match(html, /Chaveiro deste Mac/)
+    if (slot === 'gemini_live' || slot === 'openai_realtime')
+      assert.doesNotMatch(html, /Usada nas decisões rápidas do Skyberga\./)
+    else assert.match(html, /Usada nas decisões rápidas do Skyberga\./)
     const markup = html.toLowerCase()
 
     assert.equal(markup.includes('<script'), false)

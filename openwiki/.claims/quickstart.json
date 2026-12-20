@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:d76e541338f7b72c38ad54bf1b199e28df9d713c700100069f4f30576d461724"
+          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:d76e541338f7b72c38ad54bf1b199e28df9d713c700100069f4f30576d461724"
+          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:d76e541338f7b72c38ad54bf1b199e28df9d713c700100069f4f30576d461724"
+          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
         }
       ]
     },
@@ -184,7 +184,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:d76e541338f7b72c38ad54bf1b199e28df9d713c700100069f4f30576d461724"
+          "version": "repo-file-v1:sha256:69c112e0b5adb0b702b30f91e4387ba16f21c50f4542c065a702b9c7093d64de"
         }
       ]
     },
