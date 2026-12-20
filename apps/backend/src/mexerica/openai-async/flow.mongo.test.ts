@@ -240,5 +240,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       ])
       expect(f.notices).toEqual([])
     })
+
+    test('an expired provider response is uncertain, not a failed execution', async () => {
+      const f = fixture()
+      const id = randomUUID()
+
+      f.upstream((_, init) =>
+        init?.method === 'POST'
+          ? Response.json({ id: 'resp_local', status: 'queued' })
+          : new Response(null, { status: 404 }),
+      )
+      await f.submit(id)
+      await f.tick()
+      await f.tick()
+      await f.tick()
+      expect(await (await f.request(`${path}/jobs/${id}`)).json()).toMatchObject({
+        status: 'uncertain',
+      })
+      expect(f.calls.filter((call) => call === 'POST /v1/responses')).toHaveLength(1)
+      expect((await jobs().findOne({ id }))?.key).toBeUndefined()
+    })
+
+    test.each([
+      ['GET', 401],
+      ['POST', 403],
+      ['DELETE', 403],
+    ] as const)(
+      'account erasure completes when %s cleanup returns %i',
+      async (operation, status) => {
+        const f = fixture()
+        const id = randomUUID()
+
+        f.upstream((url, init) => {
+          if (url === '/v1/responses') return Response.json({ id: 'resp_local', status: 'queued' })
+          if (init?.method === operation) return new Response(null, { status })
+
+          return Response.json({
+            id: 'resp_local',
+            status: operation === 'POST' ? 'in_progress' : 'completed',
+          })
+        })
+        await f.submit(id)
+        await f.tick()
+        await expect(erase({ userId })).rejects.toThrow('cleanup is still pending')
+        await f.tick()
+        await erase({ userId })
+        expect(await jobs().findOne({ id })).toBeNull()
+        expect(f.notices).toEqual([])
+        expect(f.calls.at(-1)?.startsWith(operation)).toBe(true)
+      },
+    )
   },
 )

@@ -215,7 +215,7 @@ app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
-app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes())
+app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes(requireAuth))
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),

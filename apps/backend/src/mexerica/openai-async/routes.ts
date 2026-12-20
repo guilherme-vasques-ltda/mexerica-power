@@ -7,15 +7,14 @@ import { AppError } from '@/lib/errors'
 import { redisEnabled } from '@/lib/redis'
 import { currentEntry } from '@/mexerica/official-mcp/membership'
 import { parseWebhookPayload, readRawWebhookBody } from '@/mexerica/webhook-inbound/raw-body'
-import { requireAuth } from '@/middleware/auth/core'
 
 import { capabilitiesV1, idSchema, submission } from './contract'
 import { find, listNotices, markSeen, openField, requestAction, submit } from './store'
 import { receiveWebhook } from './webhook'
 
 import type { Job, Scope } from './store'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Context } from 'hono'
+import type { AuthVariables } from '@/lib/identity/request-variables'
+import type { Context, MiddlewareHandler } from 'hono'
 
 type Vars = AuthVariables & { taskScope: Scope }
 const notFound = () => new AppError(404, 'not_found', 'Not found')
@@ -46,7 +45,6 @@ export const openAIAsyncAvailable = () =>
   config.mexericaOpenAIAsync.enabled && redisEnabled() && sealers.linode.available()
 
 export const routeDeps = {
-  auth: requireAuth,
   enabled: openAIAsyncAvailable,
   hooked: () => config.mexericaOpenAIAsync.webhookSecret,
   member: currentEntry,
@@ -59,7 +57,10 @@ export const routeDeps = {
   webhook: receiveWebhook,
 }
 
-export function createOpenAIAsyncRoutes(deps = routeDeps) {
+export function createOpenAIAsyncRoutes(
+  auth: MiddlewareHandler<{ Variables: AuthVariables }>,
+  deps = routeDeps,
+) {
   const app = new Hono<{ Variables: Vars }>()
 
   app.post('/webhook', (c) => {
@@ -69,7 +70,7 @@ export function createOpenAIAsyncRoutes(deps = routeDeps) {
 
     return deps.webhook(c, secret)
   })
-  app.use('*', deps.auth)
+  app.use('*', auth)
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))

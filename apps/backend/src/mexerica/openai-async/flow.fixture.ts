@@ -64,28 +64,30 @@ export function fixture() {
   app.onError(errorHandler)
   app.route(
     '/',
-    createOpenAIAsyncRoutes({
-      ...routeDeps,
-      enabled: () => enabled,
-      hooked: () => `whsec_${signingBytes.toString('base64')}`,
-      auth: async (c, next) => {
+    createOpenAIAsyncRoutes(
+      async (c, next) => {
         if (!c.req.header('X-fixture-task')) c.set('sessionId', 'local')
         if (c.req.header('X-fixture-task')) c.set('agentRun', true)
         c.set('userId', c.req.header('X-fixture-other') ? otherId : userId)
         await next()
       },
-      member: (id, owner) =>
-        Promise.resolve(id === team || (id === team2 && owner === userId) ? generation : null),
-      webhook: (c, secret) =>
-        receiveWebhook(c, secret, {
-          ...webhookDeps,
-          now: () => clock,
-          wake: async (id) => {
-            wakeCount++
-            await webhookDeps.wake(id)
-          },
-        }),
-    }),
+      {
+        ...routeDeps,
+        enabled: () => enabled,
+        hooked: () => `whsec_${signingBytes.toString('base64')}`,
+        member: (id, owner) =>
+          Promise.resolve(id === team || (id === team2 && owner === userId) ? generation : null),
+        webhook: (c, secret) =>
+          receiveWebhook(c, secret, {
+            ...webhookDeps,
+            now: () => clock,
+            wake: async (id) => {
+              wakeCount++
+              await webhookDeps.wake(id)
+            },
+          }),
+      },
+    ),
   )
 
   return {

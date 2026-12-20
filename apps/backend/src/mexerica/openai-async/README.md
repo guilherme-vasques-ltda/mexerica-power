@@ -49,8 +49,11 @@ and deduplication receipt expire after seven days. There is no migration of priv
 jobs in a team export; download any results you need before deletion.
 
 `uncertain` is terminal locally; it does not assert that OpenAI did not run or
-charge the request. For unrecoverable IDs, provider expiration bounds temporary
-responses and Batch input/output files. The provider can still retain billing
-and abuse-monitoring records. Push is best effort; the notice inbox is durable.
+charge the request. For example, the response may have expired before the
+server could retrieve it. If the credential is revoked or denied, local deletion
+still completes, but the server cannot confirm removal from OpenAI. Provider
+expiration bounds temporary responses and Batch input/output files. The provider
+can still retain billing and abuse-monitoring records. Push is best effort;
+the notice inbox is durable.
 Clients that do not recognize the new push kind can still use that inbox once
 they support the v1 contract.

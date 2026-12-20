@@ -146,12 +146,8 @@ async function reconcile(
   } catch (error) {
     if (error instanceof ProviderError && error.status === 404) {
       if (deleted) await clean(deps, job, provider, true)
-      else await finish(deps, job, 'failed')
-    } else if (
-      !deleted &&
-      (job.deadline.getTime() <= deps.now() ||
-        (error instanceof ProviderError && [401, 403].includes(error.status)))
-    ) {
+      else await finish(deps, job, 'uncertain')
+    } else if (!deleted && job.deadline.getTime() <= deps.now()) {
       await finish(deps, job, 'uncertain')
     } else {
       throw error
@@ -177,8 +173,10 @@ async function reconcile(
 }
 
 export async function advance(deps: Deps, job: Job) {
+  let deleted = job.deleteRequested ?? false
+
   try {
-    const deleted = job.deleteRequested ?? !(await deps.canRun(job))
+    deleted ||= !(await deps.canRun(job))
     const provider = job.key ? deps.provider(job) : undefined
     const rescheduled = await deps.change(job, { $set: { nextAt: next(deps) } })
 
@@ -194,8 +192,13 @@ export async function advance(deps: Deps, job: Job) {
     } else if (provider) {
       await submitOnce(deps, job, provider)
     }
-  } catch {
-    logEvent('warn', 'mexerica.openai_async.reconcile_failed')
+  } catch (error) {
+    if (error instanceof ProviderError && [401, 403].includes(error.status)) {
+      if (deleted || job.phase === 'finished') await clean(deps, job, undefined, deleted)
+      else await finish(deps, job, 'uncertain')
+    } else {
+      logEvent('warn', 'mexerica.openai_async.reconcile_failed')
+    }
   } finally {
     await deps.change(job, { $unset: { lease: '', leaseUntil: '' } })
   }
