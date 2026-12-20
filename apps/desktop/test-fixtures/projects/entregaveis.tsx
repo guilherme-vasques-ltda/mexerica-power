@@ -145,6 +145,8 @@ const api = {
       return { ok: true, value: { item: updated } }
     }
     if (op.kind === 'removeDeliverable') return { ok: true, value: {} }
+    if (op.kind === 'deliverableComments' && params.has('commentsfail'))
+      return failure(500, 'internal', 'Internal error')
     const commented = commentAnswer(op, screen)
 
     if (commented) return commented

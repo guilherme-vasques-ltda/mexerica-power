@@ -2161,6 +2161,7 @@
   "Could not load the Control tower.": "No se pudo cargar la Torre de control.",
   "Could not load the Director settings.": "No se pudo cargar la configuración del Director.",
   "Could not load the bot tools": "No se pudieron cargar las herramientas del bot",
+  "Could not load the comments.": "No se pudieron cargar los comentarios.",
   "Could not load the deliverables.": "No se pudieron cargar los entregables.",
   "Could not load the fallback runtime": "No se pudo cargar la IA de respaldo",
   "Could not load the guide.": "No se pudo cargar la guía.",

@@ -32,6 +32,12 @@ export type DeliverableComment = {
 
 export type CommentList = { items: DeliverableComment[]; canComment: boolean }
 
+/** One page of the list; `next` is where the following page starts, null on the last one. */
+export type CommentPage = CommentList & { next: number | null }
+
+/** At most this many pages are read for one deliverable. */
+const MAX_PAGES = 10
+
 type Bridge = { mexericaProjects(team: string, op: ProjectOperation): Promise<ProjectResponse> }
 
 function bridge(): Bridge {
@@ -123,8 +129,9 @@ export function parseComment(value: unknown): DeliverableComment | null {
 }
 
 /** The list a server sent; nobody may comment unless it says so. */
-export function parseCommentList(value: unknown): CommentList {
-  const answer = value as { items?: unknown; canComment?: unknown } | null
+export function parseCommentList(value: unknown): CommentPage {
+  const answer = value as { items?: unknown; canComment?: unknown; next?: unknown } | null
+  const next = answer?.next
 
   return {
     items: (Array.isArray(answer?.items) ? answer.items : []).flatMap((item: unknown) => {
@@ -133,6 +140,7 @@ export function parseCommentList(value: unknown): CommentList {
       return parsed ? [parsed] : []
     }),
     canComment: answer?.canComment === true,
+    next: Number.isSafeInteger(next) && (next as number) > 0 ? (next as number) : null,
   }
 }
 
@@ -163,9 +171,22 @@ export async function listComments(
   projectId: string,
   deliverableId: string,
 ): Promise<CommentList> {
-  return parseCommentList(
-    await request(teamId, { kind: 'deliverableComments', projectId, deliverableId }),
-  )
+  const read = async (after?: number) =>
+    parseCommentList(
+      await request(teamId, { kind: 'deliverableComments', projectId, deliverableId, after }),
+    )
+  const first = await read()
+  const items = [...first.items]
+  let next = first.next
+
+  for (let page = 1; next !== null && page < MAX_PAGES; page += 1) {
+    const more = await read(next)
+
+    items.push(...more.items)
+    next = more.next !== null && more.next > next ? more.next : null
+  }
+
+  return { items, canComment: first.canComment }
 }
 
 export async function createComment(
@@ -222,12 +243,25 @@ export async function setCommentStatus(
   )
 }
 
+/** The title as one short plain line: no quotes or line breaks that could end the quoted name. */
+export const plainTitle = (title: string) => {
+  const plain = title
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}"'`«»‹›“”„‟‘’‚‛]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  return Array.from(new Intl.Segmenter().segment(plain), (part) => part.segment)
+    .slice(0, 80)
+    .join('')
+    .trim()
+}
+
 /** The short request the conversation's Bot receives: where the comments are, not their text,
  *  which the Bot reads from the deliverables tool as data. */
 export const commentsRequest = (title: string, open: number) =>
   t(
     'Review the open comments ({count}) on the deliverable "{title}" in the project\'s Deliverables area. Edit the text or reply to each one, then mark it resolved.',
-    { count: String(open), title },
+    { count: String(open), title: plainTitle(title) },
   )
 
 /** Sends the request as the person's own message in the conversation, as the chat does. */

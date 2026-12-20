@@ -2,6 +2,7 @@
 // make. Each value is checked before it leaves the app.
 import {
   ANCHOR_LIMITS,
+  COMMENT_LIMITS,
   isAnchorable,
 } from '../../../../../../packages/comment-anchor/src/anchor.ts'
 
@@ -9,10 +10,10 @@ import type { CommentAnchor } from '../../../../../../packages/comment-anchor/sr
 
 export const COMMENT_STATUSES = ['open', 'resolved'] as const
 export type CommentStatus = (typeof COMMENT_STATUSES)[number]
-export const COMMENT_LIMITS = { body: 4_000 } as const
+export { COMMENT_LIMITS }
 
 export type DeliverableCommentsOperation =
-  | { kind: 'deliverableComments'; projectId: string; deliverableId: string }
+  | { kind: 'deliverableComments'; projectId: string; deliverableId: string; after?: number }
   | {
       kind: 'createDeliverableComment'
       projectId: string
@@ -67,6 +68,13 @@ const anchorValue = (value: unknown): CommentAnchor => {
   return { quote, prefix: contextValue(anchor?.prefix), suffix: contextValue(anchor?.suffix) }
 }
 
+const afterValue = (value: unknown): number =>
+  value === undefined
+    ? 0
+    : Number.isSafeInteger(value) && (value as number) >= 0
+      ? (value as number)
+      : fail('Invalid page')
+
 const commentStatusValue = (value: unknown): CommentStatus =>
   value === 'open' || value === 'resolved' ? value : fail('Invalid status')
 
@@ -77,8 +85,11 @@ export function commentRequest(
   uuid: (value: unknown) => string,
 ): { method: 'GET' | 'POST' | 'PATCH'; path: string; body?: unknown } {
   switch (op.kind) {
-    case 'deliverableComments':
-      return { method: 'GET', path }
+    case 'deliverableComments': {
+      const after = afterValue(op.after)
+
+      return { method: 'GET', path: after > 0 ? `${path}?after=${String(after)}` : path }
+    }
     case 'createDeliverableComment':
       return { method: 'POST', path, body: { ...anchorValue(op.anchor), body: bodyValue(op.body) } }
     case 'replyDeliverableComment':

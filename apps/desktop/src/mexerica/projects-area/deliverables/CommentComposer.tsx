@@ -52,7 +52,7 @@ export function CommentComposer({
             {t('Cancel')}
           </Button>
         )}
-        <Button size="xs" variant="secondary" disabled={!ready} onClick={submit}>
+        <Button size="xs" variant="primary" disabled={!ready} onClick={submit}>
           {action}
         </Button>
       </div>

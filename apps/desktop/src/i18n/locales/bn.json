@@ -2161,6 +2161,7 @@
   "Could not load the Control tower.": "কন্ট্রোল টাওয়ার লোড করা যায়নি।",
   "Could not load the Director settings.": "পরিচালক সেটিংস লোড করা যায়নি.",
   "Could not load the bot tools": "বট টুল লোড করা যায়নি",
+  "Could not load the comments.": "মন্তব্যগুলো লোড করা যায়নি।",
   "Could not load the deliverables.": "ডেলিভারেবলগুলো লোড করা যায়নি।",
   "Could not load the fallback runtime": "ফলব্যাক AI লোড করা যায়নি",
   "Could not load the guide.": "গাইড লোড করা যায়নি।",

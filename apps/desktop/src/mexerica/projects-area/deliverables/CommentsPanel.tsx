@@ -136,6 +136,8 @@ function Thread({
 export function CommentsPanel({
   items,
   loading,
+  failed,
+  onRetry,
   canComment,
   busy,
   pending,
@@ -151,6 +153,8 @@ export function CommentsPanel({
 }: {
   items: readonly DeliverableComment[]
   loading: boolean
+  failed: boolean
+  onRetry: () => void
   canComment: boolean
   busy: boolean
   pending: CommentAnchor | null
@@ -212,7 +216,7 @@ export function CommentsPanel({
             {t('Select a passage of the text to comment on it.')}
           </p>
         ))}
-      {!canComment && !loading && (
+      {!canComment && !loading && !failed && (
         <p className="text-[12px] text-tertiary">
           {t('You can read the comments but not add them.')}
         </p>
@@ -222,6 +226,14 @@ export function CommentsPanel({
           <span className="sr-only">{t('Loading…')}</span>
           <div className="h-16 rounded-xl bg-surface-muted" />
           <div className="h-16 rounded-xl bg-surface-muted" />
+        </div>
+      ) : failed ? (
+        <div role="alert" className="space-y-2">
+          <p className="text-[12.5px] text-secondary">{t('Could not load the comments.')}</p>
+          <Button size="xs" variant="secondary" onClick={onRetry}>
+            <RotateCcw className="size-3.5" aria-hidden />
+            {t('Try again')}
+          </Button>
         </div>
       ) : shown.length === 0 ? (
         <p className="text-[12.5px] text-secondary">

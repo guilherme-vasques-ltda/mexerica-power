@@ -2161,6 +2161,7 @@
   "Could not load the Control tower.": "โหลดหอควบคุมไม่ได้",
   "Could not load the Director settings.": "โหลดการตั้งค่าผู้กำกับไม่ได้",
   "Could not load the bot tools": "โหลดเครื่องมือของบอทไม่ได้",
+  "Could not load the comments.": "โหลดความคิดเห็นไม่สำเร็จ",
   "Could not load the deliverables.": "โหลดผลงานไม่สำเร็จ",
   "Could not load the fallback runtime": "โหลดเอนจินสำรองไม่ได้",
   "Could not load the guide.": "โหลดคู่มือไม่ได้",

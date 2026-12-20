@@ -2,7 +2,7 @@
 // passages that have one are highlighted, and the panel beside the text holds the conversation.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Send } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './comments.css'
 
 import { Button } from '../../../components/ui/button'
@@ -75,9 +75,9 @@ export function DeliverableComments({ teamId, item }: { teamId: string; item: De
   const textRef = useRef<HTMLDivElement>(null)
   const [pending, setPending] = useState<CommentAnchor | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const items = query.data?.items ?? []
+  const items = useMemo(() => query.data?.items ?? [], [query.data])
   const canComment = query.data?.canComment === true
-  const open = items.filter((comment) => comment.status === 'open')
+  const open = useMemo(() => items.filter((comment) => comment.status === 'open'), [items])
 
   const fail = (title: string) => (error: unknown) => {
     if (isDeliverableForbidden(error)) toast.error(t('You cannot comment on this deliverable.'))
@@ -155,7 +155,7 @@ export function DeliverableComments({ teamId, item }: { teamId: string; item: De
       registry.delete(ALL)
       registry.delete(ACTIVE)
     }
-  })
+  }, [open, pending, activeId, item.content])
 
   const capture = () => {
     const root = textRef.current
@@ -184,6 +184,8 @@ export function DeliverableComments({ teamId, item }: { teamId: string; item: De
         <CommentsPanel
           items={items}
           loading={query.isLoading}
+          failed={query.isError}
+          onRetry={() => void query.refetch()}
           canComment={canComment}
           busy={busy}
           pending={pending}
@@ -204,7 +206,8 @@ export function DeliverableComments({ teamId, item }: { teamId: string; item: De
   )
 }
 
-/** The deliverable's text: with comments when the server has them, the plain reader otherwise. */
+/** The deliverable's text: with comments when the server has them and the deliverable is formatted
+ *  text, the plain reader otherwise. */
 export function DeliverableText({
   teamId,
   item,
@@ -214,7 +217,7 @@ export function DeliverableText({
   item: Deliverable
   comments: boolean
 }) {
-  return comments ? (
+  return comments && item.kind !== 'file' ? (
     <DeliverableComments teamId={teamId} item={item} />
   ) : (
     <DeliverableBody teamId={teamId} item={item} />

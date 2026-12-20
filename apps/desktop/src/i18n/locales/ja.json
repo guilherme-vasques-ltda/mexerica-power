@@ -2161,6 +2161,7 @@
   "Could not load the Control tower.": "管制塔を読み込めませんでした。",
   "Could not load the Director settings.": "ディレクターの設定を読み込めませんでした。",
   "Could not load the bot tools": "ボットのツールを読み込めませんでした",
+  "Could not load the comments.": "コメントを読み込めませんでした。",
   "Could not load the deliverables.": "成果物を読み込めませんでした。",
   "Could not load the fallback runtime": "フォールバックエンジンを読み込めませんでした",
   "Could not load the guide.": "ガイドを読み込めませんでした。",

@@ -66,6 +66,7 @@ const comment = (over: Partial<DeliverableComment> = {}): DeliverableComment => 
 let capabilities: Record<string, number> = { projects: 1, deliverables: 1, deliverableComments: 1 }
 let comments: DeliverableComment[] = []
 let canComment = true
+let failures = 0
 
 Object.assign(dom, {
   api: {
@@ -92,6 +93,15 @@ Object.assign(dom, {
 
       ops.push(op)
       if (op.kind === 'deliverable') return { ok: true, value: { item } }
+      if (op.kind === 'deliverableComments' && failures > 0) {
+        failures -= 1
+
+        return {
+          ok: false,
+          status: 500,
+          message: `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Internal error', code: 'internal_error' })}`,
+        }
+      }
       if (op.kind === 'deliverableComments')
         return { ok: true, value: { items: comments, canComment } }
       if (op.kind === 'createDeliverableComment')
@@ -212,6 +222,8 @@ afterEach(() => {
   capabilities = { projects: 1, deliverables: 1, deliverableComments: 1 }
   comments = []
   canComment = true
+  failures = 0
+  item.kind = 'plan'
   messages.length = 0
   ops.length = 0
   started.length = 0
@@ -381,6 +393,42 @@ test('with no open comment there is nothing to send', async () => {
   try {
     await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
     assert.equal(button(view, 'Enviar para o Bot').disabled, true)
+  } finally {
+    await view.close()
+  }
+})
+
+test('when the comments do not load, the panel says so and tries again', async () => {
+  comments = [comment()]
+  failures = 1
+  const view = await mount()
+
+  try {
+    await settle(
+      () => text(view).includes('Não foi possível carregar os comentários.'),
+      'the error',
+    )
+    assert.equal(text(view).includes('Você pode ler os comentários, mas não comentar.'), false)
+    await act(async () => button(view, 'Tentar de novo').click())
+    await settle(() => text(view).includes('Qual loja?'), 'the comments after trying again')
+    assert.equal(text(view).includes('Não foi possível carregar os comentários.'), false)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a file or page deliverable shows its text without the comments', async () => {
+  item.kind = 'file'
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Abrir a loja nova'), 'the text')
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    assert.equal(view.container.querySelector('aside'), null)
+    assert.equal(
+      ops.some((op) => op.kind === 'deliverableComments'),
+      false,
+    )
   } finally {
     await view.close()
   }

@@ -2161,6 +2161,7 @@
   "Could not load the Control tower.": "Nie można załadować wieży kontrolnej.",
   "Could not load the Director settings.": "Nie można wczytać ustawień reżysera.",
   "Could not load the bot tools": "Nie można załadować narzędzi bota",
+  "Could not load the comments.": "Nie udało się wczytać komentarzy.",
   "Could not load the deliverables.": "Nie udało się wczytać rezultatów.",
   "Could not load the fallback runtime": "Nie można załadować zastępczego narzędzia AI",
   "Could not load the guide.": "Nie udało się wczytać przewodnika.",
