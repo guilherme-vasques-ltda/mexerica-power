@@ -49,7 +49,7 @@ function requireDriver(deps: CloudMachineLifecycleDeps, machine: CloudMachine): 
   return driver
 }
 
-const ref = (machine: CloudMachine) => ({
+export const ref = (machine: CloudMachine) => ({
   machineId: machine.machineId,
   ...(machine.accountId ? { accountId: machine.accountId } : {}),
 })
@@ -149,12 +149,14 @@ export async function sweepExpiredCloudMachines(
   }
 }
 
-/** Starts the machine and its host again; an expired one is ended instead. */
+/** Starts the machine and its host again; an expired one is ended instead, an ending one refused. */
 export async function resumeCloudMachine(
   deps: CloudMachineLifecycleDeps,
   machine: CloudMachine,
   now: Date,
 ): Promise<void> {
+  if (machine.endingAt)
+    throw new AppError(409, 'box_ending', 'This computer is being deleted and cannot start again.')
   if (machine.expiresAt && machine.expiresAt <= now) {
     await endCloudMachine(deps, machine)
     throw new AppError(410, 'box_expired', 'This computer has expired.')
