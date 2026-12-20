@@ -25,6 +25,7 @@ test('controls are bounded to the provider and model that announced them', () =>
   const draft = {
     version: 1,
     maxBots: 50,
+    dictationModels: { openai: 'gpt-transcribe', xai: null, google: 'not a model id' },
     tuning: {
       readAloud: [
         { provider: 'elevenlabs', controls: { speed: { min: 0.7, max: 1.2, step: 0.05 } } },
@@ -40,6 +41,7 @@ test('controls are bounded to the provider and model that announced them', () =>
     },
   }
   const parsed = parseBotVoiceAreas(draft)
+  assert.deepEqual(parsed?.dictationModels, { openai: 'gpt-transcribe' })
 
   assert.ok(parsed)
   assert.deepEqual(controlsFor(parsed.tuning.readAloud, 'elevenlabs', 'fixture'), {

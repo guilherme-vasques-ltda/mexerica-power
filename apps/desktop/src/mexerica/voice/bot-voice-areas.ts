@@ -21,6 +21,9 @@ export type CloudRead = {
   voice: string
   tuning?: ReadTuning
 }
+export type ReadReserve = { primaryProvider: CloudRead['provider']; choice: CloudRead }
+export type ReadReserveView = ReadReserve & { noticeVersion: number; active: boolean }
+export type ReadReserveChange = (ReadReserve & { acceptedNoticeVersion: 1 }) | null
 export type ReadAloud = {
   enabled: boolean
   choice: null | { provider: 'device'; voice?: string } | CloudRead
@@ -38,9 +41,18 @@ export type Live = {
 }
 export type Tools = { transcription: boolean; translation: boolean }
 export type Values = { readAloud: ReadAloud; live: Live; tools: Tools }
-export type View<A extends Area> = { value: Values[A]; revision: string; inherited: boolean }
+export type View<A extends Area> = {
+  value: Values[A]
+  revision: string
+  inherited: boolean
+  reserve?: ReadReserveView | null
+}
 export type Change<A extends Area> = { value: Values[A] | null; ifRevision: string }
-export type Saved<A extends Area> = { view: View<A>; before: Values[A] | null }
+export type Saved<A extends Area> = {
+  view: View<A>
+  before: Values[A] | null
+  beforeReserve?: ReadReserveView | null
+}
 export type Batch<A extends Area> = {
   value: Values[A] | null
   bots: { botId: string; ifRevision: string }[]
@@ -52,6 +64,8 @@ const FAILURES = [
   'bot_voice_invalid',
   'voice_choice_invalid',
   'voice_key_missing',
+  'voice_reserve_invalid',
+  'voice_reserve_notice_required',
   'account_deletion_pending',
   'failed',
 ] as const

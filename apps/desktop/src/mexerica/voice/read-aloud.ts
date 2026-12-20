@@ -165,7 +165,12 @@ export async function readAloud(
   choice?: SpeechChoice,
   withdrawn?: () => void,
   deviceVoice?: string,
-  options?: { bot?: { teamId: string; botId: string }; language?: string },
+  options?: {
+    bot?: { teamId: string; botId: string }
+    language?: string
+    account?: string
+    reserve?: { revision: string; used: () => void }
+  },
 ): Promise<void> {
   const speakable = speakableText(text)
   const { bot, language = locale } = options ?? {}
@@ -183,7 +188,7 @@ export async function readAloud(
     id,
     stop: () => {
       state.stopped = true
-      if (state.request) void window.api.mexericaStopSpeaking(state.request).catch(() => undefined)
+      if (state.request) void window.api.mexericaStopSpeaking(state.request).catch(() => {})
       state.audio?.pause()
       if (reader === 'device') window.speechSynthesis.cancel()
     },
@@ -192,9 +197,12 @@ export async function readAloud(
   current = playback
   changed()
   listenForOtherWindows()
-  void window.api.mexericaReadingStarted().catch(() => undefined)
+  void window.api.mexericaReadingStarted().catch(() => {})
   try {
     const chunks = speechChunks(speakable)
+    const reserve = chunks.length === 1 ? options?.reserve : undefined
+    const reserveArgs: [] | [string | undefined, string | undefined] =
+      reserve || options?.account ? [reserve?.revision, options?.account] : []
 
     for (let part = 0; part < chunks.length; part++) {
       const chunk = chunks[part]
@@ -238,11 +246,17 @@ export async function readAloud(
 
       try {
         spoken = bot
-          ? await window.api.mexericaSpeakAsBot(request, bot.teamId, bot.botId, chunk)
-          : await window.api.mexericaSpeak(request, reader, chunk, choice)
+          ? await window.api.mexericaSpeakAsBot(
+              request,
+              bot.teamId,
+              bot.botId,
+              chunk,
+              ...reserveArgs,
+            )
+          : await window.api.mexericaSpeak(request, reader, chunk, choice, ...reserveArgs)
       } catch (error) {
         if (state.stopped) return
-        if (bot || choice || parseAtlasError(error).code !== 'not_found') throw error
+        if (bot || choice || reserve || parseAtlasError(error).code !== 'not_found') throw error
         reader = 'device'
         withdrawn?.()
         part--
@@ -251,6 +265,7 @@ export async function readAloud(
         state.request = null
       }
       if (state.stopped) return
+      if (reserve && spoken.reserveUsed) reserve.used()
       const url = URL.createObjectURL(
         new Blob([new Uint8Array(spoken.audio)], { type: spoken.type }),
       )

@@ -13,8 +13,8 @@ import { SettingsCard, SettingsRow } from './SettingsCard'
 import { TranscriptionSettings } from './TranscriptionSettings'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { liveVoiceState, saveVoiceEngine, savedVoiceEngine, shownVoiceEngine } from './voice-engine'
-import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
+import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 import { VoiceToTextSetting } from './VoiceToTextSetting'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
@@ -228,6 +228,7 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
             providers={voice.tts}
             choices={voice.speechVoices}
             keys={keys}
+            voice={voice}
           />
         )}
       </SettingsCard>

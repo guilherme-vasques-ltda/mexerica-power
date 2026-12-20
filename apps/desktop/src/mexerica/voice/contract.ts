@@ -3,12 +3,14 @@ import { parseBotVoiceAreas } from './bot-voice-area-offer.ts'
 import { parseDictationOffer } from './dictation-offer.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
+import { parseReserveOffer } from './voice-reserve.ts'
 
 import type { AudioToolsOffer } from './audio-tools-offer.ts'
 import type { BotVoiceAreasOffer } from './bot-voice-area-offer.ts'
 import type { DictationOffer } from './dictation-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
+import type { VoiceReserve } from './voice-reserve.ts'
 
 export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
 export type { SpeechToText } from './dictation-offer.ts'
@@ -39,6 +41,7 @@ export type VoiceCapabilities = {
   /** Each Bot's own voice, under /voice/bots; without it no voice per Bot shows. */
   botVoice?: 1
   botVoiceAreas?: BotVoiceAreasOffer
+  reserve?: VoiceReserve
   /** Audio tools for Bots, under /audio-tools; without it the block stays "coming soon". */
   audioTools?: AudioToolsOffer<VoiceProvider>
   /** Dictation providers added later; without it only \`stt\` dictates. */
@@ -65,7 +68,7 @@ export async function readUpTo(res: Response, max: number): Promise<Uint8Array<A
   const declared = Number(res.headers.get('content-length') ?? '')
 
   if (Number.isFinite(declared) && declared > max) {
-    await res.body?.cancel().catch(() => undefined)
+    await res.body?.cancel().catch(() => {})
     throw new VoiceAnswerTooLarge()
   }
   if (!res.body) return new Uint8Array()
@@ -79,7 +82,7 @@ export async function readUpTo(res: Response, max: number): Promise<Uint8Array<A
     if (done) break
     size += value.byteLength
     if (size > max) {
-      await reader.cancel().catch(() => undefined)
+      await reader.cancel().catch(() => {})
       throw new VoiceAnswerTooLarge()
     }
     parts.push(value)
@@ -193,7 +196,13 @@ export function offerForOrigin(
 
   const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
   // A live call and the added dictation providers are dropped too: nothing is usable here.
-  const { relay: _relay, dictation: _dictation, botVoiceAreas: _botVoiceAreas, ...rest } = offer
+  const {
+    relay: _relay,
+    dictation: _dictation,
+    botVoiceAreas: _botVoiceAreas,
+    reserve: _reserve,
+    ...rest
+  } = offer
 
   return { ...rest, ...none, insecureServer: true }
 }
@@ -222,6 +231,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   const audioTools = parseAudioToolsOffer(voice.audioTools, VOICE_PROVIDERS)
   const dictation = parseDictationOffer(voice.dictation)
   const botVoiceAreas = parseBotVoiceAreas(voice.botVoiceAreas)
+  const reserve = parseReserveOffer(voice.reserve)
 
   return {
     version: 1,
@@ -236,6 +246,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
     ...(botVoiceAreas && { botVoiceAreas }),
+    ...(reserve && { reserve }),
     ...(audioTools ? { audioTools } : {}),
     ...(dictation ? { dictation } : {}),
     ...(voice.cost === 1 ? { cost: 1 as const } : {}),

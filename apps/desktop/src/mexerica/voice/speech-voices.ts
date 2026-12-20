@@ -7,6 +7,20 @@ export type SpeechChoice = { model: string | null; voice: string }
 
 export function speechModelLabel(model: string): string {
   switch (model) {
+    case 'gpt-transcribe':
+      return 'GPT-Transcribe'
+    case 'gemini-3.5-transcribe':
+      return 'Gemini 3.5 Transcribe'
+    case 'gemini-3.8-flash-tts':
+      return 'Gemini 3.8 Flash TTS'
+    case 'gemini-3.8-flash-lite-tts':
+      return 'Gemini 3.8 Flash Lite TTS'
+    case 'grok-voice-transcribe-2.0':
+      return 'Grok Voice Transcribe 2.0'
+    case 'scribe_v3':
+      return 'Scribe v3'
+    case 'nova-3':
+      return 'Nova-3'
     case 'eleven_v4_turbo':
       return 'Eleven v4 Turbo'
     case 'eleven_v4':

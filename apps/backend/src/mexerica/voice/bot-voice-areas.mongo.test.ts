@@ -682,6 +682,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const { send } = harness()
       const { voice } = await json<{ voice: VoiceCapabilities }>(await send('GET', '/capabilities'))
 
+      expect(voice.botVoiceAreas?.dictationModels).toEqual({})
+      const enabled = harness({}, { ...config, stt: true, dictationProviders: ['openai'] })
+      const dictation = await json<{ voice: VoiceCapabilities }>(
+        await enabled.send('GET', '/capabilities'),
+      )
+
+      expect(dictation.voice.botVoiceAreas?.dictationModels).toEqual({ openai: 'gpt-transcribe' })
       expect(voice.botVoice).toBe(1)
       expect(voice.botVoiceAreas).toMatchObject({
         version: 1,

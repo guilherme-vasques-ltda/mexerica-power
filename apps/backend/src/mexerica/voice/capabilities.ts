@@ -134,6 +134,7 @@ export type VoiceCapabilities = {
   botVoiceAreas?: {
     version: 1
     maxBots: 50
+    dictationModels?: Record<string, string>
     tools?: { translation: boolean }
     tuning: ReturnType<typeof offeredTuning>
   }

@@ -9,8 +9,8 @@ import { readAloudVoice, savedReadAloudVoice } from '../read-aloud-voice'
 import { speechModelLabel, voiceLabel } from '../speech-voices'
 import { voiceKey } from '../use-voice'
 
-import { useBotAreaPreview } from './BotAreaPreview'
 import { accountOption, advertisedRead, service } from './bot-voice-options'
+import { useBotAreaPreview } from './BotAreaPreview'
 import {
   ChoiceUnavailable,
   VoiceField,
@@ -18,9 +18,11 @@ import {
   VoiceModelPanel,
   VoiceTuning,
 } from './BotVoiceFields'
+import { ReadReserveEditor } from './VoiceReserveEditor'
 
 import type { ReadAloud } from '../bot-voice-areas'
 import type { ChoiceProps } from './bot-voice-options'
+import type { ReadReserveTarget } from './VoiceReserveEditor'
 
 function useLocalVoices() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
@@ -49,9 +51,11 @@ export function BotReadChoices({
   portrait,
   value,
   update,
+  reserve,
 }: ChoiceProps & {
   value: ReadAloud
   update: (value: ReadAloud) => void
+  reserve?: ReadReserveTarget
 }) {
   const usables = BOT_READ_PROVIDERS.filter(
     (provider) =>
@@ -106,7 +110,45 @@ export function BotReadChoices({
       : playable
         ? advertisedRead(offer, choice)
         : null
-  const sample = useBotAreaPreview({ kind: 'readAloud', choice: preview }, portrait)
+  const sample = useBotAreaPreview(
+    { kind: 'readAloud', choice: value.enabled ? preview : null },
+    portrait,
+  )
+  const primaryVoice = cloud && catalog && (
+    <VoiceField
+      label={t('Voice')}
+      value={cloud.voice}
+      pick={(voice) => update({ ...value, choice: { ...cloud, voice } })}
+      disabled={busy}
+      options={catalog.voices.map((voice) => ({
+        value: voice,
+        label: voiceLabel(voice, catalog.labels),
+      }))}
+    />
+  )
+  const reserveOffer = voice.reserve?.readAloud
+  const reserveEditor = reserve && reserveOffer && (
+    <ReadReserveEditor
+      key={cloud?.provider}
+      primary={value.enabled && playable ? cloud.provider : undefined}
+      offer={reserveOffer}
+      tuning={offer}
+      target={reserve}
+      catalogs={Object.fromEntries(
+        usables.map((provider) => [provider, catalogs.data?.[provider]]),
+      )}
+      busy={busy}
+      primaryVoice={value.enabled ? primaryVoice : undefined}
+    />
+  )
+
+  if (!value.enabled)
+    return (
+      <>
+        <p className="text-[12px] text-secondary">{t('Replies will not be read aloud.')}</p>
+        {reserveEditor}
+      </>
+    )
 
   return (
     <div className="space-y-4">
@@ -156,19 +198,11 @@ export function BotReadChoices({
                 }))}
               />
             )}
-            <VoiceField
-              label={t('Voice')}
-              value={cloud.voice}
-              pick={(voice) => update({ ...value, choice: { ...cloud, voice } })}
-              disabled={busy}
-              options={catalog.voices.map((voice) => ({
-                value: voice,
-                label: voiceLabel(voice, catalog.labels),
-              }))}
-            />
+            {!reserveEditor && primaryVoice}
           </>
         )}
       </div>
+      {reserveEditor}
       {cloud && !playable && !catalogs.isFetching && <ChoiceUnavailable />}
       {playable && cloud && controls && Object.keys(controls).length > 0 && (
         <VoiceModelPanel

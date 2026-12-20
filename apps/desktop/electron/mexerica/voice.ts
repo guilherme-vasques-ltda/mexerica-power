@@ -8,28 +8,29 @@ import {
   parseMuseTerms,
   parseVoiceKey,
   parseVoiceKeys,
-  readJsonUpTo,
-  readUpTo,
-  speechAudioType,
   VOICE_SPEECH_MAX_BYTES,
-  VoiceAnswerTooLarge,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { parseSpeechChoice, parseSpeechVoices } from '../../src/mexerica/voice/speech-voices.ts'
-import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+import {
+  isReserveArea,
+  parseReserveChange,
+  reserveRequest,
+  reserveRevision,
+} from '../../src/mexerica/voice/voice-reserve.ts'
+import { signedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { voiceTranscribe } from '../atlas/voice.ts'
-import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
-import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
+import { AccountChangedError } from '../auth-session.ts'
+import { accountOf } from '../main/account-leave-core.ts'
 
 import { audioToolsChannels } from './audio-tools.ts'
 import { botVoiceChannels } from './bot-voice.ts'
 import { transcriptionChannels } from './transcription.ts'
 import { voiceCostChannels } from './voice-cost.ts'
-import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+import { INSECURE_SERVER } from './voice-errors.ts'
 import { readOffer, voiceRequest } from './voice-request.ts'
-
-export { voiceErrorFor, voiceRequest } from './voice-request.ts'
+import { requestSpeech, speakWithProvider } from './voice-speech.ts'
 import {
   dictationAccount,
   transcribeAsNuphos,
@@ -41,6 +42,8 @@ import type { SpeechToText, VoiceProvider } from '../../src/mexerica/voice/contr
 import type { SpeechChoice } from '../../src/mexerica/voice/speech-voices.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
+export { voiceErrorFor, voiceRequest } from './voice-request.ts'
+
 export async function readVoiceCapabilities(team?: unknown) {
   const teamId = areaText(team)
   const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
@@ -50,8 +53,6 @@ export async function readVoiceCapabilities(team?: unknown) {
 }
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
-
-const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
 /** The key goes to the server once, to be checked and sealed there; it never comes back. */
 export const voiceKeys = {
@@ -82,87 +83,10 @@ export const speechVoices = {
     ),
 }
 
-/**
- * The audio of `text` in the provider's voice, made with the person's own key on the server and
- * handed straight back. Nothing is kept here either; the window plays it from memory.
- */
-export async function speakWithProvider(
-  provider: VoiceProvider,
-  text: string,
-  stop?: AbortSignal,
-  choice?: SpeechChoice,
-) {
-  return requestSpeech(
-    '/mexerica-voice/speech',
-    choice ? { provider, text, model: choice.model, voice: choice.voice } : { provider, text },
-    stop,
-  )
-}
-
-async function requestSpeech(
-  path: string,
-  body: object,
-  stop?: AbortSignal,
-  max = VOICE_SPEECH_MAX_BYTES,
-) {
-  const account = await signedIn()
-
-  if (!voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
-  const timeout = accountSignal(account, 90_000)
-  const res = await fetch(`${account.api}${path}`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${account.token}`,
-      'content-type': 'application/json',
-      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-      'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
-      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
-    },
-    body: JSON.stringify(body),
-    cache: 'no-store',
-    // The text of the conversation goes to this server only, never to where it redirects.
-    redirect: 'error',
-    signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
-  })
-
-  stillCurrent(account)
-  if (!res.ok) {
-    const answer = (await readJsonUpTo(res)) as {
-      error?: { code?: string }
-    } | null
-    const code = answer?.error?.code
-    const known = code === undefined ? undefined : VOICE_ERRORS[code]
-
-    throw known ? buildAtlasError(known, code) : new Error(`HTTP ${String(res.status)}`)
-  }
-
-  const type = speechAudioType(res.headers.get('content-type'))
-
-  // Only audio is read with the audio limit; a page or JSON answering 200 is not the server's audio.
-  if (!type) {
-    await res.body?.cancel().catch(() => undefined)
-    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
-  }
-
-  return {
-    type,
-    audio: await readUpTo(res, max).catch((error: unknown) => {
-      stillCurrent(account)
-      throw error instanceof VoiceAnswerTooLarge
-        ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
-        : error
-    }),
-  }
-}
-
 /** Readings still waiting for audio, so Stop reaches the request and the server stops asking the provider. */
 const speaking = new Map<string, AbortController>()
 
-async function speakFor(
-  requestId: string,
-  play: (stop: AbortSignal) => ReturnType<typeof requestSpeech>,
-) {
+async function speakFor<T>(requestId: string, play: (stop: AbortSignal) => Promise<T>) {
   const stop = new AbortController()
 
   speaking.set(requestId, stop)
@@ -174,6 +98,17 @@ async function speakFor(
 }
 
 const MUSE_TERMS = '/mexerica-voice/dictation/muse-terms'
+
+async function reserveAccount(expected: unknown) {
+  const account = await signedIn()
+
+  if (typeof expected !== 'string' || !expected || accountOf(account) !== expected)
+    throw new AccountChangedError()
+  if (!voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+
+  return account
+}
 
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
@@ -187,19 +122,52 @@ export const voiceChannels = {
   ...botVoiceChannels,
   ...audioToolsChannels,
   ...voiceCostChannels,
+  'mexerica:voiceReserve': async (_e: unknown, area: unknown, expected: unknown) => {
+    if (!isReserveArea(area)) throw buildAtlasError('Voice not available', 'voice_reserve_invalid')
+
+    return voiceRequest('GET', `/mexerica-voice/reserve/${area}`, undefined, 200, {
+      account: await reserveAccount(expected),
+    })
+  },
+  'mexerica:saveVoiceReserve': async (
+    _e: unknown,
+    area: unknown,
+    raw: unknown,
+    revision: unknown,
+    expected: unknown,
+  ) => {
+    const ifRevision = reserveRevision(revision)
+
+    if (!isReserveArea(area) || !ifRevision)
+      throw buildAtlasError('Voice not available', 'voice_reserve_invalid')
+    const value = parseReserveChange(area, raw)
+
+    if (value === undefined) throw buildAtlasError('Voice not available', 'voice_reserve_invalid')
+
+    return voiceRequest('PATCH', `/mexerica-voice/reserve/${area}`, { value, ifRevision }, 200, {
+      account: await reserveAccount(expected),
+    })
+  },
   'mexerica:speak': (
     _e: unknown,
     requestId: string,
     provider: VoiceProvider,
     text: string,
     choice?: SpeechChoice,
-  ) => speakFor(requestId, (stop) => speakWithProvider(provider, text, stop, choice)),
+    reserve?: unknown,
+    expectedAccount?: unknown,
+  ) =>
+    speakFor(requestId, (stop) =>
+      speakWithProvider(provider, text, stop, choice, reserve, expectedAccount),
+    ),
   'mexerica:speakAsBot': (
     _e: unknown,
     requestId: string,
     team: unknown,
     bot: unknown,
     text: string,
+    reserve?: unknown,
+    expectedAccount?: unknown,
   ) => {
     const teamId = areaText(team)
     const botId = areaText(bot)
@@ -209,8 +177,10 @@ export const voiceChannels = {
     return speakFor(requestId, (stop) =>
       requestSpeech(
         `/mexerica-voice/speech?teamId=${encodeURIComponent(teamId)}`,
-        { botId, text },
+        { botId, text, ...reserveRequest(reserve) },
         stop,
+        VOICE_SPEECH_MAX_BYTES,
+        expectedAccount,
       ),
     )
   },
@@ -247,7 +217,17 @@ export const voiceChannels = {
     provider: SpeechToText,
     file: { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number },
     prompt?: string,
-  ) => transcribeWithProvider(account, provider, file, prompt),
+    reserve?: unknown,
+    requestId?: unknown,
+  ) => {
+    const id = areaText(requestId)
+
+    return id && reserveRevision(reserve)
+      ? speakFor(id, (stop) =>
+          transcribeWithProvider(account, provider, file, prompt, reserve, stop),
+        )
+      : transcribeWithProvider(account, provider, file, prompt)
+  },
   'mexerica:transcribeOnServer': (
     _e: unknown,
     account: string,

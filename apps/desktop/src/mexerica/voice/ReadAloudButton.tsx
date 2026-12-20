@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 
 import { botReadAloud, botSpeaks } from './bot-voice'
 import { useOwnVoiceBot } from './own-voice-bots'
+import { VOICE_PROVIDER_INFO } from './providers'
 import {
   onReadingChange,
   readAloud,
@@ -20,6 +21,27 @@ import {
 import { useBotVoice } from './use-bot-voice'
 import { readBotArea, useBotArea } from './use-bot-voice-areas'
 import { refreshVoiceCapabilities, useVoiceCapabilities, useVoiceKeys } from './use-voice'
+import { accountReserveFor } from './use-voice-reserve'
+import { activeReserve } from './voice-reserve'
+import { currentVoiceToTextAccount } from './voice-to-text'
+
+import type { CloudRead } from './bot-voice-areas'
+
+function reservePlayback(
+  reserve: { revision: string; provider: CloudRead['provider'] } | undefined,
+) {
+  return (
+    reserve && {
+      revision: reserve.revision,
+      used: () =>
+        toast.info(
+          t('Reserve service used: {provider}', {
+            provider: VOICE_PROVIDER_INFO[reserve.provider].name,
+          }),
+        ),
+    }
+  )
+}
 
 /**
  * "Listen" under a Bot's reply, shown only while the server offers voice. The Bot that answered
@@ -43,7 +65,8 @@ export function ReadAloudButton({
   const teamId = bot?.teamId ?? ''
   const botId = bot?.sessionId ?? ''
   const owned = useOwnVoiceBot(userId, teamId, botId, scoped)
-  const area = useBotArea(userId, teamId, 'readAloud', botId, owned === true).data
+  const version = voice?.reserve?.readAloud ? 1 : undefined
+  const area = useBotArea(userId, teamId, 'readAloud', botId, owned === true, version).data
   const [, changed] = useState(0)
   const botVoice = useBotVoice(
     user?.id ?? '',
@@ -77,22 +100,29 @@ export function ReadAloudButton({
       return
     }
     if (checking.current) return
+    checking.current = true
+    const account = version ? (currentVoiceToTextAccount(userId) ?? undefined) : undefined
     const withdrawn = () => refreshVoiceCapabilities(user.id)
     // Read at the click, so a voice changed since this button rendered is never billed.
-    const accountReading = () =>
-      readAloud(
-        id,
-        text,
-        readAloudVoice(savedReadAloudVoice(user.id), voice, keys),
-        undefined,
-        withdrawn,
-      )
+    const accountReading = async () => {
+      const reader = readAloudVoice(savedReadAloudVoice(user.id), voice, keys)
+      const reserve =
+        reader !== 'device' && (await accountReserveFor(userId, 'readAloud', voice.reserve, reader))
+
+      return readAloud(id, text, reader, undefined, withdrawn, undefined, {
+        reserve: reservePlayback(reserve || undefined),
+        account,
+      })
+    }
     const started = owned
       ? (async () => {
-          checking.current = true
-          const { value } = await readBotArea(userId, teamId, 'readAloud', botId).finally(() => {
-            checking.current = false
-          })
+          const { value, reserve, revision } = await readBotArea(
+            userId,
+            teamId,
+            'readAloud',
+            botId,
+            version,
+          )
 
           if (!value.enabled) return
           const { choice } = value
@@ -103,6 +133,15 @@ export function ReadAloudButton({
 
           return readAloud(id, text, choice.provider, undefined, undefined, undefined, {
             bot: { teamId, botId },
+            reserve: reservePlayback(
+              activeReserve(
+                'readAloud',
+                voice.reserve,
+                { value: reserve ?? null, revision },
+                choice.provider,
+              ),
+            ),
+            account,
           })
         })()
       : own
@@ -117,22 +156,26 @@ export function ReadAloudButton({
             )
         : accountReading()
 
-    started.catch((err: unknown) => {
-      if (err instanceof NoLocalVoice)
-        toast.error(
-          t('Could not read the reply aloud'),
-          t(
-            'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
-          ),
-        )
-      else if (scoped)
-        toast.apiError(t('Could not read the reply aloud'), err, {
-          fallback: t('Something went wrong'),
-          safeDescription: (code) =>
-            code === 'voice_key_missing' ? t('No key saved yet.') : t('Something went wrong'),
-        })
-      else toast.apiError(t('Could not read the reply aloud'), err)
-    })
+    void started
+      .catch((err: unknown) => {
+        if (err instanceof NoLocalVoice)
+          toast.error(
+            t('Could not read the reply aloud'),
+            t(
+              'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
+            ),
+          )
+        else if (scoped)
+          toast.apiError(t('Could not read the reply aloud'), err, {
+            fallback: t('Something went wrong'),
+            safeDescription: (code) =>
+              code === 'voice_key_missing' ? t('No key saved yet.') : t('Something went wrong'),
+          })
+        else toast.apiError(t('Could not read the reply aloud'), err)
+      })
+      .finally(() => {
+        checking.current = false
+      })
   }
 
   return (

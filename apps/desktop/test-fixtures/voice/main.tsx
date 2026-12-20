@@ -13,6 +13,8 @@ import { createRoot } from 'react-dom/client'
 
 import { areaOffer, botAreaHandlers } from './areas-data'
 import { block, costMonth, costPrices } from './cost-data'
+import { reserveHandlers, reserveOffer } from './reserve-data'
+import { transcriptionHandlers } from './transcription-data'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
@@ -21,6 +23,8 @@ const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
 const dictation = Boolean(params.get('dictation'))
 const areas = Boolean(params.get('areas') && !params.get('v1'))
+const reserve = areas && params.get('reserve') !== 'off'
+const reserveActive = reserve && params.get('reserve') === 'active'
 const elevenKey = eleven || dictation || (audio !== null && audio !== 'connect')
 const audioChoice = {
   enabled: audio === 'on' || audio === 'some',
@@ -33,10 +37,10 @@ const fixtureBots = (
   areas
     ? [
         ['b1', 'Berga', 'berga'],
-        ['b2', 'Lia', 'suporte'],
-        ['b3', 'Nico', 'developer'],
-        ['b4', 'Bia', 'financeiro'],
-        ['b5', 'Tom', 'designer'],
+        ['b2', 'Lia', 'gentileza'],
+        ['b3', 'Nico', 'codaba'],
+        ['b4', 'Bia', 'cifrao-azedo'],
+        ['b5', 'Tom', 'pincelima'],
       ]
     : [
         ['b1', 'Bot de Suporte', '05-rembrandt'],
@@ -66,6 +70,7 @@ const voice = {
   tts: eleven ? readers : ['openai'],
   botVoice: 1,
   ...(areas && { botVoiceAreas: areaOffer }),
+  ...(reserve && { reserve: reserveOffer }),
   ...(params.get('cost') === 'off' ? {} : { cost: 1 }),
   ...(dictation
     ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 } }
@@ -91,22 +96,16 @@ const voice = {
       }
     : {}),
 }
-const dictationState = {
-  enabled: params.get('dictate') !== 'off',
-  shortcut: 'CommandOrControl+Alt+Shift+D',
-}
-const noop = () => null
-const transcription = {
-  provider: params.get('deepgram') ? 'deepgram' : 'mamute',
-  sources: { whatsapp: !areas, files: true, meetings: !areas && params.get('meetings') !== 'off' },
-}
 const known: Record<string, (...args: unknown[]) => unknown> = {
   ...botAreaHandlers(
     fixtureBots.map((bot) => bot.sessionId),
     params.get('areas') === 'partial',
+    reserveActive,
   ),
+  ...reserveHandlers(reserveActive),
+  ...transcriptionHandlers(params, areas),
   apiUrlSync: () => 'https://voz.exemplo.test',
-  onMexericaStopReading: () => noop,
+  onMexericaStopReading: () => () => null,
   mexericaVoiceCapabilities: () => voice,
   mexericaVoiceKeys: () => [
     { provider: 'openai', last4: 'f1x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' },
@@ -135,36 +134,6 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       chosen: { model: 'eleven_v4_turbo', voice: 'FixtureVoice0001' },
     },
   }),
-  mexericaTranscriptionCapabilities: () => ({
-    version: 1,
-    personalKey: true,
-    managed: true,
-    overage: false,
-    choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
-  }),
-  mexericaTranscriptionKeys: () => [
-    ...(params.get('deepgram') === 'saved'
-      ? [{ provider: 'deepgram', last4: 'k9Q2', status: 'ok', checkedAt: '2026-12-18T12:00:00Z' }]
-      : []),
-    ...(areas
-      ? [{ provider: 'mamute', last4: 'f3x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
-      : []),
-  ],
-  mexericaTranscriptionPreference: () => ({
-    preference: transcription,
-    providers: ['mamute', 'deepgram'],
-  }),
-  mexericaSaveTranscriptionPreference: (change: unknown) => {
-    const next = change as { provider?: string; sources?: Partial<typeof transcription.sources> }
-
-    if (next.provider) transcription.provider = next.provider
-    Object.assign(transcription.sources, next.sources)
-
-    return {
-      preference: { ...transcription, sources: { ...transcription.sources } },
-      providers: ['mamute', 'deepgram'],
-    }
-  },
   mexericaAudioTools: (_team: unknown, target: unknown) =>
     (target as { botId?: string }).botId
       ? { services: { elevenlabs: { enabled: audioChoice.enabled, allowed: audio !== 'some' } } }
@@ -196,22 +165,9 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
             ? { enabled: true, provider: 'openai', voice: 'marin' }
             : { enabled: false },
         }
-      : { mode: 'default', speaks: params.get('mute') ? false : true },
+      : { mode: 'default', speaks: !params.get('mute') },
     badge: params.get('mute') ? 'none' : params.get('relay') ? 'live' : 'read-aloud',
   }),
-  mexericaTranscriptionUsage: () => ({
-    month: '2026-12',
-    usedMinutes: 252,
-    reservedMinutes: 0,
-    limitMinutes: 600,
-    exceeded: false,
-  }),
-  globalDictationGetState: () => dictationState,
-  globalDictationConfigure: (patch: unknown) => {
-    Object.assign(dictationState, patch)
-
-    return { ok: true, state: dictationState }
-  },
   mexericaBotToolsOffer: () => ({ translation: true }),
   mexericaBotTools: () => ({ transcription: true, translation: false }),
   mexericaLiveCallOptions: (provider: unknown) => ({

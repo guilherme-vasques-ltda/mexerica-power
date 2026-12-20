@@ -11,8 +11,8 @@ import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { ownsVoiceBot, useVoiceBots } from '../own-voice-bots'
 import { voiceLabel } from '../speech-voices'
-import { useTranscriptionCapabilities, useTranscriptionPreference, voiceKey } from '../use-voice'
 import { useBotAreaList } from '../use-bot-voice-areas'
+import { useTranscriptionCapabilities, useTranscriptionPreference, voiceKey } from '../use-voice'
 
 import { LiveScope, ReadScope, ToolScope } from './BotVoiceScopes'
 
@@ -114,7 +114,7 @@ export function BotVoiceWorkspace({
   live,
   transcription,
   ...props
-}: Omit<ScopeProps, 'selected' | 'botIds' | 'portrait'> & {
+}: Omit<ScopeProps, 'selected' | 'botIds' | 'botLabels' | 'portrait'> & {
   current: VoiceTab
   panelClass: string
   reading: ReactNode
@@ -134,6 +134,7 @@ export function BotVoiceWorkspace({
   const scope = {
     ...props,
     botIds,
+    botLabels: Object.fromEntries(bots.map((bot) => [bot.sessionId, botName(bot)])),
     selected,
     portrait: (
       <div

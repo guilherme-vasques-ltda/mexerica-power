@@ -1,22 +1,20 @@
 import clsx from 'clsx'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
-import { parseAtlasError } from '../../../api/errors'
 import { Button } from '../../../components/ui/button'
 import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
-import { applyBotArea, changeBotArea, undoBotArea } from '../use-bot-voice-areas'
+
+import { service } from './bot-voice-options'
+import { reserveNotice } from './reserve-editor-helpers'
+import { ReserveNotice } from './ReserveNotice'
+import { useBotAreaEdit } from './use-bot-area-edit'
 
 import type { AgentConversation } from '../../../api/agent-types'
-import type { Area, Values, View } from '../bot-voice-areas'
-import type { Receipt } from '../use-bot-voice-areas'
+import type { Area, ReadReserveChange, ReadReserveView, Values } from '../bot-voice-areas'
+import type { AreaChangeProps } from './use-bot-area-edit'
+import type { ReadReserveTarget } from './VoiceReserveEditor'
 import type { ReactNode } from 'react'
-
-const defaults: Values = {
-  readAloud: { enabled: true, choice: null },
-  live: { enabled: true, choice: null },
-  tools: { transcription: false, translation: false },
-}
 
 const title = (area: Area, name?: string) => {
   switch (area) {
@@ -49,7 +47,7 @@ const description = (area: Area) => {
         </>
       )
     case 'tools':
-      return t('Send a recording in the conversation and ask the Bot to turn it into text.')
+      return <>{t('Send a recording in the conversation and ask the Bot to turn it into text.')}</>
   }
 }
 const botName = (bot: AgentConversation) => bot.title || t('Bot|deviceApps')
@@ -67,21 +65,21 @@ function BatchStatus({ total, failed, undo }: { total: number; failed: number; u
   )
 }
 
-type EditorProps<A extends Area> = {
-  userId: string
-  teamId: string
-  area: A
-  slots: { botId: string; ifRevision: string }[]
-  bot?: AgentConversation
-  view?: View<A>
-  initialView?: View<A>
+type EditorProps<A extends Area> = AreaChangeProps<A> & {
+  bulkReserve?: ReadReserveView | null
+  anyBulkReserve?: boolean
+  botLabels?: Record<string, string>
   fallback: boolean
-  listed: number
   active: boolean
   normalize: (value: Values[A]) => Values[A]
   enabled: (value: Values[A]) => boolean
   setEnabled: (value: Values[A], enabled: boolean) => Values[A]
-  fields: (value: Values[A], update: (value: Values[A]) => void, busy: boolean) => ReactNode
+  fields: (
+    value: Values[A],
+    update: (value: Values[A]) => void,
+    busy: boolean,
+    reserve?: ReadReserveTarget,
+  ) => ReactNode
 }
 
 function AreaEditor<A extends Area>({
@@ -92,6 +90,10 @@ function AreaEditor<A extends Area>({
   bot,
   view,
   initialView,
+  reserveVersion,
+  bulkReserve,
+  anyBulkReserve,
+  botLabels,
   fallback,
   listed,
   active,
@@ -100,82 +102,48 @@ function AreaEditor<A extends Area>({
   setEnabled,
   fields,
 }: EditorProps<A>) {
-  const initial = view?.value ?? initialView?.value ?? defaults[area]
-  const [draft, setDraft] = useState<{ revision: string | undefined; value: Values[A] }>()
-  const [working, setWorking] = useState(false)
-  const [receipts, setReceipts] = useState<Receipt<A>[]>([])
-  const [applied, setApplied] = useState<{ total: number; failed: number; undo: boolean }>()
-  const [error, setError] = useState('')
-  const lock = useRef(false)
-  const edited = draft && draft.revision === view?.revision ? draft.value : undefined
-  const value = edited ?? initial
-  const edit = (value: Values[A]) => {
-    setDraft({ revision: view?.revision, value })
-    setApplied(undefined)
-    setError('')
-  }
-  const run = async (operation: () => Promise<void>) => {
-    if (lock.current) return
-    lock.current = true
-    setWorking(true)
-    setError('')
-    setApplied(undefined)
-    try {
-      await operation()
-    } catch (error) {
-      const code = parseAtlasError(error).code
+  const { edited, value, edit, working, receipts, applied, error, apply, undo } = useBotAreaEdit({
+    userId,
+    teamId,
+    area,
+    slots,
+    bot,
+    view,
+    initialView,
+    reserveVersion,
+    listed,
+  })
+  const [undoConsent, setUndoConsent] = useState(false)
+  const canWrite = bot ? Boolean(view) : slots.length > 0
+  const appliedToAll = !bot && applied && !applied.undo && !applied.reserve && applied.failed === 0
+  const botList = slots
+    .map(({ botId }) => botLabels?.[botId])
+    .filter(Boolean)
+    .join(', ')
+  const reserve = reserveVersion
+    ? {
+        saved: (bot ? view?.reserve : bulkReserve) ?? null,
+        hasSaved: Boolean(bot ? view?.reserve : anyBulkReserve),
+        bots: bot ? botName(bot) : botList,
+        save: (next: ReadReserveChange) => apply(undefined, next),
+      }
+    : undefined
+  const restoreNotices = new Map<string, string[]>()
 
-      setError(
-        code === 'bot_voice_conflict'
-          ? t('These settings changed. Review the current settings before saving again.')
-          : code === 'voice_key_missing'
-            ? t('Connect the service in Add connection before saving.')
-            : t('Could not save the voice'),
+  if (reserveVersion) {
+    for (const { beforeReserve, botId } of receipts) {
+      if (!beforeReserve?.active) continue
+      const notice = reserveNotice(
+        'readAloud',
+        service(beforeReserve.primaryProvider).label,
+        service(beforeReserve.choice.provider).label,
       )
-    } finally {
-      lock.current = false
-      setWorking(false)
+      const names = restoreNotices.get(notice) ?? []
+      const name = botLabels?.[botId]
+
+      restoreNotices.set(notice, name ? [...names, name] : names)
     }
   }
-  const apply = (write: Values[A] | null) =>
-    run(async () => {
-      if (bot && view) {
-        const saved = await changeBotArea(userId, teamId, area, bot.sessionId, {
-          value: write,
-          ifRevision: view.revision,
-        })
-
-        setReceipts([saved])
-        setDraft(undefined)
-        setApplied({ total: 1, failed: 0, undo: false })
-
-        return
-      }
-      const results = await applyBotArea(userId, teamId, area, write, slots)
-      const saved = results.filter((entry) => entry.ok)
-
-      setReceipts(saved)
-      setApplied({ total: listed, failed: listed - saved.length, undo: false })
-    })
-  const undo = () =>
-    run(async () => {
-      const outcomes = await undoBotArea(userId, teamId, area, receipts)
-      const retry = outcomes.flatMap((outcome, index) =>
-        outcome.status === 'rejected' &&
-        parseAtlasError(outcome.reason).code !== 'bot_voice_conflict'
-          ? [receipts[index]]
-          : [],
-      )
-
-      setReceipts(retry)
-      setApplied({
-        total: outcomes.length,
-        failed: outcomes.filter((outcome) => outcome.status === 'rejected').length,
-        undo: true,
-      })
-    })
-  const canWrite = bot ? Boolean(view) : slots.length > 0
-  const appliedToAll = !bot && applied && !applied.undo && applied.failed === 0
 
   return (
     <section className="min-w-0 space-y-4">
@@ -216,7 +184,15 @@ function AreaEditor<A extends Area>({
           </p>
         )}
         {receipts.length > 0 && (
-          <Button size="sm" variant="secondary" disabled={working} onClick={() => void undo()}>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={working}
+            onClick={() => {
+              if (restoreNotices.size) setUndoConsent(true)
+              else void undo()
+            }}
+          >
             {t('Undo')}
           </Button>
         )}
@@ -239,7 +215,7 @@ function AreaEditor<A extends Area>({
         </p>
       )}
       {applied && <BatchStatus {...applied} />}
-      {active && canWrite && fields(value, edit, working)}
+      {active && canWrite && fields(value, edit, working, reserve)}
       {!view?.inherited && (
         <Button
           size="sm"
@@ -249,6 +225,21 @@ function AreaEditor<A extends Area>({
         >
           {bot ? t('Restore inherited settings') : t('Restore inherited settings for all')}
         </Button>
+      )}
+      {undoConsent && (
+        <ReserveNotice
+          open
+          close={() => setUndoConsent(false)}
+          confirm={() => {
+            setUndoConsent(false)
+            void undo()
+          }}
+          undo
+          notices={[...restoreNotices.entries()].map(([text, names]) => ({
+            text,
+            bots: names.join(', '),
+          }))}
+        />
       )}
     </section>
   )

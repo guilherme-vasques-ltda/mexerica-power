@@ -121,3 +121,65 @@ test("a provider take carries its length in whole seconds, and only the person's
 
   assert.deepEqual(seconds, ['12', null, null, null])
 })
+
+test('dictation sends only the reserve version and revision, and never attaches them to Muse', async () => {
+  const fetch = globalThis.fetch
+  const sent: FormData[] = []
+
+  globalThis.fetch = (_url, init) => {
+    assert.equal(init?.redirect, 'error')
+    sent.push(init?.body as FormData)
+
+    return Promise.resolve(
+      new Response(JSON.stringify({ text: 'fixture', language: 'pt' }), {
+        headers: { 'content-type': 'application/json', 'x-mexerica-voice-reserve': 'used' },
+      }),
+    )
+  }
+  try {
+    const opted = await transcribeWithProvider(
+      A,
+      'elevenlabs',
+      { ...take, seconds: 2 },
+      'sample words',
+      'active',
+    )
+    const muse = await transcribeWithProvider(A, 'meta', take, undefined, 'active')
+
+    assert.deepEqual(
+      [...sent[0].keys()],
+      ['provider', 'seconds', 'reserveVersion', 'reserveRevision', 'prompt', 'file'],
+    )
+    assert.equal(sent[0].get('reserveVersion'), '1')
+    assert.equal(sent[0].get('reserveRevision'), 'active')
+    assert.equal(opted.reserveUsed, true)
+    assert.equal(sent[1].has('reserveRevision'), false)
+    assert.equal(muse.reserveUsed, undefined)
+  } finally {
+    globalThis.fetch = fetch
+  }
+})
+
+test('discarding opted-in dictation aborts the HTTP request without sending a second one', async () => {
+  const fetch = globalThis.fetch
+  const stop = new AbortController()
+  let attempts = 0
+
+  globalThis.fetch = (_url, init) => {
+    attempts += 1
+    const signal = init?.signal
+
+    return new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+      stop.abort()
+    })
+  }
+  try {
+    await assert.rejects(
+      transcribeWithProvider(A, 'elevenlabs', take, undefined, 'active', stop.signal),
+    )
+    assert.equal(attempts, 1)
+  } finally {
+    globalThis.fetch = fetch
+  }
+})

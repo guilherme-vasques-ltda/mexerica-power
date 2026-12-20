@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../api'
+import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { sendTake } from './dictation-take'
+import { sendTake, TakeDiscarded } from './dictation-take'
 import { museWav } from './muse-wav'
+import { speechToTextName } from './providers'
 import { TRANSCRIPTION_KEY_VAULT, useVoiceCapabilities, voiceKey } from './use-voice'
+import { accountReserveFor } from './use-voice-reserve'
+import { dictationReserveProvider } from './voice-reserve'
 import {
   currentVoiceToTextAccount,
   personalDictationHeld,
@@ -18,9 +23,40 @@ import {
 } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { DictationKey } from './dictation-offer'
-import type { SavedKey } from './saved-keys'
+import type { DictationKey, SpeechToText } from './dictation-offer'
 import type { Recording } from './dictation-take'
+import type { SavedKey } from './saved-keys'
+
+async function transcribeTake(
+  account: string,
+  provider: SpeechToText,
+  take: Recording,
+  prompt?: string,
+  reserveRevision?: string,
+  signal?: AbortSignal,
+) {
+  if (!reserveRevision || !signal)
+    return window.api.mexericaTranscribe(account, provider, take, prompt)
+  if (signal.aborted) throw new TakeDiscarded()
+  const requestId = crypto.randomUUID()
+  const stop = () => {
+    void window.api.mexericaStopSpeaking(requestId).catch(() => {})
+  }
+
+  signal.addEventListener('abort', stop, { once: true })
+  try {
+    return await window.api.mexericaTranscribe(
+      account,
+      provider,
+      take,
+      prompt,
+      reserveRevision,
+      requestId,
+    )
+  } finally {
+    signal.removeEventListener('abort', stop)
+  }
+}
 
 /**
  * The offer and the keys, from the cache while fresh. `voice` is null when the server confirmed it
@@ -50,7 +86,7 @@ async function voiceOffer(userId: string): Promise<{
         queryFn: () => window.api.mexericaVoiceKeys(),
         staleTime: 60 * 1000,
       })
-      .catch(() => undefined),
+      .catch(() => null),
   ])
   // Deepgram's key is the one saved for transcription, read from that vault only when offered.
   const deepgram = voice?.dictation?.providers.includes('deepgram')
@@ -66,7 +102,7 @@ async function voiceOffer(userId: string): Promise<{
         .catch(() => [])
     : []
 
-  return { voice, keys: keys && [...keys, ...deepgram], unknown }
+  return { voice, keys: keys ? [...keys, ...deepgram] : undefined, unknown }
 }
 
 /**
@@ -90,6 +126,7 @@ export function useDictationTranscriber() {
       file: Recording,
       prompt: string | undefined,
       discarded: () => boolean,
+      signal?: AbortSignal,
     ) =>
       sendTake(
         {
@@ -100,8 +137,19 @@ export function useDictationTranscriber() {
           nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
           nuphosAs: (as, team, take, words) =>
             window.api.mexericaTranscribeAsNuphos(as, team, take, words),
-          provider: (as, provider, take, words) =>
-            window.api.mexericaTranscribe(as, provider, take, words),
+          provider: (as, provider, take, words, reserveRevision) =>
+            transcribeTake(as, provider, take, words, reserveRevision, signal),
+          reserve: signal
+            ? (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider)
+            : undefined,
+          reserveUsed: (name) => {
+            const provider = dictationReserveProvider(name)
+
+            if (provider)
+              toast.info(
+                t('Reserve service used: {provider}', { provider: speechToTextName(provider) }),
+              )
+          },
           server: (as, team, take, words) =>
             window.api.mexericaTranscribeOnServer(as, team, take, words),
           toWav: museWav,
@@ -135,8 +183,9 @@ export function useOwnKeyDictation() {
     const signed = await window.api.mexericaDictationAccount().catch(() => null)
 
     // Read by the account dictation is sent under, and only while this window is that account.
-    if (!signed || signed.account !== currentVoiceToTextAccount(id) || id !== userId.current)
-      return false
+    const expected = currentVoiceToTextAccount(id)
+
+    if (!signed || !expected || signed.account !== expected || id !== userId.current) return false
     const chosen = savedVoiceToText(signed.account)
 
     // A pick opens the microphone, so the take says what to change instead of the plan.
@@ -168,7 +217,9 @@ export function usePersonalDictation() {
     const signed = await window.api.mexericaDictationAccount().catch(() => null)
 
     // The take itself refuses a switched account; here only what the person can fix is said.
-    if (!signed || signed.account !== currentVoiceToTextAccount(id)) return null
+    const expected = currentVoiceToTextAccount(id)
+
+    if (!signed || !expected || signed.account !== expected) return null
     if (!signed.safe) return voiceToTextFailure('voice_insecure_server', null)
     const { voice, keys, unknown } = await voiceOffer(id)
     const code = personalDictationHeld(savedVoiceToText(signed.account), voice, keys, unknown)
