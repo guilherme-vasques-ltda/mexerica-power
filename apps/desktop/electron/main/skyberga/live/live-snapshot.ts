@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isLiveSnapshot } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { isLiveSnapshot, LIVE_PAUSE_ERRORS } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   LiveAudioFacts,
   LiveConfig,
@@ -71,17 +71,8 @@ export function liveMediaFacts(scope: Scope, config: LiveConfig): LiveAudioFacts
   }
 }
 
-const pauseErrors: Partial<Record<LivePauseReason, LiveError>> = {
-  protected_app: 'live_protected_app',
-  secure_input: 'live_secure_input',
-  consent_revoked: 'live_consent_revoked',
-  window_lost: 'live_screen_unavailable',
-  cost_cap: 'live_cost_cap',
-  usage_unavailable: 'live_usage_unavailable',
-}
-
 export const pauseError = (reason: LivePauseReason | null): LiveError =>
-  (reason && pauseErrors[reason]) || 'live_policy_denied'
+  (reason && LIVE_PAUSE_ERRORS[reason]) || 'live_policy_denied'
 
 /** Why a start failed: its pause, its own provider dropping, or a session that moved on. */
 export const startError = (

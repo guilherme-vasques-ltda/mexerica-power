@@ -49,6 +49,8 @@ export type SkybergaLiveFeed = {
    * listener, and the panel shows no line.
    */
   onCaption: (listener: (caption: LiveCaption) => void) => () => void
+  /** Opens the macOS Screen Recording list. A preload without it does nothing. */
+  openScreenSettings: () => void
 }
 
 const LIVE = ['getSnapshot', 'command', 'onSnapshot'] as const
@@ -79,7 +81,10 @@ function readReply(command: LiveCommand, reply: unknown): LiveCommandReply {
 }
 
 export function guardLive(
-  live: SkybergaLiveBridge & Partial<Pick<SkybergaLiveFeed, 'onUnreadable' | 'onCaption'>>,
+  live: SkybergaLiveBridge &
+    Partial<Pick<SkybergaLiveFeed, 'onUnreadable' | 'onCaption'>> & {
+      openScreenSettings?: () => unknown
+    },
 ): SkybergaLiveFeed {
   const deaf = new Set<() => void>()
 
@@ -121,6 +126,10 @@ export function guardLive(
       return () => {
         if (typeof off === 'function') (off as () => void)()
       }
+    },
+    openScreenSettings: () => {
+      if (typeof live.openScreenSettings === 'function')
+        void Promise.resolve(live.openScreenSettings()).catch(() => undefined)
     },
     onUnreadable: (listener) => {
       const unsubscribe =
