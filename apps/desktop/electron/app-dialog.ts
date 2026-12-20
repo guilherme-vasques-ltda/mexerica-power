@@ -1,4 +1,4 @@
-import { BrowserWindow, screen } from 'electron'
+import * as electron from 'electron'
 
 import { appDialogHtml } from './app-dialog-html.ts'
 
@@ -9,7 +9,7 @@ import type { AppDialogOptions } from './app-dialog-html.ts'
  * gets its own isolated document and result, including concurrent requests.
  */
 export function showAppDialog(
-  parent: BrowserWindow | null,
+  parent: electron.BrowserWindow | null,
   options: AppDialogOptions,
   signal?: AbortSignal,
 ): Promise<boolean> {
@@ -17,14 +17,16 @@ export function showAppDialog(
   const height = options.review
     ? Math.min(
         500,
-        (parent ? screen.getDisplayMatching(parent.getBounds()) : screen.getPrimaryDisplay())
-          .workAreaSize.height,
+        (parent
+          ? electron.screen.getDisplayMatching(parent.getBounds())
+          : electron.screen.getPrimaryDisplay()
+        ).workAreaSize.height,
       )
     : 330
   const url = `data:text/html;charset=utf-8,${encodeURIComponent(appDialogHtml(options))}`
 
   return new Promise((resolve) => {
-    const win = new BrowserWindow({
+    const win = new electron.BrowserWindow({
       ...(parent ? { parent, modal: true } : {}),
       title: options.title,
       width: 500,
