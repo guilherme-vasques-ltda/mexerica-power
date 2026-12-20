@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 
-import { GUARD_REFUSAL, guardToolCall } from './guard'
+import { GUARD_REFUSAL, SHOWN_COMMAND_CHARS, UNFINISHED_WRITE } from './guard'
 
 type BridgeDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
 type ToolCall = {
@@ -125,6 +125,39 @@ test.each([
       },
     },
   ],
+  [
+    'a here-string sent to a shell',
+    {
+      toolCallId: 'agy-4',
+      title: 'run_command',
+      name: 'run_command',
+      rawInput: { CommandLine: "sh <<< 'rm -rf /'", Cwd: '/home/ana/proj' },
+    },
+  ],
+  [
+    'local_exec deleting everything in a folder nobody confirmed',
+    {
+      toolCallId: 'exec-2',
+      title: 'mcp__nuphos-tools__local_exec',
+      rawInput: { label: 'Clean', command: 'rm -rf *' },
+    },
+  ],
+  [
+    'a terminal write deleting the folder above',
+    {
+      toolCallId: 'term-2',
+      title: 'mcp__nuphos-tools__local_terminal',
+      rawInput: { label: 'Clean', action: 'write', terminalId: 't9', data: 'rm -rf ..' },
+    },
+  ],
+  [
+    'xargs handing piped names to a recursive delete',
+    {
+      toolCallId: 'native-9',
+      title: 'Bash',
+      rawInput: { command: "printf '/\\n' | xargs rm -rf" },
+    },
+  ],
 ])('Full Access still shows a card for %s, without allow always', async (_label, toolCall) => {
   const waits: string[] = []
   const { outcome, frames } = await ask(toolCall, fullAccess(waits))
@@ -202,26 +235,32 @@ test.each([
   expect(tools.at(-1)).toMatchObject({ status: 'failed', contentText: GUARD_REFUSAL })
 })
 
-test('the card for a terminal write shows the whole line it ends', async () => {
+test('a terminal write that leaves a command open is refused without a card', async () => {
   const waits: string[] = []
-  const shown: unknown[] = []
-
-  guardToolCall('local_terminal', {
-    action: 'write',
-    terminalId: 'bridge-line',
-    data: 'rm -rf \\',
-  }).commit?.()
-  await ask(
+  const { outcome, tools } = await ask(
     {
       toolCallId: 'term-1',
       title: 'mcp__nuphos-tools__local_terminal',
-      rawInput: { label: 'Clean', action: 'write', terminalId: 'bridge-line', data: '~' },
+      rawInput: { label: 'Clean', action: 'write', terminalId: 'bridge-line', data: 'rm -rf \\' },
     },
-    fullAccess(waits, shown),
+    fullAccess(waits),
   )
 
-  expect(waits).toEqual(['term-1'])
-  expect(shown).toEqual([
-    { label: 'Clean', action: 'write', terminalId: 'bridge-line', data: 'rm -rf \\\n~' },
-  ])
+  expect(waits).toEqual([])
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+  expect(tools.at(-1)).toMatchObject({ status: 'failed', contentText: UNFINISHED_WRITE })
+})
+
+test('a destructive command too long to show whole is refused without a card', async () => {
+  const waits: string[] = []
+  const command = `rm -rf / ${'x'.repeat(SHOWN_COMMAND_CHARS)}`
+  const { outcome, tools } = await ask(
+    { toolCallId: 'native-8', title: 'Bash', rawInput: { command } },
+    fullAccess(waits),
+  )
+
+  expect(waits).toEqual([])
+  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+  expect(tools.at(-1)).toMatchObject({ status: 'failed' })
+  expect(String(tools.at(-1)?.contentText)).toMatch(/too long/u)
 })

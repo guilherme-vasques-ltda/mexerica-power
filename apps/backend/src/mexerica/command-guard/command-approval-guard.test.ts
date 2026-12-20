@@ -9,7 +9,7 @@ import {
 } from '../computer-access/command-approval'
 
 import { gateBoxDelete } from './box-gate'
-import { guardToolCall } from './guard'
+import { UNFINISHED_WRITE } from './guard'
 
 import type { CommandApprovalDeps } from '../computer-access/command-approval'
 import type {
@@ -88,68 +88,48 @@ test('a destructive command approved on the card runs', async () => {
   expect(asked).toHaveLength(1)
 })
 
-test('a terminal line split over writes is asked for when it ends', async () => {
+test('a terminal write that leaves a command open is refused, without a card', async () => {
+  const asked: string[] = []
+  const ran: string[] = []
+  const tools = gated('approved', asked, ran)
+
+  expect(
+    await tools.local_terminal!.execute(
+      { action: 'write', terminalId: 'open-term', data: 'rm -rf \\' },
+      {},
+    ),
+  ).toEqual({ error: UNFINISHED_WRITE })
+  expect(asked).toEqual([])
+  expect(ran).toEqual([])
+})
+
+test('each terminal write is read alone, from a folder nobody confirmed', async () => {
   const asked: string[] = []
   const ran: string[] = []
   const tools = gated('rejected', asked, ran)
   const write = (data: string) =>
-    tools.local_terminal!.execute({ action: 'write', terminalId: 'guard-term', data }, {})
+    tools.local_terminal!.execute({ action: 'write', terminalId: 'alone-term', data }, {})
 
-  expect(await write('rm -rf \\')).toBe('ran')
-  expect(await write('~')).toEqual({ error: NOT_APPROVED })
-  expect(asked).toEqual(['Allow on Mac mini: rm -rf \\\n~'])
+  expect(await write('cd /tmp/work')).toBe('ran')
+  expect(await write('rm -rf etc')).toEqual({ error: NOT_APPROVED })
+  expect(await write('rm -rf build')).toBe('ran')
+  expect(asked).toEqual(['Allow on Mac mini: rm -rf etc'])
 })
 
-test('a refused continuation keeps the line, so asking again shows all of it', async () => {
+test('local_exec reads a relative target as if from any folder, whatever cwd it names', async () => {
   const asked: string[] = []
   const tools = gated('rejected', asked, [])
-  const write = (data: string) =>
-    tools.local_terminal!.execute({ action: 'write', terminalId: 'kept-term', data }, {})
 
-  await write('rm -rf \\')
-  await write('~')
-  expect(await write('~')).toEqual({ error: NOT_APPROVED })
-  expect(asked).toEqual(['Allow on Mac mini: rm -rf \\\n~', 'Allow on Mac mini: rm -rf \\\n~'])
-})
-
-test('a terminal write that failed does not move the working folder', async () => {
-  const asked: string[] = []
-  const tools = gated('rejected', asked, [], new Set(['cd /']))
-  const write = (terminalId: string, data: string) =>
-    tools.local_terminal!.execute({ action: 'write', terminalId, data }, {})
-
-  expect(await write('cd-failed', 'cd /')).toEqual({ error: 'the terminal is gone' })
-  expect(await write('cd-failed', 'rm -rf etc')).toBe('ran')
-  expect(asked).toEqual([])
-  const ok = gated('rejected', asked, [])
-
-  await ok.local_terminal!.execute({ action: 'write', terminalId: 'cd-ok', data: 'cd /' }, {})
   expect(
-    await ok.local_terminal!.execute(
-      { action: 'write', terminalId: 'cd-ok', data: 'rm -rf etc' },
-      {},
-    ),
+    await tools.local_exec!.execute({ command: 'rm -rf *', cwd: '/home/ana/proj' }, {}),
   ).toEqual({ error: NOT_APPROVED })
+  expect(asked).toHaveLength(1)
 })
 
-test('an agent that asks for every call still has its terminal followed', async () => {
-  const tools = gateComputerTools(
-    { local_terminal: { execute: async () => 'ran' } },
-    () => [mac],
-    undefined,
-  ) as Record<string, { execute: (input: unknown, options: unknown) => Promise<unknown> }>
+test('an agent that asks for every call gets its tools as they are', () => {
+  const tools = { local_terminal: { execute: async () => 'ran' } }
 
-  await tools.local_terminal!.execute(
-    { action: 'write', terminalId: 'bridge-term', data: 'cd /' },
-    {},
-  )
-  expect(
-    guardToolCall('local_terminal', {
-      action: 'write',
-      terminalId: 'bridge-term',
-      data: 'rm -rf etc',
-    }).catastrophic,
-  ).toBe(true)
+  expect(gateComputerTools(tools, () => [mac], undefined)).toBe(tools)
 })
 
 test('a destructive command too long to show is refused, without pointing to a script', async () => {

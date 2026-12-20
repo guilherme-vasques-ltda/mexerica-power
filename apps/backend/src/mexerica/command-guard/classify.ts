@@ -1,155 +1,144 @@
 // Whether a command or a tool call can destroy something in one step. Such a call always
-// asks the person, even with Full Access, and is never approved for good.
+// asks the person, even with Full Access, and is never approved for good. A command is read
+// in every way a shell may read it and from every folder it may run in: a folder nobody
+// confirmed is unknown, and is read as the worst place it could be.
 import { scriptsOf } from './interpreters'
-import { absolutePath } from './paths'
-import { RULES, forkBomb, redirectsToDisk } from './rules'
-import { program, shellWords, unreadable } from './shell-words'
+import { launchedScripts, programs, promptScripts } from './launchers'
+import { UNKNOWN_FOLDER, absolutePath, folderOf } from './paths'
+import { SHOWN_COMMAND_CHARS, TOO_LONG } from './refusals'
+import { RULES, dropsDatabase, forkBomb, redirectsToDisk } from './rules'
+import { unreadable } from './shell-expansions'
+import { READINGS, shellWords } from './shell-words'
+import { readWrite } from './terminal-write'
+import { joined, program } from './words'
 
 import type { RuleContext } from './rules'
 import type { ShellCommand } from './shell-words'
 
-export type CommandVerdict = { catastrophic: false } | { catastrophic: true; reason: string }
-
-/** The folder a command runs in: null when it cannot be known, undefined when nobody said. */
-export type Cwd = string | null | undefined
-
-export type CommandRead = { verdict: CommandVerdict; cwd: Cwd }
+/** `refusal`: what the agent is told when the call is refused without a card. */
+export type CommandVerdict =
+  { catastrophic: false } | { catastrophic: true; reason: string; refusal?: string }
 
 const SAFE: CommandVerdict = { catastrophic: false }
 const MAX_DEPTH = 4
+/** A line that may leave the shell in more folders than this is not followed. */
+const MAX_FOLDERS = 32
 const UNREADABLE = 'runs a shell command that cannot be read'
+const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
 
 function verdict(reason: string | null): CommandVerdict {
   return reason ? { catastrophic: true, reason } : SAFE
 }
 
-/** Words that run the program after them: `sudo rm`, `env A=1 rm`, `then rm`. */
-const LAUNCHERS = new Set([
-  ...['sudo', 'doas', 'run0', 'pkexec', 'env', 'nohup', 'time', 'nice', 'ionice', 'timeout'],
-  ...['gtimeout', 'command', 'builtin', 'exec', 'xargs', 'stdbuf', 'strace', 'ltrace', 'watch'],
-  ...['caffeinate', 'unbuffer', 'setsid', 'busybox', 'parallel', 'chroot', 'flock'],
-  ...['then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', '{'],
-])
-const POSITIONAL = new Set(['chroot', 'flock'])
-const MOVES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl'])
-const ASSIGNMENT = /^[A-Za-z_]\w*=/u
-const INFORMATIONAL = /^--(?:help|version|dry-run(?:=.*)?)$/u
+/** The folder a command leaves the shell in, when it ran in `cwd`. */
+function movedTo(words: string[], cwd: string): string {
+  for (const start of programs(words, cwd)) {
+    const name = program(start.words[start.at] ?? '')
 
-/** Where a program may start: after assignments, and after each launcher with its options. */
-function programs(words: string[]): number[] {
-  const found: number[] = []
-  let at = 0
-
-  while (ASSIGNMENT.test(words[at] ?? '')) at += 1
-  while (at < words.length) {
-    found.push(at)
-    const name = program(words[at] ?? '')
-
-    if (!LAUNCHERS.has(name)) break
-    at += 1
-    if (POSITIONAL.has(name)) {
-      while (words[at]?.startsWith('-')) at += 1
-      at += 1
-    }
-    for (let word = words[at]; word !== undefined; word = words[at]) {
-      if (ASSIGNMENT.test(word) || /^\d+[smhd]?$/u.test(word)) at += 1
-      else if (word.startsWith('-')) {
-        at += 1
-        if (!word.includes('=') && words[at] !== undefined && !words[at]?.startsWith('-')) {
-          found.push(at)
-          at += 1
-        }
-      } else break
-    }
-  }
-
-  return found
-}
-
-/** The folder a command leaves the shell in. */
-function movedTo(words: string[], cwd: Cwd): Cwd {
-  for (const at of programs(words)) {
-    const name = program(words[at] ?? '')
-
-    if (name === 'popd') return null
+    if (name === 'popd') return UNKNOWN_FOLDER
     if (!MOVES.has(name)) continue
-    const target = words.slice(at + 1).find((word) => word === '-' || !word.startsWith('-'))
+    const rest = start.words.slice(start.at + 1)
+    const target = rest.find((word) => word === '-' || !word.startsWith('-'))
 
     if (target === undefined) return absolutePath('~')
-    if (target === '-' || unreadable(target)) return null
-    if (/^[a-z]:/iu.test(target)) return undefined
 
-    return absolutePath(target, cwd) ?? (cwd === null ? null : undefined)
+    return target === '-' ? UNKNOWN_FOLDER : folderOf(target, start.cwd)
   }
 
   return cwd
 }
 
 function commandVerdict(command: ShellCommand, context: RuleContext, depth: number) {
-  const { words } = command
-  const informational = words.some((word) => INFORMATIONAL.test(word))
-  const disk = redirectsToDisk(words)
+  const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
-  for (const at of programs(words)) {
-    for (const rule of informational ? [] : RULES) {
-      const reason = rule(words, at, context)
+  const deferred = promptScripts(command.words).map((script) => ({ script, cwd: context.cwd }))
+
+  for (const { at, words, cwd } of programs(command.words, context.cwd)) {
+    if (unreadable(program(words[at] ?? '')))
+      return verdict('runs a program whose name cannot be read before it runs')
+    for (const rule of RULES) {
+      const reason = rule(words, at, { ...context, cwd })
 
       if (reason) return verdict(reason)
     }
-    const run = scriptsOf(command, at)
+    const run = scriptsOf({ ...command, words }, at)
 
     if ('unreadable' in run) return verdict(run.unreadable)
-    for (const script of depth < MAX_DEPTH ? run.scripts : []) {
-      const inner = classifyAt(script, context.cwd, depth + 1).verdict
+    for (const script of [...run.scripts, ...launchedScripts(words, at)])
+      deferred.push({ script, cwd })
+  }
+  for (const { script, cwd } of depth < MAX_DEPTH ? deferred : []) {
+    const inner = lineVerdict(script, [cwd], depth + 1)
 
-      if (inner.catastrophic) return inner
-    }
+    if (inner.catastrophic) return inner
   }
 
   return SAFE
 }
 
-function classifyAt(raw: string, cwd: Cwd, depth: number): CommandRead {
-  if (forkBomb(raw)) return { verdict: verdict('starts processes until the computer stops'), cwd }
-  let after = cwd
+/**
+ * A command runs in the folder the one before it left the shell in when it runs only after
+ * that one succeeded (`cd x && rm`); otherwise in any folder the line went through.
+ */
+function readingVerdict(
+  raw: string,
+  folders: string[],
+  depth: number,
+  escapes: boolean,
+  comments: boolean,
+) {
+  const { commands, nested } = shellWords(raw, { escapes, comments })
+  const seen = new Set(folders)
+  let left = folders
+  let feeding: string[] = []
 
-  for (const escapes of [true, false]) {
-    const { commands, nested } = shellWords(raw, escapes)
-    let here = cwd
-    let feeding: string[] = []
+  for (const command of commands) {
+    const here = command.narrows ? left : [...seen]
 
-    for (const command of commands) {
-      if (!command.piped) feeding = []
+    if (!command.piped) feeding = []
+    for (const cwd of here) {
       const context = {
-        cwd: here,
+        cwd,
         feeding,
         ...(command.stdin === undefined ? {} : { stdin: command.stdin }),
       }
       const found = commandVerdict(command, context, depth)
 
-      if (found.catastrophic) return { verdict: found, cwd: here }
-      here = movedTo(command.words, here)
-      feeding = [...feeding, command.words.join(' ')]
+      if (found.catastrophic) return found
     }
-    if (escapes) after = here
-    for (const inner of depth < MAX_DEPTH ? nested : []) {
-      const found = classifyAt(inner, cwd, depth + 1).verdict
+    left = [...new Set(here.map((cwd) => movedTo(command.words, cwd)))]
+    for (const cwd of left) seen.add(cwd)
+    if (seen.size > MAX_FOLDERS) return verdict('moves through more folders than can be followed')
+    feeding = [...feeding, command.words.join(' ')]
+  }
+  for (const inner of depth < MAX_DEPTH ? nested : []) {
+    const found = lineVerdict(inner, [...seen], depth + 1)
 
-      if (found.catastrophic) return { verdict: found, cwd }
-    }
+    if (found.catastrophic) return found
   }
 
-  return { verdict: SAFE, cwd: after }
+  return SAFE
 }
 
-/** A command line, read from the folder it runs in, and the folder it leaves the shell in. */
-export function readCommand(raw: string, cwd?: Cwd): CommandRead {
-  return classifyAt(raw, cwd, 0)
+function lineVerdict(raw: string, folders: string[], depth: number): CommandVerdict {
+  if (forkBomb(raw)) return verdict('starts processes until the computer stops')
+  for (const { escapes, comments } of READINGS) {
+    const found = readingVerdict(raw, folders, depth, escapes, comments)
+
+    if (found.catastrophic) return found
+  }
+
+  return SAFE
 }
 
-export function classifyCommand(raw: string, cwd?: Cwd): CommandVerdict {
-  return classifyAt(raw, cwd, 0).verdict
+/** A command line, read from the folder it runs in: unknown when nobody confirmed it. */
+export function classifyCommand(raw: string, cwd?: string | null): CommandVerdict {
+  const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], 0)
+
+  return found.catastrophic && raw.length > SHOWN_COMMAND_CHARS
+    ? { ...found, refusal: TOO_LONG(raw.length) }
+    : found
 }
 
 /** What the runtime says of its own tool: the name it gives it, and the protocol's kind. */
@@ -172,19 +161,11 @@ const fieldsOf = (input: unknown): Record<string, unknown> =>
     ? (input as Record<string, unknown>)
     : {}
 
-const quoted = (word: string) => `'${word.replace(/'/gu, "'\\''")}'`
-
-/** A command given as words, read back as one line the shell would run. */
-function joined(words: unknown[]): string | null {
-  if (!words.every((word) => typeof word === 'string')) return null
-
-  return words.map((word) => (/[\s;&|`$'"<>()]/u.test(word) ? quoted(word) : word)).join(' ')
-}
-
-function workingFolder(fields: Record<string, unknown>): Cwd {
+/** The folder a runtime runs its own shell tool in, as the call names it. */
+function workingFolder(fields: Record<string, unknown>): string {
   const named = CWD_FIELDS.map((field) => fields[field]).find((value) => typeof value === 'string')
 
-  return typeof named === 'string' && named ? (absolutePath(named) ?? undefined) : undefined
+  return typeof named === 'string' && named ? folderOf(named, UNKNOWN_FOLDER) : UNKNOWN_FOLDER
 }
 
 function nativeShell(fields: Record<string, unknown>, native?: NativeCall): CommandVerdict {
@@ -198,15 +179,24 @@ function nativeShell(fields: Record<string, unknown>, native?: NativeCall): Comm
   const cwd = workingFolder(fields)
 
   if (typeof command === 'string') return classifyCommand(command, cwd)
-  if (Array.isArray(command)) {
-    const line = joined(command)
-
-    return line === null ? verdict(UNREADABLE) : classifyCommand(line, cwd)
-  }
+  if (Array.isArray(command))
+    return command.every((word) => typeof word === 'string')
+      ? classifyCommand(joined(command), cwd)
+      : verdict(UNREADABLE)
   if (command !== undefined) return verdict(UNREADABLE)
   const shell = native?.kind === 'execute' || (name !== undefined && NATIVE_SHELLS.has(name))
 
   return shell ? verdict(UNREADABLE) : SAFE
+}
+
+/** Input typed into a running shell or program, which may be a database client. */
+function terminalWrite(data: string): CommandVerdict {
+  const { line, refused } = readWrite(data)
+
+  if (refused) return { catastrophic: true, ...refused }
+  const found = classifyCommand(line)
+
+  return !found.catastrophic && dropsDatabase(line) ? verdict('deletes a database') : found
 }
 
 /** `name` is the Mexerica tool the call runs, or null for a runtime's own tool. */
@@ -219,12 +209,10 @@ export function classifyToolCall(
 
   if (name === null) return nativeShell(fields, native)
   if (name === 'local_exec')
-    return typeof fields.command === 'string'
-      ? classifyCommand(fields.command, workingFolder(fields))
-      : SAFE
+    return typeof fields.command === 'string' ? classifyCommand(fields.command) : SAFE
   if (name === 'local_terminal')
     return fields.action === 'write' && typeof fields.data === 'string'
-      ? classifyCommand(fields.data)
+      ? terminalWrite(fields.data)
       : SAFE
   if (name === 'update_box' && fields.action === 'delete')
     return verdict('deletes a computer and its disk')

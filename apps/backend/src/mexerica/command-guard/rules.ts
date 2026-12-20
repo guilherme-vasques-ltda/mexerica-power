@@ -1,12 +1,16 @@
 // The commands that can destroy a computer, a disk, a repository, a database or a cloud
 // account in one line. Each rule reads one simple command's words from where its program
 // is, after any prefix (`sudo`, `env`, `xargs`), and asks when its target cannot be read.
-import { isCriticalPath, wholeFolder } from './paths'
-import { program, shortOption, unreadable } from './shell-words'
+// A flag that only asks for help, a version or a dry run spares a command only where that
+// program reads it so.
+import { findsEverything } from './find'
+import { UNREADABLE_TARGET, criticalTarget } from './paths'
+import { unreadable } from './shell-expansions'
+import { program, shortOption, withoutRedirects } from './words'
 
-/** `cwd`: the folder the command runs in; null when it cannot be known, undefined when nobody said. */
 export type RuleContext = {
-  cwd: string | null | undefined
+  /** The folder the command runs in, absolute, or the unknown folder nobody confirmed. */
+  cwd: string
   stdin?: string
   /** The commands piping into this one. */
   feeding: string[]
@@ -15,22 +19,13 @@ export type RuleContext = {
 type Rule = (words: string[], at: number, context: RuleContext) => string | null
 
 const DISK = /^\/dev\/(?:sd|hd|vd|xvd|nvme|mmcblk|disk|rdisk|md|dm-|mapper\/|loop)/u
-const REDIRECTS = new Set(['>', '<', '>&', '<<', '<<<'])
-
-export const UNREADABLE_TARGET = 'acts on a target that cannot be read before it runs'
+const HOME_OR_SYSTEM = 'deletes a system or home folder'
 
 const flag = (word: string) => word.startsWith('-')
 const lower = (words: string[]) => words.map((word) => word.toLowerCase())
 
-/** The words, without redirections and what they point at. */
-function withoutRedirects(words: string[]): string[] {
-  return words.filter(
-    (word, at) =>
-      !REDIRECTS.has(word) &&
-      !REDIRECTS.has(words[at - 1] ?? '') &&
-      !(/^\d+$/u.test(word) && REDIRECTS.has(words[at + 1] ?? '')),
-  )
-}
+/** Only asks for help or a version: the first word after a program or its subcommand. */
+const asksForHelp = (args: string[]) => /^--(?:help|version)$/u.test(args[0] ?? '')
 
 /** The words after a flag-free `--` too, without the flags. */
 function operands(words: string[]): string[] {
@@ -42,6 +37,16 @@ function operands(words: string[]): string[] {
     : [...plain.slice(0, end).filter((word) => !flag(word)), ...plain.slice(end + 1)]
 }
 
+/** The words that are not options, in order: a program's subcommands come first. */
+const positional = (words: string[]) => withoutRedirects(words).filter((word) => !flag(word))
+
+/** The last of these flags given before a `--`: a later one undoes an earlier one. */
+function lastOf(words: string[], test: (word: string) => boolean): string | undefined {
+  const end = words.indexOf('--')
+
+  return (end === -1 ? words : words.slice(0, end)).filter(test).at(-1)
+}
+
 /** Whether `sequence` appears in order among `words`, other words allowed in between. */
 function inOrder(words: string[], sequence: string[]): boolean {
   let next = 0
@@ -49,14 +54,6 @@ function inOrder(words: string[], sequence: string[]): boolean {
   for (const word of words) if (word === sequence[next]) next += 1
 
   return next === sequence.length
-}
-
-function targets(paths: string[], cwd: RuleContext['cwd'], reason: string): string | null {
-  if (paths.some(unreadable)) return UNREADABLE_TARGET
-  if (paths.some((path) => isCriticalPath(path, cwd))) return reason
-  if (cwd === null && paths.some(wholeFolder)) return UNREADABLE_TARGET
-
-  return null
 }
 
 const recursiveDelete: Rule = (words, at, { cwd }) => {
@@ -70,13 +67,13 @@ const recursiveDelete: Rule = (words, at, { cwd }) => {
       (option) => option === '--recursive' || /^-[a-z]*r/iu.test(option) || option === '-recurse',
     )
 
-    return recursive ? targets(operands(rest), cwd, 'deletes a system or home folder') : null
+    return recursive ? criticalTarget(operands(rest), cwd, HOME_OR_SYSTEM) : null
   }
   if (name === 'rd' || name === 'rmdir' || name === 'del' || name === 'erase') {
     const recursive = lower(rest).includes('/s')
     const paths = withoutRedirects(rest).filter((word) => !word.startsWith('/'))
 
-    return recursive ? targets(paths, cwd, 'deletes a system or home folder') : null
+    return recursive ? criticalTarget(paths, cwd, HOME_OR_SYSTEM) : null
   }
 
   return null
@@ -88,9 +85,15 @@ const recursivePermissions: Rule = (words, at, { cwd }) => {
   if (name !== 'chmod' && name !== 'chown' && name !== 'chgrp') return null
   const rest = words.slice(at + 1)
   const recursive = rest.some((word) => word === '--recursive' || /^-[a-zA-Z]*R/u.test(word))
+  const modeAsFlag = name === 'chmod' && rest.some((word) => /^-[rwxXst]+$/u.test(word))
+  const given = modeAsFlag || rest.some((word) => word.startsWith('--reference')) ? 0 : 1
 
   return recursive
-    ? targets(operands(rest).slice(1), cwd, 'changes permissions on a system or home folder')
+    ? criticalTarget(
+        operands(rest).slice(given),
+        cwd,
+        'changes permissions on a system or home folder',
+      )
     : null
 }
 
@@ -99,7 +102,7 @@ const disk: Rule = (words, at) => {
   const rest = words.slice(at + 1)
   const options = rest.filter(flag)
 
-  if (name.startsWith('mkfs')) return 'erases a disk'
+  if (name.startsWith('mkfs')) return asksForHelp(rest) ? null : 'erases a disk'
   if (name === 'wipefs') {
     const erases = options.some(
       (option) =>
@@ -135,7 +138,14 @@ const git: Rule = (words, at) => {
   const name = program(words[at] ?? '')
   const rest = words.slice(at + 1)
 
-  if (name === 'gh') return inOrder(rest, ['repo', 'delete']) ? 'deletes a repository' : null
+  if (name === 'gh') {
+    const [group, verb] = positional(rest)
+    const after = rest.slice(rest.indexOf('delete') + 1)
+
+    return group === 'repo' && verb === 'delete' && !asksForHelp(after)
+      ? 'deletes a repository'
+      : null
+  }
   if (name !== 'git') return null
   const push = rest.indexOf('push')
 
@@ -148,6 +158,15 @@ const git: Rule = (words, at) => {
       (/^-[a-zA-Z]+$/u.test(word) && word.includes('f')) ||
       (word.startsWith('+') && word.length > 1),
   )
+  const dryRun = lastOf(
+    args,
+    (word) =>
+      word === '--dry-run' ||
+      word === '--no-dry-run' ||
+      (/^-[a-zA-Z]+$/u.test(word) && word.includes('n')),
+  )
+
+  if (asksForHelp(args) || (dryRun !== undefined && dryRun !== '--no-dry-run')) return null
 
   return forced ? 'overwrites the history of a remote repository' : null
 }
@@ -157,19 +176,28 @@ const cloud: Rule = (words, at) => {
   const rest = words.slice(at + 1)
 
   if (name === 'aws') {
+    const dryRun = lastOf(rest, (word) => word === '--dry-run' || word === '--no-dry-run')
+
     if (inOrder(rest, ['s3', 'rb']) && rest.includes('--force')) return 'deletes a cloud bucket'
-    if (inOrder(rest, ['ec2', 'terminate-instances'])) return 'deletes cloud machines'
+    if (inOrder(rest, ['ec2', 'terminate-instances']) && dryRun !== '--dry-run')
+      return 'deletes cloud machines'
   }
   if (name === 'gcloud' && inOrder(rest, ['projects', 'delete'])) return 'deletes a cloud project'
   if (name === 'az' && inOrder(rest, ['group', 'delete'])) return 'deletes a cloud resource group'
   if (name === 'terraform' || name === 'tofu') {
-    if (rest.includes('destroy')) return 'destroys cloud infrastructure'
-    if (rest.includes('apply') && rest.some((word) => /^--?destroy$/u.test(word)))
+    const [verb = ''] = positional(rest)
+    const after = rest.slice(rest.indexOf(verb) + 1)
+
+    if (/^(?:--?help|-h)$/u.test(after[0] ?? '')) return null
+    if (verb === 'destroy') return 'destroys cloud infrastructure'
+    if (verb === 'apply' && after.some((word) => /^--?destroy$/u.test(word)))
       return 'destroys cloud infrastructure'
   }
   if (name === 'kubectl' && rest.includes('delete')) {
     const args = rest.slice(rest.indexOf('delete') + 1)
+    const dryRun = lastOf(args, (word) => word.startsWith('--dry-run')) ?? ''
 
+    if (asksForHelp(args) || /^--dry-run=(?:client|server)$/u.test(dryRun)) return null
     if (args.includes('--all')) return 'deletes everything of a kind in a cluster'
     if (args.some((word) => /^(?:ns|namespaces?)(?:\/|$)/u.test(word)))
       return 'deletes a cluster namespace'
@@ -192,6 +220,9 @@ const DATABASE_CLIENTS = new Set([
 ])
 const DROP = /\bdrop\s+(?:database|schema)\b|\.dropDatabase\s*\(/iu
 
+/** Text that deletes a database once a database client reads it. */
+export const dropsDatabase = (text: string) => DROP.test(text)
+
 /** SQL counts only when it reaches a database client: in its arguments, its input or a pipe. */
 const database: Rule = (words, at, { stdin, feeding }) => {
   const name = program(words[at] ?? '')
@@ -200,12 +231,13 @@ const database: Rule = (words, at, { stdin, feeding }) => {
   if (!DATABASE_CLIENTS.has(name)) return null
   const sent = [words.slice(at + 1).join(' '), stdin ?? '', ...feeding]
 
-  return sent.some((text) => DROP.test(text)) ? 'deletes a database' : null
+  return sent.some(dropsDatabase) ? 'deletes a database' : null
 }
 
 export const RULES: readonly Rule[] = [
   recursiveDelete,
   recursivePermissions,
+  findsEverything,
   disk,
   git,
   cloud,
@@ -219,7 +251,7 @@ export function redirectsToDisk(words: string[]): string | null {
     : null
 }
 
-/** A function that pipes itself into itself in the background: \`f(){ f|f& };f\`. */
+/** A function that pipes itself into itself in the background: `f(){ f|f& };f`. */
 export function forkBomb(line: string): boolean {
   const text = line.replace(/\s/gu, '')
 

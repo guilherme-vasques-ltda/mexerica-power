@@ -148,8 +148,8 @@ export async function handleOpenAbPermissionRequest(
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(rawInput) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
-  if (guard.catastrophic && !allowOnce(request.options))
-    return settleDenied(GUARD_REFUSAL, 'reject')
+  if (guard.catastrophic && (guard.refusal || !allowOnce(request.options)))
+    return settleDenied(guard.refusal ?? GUARD_REFUSAL, 'reject')
 
   args.handleTool({
     kind: 'tool',

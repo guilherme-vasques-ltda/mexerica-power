@@ -2,8 +2,9 @@
 // file transfers) skip the agent's own shell, so its permission rules never see them.
 // An agent that asks before each tool call is answered by the permission bridge; for
 // the others the tool asks here: Full Access lets the call through (a destructive one is
-// still asked, see command-guard), Auto Mode parks it on the chat card. An agent whose own shell the runtime denies (OpenCode, for API-model
-// Bots) is asked every time, so a tool cannot hand back the shell its runtime took away.
+// still asked, see command-guard), Auto Mode parks it on the chat card. An agent whose own
+// shell the runtime denies (OpenCode, for API-model Bots) is asked every time, so a tool
+// cannot hand back the shell its runtime took away.
 import { randomUUID } from 'node:crypto'
 
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -11,7 +12,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
-import { guardToolCall, terminalOpened } from '@/mexerica/command-guard/guard'
+import { SHOWN_COMMAND_CHARS, TOO_LONG, guardToolCall } from '@/mexerica/command-guard/guard'
 
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -123,8 +124,7 @@ export const defaultCommandApprovalDeps: CommandApprovalDeps = {
  */
 export const COMMAND_CARD_WAIT_MS = 45_000
 
-/** The longest command a card shows whole; the person approves exactly what they read. */
-export const SHOWN_COMMAND_CHARS = 1000
+export { SHOWN_COMMAND_CHARS, TOO_LONG }
 
 export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
 export const NOT_ANSWERED = `Not run: the approval did not arrive in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). The card remains open for a late reply. Tell the person they can still answer it, and do not ask again in this turn.`
@@ -151,8 +151,6 @@ function askedUnanswered(key: string): boolean {
 }
 export const UNATTENDED_REFUSAL =
   'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
-export const TOO_LONG = (length: number) =>
-  `Not run: the command is too long to show for approval (${String(length)} characters, at most ${String(SHOWN_COMMAND_CHARS)}). Split it into shorter commands, each shown whole; do not wrap it in another command.`
 
 /**
  * The tools' own approval, or undefined when the agent already asks for every tool call.
@@ -236,23 +234,19 @@ const ACTIONS: Record<string, (input: Input) => string | null> = {
   vault_get: (input) => `open the Vault item ${text(input.owner)}/${text(input.item)}`,
 }
 
-const failed = (result: unknown) =>
-  typeof result === 'object' && result !== null && 'error' in result
-
-/**
- * The tools with the approval in front of each call that acts on a computer. The terminal is
- * followed even without it, so the permission bridge reads each write with the ones before.
- */
+/** The tools with the approval in front of each call that acts on a computer. */
 export function gateComputerTools(
   tools: Record<string, unknown>,
   devicesOf: (name: string) => LocalExecDevice[],
   approve: CommandApproval | undefined,
 ): Record<string, unknown> {
+  if (!approve) return tools
+
   return Object.fromEntries(
     Object.entries(tools).map(([name, tool]) => {
       const describe = ACTIONS[name]
 
-      if (!describe || !tool || (!approve && name !== 'local_terminal')) return [name, tool]
+      if (!describe || !tool) return [name, tool]
       const inner = tool as Tool
       const devices = devicesOf(name)
 
@@ -262,14 +256,16 @@ export function gateComputerTools(
           ...inner,
           execute: async (input: Input, options: unknown) => {
             const guard = guardToolCall(name, input)
-            const action = describe(guard.input as Input)
+
+            if (guard.catastrophic && guard.refusal) return { error: guard.refusal }
+            const action = describe(input)
             const device = devices.find(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
             const justification = name === 'local_exec' ? text(input.justification) : undefined
             const refusal =
-              approve && action !== null && device
+              action !== null && device
                 ? await approve(
                     device,
                     action,
@@ -279,15 +275,7 @@ export function gateComputerTools(
                   )
                 : null
 
-            if (refusal) return { error: refusal }
-            const result = await inner.execute(input, options)
-
-            if (!failed(result)) {
-              guard.commit?.()
-              terminalOpened(input, result)
-            }
-
-            return result
+            return refusal ? { error: refusal } : inner.execute(input, options)
           },
         },
       ]
