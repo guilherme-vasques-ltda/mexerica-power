@@ -257,6 +257,24 @@ export const REDACTION_CASES: RedactionCase[] = [
     secrets: [keys.password, 't0k3n', '/home/bob', 'Users\\bob'],
     keeps: ['Error: fetch', '/app/index.js:3:7', 'x.js:1:1'],
   },
+  {
+    name: 'e-mail address in an error message',
+    input: 'Sign-in failed for ana.souza+trabalho@exemplo.com.br (code 403)',
+    secrets: ['ana.souza+trabalho', 'ana.souza+trabalho@exemplo.com.br'],
+    keeps: ['Sign-in failed for', '(code 403)'],
+  },
+  {
+    name: 'e-mail addresses in JSON details and a mailto link',
+    input: '{"owner":"Joao.Silva@Empresa.io","to":"mailto:suporte_1@sub.exemplo.org?subject=x"}',
+    secrets: ['Joao.Silva@Empresa.io', 'suporte_1@sub.exemplo.org'],
+    keeps: ['"owner":', '"to":"mailto:'],
+  },
+  {
+    name: 'e-mail address inside a cause chain line',
+    input: 'Caused by: Error: no seat for <maria@exemplo.com>; team 65f1c2a9',
+    secrets: ['maria@exemplo.com'],
+    keeps: ['Caused by: Error: no seat for <', '>; team 65f1c2a9'],
+  },
 ]
 
 /** Ordinary error text that must come out unchanged. */
@@ -269,6 +287,8 @@ export const UNCHANGED_TEXTS: string[] = [
   'The authorization failed because the session expired.',
   '/usr/lib/node_modules/npm/bin/npm-cli.js',
   'task-runner exited with code 1',
+  'installed react@18.2.0 and @scope/tool@1.4.2',
+  'decorator @Injectable() on line 4',
 ]
 
 /** The secrets of `c` that `output` still gives away; empty when nothing leaks. */
