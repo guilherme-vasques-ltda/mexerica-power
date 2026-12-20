@@ -20,7 +20,8 @@ When a conversation links a GitHub pull request, the review watch is on by defau
 - When checks fail, changes are requested or the branch has conflicts, the Bot may try to fix them automatically, up to **3 automatic fix attempts**.
 - After the third automatic fix still fails, the watch pauses and sends a phone notice to the owner. Open the pull request and take a look.
 - When all checks pass, the owner gets a **Ready to approve** phone notice.
-- A switch to turn the watch off or on again for each linked pull request is coming soon to the app. Unlinking the pull request stops the watch.
+- The watch shows its state on the pull request: **Watching the review…**, **Fixing a failure (1/3)**, **All green · ready to approve**, **Review watch paused · needs you** or **Review watch off**. On the desktop app, hover the pull request tag at the top of the conversation, or open the task in Projects and look under **Review**.
+- Only the conversation's owner sees the **Watch review until green** switch, to turn the watch off or on again. Turning it on again resumes a paused watch with its attempts back to zero. Unlinking the pull request stops the watch.
 
 ### Deliverables (*Entregáveis*)
 What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review**, **Walkthrough** (*Guia do que mudou*) and **File/Page** (a link; files themselves stay in Drive). Each one has a status (**To do**, **Doing**, **Done**), a folder (up to 3 levels), Markdown text, its author (a person, or a Bot with the conversation it came from) and dates. On by default; the server administrator can turn it off.

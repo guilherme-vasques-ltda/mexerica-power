@@ -53,6 +53,12 @@ export const agentApi = {
     window.api.agentGetSessionResources(sessionId, teamId),
   agentUnlinkSessionResource: (sessionId: string, teamId: string, resourceId: string) =>
     window.api.agentUnlinkSessionResource(sessionId, teamId, resourceId),
+  agentSetSessionResourceWatch: (
+    sessionId: string,
+    teamId: string,
+    resourceId: string,
+    enabled: boolean,
+  ) => window.api.agentSetSessionResourceWatch(sessionId, teamId, resourceId, enabled),
   cloudProbeCliVersion: (provider: CloudCliProvider, probeId?: string) =>
     window.api.cloudProbeCliVersion(provider, probeId),
   cloudProbeCli: (provider: CloudCliProvider) => window.api.cloudProbeCli(provider),

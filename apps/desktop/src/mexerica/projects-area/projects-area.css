@@ -447,6 +447,38 @@
   border-radius: 12px;
   padding: 12px 14px;
 }
+.projects-watch {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid rgb(var(--color-border));
+  padding-block-start: 12px;
+}
+.projects-watch h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.projects-watch > p {
+  color: rgb(var(--color-text-secondary));
+  font-size: 12px;
+}
+.projects-watch ul {
+  display: grid;
+  gap: 8px;
+}
+.projects-watch li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.projects-watch-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .projects-chat {
   position: fixed;
   top: 0;

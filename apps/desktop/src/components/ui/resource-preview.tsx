@@ -24,7 +24,7 @@ export function ResourcePreview({
   identifier: string
   title?: string
   state?: string
-  review?: string
+  review?: ReactNode
   loading?: boolean
   actions?: ReactNode
   actionable?: boolean
