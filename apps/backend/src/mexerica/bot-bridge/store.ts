@@ -30,6 +30,8 @@ export type Turn = {
   state: 'pending' | 'claimed' | 'answered' | 'canceled'
   answerHash?: string
 }
+/** Every hour on the hour from `from` to `to`, every day, in `timeZone`. */
+export type Schedule = { from: number; to: number; timeZone: string }
 export type Link = Scope & {
   _id: string
   name: string
@@ -43,6 +45,8 @@ export type Link = Scope & {
   seenAt?: Date
   /** Grok links only: the routine webhook that wakes Grok. */
   bell?: Bell
+  /** Bots that come by on their own: when the owner asked them to check in. */
+  schedule?: Schedule
   /** Capy and Devin chats only: where Mexerica sends and reads through their API. */
   agent?: AgentState
   grants: Grant[]

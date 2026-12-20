@@ -99,7 +99,14 @@ export function ExternalBotPage({
           return (
             <section key={bot.id} className="space-y-6">
               {bot.providerId === 'dots' ? (
-                <DotsSection teamId={teamId} channel={channel} bot={bot} credential={credential} />
+                <DotsSection
+                  teamId={teamId}
+                  channel={channel}
+                  bot={bot}
+                  credential={credential}
+                  editHours={offer.schedule}
+                  refresh={refresh}
+                />
               ) : bot.providerId === 'muse' ? (
                 <MuseSection
                   teamId={teamId}
