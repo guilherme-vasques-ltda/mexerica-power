@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
+import { chooseVisibility, readModelVisibility, writeModelVisibility } from './model-visibility.ts'
 import { config, setup } from './test-host.ts'
 import { connect, message, metadata } from './test-transport.ts'
 
@@ -9,8 +10,8 @@ import type { TestContext } from 'node:test'
 
 const { engineTransport } = await import('./transport.ts')
 
-async function session(t: TestContext) {
-  const engine = setup(t)
+async function session(t: TestContext, multipleModels = false) {
+  const engine = setup(t, { modelList: () => multipleModels })
   const transport = engineTransport(engine.host)
   const credentials = { NUPHOS_TOKEN: randomUUID(), MEXERICA_AI_TOKEN: randomUUID() }
   const meta = metadata(credentials)
@@ -18,7 +19,11 @@ async function session(t: TestContext) {
   t.after(() => transport.close())
   assert.equal(transport.open('transport', 'external'), null)
   await assert.rejects(connect(transport, engine.id))
-  await engine.host.connect(engine.id, config, randomUUID())
+  await engine.host.connect(
+    engine.id,
+    { ...config, ...(multipleModels && { models: [config.model, 'alternate'] }) },
+    randomUUID(),
+  )
   const client = await connect(transport, engine.id)
   const control = await connect(transport, engine.id, 'control')
   const { sessionId } = await client.get('session/new', { _meta: meta })
@@ -27,6 +32,42 @@ async function session(t: TestContext) {
 
   return { ...engine, transport, client, control, credentials, meta, sessionId }
 }
+
+test('the picker hides unchecked models while an existing selection keeps working', async (t) => {
+  const { profile, sessionId, client, control, meta, host, id } = await session(t, true)
+  const initial = readModelVisibility(profile.folder, [config.model, 'alternate'])
+  const write = (visible: string[]) =>
+    writeModelVisibility(profile.folder, chooseVisibility(initial, { visible, showNew: false }))
+  const state = () => control.get('_openab/session/config_options', { sessionId })
+  const select = (value: string) =>
+    control.call('session/set_config_option', { sessionId, configId: 'model', value })
+
+  write(['alternate'])
+  assert.deepEqual((await state()).configOptions, [
+    {
+      id: 'model',
+      name: 'Model',
+      category: 'model',
+      type: 'select',
+      currentValue: config.model,
+      options: [{ value: 'alternate', name: 'alternate' }],
+    },
+  ])
+  assert.ok((await select(config.model)).error)
+  assert.ok((await select('unlisted')).error)
+  assert.ok((await select('alternate')).result)
+  write([])
+  assert.equal(
+    ((await state()).configOptions as { currentValue: string }[])[0].currentValue,
+    'alternate',
+  )
+  assert.deepEqual(await client.get('session/prompt', message(sessionId, 'continued', meta)), {
+    stopReason: 'end_turn',
+  })
+  await assert.rejects(
+    host.turn(id, { conversation: sessionId, model: 'unlisted', prompt: 'no', text: () => {} }),
+  )
+})
 
 test('ACP binds each session to its runtime and bot, streams, resumes and forgets closed sessions', async (t) => {
   const { transport, id, sessionId, meta, client, control, credentials } = await session(t)

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">विज्ञापन, उत्पाद अनुसंधान, अमेज़ॅन, मर्काडो लिवरे, शॉपी और टाइटनोस ईआरपी। केवल पढ़ने के लिए।</string>
+    <string name="mexerica_official_mcp_text_otto">Otto Doti में सामग्री और ड्राफ़्ट। केवल पढ़ने के लिए।</string>
+    <string name="mexerica_official_mcp_text_visor">ओपन फाइनेंस के माध्यम से आपके खाते, कार्ड, खर्च और बजट। केवल पढ़ने के लिए।</string>
+    <string name="mexerica_official_mcp_text_higgsfield">आपके Higgsfield प्रोजेक्ट और छवि/वीडियो निर्माण। केवल पढ़ने के लिए।</string>
+    <string name="mexerica_official_mcp_text_helium10">Helium 10 में Amazon कीवर्ड, उत्पाद, प्रतिस्पर्धी और लाभ। केवल पढ़ने के लिए।</string>
+    <string name="mexerica_official_mcp_text_junglescout">Jungle Scout में Amazon श्रेणियाँ, ब्रांड, बिक्री और कीवर्ड। केवल पढ़ने के लिए।</string>
+    <string name="mexerica_official_mcp_unavailable">अभी तक इस सर्वर पर उपलब्ध नहीं है</string>
+    <string name="mexerica_official_mcp_reconnect">पुनः साइन इन करें</string>
+    <string name="mexerica_official_mcp_connected_line">जुड़ा हुआ · केवल आप</string>
+    <string name="mexerica_official_mcp_reconnect_line">उपयोग जारी रखने के लिए फिर साइन इन करें</string>
+    <string name="mexerica_official_mcp_closing">डिस्कनेक्ट हो रहा है…</string>
+    <string name="mexerica_official_mcp_own_sign_in">आप सेवा के पेज पर साइन इन करते हैं। Mexerica आपका पासवर्ड कभी नहीं देखता।</string>
+    <string name="mexerica_official_mcp_broad_title">व्यापक अनुमति</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s केवल एक व्यापक अनुमति देता है। Mexerica इसे केवल पढ़ने तक सीमित रखता है।</string>
+    <string name="mexerica_official_mcp_broad_accept">मैं समझता हूँ और जारी रखना चाहता हूँ</string>
+    <string name="mexerica_official_mcp_disconnect">डिस्कनेक्ट करें</string>
+    <string name="mexerica_official_mcp_disconnect_title">%1$s को डिस्कनेक्ट करें?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica तुरंत आपके %1$s खाते का उपयोग बंद कर देता है और एक्सेस रद्द करने को कहता है।</string>
+    <string name="mexerica_official_mcp_connected">%1$s जुड़ गया।</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s डिस्कनेक्ट हो गया।</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s यहाँ से हट गया, लेकिन सेवा ने पुष्टि नहीं की। %1$s साइट पर भी रद्द करें।</string>
+    <string name="mexerica_official_mcp_error_broad">आगे बढ़ने के लिए व्यापक अनुमति स्वीकार करें।</string>
+    <string name="mexerica_official_mcp_error_changed">सेवा ने साइन इन बदला। बाद में प्रयास करें।</string>
+    <string name="mexerica_official_mcp_error_expired">साइन इन समाप्त हो गया। फिर से प्रयास करें।</string>
+    <string name="mexerica_official_mcp_error_cancelled">साइन-इन रद्द कर दिया गया था.</string>
+    <string name="mexerica_official_mcp_error_failed">जुड़ नहीं सका। फिर से प्रयास करें।</string>
+</resources>

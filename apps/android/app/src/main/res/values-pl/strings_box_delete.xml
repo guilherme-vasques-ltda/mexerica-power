@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_delete">Usuń komputer</string>
+    <string name="box_delete_named">Usunąć %1$s?</string>
+    <string name="box_delete_failed">Nie można usunąć komputera</string>
+    <string name="box_delete_body">Spowoduje to trwałe usunięcie komputera, jego plików i logowań do narzędzi AI oraz zatrzyma wykonywanie na nim zadań. Twoja historia zadań pozostaje w Nuphos.</string>
+</resources>

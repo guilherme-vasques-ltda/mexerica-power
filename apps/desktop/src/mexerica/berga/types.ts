@@ -1,6 +1,9 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
+import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
+import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { BergaStep } from './step-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -32,18 +35,19 @@ export type TowerItem = {
   model?: string
   reportDelivery?: ReportDelivery
   owned: boolean
+  /** Who asked for it; an older server sends none. */
+  requester?: { userId: string; name: string; avatarUrl?: string }
+  /** The owner's project it belongs to; only on the owner's own rows. */
+  project?: { id: string; name: string }
+  /** Pull requests it opened; only on the owner's own rows. */
+  prs?: TowerPullRequest[]
 }
 
-export type BergaStep = {
-  sessionId?: string
-  botId: string
-  title: string
-  status: string
-  reason?: string
-  /** A reason the app says in the person's language; `reason` is the server's text for any other. */
-  reasonCode?: 'stalled_after_retry'
-  routingReason?: string
-  summary?: string
+export type TowerPullRequest = {
+  number: number
+  state: 'open' | 'merged' | 'closed'
+  url: string
+  repo?: string
 }
 
 export type BergaRequest = {
@@ -84,6 +88,10 @@ export type BergaBot = {
   resetsAt?: string
   rule?: string
   checkedAt?: string
+  meetingJoin?: {
+    status: 'team' | 'managed' | 'paused' | 'key_rejected' | 'not_configured' | 'unknown'
+    chat?: string
+  }
 }
 
 export type BergaProposal = {
@@ -92,6 +100,8 @@ export type BergaProposal = {
   name: string
   /** What it would do, or what the handoff asks. */
   role: string
+  summary?: string
+  avatar?: string
   createdAt: string
   kind?: 'bot' | 'handoff'
   botId?: string
@@ -99,6 +109,7 @@ export type BergaProposal = {
 }
 
 export * from './autopilot-types.ts'
+export * from './step-types.ts'
 export const AUTONOMY_ID = /^[a-f0-9]{64}$/iu
 export const AUTONOMY_STATUSES = [
   'suggested',
@@ -161,6 +172,8 @@ export type BriefItem = {
   verified: string[]
   unverified: string[]
   suggestion?: string
+  /** The Director's summary (`kind: 'director'`); an older server sends none. */
+  director?: { lines: DirectorBriefLine[] }
 }
 
 export type BriefPreferences = {
@@ -228,7 +241,7 @@ export type ProposalAnswer = { sessionId?: string; requestId?: string }
 /** A Task that failed or a routine the server paused: it waits on the person, and `sessionId` is where to open it. */
 export type BergaAttentionItem = {
   key: string
-  kind: 'task_failed' | 'routine_paused'
+  kind: 'task_failed' | 'step_blocked' | 'routine_paused'
   title: string
   detail?: string
   reasonCode?: 'stalled_after_retry'
@@ -262,11 +275,17 @@ export type BergaOperation =
   | { kind: 'autopilotRules' }
   | { kind: 'autopilotSuggestRules'; locale?: string }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
+  | DirectorOperation
+  | DelegationGuideOperation
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
-export type BergaHttpRequest = { method: 'GET' | 'POST' | 'PUT'; path: string; body?: unknown }
+export type BergaHttpRequest = {
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  path: string
+  body?: unknown
+}
 
 /** Minutes after local midnight. */
 export const isMinute = (value: unknown): value is number =>

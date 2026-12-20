@@ -33,7 +33,11 @@ export async function refreshBorrowed(
   if (
     !catalog ||
     typeof instanceId !== 'string' ||
-    !catalog.current()?.profiles.some((row) => !row.primary && row.sourceInstanceId === instanceId)
+    !catalog
+      .current()
+      ?.profiles.some(
+        (row) => (!row.primary || row.imported) && row.sourceInstanceId === instanceId,
+      )
   )
     return
 

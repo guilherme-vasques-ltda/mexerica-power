@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { pageContextLines } from '@/mexerica/outside-content'
+
 import { parseInfraContext } from './url-context-infra'
 import { baseContext, compactPath, joinView, pathSegments } from './url-context-shared'
 
@@ -171,7 +174,7 @@ export async function generateContextPrompt(urlContext: UrlContext): Promise<str
     '',
     'The user opened this agent chat from a Nuphos desktop page. Treat these fields as the default scope for read-only inspection, API calls, cloud credentials, Kubernetes context, and Nuphos GUI links unless the user explicitly redirects you.',
     '',
-    ...lines,
+    ...pageContextLines(lines),
     '',
     'For Nuphos GUI markdown links, do not guess route templates. Search `skills/nuphos-api/references/gui-routes.md` with `rg -i "<resource keyword>"` and use the matching row only when all required ids are available. The context above can supply defaults such as teamId, accountId/projectId, provider, clusterName, region, namespace, and view.',
   ].join('\n')

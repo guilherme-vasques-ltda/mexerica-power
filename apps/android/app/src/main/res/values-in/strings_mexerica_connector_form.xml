@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">Cara mendapatkan kunci</string>
+    <string name="mexerica_connector_get_setup">Cara menyiapkannya</string>
+    <string name="mexerica_connector_help_label">Nama untuk mengenali akun ini, misalnya “Produksi”.</string>
+    <string name="mexerica_connector_help_url">Alamat yang Anda buka di browser untuk masuk ke %1$s.</string>
+    <string name="mexerica_connector_help_secret">Kunci dan kata sandi disimpan di server dan tidak tampil lagi di aplikasi.</string>
+    <string name="mexerica_connector_summary_aws">Bot Anda bisa bekerja dengan sumber daya di akun AWS ini.</string>
+    <string name="mexerica_connector_summary_azure">Bot Anda bisa bekerja dengan sumber daya di langganan Azure ini.</string>
+    <string name="mexerica_connector_summary_linode">Bot Anda bisa bekerja dengan server Linode Anda.</string>
+    <string name="mexerica_connector_summary_hetzner">Bot Anda bisa bekerja dengan server Hetzner Cloud Anda.</string>
+    <string name="mexerica_connector_summary_zeabur">Bot Anda bisa bekerja dengan proyek Zeabur Anda.</string>
+    <string name="mexerica_connector_summary_betterstack">Bot Anda bisa melihat monitor, insiden, dan log di Better Stack.</string>
+    <string name="mexerica_connector_summary_uptime_kuma">Bot Anda bisa melihat monitor di Uptime Kuma Anda.</string>
+    <string name="mexerica_connector_summary_grafana">Bot Anda bisa membaca dasbor dan peringatan dari Grafana.</string>
+    <string name="mexerica_connector_summary_tailscale">Bot Anda bisa melihat perangkat di jaringan Tailscale Anda.</string>
+    <string name="mexerica_connector_summary_vanta">Bot Anda bisa mengikuti uji dan kontrol kepatuhan di Vanta.</string>
+    <string name="mexerica_connector_summary_secureframe">Bot Anda bisa mengikuti uji dan kontrol kepatuhan di Secureframe.</string>
+    <string name="mexerica_connector_summary_sonarqube">Bot Anda bisa membaca masalah kualitas dan keamanan kode di SonarQube.</string>
+    <string name="mexerica_connector_summary_notion">Bot Anda bisa membaca dan menulis di halaman Notion yang Anda bagikan ke integrasi.</string>
+    <string name="mexerica_connector_summary_upstash">Bot Anda bisa bekerja dengan database Upstash Anda.</string>
+    <string name="mexerica_connector_summary_resend">Bot Anda bisa mengirim email dan memantau pengiriman lewat Resend.</string>
+    <string name="mexerica_connector_either_betterstack">Isi setidaknya salah satu dari dua kunci.</string>
+    <string name="mexerica_connector_either_uptime_kuma">Gunakan kunci, atau nama pengguna dan kata sandi.</string>
+</resources>

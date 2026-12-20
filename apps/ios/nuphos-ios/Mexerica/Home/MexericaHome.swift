@@ -43,13 +43,14 @@ final class MexericaHome {
 
     var searchOpen = false
     var showAccount = false
+    var railOpen = false
     var tasksView: TasksView = .list
     var sheet: SectionSheet?
     var toast: Toast?
-    /// The drop places a dragged Bot is over, each with its Session's name (or "No session").
+    /// The drop places a dragged Bot is over, each with its Session's name (or "My Bots").
     var dropTargets: [String: String] = [:]
     var dropTarget: String? { dropTargets.values.first }
-    /// "No session" folded, on this device only: it is not a Session the server keeps.
+    /// "My Bots" folded, on this device only: it is not a Session the server keeps.
     var looseCollapsed = false
 
     private var confirmed = BotSectionsSnapshot.empty
@@ -150,11 +151,11 @@ final class MexericaHome {
         perform(.setCollapsed(id: section.id, collapsed: !section.collapsed), undoable: false)
     }
 
-    /// Into `sectionId` (nil: "No session"), at `index` or at the end.
+    /// Into `sectionId` (nil: "My Bots"), at `index` or at the end.
     func move(_ sessionId: String, title: String, to sectionId: String?, at index: Int? = nil) {
         let current = section(of: sessionId)?.id
         if current == sectionId, index == nil { return }
-        let place = sectionId.flatMap { id in sections.first { $0.id == id }?.name } ?? String(localized: "No session")
+        let place = sectionId.flatMap { id in sections.first { $0.id == id }?.name } ?? String(localized: "My Bots")
         perform(.move(sessionId: sessionId, sectionId: sectionId, index: index),
                 toast: current == sectionId ? nil : String(localized: "\(title) moved to \(place)"))
     }

@@ -10,11 +10,16 @@ import type { UserInfo } from '../../types'
 export { BergaFace } from './Welcome'
 
 /** What BERGA's chat passes its summary panel: its details first, and still a Task's sections. */
-export function bergaSummary(teamId: string, sessionId: string, user: UserInfo) {
+export function bergaSummary(
+  teamId: string,
+  sessionId: string,
+  user: UserInfo,
+  onOpenSession?: (sessionId: string) => void,
+) {
   return {
     label: t('Bot details'),
     keepTaskSections: true,
-    lead: createElement(BergaDetails, { teamId, sessionId, user }),
+    lead: createElement(BergaDetails, { teamId, sessionId, user, onOpenSession }),
   }
 }
 

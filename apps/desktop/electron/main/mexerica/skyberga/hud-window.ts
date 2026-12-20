@@ -21,6 +21,7 @@ type HudOptions = {
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
+  anchor?: boolean
 }
 
 export function createSkybergaHudWindow(
@@ -144,8 +145,12 @@ export function createSkybergaHudWindow(
     const maxHeight = Math.max(1, bottom - top - 16)
     const width = Math.min(maxWidth, Math.max(320, Math.ceil(size.width)))
     const height = Math.min(maxHeight, Math.max(120, Math.ceil(size.height)))
-    const x = Math.max(left, Math.min(bounds.x, right - width))
-    const y = Math.max(top, Math.min(bounds.y, bottom - height))
+    const x = options.anchor
+      ? Math.max(left, right - width - 8)
+      : Math.max(left, Math.min(bounds.x, right - width))
+    const y = options.anchor
+      ? Math.max(top, bottom - height - 8)
+      : Math.max(top, Math.min(bounds.y, bottom - height))
 
     if (x === bounds.x && y === bounds.y && width === bounds.width && height === bounds.height)
       return

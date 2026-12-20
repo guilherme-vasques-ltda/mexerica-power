@@ -102,6 +102,28 @@ test('the binding belongs to one owner, card, runtime and model', async (t) => {
   assert.equal(get.mock.callCount(), 0)
 })
 
+test('only the local legacy link is offered for approval and no key is read to display it', async (t) => {
+  const { instance, connection, file, keys, secret, makeCards } = await setup(t)
+  const cards = makeCards()
+  const get = t.mock.method(keys, 'get')
+  const local = {
+    ...connection,
+    runtimeId: `local_${owner}_device_opencode_${instance.instanceId}`,
+  }
+
+  assert.deepEqual(cards.available?.(owner, 'device'), [])
+  writeFileSync(file, JSON.stringify([local]))
+  const offered = cards.available?.(owner, 'device') ?? []
+
+  assert.equal(offered.length, 1)
+  assert.equal(offered[0]?.card, 'other')
+  assert.equal(offered[0]?.model, model)
+  assert.ok(!JSON.stringify(offered).includes(secret))
+  assert.deepEqual(cards.available?.(owner, 'another'), [])
+  assert.deepEqual(cards.available?.('another', 'device'), [])
+  assert.equal(get.mock.callCount(), 0)
+})
+
 test('a provider edit or key rotation never repurposes a previously opened card', async (t) => {
   const { instance, makeCards, dir, keys } = await setup(t)
   const cards = makeCards()

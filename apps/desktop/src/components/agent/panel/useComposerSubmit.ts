@@ -77,6 +77,8 @@ export function useComposerSubmit({
   draftKey,
   readOnly,
   sendBlocked,
+  composeOutgoing,
+  onClearExtra,
   onSend,
   hold,
   clearDraft,
@@ -85,6 +87,8 @@ export function useComposerSubmit({
   draftKey?: string
   readOnly: boolean
   sendBlocked: boolean
+  composeOutgoing?: (text: string) => string
+  onClearExtra?: (key?: string) => void
   onSend: ComposerSend
   hold: (text: string, send: () => void) => boolean
   clearDraft: () => void
@@ -109,6 +113,7 @@ export function useComposerSubmit({
         state.setFolderPaths(
           (paths) => new Set([...paths].filter((file) => !attached.includes(file))),
         )
+        onClearExtra?.()
       }
     },
   )
@@ -137,6 +142,7 @@ export function useComposerSubmit({
       return
     }
     clearStoredHeldDraft(held)
+    onClearExtra?.(held.draftKey)
   })
 
   /** Mexerica (MEP-796): held for an offline computer, cleared only once the server keeps it. */
@@ -178,20 +184,29 @@ export function useComposerSubmit({
     )
   }
 
-  function submit(mode?: ComposerSendMode, anyway = false) {
-    if (pendingSubmit.current) return
+  // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
+  // eslint-disable-next-line sonarjs/function-return-type
+  function submit(mode?: ComposerSendMode, anyway = false): boolean | Promise<boolean> {
+    if (pendingSubmit.current) return false
     // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
-    if (readOnly || (sendBlocked && mode !== 'computerWait')) return
-    if (state.composingRef.current) return
-    const v = state.readText().trim()
+    if (readOnly || (sendBlocked && mode !== 'computerWait')) return false
+    if (state.composingRef.current) return false
+    const raw = state.readText().trim()
+    const v = composeOutgoing ? composeOutgoing(raw) : raw
 
-    if (!v && state.filePaths.length === 0) return
+    if (!v && state.filePaths.length === 0) return false
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
-    if (!anyway && hold(v, () => submit(mode, true))) return
+    if (
+      !anyway &&
+      hold(v, () => {
+        Promise.resolve(submit(mode, true)).catch(() => {})
+      })
+    )
+      return false
     if (mode === 'computerWait') {
       holdForComputer(v)
 
-      return
+      return true
     }
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
@@ -203,12 +218,15 @@ export function useComposerSubmit({
     if (typeof accepted === 'boolean') {
       if (accepted) clearDraft()
 
-      return
+      return accepted
     }
     pendingSubmit.current = true
-    void accepted
+
+    return accepted
       .then((sent) => {
-        if (sent) clearAsyncDraft(sentFromKey, v, sentMentions, attached)
+        if (sent) clearAsyncDraft(sentFromKey, raw, sentMentions, attached)
+
+        return sent
       })
       .finally(() => {
         pendingSubmit.current = false

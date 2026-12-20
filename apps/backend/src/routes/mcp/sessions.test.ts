@@ -198,7 +198,7 @@ const update = (args: Record<string, unknown>, caller: McpCallContext) =>
 describe('nuphos_update_session from a task or an agent token', () => {
   const agentToken = {
     userId: 'u1',
-    cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' }, token: 'nup_agent' },
+    cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' } },
   } as never
 
   test.each([
@@ -227,7 +227,7 @@ describe('nuphos_update_session from a task or an agent token', () => {
   test('a personal token changes Full Access as its person does', async () => {
     const personal = {
       userId: 'u1',
-      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' }, token: 'nup_me' },
+      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } },
     } as never
     const result = body(await update({ session_id: 's1', full_access: true }, personal))
 

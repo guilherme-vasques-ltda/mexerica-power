@@ -20,6 +20,7 @@ export type EngineTool = {
 
 export type Turn = {
   conversation: string
+  model?: string
   revision?: string
   tools?: readonly EngineTool[]
   systemPrompt?: string
@@ -58,7 +59,7 @@ type WorkerEvent =
   | { kind: 'error' }
 
 const IDLE_TIMEOUT_MS = 300_000
-const failed = () => new Error('Mexerica Engine could not complete this request.')
+const failed = () => new Error('The AI could not complete this request.')
 
 function startWorker({ home }: Launch) {
   return spawn(process.execPath, ['--input-type=module', '-'], {

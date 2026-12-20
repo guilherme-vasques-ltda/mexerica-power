@@ -2,17 +2,30 @@
 import { fields } from './settings-wire.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
+export const INK_STATE_IPC = 'skyberga:v2:ink-state'
 export type CropOffer = { id: string; generation: number; selectionId: string } & (
   { type: 'cropCheck' } | { type: 'cropReady'; groupId: string; size: number }
 )
 export type PanelRequest =
   | { type: 'cropAck'; id: string; accepted: boolean }
   | { type: 'send'; text: string }
-  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' }
-  | { type: 'startVoice' | 'stopVoice' | 'cancelVoice' | 'releaseFocus' | 'close' | 'context' }
+  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' }
+  | {
+      type:
+        | 'startVoice'
+        | 'stopVoice'
+        | 'cancelVoice'
+        | 'releaseFocus'
+        | 'close'
+        | 'context'
+        | 'clearInk'
+    }
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   | { type: 'transcript'; text: string }
+export type InkUpdate = { type: 'inkState'; visible: boolean }
+export const isInkUpdate = (v: unknown): v is InkUpdate =>
+  fields(v, ['type', 'visible']) && v.type === 'inkState' && typeof v.visible === 'boolean'
 export type HostEvent = {
   conversationId: string
   teamId: string
@@ -54,11 +67,20 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
     (fields(v, ['type', 'text']) && v.type === 'send' && text(v.text)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
-      (v.part === 'jev' || v.part === 'protectedApps' || v.part === 'live')) ||
+      (v.part === 'jev' ||
+        v.part === 'protectedApps' ||
+        v.part === 'live' ||
+        v.part === 'quick')) ||
     (fields(v, ['type']) &&
-      ['startVoice', 'stopVoice', 'cancelVoice', 'releaseFocus', 'close', 'context'].some(
-        (t) => t === v.type,
-      ))
+      [
+        'startVoice',
+        'stopVoice',
+        'cancelVoice',
+        'releaseFocus',
+        'close',
+        'context',
+        'clearInk',
+      ].some((t) => t === v.type))
   )
 }
 export function isVoiceUpdate(v: unknown): v is VoiceUpdate {

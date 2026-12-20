@@ -67,7 +67,7 @@ final class BoxFreeCreditUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
-        let computers = app.buttons["Computers & runtimes"].firstMatch
+        let computers = app.buttons["Computers & AI"].firstMatch
         XCTAssertTrue(computers.waitForExistence(timeout: 10), "No Computers & runtimes on the toolbar")
         computers.tap()
         return app

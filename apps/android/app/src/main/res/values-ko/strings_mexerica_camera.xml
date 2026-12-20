@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">사진 찍기</string>
+    <string name="mx_composer_no_camera">이 기기에는 카메라 앱이 없습니다. 대신 사진에서 선택하세요.</string>
+</resources>

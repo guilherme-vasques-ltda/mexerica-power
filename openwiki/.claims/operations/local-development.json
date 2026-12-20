@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b045e3a7eb2bbff3ecc42c7ea603d04a4e252c6be12a9cc92c8eb481da2ebdf1",
+  "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
   "claims": [
     {
       "id": "claim_0fb67d3f6f014ab28986bd86cbe567c8",
@@ -82,7 +82,49 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:27b4c9459c807c9d77a0d87190efc558233465a5f3bfb28a6b46facad6709769"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
+        },
+        {
+          "resource": "repo://scripts/dev-stack-cli.ts",
+          "version": "repo-file-v1:sha256:ae74500633cea252d1188fd1e723d2902ec2d9b964a301b742c852093c04a085"
+        }
+      ]
+    },
+    {
+      "id": "claim_e5cfb0337ab298fbcea4cd6cb6281192",
+      "statement": "The root check:layers command runs the layer import scanner.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
+        },
+        {
+          "resource": "repo://scripts/check-layer-imports.mjs",
+          "version": "repo-file-v1:sha256:1a4e9648db1c9c7c8b542ce6825bdcea6a32a17fd3cb825cdc9136f1ba30b639"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3effaf8a90884ee7bf6155caa575ee0",
+      "statement": "The root check:path-case command scans Git-tracked paths.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
+        },
+        {
+          "resource": "repo://scripts/check-path-case.mjs",
+          "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2e03a4397430628b4d9cd5250a37191",
+      "statement": "The dev-stack CLI provides stop, reset, logs, ps, login, runtime-password and instances commands.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",

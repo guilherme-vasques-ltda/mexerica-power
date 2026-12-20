@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 
+import { ExternalBotAvatar } from '../../mexerica/bot-bridge/ExternalBotAvatar'
 import { Avatar } from '../Avatar'
 
 import { AgentAvatar } from './AgentAvatar'
@@ -10,6 +11,8 @@ import type { TeamMember } from '../../types'
 /** A teammate, or an agent counted as one; the id of an agent is its session's. */
 export type Pickable = Pick<TeamMember, 'id' | 'name' | 'email' | 'avatarURL'> & {
   agent?: AgentFace
+  externalLinkId?: string
+  removed?: true
 }
 
 /** The face of a person, a person's photo or an agent's avatar on a disc of the same size. */
@@ -23,7 +26,15 @@ export function PersonFace({
   className?: string
 }) {
   if (!person.agent)
-    return <Avatar src={person.avatarURL} name={person.name} size={size} className={className} />
+    return (
+      <Avatar
+        src={person.avatarURL}
+        name={person.name}
+        size={size}
+        className={className}
+        removed={person.removed}
+      />
+    )
 
   return (
     <span
@@ -33,13 +44,17 @@ export function PersonFace({
       )}
       style={{ width: size, height: size }}
     >
-      <AgentAvatar
-        agentId={person.id}
-        avatar={person.agent.avatar}
-        avatarBackground={person.agent.avatarBackground}
-        provider={person.agent.provider}
-        size={size}
-      />
+      {person.externalLinkId ? (
+        <ExternalBotAvatar avatar={person.agent.avatar ?? person.avatarURL} size={size} />
+      ) : (
+        <AgentAvatar
+          agentId={person.id}
+          avatar={person.agent.avatar}
+          avatarBackground={person.agent.avatarBackground}
+          provider={person.agent.provider}
+          size={size}
+        />
+      )}
     </span>
   )
 }

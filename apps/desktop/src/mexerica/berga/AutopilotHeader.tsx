@@ -4,6 +4,8 @@ import { BookOpen, History, Pause, Search, SlidersHorizontal } from 'lucide-reac
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import type { ReactNode } from 'react'
+
 export type AutopilotDrawer = 'none' | 'activity' | 'schedule' | 'rules'
 
 export function AutopilotHeader({
@@ -15,6 +17,7 @@ export function AutopilotHeader({
   checking,
   onToggleDrawer,
   onDiagnose,
+  director,
 }: {
   count: number
   activitySupported: boolean
@@ -24,6 +27,8 @@ export function AutopilotHeader({
   checking: boolean
   onToggleDrawer: (target: Exclude<AutopilotDrawer, 'none'>) => void
   onDiagnose: () => void
+  /** The Director mode button, when the server has it. */
+  director?: ReactNode
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
@@ -34,6 +39,7 @@ export function AutopilotHeader({
         )}
       </h2>
       <div className="flex shrink-0 items-center gap-1.5">
+        {director}
         {rulesSupported && (
           <Button
             size="xs"

@@ -84,3 +84,63 @@ test('only visible parents count. A cycle terminates and a shared row exposes no
   visible.set('sub', { ...sub, parentSessionId: 'sub' })
   expect(towerRow(row, visible, 'me', false).botId).toBeUndefined()
 })
+
+const link = (n: number, extra: Record<string, unknown>) => ({
+  id: `l${n}`,
+  key: `k${n}`,
+  provider: 'github' as const,
+  integrationId: 'i',
+  resourceId: String(n),
+  title: 'PR',
+  url: `https://example.test/pull/${n}`,
+  state: 'open',
+  number: n,
+  linkedAt: now.toISOString(),
+  ...extra,
+})
+
+test('the tower contract fields are optional: requester for every row, project and PRs only on owned rows', () => {
+  const names = {
+    people: new Map([
+      ['me', { name: 'Ana', avatarUrl: 'https://example.test/a.png' }],
+      ['viewer', { name: 'Bia' }],
+    ]),
+    projects: new Map([['p1', 'Site']]),
+  }
+  const linked = {
+    ...row,
+    parentSessionId: undefined,
+    mexericaProjectId: 'p1',
+    linkedResources: [
+      link(1, { repository: 'org/app' }),
+      link(2, { state: 'closed', mergedAt: now.toISOString() }),
+      link(3, { state: 'closed' }),
+      link(4, { kind: 'issue' }),
+      { ...link(5, {}), provider: 'gitlab' as const },
+    ],
+  }
+
+  expect(towerRow(linked, new Map(), 'me', false, undefined, names)).toMatchObject({
+    requester: { userId: 'me', name: 'Ana', avatarUrl: 'https://example.test/a.png' },
+    project: { id: 'p1', name: 'Site' },
+    prs: [
+      { number: 1, state: 'open', url: 'https://example.test/pull/1', repo: 'org/app' },
+      { number: 2, state: 'merged', url: 'https://example.test/pull/2' },
+      { number: 3, state: 'closed', url: 'https://example.test/pull/3' },
+    ],
+  })
+  const shared = towerRow(linked, new Map(), 'viewer', false, undefined, names)
+
+  expect(shared.requester).toEqual({
+    userId: 'me',
+    name: 'Ana',
+    avatarUrl: 'https://example.test/a.png',
+  })
+  expect(shared).not.toHaveProperty('project')
+  expect(shared).not.toHaveProperty('prs')
+  // Without a source, no field and no empty placeholder: an older reader sees the same row.
+  const bare = towerRow({ ...linked, linkedResources: [] }, new Map(), 'me', false)
+
+  for (const field of ['requester', 'project', 'prs', 'code', 'meetings'])
+    expect(bare).not.toHaveProperty(field)
+})

@@ -19,8 +19,7 @@ import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
-import { permissionCard } from './card-identity'
-import { takesVoice } from './engines'
+import { claimForVoice, takesVoice, voiceCard } from './engines'
 import { saidByVoice } from './origin'
 import { queuedRun } from './queued-run'
 
@@ -142,7 +141,7 @@ export function conversationBridge(call: VoiceCall): ChatBridge {
       )
       const ids = waits.map((wait) => wait.waitId)
       const only = waits.length === 1 ? waits[0] : undefined
-      const known = only?.ref ? permissionCard(only.waitId) : undefined
+      const known = only?.ref ? await voiceCard(sessionId, only.waitId) : undefined
       const card =
         only?.ref && known
           ? {
@@ -207,8 +206,9 @@ async function sendToBot(
     actorUserId: userId,
     metadata,
   })
-  const claim = await turnRunner.claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
+  const claim = await claimForVoice(call, pending)
 
+  if (claim === 'closed') return { id: '', closed: true }
   if (claim.mode === 'dropped') return null
   if (claim.mode === 'queued') {
     const taken = async (runId: string) => {

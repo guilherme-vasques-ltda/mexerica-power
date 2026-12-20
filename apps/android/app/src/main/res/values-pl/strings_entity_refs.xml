@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">Do zrobienia</string>
+    <string name="entity_schedule">Harmonogram</string>
+    <string name="entity_inbox">Skrzynka odbiorcza</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">Zadanie</string>
+    <string name="entity_done">Gotowe</string>
+    <string name="entity_overdue">Zaległe</string>
+    <string name="entity_active">Aktywny</string>
+    <string name="entity_paused">Wstrzymano</string>
+    <string name="entity_ended">Zakończone</string>
+    <string name="entity_needs_reply">Potrzebuje Twojej odpowiedzi</string>
+    <string name="entity_answered">Odpowiedziano</string>
+    <string name="entity_snoozed">Drzemka</string>
+    <string name="entity_withdrawn">Wycofane</string>
+    <string name="entity_running">Działanie</string>
+    <string name="entity_waiting">Czekam na ciebie</string>
+    <string name="entity_archived">Zarchiwizowane</string>
+    <string name="entity_due_today">Termin na dzisiaj %1$s</string>
+    <string name="entity_unavailable_title">Pozycja niedostępna</string>
+    <string name="entity_unavailable_detail">Usunięto lub nie udostępniono Ci</string>
+    <string name="entity_unavailable">Niedostępne</string>
+    <string name="entity_open_task">Otwórz zadanie</string>
+    <string name="entity_items">Przedmioty</string>
+    <string name="entity_more">+%1$d więcej</string>
+</resources>

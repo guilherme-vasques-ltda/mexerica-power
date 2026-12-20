@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">키를 받는 방법</string>
+    <string name="mexerica_connector_get_setup">설정 방법</string>
+    <string name="mexerica_connector_help_label">이 계정을 알아볼 이름. 예: “운영”.</string>
+    <string name="mexerica_connector_help_url">%1$s에 로그인할 때 브라우저에서 여는 주소입니다.</string>
+    <string name="mexerica_connector_help_secret">키와 비밀번호는 서버에 보관되며 앱에 다시 표시되지 않습니다.</string>
+    <string name="mexerica_connector_summary_aws">봇이 이 AWS 계정의 리소스를 다룰 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_azure">봇이 이 Azure 구독의 리소스를 다룰 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_linode">봇이 Linode 서버를 다룰 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_hetzner">봇이 Hetzner Cloud 서버를 다룰 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_zeabur">봇이 Zeabur 프로젝트를 다룰 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_betterstack">봇이 Better Stack의 모니터, 인시던트, 로그를 볼 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_uptime_kuma">봇이 Uptime Kuma의 모니터를 볼 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_grafana">봇이 Grafana의 대시보드와 알림을 읽을 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_tailscale">봇이 Tailscale 네트워크의 기기를 볼 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_vanta">봇이 Vanta의 컴플라이언스 테스트와 통제를 확인할 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_secureframe">봇이 Secureframe의 컴플라이언스 테스트와 통제를 확인할 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_sonarqube">봇이 SonarQube의 코드 품질과 보안 문제를 읽을 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_notion">봇이 통합에 공유한 Notion 페이지를 읽고 쓸 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_upstash">봇이 Upstash 데이터베이스를 다룰 수 있게 합니다.</string>
+    <string name="mexerica_connector_summary_resend">봇이 Resend로 이메일을 보내고 전송 상태를 확인할 수 있게 합니다.</string>
+    <string name="mexerica_connector_either_betterstack">두 키 중 하나 이상을 입력하세요.</string>
+    <string name="mexerica_connector_either_uptime_kuma">키 또는 사용자 이름과 비밀번호를 사용하세요.</string>
+</resources>

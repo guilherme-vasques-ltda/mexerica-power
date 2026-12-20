@@ -287,4 +287,23 @@ export function chatSessions(file) {
       { timeout: flowTimeout },
       (t) => chat(t, file, scenario.card ? 'card' : 'managed', scenario),
     )
+
+  for (const [card, model] of [
+    ['impossibl', 'impossibl/fixture-abliterated'],
+    ['concentrate', 'fixture-chat'],
+  ]) {
+    const preset = CONNECT_AI_PROVIDERS.find(({ id }) => id === card)
+    assert.equal(preset?.protocol, 'openai-chat', card)
+    test(
+      `ACP direct ${preset.name} connection streams tools with its selected model and refusals`,
+      { timeout: flowTimeout },
+      (t) =>
+        chat(t, file, 'direct', {
+          label: card,
+          protocol: preset.protocol,
+          prefix: new URL(preset.baseUrl).pathname,
+          model,
+        }),
+    )
+  }
 }

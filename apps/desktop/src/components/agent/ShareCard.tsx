@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { t } from '../../i18n'
+import { personName } from '../../mexerica/removed-person/removedPerson'
 import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
 
@@ -193,7 +194,7 @@ export function ParticipantList({
                 className={clsx('!rounded-full', participant.deactivated && 'opacity-50')}
               />
               <span className="min-w-0 flex-1 truncate text-main">
-                {participant.name}
+                {personName(participant)}
                 {participant.id === currentUserId && (
                   <span className="text-tertiary"> {t('(you)')}</span>
                 )}

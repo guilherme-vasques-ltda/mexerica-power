@@ -1,0 +1,93 @@
+import { useState } from 'react'
+
+import { officialMcpCategory } from '../../../shared/mexerica/official-mcp'
+
+import { officialMcpDescription } from './copy'
+import { OfficialMcpCard } from './OfficialMcpCards'
+import {
+  useDisconnectOfficialMcp,
+  useOfficialMcp,
+  useOfficialMcpReturn,
+  useStartOfficialMcp,
+} from './use-official-mcp'
+
+import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
+import type { BrowseCard } from '../composio/browse-card'
+import type { OfficialMcpSignInTarget } from './window-api'
+
+/**
+ * The official connectors in the Connectors grid: each card in its category, the sign-in in the
+ * system browser, the acceptance a broad-only provider needs first, and a card's detail.
+ */
+export function useOfficialMcpCards(
+  teamId: string,
+  matches: (words: string) => boolean,
+  hidden: readonly OfficialMcpId[] = [],
+) {
+  const providers = useOfficialMcp(teamId) ?? []
+  const start = useStartOfficialMcp(teamId)
+  const disconnect = useDisconnectOfficialMcp(teamId)
+  const [detail, setDetail] = useState<OfficialMcpId | null>(null)
+  const [consent, setConsent] = useState<{
+    id: OfficialMcpId
+    target?: OfficialMcpSignInTarget
+  } | null>(null)
+
+  useOfficialMcpReturn(teamId)
+  const shown = providers.filter(
+    ({ id, name }) =>
+      !hidden.includes(id) && matches(`${name} ${id} ${officialMcpDescription(id)}`),
+  )
+  /** Another account (`add`), or one of the person's again (`connection`); a broad-only one asks first. */
+  const signIn = (provider: OfficialMcpProvider, target?: OfficialMcpSignInTarget) => {
+    if (provider.broadOnly) setConsent({ id: provider.id, ...(target && { target }) })
+    else start.mutate({ id: provider.id, ...(target && { target }) })
+  }
+
+  return {
+    teamId,
+    providers,
+    busy: start.isPending || disconnect.isPending,
+    /** The cards of one category, after the search. */
+    inCategory: (category: string) =>
+      shown.filter(({ id }) => officialMcpCategory(id) === category),
+    /** A click always opens the connector's page, connected or not. */
+    activate: (provider: OfficialMcpProvider) => setDetail(provider.id),
+    signIn,
+    accept: () => {
+      if (!consent) return
+      setConsent(null)
+      start.mutate({ ...consent, acceptBroad: true })
+    },
+    /** Disconnects one account; the page stays open on the others. */
+    disconnect: (provider: OfficialMcpProvider, account?: { connection: string; name: string }) =>
+      disconnect.mutate({
+        id: provider.id,
+        name: account?.name ?? provider.name,
+        ...(account && { connection: account.connection }),
+      }),
+    detail: providers.find(({ id }) => id === detail) ?? null,
+    consent: providers.find(({ id }) => id === consent?.id) ?? null,
+    closeDetail: () => setDetail(null),
+    closeConsent: () => setConsent(null),
+  }
+}
+
+export type OfficialMcpCardsState = ReturnType<typeof useOfficialMcpCards>
+
+/** The cards of one category, with what the tabs and the sort read. */
+export function officialMcpCards(state: OfficialMcpCardsState, category: string): BrowseCard[] {
+  return state.inCategory(category).map((provider) => ({
+    key: `official-${provider.id}`,
+    name: provider.name,
+    connected: provider.connection !== undefined,
+    shared: false,
+    node: (
+      <OfficialMcpCard
+        key={`official-${provider.id}`}
+        provider={provider}
+        onActivate={() => state.activate(provider)}
+      />
+    ),
+  }))
+}

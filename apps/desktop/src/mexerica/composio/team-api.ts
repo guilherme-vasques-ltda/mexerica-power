@@ -1,8 +1,12 @@
 import { googleLinkApi } from '../google-link-api.ts'
 
+import type { CatalogPageQuery } from './pages-contract.ts'
+
 /** Team connections and share requests (MEP-96), spread into the app API. */
 export const teamConnectionApi = {
   ...googleLinkApi,
+  atlasCatalogPage: (query: CatalogPageQuery) => window.api.atlasCatalogPage(query),
+  atlasCatalogCounts: (query: CatalogPageQuery) => window.api.atlasCatalogCounts(query),
   atlasTeamConnections: (teamId: string) => window.api.atlasTeamConnections(teamId),
   atlasStartTeamConnection: (teamId: string, toolkit: string, reconnect?: string) =>
     window.api.atlasStartTeamConnection(teamId, toolkit, reconnect),

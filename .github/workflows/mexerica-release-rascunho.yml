@@ -1,0 +1,86 @@
+name: Mexerica release draft
+
+# Creates the GitHub release of a version that is already published, with the
+# app's own version as tag and title (desktop-vX.Y.Z, "Mexerica Desktop X.Y.Z").
+# It only ever creates a draft: no tag is pushed, nothing is attached and the
+# release stays unpublished until a maintainer publishes it by hand. Dispatch-
+# only and only from main, so the reviewed copy of this file and of the script
+# is what runs. The inherited release-*.yml workflows stay untouched and run only
+# in the upstream repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: App whose version was published
+        type: choice
+        options: [desktop, ios, android, cli]
+        required: true
+      version:
+        description: Published version, X.Y.Z
+        type: string
+        required: true
+      source_sha:
+        description: Full SHA of the commit that was built (on main or a release/* branch)
+        type: string
+        required: true
+      previous_sha:
+        description: Full SHA of the previous release of the same app, for the change list (optional)
+        type: string
+        required: false
+
+concurrency:
+  group: mexerica-release-draft
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  draft:
+    name: Create the release draft
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Build tag, title and notes
+        env:
+          COMPONENT: ${{ inputs.component }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          PREVIOUS_SHA: ${{ inputs.previous_sha }}
+        run: |
+          set -euo pipefail
+          node scripts/mexerica/github-release.mjs "$COMPONENT" "$VERSION" "$SOURCE_SHA" "$PREVIOUS_SHA" > "$RUNNER_TEMP/release.json"
+      - name: Create the draft, failing if the tag or a release already exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          tag=$(jq -er .tag "$RUNNER_TEMP/release.json")
+          title=$(jq -er .title "$RUNNER_TEMP/release.json")
+          jq -er .notes "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/notes.md"
+          export tag title
+          if gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref' | grep -qx "refs/tags/$tag"; then
+            echo "::error::Tag $tag already exists"
+            exit 1
+          fi
+          if gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,name \
+            --jq '.[] | select(.tagName == $ENV.tag or .name == $ENV.title) | .tagName' | grep -q .; then
+            echo "::error::A release or draft for $tag already exists"
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE_SHA" \
+            --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Draft **$title** created for tag \`$tag\` at \`$SOURCE_SHA\`. Publish it by hand when ready." >> "$GITHUB_STEP_SUMMARY"

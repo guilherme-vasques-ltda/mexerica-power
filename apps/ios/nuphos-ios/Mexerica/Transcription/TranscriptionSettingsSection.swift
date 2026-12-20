@@ -3,8 +3,13 @@ import SwiftUI
 /// Settings -> Voice -> audio and video transcription: the person's own key and the managed minutes
 /// used this month. Shown only where the server offers one of them.
 struct TranscriptionSettingsSection: View {
+    /// The whole section on the earlier screen; on the Voice screen in blocks, the block with the
+    /// minutes and, apart, the Mamute account among the connected accounts.
+    enum Part { case whole, block, account }
+
     @Environment(AuthSession.self) private var session
     let offer: TranscriptionCapabilities
+    var part: Part = .whole
     @State private var usage: TranscriptionUsage?
     /// Nil until read, so a failed read never looks like "no key".
     @State private var key: VoiceKey??
@@ -17,7 +22,12 @@ struct TranscriptionSettingsSection: View {
 
     var body: some View {
         Section {
-            if offer.managed, let usage {
+            if part == .account { VoiceUsesLine(uses: [.transcription]) }
+            if part == .block {
+                Text("Mamute keeps the audio and the text for 7 days and deletes them on its own; there is no way to delete them sooner.")
+                    .foregroundStyle(.secondary)
+            }
+            if part != .account, offer.managed, let usage {
                 Text(TranscriptionText.used(usage))
                 if usage.quotaExceeded {
                     Text(TranscriptionText.quotaExceeded(usage, offer: offer)).foregroundStyle(Theme.attention)
@@ -29,7 +39,7 @@ struct TranscriptionSettingsSection: View {
                     }
                 }
             }
-            if offer.personalKey {
+            if part != .block, offer.personalKey {
                 if let key {
                     VoiceKeyRows(saved: key, tested: tested, testing: testing, busy: busy, draft: $draft,
                                  onTest: test, onRemove: { run { try await TranscriptionAPI.removeKey(token: $0); return nil } },
@@ -43,16 +53,22 @@ struct TranscriptionSettingsSection: View {
                 if let failure { Text(failure).foregroundStyle(Theme.attention) }
             }
         } header: {
-            Text("Audio and video transcription")
+            switch part {
+            case .whole: Text("Audio and video transcription")
+            case .block: Text("Transcribe audio and video")
+            case .account: Text(verbatim: "Mamute")
+            }
         } footer: {
-            if offer.personalKey {
+            if part == .block {
+                Text("Your Bots can turn the audio and video messages they receive into text.")
+            } else if part == .whole, offer.personalKey {
                 Text("Mamute keeps the audio and the text for 7 days and deletes them on its own; there is no way to delete them sooner.")
             }
         }
         .listRowBackground(Theme.surface)
         .task {
-            if offer.managed { usage = await TranscriptionAPI.usage(token: session.token) }
-            if offer.personalKey { await reload() }
+            if part != .account, offer.managed { usage = await TranscriptionAPI.usage(token: session.token) }
+            if part != .block, offer.personalKey { await reload() }
         }
     }
 

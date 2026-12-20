@@ -1,15 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
+import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { authSession } from '../../../auth-session.ts'
 import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
 import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
-import { desktopDecisionCredentials } from './desktop-decision-credentials.ts'
-import { geminiBase } from './decision-providers.ts'
-import { reuseFor, withSessionConsent } from './settings-wire.ts'
+import { effectiveQuickSettings, withSessionConsent } from './settings-wire.ts'
 import { computerGate } from '../../local-runtime/mac-screen-app.ts'
 import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
@@ -20,6 +20,7 @@ import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
+import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
 import { startSkybergaInputGuard } from './input-guard.ts'
 import { createOverlayHost } from './overlay-host.ts'
 import { preferences } from './preferences.ts'
@@ -28,9 +29,12 @@ import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/s
 import { createCaptureAdapter } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
-import { sameGrant } from './safety-gate.ts'
+import { sameGrant, sameSurface } from './safety-gate.ts'
+import { createBotInk } from './bot-ink.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
+import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
 import type { Binding } from './session-link.ts'
@@ -53,8 +57,6 @@ export function createDesktopSession(state: PanelState) {
   const dir = app.getPath('userData')
   const access = computerGate(join(dir, 'local-runtime'))
   const guardPath = join(root, 'skyberga-guard')
-  const overlayPath = join(root, 'skyberga-overlay')
-  const keychain = skybergaProviderKeychain(keychainFor)
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -64,13 +66,16 @@ export function createDesktopSession(state: PanelState) {
 
     return key
   }
-  const values = () => prefs.load(account())
-  const credentials = desktopDecisionCredentials(dir, keychain)
+  const keychain = scopedDecisionKeychain(skybergaProviderKeychain(keychainFor), account)
+  const values = () => {
+    const saved = prefs.load(account())
+
+    return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
+  }
   let live: SkybergaGrant | null = null
-  let cloud = false
   let exclusions: readonly number[] = []
   const overlay = createOverlayHost({
-    executable: overlayPath,
+    executable: join(root, 'skyberga-overlay'),
     deferLaunch: true,
     exclusions: (ids) => {
       exclusions = ids
@@ -117,6 +122,7 @@ export function createDesktopSession(state: PanelState) {
     return binding && next?.teamId === binding.teamId && matches(binding, next) ? binding : null
   }
   const current = (grant: SkybergaGrant) =>
+    !captureHeld() &&
     skybergaEnabled() &&
     live !== null &&
     sameGrant(grant, live) &&
@@ -124,20 +130,15 @@ export function createDesktopSession(state: PanelState) {
     connected() &&
     values().enabled &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
-  const decision = (): DecisionConfig => {
-    const config = values().decision
-
-    return { ...config, availability: config.source !== 'cloud' || cloud ? 'available' : 'offline' }
-  }
+  const decision = (): DecisionConfig => ownDecision(values().decision, desktopFeatures.jev)
 
   async function available(b: Binding) {
     const response = await cloudRequest(b, connected())
 
     if (!response.ok) return false
-    const result = (await response.json()) as { enabled?: boolean; cloud?: boolean }
+    const result = (await response.json()) as { enabled?: boolean; liveProviders?: unknown }
 
-    cloud = result.cloud === true
-    if (matches(b, active())) controller.refreshDecisionSettings()
+    setLiveOffer(result.liveProviders)
 
     return result.enabled === true
   }
@@ -162,16 +163,7 @@ export function createDesktopSession(state: PanelState) {
     consentRevision: () => prefs.consentRevision() + runtime.controller.decisionConsentRevision(),
     current,
     keychain,
-    geminiBase,
-    readKey: (source, authorized) =>
-      credentials.read(source, reuseFor(sessionDecision(), values()), authorized),
-    cloud: (body, signal) => {
-      const b = active()
-
-      if (!b) throw new Error('Offline')
-
-      return cloudRequest(b, connected(), body, signal)
-    },
+    cloud: async () => new Response(null, { status: 404 }),
   })
   const crops = createCropDelivery({
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
@@ -204,7 +196,8 @@ export function createDesktopSession(state: PanelState) {
   })
   const { sink: liveInput, attach } = createLiveInput()
   const runtime: ReturnType<typeof createSkybergaRuntime> = createSkybergaRuntime({
-    enabled: () => skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
+    enabled: () =>
+      !captureHeld() && skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
     connected,
     grantAllowed: current,
     generationChanged: (grant) => {
@@ -216,6 +209,7 @@ export function createDesktopSession(state: PanelState) {
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
+    prepareQuickInput: (input, target, signal) => driver.prepareQuickInput(input, target, signal),
     ...runner,
     show: overlay.show,
     surface: (target) => {
@@ -229,6 +223,7 @@ export function createDesktopSession(state: PanelState) {
         : null
     },
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
+    browserPage: (surface) => driver.browser.pageOf(surface.appPid, surface.windowId),
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
     // Raw legacy calls cannot attest their origin or a one-use exec approval.
     hadSurfaceRead: () => true,
@@ -260,10 +255,32 @@ export function createDesktopSession(state: PanelState) {
       },
     },
     decisionSettings: decision,
+    startMode: () => (values().allowAct ? 'act' : 'show'),
   })
   const { controller } = runtime
+  const inkEnabled = (grant: SkybergaGrant) =>
+    grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
+  const ink = createBotInk({
+    overlay,
+    enabled: inkEnabled,
+    surface: (grant) => {
+      if (!inkEnabled(grant)) return null
+      const snapshot = controller.snapshot(grant)
+
+      if (snapshot?.state !== 'idle' && snapshot?.state !== 'observing') return null
+      const admitted = runtime.checkCapture(grant)
+
+      if (admitted.kind !== 'allowed') return null
+      const metadata = driver.metadata(admitted.surface)
+
+      return metadata && sameSurface(admitted.surface, metadata)
+        ? { ...admitted.surface, bounds: metadata.windowFrame, displayId: metadata.displayId }
+        : null
+    },
+  })
 
   return {
+    ink,
     runtime,
     crops,
     controller,
@@ -274,7 +291,6 @@ export function createDesktopSession(state: PanelState) {
     connected,
     stop: () => void controller.shutdown(),
     dir,
-    overlayPath,
     root,
     capture,
     liveInput,
@@ -283,14 +299,9 @@ export function createDesktopSession(state: PanelState) {
     prefs,
     account,
     keychain,
-    credentials,
     pane,
     active,
     decision,
     available,
-    cloudReady: () => cloud,
-    resetCloud: () => {
-      cloud = false
-    },
   }
 }

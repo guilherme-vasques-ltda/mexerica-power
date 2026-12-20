@@ -340,10 +340,16 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
     }
 
     runtime = {
-      id: 'local_owner_computer_opencode_card',
-      provider: 'opencode',
-      label: 'Card',
-      local: { ...local, instanceId: 'card', engine: { origin: 'external', version: '2' } },
+      id: enabled
+        ? 'local_owner_computer_mexerica-engine_profile'
+        : 'local_owner_computer_opencode_card',
+      provider: enabled ? 'mexerica-engine' : 'opencode',
+      label: enabled ? 'Studio' : 'OpenCode',
+      local: {
+        ...local,
+        instanceId: enabled ? 'profile' : 'card',
+        engine: { origin: enabled ? 'embedded' : 'external', version: '1' },
+      },
       kind: 'local',
       status: 'active',
       createdAt: '',
@@ -355,16 +361,7 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
         engineDefault: async (...args: unknown[]) => {
           calls.push(args)
 
-          return {
-            ...runtime,
-            id: 'local_owner_computer_mexerica-engine_profile',
-            label: 'Studio',
-            provider: 'mexerica-engine',
-            local: {
-              ...local,
-              engine: { origin: 'embedded', version: '1', sourceInstanceId: 'card' },
-            },
-          }
+          return runtime
         },
       },
     })
@@ -372,10 +369,13 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    assert.deepEqual(calls, enabled ? [['team', runtime.id, 'nuphos-custom/chosen']] : [])
+    assert.deepEqual(
+      calls,
+      enabled && !coordinate ? [['team', runtime.id, 'nuphos-custom/chosen']] : [],
+    )
     if (coordinate && enabled) {
       assert.equal(created.length, 0)
-      assert.match(container.textContent ?? '', /unavailable with Mexerica Engine/)
+      assert.match(container.textContent ?? '', /Coordination doesn't work with this AI yet/)
       assert.equal(
         container.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
         'false',
@@ -389,10 +389,7 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
       (created[0] as { starter?: string }).starter,
       coordinate ? 'coordinate' : undefined,
     )
-    assert.equal(
-      (created[0] as { runtimeId: string }).runtimeId,
-      enabled ? 'local_owner_computer_mexerica-engine_profile' : runtime.id,
-    )
+    assert.equal((created[0] as { runtimeId: string }).runtimeId, runtime.id)
     assert.deepEqual(created[0] && (created[0] as { title: string }).title, 'Helper')
     assert.deepEqual(opened, ['made-chat'])
   } finally {
@@ -547,7 +544,7 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
 
       assert.ok(choice)
       await act(() => choice.click())
-      assert.match(container.textContent ?? '', /unavailable with Mexerica Engine/)
+      assert.match(container.textContent ?? '', /Coordination doesn't work with this AI yet/)
       assert.equal(
         container.querySelector('[role="checkbox"]')?.getAttribute('aria-disabled'),
         'true',

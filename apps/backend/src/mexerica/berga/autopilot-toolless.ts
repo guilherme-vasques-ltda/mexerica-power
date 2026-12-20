@@ -1,0 +1,38 @@
+// The tool-less guarantees of the stalled-task classifier's runtime session.
+import type {
+  OpenAbPermissionOutcome,
+  OpenAbPermissionRequest,
+} from '@/lib/claude-code-preview/openab-acp-session'
+
+export const TOOLLESS_TURN_MARK = 'mexerica-toolless-turn.1'
+export const TOOLLESS_TURN_ENV = 'MEXERICA_TOOLLESS_TURN'
+
+/** Denies every tool permission request so the isolated classifier can never act. */
+export function denyAllPermissions(
+  request: OpenAbPermissionRequest,
+): Promise<OpenAbPermissionOutcome> {
+  const reject = request.options.find(
+    (option) => option.kind === 'reject_once' || option.kind === 'reject_always',
+  )
+
+  return Promise.resolve(
+    reject
+      ? { outcome: { outcome: 'selected', optionId: reject.optionId } }
+      : { outcome: { outcome: 'cancelled' } },
+  )
+}
+
+/** Verifies the runtime reports permission relay, HTTP session metadata forwarding, and Claude's hard tool-less profile mark. */
+export function toollessTurnRuntime(init: Record<string, unknown>): boolean {
+  const caps = init.agentCapabilities as
+    { _meta?: Record<string, unknown>; mcpCapabilities?: { http?: unknown } } | undefined
+  const adapter = caps?._meta?.['dev.openab/adapterVersion']
+
+  return (
+    caps?._meta?.['dev.openab/permissionRelay'] === true &&
+    caps.mcpCapabilities?.http === true &&
+    typeof adapter === 'string' &&
+    adapter.startsWith('claude-agent-acp@') &&
+    adapter.split('+').includes(TOOLLESS_TURN_MARK)
+  )
+}

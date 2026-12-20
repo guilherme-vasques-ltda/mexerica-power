@@ -1,0 +1,40 @@
+# Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
+
+## Desktop (macOS, Windows, Linux)
+The full workspace app. Runs both the UI and your local computer host for Bots.
+
+### Main workspace areas
+Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
+
+### New Tab & Split Panes beside a chat
+Opening a **New tab** alongside a Bot or Task chat gives access to:
+- **Projects** (when enabled on the server)
+- **Browser** (*Navegador*): embedded web browser with page-level **pin comments** and extension support.
+- **Files** (*Arquivos*): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
+- **Local terminal** (*Terminal local*): interactive shell on your own machine.
+- **AI terminal** (*Terminal da IA*): terminal where the active conversation's AI works (requires an open conversation).
+- **Maps** (*Mapas* / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only).
+- **Screens** (*Telas* / Designs): clickable UI screen prototypes.
+- **Monitoring** (*Monitoramento*): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
+
+### Code & GitHub PR integration
+Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
+
+## Mobile (iOS & Android)
+- **How to connect:** install the Mexerica app on iPhone/iPad or Android and **sign in with the same account** (Google, Apple on iOS, e-mail code, password + 2FA, or self-hosted HTTPS server). Your teams, Berga, Bots, Tasks, Inbox, Projects, Vault, terminal, and remote desktop viewer (RFB/VNC) sync automatically.
+- **Important limit:** Bots **do not run on phones**. You chat, approve Inbox cards, manage computers/Boxes, and control computer access permissions (`screen`, `apps`, `terminal`) from mobile. Holding a computer's screen on mobile pauses the Bot.
+- **Attachments in a chat:** the composer has **Take photo** (opens the camera; on iPhone it asks for camera access the first time), **Photos**, **Files** and **Paste**. The photo is sent with your message and the Bot sees it, in a new or an existing conversation. If a photo or file can't be used in that conversation, the app says so in your language: attach it again there and send.
+- **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** does not have Device apps.
+- **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
+
+## Mexerica for Chrome (Extension, Manifest V3)
+Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.
+- **Side panel per tab:** chat with Bots alongside any site, attach images, dictate voice, or toggle **Use this page** (reads URL, title, selection, and visible text — **never** reads `<input>` values).
+- **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
+- **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
+- **X (`@mexericabot`):** optional helper on `x.com`/`twitter.com` to draft replies to mentions — you always publish replies yourself; the extension never posts on its own.
+
+## CLI (`mexerica`, Rust)
+Talks to the same API as Desktop for interactive terminal use and scripting.
+- Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
+- Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).

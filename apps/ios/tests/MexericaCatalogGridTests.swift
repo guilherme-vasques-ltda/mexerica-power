@@ -175,6 +175,15 @@ enum MexericaCatalogGridTests {
                                                                     (jira, [ConnectorBinding(connectorKey: "jira", id: "j1", label: "Support", detail: nil)])],
                                cards: Grid.cards(services: [entry("todoist")], rows: [], query: "jira"), query: "jira")
         check(found.map(\.id) == ["native:jira:j1"], "the search narrows the native rows too")
+        // The official MCP cards sit in their contract's category, sorted with the rest (MEP-1032).
+        let official = MexericaOfficialMcp.known.map { MexericaOfficialMcp.Provider(id: $0.id, available: true, broadOnly: false, connection: nil) }
+        let sales = Grid.items(.sales, native: [], cards: Grid.cards(services: [entry("hubspot", "HubSpot")], rows: [], query: ""), query: "", official: official)
+        check(sales.map(\.id) == ["official-mcp:helium10", "catalog:hubspot", "official-mcp:junglescout", "official-mcp:titanos"],
+              "Titanos, Helium 10 and Jungle Scout are with sales")
+        check(Grid.items(.social, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:otto"], "Otto Doti is with social media")
+        check(Grid.items(.finance, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:visor"], "Visor Finance is with finance")
+        check(Grid.items(.media, native: [], cards: [], query: "", official: official).map(\.id) == ["official-mcp:higgsfield"], "Higgsfield is with media")
+        check(Grid.items(.sales, native: [], cards: [], query: "jungle", official: official).map(\.id) == ["official-mcp:junglescout"], "the search finds them")
 
         // An open service keeps its card when its last account goes, and follows the list while it is there.
         let gone = Grid.current(sentry, in: Grid.cards(services: [], rows: [], query: ""), rows: [])

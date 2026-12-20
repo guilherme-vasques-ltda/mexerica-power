@@ -129,6 +129,10 @@ async function box(runtimeId: string, deps: BoxUpdateDeps) {
   return ref && (await deps.isBox(ref)) ? { ref, status: await deps.status(ref) } : null
 }
 
+// Older hosts omitted `version` when rejecting a CLI below MIN_VERSIONS and named it in `probeError`.
+const probeErrorVersion = (cli?: { probeError?: string }) =>
+  /\b(\d+\.\d+\.\d+)\s+is too old to run here\./u.exec(cli?.probeError ?? '')?.[1]
+
 /** The update a Box agent's card shows; undefined for any other computer, or a Box that is away. */
 export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
   const found = await box(runtimeId, deps)
@@ -145,20 +149,22 @@ export async function boxUpdateStatus(runtimeId: string, deps = defaultDeps) {
   if (currentVersion && release)
     state = newerRuntimeVersion(release.version, currentVersion) ? 'available' : 'current'
   // Every agent CLI the host runs, which the same update brings to its latest.
-  const agents = Object.entries(found.status.agents).flatMap(([provider, agent]) =>
-    agent.version
+  const agents = Object.entries(found.status.agents).flatMap(([provider, agent]) => {
+    // The host reports "<provider> <version>".
+    const currentVersion = agent.version?.split(' ').at(-1) ?? probeErrorVersion(agent.cli)
+
+    return currentVersion
       ? [
           {
             provider,
-            // The host reports "<provider> <version>".
-            currentVersion: agent.version.split(' ').at(-1),
+            currentVersion,
             latestVersion: latestAgents[provider],
             ...(agentUpdate?.updating === provider && { updating: true }),
             ...(agentUpdate?.error?.provider === provider && { error: agentUpdate.error.message }),
           },
         ]
-      : [],
-  )
+      : []
+  })
 
   return {
     state,

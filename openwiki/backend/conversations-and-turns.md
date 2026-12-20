@@ -43,6 +43,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts
+  - id: openwiki-source-4c8b142406b3848733bb3b59
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts
   - id: openwiki-source-99ead5c12a50c1227d2b134b
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.test.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
@@ -55,6 +57,20 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
     resource: repo://apps/backend/src/lib/diagram-ops.test.ts
+  - id: openwiki-source-d42beab3a8cf93ae1c7cef87
+    resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
+  - id: openwiki-source-6719860b1600b915f87fb128
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
+  - id: openwiki-source-96a9a1a7f1a1f864d8afa4d3
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.ts
+  - id: openwiki-source-bbbb84f318a9473507902382
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts
+  - id: openwiki-source-a4b28cbf314b147314f863e4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.ts
+  - id: openwiki-source-9b13f8ea84dc60bb4571e6a4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts
+  - id: openwiki-source-b0aaa95b79afe1f18d2f2e23
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended.ts
   - id: openwiki-source-640d464eae5b87a453ab1ff6
     resource: repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts
   - id: openwiki-source-b3a555d1e473cc8fd4d6771f
@@ -95,10 +111,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/decision-cards/lifecycle.mongo.test.ts
   - id: openwiki-source-ec8d0a72cb7e6155f16e0a43
     resource: repo://apps/backend/src/mexerica/decision-cards/store.ts
+  - id: openwiki-source-5bdc2aa3c8bb4275a4e94245
+    resource: repo://apps/backend/src/mexerica/dispatched-tool/call-shape.ts
+  - id: openwiki-source-d797bc1ea630694cf7a927ac
+    resource: repo://apps/backend/src/mexerica/dispatched-tool/dispatched-tool.test.ts
+  - id: openwiki-source-5853d63c9a9631d708d19f88
+    resource: repo://apps/backend/src/mexerica/dispatched-tool/permission-name.ts
   - id: openwiki-source-0460a12d6648c9fa6c007c71
     resource: repo://apps/backend/src/mexerica/engine/actions.test.ts
   - id: openwiki-source-b5ae8fc74188165b1f27cbf2
     resource: repo://apps/backend/src/mexerica/engine/chat.test.ts
+  - id: openwiki-source-60e8542b23dd8bbc26c0744e
+    resource: repo://apps/backend/src/mexerica/engine/instructions.ts
   - id: openwiki-source-ed461e33d0b94c698306362b
     resource: repo://apps/backend/src/mexerica/engine/turn-check.test.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
@@ -171,6 +195,8 @@ sources:
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
+  - id: openwiki-source-7101f94bdc3b7d13c85a30bf
+    resource: repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
   - id: openwiki-source-b8a54e626b933fdede103bb7
@@ -325,6 +351,20 @@ The transfer laboratory is an unmounted route factory that requires a simulated
 adapter. It reserves and verifies tickets against the existing group and part
 without production registration or a public capability announcement.
 
+### Bot base prompt
+
+The backend selects the localized base prompt before adding the Bot's
+identity. By default it uses the Mexerica opening and retains the remaining
+applicable sections from the original template. If expected sections are
+missing, it falls back to the original template rather than applying a
+partial change. See the [server setting](../operations/self-hosting-deployment.md#bot-base-prompt).
+
+With the core enabled, a delegated task gets a task role. Grouping a Bot
+under another conversation does not turn it into a task. Berga keeps its
+own role. The backend marks a turn as unattended only when every input,
+including queued messages, is an automation trigger. A user message in
+the same turn prevents that designation.
+
 ## Runs and streaming
 
 ### Gateway context budget
@@ -354,6 +394,10 @@ Turn phases are appended as frames (`saving-turn`, `connecting-model`,
 `thinking`, …) so clients can show progress before the first token.
 
 ## Decisions and approvals
+
+An approval given through the dispatcher covers only that call. The card shows
+the call that was decided, and tool names are normalized before the approval
+is checked, so the same tool cannot escape the check under another name.
 
 The live wait and the persisted approval card have separate lifetimes.
 When the wait times out, the action does not run. The card can still take
@@ -397,6 +441,13 @@ Task. Archived conversations stay intact and readable; lists hide them only when
 asked.
 
 ## Embedded Bot turns
+
+The embedded Engine uses a separate, shorter core for chats, Bots and
+delegated tasks. The server places it after the chat marker and before
+the conversation's instructions. If the [core switch](../operations/self-hosting-deployment.md#bot-base-prompt)
+is off or the template cannot be read, the marker and instructions remain.
+Changing only the core does not trigger an instruction update in an open
+session.
 
 An existing Bot keeps its [selected engine](bots.md#choosing-an-engine).
 The backend checks the live Bot, owner, membership and turn before allowing

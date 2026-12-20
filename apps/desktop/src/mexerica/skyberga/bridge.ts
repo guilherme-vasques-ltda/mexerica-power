@@ -20,6 +20,9 @@ import type {
   SkybergaErrorCode,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
+import type { SkybergaQuickPatch, SkybergaQuickSettings } from './quick-preferences.ts'
+import type { EngineStatus } from '../../../../../packages/skyberga/src/engine-status.ts'
+
 export type {
   CommandReply,
   ExecutionMode,
@@ -29,6 +32,8 @@ export type {
   SessionMode,
   SessionSnapshot,
   SkybergaBridge,
+  SkybergaQuickPatch,
+  SkybergaQuickSettings,
 }
 
 /** What a refused command answers with: a contract error, or the 409 of a competing session. */
@@ -74,6 +79,8 @@ export type SkybergaShortcuts = { pointAndAsk: string; focusHud: string }
 export type SkybergaSettingsState = JevKeyStatus & {
   liveConfig?: LiveConfig | null
   liveConsent?: boolean
+  /** The most one Live session may spend, in cents; absent reads as the default cap. */
+  liveCapCents?: number
   geminiLiveKeySaved?: boolean
   openaiRealtimeKeySaved?: boolean
   enabled: boolean
@@ -93,6 +100,8 @@ export type SkybergaSettingsState = JevKeyStatus & {
   openaiReuseMexericaKey?: boolean
   /** This month's Mexerica Cloud spend in cents, when main knows it. */
   cloudSpend: { spentCents: number; capCents: number; currency: string } | null
+  /** Skyberga Quick feature flags (all default to off; absent from older saved settings). */
+  quick?: SkybergaQuickSettings
 }
 
 export type SkybergaSettingsPatch = Partial<
@@ -105,6 +114,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'openrouterModel'
     | 'geminiReuseMexericaKey'
     | 'openaiReuseMexericaKey'
+    | 'liveCapCents'
   > & {
     shortcuts: Partial<SkybergaShortcuts>
     source: JevSource
@@ -112,6 +122,7 @@ export type SkybergaSettingsPatch = Partial<
     liveConfig: LiveConfig
     liveConsent: boolean
     liveConsentFor: LiveConfig
+    quick: SkybergaQuickPatch
   }
 >
 
@@ -157,6 +168,8 @@ export type SkybergaSettingsBridge = {
    * source is called without the person's consent: main answers `consent_required` instead.
    */
   testConnection: (source: JevSource) => Promise<ConnectionTest>
+  /** The engine in use on this computer, or why it cannot act there (MEP-1078). */
+  engine?: () => Promise<EngineStatus | null>
 }
 
 /**

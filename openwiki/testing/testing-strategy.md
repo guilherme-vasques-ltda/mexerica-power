@@ -17,6 +17,22 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs
   - id: openwiki-source-57f3ee22799f8aea0824da7b
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
+  - id: openwiki-source-4a2bfda8786cb5a368da17b0
+    resource: repo://apps/backend/scripts/agent-eval/README.md
+  - id: openwiki-source-d2d91b2690fce445f203dc24
+    resource: repo://apps/backend/scripts/agent-eval/eval.ts
+  - id: openwiki-source-39e94e999b2a4f4bb99e4eff
+    resource: repo://apps/backend/scripts/agent-eval/judge.ts
+  - id: openwiki-source-d42beab3a8cf93ae1c7cef87
+    resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
+  - id: openwiki-source-bbbb84f318a9473507902382
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts
+  - id: openwiki-source-f556f0439cf71c56a1dda765
+    resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts
+  - id: openwiki-source-b80f48ef88bc89e543b5fe9d
+    resource: repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts
+  - id: openwiki-source-9b13f8ea84dc60bb4571e6a4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts
   - id: openwiki-source-e8928fa660596691f86f1ec4
     resource: repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
@@ -92,6 +108,21 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 
 ## Backend
 
+From `apps/backend`, run `bun test src/mexerica/agent-prompt/scenarios.test.ts`
+to check [Bot base prompt](../backend/conversations-and-turns.md#bot-base-prompt)
+assembly for ordinary chats, Bots, delegated tasks, Bots in channels and
+automation runs. In the same directory, `roles.test.ts` checks role selection
+and `unattended-turn.test.ts` covers automation turns with and without a
+queued user message.
+The suite uses an in-memory database, checks the core switch in both states
+and enforces a size budget for ordinary chats. It verifies that the expected
+instructions are present, not that a model follows them. See the
+[scenario guide](../../apps/backend/scripts/agent-eval/README.md).
+
+A separate model-based ruler in the same folder runs the scenarios with and
+without the core prompt and judges the replies. It needs model access and is
+run on demand, not by the offline test.
+
 `src/mexerica/mcp-assist/app-proof.test.ts` starts a separate app fixture
 process to exercise [device-assisted MCP](../backend/mcp-server.md#device-assisted-access).
 It checks a single confirmed response and cancellation across session and
@@ -146,6 +177,11 @@ file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
 unsuccessfully if any file failed.
 
 ### Embedded engine checks
+
+In `apps/backend/src/mexerica/agent-prompt/`, `engine.test.ts` checks
+[embedded prompt assembly](../backend/conversations-and-turns.md#embedded-bot-turns)
+and fallback behavior. `scenarios.test.ts` requires each scenario to be
+covered by the Engine or explicitly excluded with a reason.
 
 The Desktop `local-runtime/engine-package.test.mjs` suite checks packaged
 resources and integrity across targets. `engine-upgrade.test.mjs` checks

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
@@ -9,7 +10,10 @@ import {
   credentialsMcpTools,
 } from '@/lib/claude-code-preview/credentials-mcp'
 import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
+import {
+  isStaleTurnBoundContext,
+  resolvePreviewToolContext,
+} from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import {
   dashboardPanelAgent,
   dashboardPanelSessionId,
@@ -18,7 +22,13 @@ import {
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { answerMcp } from '@/lib/mcp/http-answer'
-import { calledToolName, fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
+import {
+  calledToolName,
+  callsToolNamed,
+  callsTools,
+  fail,
+  handleMcpHttpPayload,
+} from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { chatTools } from '@/mexerica/engine/chat'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -84,6 +94,8 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = asyn
   }
   c.set('userId', claims.sub)
   c.set('previewConversationOwnerUserId', claims.own)
+  if (claims.tky) c.set('previewTurnKey', claims.tky)
+  if (claims.tor) c.set('previewTurnOrigin', claims.tor)
   if (claims.engine) c.set('engineGrant', claims.engine)
   if (claims.lim) c.set('previewCredentialLimit', claims.lim)
   await next()
@@ -176,7 +188,14 @@ teamScoped.post('/mcp-tools', (c) =>
       conversationOwnerUserId: agent.conversationOwnerUserId,
       teamId: c.get('teamId'),
       sessionId: agent.sessionId,
+      tokenTurnKey: c.get('previewTurnKey'),
+      tokenTurnOrigin: c.get('previewTurnOrigin'),
     })
+
+    const requireActiveTurn = callsToolNamed(payload, 'update_session_checkpoint')
+
+    if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
+      throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
     return chatTools(
       { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') },
@@ -218,17 +237,7 @@ teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
 // Script-backed native Claude Code skill. The same conversation-scoped bearer
 // as the MCP mounts authenticates these REST calls; Plan itself is not an MCP.
 
-// Mount under team:
-//   /agent-sessions/:sessionId/teams/:teamId/...
-//     aws-accounts/:accountId/credentials
-//     aws-accounts/:accountId/clusters/:name/kubeconfig
-//     gcp-projects/:projectId/clusters/:name/kubeconfig
-//     cloudflare-accounts/:accountId/credentials
-//     linode-accounts/:accountId/credentials
-//     betterstack-integrations/:integrationId/credentials
-//     uptime-kuma-instances/:instanceId/monitors
-//     tailscale-clients/:clientId/credentials
-//     zeabur-providers/:zeaburId/credentials
+// Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)
 teamScoped.route('/gcp-projects/:projectId', projectScoped)
 teamScoped.route('/cloudflare-accounts/:accountId', cloudflareScoped)

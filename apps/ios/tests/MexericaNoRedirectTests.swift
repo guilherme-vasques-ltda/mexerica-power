@@ -169,6 +169,28 @@ struct MexericaNoRedirectTests {
         let landed = folder.appendingPathComponent("plain")
         let plain = try? await MexericaNoRedirect.download(for: URLRequest(url: server.base.appending(path: "/mexerica-storage/objects/t1")), to: landed)
         check(plain?.statusCode == 201 && (try? String(contentsOf: landed, encoding: .utf8)) == #"{"ok":true}"#, "a plain download lands whole")
+
+        // An upload streamed from a file (MEP-1270): the 3xx is an error and its target never receives the bytes;
+        // a plain answer gets the whole file once.
+        let source = folder.appendingPathComponent("recibo.pdf")
+        try? Data("bytes-from-disk-5b1e".utf8).write(to: source)
+        for status in [301, 302, 303, 307, 308] {
+            let path = "/redirect/\(status)/mexerica-storage/objects/u1"
+            let start = server.seen.count
+            var put = URLRequest(url: server.base.appending(path: path))
+            put.httpMethod = "PUT"
+            var refused: Error?
+            do { _ = try await MexericaNoRedirect.upload(for: put, fromFile: source) } catch { refused = error }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            check(refused as? MexericaNoRedirect.Redirected == .init(status: status), "a \(status) upload fails")
+            check(server.seen.dropFirst(start).map(\.path) == [path], "after a \(status) upload, the redirect's target receives nothing")
+        }
+        var put = URLRequest(url: server.base.appending(path: "/mexerica-storage/objects/u1"))
+        put.httpMethod = "PUT"
+        let start = server.seen.count
+        let sent = try? await MexericaNoRedirect.upload(for: put, fromFile: source)
+        check(sent?.1.statusCode == 201 && server.seen.dropFirst(start).map(\.body) == ["bytes-from-disk-5b1e"]
+              && server.seen.last?.method == "PUT", "a plain upload sends the file's bytes once")
         try? FileManager.default.removeItem(at: folder)
 
         if failures > 0 { exit(1) }

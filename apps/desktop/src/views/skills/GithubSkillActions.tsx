@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { SkillPacks } from '../../mexerica/skill-packs/SkillPacks'
+import { SkillsDiscover } from '../../mexerica/skills-discover/SkillsDiscover'
 
 import { GithubSkillInstallDialog } from './GithubSkillInstallDialog'
 import { GithubSkillUpdatesDialog } from './GithubSkillUpdatesDialog'
@@ -36,6 +37,7 @@ export function GithubSkillActions({
         onInstalled={onChanged}
       />
       <SkillPacks teamId={teamId} scope={scope} disabled={disabled} onChanged={onChanged} />
+      <SkillsDiscover teamId={teamId} scope={scope} disabled={disabled} onInstalled={onChanged} />
     </>
   )
 }

@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">搜索</string>
     <string name="mexerica_home_tabs">主标签</string>
     <string name="mexerica_home_new_section">新建会话</string>
-    <string name="mexerica_home_no_section">无会话</string>
+    <string name="mexerica_home_no_section">我的机器人</string>
     <string name="mexerica_home_hint">按住机器人并拖到会话中。点按会话名称可展开或收起</string>
     <string name="mexerica_home_hint_dismiss">隐藏提示</string>
     <string name="mexerica_home_section_open">展开</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">重命名会话</string>
     <string name="mexerica_home_delete">删除</string>
     <string name="mexerica_home_delete_title">删除会话 %1$s？</string>
-    <string name="mexerica_home_delete_body">其中的机器人会回到“无会话”。不会删除任何机器人</string>
+    <string name="mexerica_home_delete_body">其中的机器人会回到“我的机器人”。不会删除任何机器人</string>
     <string name="mexerica_home_section_name">名称</string>
     <string name="mexerica_home_section_placeholder">例如：店铺、客户、个人</string>
     <string name="mexerica_home_create">创建</string>

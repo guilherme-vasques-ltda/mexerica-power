@@ -52,7 +52,7 @@ type ListerSpec<T> = {
   provider: string
   available: (options: AgentCredentialOptions) => T[]
   idOf: (item: T) => string
-  details: (item: T, id: string) => EntryDetails
+  details: (item: T, id: string, options: AgentCredentialOptions) => EntryDetails
   /** The connector treats an absent selection as team-wide reach. */
   unsetMeansAll?: boolean
 }
@@ -65,7 +65,7 @@ export function lister<T>(spec: ListerSpec<T>): Lister {
 
     for (const item of items) {
       const id = spec.idOf(item)
-      const details = spec.details(item, id)
+      const details = spec.details(item, id, options)
 
       if (chosen.has(id)) result.selected.push({ provider: spec.provider, id, ...details })
       else result.unselected.push(unselectedEntry(spec.provider, id, details.label))

@@ -10,6 +10,7 @@ import { sourceName, sourceStateLabel } from './brief-model'
 import { BriefNotice } from './BriefNotice'
 import { BriefSettings } from './BriefSettings'
 import { BRIEF_SOURCES } from './contract'
+import { DirectorBriefCard } from './director/DirectorBriefCard'
 import { useBrief } from './useBrief'
 
 import type { BriefChange, BriefScope } from './brief-model'
@@ -127,17 +128,31 @@ function BriefItems({
 
   return (
     <ul className="flex flex-col gap-1">
-      {data.items.map((item) => (
-        <BriefNotice
-          key={item.id}
-          item={item}
-          focus={data.preferences.focus}
-          pending={write.pending}
-          onOpen={openerOf(item)}
-          onSeen={() => write.mutate({ kind: 'opened', id: item.id })}
-          onDismiss={() => write.mutate({ kind: 'dismiss', id: item.id })}
-        />
-      ))}
+      {data.items.map((item) =>
+        item.kind === 'director' && item.director ? (
+          <DirectorBriefCard
+            key={item.id}
+            item={item}
+            lines={item.director.lines}
+            pending={write.pending}
+            onOpenSession={(sessionId) => {
+              write.mutate({ kind: 'opened', id: item.id })
+              onOpenSession(sessionId)
+            }}
+            onDismiss={() => write.mutate({ kind: 'dismiss', id: item.id })}
+          />
+        ) : (
+          <BriefNotice
+            key={item.id}
+            item={item}
+            focus={data.preferences.focus}
+            pending={write.pending}
+            onOpen={openerOf(item)}
+            onSeen={() => write.mutate({ kind: 'opened', id: item.id })}
+            onDismiss={() => write.mutate({ kind: 'dismiss', id: item.id })}
+          />
+        ),
+      )}
     </ul>
   )
 }

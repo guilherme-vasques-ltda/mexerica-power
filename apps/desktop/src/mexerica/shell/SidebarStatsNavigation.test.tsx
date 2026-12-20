@@ -23,6 +23,7 @@ for (const [key, value] of Object.entries(browser))
 Object.defineProperty(dom, 'api', {
   value: {
     appSetDockBadge: () => Promise.resolve(),
+    authListAccounts: () => Promise.resolve([]),
     agentListConversations: () => Promise.resolve({ conversations: [], nextCursor: null }),
     onChangelogStatus: () => undefined,
     changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
@@ -35,7 +36,8 @@ const { Sidebar } = await import('../../components/sidebar/Sidebar')
 const { setSidebarMode } = await import('../../components/sidebar/sidebarModeStore')
 const { createRoot } = await import('react-dom/client')
 
-async function checkPage(label: string, path: string) {
+/** A page the rail opens: its own button, or Stats from the profile menu. */
+async function checkPage(label: string, path: string, fromProfile = false) {
   const mount = dom.document.createElement('div')
   const root = createRoot(mount as unknown as HTMLElement)
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -51,7 +53,7 @@ async function checkPage(label: string, path: string) {
         <Sidebar
           scope={tab.scope}
           active={tab.active}
-          user={null}
+          user={fromProfile ? ({ id: 'u', name: 'Example Person' } as never) : null}
           onLogout={() => undefined}
           onSelect={(key) =>
             setTab((current) =>
@@ -76,7 +78,10 @@ async function checkPage(label: string, path: string) {
       ),
     )
     const rail = mount.querySelector('[data-app-rail]')
-    const pageButton = rail?.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)
+    const railButton = rail?.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)
+    const pageButton = fromProfile
+      ? rail?.querySelector<HTMLButtonElement>('[aria-label="Example Person"]')
+      : railButton
     const inbox = rail?.querySelector<HTMLButtonElement>('#sidebar-inbox-tab')
     const spacer = rail?.nextElementSibling as HTMLElement | undefined
     const panel = mount.querySelector('aside')
@@ -90,8 +95,17 @@ async function checkPage(label: string, path: string) {
     assert.equal(inbox.getAttribute('aria-selected'), 'true')
 
     await act(() => pageButton.click())
+    if (fromProfile) {
+      assert.equal(railButton, null, `${label} has no rail button`)
+      const item = [...dom.document.querySelectorAll('[role="menuitem"]')].find(
+        (node) => node.textContent?.trim() === label,
+      ) as HTMLElement | undefined
+
+      assert.ok(item, `${label} is in the profile menu`)
+      await act(() => item.click())
+    }
     assert.equal(main.getAttribute('data-route'), `/teams/t/${path}`)
-    assert.equal(pageButton.getAttribute('aria-pressed'), 'true')
+    if (!fromProfile) assert.equal(pageButton.getAttribute('aria-pressed'), 'true')
     assert.equal(inbox.getAttribute('aria-selected'), 'false')
     assert.equal(spacer.style.width, '0px')
     assert.equal(panel.hasAttribute('inert'), true)
@@ -99,7 +113,7 @@ async function checkPage(label: string, path: string) {
 
     await act(() => inbox.click())
     assert.equal(main.getAttribute('data-route'), '/teams/t/inbox')
-    assert.equal(pageButton.getAttribute('aria-pressed'), 'false')
+    if (!fromProfile) assert.equal(pageButton.getAttribute('aria-pressed'), 'false')
     assert.equal(inbox.getAttribute('aria-selected'), 'true')
     assert.equal(spacer.style.width, width)
     assert.equal(panel.hasAttribute('inert'), false)
@@ -111,8 +125,8 @@ async function checkPage(label: string, path: string) {
   }
 }
 
-test('Stats frees the Inbox panel space and Inbox takes it back on return', () =>
-  checkPage('Stats', 'home'))
+test('Stats, from the profile menu, frees the Inbox panel space and Inbox takes it back', () =>
+  checkPage('Stats', 'home', true))
 
 test('Calendar frees the Inbox panel space and Inbox takes it back on return', () =>
   checkPage('Automation calendar', 'schedule'))

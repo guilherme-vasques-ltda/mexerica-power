@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -11,29 +12,26 @@ Usage: setup-credentials.sh <teamId> <installationId|personal> [--for-commit [--
 
   teamId          Nuphos team id (24-char hex)
   installationId  Numeric GitHub App installation id (from
-                  GET /teams/<teamId>/github-installations), or \`personal\` for the
-                  conversation owner's own GitHub account when this conversation
-                  selected it (no team installation needed)
+                  GET /teams/<teamId>/github-installations), or \`personal\` (which directs
+                  you to the server-side GitHub proxies without persisting raw bearers)
 
   --for-commit    Require and print the current Nuphos participant co-author trailer.
                   With --repo and --branch, also print this session's sealed trailer for
                   commits on that branch, which links its PR to the session when opened.
-  --team          Use the team's App identity even when the turn's member connected
-                  a Personal Credential (their own GitHub account is the default).
+  --team          Use the team's App identity explicitly (always used for runtime tokens).
 
 Environment:
   GH_CONFIG_DIR     Optional. Defaults to \$XDG_CONFIG_HOME/gh or \$HOME/.config/gh.
   GIT_CONFIG_GLOBAL Optional. Respected by git when supplied.
   GITHUB_CONNECTION_ID Optional, with \`personal\`. The connectionId of the account
-                    to use when the member connected several GitHub accounts.
+                    to pass to the server-side GitHub read/write proxies.
   NUPHOS_TOKEN       Required. Already exported in the Nuphos agent sandbox.
   NUPHOS_BACKEND_URL Required. Base URL of the Nuphos backend API.
 
-Mints a fresh GitHub App installation token (≤1 h) and configures \`gh\`
-auth so any subsequent tool call can run \`gh\` / \`gh api\` without
-worrying about env vars. Installs \`gh\` first if it isn't on PATH.
-
-For raw curl in another shell, retrieve the token with: \`gh auth token\`.
+Mints a fresh downscoped GitHub App installation token (≤1 h, contents:write + read-only
+scopes; no issues:write or pull_requests:write) and configures \`gh\` / \`git\` auth so
+\`git clone\`, \`git push\`, \`gh pr view\`, and \`gh issue list\` work without env-var dance.
+For creating/commenting/reviewing issues or PRs, use POST /teams/<teamId>/personal-credentials/github/write.
 EOF
   exit 1
 }
@@ -62,10 +60,24 @@ if ! [[ "$team_id" =~ ^[0-9a-fA-F]{24}$ ]]; then
   exit 1
 fi
 
+if [ -z "${NUPHOS_TOKEN:-}" ]; then
+  echo "NUPHOS_TOKEN is not set in this sandbox" >&2
+  exit 1
+fi
+
+base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+umask 077
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}"
+
 if [ "$installation_id" = personal ]; then
-  token_path="personal-credentials/github/token"
-  # With several connected accounts, GITHUB_CONNECTION_ID names the one for this call.
-  [ -z "${GITHUB_CONNECTION_ID:-}" ] || token_path="${token_path}?connectionId=${GITHUB_CONNECTION_ID}"
+  python3 "$script_dir/write-auth.py" --purge "$GH_CONFIG_DIR"
+  echo "Personal GitHub bearer tokens are never persisted in the runtime (MEP-900)." >&2
+  echo "Use the server-side proxies instead (pass connectionId if multiple accounts are connected):" >&2
+  echo "  Read:  POST ${base%/}/teams/$team_id/personal-credentials/github/read  {\"path\":\"/repos/OWNER/REPO\"}" >&2
+  echo "  Write: POST ${base%/}/teams/$team_id/personal-credentials/github/write {\"owner\":\"...\",\"repo\":\"...\",\"target\":\"issue_comment\",\"number\":1,\"payload\":{\"body\":\"...\"}}" >&2
+  exit 1
 elif [[ "$installation_id" =~ ^[1-9][0-9]*$ ]]; then
   token_path="github-installations/$installation_id/token$identity_query"
 else
@@ -73,20 +85,9 @@ else
   exit 1
 fi
 
-if [ -z "${NUPHOS_TOKEN:-}" ]; then
-  echo "NUPHOS_TOKEN is not set in this sandbox" >&2
-  exit 1
-fi
-
-
-base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
-
 # Make sure `gh` exists; idempotent.
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! gh --version >/dev/null 2>&1; then
   bash "$script_dir/install.sh"
-  # install.sh's PATH export only lived in its own subshell; pick it up here
-  # so the gh auth call below can find the binary in the fallback location.
   export PATH="$HOME/.local/bin:$PATH"
 fi
 if ! command -v gh >/dev/null 2>&1; then
@@ -94,7 +95,6 @@ if ! command -v gh >/dev/null 2>&1; then
   exit 1
 fi
 
-# Extra arguments replace the default failure handling (fail fast, retry on any error).
 team_get() {
   local path="$1"
   shift
@@ -109,7 +109,6 @@ team_get() {
     "${base%/}/teams/$team_id/$path"
 }
 
-# Print the body on failure: a 409 personal_credential_account_required lists the accounts.
 if ! token_response="$(team_get "$token_path" --fail-with-body --retry-connrefused)"; then
   echo "Credential fetch failed:" >&2
   printf '%s\n' "$token_response" >&2
@@ -131,59 +130,36 @@ import json, sys
 data = json.load(sys.stdin)
 print(data.get("accountLogin", ""))
 ')"
-acting_as="$(printf '%s' "$token_response" | python3 -c '
-import json, sys
-actor = json.load(sys.stdin).get("actor") or {}
-print(actor.get("login", "") + " through the team GitHub App, limited to its permissions" if actor.get("kind") == "personal" else "the team App")
-')"
 
 if [ -z "$token" ]; then
   echo "Nuphos backend returned no token" >&2
   exit 1
 fi
 
-# Even gh auth login --insecure-storage can change the shared keychain's active
-# token. Write the session config directly; never invoke the login/switch flow.
-umask 077
-export GH_CONFIG_DIR="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}"
 mkdir -p "$GH_CONFIG_DIR"
 chmod 700 "$GH_CONFIG_DIR"
 printf '%s' "$token_response" | python3 "$script_dir/write-auth.py" "$GH_CONFIG_DIR"
 
-# Wire up git's credential helper so `gh repo clone` and plain `git push`
-# authenticate without the agent putting the token into command-line URLs.
 gh auth setup-git --hostname github.com
 
-echo "GitHub installation token loaded for $account_login (installation $installation_id), acting as $acting_as"
+echo "GitHub downscoped installation token loaded for $account_login (installation $installation_id), acting as the team App"
 echo "Expires at: $expires_at"
 
-# Every identity here goes through the GitHub App, so its installation decides
-# what a call may do. Print that now: a later "Resource not accessible by
-# integration" then names a gap the reader can already see. Best effort only.
-if [ "$acting_as" = "the team App" ]; then
-  team_get "github-installations/$installation_id" 2>/dev/null
-else
-  gh api '/user/installations?per_page=100' 2>/dev/null
-fi | python3 -c '
+printf '%s' "$token_response" | python3 -c '
 import json, sys
-want = sys.argv[1]
 data = json.load(sys.stdin)
-for inst in data.get("installations", [data]):
-    inst_id = str(inst.get("id", inst.get("installationId")))
-    if want not in ("personal", inst_id):
-        continue
-    login = (inst.get("account") or {}).get("login") or inst.get("accountLogin")
-    org = (inst.get("target_type") or inst.get("accountType")) == "Organization"
-    owner_path = f"organizations/{login}/" if org else ""
-    granted = ", ".join(f"{k}={v}" for k, v in sorted((inst.get("permissions") or {}).items()))
-    print(f"App permissions on {login}: {granted or None}")
-    print(f"  Installation settings: https://github.com/{owner_path}settings/installations/{inst_id}")
-' "$installation_id" 2>/dev/null || true
+perms = data.get("permissions") or {}
+if perms:
+    account = data.get("accountLogin", "")
+    granted = ", ".join(f"{k}={v}" for k, v in sorted(perms.items()))
+    print(f"Session token permissions on {account}: {granted}")
+' 2>/dev/null || true
 echo
-echo "Use \`gh ...\` or \`gh api /repos/...\` directly. \`gh repo clone owner/repo\` and \`git push\` also work."
+echo "Use \`gh ...\` / \`gh api /repos/...\` for read operations, \`gh repo clone\`, and \`git push\`."
+echo "Note: this session token intentionally excludes issues:write and pull_requests:write (MEP-900)."
+echo "To create, comment on, or review issues/PRs, call: POST ${base%/}/teams/$team_id/personal-credentials/github/write"
 echo "Re-run this script if you get 401."
 
-# Refresh this identity before each commit; shared conversations can change actors.
 if [ -n "$for_commit" ]; then
   printf '%s' "$token_response" | python3 -c '
 import json, re, sys
@@ -195,7 +171,6 @@ if not isinstance(email, str) or not re.fullmatch(r"[^\s<>@\x00-\x1f\x7f]+@[^\s<
     sys.exit("Missing or invalid Nuphos participant email; stop before committing")
 print(f"Co-authored-by: {name.strip()} <{email}>")
 '
-  # Names this session on the PR, so its CI wakes it without a manual bind.
   if [ -n "$trailer_repo" ] && [ -n "$trailer_branch" ]; then
     team_get "github-installations/session-trailer?repository=${trailer_repo}&branch=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$trailer_branch")" 2>/dev/null |
       python3 -c 'import json, sys; print(json.load(sys.stdin).get("trailer") or "")' | grep . || true

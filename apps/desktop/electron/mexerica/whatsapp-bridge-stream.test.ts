@@ -63,3 +63,27 @@ test('a bridge component that cannot be provided closes the stream instead of ha
   await closed
   assert.equal(stream.readyState, 3)
 })
+
+test('on the Desktop, a bridge not installed from Plugins closes the stream and downloads nothing', async () => {
+  const { whatsappBridgeStreams } = await import('./whatsapp-bridge-stream.ts')
+  const root = mkdtempSync(path.join(tmpdir(), 'mexerica-whatsapp-not-installed-'))
+  const component = path.join(root, 'component')
+  const realFetch = globalThis.fetch
+  let fetched = 0
+
+  globalThis.fetch = (() => {
+    fetched += 1
+
+    return Promise.reject(new Error('no network in this test'))
+  }) as typeof fetch
+  try {
+    const stream = whatsappBridgeStreams(path.join(root, 'sessions'), component).connectWhatsapp()
+
+    await new Promise<void>((resolve) => stream.addEventListener('close', () => resolve()))
+    assert.equal(stream.readyState, 3)
+    assert.equal(fetched, 0)
+    assert.equal(existsSync(component), false)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})

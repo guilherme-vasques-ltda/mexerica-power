@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
+  - id: openwiki-source-18ea51f591fdac987766ed92
+    resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts
   - id: openwiki-source-db840d7b617c81380413682c
     resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
@@ -17,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
   - id: openwiki-source-291d23556f8f34b941c08cb8
     resource: repo://apps/backend/src/mexerica/projects/schema.ts
+  - id: openwiki-source-6247a1b211847fd05e4d3b64
+    resource: repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-43cf441ea9f589da72bc88b5
@@ -41,6 +45,8 @@ sources:
     resource: repo://docs/mexerica/engine-vps.md
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
     resource: repo://packages/skyberga/README.md
+  - id: openwiki-source-c781c6131274697ff120e65d
+    resource: repo://scripts/dev.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -111,6 +117,9 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
 
 ## Mexerica feature map
 
+Compare [private tasks, people and notes](architecture/system-overview.md#personal-areas)
+with [tasks shared by two people](architecture/system-overview.md#human-shared-tasks).
+
 For a computer that is offline, compare [Desktop's wait offer](desktop/agent-chat-ui.md#waiting-for-a-computer)
 with [server queue ordering and recovery](backend/conversations-and-turns.md#waiting-for-an-offline-computer).
 
@@ -126,7 +135,7 @@ participation and usage records, see [meeting Bots](backend/acp-runtime-bridge.m
 Use [Maps and Screens](desktop/agent-chat-ui.md#maps-and-screens) to
 describe a process or try a simulated journey directly from chat.
 
-For the optional [embedded engine](desktop/local-runtime.md#embedded-engine),
+For the [embedded engine](desktop/local-runtime.md#embedded-engine) included by default on Desktop,
 see [per-Bot selection](backend/bots.md#choosing-an-engine),
 [private Linux hosting](clients/cli.md#private-linux-engine-host) and
 [image analysis](desktop/electron-architecture.md#image-analysis).

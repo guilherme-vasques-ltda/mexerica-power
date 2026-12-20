@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Pin Bot rehegua.</string>
+    <string name="pins_unpin_bot">Ojepe\'a pin Bot.</string>
+    <string name="pins_pin">Emboja</string>
+    <string name="pins_unpin">Eipe’a</string>
+    <string name="pins_no_messages">Ndaipóri gueteri marandu</string>
+    <string name="pins_needs_input">Oikotevê nde input</string>
+    <string name="pins_running">Oñani</string>
+    <string name="pins_unread">Jehai nemoñe’ẽ’ỹva</string>
+</resources>

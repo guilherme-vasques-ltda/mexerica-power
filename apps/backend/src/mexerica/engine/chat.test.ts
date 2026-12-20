@@ -13,6 +13,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-context-resolve'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { agentCorePrompt } from '@/mexerica/agent-prompt'
 import { agentSessions } from '@/routes/agent-sessions'
 
 import { verifyMexericaAiTurnToken, withMexericaAiTurn } from '../ai-gateway-turn'
@@ -89,8 +90,12 @@ useDb({
 })
 
 useEnabledEngine()
+
+const corePromptDefault = config.mexericaAgentCorePrompt
+
 beforeEach(() => {
   updates.length = 0
+  config.mexericaAgentCorePrompt = corePromptDefault
 })
 
 async function call(token: string, name: string, args: object) {
@@ -307,8 +312,8 @@ test('restoring the engine without an active grant sends only conversation ident
   expect(access.runtimeEnv).toEqual({ NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: sessionId })
 })
 
-test('an empty instruction block leaves only the embedded chat marker', async () => {
-  const prompt = await buildPreviewSystemPrompt({
+const emptyEnginePrompt = () =>
+  buildPreviewSystemPrompt({
     provider: ENGINE,
     sessionId,
     teamId: 'without-stored-instructions',
@@ -316,5 +321,9 @@ test('an empty instruction block leaves only the embedded chat marker', async ()
     locale: 'en',
   })
 
-  expect(prompt).toBe('[Mexerica chat v1]\n')
+test('an empty instruction block leaves the embedded chat marker and, when on, the core', async () => {
+  config.mexericaAgentCorePrompt = false
+  expect(await emptyEnginePrompt()).toBe('[Mexerica chat v1]\n')
+  config.mexericaAgentCorePrompt = true
+  expect(await emptyEnginePrompt()).toBe(`[Mexerica chat v1]\n${agentCorePrompt()}`)
 })

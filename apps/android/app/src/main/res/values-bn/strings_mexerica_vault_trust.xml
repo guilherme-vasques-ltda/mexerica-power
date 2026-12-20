@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">এই ডিভাইসে নিশ্চিত করা হয়নি</string>
+    <string name="vault_confirm">নিশ্চিত করুন</string>
+    <string name="vault_confirm_title">%1$s নিশ্চিত করুন</string>
+    <string name="vault_confirm_body">%1$s-এ ভল্ট খুলে এই কোড মিলিয়ে নিন:\n\n%2$s</string>
+    <string name="vault_confirm_match">তারা মেলে</string>
+    <string name="vault_remove_elsewhere">আপনার অন্যান্য ডিভাইসগুলি ভল্ট খুললে এটিকে বিশ্বাস করা বন্ধ করে দেয়। যদি এটি হারিয়ে বা চুরি হয়ে থাকে, তবে এটি সাইন আউট করুন।</string>
+    <string name="vault_removed_session_ended">%1$s ভল্ট ছেড়েছে ও সেশন শেষ হয়েছে।</string>
+    <string name="vault_removed_session_kept">%1$s ভল্ট ছেড়ে গেছে, কিন্তু এর সেশন শেষ হয়নি। এটি হারিয়ে গেলে বা চুরি হয়ে গেলে, সাইন-ইন করা ডিভাইসে এর সেশন শেষ করুন।</string>
+    <string name="vault_removed_this_device">এই ডিভাইসটি ভল্ট ছেড়ে গেছে। আপনি এখনও এই অ্যাকাউন্টে সাইন ইন আছেন।</string>
+    <string name="vault_error_approver_required">ভল্টে থাকা অন্য ডিভাইস থেকে করুন।</string>
+    <string name="vault_error_proof_failed">এই ডিভাইস নিশ্চিত করা যায়নি।</string>
+    <string name="vault_error_proof_limit">অনেক চেষ্টা। কিছুক্ষণ পর চেষ্টা করুন।</string>
+    <string name="vault_error_last_enrolled">এটি ভল্টের শেষ ডিভাইস; এটি থাকবে।</string>
+    <string name="vault_error_session_required">এই ডিভাইসে সাইন ইন করুন।</string>
+</resources>

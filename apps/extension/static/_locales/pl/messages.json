@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Mexerica dla Chrome"
+  },
+  "extDescription": {
+    "message": "Rozmawiaj obok dowolnej strony internetowej, zaznaczaj elementy na ekranie i pozwól Mexerica pomagać w osobnych kartach w tle pod Twoją kontrolą."
+  },
+  "actionTitle": {
+    "message": "Otwórz panel boczny Mexerica"
+  }
+}
