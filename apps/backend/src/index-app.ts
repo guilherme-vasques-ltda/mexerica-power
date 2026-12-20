@@ -40,6 +40,7 @@ import {
   startIdleCompactionSweeper,
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
+import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
@@ -284,6 +285,7 @@ app.onError(errorHandler)
 let stopComputerWaitSweep: (() => void) | undefined
 let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
+let stopIdleReplaySweep: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -303,6 +305,7 @@ export async function startMexericaJobs(): Promise<void> {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
   })
+  stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
   startMessageSearchBackfill()
   startConversationFileMoveSweep()
@@ -314,6 +317,8 @@ export async function stopMexericaJobs(): Promise<void> {
   stopLoopSweeper()
   stopWorkflowSweeper()
   stopIdleCompactionSweeper()
+  stopIdleReplaySweep?.()
+  stopIdleReplaySweep = undefined
   await Promise.allSettled([
     stopMessageSearchBackfill(),
     stopSlackDecisionReconcileSweep?.(),

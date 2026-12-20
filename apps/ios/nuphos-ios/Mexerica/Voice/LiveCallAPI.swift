@@ -33,11 +33,13 @@ enum LiveCallAPI {
     static func socket(callId: String, teamId: String, token: String,
                        onOpen: (@Sendable () -> Void)? = nil) throws -> (URLSession, URLSessionWebSocketTask) {
         var request = try Self.request("GET", "mexerica-voice/relay/calls/\(callId)/socket", token: token, teamId: teamId)
+        guard let url = request.url.flatMap(LiveCallModel.socketURL) else { throw NuphosAPI.Failure.invalidResponse }
+        request.url = url
         request.timeoutInterval = 20
         let delegate = onOpen.map { LiveCallNoRedirect(onOpen: $0) } ?? .shared
         let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
         let task = session.webSocketTask(with: request)
-        task.maximumMessageSize = 64 * 1024
+        task.maximumMessageSize = LiveCallServerMessage.maximumMessageBytes
         return (session, task)
     }
 

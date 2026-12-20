@@ -66637,202 +66637,202 @@
         }
       }
     },
-    "CarPlay report" : {
+    "Live call report" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay প্রতিবেদন"
+            "value" : "লাইভ কলের প্রতিবেদন"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay-Bericht"
+            "value" : "Bericht zum Live-Anruf"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informe de CarPlay"
+            "value" : "Informe de llamada en directo"
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informe de CarPlay"
+            "value" : "Informe de llamada en vivo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rapport CarPlay"
+            "value" : "Rapport d’appel en direct"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay marandu"
+            "value" : "Marandu ñehenói rehegua"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay रिपोर्ट"
+            "value" : "लाइव कॉल की रिपोर्ट"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laporan CarPlay"
+            "value" : "Laporan panggilan langsung"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resoconto CarPlay"
+            "value" : "Rapporto sulla chiamata in diretta"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlayのレポート"
+            "value" : "ライブ通話レポート"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay 보고서"
+            "value" : "실시간 통화 보고서"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raport CarPlay"
+            "value" : "Raport z rozmowy na żywo"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diagnóstico do CarPlay"
+            "value" : "Diagnóstico da Voz Live"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diagnóstico do CarPlay"
+            "value" : "Diagnóstico da chamada em direto"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отчёт CarPlay"
+            "value" : "Отчёт о голосовом звонке"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รายงาน CarPlay"
+            "value" : "รายงานการโทรสด"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Звіт CarPlay"
+            "value" : "Звіт про голосовий виклик"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay رپورٹ"
+            "value" : "لائیو کال کی رپورٹ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay 诊断报告"
+            "value" : "实时通话报告"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay 診斷報告"
+            "value" : "即時通話報告"
           }
         }
       }
     },
-    "Share CarPlay report" : {
+    "Share call report" : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay প্রতিবেদন শেয়ার করুন"
+            "value" : "কলের প্রতিবেদন শেয়ার করুন"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay-Bericht teilen"
+            "value" : "Anrufbericht teilen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartir diagnóstico"
+            "value" : "Compartir informe"
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartir diagnóstico"
+            "value" : "Compartir informe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partager le diagnostic"
+            "value" : "Partager le rapport"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Embohasa CarPlay marandu"
+            "value" : "Embohasa marandu"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay रिपोर्ट शेयर करें"
+            "value" : "कॉल रिपोर्ट शेयर करें"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bagikan laporan CarPlay"
+            "value" : "Bagikan laporan panggilan"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi resoconto CarPlay"
+            "value" : "Condividi il rapporto"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlayのレポートを共有"
+            "value" : "通話レポートを共有"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay 보고서 공유"
+            "value" : "통화 보고서 공유"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udostępnij raport CarPlay"
+            "value" : "Udostępnij raport"
           }
         },
         "pt-BR" : {
@@ -66850,161 +66850,161 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поделиться отчётом CarPlay"
+            "value" : "Поделиться отчётом"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แชร์รายงาน CarPlay"
+            "value" : "แชร์รายงานการโทร"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поділитися звітом CarPlay"
+            "value" : "Поділитися звітом"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay رپورٹ شیئر کریں"
+            "value" : "کال رپورٹ شیئر کریں"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享诊断报告"
+            "value" : "共享通话报告"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享診斷報告"
+            "value" : "分享通話報告"
           }
         }
       }
     },
-    "This summary of your last CarPlay call attempt has no audio or messages and is only shared if you choose." : {
+    "This summary of your last live call attempt has no audio, messages or account details. You choose whether to share it." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay-এ সর্বশেষ কল করার চেষ্টার এই সারাংশে কোনো অডিও বা বার্তা নেই এবং আপনি চাইলে তবেই এটি শেয়ার হবে।"
+            "value" : "সর্বশেষ লাইভ কলের চেষ্টার এই সারাংশে অডিও, বার্তা বা অ্যাকাউন্টের কোনো তথ্য নেই। শেয়ার করবেন কি না, তা আপনার সিদ্ধান্ত।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Zusammenfassung deines letzten Anrufversuchs über CarPlay enthält weder Audio noch Nachrichten und wird nur geteilt, wenn du es möchtest."
+            "value" : "Diese Zusammenfassung Ihres letzten Live-Anrufversuchs enthält weder Audio noch Nachrichten oder Kontodaten. Sie entscheiden, ob Sie sie teilen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este resumen del último intento de llamada con CarPlay no incluye audio ni mensajes y solo se comparte si tú lo decides."
+            "value" : "Este resumen de tu último intento de llamada en directo no contiene audio, mensajes ni datos de la cuenta. Tú eliges si quieres compartirlo."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este resumen del último intento de llamada con CarPlay no incluye audio ni mensajes y solo se comparte si vos lo decidís."
+            "value" : "Este resumen de tu último intento de llamada en vivo no contiene audio, mensajes ni datos de la cuenta. Vos elegís si querés compartirlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce résumé de votre dernière tentative d’appel avec CarPlay ne contient ni audio ni messages et n’est partagé que si vous le souhaitez."
+            "value" : "Ce résumé de votre dernière tentative d’appel en direct ne contient ni audio, ni messages, ni données de compte. Vous choisissez de le partager ou non."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko marandu ne ñehenói paha reñehaʼãva CarPlay rupi rehegua ndoguerekói tyapu ni ñeʼẽmondo ha oñembohasa reiporavóramo añoite."
+            "value" : "Ko marandu ne ñehenói paha rehegua ndoguerekói ñe’ẽpu, ñe’ẽmondo ni ne kuenta rehegua. Nde reiporavo rembohasátapa."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay से कॉल करने की आपकी पिछली कोशिश के इस सारांश में कोई ऑडियो या संदेश नहीं है, और यह तभी शेयर होगा जब आप चाहें।"
+            "value" : "आपकी पिछली लाइव कॉल की कोशिश के इस सारांश में ऑडियो, संदेश या खाते की जानकारी नहीं है। इसे शेयर करना है या नहीं, यह आप तय करते हैं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ringkasan percobaan panggilan terakhir Anda lewat CarPlay ini tidak memuat audio atau pesan dan hanya dibagikan jika Anda menginginkannya."
+            "value" : "Ringkasan percobaan panggilan langsung terakhir Anda ini tidak berisi audio, pesan, atau detail akun. Anda yang menentukan apakah ingin membagikannya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo riepilogo del tuo ultimo tentativo di chiamata con CarPlay non contiene audio né messaggi e viene condiviso solo se lo vuoi."
+            "value" : "Questo riepilogo del tuo ultimo tentativo di chiamata in diretta non contiene audio, messaggi o dati dell’account. Decidi tu se condividerlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この概要には、CarPlayで最後に通話を試みた際の音声やメッセージは含まれず、自分で選んだ場合にのみ共有されます。"
+            "value" : "最後に試みたライブ通話の概要です。音声、メッセージ、アカウント情報は含まれません。共有するかどうかは自分で選べます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 CarPlay 통화 시도에 대한 이 요약에는 오디오나 메시지가 없으며, 직접 선택한 경우에만 공유됩니다."
+            "value" : "마지막 실시간 통화 시도 요약에는 음성, 메시지 또는 계정 정보가 포함되지 않습니다. 공유 여부는 직접 선택할 수 있습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To podsumowanie ostatniej próby połączenia przez CarPlay nie zawiera dźwięku ani wiadomości i zostanie udostępnione tylko wtedy, gdy tak zdecydujesz."
+            "value" : "To podsumowanie ostatniej próby rozmowy na żywo nie zawiera dźwięku, wiadomości ani danych konta. Samodzielnie decydujesz, czy je udostępnić."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este resumo da última tentativa de ligação no CarPlay não tem áudio nem mensagens e só é compartilhado se você quiser."
+            "value" : "Este resumo da sua última tentativa de chamada ao vivo não contém áudio, mensagens nem dados da conta. Você escolhe se quer compartilhar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este resumo da última tentativa de chamada com o CarPlay não inclui áudio nem mensagens e só é partilhado se quiser."
+            "value" : "Este resumo da sua última tentativa de chamada em direto não inclui áudio, mensagens nem dados da conta. Pode escolher se o quer partilhar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В этой сводке о последней попытке звонка через CarPlay нет аудио или сообщений, и она отправляется только по вашему выбору."
+            "value" : "Сводка последней попытки голосового звонка не содержит аудио, сообщений или данных аккаунта. Вы сами решаете, делиться ли ею."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สรุปการลองโทรผ่าน CarPlay ครั้งล่าสุดนี้ไม่มีเสียงหรือข้อความ และจะแชร์ก็ต่อเมื่อคุณเลือกเท่านั้น"
+            "value" : "สรุปการพยายามโทรสดครั้งล่าสุดไม่มีเสียง ข้อความ หรือข้อมูลบัญชี คุณเลือกได้ว่าจะแชร์หรือไม่"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей підсумок останньої спроби дзвінка через CarPlay не містить аудіо чи повідомлень і поширюється лише за вашим бажанням."
+            "value" : "Зведення про останню спробу голосового виклику не містить аудіо, повідомлень чи даних облікового запису. Ви самі вирішуєте, чи ділитися ним."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "CarPlay سے کال کرنے کی آپ کی پچھلی کوشش کے اس خلاصے میں آڈیو یا پیغامات نہیں ہیں اور یہ صرف آپ کی مرضی سے شیئر ہوتا ہے۔"
+            "value" : "آپ کی آخری لائیو کال کی کوشش کے اس خلاصے میں آڈیو، پیغامات یا اکاؤنٹ کی تفصیلات نہیں ہیں۔ اسے شیئر کرنا یا نہ کرنا آپ کی مرضی ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这份摘要仅涉及上一次通过 CarPlay 拨打电话的尝试，不含音频或消息，只有你选择分享时才会发送。"
+            "value" : "这份报告总结了你上一次实时通话尝试，不含音频、消息或账户信息。是否共享由你决定。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這份摘要只涵蓋上一次透過 CarPlay 撥打電話的嘗試，不含音訊或訊息，只有在你選擇分享時才會傳送。"
+            "value" : "這份報告摘要記錄你上一次即時通話嘗試，不含音訊、訊息或帳號資料。是否分享由你決定。"
           }
         }
       }

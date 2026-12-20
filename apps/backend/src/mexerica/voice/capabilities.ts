@@ -147,6 +147,7 @@ export type VoiceCapabilities = {
    * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
    */
   dictation?: { providers: DictationProvider[]; museTerms?: number }
+  dictationHints?: 1
   reserve?: ReserveOffer
   /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
   cost?: 1
@@ -183,6 +184,7 @@ export function voiceCapabilities(
   const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
   const audio = settings.audioTools ? withKey(implemented.audioTools ?? []) : []
   const dictates = (provider: string) => dictationProviderAllowed(settings, provider)
+  const stt = settings.stt ? withKey(implemented.stt).filter(dictates) : []
   // Deepgram's key is kept in the transcription vault, sealed the same way as the voice keys.
   const dictation = settings.stt
     ? (implemented.dictation ?? [])
@@ -201,7 +203,10 @@ export function voiceCapabilities(
     ),
     realtime,
     tts,
-    stt: settings.stt ? withKey(implemented.stt).filter(dictates) : [],
+    stt,
+    ...((stt.includes('google') || stt.includes('xai') || dictation.includes('meta')) && {
+      dictationHints: 1 as const,
+    }),
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
