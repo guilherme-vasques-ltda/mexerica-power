@@ -17,6 +17,7 @@ let retryResult: ConversationMoveFilesStatusView = {
   delivered: 0,
   failed: 0,
 }
+let retryError: unknown
 const toasts: {
   type: 'success' | 'error'
   title: unknown
@@ -33,6 +34,7 @@ mock.module('../../api', () => ({
     },
     agentRetryConversationMoveFiles: async (sessionId: string, teamId: string) => {
       retryCalls.push([sessionId, teamId])
+      if (retryError) throw retryError
 
       return retryResult
     },
@@ -137,6 +139,7 @@ beforeEach(() => {
   control = undefined
   statuses = []
   retryResult = view({})
+  retryError = undefined
 })
 
 test('polls until done and shows one success toast', async () => {
@@ -149,7 +152,7 @@ test('polls until done and shows one success toast', async () => {
   assert.equal(toasts.length, 1)
   assert.deepEqual(toasts[0], {
     type: 'success',
-    title: '2 files reached Mac Studio do escritório.',
+    title: '2 files reached Mac Studio do escritório',
   })
   await mounted.unmount()
 })
@@ -206,10 +209,37 @@ test('failed offers Try again and expired offers none', async () => {
   assert.equal(toasts[0]?.title, 'The files did not reach Mac Studio do escritório')
   assert.equal(
     toasts[0]?.description,
-    'The conversation already moved. Move it again to bring its files.',
+    'The conversation already moved, but its files did not go along.',
   )
   assert.equal(toasts[0]?.action, undefined)
   await expired.unmount()
+})
+
+test('a failed Try again explains the conversation already moved without its files', async () => {
+  statuses = [view({ status: 'failed', failed: 2 })]
+  retryError = new Error('offline')
+  const mounted = await mount(5)
+
+  await act(() => control!.start(watch))
+  await wait(25)
+  const failedToast = toasts[0]
+
+  toasts.length = 0
+  await act(async () => {
+    failedToast?.action?.onClick()
+    await Promise.resolve()
+  })
+  await wait(20)
+  assert.deepEqual(retryCalls, [['s1', 't1']])
+  assert.equal(toasts.length, 1)
+  assert.equal(toasts[0]?.type, 'error')
+  assert.equal(toasts[0]?.title, 'The files did not reach Mac Studio do escritório')
+  assert.equal(
+    toasts[0]?.description,
+    'The conversation already moved, but its files did not go along.',
+  )
+  assert.equal(toasts[0]?.action, undefined)
+  await mounted.unmount()
 })
 
 test('unmount stops the poll and shows nothing', async () => {

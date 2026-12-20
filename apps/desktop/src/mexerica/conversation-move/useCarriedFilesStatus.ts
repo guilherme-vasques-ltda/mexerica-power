@@ -39,7 +39,7 @@ export function useCarriedFilesStatus(options: PollOptions = {}): {
     } catch {
       toast.error(
         t('The files did not reach {name}', { name: info.targetName }),
-        t('The conversation already moved. Move it again to bring its files.'),
+        t('The conversation already moved, but its files did not go along.'),
       )
     }
   }, [])

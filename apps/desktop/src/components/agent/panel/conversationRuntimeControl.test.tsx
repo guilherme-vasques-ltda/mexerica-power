@@ -261,7 +261,7 @@ test('files that stay behind keep the conversation moving under Move without fil
 
   expect(confirmation?.confirmLabel).toBe('Move without files')
   expect(confirmation?.icon).toBeUndefined()
-  expect(confirmation?.description).toBe("This conversation's files stay on this computer.")
+  expect(confirmation?.description).toBe('Only the conversation moves; its files do not go along.')
 
   slots.length = 0
   checkResult = {
@@ -278,7 +278,7 @@ test('files that stay behind keep the conversation moving under Move without fil
   expect(confirmation?.confirmLabel).toBe('Move without files')
   expect(confirmation?.icon).toBeUndefined()
   expect(confirmation?.description).toBe(
-    'This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; the files stay on this computer.',
+    'This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; its files do not go along.',
   )
   confirmation?.onConfirm()
   await settle()
@@ -304,7 +304,7 @@ test('a file copy refusal says the conversation stayed and why', async () => {
   expect(toastErrors).toHaveLength(1)
   expect(toastErrors[0]?.title).toBe('Could not move this task')
   expect(toastErrors[0]?.description).toBe(
-    "The conversation stayed on Notebook da Ana. This conversation's files are larger than the limit to move (500 files or 200 MB).",
+    "The conversation stayed on Notebook da Ana. This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.",
   )
   moveError = undefined
 })

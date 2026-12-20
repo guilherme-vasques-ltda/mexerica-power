@@ -27,7 +27,7 @@ function overLimitNotice(files: {
       { count: String(files.count), size: formatSize(files.bytes, locale) },
     )
 
-  return `${reason} ${t('Only the conversation moves; the files stay on this computer.')}`
+  return `${reason} ${t('Only the conversation moves; its files do not go along.')}`
 }
 
 type Target = { label: string }
@@ -44,7 +44,7 @@ export function carryFilesPlan(check: CarryFilesCheck | null, setting: boolean):
     return {
       carry: false,
       withoutFiles: true,
-      notice: t("This conversation's files stay on this computer."),
+      notice: t('Only the conversation moves; its files do not go along.'),
     }
   if (files.overLimit) return { carry: false, withoutFiles: true, notice: overLimitNotice(files) }
   if (files.count === 0) return { carry: false, withoutFiles: false }
@@ -52,7 +52,7 @@ export function carryFilesPlan(check: CarryFilesCheck | null, setting: boolean):
     return {
       carry: false,
       withoutFiles: true,
-      notice: t("This conversation's files stay on this computer."),
+      notice: t('Only the conversation moves; its files do not go along.'),
     }
 
   const name = check.label ?? ''
@@ -62,7 +62,7 @@ export function carryFilesPlan(check: CarryFilesCheck | null, setting: boolean):
       carry: false,
       withoutFiles: true,
       notice: t(
-        "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves for now.",
+        "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves; its files do not go along.",
         { name },
       ),
     }
@@ -83,7 +83,10 @@ export function carryFilesPlan(check: CarryFilesCheck | null, setting: boolean):
 const FILE_ERROR_REASONS = new Map<string, (destination: Target) => string>([
   [
     'conversation_files_over_limit',
-    () => t("This conversation's files are larger than the limit to move (500 files or 200 MB)."),
+    () =>
+      t(
+        "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.",
+      ),
   ],
   ['conversation_files_timeout', () => t('Moving the files took too long. Try again.')],
   [
@@ -135,8 +138,8 @@ export function carriedFilesToast(
       retry: false,
       title:
         view.count === 1
-          ? t('1 file reached {name}.', { name: target.label })
-          : t('{count} files reached {name}.', {
+          ? t('1 file reached {name}', { name: target.label })
+          : t('{count} files reached {name}', {
               count: String(view.count),
               name: target.label,
             }),
@@ -164,6 +167,6 @@ export function carriedFilesToast(
     type: 'error',
     retry: false,
     title: t('The files did not reach {name}', { name: target.label }),
-    description: t('The conversation already moved. Move it again to bring its files.'),
+    description: t('The conversation already moved, but its files did not go along.'),
   }
 }
