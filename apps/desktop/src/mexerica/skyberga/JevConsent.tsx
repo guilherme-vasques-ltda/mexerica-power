@@ -1,13 +1,25 @@
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Checkbox } from '../../components/ui/checkbox'
 import { Switch } from '../../components/ui/Switch'
 import { SettingsRow } from '../voice/SettingsCard'
 
 import { sky } from './copy.ts'
-import { SOURCE_COPY } from './jev-view.ts'
 
 import type { JevSource } from './bridge.ts'
+import type { SkyKey } from './copy.ts'
+
+/** What leaves this Mac and who receives it, said for the chosen source. */
+const SENT_TO: Record<JevSource, SkyKey> = {
+  cloud: 'Only filtered screen labels go to Mexerica Cloud. Never what you typed.',
+  byok: 'Only filtered screen labels go to TypeSafe. Never what you typed.',
+  openrouter:
+    'Only filtered screen labels go to OpenRouter, which passes them to the maker of the chosen model. Never what you typed.',
+  gemini: 'Only filtered screen labels go to Google. Never what you typed.',
+  openai:
+    'Only filtered screen labels go to OpenAI. Never what you typed. By default, OpenAI does not train on API data and keeps it for up to 30 days to check for abuse.',
+}
 
 /** A before and after of the redaction, so "labels" is something the person has seen. */
 function Example() {
@@ -38,40 +50,41 @@ function Example() {
 
 /**
  * The one permission that lets redacted screen labels leave this Mac. Off until the person
- * turns it on, and turning it on asks once more with the example in view. One switch for all
- * five sources: choosing another source never widens what is sent, and who receives it is
- * always said.
+ * turns it on, and turning it on asks once more with the example in view. Choosing another
+ * source never widens what is sent, and who receives it is always said. A Google key may be
+ * from the free tier, which Mexerica cannot know: then the question warns and waits for a tick.
  */
 export function JevConsent({
   source,
   consent,
   disabled,
   onChange,
-  onlyOwnKey = false,
 }: {
   /** The chosen source: the one that receives what is sent. */
   source: JevSource
   consent: boolean
   disabled: boolean
   onChange: (consent: boolean) => void
-  onlyOwnKey?: boolean
 }) {
   const [asking, setAsking] = useState(false)
+  const [accepted, setAccepted] = useState(false)
+  const freeKey = source === 'gemini'
   const [example, setExample] = useState(false)
 
-  function turnOff() {
+  function close() {
     setAsking(false)
+    setAccepted(false)
+  }
+
+  function turnOff() {
+    close()
     onChange(false)
   }
 
   return (
     <SettingsRow
       label={sky('Send screen labels to Jev')}
-      description={sky(
-        onlyOwnKey
-          ? 'Only filtered screen labels go to TypeSafe. Never what you typed.'
-          : 'Only names of buttons and fields, with personal data and secrets covered before leaving this Mac. Never what you typed. It applies to all five sources.',
-      )}
+      description={<span data-jev-receiver={source}>{sky(SENT_TO[source])}</span>}
       control={
         <Switch
           checked={consent}
@@ -82,12 +95,6 @@ export function JevConsent({
         />
       }
     >
-      <p data-jev-receiver={source} className="text-[12px] text-secondary">
-        {sky('Chosen source: {source}. The labels go to {receiver}.', {
-          source: sky(SOURCE_COPY[source].name),
-          receiver: sky(SOURCE_COPY[source].receiver),
-        })}
-      </p>
       {asking && !disabled ? (
         <div
           role="group"
@@ -98,17 +105,39 @@ export function JevConsent({
             {sky('Allow sending screen labels to Jev?')}
           </p>
           <Example />
+          {freeKey && (
+            <div
+              data-jev-free-key
+              className="space-y-1.5 rounded-md border border-status-warning/40 bg-status-warning/10 p-2.5"
+            >
+              <p className="text-[12px] font-semibold text-status-warning">
+                {sky(
+                  'If your Google key is from the free tier, Google may use these labels to improve its products, and people may review them.',
+                )}
+              </p>
+              <p className="text-[12px] text-secondary">
+                {sky(
+                  'Use a key from a Google project with billing turned on to keep it out of training.',
+                )}
+              </p>
+              <label className="flex items-center gap-2 text-[12px] text-primary">
+                <Checkbox checked={accepted} onCheckedChange={(checked) => setAccepted(checked)} />
+                {sky('I understand. My key is paid, or I accept this.')}
+              </label>
+            </div>
+          )}
           <div className="flex gap-2">
             <Button
               size="sm"
+              disabled={freeKey && !accepted}
               onClick={() => {
-                setAsking(false)
+                close()
                 onChange(true)
               }}
             >
               {sky('Allow')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>
+            <Button size="sm" variant="ghost" onClick={close}>
               {sky('Not now')}
             </Button>
           </div>
