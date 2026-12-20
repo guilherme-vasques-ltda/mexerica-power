@@ -5,6 +5,7 @@ import { initialModels, readModelVisibility, visibleModels } from './model-visib
 
 import type { CardBinding, EngineCards } from './card.ts'
 import type { EngineManaged } from './managed.ts'
+import type { ResponsesHistory } from './responses-history.ts'
 import type { Turn } from './turn.ts'
 import type { Identity } from './profile.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
@@ -26,7 +27,7 @@ type Stored = Binding & { revision: string }
 
 export function bindingSession() {
   return {
-    histories: new Map<string, unknown[]>(),
+    histories: new Map<string, unknown[] | ResponsesHistory>(),
     toolCalls: new Map<string, Set<string>>(),
     tokens: 0,
     active: new Map<string, AbortController>(),
@@ -177,7 +178,10 @@ export function runtimeBinding(
     check: () => void
     binding: Stored
     folder: string
-    session: { histories: Map<string, unknown[]>; toolCalls: Map<string, Set<string>> }
+    session: {
+      histories: Pick<Map<string, unknown>, 'has' | 'delete'>
+      toolCalls: Map<string, Set<string>>
+    }
   },
   modelList?: () => boolean,
 ) {
