@@ -118,6 +118,7 @@ function hardDenial(
 function canConsider(claim: CapabilityClaim | undefined, now: number): boolean {
   return (
     (claim?.status === 'yes' || claim?.status === 'conditional') &&
+    (claim.consentRequired === undefined || typeof claim.consentRequired === 'boolean') &&
     hasValidEvidence(claim.evidence, now)
   )
 }

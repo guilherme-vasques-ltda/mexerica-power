@@ -70,6 +70,20 @@ test('explicit unknown and unrecognized statuses in any gate differ from omitted
   )
 })
 
+test('a malformed consent requirement in any gate cannot grant access', () => {
+  for (const consentRequired of ['yes', 1, null, {}, 'false', 0]) {
+    const claim = {
+      status: 'yes',
+      evidence: [evidence('policy')],
+      consentRequired,
+    } as unknown as CapabilityClaim
+
+    for (const candidate of inputsWithClaim(claim)) {
+      assert.equal(resolveCapability(candidate).status, 'unknown')
+    }
+  }
+})
+
 test('each positive or conditional gate needs nonempty, valid and current evidence', () => {
   const known = evidence('policy')
 
