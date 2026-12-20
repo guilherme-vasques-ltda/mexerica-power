@@ -2,7 +2,6 @@
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentRuns } from '@/lib/agent/run-admission'
-import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { logEvent } from '@/lib/observability'
 import { localAdmissionBlocked, readSessionAdmission } from '@/mexerica/session-admission-snapshot'
 
@@ -23,6 +22,7 @@ export async function conversationIdle(
         userId: run.userId,
         lastActiveAt: { $lte: new Date(cutoff) },
         'inputRequests.status': { $ne: 'open' },
+        'approvalCards.status': { $ne: 'waiting' },
         'claudeCodePreviewContext.activeTurnKey': { $exists: false },
         'claudeCodePreviewContext.activeScheduledTriggerId': { $exists: false },
         $or: [
@@ -39,14 +39,6 @@ const defaults = {
   idle: conversationIdle,
   clear: async (run: AgentRun) =>
     (await readSessionAdmission(run.userId, run.sessionId)) === 'clear',
-  async waiting(run: AgentRun) {
-    const actors = new Set([run.userId, run.trace?.userId ?? run.userId])
-
-    for (const actor of actors)
-      if ((await listPendingPreviewWaits(actor, run.sessionId)).length) return true
-
-    return false
-  },
   current: (run: AgentRun) =>
     agentRuns.get(run.key) === run && !localAdmissionBlocked(run.userId, run.sessionId),
 }
@@ -64,7 +56,7 @@ function candidate(run: AgentRun, cutoff: number) {
 
 export async function relieveIdleRun(run: AgentRun, cutoff: number, deps = defaults) {
   if (!candidate(run, cutoff) || !(await deps.idle(run, cutoff))) return
-  if (!(await deps.clear(run)) || (await deps.waiting(run))) return
+  if (!(await deps.clear(run))) return
   const apply = await run.idleReplay?.prepare()
 
   if (!apply || !(await deps.idle(run, cutoff)) || !(await deps.clear(run))) return
@@ -83,7 +75,7 @@ export function startIdleReplaySweeper() {
     current: (run: AgentRun) => !stop.signal.aborted && defaults.current(run),
   }
   const sweep = async () => {
-    if (sweeping || stop.signal.aborted) return
+    if (sweeping) return
     sweeping = true
     const cutoff = Date.now() - minutes * 60_000
     const sessions = new Set<string>()

@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { appendTranscriptMessages } from '@/lib/agent/db'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-cards/store'
 
 import { createIdleReplay } from './replay'
 import { conversationIdle, relieveIdleRun } from './sweeper'
@@ -80,6 +81,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle replay with a saved convers
     await agentConversations().updateOne(scope, {
       $unset: { 'claudeCodePreviewContext.activeTurnKey': '' },
     })
+    const wait = { ...scope, waitId: 'permission' }
+
+    await registerApprovalCard({
+      ...wait,
+      kind: 'agent-permission',
+      createdAt: Date.now(),
+      approvalCard: { toolName: 'test', chatClosable: true },
+    })
+    expect(await conversationIdle(scope, cutoff)).toBe(false)
+    await finishApprovalWait(wait, 'finished')
+    expect(await conversationIdle(scope, cutoff)).toBe(true)
     const idleReplay = createIdleReplay()
     const frame = `data: ${JSON.stringify({ type: 'text', text: assistantText })}\n\n`
 
@@ -104,7 +116,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle replay with a saved convers
     const result = await relieveIdleRun(run, cutoff, {
       idle: conversationIdle,
       clear: () => Promise.resolve(true),
-      waiting: () => Promise.resolve(false),
       current: () => true,
     })
 

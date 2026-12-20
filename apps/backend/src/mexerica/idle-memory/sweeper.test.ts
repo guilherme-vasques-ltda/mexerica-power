@@ -40,7 +40,6 @@ function setup() {
   const deps = {
     idle: mock(() => Promise.resolve(true)),
     clear: mock(() => Promise.resolve(true)),
-    waiting: mock(() => Promise.resolve(false)),
     current: mock(() => true),
   }
 
@@ -89,10 +88,10 @@ test('leaves active, recently accessed, unsaved, subscribed, or decision-pending
   expect(deps.idle).not.toHaveBeenCalled()
 })
 
-test('keeps replay when runtime approval is pending', async () => {
+test('keeps replay when a conversation becomes busy during compression', async () => {
   const { run, deps } = setup()
 
-  deps.waiting.mockResolvedValue(true)
+  deps.idle.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
   expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
   expect(run.idleReplay?.candidate()).toBe(true)
 })
@@ -101,8 +100,6 @@ test('skips if shared admission is busy or a move starts during compression', as
   const { run, deps } = setup()
 
   deps.clear.mockResolvedValueOnce(false)
-  expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
-  deps.idle.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
   expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
   deps.clear.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
   expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
