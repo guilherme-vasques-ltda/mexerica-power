@@ -22,14 +22,19 @@ export function isStartRepoName(value: unknown): value is string {
 }
 
 export function startRepoSlug(name: string): string {
-  return name
+  const slug = name
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '')
     .slice(0, 100)
+  let start = 0
+  let end = slug.length
+
+  while (start < end && slug[start] === '-') start++
+  while (end > start && slug[end - 1] === '-') end--
+
+  return slug.slice(start, end)
 }
 
 export function parseStartResult(value: unknown): StartResult | null {
