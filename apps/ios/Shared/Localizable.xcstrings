@@ -319271,126 +319271,126 @@
         }
       }
     },
-    "Swipe all the way to act without tapping the button." : {
+    "In the Bots list, swipe all the way to act without tapping the button. Archiving a Bot still asks first." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "বোতামে ট্যাপ না করেই কাজ করার জন্য পুরো সোয়াইপ করুন।"
+            "value" : "Bots তালিকায়, বোতামে ট্যাপ না করেই কাজ করার জন্য পুরো সোয়াইপ করুন। Bot আর্কাইভ করলে আগের মতোই আগে জিজ্ঞাসা করা হয়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wischen Sie ganz durch, um ohne Tippen auf die Schaltfläche zu handeln."
+            "value" : "Wischen Sie in der Bots-Liste ganz durch, um ohne Tippen auf die Schaltfläche zu handeln. Beim Archivieren eines Bots wird weiterhin zuerst nachgefragt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desliza hasta el final para actuar sin tocar el botón."
+            "value" : "En la lista de Bots, desliza hasta el final para actuar sin tocar el botón. Archivar un bot sigue pidiendo confirmación primero."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslizá hasta el final para actuar sin tocar el botón."
+            "value" : "En la lista de Bots, deslizá hasta el final para actuar sin tocar el botón. Archivar un bot todavía pide confirmación primero."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glissez jusqu'au bout pour agir sans toucher le bouton."
+            "value" : "Dans la liste des Bots, glissez jusqu'au bout pour agir sans toucher le bouton. Archiver un Bot demande toujours confirmation au préalable."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mongu'e opa peve omba'apo hag̃ua ani rejopýi butõ."
+            "value" : "Bots rysýi-pe, mongu'e opa peve omba'apo hag̃ua ani rejopýi butõ. Earchivávo peteĩ Bot, ojerure gueteri peteĩ jechauka."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बटन पर टैप किए बिना कार्रवाई करने के लिए पूरा स्वाइप करें।"
+            "value" : "Bots सूची में, बटन पर टैप किए बिना कार्रवाई करने के लिए पूरा स्वाइप करें। किसी Bot को आर्काइव करने पर पहले भी पुष्टि माँगी जाती है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geser sampai habis untuk bertindak tanpa mengetuk tombol."
+            "value" : "Di daftar Bots, geser sampai habis untuk bertindak tanpa mengetuk tombol. Mengarsipkan Bot tetap meminta konfirmasi terlebih dahulu."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scorri fino in fondo per agire senza toccare il pulsante."
+            "value" : "Nella lista dei Bot, scorri fino in fondo per agire senza toccare il pulsante. Archiviare un Bot chiede comunque prima conferma."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ボタンをタップせずに操作するには、最後までスワイプします。"
+            "value" : "Bots リストで、ボタンをタップせずに操作するには最後までスワイプします。Bot をアーカイブする際は、引き続き先に確認が求められます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "버튼을 탭하지 않고 동작하려면 끝까지 스와이프하세요."
+            "value" : "Bots 목록에서 버튼을 탭하지 않고 동작하려면 끝까지 스와이프하세요. Bot을 보관할 때는 여전히 먼저 확인을 요청합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przesuń do końca, aby wykonać działanie bez dotykania przycisku."
+            "value" : "Na liście Bots przesuń do końca, aby wykonać działanie bez dotykania przycisku. Archiwizowanie Bota nadal najpierw prosi o potwierdzenie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslize até o fim para agir sem tocar no botão."
+            "value" : "Na lista de Bots, deslize até o fim para fazer a ação sem tocar no botão. Arquivar um Bot ainda pede confirmação."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslize até ao fim para agir sem tocar no botão."
+            "value" : "Na lista de Bots, deslize até ao fim para realizar a ação sem tocar no botão. Arquivar um Bot continua a pedir confirmação."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смахните до конца, чтобы выполнить действие, не нажимая кнопку."
+            "value" : "В списке Bots смахните до конца, чтобы выполнить действие, не нажимая кнопку. При архивировании Bot по-прежнему сначала запрашивается подтверждение."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ปัดจนสุดเพื่อทำการโดยไม่ต้องแตะปุ่ม"
+            "value" : "ในรายการ Bots ปัดจนสุดเพื่อทำการโดยไม่ต้องแตะปุ่ม การเก็บถาวรบอทยังคงถามยืนยันก่อน"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смахніть до кінця, щоб виконати дію, не натискаючи кнопку."
+            "value" : "У списку Bots смахніть до кінця, щоб виконати дію, не натискаючи кнопку. Архівування Bot, як і раніше, спершу запитує підтвердження."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بٹن پر ٹیپ کیے بغیر کارروائی کرنے کے لیے مکمل سوائپ کریں۔"
+            "value" : "Bots فہرست میں، بٹن پر ٹیپ کیے بغیر کارروائی کرنے کے لیے مکمل سوائپ کریں۔ Bot آرکائیو کرنے پر پہلے بھی تصدیق مانگی جاتی ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一直滑到底即可执行操作，无需点按按钮。"
+            "value" : "在 Bots 列表中，一直滑到底即可无需点按按钮执行操作。归档 Bot 时仍会先要求确认。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一直滑到底即可執行動作，無需點按按鈕。"
+            "value" : "在 Bots 列表中，一直滑到底即可無需點按按鈕執行動作。封存 Bot 時仍會先要求確認。"
           }
         }
       }

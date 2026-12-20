@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -76,9 +75,8 @@ private fun SwipeChoiceRow(label: String, choice: ConversationSwipeChoice, onCho
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(choiceLabel(choice), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(painterResource(R.drawable.chats_lucide_chevron_right), contentDescription = null,
-                modifier = Modifier.padding(start = 6.dp).size(18.dp)
-                    .scale(scaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f),
+            Icon(painterResource(R.drawable.home_toolbar_chevron_down), contentDescription = null,
+                modifier = Modifier.padding(start = 6.dp).size(18.dp),
                 tint = MaterialTheme.colorScheme.outline)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

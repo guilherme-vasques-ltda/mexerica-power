@@ -234,6 +234,7 @@ class SwipeShotsFixtureDeviceTest {
         compose.onNodeWithText("Deslizar por completo").assertExists()
         compose.onNodeWithText("Fixar").assertExists()
         compose.onNodeWithText("Arquivar").assertExists()
+        compose.onNodeWithText("Na lista de Bots, deslize até o fim para fazer a ação sem tocar no botão. Arquivar um Bot ainda pede confirmação.").assertExists()
         compose.onNodeWithTag("mexerica-swipe-full").assertIsOff()
         capture("deslizar-ajustes")
     }

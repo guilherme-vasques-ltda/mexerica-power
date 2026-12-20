@@ -44,6 +44,8 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Deslizar para a esquerda"].exists, "Missing the left swipe row")
         XCTAssertTrue(shows("Fixar"), "The right swipe default is not Pin")
         XCTAssertTrue(shows("Arquivar"), "The left swipe default is not Archive")
+        let help = app.staticTexts["Na lista de Bots, deslize até o fim para fazer a ação sem tocar no botão. Arquivar um Bot ainda pede confirmação."]
+        XCTAssertTrue(help.waitForExistence(timeout: 5), "The full swipe help is missing")
         shot("deslizar-ajustes-\(style)", after: section)
     }
 

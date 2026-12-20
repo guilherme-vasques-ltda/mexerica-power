@@ -24,7 +24,7 @@ struct ConversationSwipeSettingsSection: View {
         } header: {
             Text("Swipe actions")
         } footer: {
-            Text("Swipe all the way to act without tapping the button.")
+            Text("In the Bots list, swipe all the way to act without tapping the button. Archiving a Bot still asks first.")
         }
         .listRowBackground(Theme.surface)
     }

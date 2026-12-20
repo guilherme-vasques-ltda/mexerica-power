@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">Deslizar para a direita</string>
     <string name="mexerica_swipe_left">Deslizar para a esquerda</string>
     <string name="mexerica_swipe_full">Deslizar por completo</string>
-    <string name="mexerica_swipe_full_help">Deslize até o fim para agir sem tocar no botão.</string>
+    <string name="mexerica_swipe_full_help">Na lista de Bots, deslize até o fim para fazer a ação sem tocar no botão. Arquivar um Bot ainda pede confirmação.</string>
     <string name="mexerica_swipe_none">Nenhuma</string>
 </resources>

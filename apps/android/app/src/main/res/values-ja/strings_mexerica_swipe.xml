@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">右にスワイプ</string>
     <string name="mexerica_swipe_left">左にスワイプ</string>
     <string name="mexerica_swipe_full">フルスワイプ</string>
-    <string name="mexerica_swipe_full_help">ボタンをタップせずに操作するには、最後までスワイプします。</string>
+    <string name="mexerica_swipe_full_help">Bots リストで、ボタンをタップせずに操作するには最後までスワイプします。Bot をアーカイブする際は、引き続き先に確認が求められます。</string>
     <string name="mexerica_swipe_none">なし</string>
 </resources>

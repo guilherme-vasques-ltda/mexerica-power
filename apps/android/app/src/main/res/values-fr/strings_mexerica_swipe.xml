@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">Glisser vers la droite</string>
     <string name="mexerica_swipe_left">Glisser vers la gauche</string>
     <string name="mexerica_swipe_full">Glissement complet</string>
-    <string name="mexerica_swipe_full_help">Glissez jusqu\'au bout pour agir sans toucher le bouton.</string>
+    <string name="mexerica_swipe_full_help">Dans la liste des Bots, glissez jusqu\'au bout pour agir sans toucher le bouton. Archiver un Bot demande toujours confirmation au préalable.</string>
     <string name="mexerica_swipe_none">Aucune</string>
 </resources>

@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">Смахнуть вправо</string>
     <string name="mexerica_swipe_left">Смахнуть влево</string>
     <string name="mexerica_swipe_full">Полное смахивание</string>
-    <string name="mexerica_swipe_full_help">Смахните до конца, чтобы выполнить действие, не нажимая кнопку.</string>
+    <string name="mexerica_swipe_full_help">В списке Bots смахните до конца, чтобы выполнить действие, не нажимая кнопку. При архивировании Bot по-прежнему сначала запрашивается подтверждение.</string>
     <string name="mexerica_swipe_none">Нет</string>
 </resources>

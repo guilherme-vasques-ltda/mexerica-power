@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">ডানে সোয়াইপ করুন</string>
     <string name="mexerica_swipe_left">বাঁয়ে সোয়াইপ করুন</string>
     <string name="mexerica_swipe_full">সম্পূর্ণ সোয়াইপ</string>
-    <string name="mexerica_swipe_full_help">বোতামে ট্যাপ না করেই কাজ করার জন্য পুরো সোয়াইপ করুন।</string>
+    <string name="mexerica_swipe_full_help">Bots তালিকায়, বোতামে ট্যাপ না করেই কাজ করার জন্য পুরো সোয়াইপ করুন। Bot আর্কাইভ করলে আগের মতোই আগে জিজ্ঞাসা করা হয়।</string>
     <string name="mexerica_swipe_none">কোনোটি নয়</string>
 </resources>

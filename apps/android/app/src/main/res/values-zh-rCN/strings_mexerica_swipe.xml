@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">向右滑动</string>
     <string name="mexerica_swipe_left">向左滑动</string>
     <string name="mexerica_swipe_full">完整滑动</string>
-    <string name="mexerica_swipe_full_help">一直滑到底即可执行操作，无需点按按钮。</string>
+    <string name="mexerica_swipe_full_help">在 Bots 列表中，一直滑到底即可无需点按按钮执行操作。归档 Bot 时仍会先要求确认。</string>
     <string name="mexerica_swipe_none">无</string>
 </resources>

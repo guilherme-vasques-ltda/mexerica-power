@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">Przesuń w prawo</string>
     <string name="mexerica_swipe_left">Przesuń w lewo</string>
     <string name="mexerica_swipe_full">Pełne przesunięcie</string>
-    <string name="mexerica_swipe_full_help">Przesuń do końca, aby wykonać działanie bez dotykania przycisku.</string>
+    <string name="mexerica_swipe_full_help">Na liście Bots przesuń do końca, aby wykonać działanie bez dotykania przycisku. Archiwizowanie Bota nadal najpierw prosi o potwierdzenie.</string>
     <string name="mexerica_swipe_none">Brak</string>
 </resources>

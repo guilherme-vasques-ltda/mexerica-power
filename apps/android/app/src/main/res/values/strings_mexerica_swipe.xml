@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">Swipe right</string>
     <string name="mexerica_swipe_left">Swipe left</string>
     <string name="mexerica_swipe_full">Full swipe</string>
-    <string name="mexerica_swipe_full_help">Swipe all the way to act without tapping the button.</string>
+    <string name="mexerica_swipe_full_help">In the Bots list, swipe all the way to act without tapping the button. Archiving a Bot still asks first.</string>
     <string name="mexerica_swipe_none">None</string>
 </resources>
