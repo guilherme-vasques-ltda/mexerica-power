@@ -107,9 +107,21 @@ async function seedConversation(extra: Record<string, unknown> = {}) {
   } as never)
 }
 
-function fakeFetch() {
+function fakeFetch(options: { duplicateIssueCreate?: boolean } = {}) {
   const calls: { query: string; variables: Record<string, unknown> }[] = []
+  const existing = {
+    issues: new Map<string, Record<string, unknown>>(),
+    comments: new Map<string, Record<string, unknown>>(),
+    labels: new Map<string, Record<string, unknown>>(),
+    projectUpdates: new Map<string, Record<string, unknown>>(),
+    relations: new Map<string, Record<string, unknown>>(),
+  }
   let attachmentCounter = 0
+  const graphqlError = (message: string) =>
+    new Response(JSON.stringify({ errors: [{ message }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
   const fetchImpl = async (_url: string, init: RequestInit) => {
     const body = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as {
       query: string
@@ -136,7 +148,32 @@ function fakeFetch() {
     }
     let data: unknown
 
-    if (query.includes('LinearTeamId'))
+    if (query.includes('LinearIssueById')) {
+      const found = existing.issues.get(String(variables.id))
+
+      if (!found) return graphqlError('Entity Issue not found')
+      data = { issue: found }
+    } else if (query.includes('LinearCommentById')) {
+      const found = existing.comments.get(String(variables.id))
+
+      if (!found) return graphqlError('Entity Comment not found')
+      data = { comment: found }
+    } else if (query.includes('LinearIssueLabelById')) {
+      const found = existing.labels.get(String(variables.id))
+
+      if (!found) return graphqlError('Entity IssueLabel not found')
+      data = { issueLabel: found }
+    } else if (query.includes('LinearProjectUpdateById')) {
+      const found = existing.projectUpdates.get(String(variables.id))
+
+      if (!found) return graphqlError('Entity ProjectUpdate not found')
+      data = { projectUpdate: found }
+    } else if (query.includes('LinearIssueRelationById')) {
+      const found = existing.relations.get(String(variables.id))
+
+      if (!found) return graphqlError('Entity IssueRelation not found')
+      data = { issueRelation: found }
+    } else if (query.includes('LinearTeamId'))
       data = { team: { id: 'team-1', name: 'Produto', key: 'MEX' } }
     else if (query.includes('LinearIssueWriteContext'))
       data = {
@@ -178,20 +215,32 @@ function fakeFetch() {
           state: { name: 'Em andamento', type: 'started' },
         },
       }
-    else if (query.includes('issueCreate'))
-      data = {
-        issueCreate: {
-          success: true,
-          issue: {
-            ...issue,
-            id: 'uuid-new',
-            identifier: 'MEX-200',
-            title: input.title,
-            url: 'https://linear.app/exemplo/issue/MEX-200/nova',
-          },
-        },
+    else if (query.includes('issueCreate')) {
+      if (options.duplicateIssueCreate) {
+        const id = String(input.id)
+        const planted = {
+          ...issue,
+          id,
+          identifier: 'MEX-201',
+          title: input.title,
+          url: 'https://linear.app/exemplo/issue/MEX-201/repetida',
+        }
+
+        existing.issues.set(id, planted)
+
+        return graphqlError(`Entity Issue with id ${id} already exists`)
       }
-    else if (query.includes('issueUpdate'))
+      const created = {
+        ...issue,
+        id: 'uuid-new',
+        identifier: 'MEX-200',
+        title: input.title,
+        url: 'https://linear.app/exemplo/issue/MEX-200/nova',
+      }
+
+      if (typeof input.id === 'string') existing.issues.set(input.id, created)
+      data = { issueCreate: { success: true, issue: created } }
+    } else if (query.includes('issueUpdate'))
       data = {
         issueUpdate: {
           success: true,
@@ -223,50 +272,42 @@ function fakeFetch() {
       }
     else if (query.includes('issueRemoveLabel'))
       data = { issueRemoveLabel: { success: true, issue: { ...issue, labels: { nodes: [] } } } }
-    else if (query.includes('commentCreate'))
-      data = {
-        commentCreate: {
-          success: true,
-          comment: {
-            id: 'comment-1',
-            body: input.body,
-            url: 'https://linear.app/comment/1',
-            createdAt: '2026-12-01T10:00:00Z',
-          },
-        },
+    else if (query.includes('commentCreate')) {
+      const comment = {
+        id: 'comment-1',
+        body: input.body,
+        url: 'https://linear.app/comment/1',
+        createdAt: '2026-12-01T10:00:00Z',
       }
-    else if (query.includes('labelCreate'))
-      data = {
-        labelCreate: {
-          success: true,
-          label: { id: 'label-new', name: input.name, color: input.color ?? null },
-        },
+
+      if (typeof input.id === 'string') existing.comments.set(input.id, comment)
+      data = { commentCreate: { success: true, comment } }
+    } else if (query.includes('issueLabelCreate')) {
+      const label = { id: 'label-new', name: input.name, color: input.color ?? null }
+
+      if (typeof input.id === 'string') existing.labels.set(input.id, label)
+      data = { issueLabelCreate: { success: true, issueLabel: label } }
+    } else if (query.includes('projectUpdateCreate')) {
+      const projectUpdate = {
+        id: 'update-1',
+        body: input.body,
+        health: input.health ?? null,
+        url: 'https://linear.app/update/1',
+        createdAt: '2026-12-01T10:00:00Z',
       }
-    else if (query.includes('projectUpdateCreate'))
-      data = {
-        projectUpdateCreate: {
-          success: true,
-          projectUpdate: {
-            id: 'update-1',
-            body: input.body,
-            health: input.health ?? null,
-            url: 'https://linear.app/update/1',
-            createdAt: '2026-12-01T10:00:00Z',
-          },
-        },
+
+      if (typeof input.id === 'string') existing.projectUpdates.set(input.id, projectUpdate)
+      data = { projectUpdateCreate: { success: true, projectUpdate } }
+    } else if (query.includes('issueRelationCreate')) {
+      const relation = {
+        id: 'rel-1',
+        type: input.type,
+        relatedIssue: { id: input.relatedIssueId, identifier: 'MEX-124', title: 'Outra' },
       }
-    else if (query.includes('issueRelationCreate'))
-      data = {
-        issueRelationCreate: {
-          success: true,
-          issueRelation: {
-            id: 'rel-1',
-            type: input.type,
-            relatedIssue: { id: input.relatedIssueId, identifier: 'MEX-124', title: 'Outra' },
-          },
-        },
-      }
-    else if (query.includes('attachmentLink'))
+
+      if (typeof input.id === 'string') existing.relations.set(input.id, relation)
+      data = { issueRelationCreate: { success: true, issueRelation: relation } }
+    } else if (query.includes('attachmentLink'))
       data = {
         attachmentLinkGitHubPR: {
           success: true,
@@ -301,7 +342,7 @@ function fakeFetch() {
     })
   }
 
-  return { fetchImpl, calls }
+  return { fetchImpl, calls, existing }
 }
 
 function deps(
@@ -386,8 +427,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     expect(first.isError).toBeUndefined()
     expect(JSON.stringify(first)).not.toContain(TOKEN)
     const result = first.structuredContent as { issue: { id: string; identifier: string } }
+    const createCalls = fake.calls.filter((call) => call.query.includes('issueCreate'))
 
     expect(result.issue).toMatchObject({ id: 'uuid-new', identifier: 'MEX-200' })
+    expect(createCalls).toHaveLength(1)
+    const createInput = createCalls[0]!.variables.input as { id?: string }
+    const storedOperation = await linearItemLinks().findOne({
+      teamId,
+      kind: 'operation',
+      opKey: `${account.id}:create_issue:team:MEX:Nova issue`,
+    })
+
+    expect(createInput.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    )
+    expect(storedOperation?.clientId).toBe(createInput.id)
     const conversation = await agentConversations().findOne({ sessionId, teamId })
     const linked = conversation?.linkedResources ?? []
 
@@ -397,9 +451,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       resourceId: 'uuid-new',
       key: 'linear/org-1/uuid-new',
     })
-    const createCalls = fake.calls.filter((call) => call.query.includes('issueCreate'))
-
-    expect(createCalls).toHaveLength(1)
     const again = await handler({ team: 'MEX', title: 'Nova issue', description: 'Texto' })
 
     expect(again.isError).toBeUndefined()
@@ -451,8 +502,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
 
     expect(directComment.isError).toBeUndefined()
     const directBody = fake.calls.filter((call) => call.query.includes('commentCreate')).at(-1)!
-      .variables.input as { body: string }
+      .variables.input as { id?: string; body: string }
 
+    expect(directBody.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    )
     expect(directBody.body).toBe('Direto')
   })
 
@@ -467,9 +521,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     })
 
     expect(created.isError).toBeUndefined()
-    const labelInput = fake.calls.find((call) => call.query.includes('labelCreate'))!.variables
-      .input as { name: string; description: string }
+    const labelInput = fake.calls.find((call) => call.query.includes('issueLabelCreate'))!.variables
+      .input as { id?: string; name: string; description: string }
 
+    expect(labelInput.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    )
     expect(labelInput.description).toContain('Etiqueta da equipe')
     expect(labelInput.description).toContain('Mexerica bot')
     const update = await grouped.handlers(ctx())[LINEAR_TOOLS.projectUpdate]!({
@@ -480,8 +537,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
 
     expect(update.isError).toBeUndefined()
     const updateInput = fake.calls.find((call) => call.query.includes('projectUpdateCreate'))!
-      .variables.input as { projectId: string; body: string; health: string }
+      .variables.input as { id?: string; projectId: string; body: string; health: string }
 
+    expect(updateInput.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    )
     expect(updateInput).toMatchObject({ projectId: 'project-1', health: 'onTrack' })
     expect(updateInput.body).toContain('Avanço do projeto')
     expect(updateInput.body).toContain('Mexerica bot')
@@ -501,7 +561,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     })
 
     expect(label.isError).toBeUndefined()
-    const labelInput = fake.calls.find((call) => call.query.includes('labelCreate'))!.variables
+    const labelInput = fake.calls.find((call) => call.query.includes('issueLabelCreate'))!.variables
       .input as { name: string; description: string }
 
     expect(labelInput.description).toContain('Mexerica bot')
@@ -598,6 +658,221 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     expect(stored?.leaseUntil).toBeUndefined()
   })
 
+  test('renews the lease during a slow Linear call so a later identical call does not create again', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    let createStarted: () => void = () => {}
+    const started = new Promise<void>((resolve) => {
+      createStarted = resolve
+    })
+    const slowFetch = async (url: string, init: RequestInit) => {
+      if (typeof init.body === 'string' && init.body.includes('issueCreate')) {
+        createStarted()
+        await new Promise((resolve) => setTimeout(resolve, 700))
+      }
+
+      return fake.fetchImpl(url, init)
+    }
+    const module = await linearToolModuleFor(ctx(), {
+      ...deps(fake, account),
+      fetch: slowFetch,
+      operationLeaseMs: 300,
+    })
+    const handlers = module.handlers(ctx())
+    const args = { team: 'MEX', title: 'Provedor lento' }
+    const firstPromise = handlers[LINEAR_TOOLS.createIssue]!(args)
+
+    await started
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    const secondPromise = handlers[LINEAR_TOOLS.createIssue]!(args)
+    const [first, second] = await Promise.all([firstPromise, secondPromise])
+
+    expect(first.isError).toBeUndefined()
+    expect(second.isError).toBeUndefined()
+    const firstId = (first.structuredContent as { issue: { id: string } }).issue.id
+
+    expect((second.structuredContent as { issue: { id: string } }).issue.id).toBe(firstId)
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+    const stored = await linearItemLinks().findOne({
+      teamId,
+      kind: 'operation',
+      opKey: `${account.id}:create_issue:team:MEX:Provedor lento`,
+    })
+
+    expect(stored?.state).toBe('done')
+    expect(stored?.clientId).toBeTruthy()
+  })
+
+  test('resumes an expired operation by looking up the created item instead of creating again', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    const args = { team: 'MEX', title: 'Criada antes da queda' }
+    const opKey = `${account.id}:create_issue:team:MEX:Criada antes da queda`
+    const clientId = '11111111-1111-4111-8111-111111111111'
+    const now = Date.now()
+
+    fake.existing.issues.set(clientId, {
+      id: clientId,
+      identifier: 'MEX-205',
+      title: args.title,
+      url: 'https://linear.app/exemplo/issue/MEX-205/criada-antes',
+    })
+    await linearItemLinks().insertOne({
+      _id: new ObjectId(),
+      teamId,
+      userId: ownerId,
+      account: account.id,
+      orgId: 'org-1',
+      issueId: '',
+      kind: 'operation',
+      opKey,
+      turnKey: 'turn-1',
+      callNo: 1,
+      argsHash: stableArgsHash(args),
+      clientId,
+      state: 'pending',
+      partial: {},
+      owner: 'processo-que-caiu',
+      leaseUntil: new Date(now - 1000),
+      createdAt: new Date(now - 10_000),
+      updatedAt: new Date(now - 10_000),
+      expiresAt: new Date(now + 86_400_000),
+    })
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const result = await handlers[LINEAR_TOOLS.createIssue]!(args)
+
+    expect(result.isError).toBeUndefined()
+    expect((result.structuredContent as { issue: { id: string } }).issue.id).toBe(clientId)
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(0)
+    expect(fake.calls.find((call) => call.query.includes('LinearIssueById'))?.variables.id).toBe(
+      clientId,
+    )
+    expect((await linearItemLinks().findOne({ opKey, kind: 'operation' }))?.state).toBe('done')
+  })
+
+  test('treats a create refused because the client id already exists as done', async () => {
+    const fake = fakeFetch({ duplicateIssueCreate: true })
+    const account = ownerAccount()
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const args = { team: 'MEX', title: 'Id ja existe' }
+    const result = await handlers[LINEAR_TOOLS.createIssue]!(args)
+
+    expect(result.isError).toBeUndefined()
+    const issue = (result.structuredContent as { issue: { id: string; identifier: string } }).issue
+
+    expect(issue).toMatchObject({ identifier: 'MEX-201' })
+    expect(issue.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    )
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+    expect(
+      fake.calls.filter((call) => call.query.includes('LinearIssueById')).at(-1)?.variables.id,
+    ).toBe(issue.id)
+    const stored = await linearItemLinks().findOne({
+      teamId,
+      kind: 'operation',
+      opKey: `${account.id}:create_issue:team:MEX:Id ja existe`,
+    })
+
+    expect(stored?.state).toBe('done')
+    expect(stored?.clientId).toBe(issue.id)
+  })
+
+  test('resumes comments, labels, project updates and relations by their client id', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    const now = Date.now()
+    const seed = async (
+      operation: string,
+      target: string,
+      args: Record<string, unknown>,
+      clientId: string,
+    ) => {
+      await linearItemLinks().insertOne({
+        _id: new ObjectId(),
+        teamId,
+        userId: ownerId,
+        account: account.id,
+        orgId: 'org-1',
+        issueId: '',
+        kind: 'operation',
+        opKey: `${account.id}:${operation}:${target}`,
+        turnKey: 'turn-1',
+        callNo: 1,
+        argsHash: stableArgsHash(args),
+        clientId,
+        state: 'pending',
+        partial: {},
+        owner: 'processo-que-caiu',
+        leaseUntil: new Date(now - 1000),
+        createdAt: new Date(now - 10_000),
+        updatedAt: new Date(now - 10_000),
+        expiresAt: new Date(now + 86_400_000),
+      })
+    }
+    const labelId = '22222222-2222-4222-8222-222222222222'
+    const updateId = '33333333-3333-4333-8333-333333333333'
+    const commentId = '44444444-4444-4444-8444-444444444444'
+    const relationId = '55555555-5555-4555-8555-555555555555'
+    const labelArgs = { team: 'MEX', name: 'prioridade' }
+    const updateArgs = { project: 'project-1', body: 'Avanco' }
+    const commentArgs = { issue: 'MEX-123', body: 'Comentario' }
+    const relationArgs = {
+      issue: 'MEX-123',
+      relatedIssue: 'MEX-124',
+      relation: 'blocks',
+    }
+
+    fake.existing.labels.set(labelId, { id: labelId, name: 'prioridade', color: null })
+    fake.existing.projectUpdates.set(updateId, {
+      id: updateId,
+      body: 'Avanco',
+      health: null,
+      url: 'https://linear.app/update/2',
+      createdAt: '2026-12-01T10:00:00Z',
+    })
+    fake.existing.comments.set(commentId, {
+      id: commentId,
+      body: 'Comentario',
+      url: 'https://linear.app/comment/2',
+      createdAt: '2026-12-01T10:00:00Z',
+    })
+    fake.existing.relations.set(relationId, {
+      id: relationId,
+      type: 'blocks',
+      relatedIssue: { id: 'uuid-124', identifier: 'MEX-124', title: 'Outra' },
+    })
+    await seed('create_label', 'team:MEX:prioridade', labelArgs, labelId)
+    await seed('project_update', 'project:project-1', updateArgs, updateId)
+    await seed('comment', 'issue:MEX-123', commentArgs, commentId)
+    await seed('relate_issues', 'issue:MEX-123:MEX-124:blocks', relationArgs, relationId)
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const label = await handlers[LINEAR_TOOLS.createLabel]!(labelArgs)
+    const update = await handlers[LINEAR_TOOLS.projectUpdate]!(updateArgs)
+    const comment = await handlers[LINEAR_TOOLS.comment]!(commentArgs)
+    const relation = await handlers[LINEAR_TOOLS.relateIssues]!(relationArgs)
+
+    expect((label.structuredContent as { label: { id: string } }).label.id).toBe(labelId)
+    expect((update.structuredContent as { projectUpdate: { id: string } }).projectUpdate.id).toBe(
+      updateId,
+    )
+    expect((comment.structuredContent as { comment: { id: string } }).comment.id).toBe(commentId)
+    expect((relation.structuredContent as { relation: { id: string } }).relation.id).toBe(
+      relationId,
+    )
+    for (const result of [label, update, comment, relation]) {
+      expect(result.isError).toBeUndefined()
+      expect(JSON.stringify(result)).not.toContain(TOKEN)
+    }
+    for (const mutation of [
+      'issueLabelCreate',
+      'projectUpdateCreate',
+      'commentCreate',
+      'issueRelationCreate',
+    ])
+      expect(fake.calls.filter((call) => call.query.includes(mutation))).toHaveLength(0)
+  })
+
   test('runs the edit tools and stores PR associations with explicit fields only', async () => {
     const fake = fakeFetch()
     const account = ownerAccount()
@@ -635,11 +910,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     expect(relation.isError).toBeUndefined()
     const relationCall = fake.calls.find((call) => call.query.includes('issueRelationCreate'))!
     const relationInput = relationCall.variables.input as {
+      id?: string
       issueId: string
       relatedIssueId: string
       type: string
     }
 
+    expect(relationInput.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+    )
     expect(relationInput).toMatchObject({
       issueId: 'uuid-1',
       relatedIssueId: 'uuid-1',

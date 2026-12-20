@@ -33,6 +33,10 @@ export type LinearToolDeps = {
   accounts?: (ctx: PreviewToolContext, verb: LinearVerb) => Promise<LinearAccessAccount[]>
   actorVerified?: (ctx: PreviewToolContext) => Promise<boolean>
   consumeLimit?: typeof consumeLinearToolCall
+  /** Operation lease duration; tests inject a short one. */
+  operationLeaseMs?: number
+  /** How often an active operation renews its lease; defaults to a third of the lease. */
+  operationRenewMs?: number
 }
 
 export const defaultLinearToolDeps = (): LinearToolDeps => ({})
@@ -146,7 +150,12 @@ export function linearDataResult(payload: Record<string, unknown>): ToolResult {
 
 export function explainLinearError(error: unknown): ToolResult {
   if (error instanceof z.ZodError) return toolError('invalid_request: check the arguments.')
-  if (error instanceof AppError) return toolError(`${error.code}: ${error.message}`)
+  if (error instanceof AppError) {
+    if (error.code === 'linear_conflict')
+      return toolError('linear_failed: Linear did not answer. Nothing was changed.')
+
+    return toolError(`${error.code}: ${error.message}`)
+  }
   if (error instanceof LinearApiError) {
     if (error.planLimit)
       return toolError('linear_plan_limit: This action reached the Linear plan limit.')

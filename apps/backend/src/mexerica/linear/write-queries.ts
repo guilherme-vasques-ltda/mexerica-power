@@ -40,15 +40,43 @@ export const TEAM_LABELS_QUERY = `
   }
 `
 
+export const ISSUE_BY_ID_QUERY = `
+  query LinearIssueById($id: String!) { issue(id: $id) { ${ISSUE_WRITE_FIELDS} } }
+`
+
+export const COMMENT_BY_ID_QUERY = `
+  query LinearCommentById($id: String!) {
+    comment(id: $id) { id body url createdAt }
+  }
+`
+
+export const LABEL_BY_ID_QUERY = `
+  query LinearIssueLabelById($id: String!) {
+    issueLabel(id: $id) { id name color }
+  }
+`
+
+export const PROJECT_UPDATE_BY_ID_QUERY = `
+  query LinearProjectUpdateById($id: String!) {
+    projectUpdate(id: $id) { id body health url createdAt }
+  }
+`
+
+export const ISSUE_RELATION_BY_ID_QUERY = `
+  query LinearIssueRelationById($id: String!) {
+    issueRelation(id: $id) { id type relatedIssue { id identifier title } }
+  }
+`
+
 export const ISSUE_CREATE_MUTATION = `
   mutation LinearIssueCreate($input: IssueCreateInput!) {
     issueCreate(input: $input) { success issue { ${ISSUE_WRITE_FIELDS} } }
   }
 `
 
-export const LABEL_CREATE_MUTATION = `
-  mutation LinearLabelCreate($input: LabelCreateInput!) {
-    labelCreate(input: $input) { success label { id name color } }
+export const ISSUE_LABEL_CREATE_MUTATION = `
+  mutation LinearIssueLabelCreate($input: IssueLabelCreateInput!) {
+    issueLabelCreate(input: $input) { success issueLabel { id name color } }
   }
 `
 

@@ -30,7 +30,9 @@ export async function eraseLinearLinks(filter: {
 }
 
 const OPERATION_TTL_MS = 24 * 60 * 60 * 1000
-const OPERATION_LEASE_MS = 15_000
+
+export const OPERATION_LEASE_MS = 15_000
+
 const OPERATION_WAIT_MS = 2_000
 const OPERATION_POLL_MS = 20
 
@@ -75,8 +77,28 @@ export function stableArgsHash(value: unknown): string {
 export type OpenOperation = {
   record: LinearItemLink
   cached: boolean
+  resumed: boolean
   result?: unknown
   partial?: Record<string, unknown>
+}
+
+/** Deterministic UUID v4 sent as the Linear creation id, derived from the operation key. */
+export function operationClientId(input: {
+  opKey: string
+  turnKey: string
+  callNo: number
+  argsHash: string
+}): string {
+  const digest = createHash('sha256')
+    .update(JSON.stringify([input.opKey, input.turnKey, input.callNo, input.argsHash]))
+    .digest()
+  const bytes = Buffer.from(digest.subarray(0, 16))
+
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  const hex = bytes.toString('hex')
+
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
 /** Finds or opens the operation for (account, target, operation, call number in this turn). */
@@ -86,10 +108,12 @@ export async function openLinearOperation(input: {
   operation: string
   target: string
   argsHash: string
+  leaseMs?: number
   now?: number
 }): Promise<OpenOperation> {
   await ready()
   const { ctx, account, operation, target, argsHash } = input
+  const leaseMs = input.leaseMs ?? OPERATION_LEASE_MS
   const turnKey = ctx.turnKey ?? ctx.sessionId
   const opKey = `${account.id}:${operation}:${target}`
   const now = input.now ?? Date.now()
@@ -109,20 +133,29 @@ export async function openLinearOperation(input: {
 
     if (existing) {
       if (existing.state === 'done')
-        return { record: existing, cached: true, result: existing.result }
+        return { record: existing, cached: true, resumed: false, result: existing.result }
       const activeLease =
         existing.owner && existing.leaseUntil && existing.leaseUntil.getTime() > now
 
       if (activeLease) {
         const finished = await waitForOperationDone(existing._id, deadline)
 
-        if (finished) return { record: finished, cached: true, result: finished.result }
+        if (finished)
+          return { record: finished, cached: true, resumed: false, result: finished.result }
         throw new AppError(
           409,
           'linear_busy',
           'Linear is still processing this same change; try again in a moment.',
         )
       }
+      const clientId =
+        existing.clientId ??
+        operationClientId({
+          opKey: existing.opKey ?? opKey,
+          turnKey: existing.turnKey ?? turnKey,
+          callNo: existing.callNo ?? 1,
+          argsHash: existing.argsHash ?? argsHash,
+        })
       const claimed = await linearItemLinks().findOneAndUpdate(
         {
           _id: existing._id,
@@ -137,14 +170,16 @@ export async function openLinearOperation(input: {
         {
           $set: {
             owner,
-            leaseUntil: new Date(now + OPERATION_LEASE_MS),
+            leaseUntil: new Date(now + leaseMs),
+            clientId,
             updatedAt: new Date(now),
           },
         },
         { returnDocument: 'after' },
       )
 
-      if (claimed) return { record: claimed, cached: false, partial: claimed.partial ?? {} }
+      if (claimed)
+        return { record: claimed, cached: false, resumed: true, partial: claimed.partial ?? {} }
       continue
     }
     const last = await linearItemLinks()
@@ -152,6 +187,8 @@ export async function openLinearOperation(input: {
       .sort({ callNo: -1 })
       .limit(1)
       .next()
+
+    if (last?.argsHash === argsHash) continue
     const callNo = (last?.callNo ?? 0) + 1
     const doc: LinearItemLink = {
       _id: new ObjectId(),
@@ -165,10 +202,11 @@ export async function openLinearOperation(input: {
       turnKey,
       callNo,
       argsHash,
+      clientId: operationClientId({ opKey, turnKey, callNo, argsHash }),
       state: 'pending',
       partial: {},
       owner,
-      leaseUntil: new Date(now + OPERATION_LEASE_MS),
+      leaseUntil: new Date(now + leaseMs),
       createdAt: new Date(now),
       updatedAt: new Date(now),
       expiresAt: new Date(now + OPERATION_TTL_MS),
@@ -177,13 +215,30 @@ export async function openLinearOperation(input: {
     try {
       await linearItemLinks().insertOne(doc)
 
-      return { record: doc, cached: false, partial: {} }
+      return { record: doc, cached: false, resumed: false, partial: {} }
     } catch (error) {
       if ((error as { code?: unknown }).code !== 11000) throw error
     }
   }
 
   throw new AppError(500, 'linear_failed', 'Could not reserve this Linear operation')
+}
+
+/** Keeps the operation lease alive while its owner still holds it. */
+export async function renewLinearOperation(
+  record: LinearItemLink,
+  leaseMs: number = OPERATION_LEASE_MS,
+  now: number = Date.now(),
+): Promise<boolean> {
+  const owner = record.owner
+
+  if (!owner) return false
+  const result = await linearItemLinks().updateOne(
+    { _id: record._id, kind: 'operation', state: { $ne: 'done' }, owner },
+    { $set: { leaseUntil: new Date(now + leaseMs), updatedAt: new Date(now) } },
+  )
+
+  return result.matchedCount > 0
 }
 
 export async function saveLinearOperationPartial(
@@ -203,18 +258,27 @@ export async function saveLinearOperationPartial(
 export async function finishLinearOperation(
   record: LinearItemLink,
   result: unknown,
-): Promise<void> {
-  record.state = 'done'
-  record.result = result
-  await linearItemLinks().updateOne(
-    { _id: record._id, kind: 'operation', ...(record.owner ? { owner: record.owner } : {}) },
+): Promise<boolean> {
+  const updated = await linearItemLinks().updateOne(
+    {
+      _id: record._id,
+      kind: 'operation',
+      state: { $ne: 'done' },
+      ...(record.owner ? { owner: record.owner } : {}),
+    },
     {
       $set: { result, state: 'done', updatedAt: new Date() },
       $unset: { partial: '', owner: '', leaseUntil: '' },
     },
   )
+
+  if (updated.matchedCount === 0) return false
+  record.state = 'done'
+  record.result = result
   record.owner = undefined
   record.leaseUntil = undefined
+
+  return true
 }
 
 export async function releaseLinearOperation(record: LinearItemLink): Promise<void> {

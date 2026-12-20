@@ -15,6 +15,8 @@ export class LinearApiError extends Error {
     readonly status: number,
     readonly retryAfter: number | null = null,
     readonly planLimit = false,
+    readonly alreadyExists = false,
+    readonly notFound = false,
   ) {
     super(planLimit ? 'Linear plan limit reached' : `Linear answered ${String(status)}`)
     this.name = 'LinearApiError'
@@ -74,8 +76,12 @@ export async function linearQuery<T>(
     const message = JSON.stringify(payload.errors).toLowerCase()
     const planLimit =
       /plan|limit|upgrade|paid|seat|quota/u.test(message) && !/rate.?limit/u.test(message)
+    const alreadyExists = /already exists|already been taken|conflict on insert|duplicate/u.test(
+      message,
+    )
+    const notFound = /not found|does not exist|could not find/u.test(message)
 
-    throw new LinearApiError(400, null, planLimit)
+    throw new LinearApiError(400, null, planLimit, alreadyExists, notFound)
   }
   if (payload?.data == null) throw new LinearApiError(502)
 

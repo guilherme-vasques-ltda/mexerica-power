@@ -6,13 +6,16 @@ import { AppError } from '@/lib/errors'
 import { appendProvenanceStamp } from '../connector-provenance'
 
 import { linearItemLinks } from './store'
+import { LinearApiError } from './api'
 import {
+  OPERATION_LEASE_MS,
   findConversationItemLink,
   finishLinearOperation,
   internalConversationUrl,
   linkConversationResource,
   openLinearOperation,
   releaseLinearOperation,
+  renewLinearOperation,
   saveConversationItemLink,
   saveLinearOperationPartial,
   savePrItemLink,
@@ -24,14 +27,19 @@ import {
   ATTACHMENT_GITHUB_PR_MUTATION,
   ATTACHMENT_GITLAB_MR_MUTATION,
   ATTACHMENT_URL_MUTATION,
+  COMMENT_BY_ID_QUERY,
   COMMENT_CREATE_MUTATION,
   ISSUE_ADD_LABEL_MUTATION,
+  ISSUE_BY_ID_QUERY,
   ISSUE_CREATE_MUTATION,
+  ISSUE_LABEL_CREATE_MUTATION,
+  ISSUE_RELATION_BY_ID_QUERY,
   ISSUE_RELATION_CREATE_MUTATION,
   ISSUE_REMOVE_LABEL_MUTATION,
   ISSUE_UPDATE_MUTATION,
   ISSUE_WRITE_CONTEXT_QUERY,
-  LABEL_CREATE_MUTATION,
+  LABEL_BY_ID_QUERY,
+  PROJECT_UPDATE_BY_ID_QUERY,
   PROJECT_UPDATE_CREATE_MUTATION,
   TEAM_ID_QUERY,
   TEAM_LABELS_QUERY,
@@ -69,6 +77,23 @@ type WriteIssue = {
   labels?: { nodes?: { id: string; name: string }[] } | null
 }
 
+type WriteLabel = { id: string; name: string; color?: string | null }
+type WriteProjectUpdate = {
+  id: string
+  body: string
+  health?: string | null
+  url?: string | null
+  createdAt?: string
+}
+type WriteComment = { id: string; body: string; url?: string | null; createdAt?: string }
+type WriteRelation = {
+  id: string
+  type: string
+  relatedIssue?: { id: string; identifier: string; title: string } | null
+}
+
+type OperationRun = { clientId: string; resumed: boolean }
+
 function issueOut(issue: WriteIssue) {
   return {
     id: issue.id,
@@ -100,6 +125,47 @@ function assertSuccess<T extends { success?: boolean }>(
   if (!payload?.success) throw fail(message)
 
   return payload
+}
+
+async function findCreatedEntity<T>(
+  account: LinearAccessAccount,
+  document: string,
+  field: string,
+  id: string,
+  deps: LinearToolDeps,
+): Promise<T | null> {
+  try {
+    const data = await queryLinear<Record<string, T | null>>(account, document, { id }, deps)
+
+    return data[field] ?? null
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'linear_not_found') return null
+    if (
+      error instanceof LinearApiError &&
+      (error.notFound || (error.status === 400 && !error.planLimit))
+    )
+      return null
+    throw error
+  }
+}
+
+async function createOrFindCreated<T>(
+  create: () => Promise<T>,
+  find: () => Promise<T | null>,
+): Promise<T> {
+  try {
+    return await create()
+  } catch (error) {
+    const conflict =
+      (error instanceof AppError && error.code === 'linear_conflict') ||
+      (error instanceof LinearApiError && error.alreadyExists)
+
+    if (!conflict) throw error
+    const existing = await find()
+
+    if (existing) return existing
+    throw error
+  }
 }
 
 async function resolveIssue(
@@ -146,31 +212,70 @@ async function withOperation<T>(
   work: (
     partial: Record<string, unknown>,
     savePartial: (patch: Record<string, unknown>) => Promise<void>,
+    run: OperationRun,
   ) => Promise<T>,
 ): Promise<T> {
+  const leaseMs = deps.operationLeaseMs ?? OPERATION_LEASE_MS
+  const renewMs = deps.operationRenewMs ?? Math.max(10, Math.floor(leaseMs / 3))
   const opened = await openLinearOperation({
     ctx,
     account,
     operation,
     target,
     argsHash: stableArgsHash(args),
+    leaseMs,
     now: deps.now?.(),
   })
 
   if (opened.cached) return opened.result as T
+  let owned = true
+  let stopped = false
+  let renewal: Promise<void> | null = null
+  const timer = setInterval(() => {
+    if (stopped || !owned || renewal) return
+    const now = deps.now?.() ?? Date.now()
+
+    renewal = renewLinearOperation(opened.record, leaseMs, now)
+      .then((renewed) => {
+        if (!renewed) owned = false
+      })
+      .catch(() => {
+        owned = false
+      })
+      .finally(() => {
+        renewal = null
+      })
+  }, renewMs)
+
+  timer.unref?.()
+  const stopRenewal = async () => {
+    stopped = true
+    clearInterval(timer)
+    await renewal
+  }
+  let result: T | undefined
+  let failure: { error: unknown } | null = null
 
   try {
-    const result = await work(opened.partial ?? {}, async (patch) => {
-      await saveLinearOperationPartial(opened.record, patch)
-    })
-
-    await finishLinearOperation(opened.record, result)
-
-    return result
+    result = await work(
+      opened.partial ?? {},
+      async (patch) => {
+        await saveLinearOperationPartial(opened.record, patch)
+      },
+      { clientId: opened.record.clientId ?? '', resumed: opened.resumed },
+    )
   } catch (error) {
-    await releaseLinearOperation(opened.record).catch(() => undefined)
-    throw error
+    failure = { error }
+  } finally {
+    await stopRenewal()
   }
+  if (failure) {
+    if (owned) await releaseLinearOperation(opened.record).catch(() => undefined)
+    throw failure.error
+  }
+  if (owned) await finishLinearOperation(opened.record, result)
+
+  return result as T
 }
 
 type CreateIssueArgs = WriteArgs['createIssue']
@@ -195,12 +300,20 @@ export async function createIssueTool(
     `team:${args.team}:${args.title}`,
     args as unknown as Record<string, unknown>,
     deps,
-    async (partial, savePartial) => {
-      let issue = partial.issue as WriteIssue | undefined
+    async (partial, savePartial, run) => {
+      let issue = partial.issue as WriteIssue | null | undefined
+      const findExisting = () =>
+        findCreatedEntity<WriteIssue>(account, ISSUE_BY_ID_QUERY, 'issue', run.clientId, deps)
 
+      if (!issue && run.resumed) issue = await findExisting()
+      if (issue) await savePartial({ issue })
       if (!issue) {
         const teamId = await resolveTeamId(account, args.team, deps)
-        const input: Record<string, unknown> = { teamId, title: args.title }
+        const input: Record<string, unknown> = {
+          id: run.clientId,
+          teamId,
+          title: args.title,
+        }
 
         if (description) input.description = description
         if (args.assigneeId) input.assigneeId = args.assigneeId
@@ -212,13 +325,16 @@ export async function createIssueTool(
         if (args.stateId) input.stateId = args.stateId
         if (args.estimate !== undefined) input.estimate = args.estimate
         if (args.dueDate) input.dueDate = args.dueDate
-        const data = await queryLinear<{
-          issueCreate?: { success?: boolean; issue?: WriteIssue | null }
-        }>(account, ISSUE_CREATE_MUTATION, { input }, deps)
-        const payload = assertSuccess(data.issueCreate, 'Linear did not create the issue.')
+        issue = await createOrFindCreated(async () => {
+          const data = await queryLinear<{
+            issueCreate?: { success?: boolean; issue?: WriteIssue | null }
+          }>(account, ISSUE_CREATE_MUTATION, { input }, deps)
+          const payload = assertSuccess(data.issueCreate, 'Linear did not create the issue.')
 
-        if (!payload.issue) throw fail('Linear did not return the new issue.')
-        issue = payload.issue
+          if (!payload.issue) throw fail('Linear did not return the new issue.')
+
+          return payload.issue
+        }, findExisting)
         await savePartial({ issue })
       }
       const conversation = await getConversationBySessionId(ctx.sessionId)
@@ -258,31 +374,43 @@ export async function createLabelTool(
     `team:${args.team}:${args.name}`,
     args as unknown as Record<string, unknown>,
     deps,
-    async (partial, savePartial) => {
-      const label = partial.label as { id: string; name: string; color?: string | null } | undefined
+    async (partial, savePartial, run) => {
+      let label = partial.label as WriteLabel | null | undefined
+      const findExisting = () =>
+        findCreatedEntity<WriteLabel>(account, LABEL_BY_ID_QUERY, 'issueLabel', run.clientId, deps)
 
-      if (label) return { label }
-      const teamId = await resolveTeamId(account, args.team, deps)
-      const input: Record<string, unknown> = { teamId, name: args.name }
-
-      if (args.color) input.color = args.color
-      if (description) input.description = description
-      const data = await queryLinear<{
-        labelCreate?: {
-          success?: boolean
-          label?: { id: string; name: string; color?: string | null } | null
+      if (!label && run.resumed) label = await findExisting()
+      if (!label) {
+        const teamId = await resolveTeamId(account, args.team, deps)
+        const input: Record<string, unknown> = {
+          id: run.clientId,
+          teamId,
+          name: args.name,
         }
-      }>(account, LABEL_CREATE_MUTATION, { input }, deps)
-      const payload = assertSuccess(data.labelCreate, 'Linear did not create the label.')
 
-      if (!payload.label) throw fail('Linear did not return the new label.')
-      await savePartial({ label: payload.label })
+        if (args.color) input.color = args.color
+        if (description) input.description = description
+        label = await createOrFindCreated(async () => {
+          const data = await queryLinear<{
+            issueLabelCreate?: {
+              success?: boolean
+              issueLabel?: WriteLabel | null
+            }
+          }>(account, ISSUE_LABEL_CREATE_MUTATION, { input }, deps)
+          const payload = assertSuccess(data.issueLabelCreate, 'Linear did not create the label.')
+
+          if (!payload.issueLabel) throw fail('Linear did not return the new label.')
+
+          return payload.issueLabel
+        }, findExisting)
+        await savePartial({ label })
+      }
 
       return {
         label: {
-          id: payload.label.id,
-          name: payload.label.name,
-          color: payload.label.color ?? null,
+          id: label.id,
+          name: label.name,
+          color: label.color ?? null,
         },
       }
     },
@@ -309,39 +437,43 @@ export async function projectUpdateTool(
     `project:${args.project}`,
     args as unknown as Record<string, unknown>,
     deps,
-    async (partial, savePartial) => {
-      const update = partial.update as
-        | {
-            id: string
-            body: string
-            health?: string | null
-            url?: string | null
-            createdAt?: string
-          }
-        | undefined
+    async (partial, savePartial, run) => {
+      let update = partial.update as WriteProjectUpdate | null | undefined
+      const findExisting = () =>
+        findCreatedEntity<WriteProjectUpdate>(
+          account,
+          PROJECT_UPDATE_BY_ID_QUERY,
+          'projectUpdate',
+          run.clientId,
+          deps,
+        )
 
-      if (update) return { projectUpdate: update }
-      const input: Record<string, unknown> = { projectId: args.project, body }
-
-      if (args.health) input.health = args.health
-      const data = await queryLinear<{
-        projectUpdateCreate?: {
-          success?: boolean
-          projectUpdate?: {
-            id: string
-            body: string
-            health?: string | null
-            url?: string | null
-            createdAt?: string
-          } | null
+      if (!update && run.resumed) update = await findExisting()
+      if (!update) {
+        const input: Record<string, unknown> = {
+          id: run.clientId,
+          projectId: args.project,
+          body,
         }
-      }>(account, PROJECT_UPDATE_CREATE_MUTATION, { input }, deps)
-      const payload = assertSuccess(data.projectUpdateCreate, 'Linear did not post the update.')
 
-      if (!payload.projectUpdate) throw fail('Linear did not return the project update.')
-      await savePartial({ update: payload.projectUpdate })
+        if (args.health) input.health = args.health
+        update = await createOrFindCreated(async () => {
+          const data = await queryLinear<{
+            projectUpdateCreate?: {
+              success?: boolean
+              projectUpdate?: WriteProjectUpdate | null
+            }
+          }>(account, PROJECT_UPDATE_CREATE_MUTATION, { input }, deps)
+          const payload = assertSuccess(data.projectUpdateCreate, 'Linear did not post the update.')
 
-      return { projectUpdate: payload.projectUpdate }
+          if (!payload.projectUpdate) throw fail('Linear did not return the project update.')
+
+          return payload.projectUpdate
+        }, findExisting)
+        await savePartial({ update })
+      }
+
+      return { projectUpdate: update }
     },
   )
 }
@@ -363,27 +495,38 @@ export async function commentTool(
     `issue:${issueReferenceId(args.issue)}`,
     args as unknown as Record<string, unknown>,
     deps,
-    async (partial, savePartial) => {
-      const comment = partial.comment as
-        { id: string; body: string; url?: string | null; createdAt?: string } | undefined
+    async (partial, savePartial, run) => {
+      let comment = partial.comment as WriteComment | null | undefined
+      const findExisting = () =>
+        findCreatedEntity<WriteComment>(account, COMMENT_BY_ID_QUERY, 'comment', run.clientId, deps)
 
-      if (comment) return { comment }
-      const issue = await resolveIssue(account, args.issue, deps)
-      const input: Record<string, unknown> = { issueId: issue.id, body }
-
-      if (args.parentId) input.parentId = args.parentId
-      const data = await queryLinear<{
-        commentCreate?: {
-          success?: boolean
-          comment?: { id: string; body: string; url?: string | null; createdAt?: string } | null
+      if (!comment && run.resumed) comment = await findExisting()
+      if (!comment) {
+        const issue = await resolveIssue(account, args.issue, deps)
+        const input: Record<string, unknown> = {
+          id: run.clientId,
+          issueId: issue.id,
+          body,
         }
-      }>(account, COMMENT_CREATE_MUTATION, { input }, deps)
-      const payload = assertSuccess(data.commentCreate, 'Linear did not create the comment.')
 
-      if (!payload.comment) throw fail('Linear did not return the comment.')
-      await savePartial({ comment: payload.comment })
+        if (args.parentId) input.parentId = args.parentId
+        comment = await createOrFindCreated(async () => {
+          const data = await queryLinear<{
+            commentCreate?: {
+              success?: boolean
+              comment?: WriteComment | null
+            }
+          }>(account, COMMENT_CREATE_MUTATION, { input }, deps)
+          const payload = assertSuccess(data.commentCreate, 'Linear did not create the comment.')
 
-      return { comment: payload.comment }
+          if (!payload.comment) throw fail('Linear did not return the comment.')
+
+          return payload.comment
+        }, findExisting)
+        await savePartial({ comment })
+      }
+
+      return { comment }
     },
   )
 }
@@ -712,37 +855,56 @@ export async function relateIssuesTool(
     `issue:${issueReferenceId(args.issue)}:${issueReferenceId(args.relatedIssue)}:${args.relation}`,
     args as unknown as Record<string, unknown>,
     deps,
-    async (partial) => {
-      const cached = partial.relation as
-        | {
-            id: string
-            type: string
-            relatedIssue?: { id: string; identifier: string; title: string } | null
-          }
-        | undefined
+    async (partial, savePartial, run) => {
+      let relation = partial.relation as WriteRelation | null | undefined
+      const findExisting = () =>
+        findCreatedEntity<WriteRelation>(
+          account,
+          ISSUE_RELATION_BY_ID_QUERY,
+          'issueRelation',
+          run.clientId,
+          deps,
+        )
 
-      if (cached) return { relation: cached }
-      const issue = await resolveIssue(account, args.issue, deps)
-      const related = await resolveIssue(account, args.relatedIssue, deps)
-      const input =
-        args.relation === 'blocked_by'
-          ? { issueId: related.id, relatedIssueId: issue.id, type: 'blocks' }
-          : { issueId: issue.id, relatedIssueId: related.id, type: args.relation }
-      const data = await queryLinear<{
-        issueRelationCreate?: {
-          success?: boolean
-          issueRelation?: {
-            id: string
-            type: string
-            relatedIssue?: { id: string; identifier: string; title: string } | null
-          } | null
-        }
-      }>(account, ISSUE_RELATION_CREATE_MUTATION, { input }, deps)
-      const payload = assertSuccess(data.issueRelationCreate, 'Linear did not relate the issues.')
+      if (!relation && run.resumed) relation = await findExisting()
+      if (!relation) {
+        const issue = await resolveIssue(account, args.issue, deps)
+        const related = await resolveIssue(account, args.relatedIssue, deps)
+        const input =
+          args.relation === 'blocked_by'
+            ? {
+                id: run.clientId,
+                issueId: related.id,
+                relatedIssueId: issue.id,
+                type: 'blocks',
+              }
+            : {
+                id: run.clientId,
+                issueId: issue.id,
+                relatedIssueId: related.id,
+                type: args.relation,
+              }
 
-      if (!payload.issueRelation) throw fail('Linear did not return the relation.')
+        relation = await createOrFindCreated(async () => {
+          const data = await queryLinear<{
+            issueRelationCreate?: {
+              success?: boolean
+              issueRelation?: WriteRelation | null
+            }
+          }>(account, ISSUE_RELATION_CREATE_MUTATION, { input }, deps)
+          const payload = assertSuccess(
+            data.issueRelationCreate,
+            'Linear did not relate the issues.',
+          )
 
-      return { relation: payload.issueRelation }
+          if (!payload.issueRelation) throw fail('Linear did not return the relation.')
+
+          return payload.issueRelation
+        }, findExisting)
+        await savePartial({ relation })
+      }
+
+      return { relation }
     },
   )
 }

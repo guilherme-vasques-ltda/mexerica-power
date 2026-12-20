@@ -85,6 +85,8 @@ export type LinearItemLink = {
   turnKey?: string
   callNo?: number
   argsHash?: string
+  /** Deterministic UUID v4 sent as id on Linear creations for idempotency. */
+  clientId?: string
   state?: 'pending' | 'partial' | 'done'
   result?: unknown
   partial?: Record<string, unknown>
