@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 
-import { bool, optional } from './env'
+import { optional } from './env'
 
 export const readBatchLimits = {
   calls: 30,
@@ -10,7 +10,7 @@ export const readBatchLimits = {
 } as const
 
 export function readBatchConfig(nodeEnv?: string) {
-  if (nodeEnv !== 'test' || !bool('MEXERICA_READ_BATCH_TEST_ENABLED', false)) return
+  if (nodeEnv !== 'test') return
   const binary = optional('MEXERICA_READ_BATCH_TEST_BINARY')
   const grant = optional('MEXERICA_READ_BATCH_TEST_GRANT')?.split(',')
   const [teamId, userId, sessionId, turnKey] = grant ?? []

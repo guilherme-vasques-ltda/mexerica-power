@@ -2,13 +2,9 @@ import { afterEach, expect, test } from 'bun:test'
 
 import { readBatchConfig } from './mexerica-read-batch'
 
-const keys = [
-  'MEXERICA_READ_BATCH_TEST_ENABLED',
-  'MEXERICA_READ_BATCH_TEST_BINARY',
-  'MEXERICA_READ_BATCH_TEST_GRANT',
-] as const
+const keys = ['MEXERICA_READ_BATCH_TEST_BINARY', 'MEXERICA_READ_BATCH_TEST_GRANT'] as const
 const before = keys.map((key) => process.env[key])
-const [flag, binary, scope] = keys
+const [binary, scope] = keys
 const grant = [
   '64b000000000000000000062',
   '64b000000000000000000061',
@@ -26,7 +22,6 @@ afterEach(() => {
 })
 
 test('the pilot needs test mode, an explicit opt-in, a local absolute binary and an exact scope', () => {
-  process.env[flag] = 'true'
   process.env[binary] = '/fixture/read-worker'
   process.env[scope] = grant.join(',')
   expect(readBatchConfig('production')).toBeUndefined()
@@ -47,6 +42,6 @@ test('the pilot needs test mode, an explicit opt-in, a local absolute binary and
   process.env[binary] = 'fixture/read-worker'
   expect(readBatchConfig('test')).toBeUndefined()
   process.env[binary] = '/fixture/read-worker'
-  process.env[flag] = 'false'
+  delete process.env[scope]
   expect(readBatchConfig('test')).toBeUndefined()
 })
