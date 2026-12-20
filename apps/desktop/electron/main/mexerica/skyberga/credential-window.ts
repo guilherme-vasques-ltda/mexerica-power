@@ -4,12 +4,29 @@ import { BrowserWindow } from 'electron'
 import { secureStorageEnabled } from '../../../auth/token-store.ts'
 import { holdCapture } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { createCredentialFlow } from './credential-flow.ts'
-import { CREDENTIAL_ACTION, credentialPage, credentialTitle } from './credential-page.ts'
+import {
+  CREDENTIAL_ACTION,
+  credentialPage,
+  credentialTitle,
+  MAX_CREDENTIAL_HEIGHT,
+} from './credential-page.ts'
 import type { Event, WebContents, WebContentsDidStartNavigationEventParams } from 'electron'
 import type { CredentialActions } from './credential-flow.ts'
 import type { CredentialSlot } from './credential-page.ts'
 
 type CredentialWindow = CredentialActions & { slot: CredentialSlot; ending?: string }
+const WIDTH = 460
+const MIN_HEIGHT = 200
+const GOOGLE_KEYS = 'https://aistudio.google.com/apikey'
+const OPENAI_KEYS = 'https://platform.openai.com/api-keys'
+const keyPages: Record<CredentialSlot, string> = {
+  byok: 'https://console.typesafe.ai/keys',
+  openrouter: 'https://openrouter.ai/settings/keys',
+  gemini: GOOGLE_KEYS,
+  gemini_live: GOOGLE_KEYS,
+  openai: OPENAI_KEYS,
+  openai_realtime: OPENAI_KEYS,
+}
 
 export function credentialDialogs(stop: () => Promise<void>) {
   let opening = false
@@ -25,6 +42,7 @@ export function credentialDialogs(stop: () => Promise<void>) {
     const flow = createCredentialFlow(actions)
     let window: BrowserWindow | undefined
     let timer: ReturnType<typeof setInterval> | undefined
+    let initialSize: ReturnType<typeof setTimeout> | undefined
     let pending: ReturnType<typeof flow.run> | undefined
     let blockDownloads: (() => void) | undefined
     let detachParent: (() => void) | undefined
@@ -37,8 +55,9 @@ export function credentialDialogs(stop: () => Promise<void>) {
         window = new BrowserWindow({
           parent,
           modal: true,
-          width: 460,
-          height: 226 + (actions.ending ? 30 : 0) + (actions.reuse ? 76 : 0),
+          width: WIDTH,
+          height: MIN_HEIGHT,
+          useContentSize: true,
           show: false,
           resizable: false,
           minimizable: false,
@@ -57,12 +76,23 @@ export function credentialDialogs(stop: () => Promise<void>) {
         const win = window
         const contents = win.webContents
         let saved = false
+        let ready = false
+        let height: number | undefined
+        let shown = false
         const dismiss = () => {
           flow.close()
           if (!win.isDestroyed()) win.destroy()
         }
         const onNavigation = (event: Event<WebContentsDidStartNavigationEventParams>) => {
           if (event.isMainFrame && !event.isSameDocument) dismiss()
+        }
+        const show = () => {
+          if (!ready || height === undefined || shown) return
+          if (!flow.current()) return dismiss()
+          clearTimeout(initialSize)
+          shown = true
+          win.show()
+          win.focus()
         }
 
         sender.once('destroyed', dismiss)
@@ -85,6 +115,7 @@ export function credentialDialogs(stop: () => Promise<void>) {
         contents.on('will-navigate', (event) => event.preventDefault())
         contents.on('will-redirect', (event) => event.preventDefault())
         contents.on('render-process-gone', dismiss)
+        contents.on('preload-error', dismiss)
         const url = credentialPage(
           actions.slot,
           Boolean(actions.ending),
@@ -113,6 +144,39 @@ export function credentialDialogs(stop: () => Promise<void>) {
           if (args.length === 1 && args[0] === 'ending') {
             return flow.current() && actions.ending ? actions.ending : null
           }
+          if (args[0] === 'keys') {
+            if (args.length !== 1) return 'denied'
+            try {
+              const { shell } = await import('electron')
+
+              if (!flow.current() || !win.isFocused() || pending) return 'denied'
+              await shell.openExternal(keyPages[actions.slot])
+
+              return 'opened'
+            } catch {
+              return 'failed'
+            }
+          }
+          if (args[0] === 'size') {
+            const measured = args[1]
+
+            if (
+              args.length !== 2 ||
+              typeof measured !== 'number' ||
+              !Number.isSafeInteger(measured) ||
+              !flow.current()
+            )
+              return 'denied'
+            const next = Math.min(MAX_CREDENTIAL_HEIGHT, Math.max(MIN_HEIGHT, measured))
+
+            if (next !== height) {
+              win.setContentSize(WIDTH, next)
+              height = next
+            }
+            show()
+
+            return 'sized'
+          }
           const arity = args[0] === 'remove' || args[0] === 'reuse' ? 1 : 2
 
           if (args.length !== arity || pending) return 'denied'
@@ -131,11 +195,10 @@ export function credentialDialogs(stop: () => Promise<void>) {
         timer = setInterval(() => {
           if (!flow.current()) dismiss()
         }, 250)
+        initialSize = setTimeout(dismiss, 5000)
         win.once('ready-to-show', () => {
-          if (flow.current()) {
-            win.show()
-            win.focus()
-          } else dismiss()
+          ready = true
+          show()
         })
         void contents.loadURL(url).catch(dismiss)
       })
@@ -144,6 +207,7 @@ export function credentialDialogs(stop: () => Promise<void>) {
     } finally {
       flow.close()
       if (timer) clearInterval(timer)
+      clearTimeout(initialSize)
       if (window && !window.isDestroyed()) window.destroy()
       blockDownloads?.()
       detachParent?.()

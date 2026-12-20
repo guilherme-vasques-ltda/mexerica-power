@@ -3,11 +3,9 @@
 import { randomBytes } from 'node:crypto'
 
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
-import { CROP_TTL_MS, keyPromptSource } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { CROP_TTL_MS, isJevKeySource } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-import { settingsView, shortcutAllowed, systemApps } from './settings-native.ts'
-import { jevKeyAccount } from './decision-http.ts'
-import { geminiBase, testTypeSafeConnection } from './decision-providers.ts'
+import { hasDecisionKey, settingsView, shortcutAllowed, systemApps } from './settings-native.ts'
 import { settingsProbes } from './settings-probes.ts'
 import { frameOf } from './ipc.ts'
 import {
@@ -20,7 +18,6 @@ import {
   isProtectedApp,
   isSettingsPatch,
   reuseFields,
-  selectedOpenRouterModel,
   wantsReuse,
 } from './settings-wire.ts'
 
@@ -76,7 +73,6 @@ export function registerSkybergaSettingsIpc(
   const previews = new Map<string, Preview>()
   const channels: string[] = []
   const probes = settingsProbes(options)
-  let prompting = false
   let disposed = false
 
   const owner = (sender: WebContents, frame: WebFrameMain | null) =>
@@ -87,7 +83,12 @@ export function registerSkybergaSettingsIpc(
   function handle(
     channel: string,
     length: number | null,
-    reply: (user: Owner, event: IpcMainInvokeEvent, payload: unknown) => unknown,
+    reply: (
+      user: Owner,
+      event: IpcMainInvokeEvent,
+      payload: unknown,
+      current: () => boolean,
+    ) => unknown,
   ) {
     channels.push(channel)
     ipc.handle(channel, async (event, ...args: unknown[]) => {
@@ -95,9 +96,13 @@ export function registerSkybergaSettingsIpc(
         const user = owner(event.sender, event.senderFrame)
 
         if (!user || (length !== null && args.length !== length)) return null
-        const result = await reply(user, event, length === null ? args : args[0])
+        const signal = options.authSignal?.()
+        const current = () => !signal?.aborted && same(user, owner(event.sender, event.senderFrame))
 
-        return same(user, owner(event.sender, event.senderFrame)) ? result : null
+        if (!current()) return null
+        const result = await reply(user, event, length === null ? args : args[0], current)
+
+        return current() ? result : null
       } catch {
         return null
       }
@@ -105,20 +110,32 @@ export function registerSkybergaSettingsIpc(
   }
   handle(SETTINGS_IPC.load, 0, (user) => state(user))
   handle(SETTINGS_IPC.engine, 0, () => options.engine?.() ?? null)
-  handle(SETTINGS_IPC.update, 1, async (user, event, patch) => {
+  handle(SETTINGS_IPC.update, 1, async (user, _event, patch, current) => {
     if (
       !isSettingsPatch(patch) ||
-      (options.manageByok &&
-        ((patch.source && patch.source !== 'byok') ||
-          patch.openrouterModel ||
-          wantsReuse(patch))) ||
+      (options.manageDecisionKey &&
+        (patch.source === 'cloud' || reuseFields.some((field) => Object.hasOwn(patch, field)))) ||
       Object.values(patch.shortcuts ?? {}).some((combo) => !shortcutAllowed(combo))
     )
       return null
-    if (options.manageByok && patch.consent === true) {
-      const hasKey = await options.keychain.get(jevKeyAccount('byok')).catch(() => null)
+    let next = patch
 
-      if (!hasKey || !same(user, owner(event.sender, event.senderFrame))) return null
+    if (
+      options.manageDecisionKey &&
+      (patch.source || patch.consent === true || patch.openrouterModel)
+    ) {
+      const since = probes.epoch()
+      const eligible = () => !probes.prompting() && since === probes.epoch() && current()
+
+      if (!eligible()) return null
+      const { decision } = await options.load(user)
+      const source = patch.source ?? decision.source
+
+      if (!eligible() || !isJevKeySource(source)) return null
+      if (source !== decision.source) next = { ...patch, consent: false }
+      else if (patch.consent === true && !(await hasDecisionKey(options.keychain, source)))
+        return null
+      if (!eligible()) return null
     }
     let status: JevKeyStatus | undefined
 
@@ -127,16 +144,12 @@ export function registerSkybergaSettingsIpc(
       const values = await options.load(user)
 
       status = await options.credentials?.status()
-      if (
-        since !== probes.epoch() ||
-        !same(user, owner(event.sender, event.senderFrame)) ||
-        !canEnableReuse(values.decision, patch, status)
-      )
+      if (since !== probes.epoch() || !current() || !canEnableReuse(values.decision, patch, status))
         return null
     }
     if (
       patch.enabled === false ||
-      patch.consent === false ||
+      next.consent === false ||
       patch.source !== undefined ||
       patch.openrouterModel !== undefined ||
       reuseFields.some((field) => patch[field] !== undefined)
@@ -147,7 +160,7 @@ export function registerSkybergaSettingsIpc(
 
     if (protectedApps) options.controller.pointProtectionChanged(protectedApps)
     try {
-      await options.update(user, { ...patch, ...(userApps ? { userApps } : {}) }, status)
+      await options.update(user, { ...next, ...(userApps ? { userApps } : {}) }, status)
     } finally {
       // Covers captures requested while the settings write was pending.
       if (protectedApps) options.controller.pointProtectionChanged(protectedApps)
@@ -160,56 +173,15 @@ export function registerSkybergaSettingsIpc(
 
     return isProtectedApp(result) ? result : null
   })
-  handle(SETTINGS_IPC.openKeyPrompt, null, async (user, event, args) => {
-    const source = keyPromptSource(args)
+  handle(SETTINGS_IPC.openKeyPrompt, null, async (user, event, args, current) => {
+    const saved = await probes.prompt(user, event.sender, args, current)
 
-    if (!source || (options.manageByok && source !== 'byok')) return null
-    if (prompting) return { saved: false, settings: await state(user) }
-    prompting = true
-    try {
-      if (options.manageByok) {
-        const saved = await options.manageByok(
-          async () => {
-            probes.invalidate()
-            await options.update(user, { source: 'byok', consent: false })
-          },
-          () => same(user, owner(event.sender, event.senderFrame)),
-          event.sender,
-        )
-
-        return { saved, settings: await state(user) }
-      }
-      const values = await options.load(user)
-      const current = () => same(user, owner(event.sender, event.senderFrame))
-      const saved = await options.openCredential(event.sender, {
-        slot: source,
-        current,
-        async test(key, signal) {
-          const result = await testTypeSafeConnection(key, fetch, source, {
-            geminiBase: geminiBase(),
-            openrouterModel: selectedOpenRouterModel(values),
-            signal,
-          })
-
-          return result.ok
-        },
-        async save(key, valid) {
-          if (!valid()) return false
-          await probes.save(jevKeyAccount(source), key)
-
-          return true
-        },
-      })
-
-      return { saved, settings: await state(user) }
-    } finally {
-      prompting = false
-    }
+    return saved === null ? null : { saved, settings: await state(user) }
   })
-  handle(SETTINGS_IPC.testConnection, 1, (user, event, source) =>
-    options.manageByok && source !== 'byok'
+  handle(SETTINGS_IPC.testConnection, 1, (user, _event, source, current) =>
+    options.manageDecisionKey && !isJevKeySource(source)
       ? null
-      : probes.test(user, source, () => same(user, owner(event.sender, event.senderFrame))),
+      : probes.test(user, source, current),
   )
   handle(SETTINGS_IPC.crop, 1, (user, event, ref) => {
     if (!isCropRef(ref) || !event.senderFrame) return null
