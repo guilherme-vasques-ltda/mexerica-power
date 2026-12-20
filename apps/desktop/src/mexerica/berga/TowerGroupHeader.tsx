@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
 import type { ReactNode } from 'react'
@@ -9,6 +10,7 @@ export function GroupHeader({
   onToggle,
   icon,
   controls,
+  onPanel = false,
 }: {
   label: string
   count: number
@@ -16,9 +18,10 @@ export function GroupHeader({
   onToggle: () => void
   icon: ReactNode
   controls: string
+  onPanel?: boolean
 }) {
   return (
-    <h3 className="sticky top-0 z-[1] bg-surface-sheet">
+    <h3 className={clsx('sticky top-0 z-[1]', onPanel ? 'bg-surface-panel' : 'bg-surface-sheet')}>
       <button
         type="button"
         aria-expanded={open}

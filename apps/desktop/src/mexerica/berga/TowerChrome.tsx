@@ -169,12 +169,14 @@ export function TowerFilters({
   names,
   change,
   setFilter,
+  compact = false,
 }: {
   filter: TowerFilter
   counts: Record<TowerTab, number>
   names: ReadonlyMap<string, string>
   change: (next: Partial<TowerFilter>) => void
   setFilter: (filter: TowerFilter) => void
+  compact?: boolean
 }) {
   const filtering =
     filter.query !== '' || filter.botId !== '' || filter.source !== '' || filter.tab !== 'all'
@@ -182,9 +184,14 @@ export function TowerFilters({
 
   return (
     <>
-      <TowerTabs tab={filter.tab} counts={counts} onTab={(tab) => change({ tab })} />
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 @[40rem]:px-5">
-        <div className="w-full @[40rem]:w-60">
+      {!compact && <TowerTabs tab={filter.tab} counts={counts} onTab={(tab) => change({ tab })} />}
+      <div
+        className={clsx(
+          'flex flex-wrap items-center gap-2 py-2',
+          compact ? 'flex-col items-stretch px-3' : 'px-4 @[40rem]:px-5',
+        )}
+      >
+        <div className={compact ? 'w-full' : 'w-full @[40rem]:w-60'}>
           <SearchBox
             fill
             filter={filter.query}
@@ -192,9 +199,23 @@ export function TowerFilters({
             label={t('Search work')}
           />
         </div>
+        {compact && (
+          <AppSelect
+            size="sm"
+            ariaLabel={t('Filter by state')}
+            triggerClassName="w-full"
+            value={filter.tab}
+            onValueChange={(tab) => change({ tab: tab as TowerTab })}
+            options={TOWER_TABS.map((each) => ({
+              value: each,
+              label: `${tabLabel(each)} · ${String(counts[each])}`,
+            }))}
+          />
+        )}
         <AppSelect
           size="sm"
           ariaLabel={t('Executor')}
+          triggerClassName={compact ? 'w-full' : undefined}
           value={filter.botId}
           onValueChange={(botId) => change({ botId })}
           options={[
@@ -205,6 +226,7 @@ export function TowerFilters({
         <AppSelect
           size="sm"
           ariaLabel={t('Origin')}
+          triggerClassName={compact ? 'w-full' : undefined}
           value={filter.source}
           onValueChange={(source) => change({ source: source as TowerFilter['source'] })}
           options={[
@@ -215,7 +237,12 @@ export function TowerFilters({
           ]}
         />
         {filtering && (
-          <Button size="xs" variant="ghost" onClick={() => setFilter(EMPTY_FILTER)}>
+          <Button
+            size="xs"
+            variant="ghost"
+            className={compact ? 'self-start' : undefined}
+            onClick={() => setFilter(EMPTY_FILTER)}
+          >
             {t('Clear filters')}
           </Button>
         )}

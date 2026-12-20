@@ -247,6 +247,82 @@ test('the request detail shows the route and the owned Task report without dupli
   await act(() => view.root.unmount())
 })
 
+test('an open detail sits in the center, keeps the request rail clickable and returns with Back', async () => {
+  const base = tower.requests[0]
+
+  assert.ok(base)
+  const second = {
+    ...base,
+    id: 'req-2',
+    title: 'Publicar resumo',
+    status: 'blocked',
+    steps: [
+      {
+        sessionId: 'step-2',
+        botId: 'inbox',
+        title: 'Revisar textos',
+        status: 'blocked',
+      },
+    ],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [...tower.requests, second] } }
+      : serve(op)
+  const view = await render()
+
+  assert.ok(view.container.querySelector('[data-tower-overview]'))
+  await view.click('Contrato da Aurora')
+  const work = view.container.querySelector<HTMLElement>('[data-tower-work]')
+  const detail = view.container.querySelector<HTMLElement>('[data-tower-detail]')
+  const content = view.container.querySelector<HTMLElement>('[data-tower-detail-content]')
+  const header = view.container.querySelector<HTMLElement>('[data-tower-detail-header]')
+  const actions = view.container.querySelector<HTMLElement>('[data-tower-detail-actions]')
+
+  assert.ok(work && detail && content && header && actions)
+  assert.equal(work.nextElementSibling, detail)
+  assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:w-72/)
+  assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:bg-surface-panel/)
+  assert.match(detail.getAttribute('class') ?? '', /flex-1/)
+  assert.match(content.getAttribute('class') ?? '', /max-w-\[46rem\]/)
+  assert.equal(view.container.querySelector('[data-tower-overview]'), null)
+  assert.equal(detail.querySelector('aside'), null)
+  assert.match(header.getAttribute('class') ?? '', /@\[56rem\]:flex-row/)
+  assert.ok(
+    [...actions.querySelectorAll('button')].some(
+      (node) => node.textContent?.trim() === 'Open origin conversation',
+    ),
+  )
+  assert.ok(
+    [...actions.querySelectorAll('button')].some(
+      (node) => node.textContent?.trim() === 'Ask Berga',
+    ),
+  )
+
+  const railRow = (title: string) =>
+    [...work.querySelectorAll<HTMLElement>('[data-tower-row]')].find((node) =>
+      node.textContent?.includes(title),
+    )
+
+  assert.match(railRow('Contrato da Aurora')?.textContent ?? '', /In progress/)
+  assert.doesNotMatch(railRow('Contrato da Aurora')?.textContent ?? '', /1 of 2 steps/)
+  assert.match(railRow('Publicar resumo')?.textContent ?? '', /Blocked/)
+
+  // The rail stays clickable while the detail is open, and the detail swaps in place.
+  await view.click('Publicar resumo')
+  assert.equal(view.container.querySelector('[data-tower-detail]'), detail)
+  assert.match(detail.textContent ?? '', /Publicar resumo/)
+  assert.match(detail.textContent ?? '', /Revisar textos/)
+
+  // Back returns to the list (the narrow-screen path).
+  await view.click('Back to the list')
+  assert.equal(view.container.querySelector('[data-tower-detail]'), null)
+  assert.ok(view.container.querySelector('[data-tower-overview]'))
+  assert.match(view.text(), /1 of 2 steps/)
+  await act(() => view.root.unmount())
+})
+
 test('an available meeting opens the specialist chat without starting a handoff', async () => {
   answer = (op) =>
     op.kind === 'tower'
@@ -1851,7 +1927,8 @@ test('a failed request paused by outcomes shows needs you in the list and header
   assert.match(row()?.textContent ?? '', /Needs you/)
   await view.click('Contrato da Aurora')
   assert.match(view.text(), /Needs you · 2 steps/)
-  assert.equal(row()?.textContent?.trim(), 'Contrato da Aurora')
+  assert.match(row()?.textContent ?? '', /Needs you/)
+  assert.doesNotMatch(row()?.textContent ?? '', /1 of 3 steps/)
   await act(() => view.root.unmount())
   queryClient.clear()
 

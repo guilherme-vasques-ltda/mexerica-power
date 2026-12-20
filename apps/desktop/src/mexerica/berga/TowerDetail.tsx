@@ -1,7 +1,6 @@
-import { ArrowLeft, CircleAlert, MessageSquare, X } from 'lucide-react'
+import { CircleAlert, MessageSquare } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
-import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import {
@@ -17,6 +16,7 @@ import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
 import { StatusIcon } from './StatusIcon'
 import { requestDisplayStatus, stepProgress } from './tower-model'
+import { DetailHeader } from './TowerDetailHeader'
 
 import type { BergaRequest } from './contract'
 import type { TowerRow } from './tower-model'
@@ -27,38 +27,6 @@ type Common = {
   onClose: () => void
   onOpenSession: (sessionId: string) => void
   onAskBerga: () => void
-}
-
-function Header({
-  status,
-  label,
-  onClose,
-}: {
-  status: string
-  label: string
-  onClose: () => void
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <IconButton
-        label={t('Back to the list')}
-        icon={<ArrowLeft aria-hidden />}
-        onClick={onClose}
-        className="@[56rem]:hidden"
-      />
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-sunken px-2 py-0.5 text-[12px] font-medium text-primary">
-        <StatusIcon status={status} />
-        {label}
-      </span>
-      <span className="flex-1" />
-      <IconButton
-        label={t('Close details')}
-        icon={<X aria-hidden />}
-        onClick={onClose}
-        className="hidden @[56rem]:inline-flex"
-      />
-    </div>
-  )
 }
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
@@ -99,7 +67,7 @@ function ItemActions({
   const parent = row.parentSessionId
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
       {needsYou && (
         <Button size="sm" onClick={onOpenInbox}>
           {t('Answer in Inbox')}
@@ -121,7 +89,7 @@ function ItemActions({
         <MessageSquare aria-hidden className="size-3.5" />
         {t('Ask Berga')}
       </Button>
-    </div>
+    </>
   )
 }
 
@@ -157,23 +125,23 @@ export function ItemDetail({
   const executor = row.botName ?? (row.botId ? common.botName(row.botId) : undefined)
 
   return (
-    <article aria-labelledby="berga-detail-title" className="flex flex-col gap-4">
-      <Header status={row.live} label={statusLabel(row.live)} onClose={common.onClose} />
-      <div>
-        <h2 id="berga-detail-title" className="text-[17px] font-semibold leading-snug text-primary">
-          {row.title || t('Untitled')}
-        </h2>
-        <p className="mt-1 text-[12.5px] text-secondary">
-          {[executor, originLabel(row)].filter(Boolean).join(' · ')}
-        </p>
-      </div>
-      {row.summary && <ReportCard row={row} />}
-      <ItemActions
-        row={row}
-        onOpenInbox={onOpenInbox}
-        onOpenSession={common.onOpenSession}
-        onAskBerga={common.onAskBerga}
+    <article aria-labelledby="berga-detail-title" className="flex flex-col gap-6">
+      <DetailHeader
+        status={row.live}
+        label={statusLabel(row.live)}
+        title={row.title || t('Untitled')}
+        meta={[executor, originLabel(row)].filter(Boolean).join(' · ')}
+        actions={
+          <ItemActions
+            row={row}
+            onOpenInbox={onOpenInbox}
+            onOpenSession={common.onOpenSession}
+            onAskBerga={common.onAskBerga}
+          />
+        }
+        onClose={common.onClose}
       />
+      {row.summary && <ReportCard row={row} />}
       <ItemFacts row={row} executor={executor} />
     </article>
   )
@@ -188,63 +156,59 @@ export function RequestDetail({
   const { done, total } = stepProgress(request)
 
   return (
-    <article aria-labelledby="berga-detail-title" className="flex flex-col gap-4">
-      <Header
+    <article aria-labelledby="berga-detail-title" className="flex flex-col gap-6">
+      <DetailHeader
         status={requestDisplayStatus(request)}
         label={requestStatusLabel(request)}
+        title={request.title || t('Untitled')}
+        meta={[
+          t('Request'),
+          t('{done} of {total} steps', { done, total }),
+          shortTime(request.createdAt),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        actions={
+          <>
+            {request.originSessionId && (
+              <Button size="sm" onClick={() => common.onOpenSession(request.originSessionId)}>
+                {t('Open origin conversation')}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={common.onAskBerga}>
+              <MessageSquare aria-hidden className="size-3.5" />
+              {t('Ask Berga')}
+            </Button>
+            <RequestActions
+              key={`${teamId}:${request.id}:${String(request.pause?.revision)}`}
+              teamId={teamId}
+              request={request}
+              refresh={refresh}
+            />
+          </>
+        }
         onClose={common.onClose}
       />
-      <div>
-        <h2 id="berga-detail-title" className="text-[17px] font-semibold leading-snug text-primary">
-          {request.title || t('Untitled')}
-        </h2>
-        <p className="mt-1 text-[12.5px] text-secondary">
-          {[
-            t('Request'),
-            t('{done} of {total} steps', { done, total }),
-            shortTime(request.createdAt),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </div>
       <PauseStatus request={request} />
-      <div className="flex flex-wrap gap-2">
-        {request.originSessionId && (
-          <Button size="sm" onClick={() => common.onOpenSession(request.originSessionId)}>
-            {t('Open origin conversation')}
-          </Button>
-        )}
-        <Button size="sm" variant="ghost" onClick={common.onAskBerga}>
-          <MessageSquare aria-hidden className="size-3.5" />
-          {t('Ask Berga')}
-        </Button>
-        <RequestActions
-          key={`${teamId}:${request.id}:${String(request.pause?.revision)}`}
-          teamId={teamId}
-          request={request}
-          refresh={refresh}
-        />
-      </div>
       <section aria-labelledby="berga-detail-steps">
         <h3 id="berga-detail-steps" className="text-[13px] font-semibold text-primary">
           {t('Steps')}
         </h3>
-        <ol className="mt-2 flex flex-col gap-2">
+        <ol className="mt-3 flex flex-col gap-5">
           {request.steps.map((step, index) => {
             const { sessionId } = step
             const bot = common.botName(step.botId)
 
             return (
-              <li key={`${String(index)}-${step.sessionId ?? step.title}`} className="flex gap-2">
+              <li key={`${String(index)}-${step.sessionId ?? step.title}`} className="flex gap-3">
                 <StatusIcon
                   status={step.status}
                   outcome={step.outcome?.kind}
                   label={stepLabel(step)}
-                  className="mt-0.5"
+                  className="mt-1"
                   labelled
                 />
-                <div className="min-w-0 flex-1 text-[12.5px]">
+                <div className="min-w-0 flex-1 text-[13px]">
                   <p className="font-medium text-primary">{step.title || t('Untitled')}</p>
                   <p className="mt-0.5 text-[12.5px]">
                     <span className={`font-medium ${stepTone(step)}`}>{stepLabel(step)}</span>
