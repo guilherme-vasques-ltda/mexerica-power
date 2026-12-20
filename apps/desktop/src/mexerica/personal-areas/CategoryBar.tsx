@@ -28,7 +28,7 @@ export function CategoryBar({
           onClick={() => onChange(chip.value)}
         >
           <span>{chip.label}</span>
-          {chip.count > 0 && <small aria-hidden>{chip.count}</small>}
+          <small aria-hidden>{chip.count}</small>
         </button>
       ))}
     </div>

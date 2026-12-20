@@ -158,6 +158,15 @@ enum MexericaToolLabels {
         case "transcribe_media": String(localized: "Transcribe audio or video")
         case "translate_text": String(localized: "Translate text")
         case "render_ui": String(localized: "Show a visual block")
+        case "linear_accounts": String(localized: "See Linear accounts")
+        case "linear_search_issues": String(localized: "Search Linear issues")
+        case "linear_get_issue": String(localized: "Read a Linear issue")
+        case "linear_list_comments": String(localized: "Read Linear comments")
+        case "linear_my_issues": String(localized: "See my Linear issues")
+        case "linear_team_context": String(localized: "Read Linear team")
+        case "linear_list_projects": String(localized: "List Linear projects")
+        case "linear_get_project": String(localized: "Read a Linear project")
+        case "linear_list_cycles": String(localized: "List Linear cycles")
         default: nil
         }
     }

@@ -19,6 +19,7 @@ export function CountBadge({
   tone = 'attention',
   label,
   id,
+  max = 99,
   className,
 }: {
   count: number
@@ -27,6 +28,8 @@ export function CountBadge({
   /** Names the count for assistive technology when the number alone is unclear. */
   label?: string
   id?: string
+  /** Above this count the badge shortens to "{max}+". */
+  max?: number
   className?: string
 }) {
   return (
@@ -40,7 +43,7 @@ export function CountBadge({
         className,
       )}
     >
-      {count > 99 ? '99+' : count}
+      {count > max ? `${String(max)}+` : String(count)}
     </span>
   )
 }

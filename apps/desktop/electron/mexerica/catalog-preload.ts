@@ -6,6 +6,7 @@ import type {
   GoogleCalendarEventInput,
   GoogleCalendarEventRef,
 } from '../../shared/mexerica/google-calendar'
+import type { LinearVerb } from '../../shared/mexerica/linear'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -114,4 +115,15 @@ export const catalogPreloadApi = {
   ) => ipcRenderer.invoke('mexerica:calendlySetBot', teamId, accountId, botId, effects),
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
+  mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
+  mexericaLinearConnectKey: (teamId: string, key: string) =>
+    ipcRenderer.invoke('mexerica:linearConnectKey', teamId, key),
+  mexericaLinearRenameKey: (teamId: string, keyId: string, name: string | null) =>
+    ipcRenderer.invoke('mexerica:linearRenameKey', teamId, keyId, name),
+  mexericaLinearDisconnectKey: (teamId: string, keyId: string) =>
+    ipcRenderer.invoke('mexerica:linearDisconnectKey', teamId, keyId),
+  mexericaLinearSetBot: (teamId: string, accountId: string, botId: string, verbs: LinearVerb[]) =>
+    ipcRenderer.invoke('mexerica:linearSetBot', teamId, accountId, botId, verbs),
+  mexericaLinearSetNewBots: (teamId: string, accountId: string, verbs: LinearVerb[]) =>
+    ipcRenderer.invoke('mexerica:linearSetNewBots', teamId, accountId, verbs),
 }

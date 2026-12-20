@@ -20,6 +20,15 @@ internal object ToolLabels {
         "transcribe_media" -> R.string.mx_tool_transcribe_media
         "translate_text" -> R.string.mx_tool_translate_text
         "render_ui" -> R.string.mx_tool_render_ui
+        "linear_accounts" -> R.string.mexerica_tool_linear_accounts
+        "linear_search_issues" -> R.string.mexerica_tool_linear_search_issues
+        "linear_get_issue" -> R.string.mexerica_tool_linear_get_issue
+        "linear_list_comments" -> R.string.mexerica_tool_linear_list_comments
+        "linear_my_issues" -> R.string.mexerica_tool_linear_my_issues
+        "linear_team_context" -> R.string.mexerica_tool_linear_team_context
+        "linear_list_projects" -> R.string.mexerica_tool_linear_list_projects
+        "linear_get_project" -> R.string.mexerica_tool_linear_get_project
+        "linear_list_cycles" -> R.string.mexerica_tool_linear_list_cycles
         else -> null
     }
 
