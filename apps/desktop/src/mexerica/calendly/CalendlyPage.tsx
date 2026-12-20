@@ -10,6 +10,7 @@ import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPa
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 
 import { CalendlyConnect } from './CalendlyConnect'
+import { CalendlyNotices } from './CalendlyNotices'
 import { CalendlyLogo } from './CalendlyLogo'
 import { calendlyScopeText } from './copy'
 import { useCalendly, useDisconnectCalendly, useRenameCalendly } from './use-calendly'
@@ -73,6 +74,14 @@ export function CalendlyPage({ teamId, state }: { teamId: string; state: Calendl
             'This key can see the calendar of your whole Calendly organization. Mexerica uses only yours.',
           )}
         </p>
+      ),
+      account.notices && (
+        <CalendlyNotices
+          key="notices"
+          teamId={teamId}
+          account={account}
+          notices={account.notices}
+        />
       ),
     ].filter(Boolean)
 

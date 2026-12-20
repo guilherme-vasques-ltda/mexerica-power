@@ -1,6 +1,7 @@
 import type {
   CalendlyAccount,
   CalendlyEffect,
+  CalendlyNoticeSwitches,
   CalendlyState,
 } from '../../../shared/mexerica/calendly'
 
@@ -18,6 +19,11 @@ export type CalendlyWindowApi = {
     accountId: string,
     botId: string,
     effects: CalendlyEffect[],
+  ): Promise<CalendlyAccount>
+  mexericaCalendlySetNotices(
+    teamId: string,
+    accountId: string,
+    switches: CalendlyNoticeSwitches,
   ): Promise<CalendlyAccount>
   mexericaCalendlyDisconnect(teamId: string, accountId: string): Promise<void>
 }

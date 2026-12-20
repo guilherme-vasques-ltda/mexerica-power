@@ -11,6 +11,31 @@ export type CalendlyEffect = (typeof CALENDLY_EFFECTS)[number]
 
 export type CalendlyBotGrant = { botId: string; effects: CalendlyEffect[] }
 
+export const CALENDLY_NOTICE_KINDS = ['booked', 'canceled', 'rescheduled'] as const
+export type CalendlyNoticeKind = (typeof CALENDLY_NOTICE_KINDS)[number]
+export type CalendlyNoticeSwitches = Record<CalendlyNoticeKind, boolean>
+
+/** `pending`: being set up; `failed`: Calendly refused it; `unavailable`: the server cannot receive them. */
+export const CALENDLY_NOTICE_STATES = ['on', 'off', 'pending', 'failed', 'unavailable'] as const
+
+export type CalendlyNotices = {
+  state: (typeof CALENDLY_NOTICE_STATES)[number]
+  switches: CalendlyNoticeSwitches
+}
+
+/** One booking notice the computer shows as a system notification (MEP-1287). */
+export type CalendlyNotice = {
+  id: string
+  teamId: string
+  accountId: string
+  kind: CalendlyNoticeKind
+  guest: string
+  eventName: string
+  start: string
+  previousStart: string | null
+  timezone: string | null
+}
+
 export type CalendlyAccount = {
   id: string
   name: string
@@ -21,6 +46,8 @@ export type CalendlyAccount = {
   missingScopes: string[]
   orgAdmin: boolean | null
   bots: CalendlyBotGrant[]
+  /** Booking notices; null on a server from before them, which hides them. */
+  notices: CalendlyNotices | null
   createdAt: string
 }
 
@@ -54,6 +81,23 @@ const parseGrants = (value: unknown): CalendlyBotGrant[] | null => {
   return grants.every((grant) => grant !== null) ? grants : null
 }
 
+function parseNotices(value: unknown): CalendlyNotices | null {
+  const row = record(value)
+  const switches = record(row?.switches)
+
+  if (!row || !switches || !oneOf(row.state, CALENDLY_NOTICE_STATES)) return null
+  if (!CALENDLY_NOTICE_KINDS.every((kind) => typeof switches[kind] === 'boolean')) return null
+
+  return {
+    state: row.state,
+    switches: {
+      booked: switches.booked === true,
+      canceled: switches.canceled === true,
+      rescheduled: switches.rescheduled === true,
+    },
+  }
+}
+
 export function parseCalendlyAccount(value: unknown): CalendlyAccount | null {
   const row = record(value)
   const missing = strings(row?.missingScopes)
@@ -85,6 +129,7 @@ export function parseCalendlyAccount(value: unknown): CalendlyAccount | null {
     missingScopes: missing,
     orgAdmin: row.orgAdmin,
     bots,
+    notices: parseNotices(row.notices),
     createdAt: row.createdAt,
   }
 }
@@ -105,6 +150,45 @@ export function parseCalendlyState(value: unknown): CalendlyState | null {
   }
 
   return { available: row.available, scopes, accounts }
+}
+
+export function parseCalendlyNotices(value: unknown): CalendlyNotice[] {
+  const rows = record(value)?.notices
+
+  if (!Array.isArray(rows)) return []
+
+  return rows.flatMap((each): CalendlyNotice[] => {
+    const row = record(each)
+
+    if (
+      !row ||
+      !text(row.id) ||
+      !text(row.teamId) ||
+      !text(row.accountId) ||
+      !oneOf(row.kind, CALENDLY_NOTICE_KINDS) ||
+      typeof row.guest !== 'string' ||
+      typeof row.eventName !== 'string' ||
+      !text(row.start) ||
+      !(row.previousStart === null || text(row.previousStart)) ||
+      !(row.timezone === null || text(row.timezone))
+    ) {
+      return []
+    }
+
+    return [
+      {
+        id: row.id,
+        teamId: row.teamId,
+        accountId: row.accountId,
+        kind: row.kind,
+        guest: row.guest.slice(0, 60),
+        eventName: row.eventName.slice(0, 120),
+        start: row.start,
+        previousStart: row.previousStart,
+        timezone: row.timezone,
+      },
+    ]
+  })
 }
 
 /** A server from before Calendly answers these routes with "not found". */
