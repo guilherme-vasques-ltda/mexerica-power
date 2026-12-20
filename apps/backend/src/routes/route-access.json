@@ -453,6 +453,7 @@
   "POST /mexerica-voice/transcription": "user",
   "GET /mexerica-voice/dictation/muse-terms": "user",
   "PUT /mexerica-voice/dictation/muse-terms": "user",
+  "DELETE /mexerica-voice/dictation/muse-terms": "user",
   "GET /mexerica-voice/bots": "user",
   "GET /mexerica-voice/bots/:botId": "user",
   "PUT /mexerica-voice/bots/:botId": "user",
