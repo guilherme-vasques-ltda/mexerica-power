@@ -18,7 +18,10 @@ export function useTerminalLinks(
         const open = terminalLinkNavigation(store.getState(), event)
 
         if (open)
-          actions.openTabInSession(open.sessionId, open.tab, { afterTabId: open.afterTabId })
+          actions.openTabInSession(open.sessionId, open.tab, {
+            afterTabId: open.afterTabId,
+            openDock: true,
+          })
       }),
     [actions, store],
   )
