@@ -602,8 +602,8 @@ describe('Cursor v1 REST', () => {
       'Link inválido',
     )
   })
-  test('busy or archived follow-up never writes', async () => {
-    for (const status of ['ACTIVE', 'ARCHIVED', 'UNKNOWN']) {
+  test('archived or unknown follow-up never writes', async () => {
+    for (const status of ['ARCHIVED', 'UNKNOWN']) {
       const h = harness({ ...agent, status })
 
       await expect(
@@ -612,6 +612,58 @@ describe('Cursor v1 REST', () => {
       expect(h.calls).toHaveLength(1)
       expect(h.calls[0]!.init.method).toBe('GET')
     }
+  })
+  test('busy follow-up steers the running turn and keeps the run ID', async () => {
+    const h = harness(
+      agent,
+      Response.json({ delivery: 'steered', runId: 'run-123' }, { status: 202 }),
+    )
+    const result = await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')
+
+    expect(result).toEqual({ id: 'bc-123', runId: 'run-123', status: 'running' })
+    expect(h.calls).toHaveLength(2)
+    expect(h.calls[1]!.url).toEndWith('/agents/bc-123/runs')
+    expect(h.calls[1]!.init.method).toBe('POST')
+    expect(h.calls[1]!.body).toEqual({ prompt: { text: 'next' }, delivery: 'steer' })
+  })
+  test('steer that only queues is reported as unconfirmed, never as the old run', async () => {
+    const h = harness(agent, Response.json({ delivery: 'queued' }, { status: 202 }))
+
+    expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
+      id: 'bc-123',
+      status: 'unknown',
+    })
+  })
+  test('steer answering for another run is not trusted', async () => {
+    const h = harness(agent, Response.json({ delivery: 'steered', runId: 'run-999' }))
+
+    expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
+      id: 'bc-123',
+      status: 'unknown',
+    })
+  })
+  test.each([409, 422])('HTTP %i on follow-up gives a clear refusal and no retry', async (code) => {
+    for (const first of [agent, { ...agent, status: 'IDLE' }]) {
+      const h = harness(first, new Response('{}', { status: code }))
+      const error = await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req').catch(
+        (e: unknown) => e,
+      )
+
+      expect(error).toBeInstanceOf(Rejected)
+      expect((error as Rejected).message).toBe(
+        'O agente mudou de estado ou não aceitou a instrução. Confira o agente e envie de novo.',
+      )
+      expect((error as Rejected).status).toBe(code)
+      expect(h.calls).toHaveLength(2)
+    }
+  })
+  test('credential refusal on follow-up keeps its reauthorization signal', async () => {
+    const h = harness(agent, new Response('{}', { status: 401 }))
+    const error = await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req').catch(
+      (e: unknown) => e,
+    )
+
+    expect((error as Rejected).reauthorizationRequired).toBe(true)
   })
   test('idle follow-up creates new run without interrupt or hidden retry', async () => {
     const h = harness({ ...agent, status: 'IDLE' }, { run: { ...run, id: 'run-456' } })

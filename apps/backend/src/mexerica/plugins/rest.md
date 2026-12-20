@@ -136,10 +136,13 @@ Criação: `POST /v1/agents`, `prompt.text`, `repos[{url, startingRef?}]`,
 incluem `result` e PR validado quando autorizados. O snapshot `git` é do agente,
 compartilhado entre runs: o PR não prova autoria exclusiva da execução consultada.
 
-Follow-up consulta primeiro o agente e exige `IDLE`; então envia
-`POST /v1/agents/{id}/runs`. Se ocupado, recusa sem interromper, enfileirar ou
-usar steering implicitamente. Corrida após consulta pode resultar em 409.
-Não presume idempotência. Stop usa `POST .../runs/{runId}/cancel`; cancela a
+Follow-up consulta primeiro o agente. `IDLE` envia `POST /v1/agents/{id}/runs`
+(nova execução). `ACTIVE` envia o mesmo POST com `delivery: "steer"` e só
+`prompt`: a instrução entra na execução atual. Só `steered` com o mesmo `runId`
+do recibo conta como entregue; `queued` (virou a próxima instrução) ou outro
+`runId` voltam como `unknown`, sem trocar o recibo. Outros estados recusam sem
+escrever. 409/422 viram uma recusa com mensagem clara, sem nova tentativa.
+Não presume idempotência: um steer com falha de rede pode ter chegado. Stop usa `POST .../runs/{runId}/cancel`; cancela a
 execução indicada, permitindo uma nova execução futura no mesmo agente.
 Sem controle de janela do editor, ambientes self-hosted, ferramentas MCP ou
 aprovações remotas. A API v1 está em beta pública.

@@ -29,7 +29,7 @@ Native Linear is on by default; a server administrator can turn it off, and whil
 The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.
 2. **On-demand Desktop components:** currently **WhatsApp** (`whatsapp-bridge`), installed/updated/uninstalled from signed checksummed releases.
-3. **Coding plugins** (5 services: **Capy**, **Devin**, **Cursor**, **T3 Code**, **Paradev**): per-project access (`No access`, `Progress only`, or `Send after my confirmation`). Only private chats with an authorized Bot can send plans (up to 6 steps, 8,000 chars/instruction; drafts expire in 24 h, receipts in 7 days).
+3. **Coding plugins** (5 services: **Capy**, **Devin**, **Cursor**, **T3 Code**, **Paradev**): per-project access (`No access`, `Progress only`, or `Send after my confirmation`). Only private chats with an authorized Bot can send plans (up to 6 steps, 8,000 chars/instruction; drafts expire in 24 h, receipts in 7 days). A new instruction to a busy Cursor agent goes into the work already running instead of being refused.
 
 ## Webhooks (`Settings → Webhooks`)
 
