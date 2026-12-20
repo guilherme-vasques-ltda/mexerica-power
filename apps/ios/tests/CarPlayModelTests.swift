@@ -90,6 +90,14 @@ enum CarPlayModelTests {
               "queued voice is not replayed")
         check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: false, mayResume: true, voiceQueued: false) == .format,
               "a new format never reuses the converter")
+        var audio = CarPlayAudioValidity()
+        check(audio.start(), "a ready session can start")
+        audio.stop()
+        check(!audio.start() && !audio.invalidate(), "a closed session cannot reopen or be invalidated again")
+        var preparing = CarPlayAudioValidity()
+        check(preparing.invalidate(), "an interruption invalidates even before running")
+        check(!preparing.start() && !preparing.running && !preparing.valid, "a late route cannot start audio after interruption")
+        check(!preparing.invalidate(), "duplicate interruption does not schedule another close")
 
         // Berga is called only on version 1, in an offer read for this call.
         let asked = Date()

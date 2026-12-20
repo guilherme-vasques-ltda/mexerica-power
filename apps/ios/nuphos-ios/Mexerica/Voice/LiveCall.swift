@@ -287,7 +287,11 @@ final class LiveCall: Identifiable {
                     if case .ready = parsed, state.phase == .connecting, let attempt = carPlayAttempt {
                         readyReceived = true
                         attempt.advance(.audio)
-                        do { try await audio.prepareCarRoute() }
+                        do {
+                            try await audio.prepareCarRoute { [weak self] in
+                                Task { @MainActor in self?.audioFailed(.interruption) }
+                            }
+                        }
                         catch {
                             if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
                             return
@@ -304,9 +308,13 @@ final class LiveCall: Identifiable {
                 guard let seq = state.playback.frame() else { continue }
                 let attempt = carPlayAttempt
                 if !pcm.isEmpty { attempt?.frame(.received) }
-                audio.play(pcm) { [weak self] ms in
+                let failure = audio.play(pcm) { [weak self] ms in
                     attempt?.frame(.played)
                     Task { @MainActor in self?.heard(seq: seq, ms: ms) }
+                }
+                if let failure {
+                    audioFailed(failure, rejectedPlayback: true)
+                    return
                 }
             @unknown default:
                 continue
@@ -369,7 +377,7 @@ final class LiveCall: Identifiable {
         }
     }
 
-    private func audioFailed(_ failure: LiveCallAudio.Failure?, observeRoute: Bool = true) {
+    private func audioFailed(_ failure: LiveCallAudio.Failure?, observeRoute: Bool = true, rejectedPlayback: Bool = false) {
         guard !state.ended else { return }
         if let attempt = carPlayAttempt {
             if observeRoute { attempt.route(LiveCallAudio.carRoute()) }
@@ -379,11 +387,12 @@ final class LiveCall: Identifiable {
             case .format: attempt.finish(.failed(.audioFormatChanged), at: .route)
             case .route: attempt.finish(.failed(.routeChanged), at: .route)
             case .routeUnavailable: attempt.finish(.failed(.routeUnavailable), at: .route)
+            case .playback: attempt.finish(.failed(.playbackRejected), at: .audio)
             case nil: attempt.finish(.failed(.audioSetup))
             }
         }
         endCode = "audio"
-        apply(state.fail(LiveCallWords.ended("audio")))
+        apply(rejectedPlayback ? state.rejectPlayback() : state.fail(LiveCallWords.ended("audio")))
     }
 
     /// Closes the microphone and the socket. After `hangup` the socket closes once it went out.

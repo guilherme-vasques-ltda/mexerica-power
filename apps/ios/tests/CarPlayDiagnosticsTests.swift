@@ -1,6 +1,11 @@
 import Foundation
 import Observation
 
+@MainActor
+enum LaunchCache {
+    static func accountKey(_ token: String) -> String { String(token.hashValue) }
+}
+
 private nonisolated final class ReportChanges: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
@@ -13,24 +18,29 @@ private nonisolated final class ReportChanges: @unchecked Sendable {
 @MainActor
 enum CarPlayDiagnosticsTests {
     static func main() async {
-        precondition(CarPlayDiagnostics.report == nil)
-        let blocked = CarPlayDiagnostics.begin()
+        let token = "test-session-one"
+        let other = "test-session-two"
+        func report() -> String? { CarPlayDiagnostics.report(for: token) }
+        precondition(report() == nil)
+        let blocked = CarPlayDiagnostics.begin(for: token)
         let finishedChanges = ReportChanges()
-        withObservationTracking { _ = CarPlayDiagnostics.report } onChange: { finishedChanges.changed() }
+        withObservationTracking { _ = report() } onChange: { finishedChanges.changed() }
         blocked.advance(.permission)
         blocked.frame(.captured)
-        precondition(CarPlayDiagnostics.report == nil && finishedChanges.value == 0)
+        precondition(report() == nil && finishedChanges.value == 0)
         blocked.finish(.failed(.permissionNotGranted))
         precondition(finishedChanges.value == 1)
-        precondition(CarPlayDiagnostics.report?.contains("stage=permission\nend=permissionNotGranted") == true)
+        precondition(report()?.contains("stage=permission\nend=permissionNotGranted") == true)
+        precondition(CarPlayDiagnostics.report(for: other) == nil && CarPlayDiagnostics.report(for: nil) == nil)
+        precondition(report()?.contains(token) == false)
 
         let startedChanges = ReportChanges()
-        withObservationTracking { _ = CarPlayDiagnostics.report } onChange: { startedChanges.changed() }
-        let stale = CarPlayDiagnostics.begin()
-        precondition(CarPlayDiagnostics.report == nil && startedChanges.value == 1)
-        let call = CarPlayDiagnostics.begin()
+        withObservationTracking { _ = report() } onChange: { startedChanges.changed() }
+        let stale = CarPlayDiagnostics.begin(for: token)
+        precondition(report() == nil && startedChanges.value == 1)
+        let call = CarPlayDiagnostics.begin(for: token)
         stale.finish(.server(.provider))
-        precondition(CarPlayDiagnostics.report == nil)
+        precondition(report() == nil)
         call.advance(.post)
         call.advance(.socket)
         call.advance(.ready)
@@ -52,8 +62,8 @@ enum CarPlayDiagnosticsTests {
         call.frame(.silenceSent)
         call.route(.init(inputs: [.builtIn], outputs: [.builtIn]))
         call.finish(.failed(.configurationChanged), at: .route)
-        let report = CarPlayDiagnostics.report
-        precondition(report == """
+        let completed = report()
+        precondition(completed == """
             carplay/v1
             stage=route
             end=configurationChanged
@@ -66,22 +76,31 @@ enum CarPlayDiagnosticsTests {
             """)
         call.frame(.sent)
         call.finish(.local)
-        precondition(CarPlayDiagnostics.report == report)
+        precondition(report() == completed)
 
-        let next = CarPlayDiagnostics.begin()
+        let next = CarPlayDiagnostics.begin(for: token)
         next.advance(.ready)
         next.finish(.server(.init(code: "provider")), at: .server)
-        precondition(CarPlayDiagnostics.report?.contains("stage=server\nend=provider") == true)
-        let unknown = CarPlayDiagnostics.begin()
+        precondition(report()?.contains("stage=server\nend=provider") == true)
+        let unknown = CarPlayDiagnostics.begin(for: token)
         unknown.finish(.server(.init(code: "private text from a future server")), at: .server)
-        precondition(CarPlayDiagnostics.report?.contains("stage=server\nend=unknown") == true)
-        precondition(CarPlayDiagnostics.report?.contains("private text") == false)
-        precondition(CarPlayDiagnostics.report?.contains("micCaptured=0 micSent=0 audioReceived=0 audioPlayed=0") == true)
-        precondition(CarPlayDiagnostics.report?.contains("micSignal=0") == true)
-        let disconnected = CarPlayDiagnostics.begin()
+        precondition(report()?.contains("stage=server\nend=unknown") == true)
+        precondition(report()?.contains("private text") == false)
+        precondition(report()?.contains("micCaptured=0 micSent=0 audioReceived=0 audioPlayed=0") == true)
+        precondition(report()?.contains("micSignal=0") == true)
+        let disconnected = CarPlayDiagnostics.begin(for: token)
         disconnected.advance(.live)
         disconnected.finish(.disconnected, at: .local)
-        precondition(CarPlayDiagnostics.report?.contains("stage=local\nend=disconnected") == true)
+        precondition(report()?.contains("stage=local\nend=disconnected") == true)
+        CarPlayDiagnostics.sessionChanged(to: token)
+        precondition(report() != nil)
+        CarPlayDiagnostics.sessionChanged(to: other)
+        CarPlayDiagnostics.sessionChanged(to: token)
+        precondition(report() == nil, "switching back must not recover a report")
+        let signedOut = CarPlayDiagnostics.begin(for: token)
+        CarPlayDiagnostics.sessionChanged(to: nil)
+        signedOut.finish(.local, at: .local)
+        precondition(report() == nil, "late completion after sign-out must not publish")
 
         print("CarPlay diagnostics tests passed")
     }

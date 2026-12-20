@@ -118,6 +118,28 @@ nonisolated struct CarPlayAudioRoute<Port: Equatable & Sendable>: Equatable, Sen
     }
 }
 
+nonisolated struct CarPlayAudioValidity {
+    private(set) var running = false
+    private(set) var valid = true
+
+    mutating func start() -> Bool {
+        guard valid, !running else { return false }
+        running = true
+        return true
+    }
+
+    mutating func invalidate() -> Bool {
+        guard valid else { return false }
+        valid = false
+        return true
+    }
+
+    mutating func stop() {
+        running = false
+        valid = false
+    }
+}
+
 /// The five states of the car's voice screen. The phone's call has six: an approval that waits is
 /// shown as the Bot at work, and the call's own voice says that something waits.
 nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {

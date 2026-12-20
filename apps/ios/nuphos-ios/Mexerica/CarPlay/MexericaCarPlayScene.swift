@@ -91,9 +91,9 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         #else
         let preview = false
         #endif
-        let attempt = preview ? nil : CarPlayDiagnostics.begin()
         // The list may be older than the iPhone's account: a row of another sign-in calls nobody.
         let active = preview ? nil : CarPlayAccount.current()
+        let attempt = active.map { CarPlayDiagnostics.begin(for: $0.token) }
         guard preview || CarPlayGate.mayCall(row, listed: account?.signIn, active: active?.signIn) else {
             attempt?.finish(.failed(.signedOut))
             account = nil

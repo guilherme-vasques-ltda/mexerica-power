@@ -7,20 +7,33 @@ import Observation
 final class CarPlayDiagnostics {
     private static let shared = CarPlayDiagnostics()
     @ObservationIgnored private var latest: CarPlayAttempt?
+    @ObservationIgnored private var sessionKey: String?
     private var completedReport: String?
 
     private init() {}
 
-    static var report: String? { shared.completedReport }
+    static func report(for token: String?) -> String? {
+        let report = shared.completedReport
+        guard let token, shared.sessionKey == LaunchCache.accountKey(token) else { return nil }
+        return report
+    }
 
-    static func begin() -> CarPlayAttempt {
+    static func begin(for token: String) -> CarPlayAttempt {
         let attempt = CarPlayAttempt { attempt in
             guard shared.latest === attempt else { return }
             shared.completedReport = attempt.completedReport
         }
+        shared.sessionKey = LaunchCache.accountKey(token)
         shared.latest = attempt
         shared.completedReport = nil
         return attempt
+    }
+
+    static func sessionChanged(to token: String?) {
+        guard shared.sessionKey != token.map({ LaunchCache.accountKey($0) }) else { return }
+        shared.sessionKey = nil
+        shared.latest = nil
+        shared.completedReport = nil
     }
 }
 #endif
@@ -33,7 +46,7 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
     enum Failure: String {
         case signedOut, unavailable, notSetUp, noComputer, consent, screenUnavailable
         case permissionNotGranted, permissionDenied, transport, timeout, provider, protocolMismatch, refused
-        case audioSetup, interrupted, routeChanged, routeUnavailable, configurationChanged, audioFormatChanged
+        case audioSetup, playbackRejected, interrupted, routeChanged, routeUnavailable, configurationChanged, audioFormatChanged
     }
 
     enum ServerReason: String {
