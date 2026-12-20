@@ -63,7 +63,7 @@ const capability = {
 const suggestion =
   state === 'off' ? null : 'Agora rode os testes de integração e me diga o que falhou.'
 
-function Conversation() {
+export function Conversation() {
   return (
     <div className="flex flex-col gap-4 pb-6 text-[14.5px] leading-relaxed text-main">
       <div className="user-message-bubble ml-auto max-w-[80%] rounded-2xl px-4 py-2.5">
@@ -76,7 +76,7 @@ function Conversation() {
   )
 }
 
-function Preview() {
+export function Preview() {
   if (state === 'settings')
     return (
       <div className="mx-auto max-w-[640px] rounded-xl bg-surface-sheet p-8">
