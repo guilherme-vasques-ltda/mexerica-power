@@ -8,12 +8,13 @@ import {
   push,
   runIdOf,
   stateFrom,
+  statusForStage,
   terminal,
 } from './machine-shared'
 import { OPEN_RUN_STATUSES } from './policy'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
-import type { Decision, RunHistoryEntry, RunStatus } from './policy'
+import type { Decision, RunHistoryEntry } from './policy'
 
 const MINUTE = 60_000
 
@@ -69,7 +70,7 @@ export function applyDecision(
   const target = targetIndex === -1 ? undefined : rules.stages[targetIndex]
 
   if (!target) return fail('unknown_stage')
-  const status: RunStatus = target.kind === 'human_approval' ? 'waiting_approval' : 'running'
+  const status = statusForStage(target, run.status)
 
   return ok(
     enterStage(
@@ -80,6 +81,7 @@ export function applyDecision(
       run.completedEffects,
       push(run, { at: now, from: run.status, to: status, ...entry }),
       now,
+      run.status,
     ),
   )
 }
@@ -108,7 +110,7 @@ export function resumeRun(
   const stage = rules.stages[run.stageIndex]
 
   if (!stage) return fail('unknown_stage')
-  const status: RunStatus = stage.kind === 'human_approval' ? 'waiting_approval' : 'running'
+  const status = statusForStage(stage, run.status)
   const history = push(run, {
     at: now,
     from: run.status,

@@ -29,6 +29,7 @@ export type WorkflowRun = {
   stageDeadlineAt?: Date
   idempotencyKey: string
   pendingEffectKey?: string
+  notBefore?: Date
   completedEffects: string[]
   input?: string
   lastOutput?: string

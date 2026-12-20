@@ -22,6 +22,7 @@ export type MachineRun = {
   stageStartedAt: Date
   stageDeadlineAt?: Date
   pendingEffectKey?: string
+  notBefore?: Date
   reason?: string
   endedAt?: Date
   expireAt?: Date
@@ -35,6 +36,7 @@ export type RunState = {
   stageDeadlineAt: Date | null
   idempotencyKey: string
   pendingEffectKey: string | null
+  notBefore: Date | null
   completedEffects: string[]
   reason: string | null
   endedAt: Date | null
@@ -77,6 +79,7 @@ export function stateFrom(
     stageDeadlineAt: run.stageDeadlineAt ?? null,
     idempotencyKey: run.idempotencyKey,
     pendingEffectKey: null,
+    notBefore: null,
     completedEffects: run.completedEffects,
     reason: null,
     endedAt: null,
@@ -106,6 +109,13 @@ export function terminal(
   )
 }
 
+export function statusForStage(stage: StageDef, from: RunStatus): RunStatus {
+  if (stage.kind === 'human_approval') return 'waiting_approval'
+  if (from === 'running') return 'running'
+
+  return 'queued'
+}
+
 export function enterStage(
   runId: string,
   stage: StageDef,
@@ -114,15 +124,17 @@ export function enterStage(
   completedEffects: string[],
   history: RunHistoryEntry[],
   now: Date,
+  from: RunStatus,
 ): RunState {
   return {
-    status: stage.kind === 'human_approval' ? 'waiting_approval' : 'running',
+    status: statusForStage(stage, from),
     stageIndex,
     attempt,
     stageStartedAt: now,
     stageDeadlineAt: new Date(now.getTime() + stage.timeoutMinutes * MINUTE),
     idempotencyKey: idempotencyKeyFor(runId, stage.key, attempt),
     pendingEffectKey: null,
+    notBefore: null,
     completedEffects,
     reason: null,
     endedAt: null,
@@ -151,11 +163,11 @@ export function advanceFrom(
 
     return terminal(run, 'completed', null, now, completedEffects, history)
   }
-  const status: RunStatus = next.kind === 'human_approval' ? 'waiting_approval' : 'running'
+  const status = statusForStage(next, base.from)
   const history = [
     ...base.history,
     { at: now, from: base.from, to: status, stageKey: currentKey, ...base.entry },
   ].slice(-MAX_HISTORY)
 
-  return ok(enterStage(runId, next, nextIndex, 0, completedEffects, history, now))
+  return ok(enterStage(runId, next, nextIndex, 0, completedEffects, history, now, base.from))
 }

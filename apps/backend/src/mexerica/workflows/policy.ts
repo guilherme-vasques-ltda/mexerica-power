@@ -27,6 +27,7 @@ export const MAX_RUNNING_PER_TEAM = 10
 export const MAX_TIMEOUT_MINUTES = 1440
 export const MAX_APPROVAL_TIMEOUT_MINUTES = 30 * 24 * 60
 export const ENDED_RETENTION_MS = 30 * DAY
+export const GATE_POLL_MS = 5 * MINUTE
 
 export const STAGE_KEY = /^[a-z0-9][a-z0-9_-]{0,31}$/u
 
@@ -40,7 +41,7 @@ export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
   notify: 5,
 }
 
-export type StageOutcome = 'advance' | 'retry' | 'block' | 'fail'
+export type StageOutcome = 'advance' | 'retry' | 'block' | 'fail' | 'wait'
 export type Decision = 'approve' | 'reject' | 'cancel'
 export type RunStatus =
   'queued' | 'running' | 'waiting_approval' | 'paused' | 'completed' | 'failed' | 'cancelled'

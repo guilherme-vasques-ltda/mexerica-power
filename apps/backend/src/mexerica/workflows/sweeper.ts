@@ -6,7 +6,7 @@ import { logError } from '@/lib/observability'
 import { applyStageOutcome, enterApproval } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
 import { getStageRunners } from './ports'
-import { applyTransition, currentStage, reportAgentResult } from './service'
+import { applyTransition, reportAgentResult } from './service'
 import { workflowRuns, workflows } from './store'
 
 import type { WorkflowDefinition } from './policy'
@@ -42,9 +42,20 @@ async function promoteQueued(now: Date): Promise<number> {
 
     if (teamRunning >= MAX_RUNNING_PER_TEAM) continue
     if (workflowRunning >= definition.maxConcurrentRuns) continue
+    const stage = run.definitionSnapshot.stages[run.stageIndex]
+
+    if (!stage) continue
     const claimed = await workflowRuns().findOneAndUpdate(
       { _id: run._id, status: 'queued', version: run.version },
-      { $set: { status: 'running', updatedAt: now }, $inc: { version: 1 } },
+      {
+        $set: {
+          status: 'running',
+          stageStartedAt: now,
+          stageDeadlineAt: new Date(now.getTime() + stage.timeoutMinutes * 60_000),
+          updatedAt: now,
+        },
+        $inc: { version: 1 },
+      },
       { returnDocument: 'after' },
     )
 
@@ -83,7 +94,11 @@ async function promoteQueued(now: Date): Promise<number> {
 
 async function executeRunning(now: Date): Promise<number> {
   const running = await workflowRuns()
-    .find({ status: 'running', pendingEffectKey: { $exists: false } })
+    .find({
+      status: 'running',
+      pendingEffectKey: { $exists: false },
+      $or: [{ notBefore: { $exists: false } }, { notBefore: { $lte: now } }],
+    })
     .sort({ stageStartedAt: 1, queuedAt: 1 })
     .limit(BATCH)
     .toArray()
@@ -91,7 +106,7 @@ async function executeRunning(now: Date): Promise<number> {
 
   for (const run of running) {
     if (run.stageDeadlineAt && run.stageDeadlineAt.getTime() <= now.getTime()) continue
-    const stage = currentStage(run)
+    const stage = run.definitionSnapshot.stages[run.stageIndex]
 
     if (!stage) continue
     try {

@@ -9,11 +9,13 @@ import {
   push,
   runIdOf,
   stateFrom,
+  statusForStage,
   terminal,
 } from './machine-shared'
+import { GATE_POLL_MS } from './policy'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
-import type { RunHistoryEntry, RunStatus, StageOutcome } from './policy'
+import type { RunHistoryEntry, StageOutcome } from './policy'
 
 export { applyDecision, enterApproval, pauseRun, resumeRun } from './transitions'
 export { idempotencyKeyFor, runIdOf } from './machine-shared'
@@ -51,6 +53,13 @@ export function applyStageOutcome(
       failedHistory,
     )
   }
+  if (outcome === 'wait') {
+    return ok(
+      stateFrom(run, push(run, { at: now, from, to: from, ...entry }), {
+        notBefore: new Date(now.getTime() + GATE_POLL_MS),
+      }),
+    )
+  }
   if (outcome === 'block') {
     return ok(
       stateFrom(run, push(run, { at: now, from, to: 'paused', ...entry }), {
@@ -75,7 +84,7 @@ export function applyStageOutcome(
 
     if (attempt >= rules.maxAttemptsPerStage)
       return terminal(run, 'failed', 'attempts_exhausted', now, effects, failedHistory)
-    const status: RunStatus = stage.kind === 'human_approval' ? 'waiting_approval' : 'running'
+    const status = statusForStage(stage, from)
 
     return ok(
       enterStage(
@@ -86,6 +95,7 @@ export function applyStageOutcome(
         effects,
         push(run, { at: now, from, to: status, ...entry }),
         now,
+        from,
       ),
     )
   }

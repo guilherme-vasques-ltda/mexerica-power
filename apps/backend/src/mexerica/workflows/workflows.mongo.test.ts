@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { GATE_POLL_MS } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import {
   canDecideOnRun,
@@ -279,5 +280,110 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(current).toMatchObject({ status: 'running', attempt: 1 })
     expect(current?.pendingEffectKey).toBeUndefined()
     expect(current?.idempotencyKey).toBe(`${run._id.toHexString()}:step:1`)
+  })
+  test('approving a waiting run queues it instead of bypassing the concurrency limit', async () => {
+    const definition = await create([agent('prep'), approval('gate'), agent('work')], {
+      maxConcurrentRuns: 1,
+    })
+    const runA = await start(definition._id.toHexString(), later(0))
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ outcome: 'advance' }),
+    })
+    await sweepWorkflows(later(1))
+    let currentA = await workflowRuns().findOne({ _id: runA._id })
+
+    expect(currentA).toMatchObject({ status: 'waiting_approval', stageIndex: 1 })
+    const runB = await start(definition._id.toHexString(), later(2))
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ started: true }),
+    })
+    await sweepWorkflows(later(3))
+    expect((await workflowRuns().findOne({ _id: runB._id }))?.status).toBe('running')
+    const approved = await decide(teamA, runA._id.toHexString(), userA, 'approve', true, later(4))
+
+    expect(approved).toMatchObject({ status: 'queued', stageIndex: 2 })
+    expect(approved.queuedAt).toEqual(later(0))
+    await sweepWorkflows(later(5))
+    currentA = await workflowRuns().findOne({ _id: runA._id })
+
+    expect(currentA?.status).toBe('queued')
+    expect((await workflowRuns().findOne({ _id: runB._id }))?.status).toBe('running')
+    await cancelRun(teamA, runB._id.toHexString(), later(6))
+    await sweepWorkflows(later(7))
+    currentA = await workflowRuns().findOne({ _id: runA._id })
+
+    expect(currentA).toMatchObject({ status: 'running', stageIndex: 2, attempt: 0 })
+  })
+
+  test('promotion starts the stage deadline at claim time, not queue time', async () => {
+    const definition = await create([agent('step', 1)])
+    const run = await start(definition._id.toHexString(), T0)
+    let calls = 0
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => {
+        calls += 1
+
+        return Promise.resolve({ started: true })
+      },
+    })
+    await sweepWorkflows(later(120))
+    const current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'running', attempt: 0 })
+    expect(current?.stageDeadlineAt).toEqual(new Date(later(120).getTime() + 60_000))
+    expect(current?.pendingEffectKey).toBe(`${run._id.toHexString()}:step:0`)
+    expect(calls).toBe(1)
+  })
+
+  test('a not-yet gate waits with the same attempt and the timeout still retries it', async () => {
+    const definition = await create(
+      [
+        {
+          key: 'gate',
+          title: 'Gate',
+          kind: 'gate_check',
+          timeoutMinutes: 10,
+          gate: { kind: 'http', url: 'https://example.com' },
+        },
+      ],
+      { maxAttemptsPerStage: 3 },
+    )
+    const run = await start(definition._id.toHexString(), T0)
+    let calls = 0
+
+    setStageRunners({
+      ...defaultStageRunners,
+      gateCheck: () => {
+        calls += 1
+
+        return Promise.resolve({ outcome: 'wait' })
+      },
+    })
+    await sweepWorkflows(later(1))
+    let current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'running', attempt: 0 })
+    expect(current?.pendingEffectKey).toBeUndefined()
+    expect(current?.completedEffects).toEqual([])
+    expect(current?.notBefore).toEqual(new Date(later(1).getTime() + GATE_POLL_MS))
+    expect(calls).toBe(1)
+    await sweepWorkflows(later(2))
+    expect(calls).toBe(1)
+    await sweepWorkflows(new Date(current!.notBefore!.getTime() + 1000))
+    expect(calls).toBe(2)
+    current = await workflowRuns().findOne({ _id: run._id })
+    expect(current?.attempt).toBe(0)
+    await sweepWorkflows(later(700))
+    current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'running', attempt: 1 })
+    expect(current?.notBefore).toBeUndefined()
+    expect(current?.pendingEffectKey).toBeUndefined()
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { applyDecision, applyStageOutcome, enterApproval, pauseRun, resumeRun } from './machine'
-import { validateWorkflowInput } from './policy'
+import { GATE_POLL_MS, validateWorkflowInput } from './policy'
 
 import type { MachineRun, RunState, WorkflowRules } from './machine'
 import type {
@@ -230,13 +230,12 @@ describe('applyStageOutcome', () => {
     )
 
     expect(approved).toMatchObject({
-      status: 'running',
+      status: 'queued',
       stageIndex: 2,
       idempotencyKey: 'run1:tell:0',
     })
-    const done = stateOf(
-      applyStageOutcome(withState(started, approved), rules(stages), 'advance', NOW),
-    )
+    const running = withState(started, { ...approved, status: 'running' })
+    const done = stateOf(applyStageOutcome(running, rules(stages), 'advance', NOW))
 
     expect(done).toMatchObject({ status: 'completed', stageIndex: 2, reason: null })
     expect(done.endedAt).toEqual(NOW)
@@ -249,7 +248,7 @@ describe('applyStageOutcome', () => {
     const state = stateOf(applyDecision(waiting, rules(stages), 'reject', NOW, 'user-1'))
 
     expect(state).toMatchObject({
-      status: 'running',
+      status: 'queued',
       stageIndex: 0,
       attempt: 0,
       idempotencyKey: 'run1:work:0',
@@ -318,6 +317,27 @@ describe('applyStageOutcome', () => {
     expect(state).toMatchObject({ status: 'failed', reason: 'boom' })
   })
 
+  test('wait keeps the attempt, schedules the next poll and leaves the effect key reusable', () => {
+    const stages = [agent()]
+    const state = stateOf(
+      applyStageOutcome(
+        runAt(stages[0]!, { pendingEffectKey: 'run1:work:0' }),
+        rules(stages),
+        'wait',
+        NOW,
+      ),
+    )
+
+    expect(state).toMatchObject({
+      status: 'running',
+      attempt: 0,
+      idempotencyKey: 'run1:work:0',
+      pendingEffectKey: null,
+      notBefore: new Date(NOW.getTime() + GATE_POLL_MS),
+    })
+    expect(state.completedEffects).toEqual([])
+  })
+
   test('block pauses with its reason and keeps the effect key reusable', () => {
     const stages = [agent()]
     const state = stateOf(
@@ -344,7 +364,7 @@ describe('pause, resume, approval entry and illegal transitions', () => {
     )
 
     expect(resumed).toMatchObject({
-      status: 'running',
+      status: 'queued',
       stageDeadlineAt: new Date(NOW.getTime() + 65 * MIN),
     })
   })

@@ -21,8 +21,6 @@ import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
 import type { UpdateFilter } from 'mongodb'
 
-const stageOf = (snapshot: WorkflowSnapshot, index: number) => snapshot.stages[index]
-
 export function canDecideOnRun(
   project: Pick<ProjectDoc, 'visibility' | 'createdBy' | 'memberIds'>,
   userId: string,
@@ -149,6 +147,7 @@ function transitionUpdate(
     ...(state.endedAt === null ? {} : { endedAt: state.endedAt }),
     ...(state.expireAt === null ? {} : { expireAt: state.expireAt }),
     ...(state.pendingEffectKey === null ? {} : { pendingEffectKey: state.pendingEffectKey }),
+    ...(state.notBefore === null ? {} : { notBefore: state.notBefore }),
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
   }
@@ -159,6 +158,7 @@ function transitionUpdate(
   if (state.endedAt === null) unset.endedAt = ''
   if (state.expireAt === null) unset.expireAt = ''
   if (state.pendingEffectKey === null) unset.pendingEffectKey = ''
+  if (state.notBefore === null) unset.notBefore = ''
 
   return { $set: set, $unset: unset, $inc: { version: 1 } }
 }
@@ -254,6 +254,7 @@ export async function cancelRun(
   return saveTransition(run, result.state, now)
 }
 
+/** Callers must verify the run belongs to their team before reporting (slice 2 routes will). */
 export async function reportAgentResult(
   runId: string,
   effectKey: string,
@@ -294,6 +295,3 @@ export async function reportAgentResult(
 
   return workflowRuns().findOne({ _id: run._id })
 }
-
-export const currentStage = (run: Pick<WorkflowRun, 'definitionSnapshot' | 'stageIndex'>) =>
-  stageOf(run.definitionSnapshot, run.stageIndex)

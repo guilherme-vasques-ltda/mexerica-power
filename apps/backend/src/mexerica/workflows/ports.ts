@@ -36,7 +36,7 @@ export const defaultStageRunners: StageRunners = {
     if (result.errored) return { outcome: 'block', reason: result.reason }
     if (result.decision === 'pass') return { outcome: 'advance' }
 
-    return { outcome: 'retry' }
+    return { outcome: 'wait' }
   },
   notify: () => Promise.resolve({ outcome: 'block', reason: 'not_wired' }),
 }
