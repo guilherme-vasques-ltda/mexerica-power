@@ -146,3 +146,13 @@ test('invisible and interrupted bookkeeping parts never create hidden steps', ()
 
   assert.deepEqual(result.hidden, [])
 })
+
+test('zen keeps only the last answer when the runtime marks no phase', () => {
+  const plain = [text('Reading the files first.'), text(''), text('All set: the page is live.')]
+  const done = filterPartsForDetail(plain, 'zen', { streaming: false })
+  const technical = filterPartsForDetail(plain, 'hide-technical', { streaming: false })
+
+  assert.ok(!done.visible.includes(0))
+  assert.ok(done.visible.includes(2))
+  assert.ok(technical.visible.includes(0))
+})

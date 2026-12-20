@@ -92,7 +92,12 @@ function isSuccessfulPlainTool(part: Part): boolean {
   return !(part.authorization?.decision === 'require_auth' && !part.authorization.resolved)
 }
 
-function showForLevel(part: Part, level: ActivityDetailLevel, streaming: boolean): boolean {
+function showForLevel(
+  part: Part,
+  level: ActivityDetailLevel,
+  streaming: boolean,
+  isFinalText: boolean,
+): boolean {
   if (level === 'everything') return true
   if (isInvisiblePart(part)) return true
   if (isAlwaysVisiblePart(part)) return true
@@ -100,8 +105,9 @@ function showForLevel(part: Part, level: ActivityDetailLevel, streaming: boolean
     if (streaming) return false
     if (part.type === 'text') {
       if (level === 'hide-technical') return true
+      if (part.phase === 'final_answer') return true
 
-      return part.phase !== 'commentary'
+      return isFinalText && part.phase !== 'commentary'
     }
 
     return false
@@ -125,9 +131,10 @@ export function filterPartsForDetail(
 ): ActivityDetailFilter {
   const visible: number[] = []
   const hidden: number[] = []
+  const finalText = parts.findLastIndex((part) => part.type === 'text' && part.text.trim() !== '')
 
   parts.forEach((part, index) => {
-    if (showForLevel(part, level, streaming)) visible.push(index)
+    if (showForLevel(part, level, streaming, index === finalText)) visible.push(index)
     else hidden.push(index)
   })
 

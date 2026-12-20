@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+/* eslint-disable max-lines -- at the limit; the activity detail levels add their lines */
 import { memo, useContext } from 'react'
 
 import { t } from '../../../i18n'
@@ -228,17 +228,6 @@ export const AssistantMessage = memo(
     let planIndices: number[] = []
 
     if (detailLevel !== 'everything') {
-      if (streaming && !findActive && (detailLevel === 'hide-technical' || detailLevel === 'zen'))
-        body.push(
-          <div
-            key="detail-working"
-            data-activity-detail-working=""
-            className="inline-flex items-center gap-1.5 text-[12.5px] text-tertiary"
-          >
-            <LoadingText>{t('Working…')}</LoadingText>
-          </div>,
-        )
-      body.push(...renderSelectedParts(displayParts, detail.visible, renderMessagePart, now))
       if (detail.hidden.length > 0) {
         const hiddenParts = detail.hidden.map((index) => displayParts[index])
 
@@ -254,6 +243,17 @@ export const AssistantMessage = memo(
           </CollapsedWorkView>,
         )
       }
+      if (streaming && !findActive && (detailLevel === 'hide-technical' || detailLevel === 'zen'))
+        body.push(
+          <div
+            key="detail-working"
+            data-activity-detail-working=""
+            className="inline-flex items-center gap-1.5 text-[12.5px] text-tertiary"
+          >
+            <LoadingText>{t('Working…')}</LoadingText>
+          </div>,
+        )
+      body.push(...renderSelectedParts(displayParts, detail.visible, renderMessagePart, now))
     } else {
       const folded = collapseSplit > recallLead
       const layout = folded
