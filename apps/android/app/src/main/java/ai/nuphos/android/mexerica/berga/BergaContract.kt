@@ -68,9 +68,15 @@ object BergaContract {
                 ?: return@mapNotNull null
             BergaAttention("request:$requestId", raw.text("title").orEmpty(), open)
         }
+        val interruptedSteps = requests.flatMap { it["steps"]?.arrayValue.orEmpty() }.mapNotNull { raw ->
+            if (raw["canOpenInterruptedTask"]?.boolValue != true) return@mapNotNull null
+            val sessionId = raw.text("sessionId")?.takeIf(::validId) ?: return@mapNotNull null
+            if (sessionId == "." || sessionId == "..") return@mapNotNull null
+            BergaAttention("task:$sessionId", raw.text("title").orEmpty(), sessionId)
+        }
         val controlled = if (allowPause && json["requestPause"]?.numberValue == 1.0)
             requests.mapNotNull(::parseBergaRequest) else emptyList()
-        return BergaWaiting(proposals, items + waitingRequests, controlled)
+        return BergaWaiting(proposals, items + waitingRequests + interruptedSteps, controlled)
     }
 
     fun parseChat(json: JsonValue?): String = json?.text("sessionId") ?: throw IllegalStateException("No session")

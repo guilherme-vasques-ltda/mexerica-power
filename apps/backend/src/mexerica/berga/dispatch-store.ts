@@ -28,6 +28,7 @@ export type BergaStepStatus =
   | 'stopped'
   | 'skipped'
 export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
+export const RUN_CRASHED = 'run_crashed'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -234,6 +235,7 @@ export type BergaRequestView = {
     title: string
     status: BergaStepStatus
     sessionId?: string
+    canOpenInterruptedTask?: true
     reason?: string
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
@@ -248,6 +250,13 @@ export function requestView(
   audience: 'person' | 'model' = 'person',
 ): BergaRequestView {
   const model = audience === 'model'
+  const open =
+    !model &&
+    doc.status === 'running' &&
+    !doc.pausedAt &&
+    !doc.stopRequestedAt &&
+    !doc.expiringAt &&
+    doc.deadlineAt.getTime() > Date.now()
 
   return {
     id: doc._id,
@@ -263,6 +272,9 @@ export function requestView(
       title: step.title,
       status: step.status,
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
+      ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
+        ? { canOpenInterruptedTask: true as const }
+        : {}),
       ...(step.reason ? { reason: step.reason } : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
       ...(step.outcome
