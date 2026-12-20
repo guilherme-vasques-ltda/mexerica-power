@@ -4,17 +4,20 @@ export type LineRange = readonly [number, number]
 export type FileTouch = { path: string; mode: 'read' | 'write'; range?: LineRange }
 type ReportedPatch = { path: string; ranges: LineRange[] }
 
+type FileToolEvidence = {
+  nonFileKind?: true
+  fileKind?: 'read' | 'edit'
+  fileLocations?: string[]
+  filePatch?: ReportedPatch
+}
+
 type ToolActivity = {
   title: string
   mcpToolId?: string
   rawInput?: unknown
-  acpCall?: {
+  acpCall?: FileToolEvidence & {
     tool?: string
     didNotRun?: true
-    nonFileKind?: true
-    fileKind?: 'read' | 'edit'
-    fileLocations?: string[]
-    filePatch?: ReportedPatch
   }
 }
 
@@ -57,7 +60,7 @@ export function relativeFile(root: string, value: string): string | undefined {
       if (!parts.length) return
       parts.pop()
     } else {
-      if (windows && /:|[. ]$/.test(part)) return
+      if (windows && (part.includes(':') || /[. ]$/.test(part))) return
       parts.push(part)
     }
   }
@@ -90,7 +93,8 @@ function changedLines(hunk: unknown): LineRange[] | undefined {
   const ranges: LineRange[] = []
   const close = () => {
     if (start !== undefined && end !== undefined) ranges.push([start, end])
-    start = end = undefined
+    start = undefined
+    end = undefined
   }
 
   for (const raw of lines) {
@@ -111,7 +115,7 @@ function changedLines(hunk: unknown): LineRange[] | undefined {
   return ranges
 }
 
-export function reportedFilePatch(value: unknown): ReportedPatch | undefined {
+function reportedFilePatch(value: unknown): ReportedPatch | undefined {
   const { filePath, structuredPatch } = fields(value)
 
   if (typeof filePath !== 'string' || filePath.length > 4096 || !Array.isArray(structuredPatch))
@@ -127,6 +131,39 @@ export function reportedFilePatch(value: unknown): ReportedPatch | undefined {
   }
 
   if (ranges.length) return { path: filePath, ranges }
+}
+
+function fileLocations(value: unknown, diffOnly = false): string[] {
+  if (!Array.isArray(value)) return []
+
+  return value.slice(0, 12).flatMap((location) => {
+    const { path, type } = (location ?? {}) as { path?: unknown; type?: string }
+
+    return (!diffOnly || type === 'diff') && typeof path === 'string' && path.length <= 4096
+      ? [path]
+      : []
+  })
+}
+
+export function fileToolEvidence(
+  payload: Record<string, unknown>,
+  tool: string | undefined,
+  response: unknown,
+): FileToolEvidence {
+  const { kind } = payload
+  const files = kind === 'read' || kind === 'edit' ? fileLocations(payload.locations) : []
+  const locations = kind === 'edit' && !files.length ? fileLocations(payload.content, true) : files
+  const filePatch =
+    tool === 'Edit' || tool === 'MultiEdit' ? reportedFilePatch(response) : undefined
+
+  return {
+    ...(kind === 'read' || kind === 'edit' ? { fileKind: kind } : {}),
+    ...(typeof kind === 'string' && kind !== 'read' && kind !== 'edit'
+      ? { nonFileKind: true as const }
+      : {}),
+    ...(locations.length ? { fileLocations: locations } : {}),
+    ...(filePatch ? { filePatch } : {}),
+  }
 }
 
 function readRange(value: Record<string, unknown>, name: string): LineRange | undefined {

@@ -157,28 +157,24 @@ test('fallback carries no owner-direct authority and is consumed only when the n
   )
   const source = { ...scope, sessionId: 'fallback-writer', attachmentId: 'fallback-writer' }
   const writer = fileTouchIndex.start(source, async () => 'discard')
+  const activeTurn = { cancelled: false }
   const session = {
     teamId: scope.teamId,
     conversationId: scope.sessionId,
     openabSessionId: scope.attachmentId,
     userId: scope.ownerId,
+    activeTurn,
     endpoint,
     runtime: { workingDirectory: scope.root },
   } as TeamSession
   const revoke = mock(async () => false)
+  const args = { userId: scope.actorId, turnKey: 'next-turn', signal: new AbortController().signal }
 
   try {
     reader.record({ mode: 'read', path: 'sample.ts' })
     writer.record({ mode: 'write', path: 'sample.ts' })
     reader.stop()
-    const denied = prepareFileTouchTurn(
-      session,
-      scope.actorId,
-      'next-turn',
-      () => true,
-      false,
-      revoke,
-    )
+    const denied = prepareFileTouchTurn(session, args, activeTurn, false, revoke)
 
     expect(await denied?.lead()).toBeUndefined()
     expect(revoke).toHaveBeenCalledWith({
@@ -189,14 +185,7 @@ test('fallback carries no owner-direct authority and is consumed only when the n
     expect(fileTouchIndex.pending(scope)).toBeDefined()
 
     revoke.mockResolvedValueOnce(true)
-    const accepted = prepareFileTouchTurn(
-      session,
-      scope.actorId,
-      'next-turn',
-      () => true,
-      false,
-      revoke,
-    )
+    const accepted = prepareFileTouchTurn(session, args, activeTurn, false, revoke)
 
     expect(await accepted?.lead()).toContain('"sample.ts"')
     expect(fileTouchIndex.pending(scope)).toBeDefined()

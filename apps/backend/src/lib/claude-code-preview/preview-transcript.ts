@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Durable-transcript helpers for Claude Code preview turns: assistant messages
 // that carry their tool steps. The history preamble lives in
 // preview-history-preamble.ts (this file sits at the max-lines limit).

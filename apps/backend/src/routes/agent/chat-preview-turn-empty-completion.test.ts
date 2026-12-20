@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A turn that resolves with the "(no response)" sentinel while its last tool
 // never reported output means the inner agent is blocked (an unanswered
 // permission request). The turn must cancel the inner session so the next

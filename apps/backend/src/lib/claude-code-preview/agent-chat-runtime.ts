@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AppError } from '@/lib/errors'
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
-
+import { waitDelivery } from '@/mexerica/computer-wait/prompt-delivery'
 import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
@@ -41,7 +40,6 @@ import {
 } from './team-openab-runtime'
 import { renewTurnCredentials } from './turn-credential-renewal'
 import { probeFailure } from './turn-diagnostics'
-
 import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
 
@@ -49,9 +47,7 @@ export {
   previewRuntimeObservability,
   cancelPreviewConversationSession,
 } from './agent-chat-registry'
-
 export { openConversationSession } from './open-conversation-session'
-
 export { setClaudeCodeAutonomousUpdateHandler, setClaudeCodeAutonomousPermissionHandler }
 export type {
   ClaudeCodeAutonomousContext,
@@ -137,7 +133,6 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
 
   const session = await open()
   const principalChanged = previewSessionPrincipalChanged(session, args.userId, args.runtime)
-
   const nextContext = {
     mcpServers: args.mcpServers ?? session.mcpServers,
     systemPrompt: args.systemPrompt ?? (principalChanged ? undefined : session.systemPrompt),
@@ -243,26 +238,12 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
       personal = undefined
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const computerWaitDelivery = args.authorizeComputerWait
-      ? await (client.supportsComputerWait
-          ? args.authorizeComputerWait()
-          : Promise.reject(
-              new AppError(
-                409,
-                'computer_wait_unsupported',
-                'Update the target computer to send this message',
-              ),
-            ))
-      : undefined
+    const computerWaitDelivery =
+      args.authorizeComputerWait &&
+      (await waitDelivery(client.supportsComputerWait, args.authorizeComputerWait.bind(args)))
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    fileTouch = prepareFileTouchTurn(
-      session,
-      args.userId,
-      args.turnKey,
-      () => session.activeTurn === activeTurn && !activeTurn.cancelled && !args.signal.aborted,
-      fresh,
-    )
+    fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }

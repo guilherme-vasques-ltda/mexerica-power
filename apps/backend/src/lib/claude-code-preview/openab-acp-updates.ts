@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { chunkUpdate } from './openab-text-updates'
 import { autonomousResultOrigin, runtimeThreadStatus } from './openab-update-meta'
 import { parseToolUpdate, parseTurnUsageUpdate } from './preview-agent-update'

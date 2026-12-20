@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { archivedConversations } from '@/lib/agent/db'
 import { logEvent } from '@/lib/observability'
 import { fileTouchIndex } from '@/mexerica/file-touch'

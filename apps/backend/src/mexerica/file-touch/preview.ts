@@ -17,12 +17,14 @@ import { observeFileTouchTurn } from './turn'
 
 import type { FileTouchScope } from './index'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+import type { PromptTurnArgs } from '@/lib/claude-code-preview/prompt-turn-args'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 const defaultDeps = {
   conversation: getConversationBySessionId,
   resolve: resolveConversationChatRuntime,
-  connect: OpenAbAcpClient.connect,
+  connect: (options: Parameters<typeof OpenAbAcpClient.connect>[0]) =>
+    OpenAbAcpClient.connect(options),
   steer: deliverFencedSteer<Record<string, unknown>>,
 }
 
@@ -117,12 +119,12 @@ export async function steerFileNotice(
 
 export function prepareFileTouchTurn(
   session: TeamSession,
-  actorId: string,
-  turnKey: string | undefined,
-  active: () => boolean,
+  { userId: actorId, turnKey, signal }: Pick<PromptTurnArgs, 'userId' | 'turnKey' | 'signal'>,
+  activeTurn: NonNullable<TeamSession['activeTurn']>,
   fresh: boolean,
   revoke = revokeTypedTurn,
 ) {
+  const active = () => session.activeTurn === activeTurn && !activeTurn.cancelled && !signal.aborted
   const runtimeId = session.endpoint.runtimeId
   const root = workspaceRoot(session.runtime?.workingDirectory)
 
