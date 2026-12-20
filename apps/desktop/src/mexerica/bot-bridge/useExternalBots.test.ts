@@ -8,8 +8,8 @@ import {
   externalMention,
   isAgentLink,
   linkProviderId,
-  readCapabilities,
 } from '../../../shared/mexerica/bot-bridge.ts'
+import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities.ts'
 
 const team = 'a'.repeat(24)
 const id = '11111111-1111-4111-8111-111111111111'

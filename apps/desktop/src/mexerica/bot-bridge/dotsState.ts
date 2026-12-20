@@ -70,6 +70,7 @@ export function checkInWords(hours: CheckInHours) {
     new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(
       Date.UTC(2026, 0, 1, hour),
     )
+
   return {
     text: t('every hour, from {from} to {to} ({zone}), every day', {
       from: at(hours.from),
