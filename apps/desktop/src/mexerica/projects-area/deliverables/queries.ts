@@ -7,6 +7,7 @@ import { queryKeys } from '../../../lib/query/keys'
 
 import { deliverablesEnabled, listDeliverables, readDeliverable } from './client'
 import { deliverableCommentsEnabled, listComments } from './comments'
+import { deliverableHistoryEnabled } from './history'
 
 import type { DeliverableFilter } from './contract'
 
@@ -28,6 +29,12 @@ export const deliverableKeys = {
     [...deliverableKeys.all(teamId, userId), 'comments-capability'] as const,
   comments: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'comments', projectId, deliverableId] as const,
+  historyCapability: (teamId: string, userId: string) =>
+    [...deliverableKeys.all(teamId, userId), 'history-capability'] as const,
+  versions: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
+    [...deliverableKeys.all(teamId, userId), 'versions', projectId, deliverableId] as const,
+  trash: (teamId: string, userId: string, projectId: string) =>
+    [...deliverableKeys.all(teamId, userId), 'trash', projectId] as const,
 }
 
 export const deliverablesCapabilitiesQuery = (teamId: string, userId: string) =>
@@ -82,6 +89,26 @@ export function useDeliverableCommentsEnabled(teamId: string | undefined): boole
     {
       queryKey: deliverableKeys.commentsCapability(teamId ?? '', userId),
       queryFn: () => deliverableCommentsEnabled(teamId ?? ''),
+      staleTime: 300_000,
+      refetchInterval: 300_000,
+      retry: false,
+      enabled: ready,
+    },
+    queryClient,
+  )
+
+  return ready && check.data === true
+}
+
+/** Whether this server keeps versions and a trash for deliverables (MEP-1307); an older one says
+ *  no, and a deletion there is for good. */
+export function useDeliverableHistoryEnabled(teamId: string | undefined): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const ready = Boolean(teamId && userId)
+  const check = useQuery(
+    {
+      queryKey: deliverableKeys.historyCapability(teamId ?? '', userId),
+      queryFn: () => deliverableHistoryEnabled(teamId ?? ''),
       staleTime: 300_000,
       refetchInterval: 300_000,
       retry: false,

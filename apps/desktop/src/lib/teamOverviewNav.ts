@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  Activity,
   BookOpen,
   FileText,
   HardDrive,
@@ -34,6 +35,7 @@ import { PERSONAL_NOTES_PAGE } from '../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../mexerica/personal-people/contract.ts'
 import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
 import { PERSONAL_TASKS_PAGE } from '../mexerica/personal-tasks/contract.ts'
+import { RESOURCE_MONITOR_PAGE } from '../mexerica/resource-monitor/contract.ts'
 
 import type { LucideIcon } from 'lucide-react'
 
@@ -111,12 +113,14 @@ export function isFullWidthTeamPage(active: string): boolean {
     active === SHARED_TASKS_PAGE ||
     active === PERSONAL_PEOPLE_PAGE ||
     active === PERSONAL_NOTES_PAGE ||
+    active === RESOURCE_MONITOR_PAGE ||
     isDrivePage(active)
   )
 }
 
 const MAIN_PANE_NAV_ITEMS = [
   ...DRIVE_NAV_ITEMS,
+  { key: RESOURCE_MONITOR_PAGE, label: t('Bot resource use'), icon: Activity },
   { key: 'team.plugins', label: t('Plugins'), icon: Puzzle },
   { key: 'team.projects', label: t('Projects'), icon: FolderKanban },
   { key: SHARED_TASKS_PAGE, label: t('Shared tasks'), icon: ListTodo },

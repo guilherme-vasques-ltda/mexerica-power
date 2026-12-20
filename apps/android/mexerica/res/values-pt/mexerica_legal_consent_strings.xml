@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">Antes de começar, revise e aceite</string>
+    <string name="mexerica_legal_lead">Para usar sua conta Mexerica, confira e aceite os dois documentos abaixo. Você pode ler cada um aqui mesmo.</string>
+    <string name="mexerica_legal_terms">Termos de Uso</string>
+    <string name="mexerica_legal_privacy">Política de Privacidade</string>
+    <string name="mexerica_legal_read">Leitura</string>
+    <string name="mexerica_legal_accepted">Aceitou</string>
+    <string name="mexerica_legal_pending">Pendente</string>
+    <string name="mexerica_legal_accept_continue">Aceitar e continuar</string>
+    <string name="mexerica_legal_saving">Salvando…</string>
+    <string name="mexerica_legal_check_both_hint">Marque Termos de Uso e Política de Privacidade para continuar.</string>
+    <string name="mexerica_legal_try_again">Tentar de novo</string>
+    <string name="mexerica_legal_close">Fechar</string>
+    <string name="mexerica_legal_open_site">Abrir em mexerica.app</string>
+    <string name="mexerica_legal_unavailable">Não foi possível carregar o documento oficial agora. Você pode abri-lo no navegador.</string>
+    <string name="mexerica_legal_section_title">Termos e Privacidade</string>
+    <string name="mexerica_legal_section_sub">Registro de aceite salvo na sua conta Mexerica.</string>
+    <string name="mexerica_legal_version_accepted">Versão %1$s · Aceito em %2$s</string>
+    <string name="mexerica_legal_version_pending">Versão %1$s · Ainda não aceito</string>
+</resources>

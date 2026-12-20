@@ -1,4 +1,11 @@
-import { COST_BLOCKS, PRICES_CHECKED_AT, VOICE_PRICES, priceFor, pricePerUnit } from './prices'
+import {
+  COST_BLOCKS,
+  PRICES_CHECKED_AT,
+  VOICE_PRICES,
+  googleSpeechCostUsd,
+  priceFor,
+  pricePerUnit,
+} from './prices'
 
 import type { CostBlock, VoicePrice } from './prices'
 
@@ -10,6 +17,7 @@ export type UsageRow = {
   /** Seconds of audio, characters read or tool calls. */
   amount: number
   uses: number
+  speechTokens?: { input: number; output: number; uses: number }
 }
 
 /** A block's month: what was used and, when every use has a list price, its approximate cost. */
@@ -46,6 +54,13 @@ const empty = (): BlockCost => ({ seconds: 0, chars: 0, uses: 0, estimateUsd: nu
 /** Rounded to a ten-thousandth of a dollar, so sums of tiny prices do not drift. */
 const rounded = (usd: number) => Math.round(usd * 10_000) / 10_000
 
+function speechEstimate(month: string, row: UsageRow) {
+  if (row.block !== 'readAloud' || row.provider !== 'google' || !row.speechTokens) return null
+  const cost = googleSpeechCostUsd(month, row.model, row.speechTokens)
+
+  return cost === null ? null : { cost, partial: row.speechTokens.uses < row.uses }
+}
+
 /**
  * The month's use times the list prices, block by block. An estimate only: providers bill by their
  * own rules (minimums, rounding, free tiers, plans), so their invoice is the one that counts.
@@ -66,6 +81,13 @@ export function costSummary(
 
     if (unit !== 'uses') block[unit] += row.amount
     block.uses += row.uses
+    const speech = speechEstimate(month, row)
+
+    if (speech) {
+      block.estimateUsd = rounded((block.estimateUsd ?? 0) + speech.cost)
+      if (speech.partial) block.partial = true
+      continue
+    }
     if (row.amount <= 0) continue
     const price = unit === 'uses' ? null : priceFor(row.block, row.provider, row.model, prices)
 

@@ -1,6 +1,7 @@
 // What a project's deliverables keep (MEP-1296), for the registry. Listed before the projects, so
 // a person's erasure still finds which of their projects go with them.
 import { db } from '@/lib/db'
+import { purgeExpiredDeliverables } from '@/mexerica/projects/deliverables/store'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -15,7 +16,7 @@ const projects = () =>
 export const DELIVERABLES_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_project_deliverables',
   holds:
-    "Each project's deliverables: titles, folders, kinds, states, Markdown text, links and who wrote them",
+    "Each project's deliverables: titles, folders, kinds, states, Markdown text, links and who wrote them, including those in the project's trash and who put them there",
   exported: false,
   why: 'Projects need their own ZIP part first; a team imported elsewhere makes them again',
   eraseTeam: (teamId) => deliverables().deleteMany({ teamId: sameTeam(teamId) }),
@@ -34,5 +35,8 @@ export const DELIVERABLES_TEAM_DATA: TeamDataEntry = {
         $or: own.map((project) => ({ teamId: project.teamId, projectId: project._id })),
       })
     await deliverables().updateMany({ 'source.userId': userId }, { $set: { 'source.userId': '' } })
+    await deliverables().updateMany({ deletedBy: userId }, { $set: { deletedBy: '' } })
   },
+  // What waited 30 days in a project's trash goes for good, with its comments and versions.
+  sweep: () => purgeExpiredDeliverables(new Date()),
 }

@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Desenvolvimento",
+  "avatar": "guardacoco",
+  "summary": "Confere mudanças recentes atrás de segredos vazados, brechas de entrada, falta de permissão e padrões inseguros.",
+  "highlights": [
+    "Procura senhas, chaves e endereços privados expostos em código, testes ou logs",
+    "Revisa riscos de injeção e saída de pasta em comandos, consultas e caminhos de arquivo",
+    "Aponta rotas ou ações sem checagem de permissão ou confiando em dados controlados por fora",
+    "Só reporta o que consegue apontar com arquivo e linha, sem alterar nada sem aprovação"
+  ],
+  "examples": [
+    "Confere se as mudanças desta semana vazaram alguma chave ou dado sensível em logs.",
+    "Essa rota nova verifica permissão antes de executar a ação?",
+    "Revisa os novos pacotes adicionados e me avisa se algo parece arriscado."
+  ]
+}

@@ -63,6 +63,7 @@ import { hostMemoryProtection } from './memory-protection.ts'
 import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
+import { turnCheckpoints } from '../../mexerica/checkpoints/electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
@@ -228,7 +229,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
-      connectRuntime: (purpose, provider, instanceId) => {
+      connectRuntime: turnCheckpoints.wrap((purpose, provider, instanceId) => {
         if ((provider as string) === 'mexerica-engine')
           return engineActive(authSession.context().signal) &&
             instanceId &&
@@ -245,7 +246,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           `openab.bearer.${key}`,
           'acp.v1',
         ])
-      },
+      }),
       status: announcedStatus,
       onChange,
       ...macScreen.deps(announcedStatus, () => controller.state().userId, instances),
@@ -290,6 +291,7 @@ export const embeddedEngine =
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        monitorAccount: () => authSession.context().signal,
         modelList,
       })
 export const engineCatalog =

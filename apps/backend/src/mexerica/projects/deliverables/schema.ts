@@ -15,6 +15,12 @@ export const DELIVERABLE_LIMITS = {
   link: 2_048,
 } as const
 
+/** A deleted deliverable waits this long in the project's trash before it is gone for good. */
+export const DELIVERABLE_TRASH_DAYS = 30
+
+/** The saved versions each deliverable keeps: the newest, up to this many and this size. */
+export const DELIVERABLE_HISTORY = { versions: 50, bytes: 5 * 1024 * 1024 } as const
+
 export type DeliverableKind = (typeof DELIVERABLE_KINDS)[number]
 export type DeliverableStatus = (typeof DELIVERABLE_STATUSES)[number]
 
@@ -40,6 +46,10 @@ export type DeliverableDoc = {
   revision: number
   createdAt: Date
   updatedAt: Date
+  /** Set while it is in the trash: when, by whom, and when it is deleted for good. */
+  deletedAt?: Date
+  deletedBy?: string
+  purgeAfter?: Date
 }
 
 export const DELIVERABLE_ID = /^[a-f0-9-]{36}$/u
@@ -108,6 +118,10 @@ export const updateDeliverableSchema = z
     content: content.optional(),
     link: link.nullable().optional(),
   })
+  .strict()
+
+export const restoreVersionSchema = z
+  .object({ expectedRevision: z.number().int().positive().safe() })
   .strict()
 
 export const listDeliverablesSchema = z

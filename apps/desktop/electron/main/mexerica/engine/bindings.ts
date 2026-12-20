@@ -5,6 +5,7 @@ import { initialModels, readModelVisibility, visibleModels } from './model-visib
 
 import type { CardBinding, EngineCards } from './card.ts'
 import type { EngineManaged } from './managed.ts'
+import type { ResponsesHistory } from './responses-history.ts'
 import type { Turn } from './turn.ts'
 import type { Identity } from './profile.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
@@ -19,10 +20,34 @@ export type Connection = {
 type Direct = Connection & { kind?: undefined; key: string }
 type VaultBinding = { kind: 'vault'; model: string; managed: boolean }
 export type Binding = Direct | CardBinding | { kind: 'managed'; model: string } | VaultBinding
-const isManaged = (binding: Binding) =>
+export const isManaged = (binding: Binding) =>
   binding.kind === 'managed' || (binding.kind === 'vault' && binding.managed)
 
 type Stored = Binding & { revision: string }
+
+export function bindingSession() {
+  return {
+    histories: new Map<string, unknown[] | ResponsesHistory>(),
+    toolCalls: new Map<string, Set<string>>(),
+    tokens: 0,
+    active: new Map<string, AbortController>(),
+  }
+}
+
+export function claimToolCall(
+  toolCalls: Map<string, Set<string>>,
+  historyId: string,
+  callId: string,
+) {
+  const calls = toolCalls.get(historyId) ?? new Set<string>()
+
+  if (calls.has(callId) || calls.size >= 4096) return false
+  calls.add(callId)
+  toolCalls.set(historyId, calls)
+
+  return true
+}
+
 export type Sources = {
   keys: KeyStore
   modelList?: () => boolean
@@ -153,7 +178,10 @@ export function runtimeBinding(
     check: () => void
     binding: Stored
     folder: string
-    session: { histories: Map<string, unknown[]> }
+    session: {
+      histories: Pick<Map<string, unknown>, 'has' | 'delete'>
+      toolCalls: Map<string, Set<string>>
+    }
   },
   modelList?: () => boolean,
 ) {
@@ -181,6 +209,11 @@ export function runtimeBinding(
       }
     },
     alive: (name: string) => session.histories.has(historyId(name)),
-    discard: (name: string) => session.histories.delete(historyId(name)),
+    discard: (name: string) => {
+      const id = historyId(name)
+
+      session.histories.delete(id)
+      session.toolCalls.delete(id)
+    },
   }
 }

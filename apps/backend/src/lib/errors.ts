@@ -8,6 +8,7 @@ import { errorTelemetryProperties, logError } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
 import { brandText, pluginsBrandText } from '@/mexerica/brand'
 import { localizedErrorMessage, resolveLanguage, withoutEnvNames } from '@/mexerica/error-copy'
+import { isOpenAIAsyncPath } from '@/mexerica/openai-async/privacy'
 import { isSharedTaskPath } from '@/mexerica/shared-tasks/privacy'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
@@ -45,6 +46,19 @@ export const notFoundHandler: NotFoundHandler = (c: Context) => {
 }
 
 export const errorHandler: ErrorHandler = (err, c) => {
+  if (isOpenAIAsyncPath(c.req.path) && !(err instanceof AppError && err.status < 500)) {
+    c.header('Cache-Control', 'private, no-store')
+
+    return c.json(
+      {
+        error: {
+          code: 'internal_error',
+          message: localizedErrorMessage('internal_error', 'Please try again', requestLanguage(c)),
+        },
+      },
+      503,
+    )
+  }
   if (isSharedTaskPath(c.req.path)) {
     c.header('Cache-Control', 'private, no-store')
     if (err instanceof HTTPException && err.status < 500)

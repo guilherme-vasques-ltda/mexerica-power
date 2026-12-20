@@ -5,7 +5,11 @@ import { GithubGitError } from './network.ts'
 
 import type { SignedIn } from '../../account-request.ts'
 
-export type GithubInstallation = { installationId: number; accountLogin: string }
+export type GithubInstallation = {
+  installationId: number
+  accountLogin: string
+  accountType?: 'User' | 'Organization'
+}
 export type GithubToken = {
   token: string
   expiresAt: string | null
@@ -53,7 +57,17 @@ export async function resolveGithubInstallation(
       item.accountLogin.toLowerCase() === owner.toLowerCase(),
   )
 
-  return match ? { installationId: match.installationId, accountLogin: match.accountLogin } : null
+  if (!match) return null
+  const accountType =
+    match.accountType === 'Organization' || match.accountType === 'User'
+      ? match.accountType
+      : undefined
+
+  return {
+    installationId: match.installationId,
+    accountLogin: match.accountLogin,
+    ...(accountType ? { accountType } : {}),
+  }
 }
 
 export async function githubToken(
