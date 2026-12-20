@@ -127,6 +127,11 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       return
     }
+    if (args.responsesAttachments && (args.computerWait || args.attachmentScope)) {
+      emit({ type: 'error', error: t('Could not send the message') })
+
+      return
+    }
     // The turn runs as this account; a sign-out or another account ends it.
     account.signal.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal })
     try {
@@ -167,7 +172,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
       try {
         const shouldResume =
           !args.computerWait &&
-          ((args.noFreshReplay === true && attempted) ||
+          (((args.noFreshReplay === true || Boolean(args.responsesAttachments)) && attempted) ||
             (!state.forceFreshStart &&
               (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)))
 

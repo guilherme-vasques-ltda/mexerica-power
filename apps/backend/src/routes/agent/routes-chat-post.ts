@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
 import { startTraceSpan } from '@/lib/agent/tracing'
-import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
@@ -17,16 +16,22 @@ import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
-import { launchAcceptedChatTurn, persistAppTurn } from './chat-post-run'
+import { persistAppTurn } from './chat-post-run'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
+import {
+  attachmentsUnavailable,
+  hasLegacyResponsesMedia,
+  launchChatWithAttachments,
+  resolveChatTurnRuntime,
+  responsesAttachmentIntent,
+} from './chat-responses-attachments'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
 import { acceptClientTail, normalizeIncomingChat, validateChatAdmission } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
-import { queueForOfflineComputer } from './session-queue-offline'
-import { isQueued, queuedReply, queueForSignIn } from './session-queue-sign-in'
+import { isQueued, queuedReply } from './session-queue-sign-in'
 import { queuedChatContext, queuedChatReply } from './session-queue-turn'
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
 import { getFirstUserMessage } from './transcript'
@@ -99,6 +104,11 @@ agent.post('/chat', async (c) => {
     (latest.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
       ? { actorUserId: userId, messageId: latest.id, acceptedAt: new Date() }
       : undefined
+  const media = responsesAttachmentIntent(
+    c.req.header('x-mexerica-responses-attachments'),
+    Boolean(composer && teamId && runOwnerUserId === userId && !slackThread) &&
+      !hasLegacyResponsesMedia(clientView),
+  )
   const resumeParams = {
     requestId,
     userId,
@@ -128,16 +138,12 @@ agent.post('/chat', async (c) => {
     conversationForResume?.composerCardReceipts?.some(
       (entry) => entry.messageId === composer.messageId && entry.actorUserId === userId,
     )
-  )
+  ) {
+    if (media) throw attachmentsUnavailable()
+
     return queuedChatReply(body, { status: 'queued', streamId })
-  const chatRuntime =
-    (await queueForSignIn(resumeParams)) ??
-    (await resolveConversationChatRuntime(teamId, conversationForResume, {
-      userId,
-      sessionId: id,
-      ...(body.agentRuntime ? { runtime: body.agentRuntime } : {}),
-      ...(body.runtimeId ? { runtimeId: body.runtimeId } : {}),
-    }).catch((error: unknown) => queueForOfflineComputer(error, resumeParams)))
+  }
+  const chatRuntime = await resolveChatTurnRuntime(resumeParams, Boolean(media))
 
   if (isQueued(chatRuntime)) return queuedChatReply(body, queuedReply(streamId, chatRuntime))
   const runtimeProvider = chatRuntime.runtime
@@ -145,6 +151,7 @@ agent.post('/chat', async (c) => {
     resumeParams,
     appClick(c.var, conversationForResume),
     isAgentCaller(c),
+    Boolean(media),
   )
 
   if (admission instanceof Response) return admission
@@ -261,7 +268,7 @@ agent.post('/chat', async (c) => {
     const run = createAgentRun(runOwnerUserId, id, streamId, runTrace)
 
     acceptAgentRun(run, messages)
-    launchAcceptedChatTurn({
+    launchChatWithAttachments(media, {
       ...turn,
       run,
       chatCtx,

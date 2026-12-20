@@ -60,22 +60,27 @@ export function VoiceOptionLines({
   note?: (provider: SpeechToText) => string | null
 }) {
   return (
-    <ul className="space-y-1">
-      {standard && (
-        <li className="flex items-center justify-between gap-3 text-[12px] text-secondary">
-          <span>{standard.name}</span>
-          <VoiceTag tone="good">{standard.tag}</VoiceTag>
-        </li>
-      )}
-      {providers.map((provider) => (
-        <li key={provider} className="space-y-0.5">
-          <div className="flex items-center justify-between gap-3 text-[12px] text-secondary">
-            <span>{speechToTextName(provider)}</span>
-            <ProviderTag provider={provider} keys={keys} />
-          </div>
-          {note?.(provider) && <p className="text-[11px] text-tertiary">{note(provider)}</p>}
-        </li>
-      ))}
-    </ul>
+    <details>
+      <summary className="cursor-pointer rounded text-[12px] font-medium text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus">
+        {t('Providers')}
+      </summary>
+      <ul className="mt-2 space-y-1">
+        {standard && (
+          <li className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+            <span>{standard.name}</span>
+            <VoiceTag tone="good">{standard.tag}</VoiceTag>
+          </li>
+        )}
+        {providers.map((provider) => (
+          <li key={provider} className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+              <span>{speechToTextName(provider)}</span>
+              <ProviderTag provider={provider} keys={keys} />
+            </div>
+            {note?.(provider) && <p className="text-[11px] text-tertiary">{note(provider)}</p>}
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }

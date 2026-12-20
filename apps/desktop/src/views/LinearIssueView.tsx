@@ -5,6 +5,7 @@ import { Avatar } from '../components/Avatar'
 import { LinearMark } from '../components/LinearMark'
 import { Button } from '../components/ui/button'
 import { t } from '../i18n'
+import { LinearTaskAction } from '../mexerica/linear/LinearTaskDialog'
 
 import { normalizeHexColor } from './linear/linearColor'
 import { StateBadge, Timestamp } from './linear/linearParts'
@@ -22,6 +23,7 @@ type Props = {
   refreshKey: number
   onLoaded: (issue: LinearIssueDetail) => void
   onCount: (count: number) => void
+  onOpenTask: (sessionId: string) => void
 }
 
 function fallbackLinearUrl(identifier: string): string {
@@ -58,16 +60,19 @@ function MetaItem({ children }: { children: ReactNode }) {
   return <span className="inline-flex min-w-0 items-center gap-1.5">{children}</span>
 }
 
-function LinearIssueContent({ issue }: { issue: LinearIssueDetail }) {
+function LinearIssueContent({ issue, action }: { issue: LinearIssueDetail; action: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-line-control/70">
         <div className="mx-auto max-w-3xl space-y-3 px-4 py-3 @xl:px-6 @xl:py-4">
-          <div className="min-w-0">
-            <div className="text-[11.5px] font-medium text-tertiary">{issue.identifier}</div>
-            <h1 className="break-words text-[17px] font-semibold leading-6 text-main">
-              {issue.title}
-            </h1>
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11.5px] font-medium text-tertiary">{issue.identifier}</div>
+              <h1 className="break-words text-[17px] font-semibold leading-6 text-main">
+                {issue.title}
+              </h1>
+            </div>
+            {action}
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] text-secondary">
             <StateBadge state={issue.state} />
@@ -158,6 +163,7 @@ export function LinearIssueView({
   refreshKey,
   onLoaded,
   onCount,
+  onOpenTask,
 }: Props) {
   const { state, reload } = useLinearIssue(teamId, bindingId, identifier, refreshKey)
 
@@ -207,5 +213,19 @@ export function LinearIssueView({
     )
   }
 
-  return <LinearIssueContent issue={state.issue} />
+  return (
+    <LinearIssueContent
+      issue={state.issue}
+      action={
+        <LinearTaskAction
+          teamId={teamId}
+          bindingId={bindingId}
+          identifier={state.issue.identifier}
+          title={state.issue.title}
+          url={state.issue.url}
+          onOpenTask={onOpenTask}
+        />
+      }
+    />
+  )
 }

@@ -34,6 +34,16 @@ export type WorktreeRecord = {
   pullNumber?: number
 }
 
+export type WorkspaceSetRecord = {
+  id: string
+  slug: string
+  branch: string
+  sessionId: string | null
+  runtimeId: string
+  members: WorktreeRecord[]
+  createdAt: number
+}
+
 export type WorktreeStatus = {
   id: string
   branch: string | null

@@ -34,6 +34,8 @@ Signing in to Claude Code is not the same as connecting to the Anthropic API. Wh
 
 With a direct OpenAI API key in Desktop, the server records the usage OpenAI reports for each request separately, including when a later request in the same reply fails. It does not count the same request again, count a check of how much space the request would use, or guess usage the provider did not report. This changes neither who pays nor the cost of earlier replies. Older apps and servers still use the total for the reply.
 
+When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests.
+
 ## Computers (`Settings → Computers & AI`)
 
 ### Moving a Conversation With Its Files (Desktop)
