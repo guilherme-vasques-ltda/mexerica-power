@@ -63,6 +63,7 @@ export function createMetaPdfProbe({
       const active = { ...context, signal }
       const stop = connection.watch(active, () => changed.abort())
       let bytes: Buffer | undefined
+      const dispatch = { started: false }
 
       try {
         await active.authorize()
@@ -88,13 +89,16 @@ export function createMetaPdfProbe({
         if (latest?.revision !== credential.revision || latest.key !== credential.key)
           throw metaPdfError('unavailable')
         if (metaPdfMaximum(now()) !== maxUsdMicros) throw metaPdfError('cost_unverified')
-        observations.delete(id)
         const response = await sendMetaPdf({
           key: credential.key,
           question,
           bytes,
           coverage: { pages: 1, textThrough: 1, visualThrough: 1 },
           signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+          onDispatch: () => {
+            dispatch.started = true
+            observations.delete(id)
+          },
           transport,
         })
 
@@ -127,6 +131,9 @@ export function createMetaPdfProbe({
         }, validity).unref()
 
         return { destination, expiresAt: quote.expiresAt }
+      } catch (error) {
+        if (dispatch.started) throw metaPdfError('delivery_unknown')
+        throw error
       } finally {
         bytes?.fill(0)
         running.delete(id)

@@ -110,6 +110,7 @@ export async function sendMetaPdf({
   bytes,
   coverage,
   signal,
+  onDispatch,
   transport,
 }: {
   key: string
@@ -117,6 +118,7 @@ export async function sendMetaPdf({
   bytes: Buffer
   coverage: MetaPdfCoverage
   signal: AbortSignal
+  onDispatch: () => void
   transport: typeof fetch
 }): Promise<MetaPdfResult> {
   const input = [
@@ -139,21 +141,28 @@ export async function sendMetaPdf({
     `Text is limited to pages 1–${String(coverage.textThrough)}; images to pages 1–${String(coverage.visualThrough)}. ` +
     'Do not claim the whole file was read. State when coverage or evidence is missing.'
 
+  const body = JSON.stringify({
+    model: metaPdfModel,
+    input,
+    instructions,
+    store: false,
+    max_output_tokens: metaPdfOutputTokens,
+    text: { format: { type: 'json_schema', name: 'pdf_evidence', strict: true, schema } },
+  })
+
   signal.throwIfAborted()
+  onDispatch()
   const response = await transport('https://api.meta.ai/v1/responses', {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: metaPdfModel,
-      input,
-      instructions,
-      store: false,
-      max_output_tokens: metaPdfOutputTokens,
-      text: { format: { type: 'json_schema', name: 'pdf_evidence', strict: true, schema } },
-    }),
+    body,
     redirect: 'error',
     signal,
   })
 
-  return interpret(await readOutput(response, signal, key), coverage, key)
+  const reply = await readOutput(response, signal, key)
+
+  signal.throwIfAborted()
+
+  return interpret(reply, coverage, key)
 }

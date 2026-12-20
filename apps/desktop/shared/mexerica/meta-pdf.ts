@@ -61,4 +61,5 @@ export type MetaPdfIssue =
   | 'cost_unverified'
   | 'consent_required'
   | 'cancelled'
+  | 'delivery_unknown'
   | 'failed'

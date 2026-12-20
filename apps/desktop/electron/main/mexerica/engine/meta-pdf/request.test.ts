@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { PDFDocument } from 'pdf-lib'
 
-import { createMetaPdfConnection } from './connection.ts'
+import { createMetaPdfConnection, metaPdfError } from './connection.ts'
 import { createMetaPdfService } from './request.ts'
 
 import type { MetaPdfAccessProof, MetaPdfContext, MetaPdfFile } from './request.ts'
@@ -61,12 +61,15 @@ async function setup(beforeDelete?: () => Promise<void>) {
     },
   })
   const abort = new AbortController()
+  let authorize: (() => void) | undefined
   const context: MetaPdfContext = {
     ...scope,
     conversationId: 'chat',
     turnId: 'turn',
     sessionEpoch: 'session',
-    authorize: () => Promise.resolve(),
+    async authorize() {
+      authorize?.()
+    },
     signal: abort.signal,
     check: () => null,
   }
@@ -89,7 +92,7 @@ async function setup(beforeDelete?: () => Promise<void>) {
   }
   let time = now
   const calls: { url: string; init?: RequestInit }[] = []
-  let response = (): Response =>
+  const exampleReply = () =>
     Response.json({
       model,
       status: 'completed',
@@ -113,6 +116,7 @@ async function setup(beforeDelete?: () => Promise<void>) {
         },
       ],
     })
+  let response: () => Response | Promise<Response> = exampleReply
   const service = createMetaPdfService({
     connection,
     now: () => time,
@@ -132,6 +136,7 @@ async function setup(beforeDelete?: () => Promise<void>) {
     connection,
     context,
     items,
+    exampleReply,
     preview,
     proof,
     registered,
@@ -139,7 +144,10 @@ async function setup(beforeDelete?: () => Promise<void>) {
     setProof: (next: MetaPdfAccessProof | null) => {
       proof = next
     },
-    setResponse: (next: () => Response) => {
+    setAuthorize: (next: () => void) => {
+      authorize = next
+    },
+    setResponse: (next: () => Response | Promise<Response>) => {
       response = next
     },
     setTime: (next: number) => {
@@ -380,7 +388,7 @@ test('an uncertain upstream error consumes the approval; cancellation never rese
   })
   await assert.rejects(
     service.run(context, offer.approvalId, async () => true),
-    { code: 'failed' },
+    { code: 'delivery_unknown' },
   )
   await assert.rejects(
     service.run(context, offer.approvalId, async () => true),
@@ -399,4 +407,59 @@ test('an uncertain upstream error consumes the approval; cancellation never rese
     { code: 'cancelled' },
   )
   assert.equal(calls.length, 1)
+})
+
+test('a dispatched PDF reports delivery unknown on a failed reply, cancellation, expiry or revocation', async () => {
+  const document = await file(1)
+
+  for (const issue of ['http', 'cancel', 'expired', 'membership', 'credential'] as const) {
+    const {
+      preview,
+      service,
+      context,
+      calls,
+      abort,
+      connection,
+      registered,
+      exampleReply,
+      setTime,
+      setAuthorize,
+      setResponse,
+    } = await setup()
+    const offer = await preview(document)
+
+    if (issue === 'http') setResponse(() => new Response(null, { status: 503 }))
+    if (issue === 'cancel')
+      setResponse(() => {
+        abort.abort()
+
+        return exampleReply()
+      })
+    if (issue === 'expired')
+      setAuthorize(() => {
+        if (calls.length) setTime(offer.expiresAt)
+      })
+    if (issue === 'membership')
+      setAuthorize(() => {
+        if (calls.length) throw metaPdfError('unavailable')
+      })
+    if (issue === 'credential')
+      setResponse(async () => {
+        await connection.revoke(context, registered.revision)
+
+        return exampleReply()
+      })
+
+    await assert.rejects(
+      service.run(context, offer.approvalId, async () => true),
+      { code: 'delivery_unknown' },
+      issue,
+    )
+    await assert.rejects(
+      service.run(context, offer.approvalId, async () => true),
+      { code: 'consent_required' },
+      issue,
+    )
+    assert.equal(calls.length, 1, issue)
+  }
 })

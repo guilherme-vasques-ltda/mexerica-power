@@ -197,11 +197,14 @@ export function createMetaPdfService({
         admitOffer(entry.offer, entry.scope, context, now())
         const verified = await binding(current, entry.capUsdMicros)
 
+        admitOffer(entry.offer, entry.scope, context, now())
         if (!isDeepStrictEqual(entry.approved, keyless(verified))) throw metaPdfError('unavailable')
+        checkAccount(current)
 
         return verified.key
       }
       let bytes: Buffer | undefined
+      const dispatch = { started: false }
 
       try {
         await recheck()
@@ -220,6 +223,9 @@ export function createMetaPdfService({
           coverage: entry.offer.coverage,
           question: entry.offer.question,
           signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+          onDispatch: () => {
+            dispatch.started = true
+          },
           transport,
         })
 
@@ -227,6 +233,7 @@ export function createMetaPdfService({
 
         return result
       } catch (error) {
+        if (dispatch.started) throw metaPdfError('delivery_unknown')
         if (context.signal.aborted) throw metaPdfError('cancelled')
         if (changed.signal.aborted) throw metaPdfError('unavailable')
         if (error instanceof MetaPdfError) throw error

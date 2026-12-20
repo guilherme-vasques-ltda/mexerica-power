@@ -100,4 +100,11 @@ test('the bridge admits only the current main window and team, and a key never g
     issue: 'consent_required',
   })
   assert.equal(provider.mock.callCount(), 0)
+  confirmed.test = true
+  assert.deepEqual(await ipc['mexerica:metaPdfTest'](event, teamId), {
+    ok: false,
+    issue: 'delivery_unknown',
+  })
+  assert.equal(provider.mock.callCount(), 1)
+  assert.equal(await ipc['mexerica:metaPdfAvailable'](event, teamId), null)
 })

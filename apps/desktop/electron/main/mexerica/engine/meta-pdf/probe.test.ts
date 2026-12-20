@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib'
 
-import { createMetaPdfConnection } from './connection.ts'
+import { createMetaPdfConnection, metaPdfError } from './connection.ts'
 import { createMetaPdfProbe } from './probe.ts'
 import { createMetaPdfService } from './request.ts'
 
@@ -41,7 +41,9 @@ async function setup(valid = true) {
   let time = start
   let authorized = true
   let calls = 0
+  let onDispatch: (() => void) | undefined
 
+  const abort = new AbortController()
   const context: MetaPdfContext = {
     server: 'https://example.invalid',
     userId: 'reader',
@@ -49,10 +51,10 @@ async function setup(valid = true) {
     turnId: 'turn',
     conversationId: 'window',
     sessionEpoch: 'page',
-    signal: new AbortController().signal,
+    signal: abort.signal,
     check: () => null,
     async authorize() {
-      assert.ok(authorized)
+      if (!authorized) throw metaPdfError('unavailable')
     },
   }
   const transport: typeof fetch = async (url, init) => {
@@ -68,6 +70,7 @@ async function setup(valid = true) {
     assert.equal(message.content.length, 2)
     assert.equal(text.text.includes(mark), false)
     assert.equal(body.previous_response_id, undefined)
+    onDispatch?.()
 
     return Response.json({
       model: body.model,
@@ -99,6 +102,7 @@ async function setup(valid = true) {
     probe,
     service,
     context,
+    abort,
     registered,
     connection,
     calls: () => calls,
@@ -107,6 +111,9 @@ async function setup(valid = true) {
     },
     advance: (ms: number) => {
       time += ms
+    },
+    setOnDispatch: (next: () => void) => {
+      onDispatch = next
     },
   }
 }
@@ -141,7 +148,7 @@ test('a successful HTTP response without the printed answer never proves access'
 
   await assert.rejects(
     probe.test(context, async () => true),
-    { code: 'unavailable' },
+    { code: 'delivery_unknown' },
   )
   assert.equal(calls(), 1)
   assert.equal(await service.available(context, 2_000_000), null)
@@ -156,6 +163,7 @@ test('lost membership or rotated credentials during the test confirmation send n
 
       return true
     }),
+    { code: 'unavailable' },
   )
   assert.equal(lost.calls(), 0)
   const changed = await setup()
@@ -168,4 +176,54 @@ test('lost membership or rotated credentials during the test confirmation send n
     }),
   )
   assert.equal(changed.calls(), 0)
+})
+
+test('a probe with an expired price before dispatch does not send the sample', async () => {
+  const { probe, context, advance, calls } = await setup()
+
+  await assert.rejects(
+    probe.test(context, async () => {
+      advance(Date.UTC(2027, 0, 20) - start)
+
+      return true
+    }),
+    { code: 'cost_unverified' },
+  )
+  assert.equal(calls(), 0)
+})
+
+test('a lost probe response never retries or leaves a previous access proof active', async () => {
+  const { probe, service, context, registered, setOnDispatch, calls } = await setup()
+
+  await probe.test(context, async () => true)
+  assert.ok(await probe.access(context, registered.revision))
+  setOnDispatch(() => {
+    throw new Error('simulated lost probe response')
+  })
+  await assert.rejects(
+    probe.test(context, async () => true),
+    { code: 'delivery_unknown' },
+  )
+  assert.equal(calls(), 2)
+  assert.equal(await probe.access(context, registered.revision), null)
+  assert.equal(await service.available(context, 2_000_000), null)
+})
+
+test('a probe with post-dispatch authorization loss, price expiry or cancellation grants no access', async () => {
+  for (const invalidate of [
+    (fixture: Awaited<ReturnType<typeof setup>>) => fixture.dropAuthorization(),
+    (fixture: Awaited<ReturnType<typeof setup>>) => fixture.advance(Date.UTC(2027, 0, 20) - start),
+    (fixture: Awaited<ReturnType<typeof setup>>) => fixture.abort.abort(),
+  ]) {
+    const fixture = await setup()
+    const { probe, context, registered, setOnDispatch, calls } = fixture
+
+    setOnDispatch(() => invalidate(fixture))
+    await assert.rejects(
+      probe.test(context, async () => true),
+      { code: 'delivery_unknown' },
+    )
+    assert.equal(calls(), 1)
+    assert.equal(await probe.access(context, registered.revision), null)
+  }
 })
