@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Fictional deliverables for the Entregáveis preview: the project "Loja da Ana" and its items.
 import type { Deliverable } from '../../src/mexerica/projects-area/deliverables/contract'
+import type { DeliverableComment } from '../../src/mexerica/projects-area/deliverables/comments'
 
 export const TEAM = 'demo'
 export const PROJECT_ID = '11111111-1111-4111-8111-111111111111'
@@ -184,4 +185,66 @@ export const conversations = [
   taskRow(BOT_LUME, 'Lume', 5, '16-athena'),
   taskRow(TASK_GUIDE, 'Ajustar a vitrine', 14),
   taskRow(TASK_ASK, 'Revisar o carrinho', 42),
+]
+
+export const comments: DeliverableComment[] = [
+  {
+    id: '40000000-0000-4000-8000-000000000001',
+    number: 1,
+    anchor: {
+      quote: 'preço e o estoque sempre atualizados',
+      prefix: 'mostrar os produtos com o ',
+      suffix: '.\n\n## O que muda',
+    },
+    body: 'O estoque atualiza a cada quanto tempo? Vale dizer aqui.',
+    author: author('bia'),
+    replies: [
+      {
+        id: '41000000-0000-4000-8000-000000000001',
+        body: 'A cada 5 minutos. Vou pôr no texto.',
+        author: { by: 'bot' as const, userId: 'demo', botId: 'lume', sessionId: TASK_ASK },
+        createdAt: '2026-12-19T18:20:00.000Z',
+      },
+    ],
+    status: 'open',
+    createdAt: '2026-12-19T18:10:00.000Z',
+    detached: false,
+  },
+  {
+    id: '40000000-0000-4000-8000-000000000002',
+    number: 2,
+    anchor: {
+      quote: 'Testar no celular',
+      prefix: 'texto dos botões\n3. ',
+      suffix: '\n\n## O que ainda',
+    },
+    body: 'Testar também no tablet.',
+    author: author('demo'),
+    replies: [],
+    status: 'open',
+    createdAt: '2026-12-19T18:12:00.000Z',
+    detached: false,
+  },
+  {
+    id: '40000000-0000-4000-8000-000000000003',
+    number: 3,
+    anchor: { quote: 'Banner de frete grátis', prefix: '', suffix: '' },
+    body: 'Esse banner ainda entra?',
+    author: author('bia'),
+    replies: [],
+    status: 'open',
+    createdAt: '2026-12-19T18:14:00.000Z',
+    detached: true,
+  },
+  {
+    id: '40000000-0000-4000-8000-000000000004',
+    number: 4,
+    anchor: { quote: 'Filtro por categoria no topo da página', prefix: '', suffix: '' },
+    body: 'Filtro combinado com a Bia.',
+    author: author('demo'),
+    replies: [],
+    status: 'resolved',
+    createdAt: '2026-12-19T18:00:00.000Z',
+    detached: false,
+  },
 ]

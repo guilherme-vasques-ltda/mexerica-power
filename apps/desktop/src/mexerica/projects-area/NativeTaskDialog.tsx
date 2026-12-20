@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { api, parseAtlasError } from '../../api'
 import { Modal } from '../../components/Modal'
 import { t } from '../../i18n'
+import { PrWatchPanel } from '../pr-watch/PrWatchPanel'
 
 import { actionLabel } from './model'
 import { StateWord, WhoCell } from './parts'
@@ -143,6 +144,7 @@ export function NativeTaskDialog({
           <p role="status">{t('Stop requested. To continue, open the conversation.')}</p>
         )}
         {problem && <p role="alert">{problem}</p>}
+        <PrWatchPanel sessionId={sessionId} teamId={teamId} />
       </div>
     </Modal>
   )

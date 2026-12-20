@@ -7,7 +7,7 @@ import { authenticateSession } from '@/lib/identity/auth'
 
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
 import { setBell, switchBell, testBell } from './bell'
-import { attach, enroll, invite, list, pause, revoke, rotate } from './channel'
+import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { operation } from './operations'
@@ -217,6 +217,10 @@ export function createBotBridge({
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
       if (op.kind === 'rotate') return c.json(await rotate(scope, op.id))
+      if (op.kind === 'schedule' && op.from > op.to)
+        throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
+      if (op.kind === 'schedule')
+        await schedule(scope, op.id, { from: op.from, to: op.to, timeZone: op.timeZone })
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)

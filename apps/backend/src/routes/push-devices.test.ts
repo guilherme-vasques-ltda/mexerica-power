@@ -193,6 +193,41 @@ describe('Android FCM device registration', () => {
   })
 })
 
+describe('notify on completion preference', () => {
+  const ios = { token: TOKEN, deviceId: 'ios-1', environment: 'sandbox', platform: 'ios' }
+  const android = {
+    token: 'AbC:Mixed_Case-token.123',
+    deviceId: 'android-1',
+    platform: 'android',
+    environment: 'production',
+    bundleId: 'computer.mexerica.android',
+    projectId: 'mexerica-android',
+  }
+
+  test('accepts the preference on iOS and Android and announces the feature', async () => {
+    for (const body of [ios, android]) {
+      const response = await put({ ...body, notifyOnCompletion: false })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ ok: true, supports: { notifyOnCompletion: true } })
+    }
+    expect(registered.map((r) => r.device.notifyOnCompletion)).toEqual([false, false])
+  })
+
+  test('rejects a non-boolean preference on both platforms', async () => {
+    expect((await put({ ...ios, notifyOnCompletion: 'no' })).status).toBe(400)
+    expect((await put({ ...android, notifyOnCompletion: 1 })).status).toBe(400)
+    expect(registered).toEqual([])
+  })
+
+  test('a registration without the field does not touch the stored preference', async () => {
+    const response = await put(ios)
+
+    expect(response.status).toBe(200)
+    expect(registered[0]?.device).not.toHaveProperty('notifyOnCompletion')
+  })
+})
+
 describe('Live Activity registration', () => {
   function putActivity(body: Record<string, unknown>) {
     return app.request('/push/live-activities', {

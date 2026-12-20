@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">スワイプ操作</string>
+    <string name="mexerica_swipe_right">右にスワイプ</string>
+    <string name="mexerica_swipe_left">左にスワイプ</string>
+    <string name="mexerica_swipe_full">フルスワイプ</string>
+    <string name="mexerica_swipe_full_help">Bots リストで、ボタンをタップせずに操作するには最後までスワイプします。Bot をアーカイブする際は、引き続き先に確認が求められます。</string>
+    <string name="mexerica_swipe_none">なし</string>
+</resources>

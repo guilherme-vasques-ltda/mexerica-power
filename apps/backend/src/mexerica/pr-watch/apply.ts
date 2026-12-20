@@ -1,5 +1,6 @@
 import { logEvent } from '@/lib/observability'
 
+import { ciGuidance } from './ci-guidance'
 import { decidePrWatch, MAX_AUTO_FIXES } from './policy'
 import { pushPrWatchNotice } from './push'
 import { claimPrWatch } from './store'
@@ -68,5 +69,8 @@ export async function watchedCi(
 
   if (!watch.wake) return null
 
-  return watch.summary ? { ...ci, summary: `${ci.summary}\n${watch.summary}` } : ci
+  if (!watch.summary) return ci
+  const guidance = ciGuidance(ci.summary)
+
+  return { ...ci, summary: [ci.summary, watch.summary, guidance].filter(Boolean).join('\n') }
 }

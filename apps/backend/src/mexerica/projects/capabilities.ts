@@ -12,6 +12,7 @@ export const projectCapabilities = (
   area = false,
   management = false,
   deliverables = false,
+  deliverableComments = false,
   workflows = false,
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
@@ -19,5 +20,6 @@ export const projectCapabilities = (
   ...(area ? { projectsArea: 1 } : {}),
   ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
   ...(deliverables ? { deliverables: 1 } : {}),
+  ...(deliverables && deliverableComments ? { deliverableComments: 1 } : {}),
   ...(workflows ? { projectWorkflows: 1 } : {}),
 })

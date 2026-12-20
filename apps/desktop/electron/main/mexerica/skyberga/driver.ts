@@ -25,6 +25,38 @@ import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
+export function readSurface(executable: string, target?: WindowAddress): Sample | null {
+  try {
+    const value = JSON.parse(
+      execFileSync(
+        executable,
+        target ? ['--surface', String(target.appPid), String(target.windowId)] : ['--surface'],
+        {
+          encoding: 'utf8',
+          timeout: 250,
+          maxBuffer: 16384,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        },
+      ),
+    ) as Sample
+
+    if (
+      !isSurfaceIdentity(value) ||
+      !isBounds(value.windowFrame) ||
+      !value.appName ||
+      !value.bundleId ||
+      typeof value.focused !== 'boolean' ||
+      typeof value.windowTitle !== 'string' ||
+      typeof value.startTime !== 'string'
+    )
+      return null
+
+    return { ...value, category: 'ordinary' }
+  } catch {
+    return null
+  }
+}
+
 export function desktopDriver(
   executable: string,
   config: ServerConfig,
@@ -34,37 +66,8 @@ export function desktopDriver(
 ) {
   let host: CuaHost | undefined
 
-  function surface(target?: WindowAddress): Sample | null {
-    try {
-      const value = JSON.parse(
-        execFileSync(
-          executable,
-          target ? ['--surface', String(target.appPid), String(target.windowId)] : ['--surface'],
-          {
-            encoding: 'utf8',
-            timeout: 250,
-            maxBuffer: 16384,
-            stdio: ['ignore', 'pipe', 'ignore'],
-          },
-        ),
-      ) as Sample
+  const surface = (target?: WindowAddress): Sample | null => readSurface(executable, target)
 
-      if (
-        !isSurfaceIdentity(value) ||
-        !isBounds(value.windowFrame) ||
-        !value.appName ||
-        !value.bundleId ||
-        typeof value.focused !== 'boolean' ||
-        typeof value.windowTitle !== 'string' ||
-        typeof value.startTime !== 'string'
-      )
-        return null
-
-      return { ...value, category: 'ordinary' }
-    } catch {
-      return null
-    }
-  }
   /** The control that takes the next key in this front window, decoded for the fixed lock. */
   function focus(target: WindowAddress): AxFacts | null {
     try {

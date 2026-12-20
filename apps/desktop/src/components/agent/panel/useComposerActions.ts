@@ -8,6 +8,8 @@ import { t } from '../../../i18n/index.ts'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
+import { registerWindowCaptureTarget } from '../../../mexerica/window-capture/composerTarget'
+import { insertWindowCapture } from '../../../mexerica/window-capture/insertCapture'
 import { toast } from '../../ui/toast'
 
 import { handleComposerKeyDown } from './composerKeyDown'
@@ -26,6 +28,7 @@ import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { WindowCaptureInsert } from '../../../mexerica/window-capture/composerTarget'
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
@@ -251,6 +254,37 @@ export function useComposerActions(
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dropRegisterRef, readOnly])
+
+  const insertCapture = useStableCallback(async (input: WindowCaptureInsert) => {
+    if (readOnly) return
+    try {
+      await insertWindowCapture(input, {
+        editor: state.ref.current,
+        addFiles: attachPaths,
+        syncEmpty: state.syncEmpty,
+      })
+    } catch (err) {
+      toast.apiError(t('Could not attach the window'), err)
+    }
+  })
+
+  useEffect(
+    () =>
+      registerWindowCaptureTarget({
+        insert: insertCapture,
+        active: () => {
+          const el = state.ref.current
+
+          if (!el || el.closest('.invisible')) return false
+          if (typeof getComputedStyle !== 'function') return true
+          const style = getComputedStyle(el)
+
+          return style.visibility !== 'hidden' && style.display !== 'none'
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [insertCapture],
+  )
 
   function onPaste(e: React.ClipboardEvent<HTMLDivElement>) {
     if (readOnly) {

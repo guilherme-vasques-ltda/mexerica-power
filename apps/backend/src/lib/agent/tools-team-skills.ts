@@ -3,6 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
+import { HELD_EDIT_NOTE, listedSkillManifest } from '@/mexerica/skill-approval/listed'
 import { deleteSkillByName } from '@/mexerica/skill-packs/agent-writes'
 
 import {
@@ -44,7 +45,7 @@ function createSkillListTool(access: ScopeAccess) {
         const resolved = await access(input.scope, 'read')
 
         if (!resolved.ok) return resolved
-        const manifest = await getSkillManifest(resolved.scope)
+        const manifest = await listedSkillManifest(resolved.scope)
 
         return {
           ok: true,
@@ -181,7 +182,7 @@ export function createTeamSkillTools(
           },
           ...extraFiles,
         ]
-        const warnings = await saveSkillObjects(scope, writes, mutationContext(toolCallId))
+        const { warnings } = await saveSkillObjects(scope, writes, mutationContext(toolCallId))
 
         return {
           ok: true,
@@ -251,14 +252,15 @@ export function createTeamSkillTools(
           pending.push({ key, body, contentType: skillFileContentType(file.encoding) })
         }
 
-        const warnings = await saveSkillObjects(scope, pending, mutationContext(toolCallId))
+        const saved = await saveSkillObjects(scope, pending, mutationContext(toolCallId))
 
         return {
           ok: true,
           scope,
           files: pending.map((file) => file.key),
-          warnings,
+          warnings: saved.warnings,
           note: 'Files saved. Updated skills appear in the registry on the next agent turn.',
+          ...(saved.held && { note: HELD_EDIT_NOTE }),
         }
       }),
   })

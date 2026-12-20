@@ -30,10 +30,10 @@ const PROJECT = '00000000-0000-4000-8000-000000000000'
 
 describe('workflow contract', () => {
   test('announces projectWorkflows only when the flag is on', () => {
-    expect(projectCapabilities(false, false, false, false, false)).not.toHaveProperty(
+    expect(projectCapabilities(false, false, false, false, false, false)).not.toHaveProperty(
       'projectWorkflows',
     )
-    expect(projectCapabilities(false, false, false, false, true).projectWorkflows).toBe(1)
+    expect(projectCapabilities(false, false, false, false, false, true).projectWorkflows).toBe(1)
   })
 
   test('answers not found on every workflow route while the flag is off', async () => {

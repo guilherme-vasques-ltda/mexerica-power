@@ -118,6 +118,7 @@ export function createProjectRoutes(
     area?: () => boolean
     management?: () => boolean
     deliverables?: () => boolean
+    deliverableComments?: () => boolean
     workflows?: () => boolean
     owns?: OwnsThread
   } = {},
@@ -132,6 +133,7 @@ export function createProjectRoutes(
   const areaOn = deps.area ?? (() => config.projectsArea)
   const managementOn = deps.management ?? (() => config.projectManagement)
   const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
+  const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -157,7 +159,14 @@ export function createProjectRoutes(
 
   app.get('/capabilities', (c) =>
     c.json(
-      projectCapabilities(notesOn(), areaOn(), managementOn(), deliverablesOn(), workflowsOn()),
+      projectCapabilities(
+        notesOn(),
+        areaOn(),
+        managementOn(),
+        deliverablesOn(),
+        commentsOn(),
+        workflowsOn(),
+      ),
     ),
   )
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))

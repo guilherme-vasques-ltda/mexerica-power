@@ -18,6 +18,7 @@ import { homePreloadApi } from './home-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
+import { skillApprovalPreloadApi } from './skill-approval-preload'
 import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
@@ -226,6 +227,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpIconsPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
+    ...skillApprovalPreloadApi,
     ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
     ...searchPreloadApi,
