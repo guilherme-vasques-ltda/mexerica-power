@@ -63,6 +63,12 @@
 - **Task plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the task sees its plan; approving a plan does not auto-trigger a Bot.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 
+### Private OpenAI text jobs (server preview)
+- Off by default and not yet available in the apps. A supported server can schedule one text request or a batch of up to eight independent text requests using the person's own OpenAI API key. ChatGPT sign-in does not enable this. It does not read chats, use tools or keep your computer awake.
+- Review the text and approve a spending limit before submission. Closing the app does not stop a submitted job. Cancelling is not a refund: completed parts of a batch may still be available and charged.
+- The private result and completion notice are kept for up to seven days. Deleting hides them immediately and asks OpenAI to cancel outstanding work and remove its files or response when possible. OpenAI may retain its own records under its data policy. If submission cannot be confirmed, Mexerica does not send it again automatically.
+- If the response expires before Mexerica can read it, Mexerica cannot tell whether OpenAI finished or charged for it. If OpenAI no longer accepts the key, deletion in Mexerica still works, but Mexerica cannot confirm deletion at OpenAI.
+
 ## Bot resource use (Desktop)
 
 Open **Bot resource use** near the bottom of the sidebar to see the processor and memory in use by active tasks that Mexerica runs directly on this computer. Search by task or Bot name, and select a column to put the highest use first. Processor use needs two readings. Select up to 50 tasks at a time.
