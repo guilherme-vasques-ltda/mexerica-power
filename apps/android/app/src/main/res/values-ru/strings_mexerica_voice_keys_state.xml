@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Загрузка сохраненных ключей…</string>
+    <string name="mexerica_voice_provider_limited">Провайдер ограничивает запросы. Подождите несколько минут и повторите попытку.</string>
+    <string name="mexerica_voice_keys_failed">Не удалось загрузить сохраненные ключи.</string>
+</resources>

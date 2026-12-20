@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Новий інструмент ШІ</string>
+    <string name="new_runtime_sign_in">Увійдіть до %1$s</string>
+    <string name="new_runtime_preview">%1$s · Попередній перегляд</string>
+    <string name="new_runtime_on_computer">На %1$s. Вхід — на наступному кроці.</string>
+    <string name="new_runtime_name">Назва інструменту AI</string>
+    <string name="new_runtime_name_taken">Інший інструмент ШІ на цьому комп’ютері вже має таку назву.</string>
+    <string name="new_runtime_name_help">Як цей рушій ШІ відображається на комп’ютері та під час вибору.</string>
+    <string name="new_runtime_ask_owner">Рушія ШІ ще немає. Попросіть власника додати.</string>
+    <string name="new_runtime_install">Рушія ШІ ще немає. Встановіть Claude Code або Codex на %1$s і увійдіть.</string>
+    <string name="new_runtime_request_failed">Не вдалося підтвердити запит. Спробуйте ще раз.</string>
+</resources>

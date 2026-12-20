@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">आवाज</string>
+    <string name="mexerica_voice_privacy">अपने Bots से बात करें और उनके उत्तर सुनें। किसी कॉल में, ऑडियो सीधे इस डिवाइस से वॉयस प्रदाता तक जाता है; श्रुतलेख और अपनी कुंजी के साथ ज़ोर से पढ़ना इस सर्वर से होकर गुजरता है, जिसमें कुछ भी नहीं रहता है। Mexerica कभी भी ऑडियो संग्रहीत नहीं करता; केवल पाठ ही बातचीत में शामिल होता है।</string>
+    <string name="mexerica_voice_call_answers">किसी कॉल में, Bot के बोले गए उत्तर आपकी कुंजी के ध्वनि प्रदाता के पास जाते हैं। वे बातचीत, फ़ाइलें और टूल परिणाम उद्धृत कर सकते हैं।</string>
+    <string name="mexerica_voice_limits">कॉल %1$d मिनट के बाद, या %2$d सेकंड के मौन के बाद समाप्त हो जाती हैं।</string>
+</resources>

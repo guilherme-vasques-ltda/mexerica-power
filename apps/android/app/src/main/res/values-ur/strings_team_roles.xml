@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">ایڈمنسٹریٹر</string>
+    <string name="team_role_editor">ایڈیٹر</string>
+    <string name="team_role_viewer">دیکھنے والا</string>
+    <string name="team_role_summary_administrator">سب کچھ جو ایک ایڈیٹر کرسکتا ہے، اس کے علاوہ اراکین، انضمام اور ٹیم کی ترتیبات۔</string>
+    <string name="team_role_summary_editor">ٹیم کے مشترکہ کام میں ترمیم کرتا ہے اور اس کی اسناد کا استعمال کرتا ہے، لیکن انضمام کو جوڑ نہیں سکتا یا اراکین کا نظم نہیں کر سکتا۔</string>
+    <string name="team_role_summary_viewer">ٹیم کا کام دیکھتا ہے، Bots کے ساتھ چیٹ کرتا ہے اور صرف پڑھنے کے لیے ڈیٹا بیس کے سوالات چلاتا ہے، لیکن مشترکہ کام میں ترمیم نہیں کر سکتا یا کلاؤڈ، Kubernetes یا Git اسناد کا استعمال نہیں کر سکتا۔</string>
+    <string name="team_role_can">کر سکتے ہیں</string>
+    <string name="team_role_cannot">نہیں کر سکتے</string>
+    <string name="team_capability_view_team">ٹیم کے اراکین، بورڈز، ڈیش بورڈز اور منسلک اکاؤنٹس دیکھیں</string>
+    <string name="team_capability_chat">Bots کے ساتھ چیٹ کریں اور کاموں میں کام کریں</string>
+    <string name="team_capability_query_databases">ٹیم کے ڈیٹا بیس پر صرف پڑھنے کے سوالات چلائیں</string>
+    <string name="team_capability_use_credentials">ٹیم کے کلاؤڈ، Kubernetes اور Git کی اسناد استعمال کریں</string>
+    <string name="team_capability_edit_shared_work">بورڈز، ڈیزائنز، آرکیٹیکچر ڈایاگرام اور ٹیم ڈیش بورڈز بنائیں اور ان میں ترمیم کریں</string>
+    <string name="team_capability_change_databases">ڈیٹا بیس کی تبدیلیوں کا مسودہ تیار کریں، منظور کریں اور چلائیں</string>
+    <string name="team_capability_change_monitors">اپ ٹائم مانیٹر شامل کریں، تبدیل کریں اور موقوف کریں</string>
+    <string name="team_capability_write_team_knowledge">ٹیم کی skills، ہدایات اور یادیں لکھیں</string>
+    <string name="team_capability_create_triggers">ایسے محرکات بنائیں جو شیڈول یا ایونٹ پر کام شروع کریں</string>
+    <string name="team_capability_rename_team">ٹیم کا نام تبدیل کریں اور اس کی تصویر تبدیل کریں</string>
+    <string name="team_capability_connect_integrations">کلاؤڈ اکاؤنٹس، کلسٹرز، ڈیٹا بیس اور دیگر انضمام کو مربوط یا ہٹا دیں</string>
+    <string name="team_capability_manage_members">لوگوں کو مدعو کریں، کردار تبدیل کریں اور اراکین کو ہٹا دیں</string>
+    <string name="team_capability_manage_team_settings">webhooks، MCP سرورز، AIs اور اجازت یافتہ ای میل ڈومینز کا نظم کریں</string>
+    <string name="team_role_change_confirm">%1$s کو %2$s میں تبدیل کریں؟ %3$s</string>
+</resources>

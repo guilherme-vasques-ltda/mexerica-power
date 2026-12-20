@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { entries } from '@/mexerica/notebooks/store'
 
@@ -111,20 +112,41 @@ describe.skipIf(!mongoEnabled)('sealed "só eu" notes in Mongo', () => {
 
   test("a sealed note never reaches a turn, not even its author's", async () => {
     const loja = await project()
+    const epoch = await keyState(as(ana))
 
-    await moveEpoch(as(ana), (await keyState(as(ana))).keyId, K1).catch(() => {})
-    await createSealed(store, as(ana), loja._id, sealed())
+    if (epoch.keyId !== K1) await moveEpoch(as(ana), epoch.keyId, K1)
+    const hidden: SealedInput = {
+      kind: 'note',
+      ciphertext: Buffer.from('nota só eu cifrada').toString('base64'),
+      nonce: Buffer.from('twelve bytes').toString('base64'),
+      keyId: K1,
+      alg: 'A256GCM',
+    }
+
+    await createSealed(store, as(ana), loja._id, hidden)
     await createNote(store, as(ana), loja._id, { kind: 'note', text: 'Nota da equipe.' })
-    const block = await projectBlock({
-      userId: ana,
-      teamId: team,
-      sessionId: randomUUID(),
-      generalAccess: 'none',
-      mexericaProjectId: loja._id,
-    })
+    const before = config.projectNotes
 
-    expect(block).not.toContain('A256GCM')
-    expect(block).not.toContain('twelve')
+    config.projectNotes = true
+    try {
+      const block = await projectBlock({
+        userId: ana,
+        teamId: team,
+        sessionId: randomUUID(),
+        generalAccess: 'none',
+        mexericaProjectId: loja._id,
+      })
+
+      expect(block).toContain('- Note: Nota da equipe.')
+      expect(block.match(/^- (?:Note|Decision): .*$/gmu)).toEqual(['- Note: Nota da equipe.'])
+      expect(block).not.toContain(hidden.ciphertext)
+      expect(block).not.toContain(hidden.keyId)
+      expect(block).not.toContain(hidden.nonce)
+      expect(block).not.toContain('A256GCM')
+      expect(block).not.toContain('nota só eu cifrada')
+    } finally {
+      config.projectNotes = before
+    }
   })
 
   test('a rotation is a compare and swap, and an old key goes only when nothing uses it', async () => {

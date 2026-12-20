@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">I tuoi tasti vocali</string>
+    <string name="mexerica_voice_keys_help">Le chiamate in tempo reale e le voci del fornitore utilizzano la tua chiave, fatturata dal fornitore. La chiave viene controllata, quindi archiviata crittografata sul server; non verrà mai più mostrato e non raggiungerà mai il tuo Bots o la chat.</string>
+    <string name="mexerica_voice_key_none">Nessuna chiave</string>
+    <string name="mexerica_voice_key_ending">Chiave che termina con %1$s</string>
+    <string name="mexerica_voice_key_broken">La chiave che termina con %1$s ha smesso di funzionare</string>
+    <string name="mexerica_voice_key_paste">Incolla una chiave</string>
+    <string name="mexerica_voice_key_replace">Sostituire la chiave</string>
+    <string name="mexerica_voice_key_save">Salva</string>
+    <string name="mexerica_voice_key_test">Prova</string>
+    <string name="mexerica_voice_key_remove">Rimuovi</string>
+    <string name="mexerica_voice_key_invalid">Il provider non ha accettato questa chiave.</string>
+    <string name="mexerica_voice_key_malformed">Questa non sembra una chiave API.</string>
+    <string name="mexerica_voice_key_limited">Troppi controlli chiave. Riprova più tardi.</string>
+    <string name="mexerica_voice_key_unreachable">Impossibile raggiungere il provider vocale. Riprova.</string>
+    <string name="mexerica_voice_key_testing">Prova…</string>
+    <string name="mexerica_voice_key_works">Questa chiave funziona.</string>
+    <string name="mexerica_voice_key_test_failed">Impossibile testare la chiave. Riprova.</string>
+    <string name="mexerica_voice_key_get_openai">Ottieni una chiave OpenAI</string>
+    <string name="mexerica_voice_key_get_google">Ottieni una chiave Google</string>
+    <string name="mexerica_voice_key_get_xai">Ottieni una chiave Grok (xAI).</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">फ़ोटो लें</string>
+    <string name="mx_composer_no_camera">इस डिवाइस पर कोई कैमरा ऐप नहीं है। इसकी जगह Photos से कोई फ़ोटो चुनें।</string>
+</resources>

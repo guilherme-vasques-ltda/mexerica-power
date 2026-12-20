@@ -12,8 +12,19 @@ const REGION: Record<string, string> = {
   th: 'ไทย (Thailand)',
   id: 'Bahasa Indonesia (Indonesia)',
   es: 'Español (Spain)',
+  'es-AR': 'Español (Argentina)',
   'pt-BR': 'Português (Brazil)',
+  'pt-PT': 'Português (Portugal)',
   fr: 'Français (France)',
+  hi: 'हिन्दी (India)',
+  it: 'Italiano (Italy)',
+  bn: 'বাংলা (Bangladesh)',
+  ru: 'Русский (Russia)',
+  ur: 'اردو (Pakistan)',
+  gn: "Avañe'ẽ (Paraguay)",
+  de: 'Deutsch (Germany)',
+  pl: 'Polski (Poland)',
+  uk: 'Українська (Ukraine)',
 }
 
 test('each language shows its native name with the country in English', () => {

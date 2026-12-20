@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_callout_note">দ্রষ্টব্য</string>
+    <string name="mexerica_callout_tip">টিপ</string>
+    <string name="mexerica_callout_important">গুরুত্বপূর্ণ</string>
+    <string name="mexerica_callout_warning">সতর্কতা</string>
+    <string name="mexerica_callout_caution">সতর্কতা</string>
+    <string name="chat_ui_trend_up">উপরে</string>
+    <string name="chat_ui_trend_down">নিচে</string>
+    <string name="chat_ui_trend_flat">কোন পরিবর্তন নেই</string>
+</resources>

@@ -7,7 +7,13 @@ import type { CatalogGridState } from './use-catalog-grid'
 import type { ConnectorHeader } from '../../views/cloud/connector-header'
 
 /** The connector open as a page of Connectors: what the trail names and how it goes back. */
-export type ConnectorPage = { key: string; title: string; back: () => void }
+export type ConnectorPage = {
+  key: string
+  title: string
+  back: () => void
+  /** The page it was opened from, between Connectors and it in the trail. */
+  parent?: { title: string; back: () => void }
+}
 
 /** The Mexerica connector whose detail is open, if any; it takes the place of the list. */
 export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
@@ -18,6 +24,14 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   }
   if (grid.detail) {
     return { key: `plugins-${grid.detail.slug}`, title: grid.detail.name, back: grid.closeDetail }
+  }
+  if (grid.agendas.calendly) {
+    return {
+      key: 'calendly',
+      title: 'Calendly',
+      back: () => grid.agendas.setOpen(false),
+      parent: { title: t('Calendars'), back: () => grid.agendas.setCalendly(false) },
+    }
   }
   if (grid.agendas.open) {
     return { key: 'agendas', title: t('Calendars'), back: () => grid.agendas.setOpen(false) }
@@ -39,7 +53,7 @@ export function useConnectorPageHeader(grid: CatalogGridState) {
 
   useEffect(() => {
     open.current = page
-    setHeader?.(page ? { title: page.title, back: page.back } : list.current)
+    setHeader?.(page ? { title: page.title, back: page.back, parent: page.parent } : list.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key names the page; its back is rebuilt each render
   }, [setHeader, key])
 

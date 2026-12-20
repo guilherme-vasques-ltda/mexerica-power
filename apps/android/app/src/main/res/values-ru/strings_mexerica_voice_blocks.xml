@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Диктант (микрофон)</string>
+    <string name="mexerica_voice_block_dictation_help">Вы говорите по кнопке микрофона, и в окне сообщения появляется текст.</string>
+    <string name="mexerica_voice_tag_included">Включено</string>
+    <string name="mexerica_voice_tag_paid">Оплачено провайдеру, вашим ключом</string>
+    <string name="mexerica_voice_tag_needs_connecting">Требуется подключение</string>
+    <string name="mexerica_voice_block_read_title">Голос Bot (читать вслух)</string>
+    <string name="mexerica_voice_block_read_help">Кнопка прослушивания под каждым ответом: Bot читает то, что написал.</string>
+    <string name="mexerica_voice_phone_voice">Голос этого телефона</string>
+    <string name="mexerica_voice_tag_free">Бесплатно</string>
+    <string name="mexerica_voice_block_live_title">Живой разговор</string>
+    <string name="mexerica_voice_tag_costs_more">стоит дороже</string>
+    <string name="mexerica_voice_block_live_help">Звонок с помощью Bot: вы говорите, и он сразу же отвечает вслух.</string>
+    <string name="mexerica_voice_block_live_unavailable">Живое общение сейчас недоступно на этом сервере.</string>
+    <string name="mexerica_voice_block_transcription_title">Транскрипция аудио и видео</string>
+    <string name="mexerica_voice_block_transcription_help">Ваш Bots может преобразовывать полученные аудио- и видеосообщения в текст.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">Транскрипция аудио и видео недоступна на этом сервере.</string>
+    <string name="mexerica_voice_block_tools_title">Аудиоинструменты для Bots</string>
+    <string name="mexerica_voice_tag_soon">Скоро</string>
+    <string name="mexerica_voice_block_tools_help">Вскоре ваш Bots сможет создавать аудио, например повествование и голоса, с помощью подключенной вами службы.</string>
+    <string name="mexerica_voice_block_tools_empty">Пока нечего настраивать. Здесь ничего не используется и не оплачивается.</string>
+    <string name="mexerica_voice_accounts_title">Подключенные аккаунты</string>
+    <string name="mexerica_voice_accounts_help">Один ключ на каждого провайдера обслуживает все, что делает провайдер. Он хранится в зашифрованном виде и никогда больше не отображается.</string>
+    <string name="mexerica_voice_used_for">Используется для: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">Ничто на этом сервере еще не использует его.</string>
+    <string name="mexerica_voice_use_dictation">Диктант</string>
+    <string name="mexerica_voice_use_bot_voice">Bot голос</string>
+</resources>

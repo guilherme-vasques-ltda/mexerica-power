@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">Поворот не удался.</string>
+    <string name="failed_turn_timed_out">Тайм-аут поворота истек.</string>
+    <string name="failed_turn_stopped">Остановлено.</string>
+    <string name="failed_turn_retry">Повторить попытку</string>
+    <string name="failed_turn_copy">Копировать</string>
+    <string name="failed_turn_copied">Скопировано</string>
+    <string name="failed_message_not_sent">Не отправлено</string>
+    <string name="failed_message_edit">Редактировать</string>
+</resources>

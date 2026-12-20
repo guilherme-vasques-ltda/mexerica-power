@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Прочитайте вголос</string>
+    <string name="mexerica_voice_read_stop">Перестаньте читати</string>
+    <string name="mexerica_voice_read_failed">Не вдалося прочитати відповідь вголос</string>
+    <string name="mexerica_voice_read_device">Голос цього телефона (безкоштовно)</string>
+    <string name="mexerica_voice_read_help">Використовується кнопкою прослуховування. Голос телефона безкоштовний.</string>
+    <string name="mexerica_voice_read_key_missing">Додайте робочий ключ у Налаштування &gt; Голос.</string>
+    <string name="mexerica_voice_read_busy">Голосовий постачальник зайнятий. Спробуйте пізніше.</string>
+</resources>

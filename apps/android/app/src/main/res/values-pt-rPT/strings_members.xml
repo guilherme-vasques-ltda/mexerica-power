@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">Membros da equipa</string>
+    <string name="members_entry">Membros</string>
+    <string name="members_section_members">Membros</string>
+    <string name="members_section_invitations">Convites pendentes</string>
+    <string name="members_invite_title">Convidar por email</string>
+    <string name="members_email">Endereço de email</string>
+    <string name="members_role">Função</string>
+    <string name="members_invite">Convidar</string>
+    <string name="members_owner">Proprietário</string>
+    <string name="members_actions">Ações de %1$s</string>
+    <string name="members_resend">Reenviar</string>
+    <string name="members_cancel_invite">Cancelar convite</string>
+    <string name="members_remove">Remover da equipa</string>
+    <string name="members_remove_confirm">Remover %1$s da equipa? A pessoa perde o acesso na hora.</string>
+    <string name="members_cancel_confirm">Cancelar o convite para %1$s?</string>
+    <string name="members_leave">Sair da equipa</string>
+    <string name="members_leave_confirm">Sair desta equipa? Você perde o acesso até alguém convidar você de novo.</string>
+    <string name="members_invited">Convite enviado para %1$s.</string>
+    <string name="members_invited_no_email">Convite criado para %1$s, mas não foi possível enviar o email.</string>
+    <string name="members_resent">Convite reenviado para %1$s.</string>
+    <string name="members_resent_no_email">O convite para %1$s continua aberto, mas não foi possível enviar o email.</string>
+    <string name="members_cancelled">Convite para %1$s cancelado.</string>
+    <string name="members_role_changed">%1$s agora é %2$s.</string>
+    <string name="members_removed">%1$s foi removido da equipa.</string>
+    <string name="members_load_failed">Não foi possível carregar os membros da equipa.</string>
+    <string name="members_err_invalid_email">Digite um endereço de e-mail válido.</string>
+    <string name="members_err_invite">Não foi possível enviar o convite.</string>
+    <string name="members_err_member">Não foi possível atualizar o membro.</string>
+    <string name="members_err_leave">Não foi possível sair da equipa.</string>
+    <string name="members_err_owner_role">A função do proprietário não pode ser alterada.</string>
+    <string name="members_err_self_role">Você não pode alterar a sua própria função.</string>
+    <string name="members_err_owner_remove">O proprietário não pode ser removido.</string>
+    <string name="members_err_self_remove">Você não pode remover a si mesmo. Use Sair da equipa.</string>
+    <string name="members_err_last_admin">Uma equipa precisa de pelo menos um administrador.</string>
+    <string name="members_err_owner_leave">O proprietário não pode sair. Transfira ou exclua a equipa antes.</string>
+    <string name="members_err_last_admin_leave">Você é o último administrador. Torne outra pessoa administradora antes.</string>
+    <string name="members_err_member_gone">Esse membro já saiu.</string>
+    <string name="members_err_invite_gone">Esse convite não existe mais.</string>
+    <string name="members_err_already_invited">Esse email já foi convidado.</string>
+    <string name="members_err_resend_too_soon">Este convite acabou de ser enviado. Tente de novo em alguns minutos.</string>
+    <string name="members_err_forbidden">Só administradores da equipa podem fazer isso.</string>
+</resources>

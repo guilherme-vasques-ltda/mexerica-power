@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
-<!-- Copied verbatim from iOS apps/ios/Shared/Localizable.xcstrings (CloudOnboardingTour, MobileOnboardingEntry, OnboardingConnectorActions, NubieOnboardingImport). -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="onboarding_more">その他</string>
     <string name="onboarding_switch_account">アカウントを切り替え</string>
     <string name="onboarding_continue">続行</string>
@@ -38,6 +36,9 @@
     <string name="onboarding_computer_mail_tab">メール · Re: 第 3 四半期キックオフ</string>
     <string name="onboarding_computer_calendar">カレンダー</string>
     <string name="onboarding_computer_mail">メール</string>
+    <string name="onboarding_computer_mail_subject">Re: 第3四半期キックオフ</string>
+    <string name="onboarding_computer_mail_to">宛先: Dana Chen</string>
+    <string name="onboarding_computer_mail_greeting">Dana さんへ</string>
     <string name="onboarding_computer_reply">木曜の午後 3 時で大丈夫です。明日アジェンダを送ります。</string>
     <string name="onboarding_computer_tue">火</string>
     <string name="onboarding_computer_wed">水</string>
@@ -56,6 +57,8 @@
     <string name="onboarding_tools_more">AWS、Grafana、データベースなど 20 以上を、コンピュータ上の Nuphos から接続します。</string>
     <string name="onboarding_notifications_title">ボットがあなたを必要とするときに気づく</string>
     <string name="onboarding_notifications_detail">作業が完了したときや返答が必要なときに通知を受け取り、通知からそのまま返信できます。</string>
+    <string name="onboarding_notifications_date">11月20日 金曜日</string>
+    <string name="onboarding_notifications_now">たった今</string>
     <string name="onboarding_notifications_standup_done">完了しました。要点 5 つとアクションアイテム 2 つです。</string>
     <string name="onboarding_notifications_frida">3 件のメールの返信を下書きしました。送信する前に確認しますか？</string>
     <string name="onboarding_notifications_on">通知はオンです</string>
@@ -118,4 +121,5 @@
     <string name="onboarding_try_prompt_plaud">Plaud を接続しました。最新の録音を要約してください。</string>
     <string name="onboarding_try_prompt_github">GitHub を接続しました。対応が必要な最近の pull request か issue を最大 3 件挙げてください。</string>
     <string name="onboarding_try_prompt_sentry">Sentry を接続しました。最近の未解決エラーを最大 3 件挙げてください。</string>
+    <string name="my_workspace">マイワークスペース</string>
 </resources>

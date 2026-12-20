@@ -674,4 +674,834 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Stopped because a step did not produce the expected result.':
       '某一步驟未產生預期結果，已停止。',
   },
+  'es-AR': {
+    'Skyberga Quick': 'Skyberga Rápido',
+    'Enable Skyberga Quick': 'Activar Skyberga Rápido',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Habilita las funciones rápidas locales de abajo. Cada opción respeta el interruptor principal, las apps protegidas y la aprobación de un solo uso.',
+    'Draw on screen': 'Anotar en pantalla',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Permite que Skyberga dibuje flechas, cuadros, tarjetas y trazos sobre la ventana objetivo. Solo visual: nunca hace clic, escribe ni abre enlaces, y las apps protegidas quedan afuera.',
+    'Instant commands': 'Comandos rápidos',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Borrá dibujos, pausá, frená o cancelá sin un modelo. En el modo Actuar, abrí una dirección web o una app. Los demás comandos van al modelo de IA que elegiste, así que no se procesan solo en este equipo.',
+    'Navigation in Show me': 'Navegación en Mostrame',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
+    'Block Live mode': 'Bloquear modo Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Termina cualquier sesión Live de Skyberga e impide iniciar otra. La transcripción local y la palabra de activación todavía no están disponibles.',
+    'Verify results': 'Verificar resultados',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Revisa la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas extra.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Apagar Skyberga arriba las desactiva todas enseguida.',
+    'Clear drawings': 'Borrar dibujos',
+    'Skyberga could not draw that on screen.': 'Skyberga no pudo dibujar eso en pantalla.',
+    'Screen annotations are paused in this session.':
+      'Las anotaciones en pantalla están en pausa en esta sesión.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga no puede pedir contraseñas ni códigos en pantalla.',
+    'Too many annotations on screen: clear them and try again.':
+      'Demasiadas anotaciones en pantalla: borralas e intentá de nuevo.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
+    'Instant command not recognized locally.': 'Comando rápido no reconocido localmente.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Este comando rápido no está disponible en este dispositivo. Probá pedírselo normalmente a Skyberga.',
+    'Switch to Act mode to run this instant command.':
+      'Cambiá al modo Actuar para ejecutar este comando rápido.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Los comandos rápidos no actúan sobre una app protegida ni sobre el panel de Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Se encontró más de una etiqueta coincidente en pantalla. Sé más específico.',
+    'That label or app was not found in the active window.':
+      'Esa etiqueta o app no se encontró en la ventana activa.',
+    'The target changed before the click. Try the command again.':
+      'El objetivo cambió antes del clic. Intentá el comando de nuevo.',
+    'Label click cancelled.': 'Clic por etiqueta cancelado.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Se abrió la búsqueda. Escribí el término vos mismo; Skyberga no lo escribió.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga está en pausa. Reanudá antes de ejecutar comandos.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Solo se pueden abrir direcciones http o https simples sin datos de acceso.',
+    'Continuous wake word': 'Escucha continua por palabra clave',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Escucha localmente la palabra clave configurada (por defecto "skyberga") antes de abrir un pedido. Las frases previas se descartan, silenciar detiene la escucha y el audio nunca se guarda en disco.',
+    'Paused: you spoke.': 'En pausa: hablaste.',
+    'The previous action already happened; pending actions were cancelled.':
+      'La acción anterior ya pasó; se cancelaron las acciones pendientes.',
+    'Voice input is unavailable right now.': 'La entrada de voz no está disponible ahora.',
+    'On-device speech recognition is unavailable on this device.':
+      'El reconocimiento de voz en el dispositivo no está disponible acá.',
+    'Say the wake word before giving a voice command.':
+      'Decí la palabra clave antes de dar un comando de voz.',
+    'Retry once when unconfirmed': 'Reintentar una vez si no se confirma',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Permite como máximo un reintento de un clic simple cuando la verificación no obtiene datos. Nunca repite otras acciones ni fallos confirmados.',
+    Done: 'Listo',
+    'Could not confirm it finished — check the screen.':
+      'No pude confirmar que terminó — revisá la pantalla.',
+    'The expected change did not appear on the target window.':
+      'El cambio esperado no apareció en la ventana objetivo.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Se frenó porque apareció un diálogo inesperado o cambió el tamaño de la ventana.',
+    'Stopped because a step did not produce the expected result.':
+      'Se frenó porque un paso no produjo el resultado esperado.',
+  },
+  'pt-PT': {
+    'Skyberga Quick': 'Skyberga Rápido',
+    'Enable Skyberga Quick': 'Ativar Skyberga Rápido',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Ativa as funções rápidas locais abaixo. Cada opção obedece ao interruptor principal, às apps protegidas e à aprovação de utilização única.',
+    'Draw on screen': 'Anotar no ecrã',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Permite que o Skyberga desenhe setas, caixas, cartões e traços sobre a janela de destino. Apenas visual: nunca clica, escreve nem abre ligações, e as apps protegidas ficam excluídas.',
+    'Instant commands': 'Comandos instantâneos',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Limpe desenhos, pause, pare ou cancele sem um modelo. No modo Agir, abra um endereço web ou uma app. Os outros comandos vão para o modelo de IA escolhido, por isso não são tratados apenas neste computador.',
+    'Navigation in Show me': 'Navegação em Mostrar-me',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
+    'Block Live mode': 'Bloquear modo Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Termina qualquer sessão Live ativa do Skyberga e impede o início de outra. A transcrição local e a palavra de ativação ainda não estão disponíveis.',
+    'Verify results': 'Verificar resultados',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Verifica o ecrã e a árvore de acessibilidade após um passo aprovado antes de confirmar. Só de leitura: a verificação nunca envia cliques nem teclas extra.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Desativar o Skyberga acima desliga todas de imediato.',
+    'Clear drawings': 'Limpar desenhos',
+    'Skyberga could not draw that on screen.': 'O Skyberga não conseguiu desenhar isso no ecrã.',
+    'Screen annotations are paused in this session.':
+      'As anotações no ecrã estão em pausa nesta sessão.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'O Skyberga não pode pedir palavras-passe nem códigos no ecrã.',
+    'Too many annotations on screen: clear them and try again.':
+      'Demasiadas anotações no ecrã: limpe-as e tente novamente.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'O Skyberga não pode desenhar sobre uma app protegida nem sobre o seu próprio painel.',
+    'Instant command not recognized locally.': 'Comando instantâneo não reconhecido localmente.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Este comando instantâneo não está disponível neste dispositivo. Tente pedir normalmente ao Skyberga.',
+    'Switch to Act mode to run this instant command.':
+      'Mude para o modo Agir para executar este comando instantâneo.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Os comandos instantâneos não podem agir numa app protegida nem no painel do Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Foi encontrada mais do que uma etiqueta correspondente no ecrã. Seja mais específico.',
+    'That label or app was not found in the active window.':
+      'Essa etiqueta ou app não foi encontrada na janela ativa.',
+    'The target changed before the click. Try the command again.':
+      'O destino mudou antes do clique. Tente o comando novamente.',
+    'Label click cancelled.': 'Clique por etiqueta cancelado.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'A pesquisa foi aberta. Escreva o termo por si; o Skyberga não o escreveu.',
+    'Skyberga is paused. Resume before running commands.':
+      'O Skyberga está em pausa. Retome antes de executar comandos.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Apenas endereços http ou https simples sem dados de acesso podem ser abertos.',
+    'Continuous wake word': 'Palavra de ativação contínua',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Ouve localmente a palavra de ativação configurada (por omissão "skyberga") antes de abrir um pedido. As frases anteriores são descartadas, silenciar para a escuta e o áudio nunca é guardado no disco.',
+    'Paused: you spoke.': 'Em pausa: você falou.',
+    'The previous action already happened; pending actions were cancelled.':
+      'A ação anterior já aconteceu; as ações pendentes foram canceladas.',
+    'Voice input is unavailable right now.': 'A entrada de voz está indisponível neste momento.',
+    'On-device speech recognition is unavailable on this device.':
+      'O reconhecimento de voz no dispositivo não está disponível aqui.',
+    'Say the wake word before giving a voice command.':
+      'Diga a palavra de ativação antes de dar um comando de voz.',
+    'Retry once when unconfirmed': 'Tentar novamente uma vez se não confirmado',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Permite no máximo uma nova tentativa de um clique simples quando a verificação recebe prova vazia. Nunca repete outras ações nem falhas confirmadas.',
+    Done: 'Concluído',
+    'Could not confirm it finished — check the screen.':
+      'Não foi possível confirmar que terminou — verifique o ecrã.',
+    'The expected change did not appear on the target window.':
+      'A alteração esperada não apareceu na janela de destino.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Parou porque apareceu uma caixa de diálogo inesperada ou uma mudança de janela.',
+    'Stopped because a step did not produce the expected result.':
+      'Parou porque um passo não produziu o resultado esperado.',
+  },
+  hi: {
+    'Skyberga Quick': 'Skyberga क्विक',
+    'Enable Skyberga Quick': 'Skyberga क्विक चालू करें',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'नीचे दी गई तेज़ स्थानीय सुविधाएँ चालू करता है। हर विकल्प मुख्य स्विच, सुरक्षित ऐप और एक बार की मंज़ूरी का पालन करता है।',
+    'Draw on screen': 'स्क्रीन पर निशान बनाएँ',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Skyberga को लक्ष्य विंडो पर तीर, बॉक्स, कार्ड और निशान बनाने देता है। केवल दृश्य: यह कभी क्लिक, टाइप या लिंक नहीं खोलता, और सुरक्षित ऐप बाहर रहते हैं।',
+    'Instant commands': 'तुरंत कमांड',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'बिना मॉडल के चित्र हटाएँ, रोकें या रद्द करें। काम करें मोड में वेब पता या ऐप खोलें। अन्य कमांड आपके चुने हुए AI मॉडल पर जाते हैं, इसलिए केवल इस कंप्यूटर पर नहीं संभाले जाते।',
+    'Navigation in Show me': 'दिखाएँ मोड में नेविगेशन',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
+    'Block Live mode': 'Live मोड ब्लॉक करें',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'किसी भी सक्रिय Skyberga Live सत्र को समाप्त करता है और नया शुरू होने से रोकता है। स्थानीय ट्रांसक्रिप्शन और वेक वर्ड अभी उपलब्ध नहीं हैं।',
+    'Verify results': 'परिणाम जाँचें',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'पूरा बताने से पहले मंज़ूर चरण के बाद स्क्रीन और एक्सेसिबिलिटी ट्री की जाँच करता है। केवल पढ़ने के लिए: कभी अतिरिक्त क्लिक या कुंजियाँ नहीं भेजता।',
+    'Turning off Skyberga above disables all of them right away.':
+      'ऊपर Skyberga बंद करने से ये सभी तुरंत बंद हो जाते हैं।',
+    'Clear drawings': 'चित्र हटाएँ',
+    'Skyberga could not draw that on screen.': 'Skyberga स्क्रीन पर वह नहीं बना सका।',
+    'Screen annotations are paused in this session.': 'इस सत्र में स्क्रीन एनोटेशन रुके हुए हैं।',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga स्क्रीन पर पासवर्ड या कोड नहीं माँग सकता।',
+    'Too many annotations on screen: clear them and try again.':
+      'स्क्रीन पर बहुत ज़्यादा एनोटेशन हैं: उन्हें साफ़ करके फिर कोशिश करें।',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga सुरक्षित ऐप या अपने खुद के पैनल पर नहीं बना सकता।',
+    'Instant command not recognized locally.': 'तुरंत कमांड स्थानीय रूप से नहीं पहचाना गया।',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'यह तुरंत कमांड इस डिवाइस पर उपलब्ध नहीं है। सामान्य रूप से Skyberga से पूछें।',
+    'Switch to Act mode to run this instant command.':
+      'इस तुरंत कमांड को चलाने के लिए काम करें मोड पर जाएँ।',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'तुरंत कमांड सुरक्षित ऐप या Skyberga पैनल पर काम नहीं कर सकते।',
+    'More than one matching label was found on screen. Be more specific.':
+      'स्क्रीन पर एक से ज़्यादा मिलते-जुलते लेबल मिले। थोड़ा और स्पष्ट बताएँ।',
+    'That label or app was not found in the active window.':
+      'वह लेबल या ऐप सक्रिय विंडो में नहीं मिला।',
+    'The target changed before the click. Try the command again.':
+      'क्लिक से पहले लक्ष्य बदल गया। कमांड फिर से आज़माएँ।',
+    'Label click cancelled.': 'लेबल क्लिक रद्द किया गया।',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'खोज खुल गई है। खोज शब्द खुद टाइप करें; Skyberga ने इसे नहीं लिखा।',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga रुका हुआ है। कमांड चलाने से पहले फिर से शुरू करें।',
+    'Only plain http or https addresses without login info can be opened.':
+      'केवल बिना लॉगिन जानकारी वाले सामान्य http या https पते खोले जा सकते हैं।',
+    'Continuous wake word': 'लगातार वेक वर्ड सुनना',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'अनुरोध खोलने से पहले सेट किए गए वेक वर्ड (डिफ़ॉल्ट "skyberga") को स्थानीय रूप से सुनता है। वेक वर्ड से पहले के शब्द छोड़ दिए जाते हैं, म्यूट करने पर सुनना रुकता है और ऑडियो डिस्क पर कभी सेव नहीं होता।',
+    'Paused: you spoke.': 'रुका हुआ: आप बोले।',
+    'The previous action already happened; pending actions were cancelled.':
+      'पिछली कार्रवाई पहले ही हो चुकी है; बाकी कार्रवाइयाँ रद्द कर दी गईं।',
+    'Voice input is unavailable right now.': 'वॉइस इनपुट अभी उपलब्ध नहीं है।',
+    'On-device speech recognition is unavailable on this device.':
+      'इस डिवाइस पर ऑन-डिवाइस स्पीच पहचान उपलब्ध नहीं है।',
+    'Say the wake word before giving a voice command.': 'वॉइस कमांड देने से पहले वेक वर्ड बोलें।',
+    'Retry once when unconfirmed': 'पुष्टि न होने पर एक बार फिर कोशिश करें',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'जाँच में कोई प्रमाण न मिलने पर एक साधारण सिंगल क्लिक को अधिकतम एक बार फिर से करने की अनुमति देता है। अन्य कार्रवाइयों या पक्की विफलताओं को कभी दोहराता नहीं।',
+    Done: 'हो गया',
+    'Could not confirm it finished — check the screen.':
+      'पूरा होने की पुष्टि नहीं हो सकी — स्क्रीन जाँचें।',
+    'The expected change did not appear on the target window.':
+      'लक्ष्य विंडो में अपेक्षित बदलाव दिखाई नहीं दिया।',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'अनपेक्षित संवाद या विंडो बदलाव दिखने के कारण रुक गया।',
+    'Stopped because a step did not produce the expected result.':
+      'क्योंकि एक चरण ने अपेक्षित परिणाम नहीं दिया, इसलिए रुक गया।',
+  },
+  it: {
+    'Skyberga Quick': 'Skyberga Rapido',
+    'Enable Skyberga Quick': 'Attiva Skyberga Rapido',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Abilita le funzioni rapide locali qui sotto. Ogni opzione rispetta l’interruttore principale, le app protette e l’approvazione monouso.',
+    'Draw on screen': 'Disegna sullo schermo',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Consente a Skyberga di disegnare frecce, riquadri, schede e tratti sulla finestra di destinazione. Solo visivo: non clicca, non digita e non apre link; le app protette restano escluse.',
+    'Instant commands': 'Comandi istantanei',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Cancella disegni, metti in pausa, ferma o annulla senza un modello. In modalità Agisci, apri un indirizzo web o un’app. Gli altri comandi vanno al modello IA che hai scelto, quindi non restano solo su questo computer.',
+    'Navigation in Show me': 'Navigazione in Mostrami',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
+    'Block Live mode': 'Blocca modalità Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Termina qualsiasi sessione Live attiva di Skyberga e impedisce di avviarne un’altra. Trascrizione locale e parola di attivazione non sono ancora disponibili.',
+    'Verify results': 'Verifica risultati',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Controlla lo schermo e l’albero di accessibilità dopo un passaggio approvato prima di confermare. Solo lettura: la verifica non invia clic o tasti extra.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Disattivare Skyberga sopra le disattiva tutte subito.',
+    'Clear drawings': 'Cancella disegni',
+    'Skyberga could not draw that on screen.':
+      'Skyberga non è riuscito a disegnarlo sullo schermo.',
+    'Screen annotations are paused in this session.':
+      'Le annotazioni sullo schermo sono in pausa in questa sessione.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga non può chiedere password o codici sullo schermo.',
+    'Too many annotations on screen: clear them and try again.':
+      'Troppe annotazioni sullo schermo: cancellale e riprova.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga non può disegnare sopra un’app protetta o sul proprio pannello.',
+    'Instant command not recognized locally.': 'Comando istantaneo non riconosciuto localmente.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Questo comando istantaneo non è disponibile su questo dispositivo. Prova a chiederlo normalmente a Skyberga.',
+    'Switch to Act mode to run this instant command.':
+      'Passa alla modalità Agisci per eseguire questo comando istantaneo.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'I comandi istantanei non possono agire su un’app protetta o sul pannello di Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Trovate più etichette corrispondenti sullo schermo. Sii più specifico.',
+    'That label or app was not found in the active window.':
+      'Etichetta o app non trovata nella finestra attiva.',
+    'The target changed before the click. Try the command again.':
+      'L’obiettivo è cambiato prima del clic. Riprova il comando.',
+    'Label click cancelled.': 'Clic sull’etichetta annullato.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Ricerca aperta. Digita tu il termine da cercare; Skyberga non lo ha scritto.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga è in pausa. Riprendi prima di eseguire comandi.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Si possono aprire solo indirizzi http o https semplici senza dati di accesso.',
+    'Continuous wake word': 'Ascolto continuo della parola di attivazione',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Ascolta localmente la parola di attivazione configurata (predefinita "skyberga") prima di aprire una richiesta. Le frasi precedenti vengono scartate, il muto ferma l’ascolto e l’audio non viene mai salvato su disco.',
+    'Paused: you spoke.': 'In pausa: hai parlato.',
+    'The previous action already happened; pending actions were cancelled.':
+      'L’azione precedente è già avvenuta; le azioni in sospeso sono state annullate.',
+    'Voice input is unavailable right now.': 'L’input vocale non è disponibile al momento.',
+    'On-device speech recognition is unavailable on this device.':
+      'Il riconoscimento vocale sul dispositivo non è disponibile qui.',
+    'Say the wake word before giving a voice command.':
+      'Pronuncia la parola di attivazione prima di dare un comando vocale.',
+    'Retry once when unconfirmed': 'Riprova una volta se non confermato',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Consente al massimo un nuovo tentativo di un clic singolo semplice quando la verifica non trova prove. Non ripete mai altre azioni o errori confermati.',
+    Done: 'Fatto',
+    'Could not confirm it finished — check the screen.':
+      'Impossibile confermare che sia finito — controlla lo schermo.',
+    'The expected change did not appear on the target window.':
+      'Il cambiamento previsto non è apparso nella finestra di destinazione.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Fermato perché è apparsa una finestra di dialogo inattesa o un cambio di finestra.',
+    'Stopped because a step did not produce the expected result.':
+      'Fermato perché un passaggio non ha prodotto il risultato previsto.',
+  },
+  bn: {
+    'Skyberga Quick': 'Skyberga কুইক',
+    'Enable Skyberga Quick': 'Skyberga কুইক চালু করুন',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'নিচের দ্রুত লোকাল সুবিধাগুলো চালু করে। প্রতিটি বিকল্প মূল সুইচ, সুরক্ষিত অ্যাপ এবং একবার ব্যবহারের অনুমোদন মেনে চলে।',
+    'Draw on screen': 'স্ক্রিনে আঁকুন',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Skyberga-কে লক্ষ্য উইন্ডোর উপর তীর, বক্স, কার্ড ও দাগ আঁকতে দেয়। শুধু দেখার জন্য: কখনো ক্লিক, টাইপ বা লিংক খোলে না, এবং সুরক্ষিত অ্যাপ বাদ থাকে।',
+    'Instant commands': 'তাৎক্ষণিক কমান্ড',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'মডেল ছাড়াই আঁকা মুছুন, বিরতি দিন, থামান বা বাতিল করুন। কাজ করুন মোডে ওয়েব ঠিকানা বা অ্যাপ খুলুন। অন্য কমান্ড আপনার বেছে নেওয়া AI মডেলে যায়, তাই শুধু এই কম্পিউটারে প্রক্রিয়া করা হয় না।',
+    'Navigation in Show me': 'আমাকে দেখান মোডে নেভিগেশন',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
+    'Block Live mode': 'Live মোড ব্লক করুন',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'চলমান যেকোনো Skyberga Live সেশন শেষ করে এবং নতুনটি শুরু হতে দেয় না। লোকাল ট্রান্সক্রিপশন ও ওয়েক ওয়ার্ড এখনো নেই।',
+    'Verify results': 'ফলাফল যাচাই করুন',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'সম্পন্ন বলার আগে অনুমোদিত ধাপের পর স্ক্রিন ও অ্যাক্সেসিবিলিটি ট্রি যাচাই করে। শুধু পড়া: যাচাইকরণ কখনো বাড়তি ক্লিক বা কী পাঠায় না।',
+    'Turning off Skyberga above disables all of them right away.':
+      'উপরে Skyberga বন্ধ করলে এগুলো সবই সাথে সাথে বন্ধ হয়ে যায়।',
+    'Clear drawings': 'আঁকা মুছুন',
+    'Skyberga could not draw that on screen.': 'Skyberga স্ক্রিনে সেটি আঁকতে পারেনি।',
+    'Screen annotations are paused in this session.': 'এই সেশনে স্ক্রিন অ্যানোটেশন স্থগিত আছে।',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga স্ক্রিনে পাসওয়ার্ড বা কোড চাইতে পারে না।',
+    'Too many annotations on screen: clear them and try again.':
+      'স্ক্রিনে অনেক বেশি অ্যানোটেশন: মুছে আবার চেষ্টা করুন।',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga সুরক্ষিত অ্যাপ বা নিজের প্যানেলের উপর আঁকতে পারে না।',
+    'Instant command not recognized locally.': 'তাৎক্ষণিক কমান্ড লোকালি চেনা যায়নি।',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'এই তাৎক্ষণিক কমান্ডটি এই ডিভাইসে নেই। স্বাভাবিকভাবে Skyberga-কে বলুন।',
+    'Switch to Act mode to run this instant command.':
+      'এই তাৎক্ষণিক কমান্ড চালাতে কাজ করুন মোডে যান।',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'তাৎক্ষণিক কমান্ড সুরক্ষিত অ্যাপ বা Skyberga প্যানেলে কাজ করতে পারে না।',
+    'More than one matching label was found on screen. Be more specific.':
+      'স্ক্রিনে একাধিক মিল থাকা লেবেল পাওয়া গেছে। আরেকটু নির্দিষ্ট করে বলুন।',
+    'That label or app was not found in the active window.':
+      'সক্রিয় উইন্ডোতে ওই লেবেল বা অ্যাপ পাওয়া যায়নি।',
+    'The target changed before the click. Try the command again.':
+      'ক্লিকের আগেই লক্ষ্য বদলে গেছে। কমান্ডটি আবার চেষ্টা করুন।',
+    'Label click cancelled.': 'লেবেল ক্লিক বাতিল হয়েছে।',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'খোঁজার বক্স খুলেছে। খোঁজার শব্দ নিজে লিখুন; Skyberga লেখেনি।',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga স্থগিত আছে। কমান্ড চালানোর আগে আবার শুরু করুন।',
+    'Only plain http or https addresses without login info can be opened.':
+      'শুধু লগইন তথ্য ছাড়া সাধারণ http বা https ঠিকানা খোলা যায়।',
+    'Continuous wake word': 'নিরবচ্ছিন্ন ওয়েক ওয়ার্ড শোনা',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'অনুরোধ খোলার আগে সেট করা ওয়েক ওয়ার্ড (ডিফল্ট "skyberga") লোকালি শোনে। ওয়েক ওয়ার্ডের আগের কথা বাদ যায়, মিউট করলে শোনা বন্ধ হয় এবং অডিও কখনো ডিস্কে সেভ হয় না।',
+    'Paused: you spoke.': 'স্থগিত: আপনি কথা বলেছেন।',
+    'The previous action already happened; pending actions were cancelled.':
+      'আগের কাজটি আগেই হয়ে গেছে; বাকি কাজগুলো বাতিল করা হয়েছে।',
+    'Voice input is unavailable right now.': 'ভয়েস ইনপুট এখন অনুপলব্ধ।',
+    'On-device speech recognition is unavailable on this device.':
+      'এই ডিভাইসে অন-ডিভাইস স্পিচ রিকগনিশন নেই।',
+    'Say the wake word before giving a voice command.':
+      'ভয়েস কমান্ড দেওয়ার আগে ওয়েক ওয়ার্ড বলুন।',
+    'Retry once when unconfirmed': 'নিশ্চিত না হলে একবার আবার চেষ্টা করুন',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'যাচাইয়ে কোনো প্রমাণ না পেলে একটি সাধারণ সিঙ্গেল ক্লিক সর্বোচ্চ একবার আবার চেষ্টা করতে দেয়। অন্য কাজ বা নিশ্চিত ব্যর্থতা কখনো পুনরায় করে না।',
+    Done: 'সম্পন্ন',
+    'Could not confirm it finished — check the screen.':
+      'শেষ হয়েছে কি না নিশ্চিত হওয়া যায়নি — স্ক্রিন দেখুন।',
+    'The expected change did not appear on the target window.':
+      'লক্ষ্য উইন্ডোতে প্রত্যাশিত পরিবর্তন দেখা যায়নি।',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'অপ্রত্যাশিত ডায়ালগ বা উইন্ডো পরিবর্তন দেখা যাওয়ায় থেমে গেছে।',
+    'Stopped because a step did not produce the expected result.':
+      'একটি ধাপ প্রত্যাশিত ফল না দেওয়ায় থেমে গেছে।',
+  },
+  ru: {
+    'Skyberga Quick': 'Skyberga Быстро',
+    'Enable Skyberga Quick': 'Включить Skyberga Быстро',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Открывает локальные быстрые функции ниже. Каждая настройка подчиняется главному переключателю, защищённым приложениям и одноразовому подтверждению.',
+    'Draw on screen': 'Рисовать на экране',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Позволяет Skyberga рисовать стрелки, рамки, карточки и линии поверх целевого окна. Только визуально: не кликает, не печатает и не открывает ссылки; защищённые приложения исключены.',
+    'Instant commands': 'Быстрые команды',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Убирайте рисунки, ставьте на паузу, останавливайте или отменяйте без модели. В режиме «Действовать» открывайте веб-адрес или приложение. Остальные команды уходят выбранной вами ИИ-модели.',
+    'Navigation in Show me': 'Навигация в режиме «Покажи мне»',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
+    'Block Live mode': 'Заблокировать режим Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Завершает любую активную сессию Skyberga Live и запрещает запускать новую. Локальная транскрипция и слово активации пока недоступны.',
+    'Verify results': 'Проверять результаты',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Проверяет экран и дерево доступности после одобренного шага перед тем, как сообщить о готовности. Только чтение: никаких лишних кликов или клавиш.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Выключение Skyberga выше сразу отключает их все.',
+    'Clear drawings': 'Очистить рисунки',
+    'Skyberga could not draw that on screen.': 'Skyberga не смог нарисовать это на экране.',
+    'Screen annotations are paused in this session.':
+      'Пометки на экране приостановлены в этой сессии.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga не может запрашивать пароли или коды на экране.',
+    'Too many annotations on screen: clear them and try again.':
+      'Слишком много пометок на экране: очистите их и попробуйте снова.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga не может рисовать поверх защищённого приложения или своей панели.',
+    'Instant command not recognized locally.': 'Быстрая команда не распознана локально.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Эта быстрая команда недоступна на этом устройстве. Попробуйте попросить Skyberga как обычно.',
+    'Switch to Act mode to run this instant command.':
+      'Переключитесь в режим «Действовать», чтобы выполнить эту быструю команду.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Быстрые команды не работают в защищённых приложениях и панели Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'На экране найдено несколько подходящих подписей. Уточните запрос.',
+    'That label or app was not found in the active window.':
+      'Эта подпись или приложение не найдены в активном окне.',
+    'The target changed before the click. Try the command again.':
+      'Цель изменилась до клика. Повторите команду.',
+    'Label click cancelled.': 'Клик по подписи отменён.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Поиск открыт. Введите запрос сами; Skyberga его не вводил.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga на паузе. Возобновите работу перед запуском команд.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Можно открывать только обычные адреса http или https без данных для входа.',
+    'Continuous wake word': 'Постоянное ожидание слова активации',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Локально слушает заданное слово активации (по умолчанию "skyberga") перед открытием запроса. Фразы до него отбрасываются, выключение звука останавливает прослушивание, а аудио никогда не сохраняется на диск.',
+    'Paused: you spoke.': 'Пауза: вы заговорили.',
+    'The previous action already happened; pending actions were cancelled.':
+      'Предыдущее действие уже произошло; ожидающие действия отменены.',
+    'Voice input is unavailable right now.': 'Голосовой ввод сейчас недоступен.',
+    'On-device speech recognition is unavailable on this device.':
+      'Локальное распознавание речи недоступно на этом устройстве.',
+    'Say the wake word before giving a voice command.':
+      'Произнесите слово активации перед голосовой командой.',
+    'Retry once when unconfirmed': 'Повторить один раз без подтверждения',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Разрешает максимум одну повторную попытку простого одиночного клика, если проверка не получила данных. Никогда не повторяет другие действия или подтверждённые сбои.',
+    Done: 'Готово',
+    'Could not confirm it finished — check the screen.':
+      'Не удалось подтвердить завершение — проверьте экран.',
+    'The expected change did not appear on the target window.':
+      'Ожидаемое изменение не появилось в целевом окне.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Остановлено, так как появился неожиданный диалог или окно изменилось.',
+    'Stopped because a step did not produce the expected result.':
+      'Остановлено, так как шаг не дал ожидаемого результата.',
+  },
+  ur: {
+    'Skyberga Quick': 'Skyberga کوئیک',
+    'Enable Skyberga Quick': 'Skyberga کوئیک آن کریں',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'نیچے دی گئی مقامی تیز خصوصیات کھولتا ہے۔ ہر اختیار مین سوئچ، محفوظ ایپس اور ایک بار کی منظوری کے تابع ہے۔',
+    'Draw on screen': 'اسکرین پر نشان لگائیں',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Skyberga کو ہدف ونڈو پر تیر، باکس، کارڈ اور لکیریں بنانے دیتا ہے۔ صرف بصری: کبھی کلک، ٹائپ یا لنک نہیں کھولتا، اور محفوظ ایپس باہر رہتی ہیں۔',
+    'Instant commands': 'فوری کمانڈز',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'بغیر ماڈل کے نشانات صاف کریں، روکیں یا منسوخ کریں۔ عمل کریں موڈ میں ویب پتہ یا ایپ کھولیں۔ باقی کمانڈز آپ کے منتخب کردہ AI ماڈل کو جاتی ہیں۔',
+    'Navigation in Show me': 'دکھائیں موڈ میں نیویگیشن',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
+    'Block Live mode': 'Live موڈ بلاک کریں',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'کسی بھی فعال Skyberga Live سیشن کو ختم کرتا ہے اور نیا شروع ہونے سے روکتا ہے۔ مقامی ٹرانسکرپشن اور ویک ورڈ ابھی دستیاب نہیں۔',
+    'Verify results': 'نتائج کی تصدیق کریں',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'مکمل کہنے سے پہلے منظور شدہ قدم کے بعد اسکرین اور ایکسیسبلٹی ٹری چیک کرتا ہے۔ صرف پڑھنے کے لیے: اضافی کلکس یا کیز نہیں بھیجتا۔',
+    'Turning off Skyberga above disables all of them right away.':
+      'اوپر Skyberga بند کرنے سے یہ سب فوراً بند ہو جاتے ہیں۔',
+    'Clear drawings': 'نشانات صاف کریں',
+    'Skyberga could not draw that on screen.': 'Skyberga اسکرین پر وہ نہیں بنا سکا۔',
+    'Screen annotations are paused in this session.': 'اس سیشن میں اسکرین نشانات رکے ہوئے ہیں۔',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga اسکرین پر پاس ورڈ یا کوڈ نہیں مانگ سکتا۔',
+    'Too many annotations on screen: clear them and try again.':
+      'اسکرین پر بہت زیادہ نشانات ہیں: انہیں صاف کر کے دوبارہ کوشش کریں۔',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga محفوظ ایپ یا اپنے پینل پر نہیں بنا سکتا۔',
+    'Instant command not recognized locally.': 'فوری کمانڈ مقامی طور پر نہیں پہچانی گئی۔',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'یہ فوری کمانڈ اس ڈیوائس پر دستیاب نہیں ہے۔ عام طریقے سے Skyberga سے کہیں۔',
+    'Switch to Act mode to run this instant command.':
+      'یہ فوری کمانڈ چلانے کے لیے عمل کریں موڈ پر جائیں۔',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'فوری کمانڈز محفوظ ایپ یا Skyberga پینل پر کام نہیں کر سکتیں۔',
+    'More than one matching label was found on screen. Be more specific.':
+      'اسکرین پر ایک سے زیادہ ملتے جلتے لیبل ملے۔ زیادہ واضح بتائیں۔',
+    'That label or app was not found in the active window.':
+      'وہ لیبل یا ایپ فعال ونڈو میں نہیں ملی۔',
+    'The target changed before the click. Try the command again.':
+      'کلک سے پہلے ہدف بدل گیا۔ کمانڈ دوبارہ آزمائیں۔',
+    'Label click cancelled.': 'لیبل کلک منسوخ کر دیا گیا۔',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'تلاش کھل گئی۔ تلاش کا لفظ خود ٹائپ کریں؛ Skyberga نے نہیں لکھا۔',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga رکا ہوا ہے۔ کمانڈز چلانے سے پہلے دوبارہ شروع کریں۔',
+    'Only plain http or https addresses without login info can be opened.':
+      'صرف لاگ ان معلومات کے بغیر سادہ http یا https پتے کھولے جا سکتے ہیں۔',
+    'Continuous wake word': 'مسلسل ویک ورڈ سننا',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'درخواست کھولنے سے پہلے مقررہ ویک ورڈ (ڈیفالٹ "skyberga") کو مقامی طور پر سنتا ہے۔ پہلے کی باتیں رد ہو جاتی ہیں، میوٹ کرنے سے سننا رک جاتا ہے اور آڈیو کبھی محفوظ نہیں ہوتی۔',
+    'Paused: you spoke.': 'رکا ہوا: آپ بولے۔',
+    'The previous action already happened; pending actions were cancelled.':
+      'پچھلا عمل پہلے ہی ہو چکا ہے؛ باقی اعمال منسوخ کر دیے گئے۔',
+    'Voice input is unavailable right now.': 'آواز کا ان پٹ ابھی دستیاب نہیں ہے۔',
+    'On-device speech recognition is unavailable on this device.':
+      'اس ڈیوائس پر آن ڈیوائس اسپیچ شناخت دستیاب نہیں ہے۔',
+    'Say the wake word before giving a voice command.': 'وائس کمانڈ دینے سے پہلے ویک ورڈ بولیں۔',
+    'Retry once when unconfirmed': 'تصدیق نہ ہونے پر ایک بار دوبارہ کوشش کریں',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'تصدیق میں کوئی ثبوت نہ ملنے پر ایک سادہ سنگل کلک کو زیادہ سے زیادہ ایک بار دوبارہ کرنے دیتا ہے۔ دیگر اعمال یا پکی ناکامیوں کو نہیں دہراتا۔',
+    Done: 'ہو گیا',
+    'Could not confirm it finished — check the screen.':
+      'مکمل ہونے کی تصدیق نہیں ہو سکی — اسکرین چیک کریں۔',
+    'The expected change did not appear on the target window.':
+      'ہدف ونڈو میں متوقع تبدیلی نظر نہیں آئی۔',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'غیر متوقع ڈائیلاگ یا ونڈو تبدیلی آنے کی وجہ سے رک گیا۔',
+    'Stopped because a step did not produce the expected result.':
+      'ایک قدم نے متوقع نتیجہ نہیں دیا، اس لیے رک گیا۔',
+  },
+  gn: {
+    'Skyberga Quick': 'Skyberga Pya’e',
+    'Enable Skyberga Quick': 'Emyendy Skyberga Pya’e',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Oipe’a tembiapo pya’e ko’ápe. Opa mba’e oñangareko interruptor principal, app oñangarekóva ha ñemoneĩ peteĩ jeýre.',
+    'Draw on screen': 'Ehai pantállape',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Oheja Skyberga ohai flecha, káha ha tarjeta ventana ári. Hecha haguãnte: araka’eve ndoklikái, ndohaíri ha ndoipe’ái link.',
+    'Instant commands': 'Jerure pya’e',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Emopotĩ ta’ãnga, epyta térã ejoko modelo’ỹre. Ejapo módope eipe’a sitio térã app. Ambue jerure oho IA modelo eiporavova’ekuépe.',
+    'Navigation in Show me': 'Jeguata Ehechauka módope',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
+    'Block Live mode': 'Ejoko Live módo',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Ombopaha Skyberga Live ha ndohejavéi oñepyrũ ambue. Transcripción local ha ñe’ẽ oñepyrũva ndaipóri gueteri.',
+    'Verify results': 'Ehechajey osẽva',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Ohechajey pantálla peteĩ jehasa rire he’i mboyve oĩma. Omoñe’ẽnte: nomondói klik térã tekla extra.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Embogue ramo Skyberga yvatépe oguepaite ko’ãva.',
+    'Clear drawings': 'Emopotĩ ta’ãnga',
+    'Skyberga could not draw that on screen.': 'Skyberga ndaikatúi ohaí upe pantállape.',
+    'Screen annotations are paused in this session.': 'Ta’ãnga pantállape opyta ko ñemongetápe.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga ndaikatúi ojerure ñe’ẽñemi térã código pantállape.',
+    'Too many annotations on screen: clear them and try again.':
+      'Hetaiterei ta’ãnga pantállape: emopotĩ ha eñeha’ã jey.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga ndaikatúi ohai app oñangarekóva térã ipanel ári.',
+    'Instant command not recognized locally.': 'Jerure pya’e ndojejuhúi ko’ápe.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Ko jerure pya’e ndaipóri ko tembiporúpe. Ejerure jepiguáicha Skyberga-pe.',
+    'Switch to Act mode to run this instant command.':
+      'Ehasa Ejapo módope rejapo haguã ko jerure pya’e.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Jerure pya’e ndaikatúi omba’apo app oñangarekóva térã Skyberga panel-pe.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Ojejuhu hetave etiqueta ojoguáva. Ere porãve.',
+    'That label or app was not found in the active window.':
+      'Upe etiqueta térã app ndojejuhúi ventana aktívape.',
+    'The target changed before the click. Try the command again.':
+      'Hekoha oñemoambue klik mboyve. Eñeha’ã jey.',
+    'Label click cancelled.': 'Klik etiquéta ojejoko.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Jeheka ojepe’a. Ehai ndejehegui; Skyberga nohaíri.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga opyta. Emyendy jey jerure mboyve.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Ikatu ojepe’a http térã https dirección simple añoite.',
+    'Continuous wake word': 'Ñe’ẽ oñepyrũva jeporu meme',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Ohendu ko’ápe ñe’ẽ oñepyrũva ("skyberga") jerure mboyve. Audio araka’eve noñeñongatúi dískope.',
+    'Paused: you spoke.': 'Opyta: reñe’ẽ.',
+    'The previous action already happened; pending actions were cancelled.':
+      'Tembiapo mboyvegua oikóma; ambuéva ojejoko.',
+    'Voice input is unavailable right now.': 'Ñe’ẽ jeike ndaipóri ko’ágã.',
+    'On-device speech recognition is unavailable on this device.':
+      'Ñe’ẽ jeikuaa ko tembiporúpe ndaipóri.',
+    'Say the wake word before giving a voice command.': 'Ere ñe’ẽ oñepyrũva jerure ñe’ẽme mboyve.',
+    'Retry once when unconfirmed': 'Eñeha’ã jey peteĩ jey ndojehecháirõ',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Oheja peteĩ jehasa jey añoite peteĩ klik simple-pe ndaipóri ramo prueba.',
+    Done: 'Oĩma',
+    'Could not confirm it finished — check the screen.':
+      'Ndaikatúi añemoneĩ opáma — ehecha pantálla.',
+    'The expected change did not appear on the target window.':
+      'Ñemoambue oha’arõva ndojehechái ventánape.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Opyta ojehecha rupi diálogo térã ventana ñemoambue.',
+    'Stopped because a step did not produce the expected result.':
+      'Opyta peteĩ jehasa nome’ẽi rupi oha’arõva.',
+  },
+  de: {
+    'Skyberga Quick': 'Skyberga Schnell',
+    'Enable Skyberga Quick': 'Skyberga Schnell aktivieren',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Schaltet die lokalen Schnellfunktionen unten frei. Jede Option beachtet den Hauptschalter, geschützte Apps und die einmalige Freigabe.',
+    'Draw on screen': 'Auf dem Bildschirm zeichnen',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Erlaubt Skyberga, Pfeile, Rahmen, Karten und Linien über das Zielfenster zu zeichnen. Nur visuell: Es klickt, tippt oder öffnet keine Links; geschützte Apps bleiben ausgeschlossen.',
+    'Instant commands': 'Sofortbefehle',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Zeichnungen löschen, pausieren, stoppen oder abbrechen ohne Modell. Im Modus Handeln eine Webadresse oder App öffnen. Andere Befehle gehen an dein gewähltes KI-Modell.',
+    'Navigation in Show me': 'Navigation in Zeig mir',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
+    'Block Live mode': 'Live-Modus blockieren',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Beendet jede aktive Skyberga-Live-Sitzung und verhindert den Start einer neuen. Lokale Transkription und Aktivierungswort sind noch nicht verfügbar.',
+    'Verify results': 'Ergebnisse prüfen',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Prüft Bildschirm und Bedienungshilfen-Baum nach einem genehmigten Schritt vor der Fertigmeldung. Nur lesend: Es werden nie zusätzliche Klicks oder Tasten gesendet.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Wenn du Skyberga oben ausschaltest, werden alle sofort deaktiviert.',
+    'Clear drawings': 'Zeichnungen löschen',
+    'Skyberga could not draw that on screen.':
+      'Skyberga konnte das nicht auf dem Bildschirm zeichnen.',
+    'Screen annotations are paused in this session.':
+      'Bildschirmanmerkungen sind in dieser Sitzung pausiert.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga kann auf dem Bildschirm keine Passwörter oder Codes abfragen.',
+    'Too many annotations on screen: clear them and try again.':
+      'Zu viele Anmerkungen auf dem Bildschirm: Lösche sie und versuche es erneut.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga kann nicht über geschützte Apps oder das eigene Panel zeichnen.',
+    'Instant command not recognized locally.': 'Sofortbefehl lokal nicht erkannt.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Dieser Sofortbefehl ist auf diesem Gerät nicht verfügbar. Frag Skyberga einfach normal.',
+    'Switch to Act mode to run this instant command.':
+      'Wechsle in den Modus Handeln, um diesen Sofortbefehl auszuführen.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Sofortbefehle können nicht auf geschützte Apps oder das Skyberga-Panel wirken.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Mehrere passende Beschriftungen wurden auf dem Bildschirm gefunden. Bitte genauer angeben.',
+    'That label or app was not found in the active window.':
+      'Diese Beschriftung oder App wurde im aktiven Fenster nicht gefunden.',
+    'The target changed before the click. Try the command again.':
+      'Das Ziel hat sich vor dem Klick geändert. Versuche den Befehl erneut.',
+    'Label click cancelled.': 'Klick auf Beschriftung abgebrochen.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Suche geöffnet. Gib den Suchbegriff selbst ein; Skyberga hat ihn nicht eingegeben.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga ist pausiert. Fahre fort, bevor du Befehle ausführst.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Es können nur einfache http- oder https-Adressen ohne Zugangsdaten geöffnet werden.',
+    'Continuous wake word': 'Aktivierungswort dauerhaft erkennen',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Hört lokal auf das eingestellte Aktivierungswort (Standard „skyberga“), bevor eine Anfrage startet. Vorherige Wörter werden verworfen, Stummschalten stoppt das Zuhören, und Audio wird nie gespeichert.',
+    'Paused: you spoke.': 'Pausiert: Du hast gesprochen.',
+    'The previous action already happened; pending actions were cancelled.':
+      'Die vorherige Aktion ist bereits erfolgt; offene Aktionen wurden abgebrochen.',
+    'Voice input is unavailable right now.': 'Spracheingabe ist gerade nicht verfügbar.',
+    'On-device speech recognition is unavailable on this device.':
+      'Spracherkennung auf dem Gerät ist hier nicht verfügbar.',
+    'Say the wake word before giving a voice command.':
+      'Sag zuerst das Aktivierungswort, bevor du einen Sprachbefehl gibst.',
+    'Retry once when unconfirmed': 'Einmal wiederholen, wenn unbestätigt',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Erlaubt höchstens eine Wiederholung eines einfachen Klicks, wenn die Prüfung keine Belege erhält. Wiederholt nie andere Aktionen oder bestätigte Fehler.',
+    Done: 'Fertig',
+    'Could not confirm it finished — check the screen.':
+      'Abschluss konnte nicht bestätigt werden — prüfe den Bildschirm.',
+    'The expected change did not appear on the target window.':
+      'Die erwartete Änderung erschien nicht im Zielfenster.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Gestoppt, weil ein unerwarteter Dialog oder eine Fensteränderung auftrat.',
+    'Stopped because a step did not produce the expected result.':
+      'Gestoppt, weil ein Schritt nicht das erwartete Ergebnis brachte.',
+  },
+  pl: {
+    'Skyberga Quick': 'Skyberga Szybki',
+    'Enable Skyberga Quick': 'Włącz Skyberga Szybki',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Odblokowuje lokalne funkcje szybkiej pracy poniżej. Każda opcja przestrzega głównego przełącznika, chronionych aplikacji i jednorazowej zgody.',
+    'Draw on screen': 'Rysuj na ekranie',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Pozwala Skyberga rysować strzałki, ramki, karty i linie nad oknem docelowym. Tylko wizualnie: nie klika, nie pisze i nie otwiera linków; chronione aplikacje są wykluczone.',
+    'Instant commands': 'Szybkie polecenia',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Czyść rysunki, wstrzymuj, zatrzymuj lub anuluj bez modelu. W trybie Działaj otwieraj adres web lub aplikację. Pozostałe polecenia trafiają do wybranego modelu AI.',
+    'Navigation in Show me': 'Nawigacja w trybie Pokaż mi',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
+    'Block Live mode': 'Zablokuj tryb Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Kończy każdą aktywną sesję Skyberga Live i zapobiega uruchamianiu kolejnej. Lokalna transkrypcja i słowo wybudzania nie są jeszcze dostępne.',
+    'Verify results': 'Sprawdzaj wyniki',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Sprawdza ekran i drzewo dostępności po zatwierdzonym kroku przed zgłoszeniem gotowości. Tylko odczyt: nigdy nie wysyła dodatkowych kliknięć ani klawiszy.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Wyłączenie Skyberga powyżej od razu wyłącza je wszystkie.',
+    'Clear drawings': 'Wyczyść rysunki',
+    'Skyberga could not draw that on screen.': 'Skyberga nie mógł tego narysować na ekranie.',
+    'Screen annotations are paused in this session.':
+      'Adnotacje na ekranie są wstrzymane w tej sesji.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga nie może prosić o hasła ani kody na ekranie.',
+    'Too many annotations on screen: clear them and try again.':
+      'Za dużo adnotacji na ekranie: wyczyść je i spróbuj ponownie.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga nie może rysować nad chronioną aplikacją ani własnym panelem.',
+    'Instant command not recognized locally.': 'Szybkie polecenie nie zostało rozpoznane lokalnie.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'To szybkie polecenie jest niedostępne na tym urządzeniu. Poproś Skyberga normalnie.',
+    'Switch to Act mode to run this instant command.':
+      'Przełącz się w tryb Działaj, aby uruchomić to szybkie polecenie.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Szybkie polecenia nie mogą działać na chronionej aplikacji ani panelu Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'Znaleziono więcej niż jedną pasującą etykietę na ekranie. Doprecyzuj.',
+    'That label or app was not found in the active window.':
+      'Nie znaleziono tej etykiety ani aplikacji w aktywnym oknie.',
+    'The target changed before the click. Try the command again.':
+      'Cel zmienił się przed kliknięciem. Spróbuj ponownie.',
+    'Label click cancelled.': 'Kliknięcie etykiety anulowane.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Otwarto wyszukiwanie. Wpisz frazę samodzielnie; Skyberga jej nie wpisał.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga jest wstrzymany. Wznów przed wydaniem poleceń.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Można otwierać tylko zwykłe adresy http lub https bez danych logowania.',
+    'Continuous wake word': 'Ciągłe nasłuchiwanie słowa wybudzania',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Nasłuchuje lokalnie ustawionego słowa wybudzania (domyślnie „skyberga”) przed otwarciem prośby. Wcześniejsze słowa są odrzucane, wyciszenie zatrzymuje nasłuch, a dźwięk nigdy nie jest zapisywany.',
+    'Paused: you spoke.': 'Wstrzymano: powiedziałeś coś.',
+    'The previous action already happened; pending actions were cancelled.':
+      'Poprzednie działanie już nastąpiło; oczekujące działania zostały anulowane.',
+    'Voice input is unavailable right now.': 'Wprowadzanie głosowe jest teraz niedostępne.',
+    'On-device speech recognition is unavailable on this device.':
+      'Rozpoznawanie mowy na urządzeniu jest tu niedostępne.',
+    'Say the wake word before giving a voice command.':
+      'Wypowiedz słowo wybudzania przed wydaniem polecenia głosowego.',
+    'Retry once when unconfirmed': 'Ponów raz bez potwierdzenia',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Pozwala na najwyżej jedną powtórkę prostego kliknięcia, gdy weryfikacja nie znajdzie dowodów. Nigdy nie ponawia innych działań ani potwierdzonych błędów.',
+    Done: 'Gotowe',
+    'Could not confirm it finished — check the screen.':
+      'Nie udało się potwierdzić zakończenia — sprawdź ekran.',
+    'The expected change did not appear on the target window.':
+      'Oczekiwana zmiana nie pojawiła się w oknie docelowym.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Zatrzymano, ponieważ pojawiło się nieoczekiwane okno lub zmiana.',
+    'Stopped because a step did not produce the expected result.':
+      'Zatrzymano, ponieważ krok nie dał oczekiwanego wyniku.',
+  },
+  uk: {
+    'Skyberga Quick': 'Skyberga Швидкий',
+    'Enable Skyberga Quick': 'Увімкнути Skyberga Швидкий',
+    'Unlocks local speed features below. Every option obeys the main switch, protected apps and single-use approval.':
+      'Відкриває локальні швидкі функції нижче. Кожен параметр підкоряється головному перемикачу, захищеним застосункам і одноразовому дозволу.',
+    'Draw on screen': 'Малювати на екрані',
+    'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
+      'Дозволяє Skyberga малювати стрілки, рамки, картки й лінії поверх цільового вікна. Лише візуально: не натискає, не друкує й не відкриває посилання; захищені застосунки виключені.',
+    'Instant commands': 'Швидкі команди',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Очищайте малюнки, ставте на паузу, зупиняйте або скасовуйте без моделі. У режимі «Діяти» відкривайте вебадресу або застосунок. Інші команди йдуть до обраної вами моделі ШІ.',
+    'Navigation in Show me': 'Навігація в режимі «Покажи мені»',
+    'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
+      'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
+    'Block Live mode': 'Заблокувати режим Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Завершує будь-яку активну сесію Skyberga Live і не дає почати нову. Локальна транскрипція та слово активації ще недоступні.',
+    'Verify results': 'Перевіряти результати',
+    'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
+      'Перевіряє екран і дерево доступності після схваленого кроку перед звітом про завершення. Лише читання: жодних зайвих кліків чи клавіш.',
+    'Turning off Skyberga above disables all of them right away.':
+      'Вимкнення Skyberga вище одразу вимикає їх усі.',
+    'Clear drawings': 'Очистити малюнки',
+    'Skyberga could not draw that on screen.': 'Skyberga не зміг намалювати це на екрані.',
+    'Screen annotations are paused in this session.': 'Позначки на екрані призупинено в цій сесії.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga не може просити паролі чи коди на екрані.',
+    'Too many annotations on screen: clear them and try again.':
+      'Забагато позначок на екрані: очистьте їх і спробуйте знову.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga не може малювати поверх захищеного застосунку або власної панелі.',
+    'Instant command not recognized locally.': 'Швидку команду не розпізнано локально.',
+    'This instant command is not available on this device. Try asking Skyberga normally.':
+      'Ця швидка команда недоступна на цьому пристрої. Попросіть Skyberga звичайним способом.',
+    'Switch to Act mode to run this instant command.':
+      'Перемкніться в режим «Діяти», щоб виконати цю швидку команду.',
+    'Instant commands cannot act on a protected app or the Skyberga panel.':
+      'Швидкі команди не працюють у захищених застосунках і панелі Skyberga.',
+    'More than one matching label was found on screen. Be more specific.':
+      'На екрані знайдено кілька відповідних підписів. Уточніть запит.',
+    'That label or app was not found in the active window.':
+      'Цього підпису або застосунку не знайдено в активному вікні.',
+    'The target changed before the click. Try the command again.':
+      'Ціль змінилася до кліку. Спробуйте команду ще раз.',
+    'Label click cancelled.': 'Клік за підписом скасовано.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Пошук відкрито. Введіть запит самостійно; Skyberga його не писав.',
+    'Skyberga is paused. Resume before running commands.':
+      'Skyberga на паузі. Відновіть роботу перед запуском команд.',
+    'Only plain http or https addresses without login info can be opened.':
+      'Можна відкривати лише звичайні адреси http або https без даних входу.',
+    'Continuous wake word': 'Постійне очікування слова активації',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Локально слухає задане слово активації (за замовчуванням «skyberga») перед відкриттям запиту. Попередні слова відкидаються, вимкнення звуку зупиняє прослуховування, а аудіо ніколи не зберігається.',
+    'Paused: you spoke.': 'Пауза: ви заговорили.',
+    'The previous action already happened; pending actions were cancelled.':
+      'Попередня дія вже відбулася; очікувані дії скасовано.',
+    'Voice input is unavailable right now.': 'Голосовий ввід зараз недоступний.',
+    'On-device speech recognition is unavailable on this device.':
+      'Локальне розпізнавання мовлення недоступне на цьому пристрої.',
+    'Say the wake word before giving a voice command.':
+      'Скажіть слово активації перед голосовою командою.',
+    'Retry once when unconfirmed': 'Повторити один раз без підтвердження',
+    'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
+      'Дозволяє щонайбільше одну повторну спробу простого кліку, якщо перевірка не отримала доказів. Ніколи не повторює інші дії або підтверджені збої.',
+    Done: 'Готово',
+    'Could not confirm it finished — check the screen.':
+      'Не вдалося підтвердити завершення — перевірте екран.',
+    'The expected change did not appear on the target window.':
+      'Очікувана зміна не з’явилася в цільовому вікні.',
+    'Stopped because an unexpected dialog or window change appeared.':
+      'Зупинено, бо з’явилося неочікуване вікно або зміна.',
+    'Stopped because a step did not produce the expected result.':
+      'Зупинено, бо крок не дав очікуваного результату.',
+  },
 }

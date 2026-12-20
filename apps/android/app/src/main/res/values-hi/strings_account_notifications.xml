@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">कंप्यूटर सूचनाएँ</string>
+    <string name="computer_notifications_intro_title">जो ज़रूरी है उसे चुनें</string>
+    <string name="computer_notifications_intro">जिन कंप्यूटरों पर आप निर्भर हैं उनका ध्यान रखें। बाकी शांत रहेंगे।</string>
+    <string name="computer_notifications_empty">इस टीम में कोई कंप्यूटर नहीं है।</string>
+    <string name="computer_notifications_help">डिफ़ॉल्ट रूप से बंद। चुने गए कंप्यूटर 2 मिनट ऑफ़लाइन रहने और फिर जुड़ने पर सूचना देंगे। यह केवल आपके खाते पर लागू है।</string>
+    <string name="computer_notifications_online">ऑनलाइन</string>
+    <string name="computer_notifications_offline">ऑफ़लाइन</string>
+    <string name="account_notifications">सूचनाएँ</string>
+    <string name="computer_notifications_load_failed">कंप्यूटर लोड नहीं हो सके।</string>
+    <string name="computer_access_title">कंप्यूटर एक्सेस</string>
+    <string name="computer_access_intro_title">Bot बिना पूछे क्या कर सकता है</string>
+    <string name="computer_access_intro">आपके अपने कंप्यूटर पर डिफ़ॉल्ट रूप से चालू, टीम कंप्यूटर पर बंद। आप यहां जो भी चालू करते हैं, वह बॉट आपके दूर रहने पर स्वयं ही करता है; चैट में कोई भी चीज़ आपसे पहले पूछती है, और कोई भी चीज़ आपके उत्तर के बिना नहीं चलती।</string>
+    <string name="computer_access_empty">इस टीम में आपका कोई कंप्यूटर नहीं है।</string>
+    <string name="computer_access_help">जब आप फ़ोन से कंप्यूटर स्क्रीन नियंत्रित करते हैं तो Bot रुक जाता है। बारी रोकने पर उसका एक्सेस तुरंत बंद हो जाता है।</string>
+    <string name="computer_access_screen">स्क्रीन देखें</string>
+    <string name="computer_access_screen_body">बॉट यह देख सकता है कि इस स्क्रीन पर क्या है और विंडोज़ पढ़ सकता है। स्क्रीनशॉट स्क्रीन पर मौजूद चीज़ों को चैट में वापस ले जा सकता है।</string>
+    <string name="computer_access_apps">ऐप्स खोलें और उपयोग करें</string>
+    <string name="computer_access_apps_body">बॉट इस कंप्यूटर पर ऐप्स पर क्लिक और टाइप कर सकता है। यह आपके नाम पर जो कुछ भी खुला है उसमें कार्य कर सकता है।</string>
+    <string name="computer_access_terminal">टर्मिनल का प्रयोग करें</string>
+    <string name="computer_access_terminal_body">बॉट इस कंप्यूटर पर टर्मिनल में कमांड चला सकता है। एक कमांड फाइलों को पढ़ सकता है, बदल सकता है या हटा सकता है।</string>
+    <string name="computer_access_load_failed">कंप्यूटर लोड नहीं हो सके।</string>
+    <string name="account_computer_access">कंप्यूटर एक्सेस</string>
+</resources>

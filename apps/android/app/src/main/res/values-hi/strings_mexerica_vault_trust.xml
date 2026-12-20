@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">इस डिवाइस पर पुष्टि नहीं की गई है</string>
+    <string name="vault_confirm">पुष्टि करें</string>
+    <string name="vault_confirm_title">%1$s की पुष्टि करें</string>
+    <string name="vault_confirm_body">%1$s पर वॉल्ट खोलें और यह कोड जाँचें:\n\n%2$s</string>
+    <string name="vault_confirm_match">वे मेल खाते हैं</string>
+    <string name="vault_remove_elsewhere">जब आपके अन्य उपकरण वॉल्ट खोलते हैं तो वे उस पर भरोसा करना बंद कर देते हैं। यदि यह खो गया है या चोरी हो गया है, तो इस पर भी हस्ताक्षर करें।</string>
+    <string name="vault_removed_session_ended">%1$s ने वॉल्ट छोड़ दिया और सत्र समाप्त हो गया।</string>
+    <string name="vault_removed_session_kept">%1$s ने वॉल्ट छोड़ दिया, लेकिन उसका सत्र समाप्त नहीं हुआ। यदि यह खो गया है या चोरी हो गया है, तो साइन-इन डिवाइस में इसका सत्र समाप्त करें।</string>
+    <string name="vault_removed_this_device">यह उपकरण वॉल्ट से निकल गया. आप अभी भी इस खाते में साइन इन हैं.</string>
+    <string name="vault_error_approver_required">वॉल्ट में पहले से जुड़े किसी अन्य डिवाइस से करें।</string>
+    <string name="vault_error_proof_failed">इस डिवाइस की पुष्टि नहीं हो सकी।</string>
+    <string name="vault_error_proof_limit">बहुत से प्रयास। कुछ मिनट बाद कोशिश करें।</string>
+    <string name="vault_error_last_enrolled">यह वॉल्ट का आखिरी डिवाइस है; यह रहेगा।</string>
+    <string name="vault_error_session_required">इस डिवाइस पर साइन इन करें।</string>
+</resources>
