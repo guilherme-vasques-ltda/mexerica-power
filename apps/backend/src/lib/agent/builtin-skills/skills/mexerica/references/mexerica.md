@@ -42,4 +42,4 @@ In **Settings → Sync my setup**, mirror local skill folders (e.g. `~/.claude/s
 
 ## App updates & Help
 - **Settings → Updates:** downloads updates in the background. **Restart** asks confirmation because it interrupts running local tasks. **Install updates automatically** restarts only after **10 minutes** of keyboard/mouse inactivity with **zero** tasks running on this computer. AI CLI programs update in **AI for Bots**.
-- **Settings → Help:** keyboard shortcuts (`Cmd+/` or `Ctrl+/`), the 3 latest **What's new** notes, an **Update** button when ready, and a link to the full changelog.
+- **Settings → Help:** keyboard shortcuts (`Cmd+/` on Mac or `Ctrl+/` on Windows and Linux), the 3 latest **What's new** notes, an **Update** button when ready, and a link to the full changelog. In **Keyboard shortcuts**, search by action (for example, “queue”) or keys (for example, “Command+Return” on Mac or “Ctrl+Enter” on Windows and Linux). The sheet shows the shortcuts that match your current settings. Clear the search to see all of them again.

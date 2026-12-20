@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logError } from '@/lib/observability'
 
 import { getConversationPreviewAttachment } from './db'
+import { readModelCalls } from './model-call-usage'
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
 import { refreshConversationTokenUsageSummary } from './token-usage-summary'
 
@@ -53,9 +54,30 @@ export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
 
 /** The write itself, so a test can await what the turn path must not. */
 export async function writeRuntimeTurnUsage(turn: RuntimeTurnUsage): Promise<void> {
-  const byModel = quotaModelTokens(turn.quota)
-  // Every row of the turn, whatever its model, carries one time: it is how a turn is counted.
+  const calls = readModelCalls(turn.usage)
   const createdAt = new Date()
+
+  if (calls) {
+    const rows = calls.flatMap(({ modelId, tokens, outcome, ...modelCall }) =>
+      turnUsageRows({ ...turn, stopReason: outcome }, tokens, modelId, createdAt, modelCall),
+    )
+
+    if (!rows.length) return
+    await agentTokenUsage().bulkWrite(
+      rows.map((row) => ({
+        updateOne: {
+          filter: { recordId: row.recordId },
+          update: { $setOnInsert: row },
+          upsert: true,
+        },
+      })),
+      { ordered: false },
+    )
+    await refreshConversationTokenUsageSummary(turn.sessionId, turn.userId, turn.teamId)
+
+    return
+  }
+  const byModel = quotaModelTokens(turn.quota)
   const rows = (
     byModel.length
       ? byModel
@@ -180,10 +202,16 @@ function turnUsageRows(
   tokens: AgentTokenUsageTokens,
   modelId: string,
   createdAt: Date,
+  modelCall?: AgentTokenUsageRecord['modelCall'],
 ): AgentTokenUsageRecord[] {
   const trigger = triggerFields(turn.trigger)
+  const id = modelCall
+    ? createHash('sha256')
+        .update(JSON.stringify([turn.teamId, turn.sessionId, modelCall.route, modelCall.id]))
+        .digest('hex')
+    : undefined
   const row = (kind: AgentTokenUsageKind, part: AgentTokenUsageTokens): AgentTokenUsageRecord => ({
-    recordId: randomUUID(),
+    recordId: id ? `${id}:${kind}` : randomUUID(),
     sessionId: turn.sessionId,
     userId: turn.userId,
     teamId: turn.teamId,
@@ -197,6 +225,7 @@ function turnUsageRows(
     createdAt,
     ...trigger,
     ...cleanRecord({
+      modelCall: kind === 'step_total' ? modelCall : undefined,
       finishReason: turn.stopReason,
       actorUserId: turn.actorUserId,
       turnSource: turn.turnSource,

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter দিলে নতুন লাইন</string>
+    <string name="mexerica_composer_send_newline_help">ফিজিক্যাল কীবোর্ডে Ctrl+Enter দিয়ে পাঠান। উত্তর চলার সময় বার্তা নিজের পালার অপেক্ষা করে।</string>
+</resources>

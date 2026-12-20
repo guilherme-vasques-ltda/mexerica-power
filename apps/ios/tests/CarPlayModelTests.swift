@@ -60,6 +60,45 @@ enum CarPlayModelTests {
         check(!CarPlayGate.mayOpenAudio(presented: true, connected: false, sameCall: true), "the car went away meanwhile: no call")
         check(!CarPlayGate.mayOpenAudio(presented: true, connected: true, sameCall: false), "the call was closed or replaced meanwhile: no call")
 
+        let phoneRoute = CarPlayAudioRoute(inputs: ["phone"], outputs: ["phone"])
+        let pendingCar = CarPlayAudioRoute(inputs: ["phone"], outputs: ["car"])
+        let carRoute = CarPlayAudioRoute(inputs: ["car"], outputs: ["car"])
+        let noInput = CarPlayAudioRoute(inputs: [], outputs: ["car"])
+        check(phoneRoute.waitForOutputBeforeSelection(car: "car", inputOffered: false), "wait for car output before reading options again")
+        check(!phoneRoute.waitForOutputBeforeSelection(car: "car", inputOffered: true), "an offered car input can be preferred right away")
+        check(pendingCar.shouldPreferInput(car: "car", inputOffered: true), "prefer the offered car mic when not selected")
+        check(!carRoute.shouldPreferInput(car: "car", inputOffered: true), "do not reselect an active car mic")
+        check(!phoneRoute.canStart(car: "car", requiresCarInput: false), "never open audio on the phone route")
+        check(!noInput.canStart(car: "car", requiresCarInput: false), "wait for an actual input")
+        check(!pendingCar.canStart(car: "car", requiresCarInput: true), "wait until the preferred input becomes active")
+        check(pendingCar.canStart(car: "car", requiresCarInput: false), "keep the system input if the car does not offer one")
+        check(carRoute.canStart(car: "car", requiresCarInput: true), "start after both directions settled")
+        check(CarPlayAudioRoute<String>.readiness(matches: false, beforeDeadline: true) == .wait, "a pending preference still has time to settle")
+        check(CarPlayAudioRoute<String>.readiness(matches: false, beforeDeadline: false) == .unavailable, "an unsettled route never starts after the deadline")
+        check(CarPlayAudioRoute<String>.readiness(matches: true, beforeDeadline: true) == .ready, "a settled route has no delay")
+        check(carRoute.action(on: carRoute, engineRunning: true, sameInputFormat: true, mayResume: true, voiceQueued: false) == .keep,
+              "an unchanged notification does not end the call")
+        check(carRoute.action(on: phoneRoute, engineRunning: false, sameInputFormat: true, mayResume: true, voiceQueued: false) == .route,
+              "loss of the car output ends the call instead of restarting")
+        check(carRoute.action(on: pendingCar, engineRunning: true, sameInputFormat: true, mayResume: true, voiceQueued: false) == .route,
+              "changing the input does not reopen the tap")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: true, mayResume: true, voiceQueued: false) == .resume,
+              "resume once on the same stable route and format with no voice queued")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: true, mayResume: false, voiceQueued: false) == .configuration,
+              "an interrupted or already restarted session does not restart")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: true, mayResume: true, voiceQueued: true) == .configuration,
+              "queued voice is not replayed")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: false, mayResume: true, voiceQueued: false) == .format,
+              "a new format never reuses the converter")
+        var audio = CarPlayAudioValidity()
+        check(audio.start(), "a ready session can start")
+        audio.stop()
+        check(!audio.start() && !audio.invalidate(), "a closed session cannot reopen or be invalidated again")
+        var preparing = CarPlayAudioValidity()
+        check(preparing.invalidate(), "an interruption invalidates even before running")
+        check(!preparing.start() && !preparing.running && !preparing.valid, "a late route cannot start audio after interruption")
+        check(!preparing.invalidate(), "duplicate interruption does not schedule another close")
+
         // Berga is called only on version 1, in an offer read for this call.
         let asked = Date()
         check(CarPlayGate.bergaOffered(1, readAt: asked.addingTimeInterval(0.2), asked: asked), "offered now: called")
@@ -83,12 +122,14 @@ enum CarPlayModelTests {
             ("voice_relay_busy", .busy), ("busy", .busy), ("server", .busy), ("voice_calls_limited", .busy),
             ("not_found", .unavailable), ("voice_insecure_server", .unavailable), ("upgrade_required", .unavailable), ("voice_engine_closed", .unavailable),
             ("ai_consent_required", .consent), ("consent", .consent), ("voice_gemini_terms_required", .consent),
-            ("unreachable", .offline), ("dropped", .offline), ("provider", .offline), ("a-code-of-tomorrow", .offline),
+            ("unreachable", .offline), ("dropped", .offline), ("provider", .provider), ("voice_provider_unreachable", .provider),
+            ("protocol", .unavailable), ("voice_relay_upgrade", .unavailable), ("a-code-of-tomorrow", .unavailable),
         ]
         for (code, failure) in failures { check(CarPlayFailure(code: code) == failure, "\(code) reads \(failure)") }
+        check(CarPlayFailure(code: nil, status: 401) == .signedOut, "an HTTP 401 is not an offline failure")
 
         // What the car shows never tells the driver to use the iPhone, and never names a setting, a provider or a key.
-        let all: [CarPlayFailure] = [.signedOut, .offline, .notSetUp, .microphone, .callActive, .busy, .unavailable, .consent, .noComputer]
+        let all: [CarPlayFailure] = [.signedOut, .offline, .notSetUp, .microphone, .callActive, .busy, .unavailable, .consent, .noComputer, .provider]
         let shown = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
             + [CarPlayWords.mainSection, CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok, CarPlayWords.waiting(3)]
         for words in shown {
@@ -102,7 +143,8 @@ enum CarPlayModelTests {
         guard CommandLine.arguments.count > 1 else { return print("CarPlay model tests passed (strings not checked)") }
         let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as? [String: Any]
         let strings = catalog?["strings"] as? [String: Any] ?? [:]
-        let languages = ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant"]
+        let languages = ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant",
+                         "hi", "pt-PT", "it", "bn", "ru", "ur", "gn", "es-AR", "de", "pl", "uk"]
         let keys = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
             + [CarPlayWords.mainSection, CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok,
                "1 waiting for you", "%lld waiting for you", "Waiting for you", "Working", "No Bots yet"]
@@ -111,6 +153,9 @@ enum CarPlayModelTests {
             for language in languages {
                 let value = ((translations[language] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
                 check(value?.isEmpty == false, "\"\(key)\" is translated into \(language)")
+                if key == CarPlayFailure.provider.words {
+                    check(value?.count ?? 0 <= 40, "the call-ended alert is short enough in \(language)")
+                }
             }
         }
         print("CarPlay model tests passed")
