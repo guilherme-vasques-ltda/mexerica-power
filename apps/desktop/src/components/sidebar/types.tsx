@@ -86,6 +86,8 @@ export type Item = {
   leavable?: boolean
   /** Why the row carries its dot, for attention navigation. */
   dot?: RowDot
+  /** Its run already reports a failure (the alert mark in ChatRowStatus). */
+  failed?: boolean
   /** A task's project folder. */
   projectPath?: string
   /** The team project a task opened in, or a Bot was moved into (MEP-500). */

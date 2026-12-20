@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 
 import { urlProblem } from '../../views/settings/customProviderDraft'
 
+import { keyIssuerConflict } from './apiKeyIssuer'
 import { chosenModels, providerEndpoint } from './catalog'
 import { validModel } from './checks'
 
@@ -62,7 +63,7 @@ export function useConnectionChecks(
   const clearTool = () => setState({ scope, results: { ...results, tools: undefined } })
   const check = async (action: Action) => {
     if (!ready || busy || pending.current || (action === 'tools' && !usable)) return
-    if (!/^\S{1,4096}$/u.test(apiKey)) {
+    if (!/^\S{1,4096}$/u.test(apiKey) || (entry && keyIssuerConflict(entry.id, apiKey))) {
       setState({ scope, results: { key: 'key' } })
 
       return

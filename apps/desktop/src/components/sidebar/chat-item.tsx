@@ -11,6 +11,7 @@ import {
 import { sidebarTaskState } from '../../lib/sidebarTaskState'
 import { awaitsToolApproval, rowDot } from '../../lib/subAgentState'
 import { conversationProjectId } from '../../mexerica/projects/sidebar'
+import { runFailed } from '../../mexerica/home/runFailed'
 import { botOfChannel } from '../channels/botChannel'
 import { ChatIcon } from '../channels/channelParts'
 import { canChangeGroupPhoto } from '../channels/canChangeGroupPhoto'
@@ -128,6 +129,7 @@ export function chatSidebarItem({
     // Only a status that shows: a folded parent shows the first one.
     foldedStatus: chatRowIndicator(runtimeState, false) === 'none' ? undefined : status,
     dot,
+    failed: runFailed(runtimeState),
     taskState:
       isBot || conversation.kind === 'channel'
         ? undefined
