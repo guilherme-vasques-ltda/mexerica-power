@@ -1,6 +1,9 @@
 // Workflows (MEP-1389): workflow definitions and their runs. Runs keep a snapshot of the stages so
 // an edit never changes a run already in flight.
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
 import type { RunHistoryEntry, RunStatus, WorkflowDefinition } from './policy'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
@@ -32,6 +35,7 @@ export type WorkflowRun = {
   pendingEffectKey?: string
   notBefore?: Date
   completedEffects: string[]
+  openSlot?: number
   input?: string
   lastOutput?: string
   lastVerdict?: LoopVerdictRecord
@@ -67,7 +71,45 @@ export async function setupWorkflowIndexes(): Promise<void> {
     { name: 'workflow_run_workflow_status_queue' },
   )
   await workflowRuns().createIndex(
+    { workflowId: 1, openSlot: 1 },
+    {
+      name: 'workflow_run_workflow_open_slot',
+      partialFilterExpression: { openSlot: { $exists: true } },
+      unique: true,
+    },
+  )
+  await workflowRuns().createIndex(
     { expireAt: 1 },
     { name: 'workflow_run_expire', expireAfterSeconds: 0 },
   )
+}
+
+/** Reserves a free open slot for a new run; the unique partial index settles races. */
+export async function insertOpenRun(run: WorkflowRun): Promise<WorkflowRun> {
+  const held = await workflowRuns()
+    .find(
+      {
+        workflowId: run.workflowId,
+        status: { $in: [...OPEN_RUN_STATUSES] },
+        openSlot: { $exists: true },
+      },
+      { projection: { openSlot: 1 } },
+    )
+    .toArray()
+  const taken = new Set(held.flatMap((row) => (row.openSlot === undefined ? [] : [row.openSlot])))
+
+  for (let slot = 0; slot < MAX_OPEN_RUNS_PER_WORKFLOW; slot += 1) {
+    if (taken.has(slot)) continue
+    const candidate: WorkflowRun = { ...run, openSlot: slot }
+
+    try {
+      await workflowRuns().insertOne(candidate)
+
+      return candidate
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code !== 11000) throw error
+    }
+  }
+
+  throw new AppError(409, 'too_many_runs', 'This workflow has too many open runs')
 }

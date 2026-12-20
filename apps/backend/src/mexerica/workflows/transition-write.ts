@@ -36,6 +36,7 @@ export function transitionUpdate(
   if (state.expireAt === null) unset.expireAt = ''
   if (state.pendingEffectKey === null) unset.pendingEffectKey = ''
   if (state.notBefore === null) unset.notBefore = ''
+  if (state.endedAt !== null) unset.openSlot = ''
 
   return { $set: set, $unset: unset, $inc: { version: 1 } }
 }
