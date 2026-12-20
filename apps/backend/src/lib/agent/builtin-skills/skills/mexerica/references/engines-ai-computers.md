@@ -46,6 +46,8 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 ## Computers (`Settings → Computers & AI`)
 
+- **Server memory:** the server can reduce the memory it uses for finished replies after 15 minutes of inactivity by default. Administrators can change the delay or turn it off. This does not pause the computer, move the conversation, or change how AI running on your computer keeps its working context.
+
 ### Moving a Conversation With Its Files (Desktop)
 
 - A conversation without a project can move to another computer together with its own files (the files the Bot created or received in that conversation, up to **500 files** and **200 MB**, with each file up to **25 MB**). A conversation in a project keeps moving its project folder as before.
