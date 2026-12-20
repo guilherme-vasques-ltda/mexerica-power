@@ -122,6 +122,12 @@ test('a restricted key is accepted with limits and lets the person type a model'
     assert.match(ui.container.textContent ?? '', /cannot list models/)
     assert.ok(ui.container.querySelector('input'))
     await ui.click('Test key')
+    assert.equal(
+      [...ui.container.querySelectorAll('p')].filter((p) =>
+        p.textContent?.includes('permissions do not allow this check'),
+      ).length,
+      1,
+    )
     assert.match(ui.row('Connected'), /Limited.*limited permissions/)
     assert.doesNotMatch(ui.container.textContent ?? '', /did not accept this key/)
   } finally {

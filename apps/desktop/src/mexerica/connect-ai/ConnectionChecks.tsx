@@ -93,7 +93,13 @@ export function ConnectionChecks({
         name={name}
         success={t('{count} models listed by {name}.', { count: listed.length, name })}
       />
-      <StatusLine status={results.key} name={name} success={t('Key accepted')} />
+      <StatusLine
+        status={
+          results.key === 'restricted' && results.list === 'restricted' ? undefined : results.key
+        }
+        name={name}
+        success={t('Key accepted')}
+      />
       {fixedModel && (
         <div className="text-xs text-secondary">
           {t('Model')}: {fixedModel}
