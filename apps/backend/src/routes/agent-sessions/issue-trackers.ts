@@ -9,6 +9,7 @@ import {
 import { getAccessTokenWithExpiry as getJiraAccessTokenWithExpiry } from '@/lib/byos/jira'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import { linearEnabled } from '@/mexerica/linear/availability'
 import {
   requireLinearWorkspace,
   requireLinearMemberAccess,
@@ -32,7 +33,9 @@ linearScoped.get('/credentials', () => {
   throw new AppError(
     403,
     'provenance_stamp_required',
-    'Raw Linear bearer tokens with write scope are never handed out to conversation runtimes; use POST /teams/:teamId/personal-credentials/linear/graphql instead.',
+    linearEnabled()
+      ? 'Raw Linear bearer tokens with write scope are never handed out to conversation runtimes.'
+      : 'Raw Linear bearer tokens with write scope are never handed out to conversation runtimes; use POST /teams/:teamId/personal-credentials/linear/graphql instead.',
   )
 })
 

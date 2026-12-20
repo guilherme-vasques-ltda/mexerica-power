@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Новый инструмент искусственного интеллекта</string>
+    <string name="new_runtime_sign_in">Войдите в %1$s</string>
+    <string name="new_runtime_preview">%1$s · Предпросмотр</string>
+    <string name="new_runtime_on_computer">На %1$s. Вход — на следующем шаге.</string>
+    <string name="new_runtime_name">Название инструмента ИИ</string>
+    <string name="new_runtime_name_taken">Другой инструмент искусственного интеллекта на этом компьютере уже имеет такое имя.</string>
+    <string name="new_runtime_name_help">Как этот движок ИИ отображается на компьютере и при выборе.</string>
+    <string name="new_runtime_ask_owner">Движка ИИ пока нет. Попросите владельца добавить.</string>
+    <string name="new_runtime_install">Движка ИИ пока нет. Установите Claude Code или Codex на %1$s и войдите.</string>
+    <string name="new_runtime_request_failed">Не удалось подтвердить запрос. Попробуйте снова.</string>
+</resources>

@@ -8,14 +8,28 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-/** Where a person's new files go in a team (MEP-180 S6): their own bucket, or null for none. Read only here. */
-data class StorageConnection(val bucket: String, val service: String, val state: String) {
+/**
+ * Where a person's new files go in a team (MEP-180 S6): their own bucket, or null for none. The server never sends a
+ * key back, only the last characters of its id.
+ */
+data class StorageConnection(
+    val bucket: String,
+    val service: String,
+    val state: String,
+    val region: String? = null,
+    val endpoint: String? = null,
+    val keyTail: String? = null,
+) {
+    /** The keys stopped working and the person has to type them again. */
+    val needsReconnect: Boolean get() = state == "reconnect"
+
     companion object {
         fun parse(body: String?): StorageConnection? {
             val o = body?.let(::jsonObject)?.get("connection") as? JsonObject ?: return null
             val bucket = o["bucket"].string() ?: return null
             if (o["id"].string() == null) return null
-            return StorageConnection(bucket, o["service"].string().orEmpty(), o["state"].string().orEmpty())
+            return StorageConnection(bucket, o["service"].string().orEmpty(), o["state"].string().orEmpty(),
+                o["region"].string(), o["endpoint"].string(), o["accessKeyIdTail"].string())
         }
     }
 }

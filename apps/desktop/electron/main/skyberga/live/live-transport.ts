@@ -28,6 +28,8 @@ export const TOOL_REFUSALS = Object.freeze([
   'person_busy',
   'target_changed',
   'failed',
+  'act_only',
+  'locked',
 ] as const)
 export type ToolRefusal = (typeof TOOL_REFUSALS)[number]
 export type ToolOutcome = { ok: true } | { ok: false; reason: ToolRefusal }

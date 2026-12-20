@@ -14,6 +14,7 @@ import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
 import { LocalDiagnosticsIndicator } from '../computers/LocalPressureNotice'
 import { ComputerUseControl } from '../computer-use/ComputerUseControl'
 
+import { appIsRtl } from './inline-direction'
 import { TopBarSlotContext } from './topBarSlot'
 
 import type { SidebarSlot } from '../../app/workspace/sidebarSlot'
@@ -64,7 +65,9 @@ function useCompactLogo(
 
       // Not laid out (hidden, or no layout engine): keep what we had.
       if (box.width === 0) return
-      const leadEnd = leadElement.getBoundingClientRect().right - box.left
+      const leadBox = leadElement.getBoundingClientRect()
+      // The lead controls sit on the inline-start side: the left, or the right in RTL.
+      const leadEnd = appIsRtl ? box.right - leadBox.left : leadBox.right - box.left
 
       setMeasured(box.width / 2 - LOGO_WIDTH / 2 - leadEnd < LOGO_CLEARANCE)
     }

@@ -244,12 +244,15 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       for (const label of ['Credentials', 'Computers']) {
         assert.equal(Boolean(footer.querySelector(`[aria-label="${label}"]`)), surface !== 'Berga')
       }
-      const ring = footer.querySelector('[aria-label*="context used"]')
+      const ring = footer.querySelector('[aria-label*="conversation space used"]')
 
       assert.equal(Boolean(ring), !home)
       if (!home) {
         assert.equal(ring?.querySelectorAll('circle').length, 2)
-        assert.match(ring?.getAttribute('aria-label') ?? '', /409.2K \/ 1M tokens/)
+        assert.equal(
+          ring?.getAttribute('aria-label'),
+          '41% of the conversation space used. 590,800 left of 1,000,000.',
+        )
         assert.equal(ring?.getAttribute('tabindex'), '0')
       }
     } finally {
@@ -373,12 +376,52 @@ test('a dropped attachment and the editor reach Send, and voice and Stop remain 
   }
   assert.equal(drop.current, null)
 })
+test('Cmd/Ctrl+Shift+V still sends a pasted secret to review instead of the editor', async () => {
+  const secretLine = 'DATABASE_URL=postgres://ana:senha-ficticia@db.exemplo.com.br/app'
+
+  for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+    const { host, close } = await mount(<Composer {...chat} />)
+
+    try {
+      const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+      assert.ok(editor)
+      await act(async () => {
+        editor.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'V',
+            code: 'KeyV',
+            shiftKey: true,
+            bubbles: true,
+            ...modifier,
+          }),
+        )
+        const paste = new Event('paste', { bubbles: true, cancelable: true })
+
+        Object.defineProperty(paste, 'clipboardData', {
+          value: { files: [], items: [], getData: () => secretLine },
+        })
+        editor.dispatchEvent(paste)
+      })
+      assert.ok(!editor.textContent?.includes('senha-ficticia'))
+      assert.equal(editor.textContent, '')
+      assert.ok(
+        Array.from(host.querySelectorAll('button')).some(
+          (button) => button.textContent?.trim() === 'DATABASE_URL',
+        ),
+      )
+    } finally {
+      await close()
+    }
+  }
+})
+
 test('keyboard focus opens token and quota details and permissions remain selectable', async () => {
   const { host, close } = await mount(<Composer {...chat} bypassControl={bypass} />)
 
   try {
     for (const [selector, detail] of [
-      ['[aria-label*="context used"]', /409\.2K \/ 1M tokens/],
+      ['[aria-label*="conversation space used"]', /590,800 left of 1,000,000/],
       ['button[aria-label*="92% left"]', /resets in/],
     ] as const) {
       const target = host.querySelector<HTMLElement>(selector)
@@ -494,7 +537,7 @@ test('a channel can report a runtime without exposing its move menu', async () =
     assert.ok(host.querySelector('[role=img][aria-label*="Work laptop"]'))
     assert.equal(host.querySelector('[data-keep]'), null)
     assert.equal(host.querySelector('button[aria-label*="92% left"]'), null)
-    assert.equal(host.querySelector('[aria-label*="context used"]'), null)
+    assert.equal(host.querySelector('[aria-label*="conversation space used"]'), null)
   } finally {
     await close()
   }

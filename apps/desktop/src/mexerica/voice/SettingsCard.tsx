@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { Children } from 'react'
 
 import type { ReactNode } from 'react'
 
@@ -19,7 +20,7 @@ export function SettingsCard({
   return (
     <section className="mt-8">
       {title && (
-        <h2 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-main">
+        <h2 className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold text-main">
           {title}
           {tag}
         </h2>
@@ -33,7 +34,7 @@ export function SettingsCard({
   )
 }
 
-/** One setting: its name and a short line on the left, its control on the right. */
+/** One setting: its name and a short line on the left, its control on the right, or under them when narrow. */
 export function SettingsRow({
   label,
   description,
@@ -49,14 +50,29 @@ export function SettingsRow({
 }) {
   return (
     <div className="px-4 py-3">
-      <div className={clsx('flex items-center justify-between gap-4', muted && 'opacity-50')}>
-        <div className="min-w-0">
+      <div
+        className={clsx(
+          'flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
+          muted && 'opacity-50',
+        )}
+      >
+        <div className="min-w-0 flex-1 basis-36">
           <div className="text-[13px] text-main">{label}</div>
           {description && <div className="mt-0.5 text-[12px] text-tertiary">{description}</div>}
         </div>
         {control && <div className="shrink-0">{control}</div>}
       </div>
-      {children && <div className="mt-3 space-y-2">{children}</div>}
+      {Children.toArray(children).length > 0 && <div className="mt-3 space-y-2">{children}</div>}
+    </div>
+  )
+}
+
+/** A smaller choice inside a setting: its name, and its control beside it or under it when narrow. */
+export function SettingsSubRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <span className="min-w-0 flex-1 basis-32 text-[12px] text-secondary">{label}</span>
+      {children}
     </div>
   )
 }

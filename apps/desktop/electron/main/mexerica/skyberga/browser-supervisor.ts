@@ -240,6 +240,8 @@ export function createBrowserSupervisor(options: DriverBrowserOptions) {
 
       return false
     },
+    /** Whether this process is the supervised browser, whose pages Skyberga must classify. */
+    runs: (appPid: number) => !!live?.pid && live.pid === appPid,
     /** The page of the supervised browser's bound window, from its exact binding; null otherwise. */
     pageOf(appPid: number, windowId: number): string | null {
       if (!live?.pid || live.pid !== appPid) return null

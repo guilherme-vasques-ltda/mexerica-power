@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:3b8f7a798ab74f34d627aaae03bf72751aac4e1cafb09d68841deb1df6e395f2"
+          "version": "repo-file-v1:sha256:7ad627f1f711c118864db6f8f2aebe93828a444f0598c9ee3ce260b320f2d924"
         }
       ]
     },
@@ -164,7 +164,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -192,7 +192,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx",
-          "version": "repo-file-v1:sha256:7972f98bd84b155430b2f4c1509b7e54dfd351099f55dca1e5fe80099ecfbbfa"
+          "version": "repo-file-v1:sha256:b782082b8cd3d4a35aa568c848f254402147c1fb25f6bf49d4c8db24c923c224"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/bot-subtasks.ts",
@@ -200,7 +200,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx",
-          "version": "repo-file-v1:sha256:8cce52d2ca478561f29115713d01b3105479e3266d68563ba5731c86f6d872b0"
+          "version": "repo-file-v1:sha256:3918f5560b4d5ad3e4ec633d2952d6846943ccfbf7fea7c313a292fcfae843cd"
         }
       ]
     },
@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:da66a3c771a522e3fea7db4b13451ac46985d91e138c7a5e4f7cf8ef2105dc8a"
+          "version": "repo-file-v1:sha256:5a8449fd5bf2eac50b962f1846fbf4ab8cce557b97f3827d6a80b51986404810"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
@@ -596,7 +596,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:61c30042eae8e704c85ac06c5addaf7788eea833e2814ff1222f9cb33ba392e7"
+          "version": "repo-file-v1:sha256:1d3890185b09d116cb989c1a32aa41835f3c100bb76958a67318007c4152bdfd"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -696,7 +696,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/model.test.ts",
-          "version": "repo-file-v1:sha256:97f861191de2bf69dfc7e8234a1181fbbfca5b95b12a33cc8674efb24142c015"
+          "version": "repo-file-v1:sha256:f43cefe380e2415bac7c2aec1126a3ac8ce1b92b4dfd4f8fd433a52e22d894b8"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
@@ -704,7 +704,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
-          "version": "repo-file-v1:sha256:c78b188773e5165c2d8d02071ce8b7cd5235fb7498f5e28add3444f295eff7b4"
+          "version": "repo-file-v1:sha256:f03a0d636e77f02e9796a4c837b89bd615df8d75b3db1655f293d48ac888d36f"
         }
       ]
     },
@@ -750,15 +750,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:2c9fdcd31b8589791082f56f67b3c7e900a6f229f2e1c5e692a798f4177f4d40"
+          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:858491b598605e847a149748ddf52928c4b6e94fcb10064a4143f6093ee40322"
+          "version": "repo-file-v1:sha256:f880d5678e0688eae5ace775f17f4230670c1507ce7fa49a02c636b30e743310"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:1621fc06cc15f95d77b6756d3d1b0b79881db2fad24fb827ee0fa53856b4f935"
+          "version": "repo-file-v1:sha256:464e83f2674a7f0f82fa26ec753137c93c2c5398e68abb38ab52cb5ba5e201f9"
         }
       ]
     },
@@ -790,11 +790,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/created-item.ts",
-          "version": "repo-file-v1:sha256:4b1bd72c28cc515e65d0d039c2a8fb01a7cd1a529fe7217ea0c2e3944dec1bb1"
+          "version": "repo-file-v1:sha256:aa5dc2ce07c48a86fd9a548dab2badad2bccd275ad25f0c01dcda11d94830107"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx",
-          "version": "repo-file-v1:sha256:688c6141d340518c77bfee4843997d2d2935c3a42088900015a42958090e0ce5"
+          "version": "repo-file-v1:sha256:c9feffcf94c2310801d4fe1b8c464ae462568e0f1e2625404cf3292cb0c05cca"
         }
       ]
     },
@@ -866,7 +866,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:3b8f7a798ab74f34d627aaae03bf72751aac4e1cafb09d68841deb1df6e395f2"
+          "version": "repo-file-v1:sha256:7ad627f1f711c118864db6f8f2aebe93828a444f0598c9ee3ce260b320f2d924"
         }
       ]
     }

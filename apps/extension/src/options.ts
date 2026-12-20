@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MexericaClient } from './api/mexerica-client'
 import { mountMexericaAuthView } from './shared/auth-view'
-import { currentLocale, setLocale, t } from './shared/i18n'
+import { currentLocale, LOCALE_OPTIONS, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
 import { normalizeServerUrl, STATUS_PORT_NAME } from './shared/protocol'
 import {
@@ -272,11 +272,7 @@ async function render(): Promise<void> {
   const langSel = document.createElement('select')
 
   langSel.className = 'opts-select'
-  for (const [val, label] of [
-    ['auto', 'Auto'],
-    ['pt-BR', 'Português (Brasil)'],
-    ['en', 'English'],
-  ] as const) {
+  for (const [val, label] of [['auto', 'Auto'], ...LOCALE_OPTIONS] as const) {
     const opt = document.createElement('option')
 
     opt.value = val

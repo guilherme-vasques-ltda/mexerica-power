@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_storage_place_title">Onde ficam os arquivos</string>
-    <string name="mexerica_storage_place_bucket">Os arquivos novos vão para o seu bucket “%1$s”.</string>
-    <string name="mexerica_storage_place_none">Nenhum bucket seu está conectado nesta equipe.</string>
+    <string name="mexerica_storage_place_bucket">Os arquivos novos vão para o seu espaço de armazenamento “%1$s”.</string>
+    <string name="mexerica_storage_place_none">Nenhum espaço de armazenamento seu está conectado nesta equipe.</string>
     <string name="mexerica_storage_move_start">Mudar meus arquivos de lugar</string>
     <string name="mexerica_storage_move_start_note">Copia os seus arquivos desta equipe para onde os arquivos novos vão agora. As cópias antigas ficam até você dizer sim.</string>
     <string name="mexerica_storage_move_progress">Mudando arquivos… %1$d de %2$d</string>
-    <string name="mexerica_storage_move_to_bucket">Para o seu bucket “%1$s”</string>
+    <string name="mexerica_storage_move_to_bucket">Para o seu espaço “%1$s”</string>
     <string name="mexerica_storage_move_to_device">Para o seu computador</string>
     <string name="mexerica_storage_move_to_server">Para o espaço deste servidor</string>
     <string name="mexerica_storage_move_cancel">Parar a mudança</string>

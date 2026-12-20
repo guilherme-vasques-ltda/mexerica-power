@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:f9e5bce6930bbdc891fa7d913ce8890c546a06ed4e11d50c4cebb68c37eff4c7"
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -188,7 +188,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts",
-          "version": "repo-file-v1:sha256:902bc06af296c5c4276addd39a72bba987029485f7327a476a83052e2de59b37"
+          "version": "repo-file-v1:sha256:635719e385a165407e5ef09935a85cbd7a4193fba35e602b6ab292d1695de781"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx",
@@ -228,11 +228,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:f9e5bce6930bbdc891fa7d913ce8890c546a06ed4e11d50c4cebb68c37eff4c7"
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:63d0457511316ba4258110ec39b73abda9e86983557ff8d5b8a54f9d34e5f034"
+          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
         }
       ]
     },
@@ -452,11 +452,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3b90656210d23b8ad49c418f6a54c82e91880a4e91cffe6f1414dc9698d773d2"
+          "version": "repo-file-v1:sha256:bd17e39840c5fe203a83acd861fbb35f141d676ec821ff3721d4dd919d4b4fd8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts",
-          "version": "repo-file-v1:sha256:77eaa87702b786f8ef4d693aa2f4d9a66bda637e1eb5a786091a677faaef143f"
+          "version": "repo-file-v1:sha256:d094e9b98b0b5d4788f1012a0deb78592cfe404acb2a5784ec085322f23b0e8f"
         }
       ]
     },
@@ -620,15 +620,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
-          "version": "repo-file-v1:sha256:d7f3b6c3ed8e7ff407d7a420c550db5eb63c1dd427cb6923598fa913a9c66d35"
+          "version": "repo-file-v1:sha256:db75cb874fbdfac9157d5a0cac3706405b27db38364aef73b106951a8cf07671"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:040813e101f2f860df172f72b333a8acf4d463f5d7e1c24be646e44221d1269e"
+          "version": "repo-file-v1:sha256:4422fd934062db30e2ec64a0c214df218d29f44b6bf7214d45d6d49338bd51cd"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
-          "version": "repo-file-v1:sha256:2f1b5a809317d938138cab5893256ac045a6299562973c3a8a85786ad8eba49b"
+          "version": "repo-file-v1:sha256:444ed48c3615d29a2b56672d067b07a3e0bda82bb7a6e82512923f05f4a37c04"
         }
       ]
     },
@@ -736,11 +736,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:f9e5bce6930bbdc891fa7d913ce8890c546a06ed4e11d50c4cebb68c37eff4c7"
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:63d0457511316ba4258110ec39b73abda9e86983557ff8d5b8a54f9d34e5f034"
+          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
         }
       ]
     },
@@ -798,7 +798,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:f9e5bce6930bbdc891fa7d913ce8890c546a06ed4e11d50c4cebb68c37eff4c7"
+          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",

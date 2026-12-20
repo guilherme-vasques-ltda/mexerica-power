@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">বিজ্ঞাপন, পণ্য গবেষণা, Amazon, Mercado Livre, Shopee এবং Titanos ERP। শুধু পড়ুন।</string>
+    <string name="mexerica_official_mcp_text_otto">Otto Doti-তে কনটেন্ট ও ড্রাফ্ট। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_visor">ওপেন ফাইন্যান্সের মাধ্যমে আপনার অ্যাকাউন্ট, কার্ড, খরচ এবং বাজেট। শুধু পড়ুন।</string>
+    <string name="mexerica_official_mcp_text_higgsfield">আপনার Higgsfield প্রকল্প ও ছবি/ভিডিও তৈরি। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_helium10">Helium 10-এ Amazon কীওয়ার্ড, পণ্য, প্রতিযোগী ও লাভ। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_text_junglescout">Jungle Scout-এ Amazon বিভাগ, ব্র্যান্ড, বিক্রি ও কীওয়ার্ড। শুধু পড়ার জন্য।</string>
+    <string name="mexerica_official_mcp_unavailable">এই সার্ভারে এখনও উপলব্ধ নেই</string>
+    <string name="mexerica_official_mcp_reconnect">আবার সাইন ইন করুন</string>
+    <string name="mexerica_official_mcp_connected_line">যুক্ত · শুধু আপনি</string>
+    <string name="mexerica_official_mcp_reconnect_line">চালিয়ে যেতে আবার সাইন ইন করুন</string>
+    <string name="mexerica_official_mcp_closing">বিচ্ছিন্ন হচ্ছে…</string>
+    <string name="mexerica_official_mcp_own_sign_in">আপনি সেবার নিজস্ব পৃষ্ঠায় সাইন ইন করেন। Mexerica কখনো আপনার পাসওয়ার্ড দেখে না।</string>
+    <string name="mexerica_official_mcp_broad_title">বিস্তৃত অনুমতি</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s শুধু একটি বড় অনুমতি দেয়। Mexerica এটিকে শুধু পড়ার মধ্যে সীমিত রাখে।</string>
+    <string name="mexerica_official_mcp_broad_accept">আমি বুঝেছি এবং চালিয়ে যেতে চাই</string>
+    <string name="mexerica_official_mcp_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
+    <string name="mexerica_official_mcp_disconnect_title">%1$s সংযোগ বিচ্ছিন্ন করবেন?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica সঙ্গে সঙ্গে আপনার %1$s অ্যাকাউন্ট ব্যবহার বন্ধ করে ও অ্যাক্সেস বাতিল করতে বলে।</string>
+    <string name="mexerica_official_mcp_connected">%1$s যুক্ত হয়েছে।</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s বিচ্ছিন্ন হয়েছে।</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s এখান থেকে বিচ্ছিন্ন হয়েছে, কিন্তু সেবা নিশ্চিত করেনি। %1$s সাইটেও বাতিল করুন।</string>
+    <string name="mexerica_official_mcp_error_broad">চালিয়ে যেতে অনুমতিটি গ্রহণ করুন।</string>
+    <string name="mexerica_official_mcp_error_changed">সেবা সাইন ইন বদলেছে। পরে চেষ্টা করুন।</string>
+    <string name="mexerica_official_mcp_error_expired">সাইন ইনের মেয়াদ শেষ। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_official_mcp_error_cancelled">সাইন-ইন বাতিল করা হয়েছে৷</string>
+    <string name="mexerica_official_mcp_error_failed">যুক্ত করা যায়নি। আবার চেষ্টা করুন।</string>
+</resources>

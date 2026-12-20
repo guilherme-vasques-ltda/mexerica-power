@@ -10,6 +10,8 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
     var move = false
     var backup = false
     var device = false
+    /// Connecting a bucket of the person's own from the app (MEP-1270).
+    var s3 = false
 
     static let none = StorageCapabilities(botStorage: false, shared: false, quota: false)
 
@@ -19,7 +21,8 @@ nonisolated struct StorageCapabilities: Equatable, Sendable {
                                    quota: BotStorageJSON.isTrue(root["botStorageQuota"]),
                                    move: BotStorageJSON.isTrue(root["botStorageMove"]),
                                    backup: BotStorageJSON.isTrue(root["botStorageBackup"]),
-                                   device: BotStorageJSON.isTrue(root["botStorageDevice"]))
+                                   device: BotStorageJSON.isTrue(root["botStorageDevice"]),
+                                   s3: BotStorageJSON.isTrue(root["botStorageS3"]))
     }
 }
 
@@ -165,8 +168,13 @@ nonisolated enum BotStoragePaths {
 /// host and port as the configured API, under its path, at `/mexerica-storage/objects/<ticket>`, with no
 /// credentials, query or fragment. Anything else is refused.
 nonisolated func botDownloadURL(_ data: Data?, server: URL) -> URL? {
-    guard let link = BotStorageJSON.object(data)?["url"] as? String,
-          !link.contains(where: { $0 == "?" || $0 == "#" || $0 == "\\" || $0.isWhitespace }),
+    guard let link = BotStorageJSON.object(data)?["url"] as? String else { return nil }
+    return botObjectURL(link, server: server)
+}
+
+/// The same check for a link the bytes are sent to or fetched from: this app's own server's ticket link, nothing else.
+nonisolated func botObjectURL(_ link: String, server: URL) -> URL? {
+    guard !link.contains(where: { $0 == "?" || $0 == "#" || $0 == "\\" || $0.isWhitespace }),
           let url = URLComponents(string: link), let base = URLComponents(url: server, resolvingAgainstBaseURL: false),
           let scheme = url.scheme?.lowercased(), scheme == base.scheme?.lowercased(), scheme == "https" || scheme == "http",
           let host = url.host?.lowercased(), host == base.host?.lowercased(), !host.isEmpty,

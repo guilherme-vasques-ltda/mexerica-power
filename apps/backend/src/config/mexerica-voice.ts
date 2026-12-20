@@ -8,6 +8,19 @@ export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as c
 /** The providers a person may pick to transcribe audio and video: Mamute, the default, and Deepgram. */
 export const DEFAULT_TRANSCRIPTION_PROVIDERS = ['mamute', 'deepgram'] as const
 
+/**
+ * The providers a person may pick to turn the microphone into text: the first three and the ones
+ * added with their own key (Deepgram, ElevenLabs Scribe, Meta's Muse).
+ */
+export const DEFAULT_DICTATION_PROVIDERS = [
+  'openai',
+  'google',
+  'xai',
+  'deepgram',
+  'elevenlabs',
+  'meta',
+] as const
+
 /** A comma-separated list of providers, or the default when the variable is not set. */
 function providerList(value: string | undefined, fallback: readonly string[]): readonly string[] {
   if (value === undefined) return fallback
@@ -40,6 +53,11 @@ export type MexericaVoiceSettings = {
    * outside the list is refused with its own error, never sent to another provider.
    */
   transcriptionProviders?: readonly string[]
+  /**
+   * The providers a person may pick for dictation: all of them by default. A provider outside the
+   * list is neither offered nor called, and a request for it is refused with its own error.
+   */
+  dictationProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -81,13 +99,47 @@ export type MexericaVoiceSettings = {
   berga?: boolean
   /**
    * Lets a person give, in the app and before a call, what the Berga may do by voice in that one
-   * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
+   * call (voice/relay/berga-drive.ts). A switch of its own, on by default, and only with `berga`.
    */
   bergaActs?: boolean
+  /**
+   * Narrows that switch to some people, for an emergency: `team:person` pairs, as their
+   * 24-character ids. Not set, it is on for everyone. Set, it is on for those pairs only; anything
+   * in it that is not such a pair is dropped, so a list with nothing valid is nobody, never everyone.
+   */
+  bergaActsFor?: readonly string[]
+  /**
+   * Shows each person their month of voice use on their own keys, its approximate cost at the
+   * providers' list prices, and an optional monthly cap. On by default; off, the apps show none of
+   * it and no cap is applied, as with a server that predates it.
+   */
+  cost?: boolean
 }
+
+const PAIR = /^[a-f0-9]{24}:[a-f0-9]{24}$/u
+const pairs = (raw?: string) => [
+  ...new Set(
+    (raw ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => PAIR.test(entry)),
+  ),
+]
+
+/** Whether this person, in this team, may give the Berga what to do by voice and have it used. */
+export const bergaActsAllowed = (
+  settings: Pick<MexericaVoiceSettings, 'berga' | 'bergaActs' | 'bergaActsFor'>,
+  teamId: string | undefined,
+  userId: string,
+) =>
+  settings.berga === true &&
+  settings.bergaActs === true &&
+  (settings.bergaActsFor === undefined ||
+    (Boolean(teamId) && settings.bergaActsFor.includes(`${teamId}:${userId}`)))
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
+  const listed = optional('MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST')?.trim()
 
   return {
     enabled,
@@ -103,6 +155,10 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     transcriptionProviders: providerList(
       optional('MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS'),
       DEFAULT_TRANSCRIPTION_PROVIDERS,
+    ),
+    dictationProviders: providerList(
+      optional('MEXERICA_VOICE_DICTATION_PROVIDERS'),
+      DEFAULT_DICTATION_PROVIDERS,
     ),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
@@ -126,6 +182,8 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
     bergaActs:
-      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', false),
+      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', true),
+    ...(listed ? { bergaActsFor: pairs(listed) } : {}),
+    cost: enabled && bool('MEXERICA_VOICE_COST', true),
   }
 }

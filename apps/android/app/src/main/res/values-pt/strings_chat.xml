@@ -92,7 +92,7 @@
     <string name="chat_share_team_access">Acesso da equipe</string>
     <string name="chat_share_deactivated">Desativado</string>
     <string name="chat_share_owner">Proprietário</string>
-    <string name="chat_share_role_for">Função de %1$s</string>
+    <string name="chat_share_role_for">Função de %1$s: %2$s</string>
     <string name="chat_share_let_reply">Permitir que respondam</string>
     <string name="chat_share_remove">Remover</string>
     <string name="chat_share_owner_only">Só o proprietário pode alterar quem tem acesso.</string>
@@ -130,7 +130,7 @@
     <string name="chat_upload_cancel">Cancelar envio</string>
     <string name="chat_upload_retry">Tentar mensagem com anexo de novo</string>
     <string name="chat_upload_remove">Remover mensagem com anexo</string>
-    <string name="chat_computers_and_runtimes">Computadores e IAs</string>
+    <string name="chat_computers_and_runtimes">Computadores e IA</string>
     <string name="chat_agent_fallback_title">Tarefa</string>
     <string name="chat_memory_updated">Memória atualizada</string>
     <string name="chat_reasoning_thinking">Pensando…</string>

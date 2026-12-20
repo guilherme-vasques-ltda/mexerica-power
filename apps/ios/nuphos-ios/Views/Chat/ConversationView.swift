@@ -715,7 +715,9 @@ struct UserBubble: View {
         VStack(alignment: .trailing, spacing: 6) {
             if let sender {
                 HStack(spacing: 6) {
-                    if let url = sender.avatar {
+                    if sender.removed {
+                        MexericaRemovedAvatar(size: 20)
+                    } else if let url = sender.avatar {
                         RemoteImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { LucideIcon("circle-user-round") }
                             .frame(width: 20, height: 20).clipShape(Circle())
                     }
@@ -843,14 +845,16 @@ struct UploadProgressBar: View {
 /// A segment crossing the bar again and again while the upload's size is unknown.
 private struct UploadSweep: View {
     @State private var crossed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { box in
             Capsule().fill(Theme.brand)
-                .frame(width: box.size.width * 0.4)
-                .offset(x: crossed ? box.size.width : -box.size.width * 0.4)
+                .frame(width: reduceMotion ? box.size.width * 0.5 : box.size.width * 0.4)
+                .offset(x: reduceMotion ? box.size.width * 0.25 : (crossed ? box.size.width : -box.size.width * 0.4))
         }
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: false)) { crossed = true }
         }
     }
@@ -1105,7 +1109,7 @@ struct EventLine: View {
                         AgentAvatar(agentId: agentId, runtime: post.runtime, size: 16, showBadge: false)
                     } else {
                         AvatarView(user: NuphosUser(id: "", email: "", name: post.sender.name, username: "",
-                                                    avatarURL: post.sender.avatar?.absoluteString ?? ""), size: 16)
+                                                    avatarURL: post.sender.avatar?.absoluteString ?? "", removed: post.sender.removed), size: 16)
                     }
                 }
                 Text(post.sender.name).fontWeight(.medium).foregroundStyle(Theme.heading).fixedSize()

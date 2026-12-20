@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">آپ کی وائس کیز</string>
+    <string name="mexerica_voice_keys_help">لائیو کالز اور فراہم کنندہ کی آوازیں آپ کی اپنی کلید استعمال کرتی ہیں، جس کا بل فراہم کنندہ کے ذریعہ آپ کو دیا جاتا ہے۔ کلید کی جانچ پڑتال کی جاتی ہے، پھر سرور پر خفیہ کردہ ذخیرہ کیا جاتا ہے؛ یہ دوبارہ کبھی نہیں دکھایا جاتا ہے، اور کبھی بھی آپ کے Bots یا چیٹ تک نہیں پہنچتا ہے۔</string>
+    <string name="mexerica_voice_key_none">کوئی چابی نہیں</string>
+    <string name="mexerica_voice_key_ending">%1$s میں کلیدی اختتام</string>
+    <string name="mexerica_voice_key_broken">%1$s میں کلید کے اختتام نے کام کرنا چھوڑ دیا</string>
+    <string name="mexerica_voice_key_paste">ایک چابی چسپاں کریں</string>
+    <string name="mexerica_voice_key_replace">چابی بدل دیں</string>
+    <string name="mexerica_voice_key_save">محفوظ کریں</string>
+    <string name="mexerica_voice_key_test">ٹیسٹ</string>
+    <string name="mexerica_voice_key_remove">ہٹا دیں</string>
+    <string name="mexerica_voice_key_invalid">فراہم کنندہ نے یہ کلید قبول نہیں کی۔</string>
+    <string name="mexerica_voice_key_malformed">یہ ایک رسائی کلید کی طرح نہیں لگتا ہے۔</string>
+    <string name="mexerica_voice_key_limited">بہت زیادہ کلیدی چیکس۔ بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_voice_key_unreachable">آواز فراہم کرنے والے تک نہیں پہنچ سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_voice_key_testing">جانچ ہو رہی ہے…</string>
+    <string name="mexerica_voice_key_works">یہ کلید کام کرتی ہے۔</string>
+    <string name="mexerica_voice_key_test_failed">کلید کی جانچ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_voice_key_get_openai">ایک OpenAI کلید حاصل کریں</string>
+    <string name="mexerica_voice_key_get_google">گوگل کلید حاصل کریں</string>
+    <string name="mexerica_voice_key_get_xai">ایک Grok (xAI) کلید حاصل کریں</string>
+</resources>

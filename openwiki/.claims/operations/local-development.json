@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         },
         {
           "resource": "repo://scripts/check-layer-imports.mjs",
@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         },
         {
           "resource": "repo://scripts/check-path-case.mjs",
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",

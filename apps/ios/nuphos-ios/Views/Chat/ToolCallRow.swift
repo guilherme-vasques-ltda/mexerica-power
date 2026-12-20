@@ -177,6 +177,7 @@ struct ToolRunView: View {
     @State private var userOpen: Bool?
     @State private var attentionFor: String?
     @Environment(\.transcriptReadingInteraction) private var readingInteraction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var tools: [ChatPart.ToolPart] { items.compactMap(\.tool) }
     private var latest: ChatPart.ToolPart? { tools.last }
@@ -231,7 +232,7 @@ struct ToolRunView: View {
                 }
             }
         }
-        .animation(.snappy(duration: 0.22), value: latest?.toolCallId)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: latest?.toolCallId)
         .onChange(of: latest?.state == .approvalRequested ? latest?.toolCallId : nil) { _, id in
             // A new authorization request overrides whatever the user folded.
             if let id, id != attentionFor { attentionFor = id; userOpen = nil }
@@ -391,9 +392,10 @@ struct ActivityRow: View {
 
 private struct ShimmerModifier: ViewModifier {
     var active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        if active {
+        if active && !reduceMotion {
             TimelineView(.animation(minimumInterval: 1 / 30)) { context in
                 let phase = (context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6)) / 1.6
                 content

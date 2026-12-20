@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Stop and Resume for the bots on this computer (MEP-1077). Only the app's own window reaches
-// these channels, so only a person at this computer resumes; a phone may only pause, through the
-// computer-access request.
+// these channels. A phone pauses through the computer-access request, and resumes there only
+// for the owner with "resume from the phone" on (MEP-1241).
 import path from 'node:path'
 
 import { app, BrowserWindow } from 'electron'
@@ -11,7 +11,9 @@ import {
   computerUsePaused,
   onComputerAccessRevoked,
   pauseComputerUse,
+  readComputerPreferences,
   resumeComputerUse,
+  writeComputerPreferences,
 } from '../main/local-runtime/computer-access.ts'
 
 import {
@@ -68,5 +70,16 @@ export const computerUseChannels = {
     computerUseChanged()
 
     return state()
+  },
+  // Mexerica (MEP-1241): how free the Bots are changes only from this computer's own window.
+  'mexerica:computerPreferences': (event: IpcMainInvokeEvent) => {
+    owner(event)
+
+    return readComputerPreferences(dataDir())
+  },
+  'mexerica:setComputerPreferences': (event: IpcMainInvokeEvent, next: unknown) => {
+    owner(event)
+
+    return writeComputerPreferences(dataDir(), next)
   },
 }

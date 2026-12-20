@@ -2,6 +2,8 @@ import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { removeProjectDeliverables } from './deliverables/store'
+
 import type { ProjectDoc } from './schema'
 
 export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
@@ -63,5 +65,11 @@ export const mongoProjectStore: ProjectStore = {
       { $set: { ...changes, updatedAt: now }, $inc: { revision: 1 } },
       { returnDocument: 'after' },
     ),
-  remove: async (teamId, id) => (await projects().deleteOne({ _id: id, teamId })).deletedCount > 0,
+  async remove(teamId, id) {
+    const gone = (await projects().deleteOne({ _id: id, teamId })).deletedCount > 0
+
+    await removeProjectDeliverables(teamId, id)
+
+    return gone
+  },
 }

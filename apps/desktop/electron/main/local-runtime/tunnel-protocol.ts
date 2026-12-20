@@ -118,9 +118,13 @@ export type LocalRuntimeTunnelStatus = {
   stopMarks?: Record<'screen' | 'apps' | 'terminal', string>
   /** The person paused computer use here; only this computer resumes it (MEP-1077). */
   computerPaused?: boolean
+  /** Mexerica (MEP-1241): how free the owner's own Bots are here; set with `method: 'computerAccess'`. */
+  computerPreferences?: { avoidBrowsers: boolean; askEachApp: boolean; phoneResume: boolean }
   desktops?: { sessionId: string; display: number }[]
   /** Opens a conversation's desktop on request (`method: 'desktop'`). */
   desktopOpen?: boolean
+  /** It can serve a desktop as H.264 over WebRTC, besides the RFB bytes (#7476). */
+  webrtc?: boolean
   /** What it opens is this computer's own screen, not a desktop per conversation (#5321). */
   ownScreen?: boolean
   /** This computer keeps bots' files under ~/.mexerica/storage (`mexerica/bot-storage-device.ts`). */

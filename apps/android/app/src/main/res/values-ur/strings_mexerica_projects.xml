@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_projects_title">پروجیکٹس</string>
+    <string name="mexerica_projects_leave">پروجیکٹ چھوڑیں</string>
+    <string name="mexerica_projects_failed">بچا نہیں سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_projects_empty">ابھی کوئی پروجیکٹ نہیں۔ پروجیکٹ ٹیم کے GitHub ریپوزٹریز اور ہدایات اکٹھے کرتا ہے۔</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d ریپوزٹری</item>
+        <item quantity="other">%1$d ریپوزٹریز</item>
+    </plurals>
+    <string name="mexerica_projects_new">نیا پروجیکٹ</string>
+    <string name="mexerica_projects_who_team">ٹیم میں ہر کوئی</string>
+    <string name="mexerica_projects_who_me">صرف میں</string>
+    <string name="mexerica_projects_who_members">جن لوگوں کو میں منتخب کرتا ہوں</string>
+    <string name="mexerica_projects_edit">پروجیکٹ ترمیم کریں</string>
+    <string name="mexerica_projects_folder">ہر کمپیوٹر پر فولڈر: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub ذخیرے</string>
+    <string name="mexerica_projects_no_repos">ابھی کوئی ریپوزٹری نہیں۔</string>
+    <string name="mexerica_projects_instructions">پروجیکٹ کی ہدایات</string>
+    <string name="mexerica_projects_inside">اس میں کام اور Bots</string>
+    <string name="mexerica_projects_inside_empty">اس پروجیکٹ میں ابھی کچھ نہیں کھلا۔</string>
+    <string name="mexerica_projects_new_task">اس پروجیکٹ میں نیا کام</string>
+    <string name="mexerica_projects_name">پروجیکٹ کا نام</string>
+    <string name="mexerica_projects_branch">شاخ</string>
+    <string name="mexerica_projects_remove_repo">%1$s کو ہٹا دیں</string>
+    <string name="mexerica_projects_loading_repos">ریپوزٹریز لوڈ ہو رہی ہیں…</string>
+    <string name="mexerica_projects_no_more_repos">مزید ذخیرے نہیں۔ مزید دیکھنے کے لیے ترتیبات میں GitHub کو مربوط کریں۔</string>
+    <string name="mexerica_projects_add_repo">GitHub ذخیرہ کو لنک کریں</string>
+    <string name="mexerica_projects_who">اسے کون دیکھتا ہے</string>
+    <string name="mexerica_projects_shared_bots">Bots دوسرے لوگ جن سے بات کرتے ہیں صرف ان منصوبوں میں شامل ہو سکتے ہیں جو پوری ٹیم دیکھتی ہے۔</string>
+    <string name="mexerica_projects_delete">پروجیکٹ کو حذف کریں</string>
+    <string name="mexerica_projects_create">پروجیکٹ بنائیں</string>
+    <string name="mexerica_projects_save">محفوظ کریں</string>
+    <string name="mexerica_projects_delete_title">%1$s کو حذف کریں؟</string>
+    <string name="mexerica_projects_delete_body">اس کے کام اور Bots پروجیکٹ کے بغیر رہتے ہیں۔ کمپیوٹر پر پہلے سے موجود کلون حذف نہیں ہوتے ہیں۔</string>
+    <string name="mexerica_projects_bot_menu">پروجیکٹ</string>
+    <string name="mexerica_projects_bot_title">%1$s کا پروجیکٹ</string>
+    <string name="mexerica_projects_none">کوئی پروجیکٹ نہیں</string>
+</resources>

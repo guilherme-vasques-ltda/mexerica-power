@@ -1,5 +1,6 @@
 // Mexerica (MEP-1207): zero-token gate checks for scheduled Triggers and Loops.
 // A gate runs before waking the LLM; on `skip`, zero tokens are spent.
+import type { HostLookup, pinnedRequest } from '@/lib/net/safe-outbound'
 
 export const DEFAULT_GATE_TIMEOUT_MS = 60_000
 export const MIN_GATE_TIMEOUT_MS = 1_000
@@ -10,9 +11,6 @@ export const MAX_GATE_ARG_LENGTH = 1_024
 export const MAX_GATE_COMMAND_LENGTH = 512
 export const MAX_GATE_URL_LENGTH = 2_048
 export const MAX_GATE_EXPECT_BODY_LENGTH = 512
-export const MAX_GATE_HEADER_COUNT = 16
-export const MAX_GATE_HEADER_NAME_LENGTH = 128
-export const MAX_GATE_HEADER_VALUE_LENGTH = 512
 export const GATE_KILL_GRACE_MS = 2_000
 
 /** Recorded only when a human owner explicitly configures or approves an `exec` gate. */
@@ -39,13 +37,13 @@ export type HttpGateMethod = 'GET' | 'HEAD'
 
 /**
  * Performs a read-only HTTPS request and checks the status code and optional body substring.
- * Private, loopback, and link-local hosts are rejected by default to prevent SSRF.
+ * The destination is resolved once, checked against private and reserved ranges, and the
+ * connection is pinned to that address. No custom headers are stored or sent.
  */
 export type HttpGate = {
   kind: 'http'
   url: string
   method?: HttpGateMethod
-  headers?: Record<string, string>
   timeoutMs?: number
   /** Expected HTTP status code. Defaults to 200. */
   expectStatus?: number
@@ -70,8 +68,6 @@ export type GateEvaluationResult = {
   truncated?: boolean
 }
 
-export type GateDnsLookup = (hostname: string) => Promise<readonly string[]>
-
 export type GateActor = string | { userId: string; sessionId?: string; agentCaller?: boolean }
 
 export type GateEvaluationContext = {
@@ -81,8 +77,9 @@ export type GateEvaluationContext = {
   /** Optional overrides for tests. */
   execGatesEnabled?: boolean
   execCommandAllowlist?: readonly string[]
+  httpGatesEnabled?: boolean
   maxConcurrent?: number
-  allowPrivateHttpHosts?: boolean
   childEnv?: Record<string, string>
-  dnsLookup?: GateDnsLookup
+  lookup?: HostLookup
+  request?: typeof pinnedRequest
 }

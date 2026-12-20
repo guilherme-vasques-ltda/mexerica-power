@@ -1,0 +1,33 @@
+# Ponto de encontro (STUN) para a tela ao vivo por WebRTC. Opcional: sem este arquivo
+# e sem WEBRTC_STUN_URLS no .env, a tela continua pelo caminho de sempre (WebSocket).
+# Passo a passo, porta e como medir: stun.md.
+#
+#   cd deploy/compose
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml \
+#     -f ../mexerica/stun.compose.yml up -d
+#
+# So STUN: o servidor apenas diz a cada aparelho o endereco pelo qual ele e visto.
+# O video nao passa por aqui e nao ha ponte (TURN) nem segredo.
+#
+# No .env (veja env.exemplo):
+# - WEBRTC_STUN_URLS: o endereco publico deste STUN, por exemplo
+#   stun:stun.example.com:3478. Vazio = WebRTC desligado para todos.
+services:
+  stun:
+    image: docker.io/coturn/coturn:4.7.0
+    restart: unless-stopped
+    # A rede do proprio servidor: o STUN precisa ver o endereco de origem real de quem pergunta.
+    network_mode: host
+    command:
+      - --stun-only
+      - --listening-port=3478
+      - --no-tls
+      - --no-dtls
+      - --no-cli
+      - --fingerprint
+      - --no-software-attribute
+      - --log-file=stdout
+      - --simple-log
+  backend:
+    environment:
+      WEBRTC_STUN_URLS: ${WEBRTC_STUN_URLS:?defina WEBRTC_STUN_URLS no .env com o endereco publico do STUN (veja deploy/mexerica/stun.md)}

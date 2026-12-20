@@ -4,6 +4,7 @@ import { BrowserWindow } from 'electron'
 import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
+import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
@@ -11,10 +12,13 @@ import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
 import { googleCalendarChannels, startGoogleCalendar } from './google-calendar'
 import { googleCalendarDataChannels } from './google-calendar-data'
+import { linearChannels } from './linear'
 import { officialMcpChannels, startOfficialMcp } from './official-mcp'
+import { ottoChannels } from './otto'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
+import type { OfficialMcpSignInTarget } from './official-mcp'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /**
@@ -31,9 +35,13 @@ export const chatConnectChannels = {
     teamId: string,
     provider: string,
     acceptBroad?: boolean,
-  ) => startOfficialMcp(teamId, provider, acceptBroad).then(openExternal),
+    target?: OfficialMcpSignInTarget,
+  ) => startOfficialMcp(teamId, provider, acceptBroad, target).then(openExternal),
   ...googleCalendarChannels,
   ...googleCalendarDataChannels,
+  ...ottoChannels,
+  ...calendlyChannels,
+  ...linearChannels,
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
   'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>

@@ -4,8 +4,10 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
+import { bergaActsAllowed } from '@/config/mexerica-voice'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { meterVoiceUse } from '@/mexerica/metering/sources'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { accountVoicesFor } from './account-voices'
@@ -13,8 +15,10 @@ import { audioToolRoutes } from './audio-tools/routes'
 import { mongoAudioToolsStore } from './audio-tools/store'
 import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
-import { STT_PROVIDERS, VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
+import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
+import { mongoVoiceCostDeps, overCapGuard } from './cost/cap'
+import { voiceCostRoutes } from './cost/routes'
 import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
@@ -23,24 +27,19 @@ import { mountRealtimeRoutes } from './realtime-routes'
 import { mountBergaDrive } from './relay/berga-drive'
 import { mountSpeechRoute } from './speech-route'
 import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
-import { transcribe } from './transcription'
-import {
-  recordingChecked,
-  recordingOf,
-  transcriptionBodyLimit,
-  transcriptionQuotaFor,
-  transcriptionPrompt,
-} from './transcription-upload'
+import { mountTranscriptionRoute } from './transcription-route'
 
 export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
 import type { BergaDriveOptions } from './relay/berga-drive'
-import type { SttProvider, VoiceProvider } from './capabilities'
+import type { VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
+import type { VoiceCostDeps } from './cost/cap'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { SpeechChoiceStore } from './speech-voices'
+import type { DictationDeps } from './transcription-route'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -75,8 +74,13 @@ export type VoiceRouteDeps = {
   /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
   audioTools: AudioToolsStore
   botStorage: () => boolean
+  /** The cost screen's reads and the monthly cap; without it no cap is applied. */
+  cost?: VoiceCostDeps
+  /** Keeps a read-aloud or a dictation in the usage record, counts only. */
+  meterVoice?: typeof meterVoiceUse
 } & Omit<BotVoiceDeps, 'store'> &
-  BergaDriveOptions
+  BergaDriveOptions &
+  DictationDeps
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
@@ -99,6 +103,8 @@ const defaultDeps = (): VoiceRouteDeps => ({
   ownedBot,
   audioTools: mongoAudioToolsStore(),
   botStorage: () => config.mexericaBotStorage.enabled,
+  cost: mongoVoiceCostDeps(),
+  meterVoice: meterVoiceUse,
 })
 
 export function createMexericaVoiceRoutes(
@@ -114,13 +120,6 @@ export function createMexericaVoiceRoutes(
     if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
 
     return value
-  }
-  const sttProviderOf = (value: string): SttProvider => {
-    const provider = STT_PROVIDERS.find((name) => name === value)
-
-    if (!provider) throw new AppError(404, 'not_found', 'Unknown voice provider')
-
-    return provider
   }
   const refuseDeleted = async (userId: string): Promise<never> => {
     await deps.removeAll(userId)
@@ -172,12 +171,20 @@ export function createMexericaVoiceRoutes(
     '/realtime/*',
     '/speech/*',
     '/transcription',
+    '/dictation/*',
     '/bots',
     '/bots/*',
     '/relay/berga-drive',
     '/audio-tools/*',
   ])
     app.use(path, refuseWhileDeleting)
+
+  // Once the month's estimate reaches the cap the person set, a new spend on their key is refused;
+  // a call already running goes on. Bots' audio tools and file transcription are not stopped here.
+  const costOn = () => settings.enabled && settings.cost === true
+
+  for (const path of ['/speech', '/transcription', '/relay/calls', '/realtime/*'])
+    app.use(path, overCapGuard(costOn, deps.cost, deps.now))
 
   const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
   const offer = () =>
@@ -187,15 +194,33 @@ export function createMexericaVoiceRoutes(
       deps.now(),
     )
 
+  // Acting by voice is offered to the people it is on for, in the team they ask about, and nobody else.
+  const actsHere = (c: {
+    req: { query: (name: string) => string | undefined }
+    get: (key: 'userId') => string
+  }) => bergaActsAllowed(settings, c.req.query('teamId'), c.get('userId'))
+
   app.get('/capabilities', (c) => {
     const voice = offer()
+
+    if (voice?.relay?.bergaActs && !actsHere(c)) {
+      const { bergaActs: _off, ...relay } = voice.relay
+
+      return c.json({ voice: { ...voice, relay } })
+    }
 
     return c.json(voice ? { voice } : {})
   })
   const account = accountVoicesFor(deps)
 
+  if (deps.cost)
+    app.route(
+      '/cost',
+      voiceCostRoutes(costOn, { ...deps.cost, ownedBot: deps.ownedBot, now: deps.now }),
+    )
+
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
-  mountBergaDrive(app, () => offer()?.relay?.bergaActs === 1, deps)
+  mountBergaDrive(app, (c) => offer()?.relay?.bergaActs === 1 && actsHere(c), deps)
   app.route(
     '/audio-tools',
     audioToolRoutes(offer, { choices: deps.audioTools, ownedBot: deps.ownedBot }),
@@ -261,40 +286,13 @@ export function createMexericaVoiceRoutes(
 
   mountSpeechRoute(app, settings, deps, { offer, providerOf, account, markIfRefused })
   mountRealtimeRoutes(app, settings, deps)
-  const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
-    deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
-  )
-
-  app.post(
-    '/transcription',
-    requireEnabled,
-    transcriptionQuota,
-    transcriptionBodyLimit,
-    async (c) => {
-      const userId = c.get('userId')
-      const body = await c.req.parseBody().catch(() => {
-        throw new AppError(400, 'invalid_input', 'A recording is required')
-      })
-      const provider = sttProviderOf(typeof body.provider === 'string' ? body.provider : '')
-      const checked = recordingChecked(body.file, provider)
-      const stored = await deps.store.get(userId, provider)
-
-      if (stored?.status !== 'ok') {
-        throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-      }
-      const audio = await recordingOf(checked.file, provider)
-      const transcript = await transcribe(
-        provider,
-        deps.sealer.open(stored.secret),
-        audio,
-        deps.upstream,
-        transcriptionPrompt(body.prompt),
-        c.req.raw.signal,
-      ).catch(markIfRefused(stored))
-
-      return c.json(transcript)
-    },
-  )
+  mountTranscriptionRoute(app, settings, deps, {
+    offer,
+    guard: requireEnabled,
+    reserve: (userId) =>
+      deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
+    markIfRefused,
+  })
 
   return app
 }

@@ -14,8 +14,8 @@ import type { SpeechChoice } from './speech-voices'
 /** This build's offer with the read-aloud code kept off turned back on, for its own tests. */
 export const READ_ALOUD_KEPT: typeof VOICE_IMPLEMENTED = {
   ...VOICE_IMPLEMENTED,
-  tts: VOICE_PROVIDERS,
-  speechVoices: VOICE_PROVIDERS,
+  tts: VOICE_PROVIDERS.filter((provider) => provider !== 'meta'),
+  speechVoices: VOICE_PROVIDERS.filter((provider) => provider !== 'meta'),
 }
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */

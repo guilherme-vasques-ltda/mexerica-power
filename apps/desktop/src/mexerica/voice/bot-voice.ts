@@ -15,7 +15,7 @@ export type BotVoice =
   | { mode: 'default'; speaks: boolean }
   | { mode: 'custom'; speaks: boolean; readAloud: BotReadAloud; live: BotLive }
 
-/** 'Has live conversation', 'Only reads aloud', 'No voice', worked out by the server. */
+/** 'Reads aloud and takes calls', 'Reads aloud, no calls', 'No voice', worked out by the server. */
 export type BotVoiceBadge = 'live' | 'read-aloud' | 'none'
 
 export type BotVoiceView = { voice: BotVoice; badge: BotVoiceBadge }

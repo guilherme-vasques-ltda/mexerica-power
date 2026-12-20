@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dock_new_tab">নতুন ট্যাব</string>
+    <string name="chat_dock_recent">সাম্প্রতিক</string>
+    <string name="chat_dock_workspace">কর্মক্ষেত্র</string>
+    <string name="chat_dock_browser">ব্রাউজার</string>
+    <string name="chat_dock_files">ফাইল</string>
+    <string name="chat_dock_local_terminal">স্থানীয় টার্মিনাল</string>
+    <string name="chat_dock_runtime_terminal">এআই টার্মিনাল</string>
+    <string name="chat_dock_architecture">স্থাপত্য</string>
+    <string name="chat_dock_designs">ডিজাইন</string>
+    <string name="chat_dock_dashboards">ড্যাশবোর্ড</string>
+    <string name="chat_dock_monitoring">মনিটরিং</string>
+    <string name="chat_dock_opened_on_mac">%1$s আপনার Mac-এ খোলা আছে।</string>
+    <string name="chat_dock_favorites">প্রিয়</string>
+    <string name="chat_dock_search_destinations">গন্তব্য বা ইতিহাস অনুসন্ধান করুন</string>
+    <string name="chat_dock_search_for">“%1$s” খুঁজুন</string>
+</resources>

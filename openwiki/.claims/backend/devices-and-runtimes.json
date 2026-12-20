@@ -156,7 +156,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
-          "version": "repo-file-v1:sha256:27378700efa4c9977d5a532b86bc4abb38316f3cf6ddeda58ea0d38e1469645b"
+          "version": "repo-file-v1:sha256:99d0bdc1e717543e73a3a387bdc277dfaf1ab3d54aa0166958d48153a79ea76e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
@@ -204,11 +204,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts",
-          "version": "repo-file-v1:sha256:56908692dd0fd24b6b5a7a2c7250334b71e7ddaa836dd00296ad737ee595f9b5"
+          "version": "repo-file-v1:sha256:d8fd66ea82b953dcdf0a7ce53a891ed80747525ca8e92fd9b7793669f3144f64"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts",
-          "version": "repo-file-v1:sha256:c0be1314af08ec70a3eeae0933b567279dc5672b0915f9f429f7913a2686af54"
+          "version": "repo-file-v1:sha256:01f6704ae0bb7e8e0776076b7b759bc8528349b36eb660e4fba4366dde89d697"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
@@ -222,7 +222,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
-          "version": "repo-file-v1:sha256:0ff9c73fdfdd59f9d9e1d800f55e37cda701549f451642c5975b53a92a05f1a7"
+          "version": "repo-file-v1:sha256:c5e6acfbd918cf86b7b0ba3f46d5b4dc146d3e21576985834221e679dea05bce"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",

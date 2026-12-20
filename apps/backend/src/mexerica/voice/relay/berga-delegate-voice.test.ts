@@ -39,10 +39,11 @@ const given = (over: Partial<BergaDrive> = {}): BergaDrive => ({
   ...over,
 })
 const was = { ...config.mexericaVoice }
+const on = { berga: true, bergaActs: true, bergaActsFor: ['team-1:person-1'] }
 let calls = 0
 
 beforeEach(() => {
-  Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+  Object.assign(config.mexericaVoice, on)
   calls++
 })
 afterEach(() => {
@@ -202,7 +203,11 @@ describe('a request the Berga forwards in a call', () => {
 
   test('with the server switch off, nothing is asked whatever was allowed', async () => {
     for (const off of [{ bergaActs: false }, { berga: false }]) {
-      Object.assign(config.mexericaVoice, { berga: true, bergaActs: true }, off)
+      Object.assign(
+        config.mexericaVoice,
+        { berga: true, bergaActs: true, bergaActsFor: ['team-1:person-1'] },
+        off,
+      )
       const { deps, bridge } = setup()
       const asked = askDelegateByVoice(ctx, ask, deps)
 
@@ -357,9 +362,62 @@ describe('a request made on a call and the permission of that call', () => {
     at(30)
     expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(false)
     at(0)
+    // No longer on for this person in this team, or for anyone, while the call is still open: the
+    // permission is as it was, and no step starts.
+    for (const off of [
+      { bergaActsFor: [] },
+      { bergaActsFor: ['team-1:person-2', 'team-2:person-1'] },
+      { bergaActs: false },
+      { berga: false },
+    ]) {
+      Object.assign(config.mexericaVoice, off)
+      expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(false)
+      Object.assign(config.mexericaVoice, on)
+      expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(true)
+    }
+    // With no list, as it ships, the switch alone decides.
+    Object.assign(config.mexericaVoice, { bergaActsFor: undefined })
+    expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(true)
     // The call ended: its permission ended with it.
     await store.end(PERSON, 'call-1')
     expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(false)
+  })
+
+  test('taken off the list in the middle of the call: nothing more is asked or forwarded, even with a yes', async () => {
+    for (const off of [{ bergaActsFor: [] }, { bergaActsFor: ['team-1:person-2'] }]) {
+      Object.assign(config.mexericaVoice, on)
+      const { deps, answer, bridge, store } = setup()
+      // The call is open and already forwarded one, as allowed.
+      const first = askDelegateByVoice(ctx, ask, deps)
+
+      expect(await answer(true)).toBe(true)
+      expect(await first).toMatchObject({ callId: 'call-1' })
+      // Off while a request waits for the yes: the yes is heard, and nothing is forwarded.
+      const waiting = askDelegateByVoice(ctx, ask, deps)
+
+      await Bun.sleep(5)
+      expect((await bridge().waiting()).count).toBe(1)
+      Object.assign(config.mexericaVoice, off)
+      await answer(true)
+      expect(await waiting).toBeNull()
+      // And from then on nothing is even asked, while the permission itself is still kept.
+      let ran = 0
+      const result = await delegateByVoice(
+        ctx,
+        ask,
+        () => {
+          ran++
+
+          return Promise.resolve({ content: [] })
+        },
+        deps,
+      )
+
+      expect(result.isError).toBe(true)
+      expect(ran).toBe(0)
+      expect((await bridge().waiting()).count).toBe(0)
+      expect(store.kept.get(PERSON)?.callId).toBe('call-1')
+    }
   })
 })
 

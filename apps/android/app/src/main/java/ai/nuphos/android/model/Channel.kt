@@ -3,6 +3,7 @@ package ai.nuphos.android.model
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.ui.agent.ResetsIn
 import kotlinx.serialization.Serializable
@@ -119,6 +120,8 @@ data class ChannelPost(
     val reactions: List<MessageReaction> = emptyList(),
     /** The Nuphos objects it names, as cards under its words (#6602). */
     val refs: List<EntityRef> = emptyList(),
+    /** Posted by a removed person (MEP-1272). */
+    val removed: Boolean = false,
 ) {
     fun isMine(viewerId: String?): Boolean = !isAgent && viewerId != null && senderId == viewerId
 
@@ -139,7 +142,8 @@ data class ChannelPost(
             if (type != "user" && type != "agent" && !record) return null
             val senderId = sender["id"]?.stringValue
                 ?.takeIf { it.isNotEmpty() } ?: return null
-            val name = sender["displayName"]?.stringValue?.takeIf { it.isNotBlank() } ?: return null
+            val name = RemovedPerson.name(sender)?.takeIf { it.isNotBlank() } ?: return null
+            val removed = RemovedPerson.isRemoved(sender)
             val display = TransferUpload.display(message.parts)
             val attached = message.parts.mapNotNull { part ->
                 (part as? ChatPart.Other)?.value?.takeIf { it["type"]?.stringValue == "transfer-download" }
@@ -160,10 +164,10 @@ data class ChannelPost(
                 reply["text"]?.stringValue?.takeIf { it.isNotEmpty() }?.let { ChannelReply(reply["id"]?.stringValue, author, it) }
             }
             return ChannelPost(message.id, senderId, type == "agent", name,
-                SenderAvatar.trusted(sender["avatarURL"]?.stringValue), text, display.uploads, downloads, sentAt, replyTo = replyTo, runtime = sender["agentRuntime"]?.stringValue,
+                SenderAvatar.trusted(sender["avatarURL"]?.stringValue)?.takeUnless { removed }, text, display.uploads, downloads, sentAt, replyTo = replyTo, runtime = sender["agentRuntime"]?.stringValue,
                 isRecord = record,
                 inboxRequest = metadata["requestId"]?.stringValue?.takeIf { metadata["answeredIn"]?.stringValue == "inbox" && it.isNotEmpty() },
-                reactions = message.reactions, refs = refs)
+                reactions = message.reactions, refs = refs, removed = removed)
         }
 
         /** The posts still on their way: the chat has not returned them yet. */

@@ -3,17 +3,19 @@ import { useState } from 'react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
-import { VOICE_PROVIDER_INFO } from './providers'
+import { speechToTextName } from './providers'
 import { SettingsRow } from './SettingsCard'
 import {
   currentVoiceToTextAccount,
   saveVoiceToText,
   savedVoiceToText,
+  usableForDictation,
   voiceToTextLost,
   voiceToTextProvider,
 } from './voice-to-text'
 
-import type { VoiceCapabilities, VoiceKey } from './contract'
+import type { VoiceCapabilities } from './contract'
+import type { DictationKey } from './dictation-offer'
 import type { VoiceToText } from './voice-to-text'
 
 /** Who turns dictation into text: the server's dictation, or a provider the person has a key for. */
@@ -25,7 +27,7 @@ export function VoiceToTextSetting({
 }: {
   userId: string
   voice: VoiceCapabilities | null
-  keys: VoiceKey[] | undefined
+  keys: DictationKey[] | undefined
   label?: string
 }) {
   const [chosen, setChosen] = useState<VoiceToText | null>(() =>
@@ -34,13 +36,11 @@ export function VoiceToTextSetting({
   const lost = voiceToTextLost(chosen, voice, keys)
   // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
   const shown = lost && chosen ? chosen : (voiceToTextProvider(chosen, voice, keys) ?? 'server')
-  const usable = (voice?.stt ?? []).filter((provider) =>
-    keys?.some((key) => key.provider === provider && key.status === 'ok'),
-  )
+  const usable = usableForDictation(voice, keys)
   const listed = lost && chosen && chosen !== 'server' ? [...usable, chosen] : usable
   const options = [
     { value: 'server', label: t('Standard dictation') },
-    ...listed.map((provider) => ({ value: provider, label: VOICE_PROVIDER_INFO[provider].name })),
+    ...listed.map((provider) => ({ value: provider, label: speechToTextName(provider) })),
   ]
 
   return (

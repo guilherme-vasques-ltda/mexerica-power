@@ -47,6 +47,7 @@ test('the Computers page shows no item count, and its search says it searches ru
     assert.equal(search?.getAttribute('aria-label'), 'Search AIs')
     assert.equal(search?.getAttribute('placeholder'), 'AIs')
     assert.doesNotMatch(container.textContent ?? '', /items?\b/)
+    assert.match(container.textContent ?? '', /Computers & AI/)
   } finally {
     await act(() => root.unmount())
   }

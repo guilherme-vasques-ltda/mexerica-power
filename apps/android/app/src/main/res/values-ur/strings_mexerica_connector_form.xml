@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">کی کیسے حاصل کریں</string>
+    <string name="mexerica_connector_get_setup">اسے کیسے سیٹ کریں</string>
+    <string name="mexerica_connector_help_label">اس اکاؤنٹ کو پہچاننے کے لیے ایک نام، جیسے “Production”۔</string>
+    <string name="mexerica_connector_help_url">وہ پتہ جو آپ %1$s میں سائن اِن کرنے کے لیے براؤزر میں کھولتے ہیں۔</string>
+    <string name="mexerica_connector_help_secret">کیز اور پاس ورڈ سرور پر رہتے ہیں اور ایپ میں دوبارہ کبھی نظر نہیں آتے۔</string>
+    <string name="mexerica_connector_summary_aws">آپ کے Bots کو اس AWS اکاؤنٹ کے وسائل کے ساتھ کام کرنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_azure">آپ کے Bots کو اس Azure سبسکرپشن کے وسائل کے ساتھ کام کرنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_linode">آپ کے Bots کو آپ کے Linode سرورز کے ساتھ کام کرنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_hetzner">آپ کے Bots کو آپ کے Hetzner Cloud سرورز کے ساتھ کام کرنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_zeabur">آپ کے Bots کو آپ کے Zeabur پروجیکٹس کے ساتھ کام کرنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_betterstack">آپ کے Bots کو Better Stack میں مانیٹرز، واقعات اور لاگز دیکھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_uptime_kuma">آپ کے Bots کو آپ کے Uptime Kuma کے مانیٹرز دیکھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_grafana">آپ کے Bots کو Grafana سے ڈیش بورڈز اور الرٹس پڑھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_tailscale">آپ کے Bots کو آپ کے Tailscale نیٹ ورک کی ڈیوائسز دیکھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_vanta">آپ کے Bots کو Vanta میں آپ کے کمپلائنس ٹیسٹ اور کنٹرولز دیکھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_secureframe">آپ کے Bots کو Secureframe میں آپ کے کمپلائنس ٹیسٹ اور کنٹرولز دیکھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_sonarqube">آپ کے Bots کو SonarQube سے کوڈ کے معیار اور سیکیورٹی کے مسائل پڑھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_notion">آپ کے Bots کو وہ Notion صفحات پڑھنے اور لکھنے دیتا ہے جو آپ انٹیگریشن کے ساتھ شیئر کرتے ہیں۔</string>
+    <string name="mexerica_connector_summary_upstash">آپ کے Bots کو آپ کے Upstash ڈیٹا بیسز کے ساتھ کام کرنے دیتا ہے۔</string>
+    <string name="mexerica_connector_summary_resend">آپ کے Bots کو Resend کے ذریعے ای میل بھیجنے اور ترسیل دیکھنے دیتا ہے۔</string>
+    <string name="mexerica_connector_either_betterstack">دونوں میں سے کم از کم ایک کی بھریں۔</string>
+    <string name="mexerica_connector_either_uptime_kuma">کی استعمال کریں، یا یوزر نیم اور پاس ورڈ۔</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Голос до тексту</string>
+    <string name="mexerica_voice_stt_server">Стандартний диктант</string>
+    <string name="mexerica_voice_stt_help">Використовується мікрофоном у вікні повідомлень. Постачальник виставляє рахунок на ваш ключ і отримує запис через цей сервер, який нічого не зберігає.</string>
+    <string name="mexerica_voice_stt_needs_key">Додайте голосовий ключ в Обліковий запис &gt; Голос для мікрофона.</string>
+    <string name="mexerica_voice_stt_key_broken">Ваш голосовий ключ перестав працювати. Перевірте в Обліковий запис &gt; Голос.</string>
+    <string name="mexerica_voice_stt_key_lost">Вибраний голосовий ключ не працює. Змініть його в Обліковий запис &gt; Голос.</string>
+    <string name="mexerica_voice_stt_limited">Забагато запитів на перетворення голосу в текст. Повторіть спробу пізніше.</string>
+    <string name="mexerica_voice_stt_audio_invalid">Цей формат запису не підтримується.</string>
+    <string name="mexerica_voice_stt_too_large">Запис задовгий для транскрибування.</string>
+    <string name="mexerica_voice_stt_refused">Цей ключ не може розпізнавати мову. Виберіть інший в Обліковий запис &gt; Голос.</string>
+    <string name="mexerica_voice_stt_dictation_note">З голосовим ключем записи йдуть постачальнику через цей сервер, який нічого не зберігає.</string>
+</resources>

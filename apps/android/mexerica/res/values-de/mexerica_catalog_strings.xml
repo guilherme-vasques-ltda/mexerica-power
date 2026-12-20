@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Aus dem Katalog hinzufügen</string>
+    <string name="mexerica_catalog_empty">Verbinde andere Dienste mit deinem eigenen Konto. Erlaube jedes Bot in den Bot-Details.</string>
+    <string name="mexerica_catalog_each_starts_empty">Jede Verbindung beginnt ohne zulässiges Bot. Erlaube es gemäß Bot in den Bot-Details.</string>
+    <string name="mexerica_catalog_reconnect_required">Erneute Verbindung erforderlich</string>
+    <string name="mexerica_catalog_reconnect">Wieder verbinden</string>
+    <string name="mexerica_catalog_rename">Umbenennen</string>
+    <string name="mexerica_catalog_remove">Entfernen</string>
+    <string name="mexerica_catalog_save">Speichern</string>
+    <string name="mexerica_catalog_only_me">Nur ich</string>
+    <string name="mexerica_catalog_project_confirmed">Projekt bestätigt</string>
+    <string name="mexerica_catalog_remove_title">Diese Verbindung entfernen?</string>
+    <string name="mexerica_catalog_remove_body">Bots verliert sofort den Zugriff auf %1$s und das Konto wird beim Dienst getrennt.</string>
+    <string name="mexerica_catalog_remove_failed">Die Verbindung konnte nicht entfernt werden</string>
+    <string name="mexerica_catalog_remove_changed">Die Verbindung hat sich geändert; die Liste wurde neu geladen. Versuche es erneut.</string>
+    <string name="mexerica_catalog_stays_private">Von der direkten Google-Verbindung übernommenes Konto: Es bleibt nur bei dir.</string>
+    <string name="mexerica_catalog_rename_title">Verbindung umbenennen</string>
+    <string name="mexerica_catalog_rename_hint">Lässt du das Feld leer, um den automatischen Namen mit einer Nummer zu verwenden.</string>
+    <string name="mexerica_catalog_rename_taken">Dieser Name wird bereits verwendet.</string>
+    <string name="mexerica_catalog_rename_invalid">Verwende einen Namen mit 1 bis 64 Zeichen.</string>
+    <string name="mexerica_catalog_rename_stale">Dieser Zusammenhang hat sich inzwischen geändert. Versuche es erneut.</string>
+    <string name="mexerica_catalog_connected">%1$s verbunden</string>
+    <string name="mexerica_catalog_cancelled">Die Verbindung wurde abgebrochen.</string>
+    <string name="mexerica_catalog_search">Suchdienste</string>
+    <string name="mexerica_catalog_sign_in_note">Du melden sich auf der Serviceseite an; Mexerica sieht dein Passwort nie. Neue Verbindungen beginnen ohne zulässiges Bot.</string>
+    <string name="mexerica_catalog_connect">Verbinden</string>
+    <string name="mexerica_catalog_show_more">Mehr anzeigen</string>
+    <string name="mexerica_catalog_none_found">Zu dieser Suche passen keine Dienste.</string>
+    <string name="mexerica_catalog_needs_preparation">Dienste, die einen eigenen Schlüssel oder eine einmalige Einrichtung durch denjenigen benötigen, der diesen Server betreibt, können noch nicht verbunden werden.</string>
+    <string name="mexerica_catalog_auth_sign_in">Verbindet sich mit der Anmeldung</string>
+    <string name="mexerica_catalog_auth_key">Verbindet sich mit deinem Schlüssel</string>
+    <string name="mexerica_catalog_auth_setup">Muss eingerichtet werden</string>
+    <string name="mexerica_catalog_other_account_body">Das zurückgekehrte Konto ist nicht das Konto, das du erneut verbunden hast. Als neue Verbindung hinzufügen?</string>
+    <string name="mexerica_catalog_my_connections">Meine Katalog-Verbindungen</string>
+    <string name="mexerica_catalog_rename_failed">Verbindung konnte nicht umbenannt werden</string>
+    <string name="mexerica_catalog_waiting">Schließe die Anmeldung auf der Dienstseite ab. Dieser Bildschirm fährt danach fort.</string>
+    <string name="mexerica_catalog_load_failed">Katalog konnte nicht geladen werden.</string>
+</resources>

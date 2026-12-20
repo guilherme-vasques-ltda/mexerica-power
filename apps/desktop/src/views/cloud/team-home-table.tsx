@@ -5,20 +5,20 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
 import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
+import { LinearConnectorDetail } from '../../mexerica/linear/LinearConnectorDetail'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
-import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
 import { searchTerms, withVisibleConnectors } from './connector-suggestions'
-import { ConnectorServiceDetail } from './ConnectorServiceDetail'
 import { githubConnectedSummary, visibleGithubInstallations } from './github-installation-display'
 import { PersonalConnectors } from './personal-connectors'
 import { InstalledList } from './team-home-installed'
@@ -115,7 +115,8 @@ export function IntegrationCatalog({
   })
   const sharing = sharingQuery.data?.sharing
   const mcpIcons = useMcpIcons(teamId) ?? null
-  const setHeader = useContext(ConnectorHeaderContext)
+  const setHeader = Plugins.useConnectorPageHeader(plugins)
+  const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
   const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
   useEffect(() => {
@@ -157,9 +158,10 @@ export function IntegrationCatalog({
     />
   )
 
+  if (Plugins.connectorPage(plugins)) return <Plugins.ConnectorDetailPage grid={plugins} />
   if (personalProvider)
     return (
-      <ConnectorServiceDetail
+      <LinearConnectorDetail
         team={teamQuery.data}
         personalProvider={personalProvider}
         rows={rows}
@@ -177,13 +179,15 @@ export function IntegrationCatalog({
       <div className="@container w-full px-6 pb-8 pt-2 selectable">
         <header ref={measureHeader} className={catalogTab === 'browse' ? STICKY_HEADER : 'mb-8'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
-              {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
-            </h1>
+            {!framed && (
+              <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
+                {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
+              </h1>
+            )}
             {catalogTab === 'browse' && <div className="w-80 max-w-full">{search}</div>}
           </div>
-          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
-            {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
+          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary empty:hidden">
+            {!framed && t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
           </p>
           {catalogTab !== 'browse' && search}
           {catalogTab !== 'browse' && (
