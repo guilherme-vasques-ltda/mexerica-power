@@ -483,8 +483,10 @@ class VaultRestartTest {
     @Test fun `every language has the new texts`() {
         val keys = Regex("""name="(vault_restart_\w+)"""").findAll(File("src/main/res/values/strings_mexerica_vault_restart.xml").readText()).map { it.groupValues[1] }.toList()
         assertTrue(keys.size > 40)
-        val files = File("src/main/res").listFiles()!!.map { File(it, "strings_mexerica_vault_restart.xml") }.filter { it.exists() }
-        assertEquals(11, files.size)
+        val languages = File("src/main/res").listFiles()!!.filter { File(it, "strings.xml").exists() }
+        val files = languages.map { File(it, "strings_mexerica_vault_restart.xml") }
+        assertTrue(languages.size > 20)
+        files.forEach { assertTrue("${it.parentFile.name} has strings_mexerica_vault_restart.xml", it.exists()) }
         files.forEach { file -> keys.forEach { key -> assertTrue("$key in ${file.parentFile.name}", file.readText().contains("name=\"$key\"")) } }
     }
 

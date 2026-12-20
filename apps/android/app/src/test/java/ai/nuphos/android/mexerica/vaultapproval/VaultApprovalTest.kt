@@ -149,8 +149,10 @@ class VaultApprovalTest {
     @Test fun `every language has the new texts`() {
         val keys = listOf("vault_removed_session_ended", "vault_removed_session_kept", "vault_removed_this_device", "vault_error_approver_required",
             "vault_error_proof_failed", "vault_error_proof_limit", "vault_error_last_enrolled", "vault_error_session_required")
-        val files = File("src/main/res").listFiles()!!.map { File(it, "strings_mexerica_vault_trust.xml") }.filter { it.exists() }
-        assertEquals(11, files.size)
+        val languages = File("src/main/res").listFiles()!!.filter { File(it, "strings.xml").exists() }
+        val files = languages.map { File(it, "strings_mexerica_vault_trust.xml") }
+        assertTrue(languages.size > 20)
+        files.forEach { assertTrue("${it.parentFile.name} has strings_mexerica_vault_trust.xml", it.exists()) }
         files.forEach { file -> keys.forEach { key -> assertTrue("$key in ${file.parentFile.name}", file.readText().contains("name=\"$key\"")) } }
     }
 

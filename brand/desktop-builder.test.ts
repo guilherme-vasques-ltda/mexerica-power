@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { matchesGlob } from 'node:path'
 import { test } from 'node:test'
 
+import { UPDATE_FEED_URL } from '../apps/desktop/electron/mexerica/signed-update-feed.ts'
 import identity from '../apps/backend/src/mexerica/identity.json' with { type: 'json' }
 
 import desktop from './desktop-builder.mjs'
@@ -11,11 +12,14 @@ import desktop from './desktop-builder.mjs'
 const root = new URL('../', import.meta.url)
 const build = JSON.parse(readFileSync(new URL('apps/desktop/package.json', root), 'utf8')).build
 
-test('Windows and Linux packages carry the Mexerica identity and never a release feed', () => {
+test('Windows and Linux packages carry the Mexerica identity and update only from its own feed', () => {
   assert.equal(build.extends, '../../brand/desktop-builder.mjs')
   assert.equal(build.appId, 'computer.mexerica.desktop')
   assert.equal(build.productName, identity.profileName)
-  assert.equal(build.publish, null)
+  assert.deepEqual(build.publish, {
+    provider: 'generic',
+    url: UPDATE_FEED_URL,
+  })
   assert.equal(desktop.extraMetadata.name, identity.diskSlug)
   assert.equal(desktop.linux.executableName, identity.diskSlug)
   assert.equal(desktop.extraMetadata.desktopName, `${identity.diskSlug}.desktop`)
@@ -106,13 +110,21 @@ test('the disk image background has a 660x400 image and a 1320x800 retina twin',
   }
 })
 
+// The app's language codes Chromium names another way; Guarani has no Chromium strings.
+const CHROMIUM_LOCALE: Record<string, string | null> = { en: 'en-US', 'es-AR': 'es-419', gn: null }
+
 test("Chromium's own strings ship in the languages the app offers, with English for the rest", () => {
   const offered = [
     ...readFileSync(new URL('apps/desktop/src/i18n/languages.ts', root), 'utf8').matchAll(
       /code: '([^']+)'/gu,
     ),
-  ].map(([, code]) => (code === 'en' ? 'en-US' : code))
+  ].flatMap(([, code]) => {
+    const chromium = code in CHROMIUM_LOCALE ? CHROMIUM_LOCALE[code] : code
 
+    return chromium ? [chromium] : []
+  })
+
+  assert.ok(offered.length >= 20)
   assert.deepEqual([...desktop.electronLanguages].sort(), offered.sort())
 })
 

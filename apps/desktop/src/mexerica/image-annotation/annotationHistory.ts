@@ -33,10 +33,10 @@ export function hitTestMark(mark: Mark, point: Point, tolerance = 8): boolean {
   const pts = mark.points
 
   if (pts.length === 0) return false
-  if (pts.length === 1) return Math.hypot(point.x - pts[0]!.x, point.y - pts[0]!.y) <= threshold
+  if (pts.length === 1) return Math.hypot(point.x - pts[0].x, point.y - pts[0].y) <= threshold
 
   for (let i = 1; i < pts.length; i++) {
-    if (distanceToSegment(point, pts[i - 1]!, pts[i]!) <= threshold) return true
+    if (distanceToSegment(point, pts[i - 1], pts[i]) <= threshold) return true
   }
 
   return false

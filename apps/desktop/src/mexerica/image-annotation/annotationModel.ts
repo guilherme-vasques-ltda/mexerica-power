@@ -86,11 +86,11 @@ export function displayToNatural(
 /** Builds a smoothed SVG path through the given natural-coordinate points. */
 export function strokePath(points: readonly Point[]): string {
   if (points.length === 0) return ''
-  const first = points[0]!
+  const first = points[0]
 
   if (points.length === 1) return `M ${first.x} ${first.y} L ${first.x} ${first.y}`
   if (points.length === 2) {
-    const second = points[1]!
+    const second = points[1]
 
     return `M ${first.x} ${first.y} L ${second.x} ${second.y}`
   }
@@ -98,15 +98,15 @@ export function strokePath(points: readonly Point[]): string {
   let d = `M ${first.x} ${first.y}`
 
   for (let i = 1; i < points.length - 1; i++) {
-    const cur = points[i]!
-    const next = points[i + 1]!
+    const cur = points[i]
+    const next = points[i + 1]
     const midX = Math.round(((cur.x + next.x) / 2) * 10) / 10
     const midY = Math.round(((cur.y + next.y) / 2) * 10) / 10
 
     d += ` Q ${cur.x} ${cur.y} ${midX} ${midY}`
   }
 
-  const last = points[points.length - 1]!
+  const last = points[points.length - 1]
 
   return `${d} L ${last.x} ${last.y}`
 }
