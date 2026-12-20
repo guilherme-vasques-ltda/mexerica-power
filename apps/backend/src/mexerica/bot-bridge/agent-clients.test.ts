@@ -208,3 +208,18 @@ test('a Captain history too long to reach the end is not opened, so old answers 
   ).toBe('unavailable')
   expect(seen).toHaveLength(26)
 })
+
+// Skipped (MEP-1338): a Captain with more history than the 25-page cap cannot open a chat.
+test.skip('a Captain with a history longer than 25 pages still opens a chat', async () => {
+  let pages = 0
+  serve(() => {
+    pages++
+
+    return json({
+      items: [{ id: `m${String(pages)}`, source: 'assistant', text: 'old' }],
+      cursor: pages < 30 ? `m${String(pages)}` : null,
+    })
+  })
+
+  expect(await agentClients.capy.start({ key }, 'th-very-long')).toBe('m30')
+})
