@@ -198,6 +198,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     pending: (params.get('queue') === 'empty' ? [] : ['use-spark', 'planilhas', 'revisao']).map(
       (name, i) => ({
         name,
+        kind: params.get('queue') === 'edit' && i === 0 ? 'edit' : 'new',
         requestedBy: 'u1',
         byBot: i === 1,
         requestedAt: day(i + 0.2),
@@ -205,6 +206,14 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
           key: `skills/${name}/${file}`,
           size: 2_400,
         })),
+        changes:
+          params.get('queue') === 'edit' && i === 0
+            ? [
+                { key: `skills/${name}/SKILL.md`, change: 'changed' },
+                { key: `skills/${name}/exemplos.md`, change: 'removed' },
+                { key: `skills/${name}/scripts/rodar.py`, change: 'added' },
+              ]
+            : [],
         revision: `r${i}`,
       }),
     ),
