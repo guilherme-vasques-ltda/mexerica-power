@@ -57,10 +57,14 @@ export function attributionWithHint(
 
 export function modelHintBlock(hint: ModelHint): string {
   const name = inertGuide(hint.label ?? hint.model)
+  const choice = {
+    model: inertGuide(hint.model),
+    ...(hint.runtimeId ? { runtimeId: inertGuide(hint.runtimeId) } : {}),
+  }
 
   return [
     '<nuphos_model_hint>',
-    `The person asked for the model ${JSON.stringify(name)} for the subtasks of this request. This applies above the delegation guide and remains subject to the team's permissions.`,
+    `The person asked for the model ${JSON.stringify(name)} (${JSON.stringify(choice)}) for the subtasks of this request: pass it as the step's model when you delegate. This applies above the delegation guide and remains subject to the team's permissions. If it is refused or unavailable, say so in plain words and follow the delegation guide. It never changes this conversation's own model.`,
     '</nuphos_model_hint>',
   ].join('\n')
 }

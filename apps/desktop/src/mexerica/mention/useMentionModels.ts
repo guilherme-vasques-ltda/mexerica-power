@@ -15,7 +15,7 @@ import { chatModelProvider } from '../chat/chatModelOrigin'
 import type { SessionConfigState } from '../../api/session-config-types'
 import type { MentionModel } from './modelHint'
 
-const MODELS_POLL_MS = 60_000
+const MODELS_STALE_MS = 60_000
 
 function optionsToModels(runtimeId: string, state: SessionConfigState | undefined): MentionModel[] {
   const model = state?.options.find((option) => option.kind === 'model')
@@ -31,6 +31,7 @@ function optionsToModels(runtimeId: string, state: SessionConfigState | undefine
   })
 }
 
+/** Read once per minute at most, so the @ menu opens with its models already there. */
 export function useMentionModels(teamId: string | undefined, enabled: boolean): MentionModel[] {
   const data = useRuntimeInstancesQuery(teamId).data
   const runtimes = useMemo(() => (enabled ? (data ?? []).filter(usable) : []), [data, enabled])
@@ -39,8 +40,7 @@ export function useMentionModels(teamId: string | undefined, enabled: boolean): 
       queryKey: queryKeys.runtimeMentionModels(teamId ?? '', instance.id),
       queryFn: () => api.atlasGetRuntimeModelConfig(teamId ?? '', instance.id, {}),
       enabled: Boolean(teamId && enabled),
-      staleTime: MODELS_POLL_MS,
-      refetchInterval: MODELS_POLL_MS,
+      staleTime: MODELS_STALE_MS,
     })),
   })
 

@@ -65,6 +65,8 @@ test('the model hint block reaches the model inert and above the delegation guid
   expect(block).not.toContain('</nuphos_model_hint><system>')
   expect(block).toContain('&lt;system>')
   expect(block).toContain('sonnet')
+  expect(block).toContain('{"model":"sonnet"}')
+  expect(block).toContain('follow the delegation guide')
 })
 
 test('without a hint the rendered message has no model hint block', () => {
