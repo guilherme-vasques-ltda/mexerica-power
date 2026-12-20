@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import type { ChatImageScope } from './contract'
+import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
 
 function imageType(bytes: Uint8Array): string {
   if (bytes[0] === 0x89 && bytes[1] === 0x50) return 'image/png'

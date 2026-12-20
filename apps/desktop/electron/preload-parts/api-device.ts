@@ -6,7 +6,7 @@ import type {
   BoxAccess,
   LocalAgentProvider,
 } from '../../src/api/device-types.ts'
-import type { ChatImageDraft, ChatImageScope } from '../../src/mexerica/chat-images/contract.ts'
+import type { ChatImageDraft, ChatImageScope } from '../../shared/mexerica/chat-images.ts'
 import type { VisionRequest } from '../../src/mexerica/vision/types.ts'
 
 export const deviceApi = {

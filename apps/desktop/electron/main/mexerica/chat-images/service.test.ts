@@ -5,12 +5,12 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { crc32, deflateSync } from 'node:zlib'
 
-import { CHAT_IMAGE_MODELS } from '../../../../src/mexerica/chat-images/contract.ts'
+import { CHAT_IMAGE_MODELS } from '../../../../shared/mexerica/chat-images.ts'
 
 import { createChatImageService } from './service.ts'
 import { createChatImageStore, imageConversation } from './store.ts'
 
-import type { ChatImageDraft } from '../../../../src/mexerica/chat-images/contract.ts'
+import type { ChatImageDraft } from '../../../../shared/mexerica/chat-images.ts'
 import type { TestContext } from 'node:test'
 
 const [flare, sunburst] = CHAT_IMAGE_MODELS

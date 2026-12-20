@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ChatImageWindowApi } from '../mexerica/chat-images/contract'
+import type { ChatImageWindowApi } from '../../shared/mexerica/chat-images'
 import type { VisionApi } from '../mexerica/vision/types'
 import type {
   AgentDevice,

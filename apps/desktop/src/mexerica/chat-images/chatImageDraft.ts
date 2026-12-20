@@ -1,11 +1,11 @@
-import { CHAT_IMAGE_PROMPT_LIMIT } from './contract'
+import { CHAT_IMAGE_PROMPT_LIMIT } from '../../../shared/mexerica/chat-images'
 
 import type {
   ChatImageAttachment,
   ChatImageDraft,
   ChatImageModel,
   ChatImageProvider,
-} from './contract'
+} from '../../../shared/mexerica/chat-images'
 
 export type ChatImageFormValue = { providerId: string; model: ChatImageModel | ''; prompt: string }
 

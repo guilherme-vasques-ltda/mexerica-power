@@ -1,12 +1,12 @@
 import {
   CHAT_IMAGE_MODELS,
   CHAT_IMAGE_PROMPT_LIMIT,
-} from '../../../../src/mexerica/chat-images/contract.ts'
+} from '../../../../shared/mexerica/chat-images.ts'
 
 import type {
   ChatImageDraft,
   ChatImageScope,
-} from '../../../../src/mexerica/chat-images/contract.ts'
+} from '../../../../shared/mexerica/chat-images.ts'
 
 const scopedId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/u.test(value)

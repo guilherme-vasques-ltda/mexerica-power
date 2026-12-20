@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 
 import { queryKeys } from '../../lib/query/keys'
 
-import type { ChatImageScope } from './contract'
+import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
 
 /** The saved images of one conversation and the connections that can make them, read over local IPC. */
 export function chatImageCatalogQuery(scope: ChatImageScope) {

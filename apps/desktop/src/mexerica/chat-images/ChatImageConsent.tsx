@@ -1,14 +1,14 @@
 import { ExternalLink, LoaderCircle } from 'lucide-react'
 
+import { CHAT_IMAGE_PRICING } from '../../../shared/mexerica/chat-images'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { chatImageModelLabel } from './chatImageCopy'
-import { CHAT_IMAGE_PRICING } from './contract'
 
+import type { ChatImageProvider } from '../../../shared/mexerica/chat-images'
 import type { ChatImageFormValue } from './chatImageDraft'
-import type { ChatImageProvider } from './contract'
 
 /** The explicit ok before each request: nothing leaves this computer until Send is clicked. */
 export function ChatImageConsent({

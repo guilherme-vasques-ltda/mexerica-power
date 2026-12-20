@@ -1,6 +1,6 @@
 import { locale, t } from '../../i18n'
 
-import type { ChatImageFailure, ChatImageModel } from './contract'
+import type { ChatImageFailure, ChatImageModel } from '../../../shared/mexerica/chat-images'
 
 export const CHAT_IMAGE_LIMIT = 16
 

@@ -12,7 +12,7 @@ import type {
   ChatImagePrepared,
   ChatImageResult,
   ChatImageScope,
-} from './contract'
+} from '../../../shared/mexerica/chat-images'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {

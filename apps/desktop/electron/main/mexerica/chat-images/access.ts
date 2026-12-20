@@ -1,6 +1,6 @@
 import { callJson } from '../../../agent/http.ts'
 
-import type { ChatImageScope } from '../../../../src/mexerica/chat-images/contract.ts'
+import type { ChatImageScope } from '../../../../shared/mexerica/chat-images.ts'
 import type { SignedIn } from '../../../account-request.ts'
 import type { Conversation } from '../../../agent/types.ts'
 
