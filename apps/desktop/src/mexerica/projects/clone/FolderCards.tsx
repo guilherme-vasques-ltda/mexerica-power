@@ -9,6 +9,7 @@ import { CloneByLink } from './CloneByLink'
 import { RepoStates } from './RepoStates'
 
 import type { ThisComputer, ComputerFolders } from '../../../../shared/mexerica/project-folders'
+import type { LocalRepo } from '../../../../shared/mexerica/project-start'
 import type { ServerProject } from '../contract'
 import type { CloneControl } from './RepoStates'
 
@@ -23,6 +24,8 @@ export function ThisComputerCard({
   onDefault,
   clone,
   onCloneStarted,
+  localRepos,
+  onPublish,
 }: {
   teamId: string
   project: ServerProject
@@ -34,6 +37,8 @@ export function ThisComputerCard({
   onDefault: () => void
   clone?: CloneControl
   onCloneStarted: () => void
+  localRepos: LocalRepo[]
+  onPublish: (name: string) => void
 }) {
   const moved = computer.folder === 'moved'
 
@@ -70,14 +75,35 @@ export function ThisComputerCard({
       </div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-main">{t('Clone from the app')}</p>
+          <p className="text-[12px] font-medium text-main">{t('Git from the app')}</p>
           <p className="text-[12px] text-tertiary">
-            {t('Show buttons to clone repositories on this computer.')}
+            {t('Show buttons to clone, start and publish repositories on this computer.')}
           </p>
         </div>
-        <Switch checked={cloneEnabled} label={t('Clone from the app')} onChange={onToggleClone} />
+        <Switch checked={cloneEnabled} label={t('Git from the app')} onChange={onToggleClone} />
       </div>
       <RepoStates repos={computer.repos} here clone={moved ? undefined : clone} />
+      {!moved && cloneEnabled && localRepos.length > 0 && (
+        <ul className="space-y-1">
+          {localRepos.map((repo) => (
+            <li key={repo.name} className="flex flex-wrap items-center gap-2 text-[12px]">
+              <span className="min-w-0 flex-1 truncate text-secondary">{repo.name}</span>
+              <span className="shrink-0 text-tertiary">{t('Not on GitHub')}</span>
+              {project.canEdit && (
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  aria-label={t('Publish {name} to GitHub', { name: repo.name })}
+                  disabled={busy}
+                  onClick={() => onPublish(repo.name)}
+                >
+                  {t('Publish to GitHub')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {!moved && cloneEnabled && project.canEdit && (
         <CloneByLink teamId={teamId} project={project} onCloneStarted={onCloneStarted} />
       )}

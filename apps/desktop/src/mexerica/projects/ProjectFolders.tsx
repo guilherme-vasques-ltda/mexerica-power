@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -16,10 +16,12 @@ import {
   forgetComputer,
   loadClones,
   loadComputers,
+  loadLocalRepos,
   loadThisComputer,
   useDefaultFolder as defaultProjectFolder,
 } from './folders-client'
 import { projectKeys } from './queries'
+import { PublishFolderDialog } from './start/PublishFolderDialog'
 
 import type { RepoCloneState } from '../../../shared/mexerica/project-clone'
 import type { CloneControl } from './clone/RepoStates'
@@ -34,8 +36,10 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
   const thisKey = [...base, 'this'] as const
   const computersKey = [...base, 'computers'] as const
   const clonesKey = [...base, 'clones'] as const
+  const localReposKey = [...base, 'local-repos'] as const
   const ready = Boolean(teamId && userId)
   const cloneEnabled = useProjectCloneEnabled()
+  const [publishing, setPublishing] = useState<string | null>(null)
 
   const mine = useQuery(
     {
@@ -54,6 +58,14 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
     queryClient,
   )
   const thisComputer = mine.data
+  const localRepos = useQuery(
+    {
+      queryKey: localReposKey,
+      queryFn: () => loadLocalRepos(teamId, project),
+      enabled: ready && cloneEnabled && thisComputer?.folder !== 'moved',
+    },
+    queryClient,
+  )
   const clones = useQuery(
     {
       queryKey: clonesKey,
@@ -186,6 +198,25 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
           onDefault={() => defaultFolder.mutate()}
           clone={clone}
           onCloneStarted={() => void queryClient.invalidateQueries({ queryKey: clonesKey })}
+          localRepos={cloneEnabled ? (localRepos.data ?? []) : []}
+          onPublish={setPublishing}
+        />
+      )}
+      {publishing && (
+        <PublishFolderDialog
+          key={publishing}
+          teamId={teamId}
+          userId={userId}
+          project={project}
+          folderName={publishing}
+          onClose={() => setPublishing(null)}
+          onPublished={async () => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: localReposKey }),
+              queryClient.invalidateQueries({ queryKey: thisKey }),
+              queryClient.invalidateQueries({ queryKey: computersKey }),
+            ])
+          }}
         />
       )}
       {others.length > 0 && (

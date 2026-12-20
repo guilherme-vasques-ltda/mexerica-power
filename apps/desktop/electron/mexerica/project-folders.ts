@@ -11,6 +11,7 @@ import { folderIdentity } from '../project-workspaces/paths.ts'
 import { JsonStore } from '../project-workspaces/store.ts'
 
 import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
+import { runLocalStart } from './project-start/operations.ts'
 import {
   defaultProjectFolder,
   deviceRef,
@@ -217,5 +218,14 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
         }
       }
     }
+    case 'startFromScratch':
+    case 'localRepos':
+    case 'publishLocal':
+      return await runLocalStart(teamId, op, {
+        projectId: projectIdOf,
+        localFolder,
+        look,
+        account: agentAccount,
+      })
   }
 }

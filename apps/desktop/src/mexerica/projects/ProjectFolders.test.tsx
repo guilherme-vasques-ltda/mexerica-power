@@ -6,6 +6,7 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { RepoCloneState } from '../../../shared/mexerica/project-clone'
+import type { LocalRepo } from '../../../shared/mexerica/project-start'
 import type {
   ComputerFolders,
   FolderState,
@@ -49,6 +50,7 @@ let folder: FolderState = 'default'
 let failThis = false
 let cloneResult: 'cloning' | 'ready' = 'cloning'
 let cloneStates: RepoCloneState[] = []
+let localReposList: LocalRepo[] = []
 const cloned = new Set<string>()
 const calls: (ProjectOperation | { kind: string; [key: string]: unknown })[] = []
 const messages: string[] = []
@@ -105,7 +107,24 @@ Object.assign(dom, {
           },
         }
       if (op.kind === 'forgetComputer') return { ok: true, value: null }
+      if (op.kind === 'localRepos') return { ok: true, value: localReposList }
       if (op.kind === 'clones') return { ok: true, value: cloneStates }
+      if (op.kind === 'publishLocal') {
+        localReposList = localReposList.filter((repo) => repo.name !== op.name)
+
+        return {
+          ok: true,
+          value: { fullName: `${op.owner as string}/${op.name as string}`, branch: 'main' },
+        }
+      }
+      if (op.kind === 'startFromScratch')
+        return {
+          ok: true,
+          value: {
+            fullName: `${String((op.github as { owner?: string } | undefined)?.owner ?? 'acme')}/${op.repoName as string}`,
+            branch: 'main',
+          },
+        }
       if (op.kind === 'cloneRepo') {
         const fullName = op.fullName as string
 
@@ -132,7 +151,9 @@ Object.assign(dom, {
 
       return { ok: false, status: 400, message: 'unexpected' }
     },
-    atlasListGithubInstallations: async () => [{ installationId: 7 }],
+    atlasListGithubInstallations: async () => [
+      { installationId: 7, accountLogin: 'acme', accountType: 'Organization' },
+    ],
     atlasListGithubRepositories: async () => [
       { fullName: 'acme/new', defaultBranch: 'develop', archived: false },
     ],
@@ -172,6 +193,7 @@ afterEach(async () => {
   failThis = false
   cloneResult = 'cloning'
   cloneStates = []
+  localReposList = []
   cloned.clear()
   calls.length = 0
   messages.length = 0
@@ -215,7 +237,7 @@ test('the default folder shows the path, the tag and each repository state', asy
   )
   assert.ok(button('Clone now'))
   assert.ok(button('Clone by link'))
-  assert.ok(body.querySelector('[role="switch"][aria-label="Clone from the app"]'))
+  assert.ok(body.querySelector('[role="switch"][aria-label="Git from the app"]'))
 })
 
 test('the other computer shows once without this computer repeated and without a path', async () => {
@@ -351,7 +373,9 @@ test('Clone by link refuses a malformed link and says how to paste it', async ()
   await act(async () => button('Clone by link').click())
   await settle()
   assert.deepEqual(
-    calls.filter((item) => !['thisComputer', 'clones', 'folders'].includes(item.kind)),
+    calls.filter(
+      (item) => !['thisComputer', 'clones', 'folders', 'localRepos'].includes(item.kind),
+    ),
     [],
   )
   assert.deepEqual(messages, ['Paste a GitHub link like github.com/owner/repo.'])
@@ -404,12 +428,14 @@ test('Clone by link for a repository already in the project only starts the clon
   assert.equal(calls.find((item) => item.kind === 'cloneRepo')?.fullName, 'acme/api')
 })
 
-test('turning Clone from the app off hides Clone now and Clone by link', async () => {
+test('turning Git from the app off hides Clone now, Clone by link and Publish to GitHub', async () => {
+  localReposList = [{ name: 'localapp', branch: 'main' }]
   await render()
   assert.ok(button('Clone now'))
   assert.ok(button('Clone by link'))
+  assert.ok(button('Publish to GitHub'))
   const toggle = body.querySelector(
-    '[role="switch"][aria-label="Clone from the app"]',
+    '[role="switch"][aria-label="Git from the app"]',
   ) as HTMLButtonElement
 
   await act(async () => toggle.click())
@@ -424,5 +450,107 @@ test('turning Clone from the app off hides Clone now and Clone by link', async (
     ),
     false,
   )
+  assert.equal(
+    [...body.querySelectorAll('button')].some((item) =>
+      item.textContent?.includes('Publish to GitHub'),
+    ),
+    false,
+  )
   assert.ok(body.querySelector('[title="A task clones it the first time it needs it."]'))
+})
+
+test('local folders not on GitHub offer Publish to GitHub, private by default', async () => {
+  localReposList = [{ name: 'localapp', branch: 'main' }]
+  await render()
+  assert.match(body.textContent ?? '', /localapp.*Not on GitHub/)
+  await act(async () =>
+    (body.querySelector('[aria-label="Publish localapp to GitHub"]') as HTMLButtonElement).click(),
+  )
+  await settle()
+  const dialog = body.querySelector('[role="dialog"]')
+
+  assert.ok(dialog)
+  assert.match(dialog.textContent ?? '', /Publish to GitHub/)
+  assert.match(dialog.textContent ?? '', /localapp/)
+  const publish = [...dialog.querySelectorAll('button')].find(
+    (item) => item.textContent === 'Publish',
+  ) as HTMLButtonElement
+
+  assert.ok(publish)
+  assert.equal(publish.disabled, false)
+  await act(async () => publish.click())
+  await settle()
+  const op = calls.find((item) => item.kind === 'publishLocal')
+
+  assert.deepEqual(op, {
+    kind: 'publishLocal',
+    projectId: project.id,
+    folder: 'Mexerica/loja',
+    repos: ['acme/site', 'acme/api'],
+    name: 'localapp',
+    owner: 'acme',
+    isPublic: false,
+  })
+  assert.deepEqual(
+    calls.find(
+      (item) => item.kind === 'update' && (item.project as { repos: unknown[] }).repos.length === 3,
+    ),
+    {
+      kind: 'update',
+      id: project.id,
+      expectedRevision: project.revision,
+      project: {
+        name: project.name,
+        repos: [
+          { fullName: 'acme/site', branch: 'main' },
+          { fullName: 'acme/api', branch: 'main' },
+          { fullName: 'acme/localapp', branch: 'main' },
+        ],
+        instructions: project.instructions,
+        visibility: project.visibility,
+        memberIds: project.memberIds,
+      },
+    },
+  )
+  assert.deepEqual(messages, ['Published to GitHub'])
+})
+
+test('publishing publicly waits for I understand', async () => {
+  localReposList = [{ name: 'localapp', branch: 'main' }]
+  await render()
+  await act(async () =>
+    (body.querySelector('[aria-label="Publish localapp to GitHub"]') as HTMLButtonElement).click(),
+  )
+  await settle()
+  const dialog = body.querySelector('[role="dialog"]') as HTMLElement
+  const checkbox = (label: string) => {
+    const item = [...dialog.querySelectorAll('label')].find((node) =>
+      node.textContent?.includes(label),
+    )
+
+    assert.ok(item, `Missing ${label}`)
+
+    return item as HTMLElement
+  }
+  const publish = () =>
+    [...dialog.querySelectorAll('button')].find(
+      (item) => item.textContent === 'Publish',
+    ) as HTMLButtonElement
+
+  await act(async () => checkbox('Public').click())
+  await settle()
+  assert.match(
+    body.querySelector('[role="dialog"]')?.textContent ?? '',
+    /Anyone on the internet will see this repository\./,
+  )
+  assert.equal(publish().disabled, true)
+  await act(async () => checkbox('I understand').click())
+  await settle()
+  assert.equal(publish().disabled, false)
+  await act(async () => publish().click())
+  await settle()
+  assert.equal(
+    (calls.find((item) => item.kind === 'publishLocal') as { isPublic?: boolean })?.isPublic,
+    true,
+  )
 })

@@ -37,6 +37,8 @@ test('only reading and forgetting computers reach the server, on its routes', ()
   assert.throws(() =>
     folderRequest('t1', { kind: 'forgetComputer', projectId: id, device: '/home/ana' }),
   )
+  for (const kind of ['startFromScratch', 'localRepos', 'publishLocal'] as const)
+    assert.throws(() => folderRequest('t1', { kind, ...local } as never))
   assert.throws(() => projectRequest('t1', { kind: 'chooseFolder', ...local }))
 })
 
@@ -51,6 +53,9 @@ test('folder operations are told apart from every other project operation', () =
     'cloneRepo',
     'clones',
     'cancelClone',
+    'startFromScratch',
+    'localRepos',
+    'publishLocal',
   ])
     assert.equal(isFolderOperation({ kind }), true)
   for (const op of [{ kind: 'list' }, { kind: 'area' }, null, undefined, { kind: 7 }])
