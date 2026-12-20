@@ -15,6 +15,7 @@ import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
 import type { CallSummary } from './call'
+import type { CallAudioEvidence } from './call-audio'
 import type { ChatBridge, VoiceCall } from './chat'
 import type { GeminiBotStore } from './gemini-bot'
 import type { GeminiTermsStore } from './gemini-terms'
@@ -44,7 +45,10 @@ export type RelayDeps = {
   ) => Promise<string | undefined>
   shuttingDown: () => boolean
   /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
-  log: (entry: CallSummary & { callId: string; provider: VoiceProvider; model: string }) => void
+  log: (
+    entry: CallSummary &
+      CallAudioEvidence & { callId: string; provider: VoiceProvider; model: string },
+  ) => void
   /** Keeps each ended call in the usage record; it never throws. */
   meter?: (ticket: CallTicket, summary: CallSummary) => Promise<void>
   /** The places for calls; a test passes its own to watch them. */

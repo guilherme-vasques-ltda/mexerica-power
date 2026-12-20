@@ -49,9 +49,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/s
 # What the car shows: Berga first, the Bots within the car's limit, five voice states and the words of a failed call (MEP-1178).
 swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
-swiftc -parse-as-library -default-isolation MainActor -D CARPLAY_DIAGNOSTICS_TEST \
-  nuphos-ios/Mexerica/CarPlay/CarPlayDiagnostics.swift tests/CarPlayDiagnosticsTests.swift -o "$test_dir/carplay-diagnostics-tests"
-"$test_dir/carplay-diagnostics-tests"
+swiftc -parse-as-library -default-isolation MainActor -D LIVE_CALL_DIAGNOSTICS_TEST \
+  nuphos-ios/Mexerica/Voice/LiveCallDiagnostics.swift tests/LiveCallDiagnosticsTests.swift -o "$test_dir/live-call-diagnostics-tests"
+"$test_dir/live-call-diagnostics-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 # Bot voices: the offer, each area's value, views, saves, batches of the Bots shown and undo (MEP-1450).
