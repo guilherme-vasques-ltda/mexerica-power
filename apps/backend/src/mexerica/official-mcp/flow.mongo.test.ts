@@ -416,7 +416,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(after?.grant).toBeUndefined()
     })
 
-    test('an answer that may have spent the refresh token is not repeated', async () => {
+    test('an ambiguous renewal is not retried or reported as revoked when disconnected', async () => {
       const row = await expired()
 
       fake.state.refreshAnswer = Response.json({}, { status: 503 })
@@ -424,6 +424,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         code: 'official_mcp_reconnect',
       })
       expect(fake.state.refreshCalls).toBe(1)
+      const after = await officialMcpConnections().findOne({ _id: row._id })
+
+      expect(after?.status).toBe('reconnect')
+      expect(after?.grant).toBeUndefined()
+      await expect(
+        disconnectAccount(
+          { teamId, userId, provider: 'helium10', connection: row._id.toHexString() },
+          deps(),
+        ),
+      ).resolves.toEqual({ revoked: false })
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().findOne({ _id: row._id })).toBeNull()
     })
 
     test('a renewal that ends after a disconnect restores nothing and is revoked', async () => {

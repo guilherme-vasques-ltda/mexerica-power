@@ -19,12 +19,12 @@ const configured = (env: Record<string, string>) => {
   return JSON.parse(config.stdout.toString())
 }
 
-test('only the three new services are selected by default; explicit off stays off', () => {
-  expect(configured({})).toEqual({
-    enabled: true,
-    providers: ['conty', 'himetrica', 'dinzo'],
-  })
-  expect(configured({ MEXERICA_OFFICIAL_MCP: 'false' }).enabled).toBe(false)
+test('sign-in stays off by default and enabling it with no provider selects none', () => {
+  expect(configured({})).toEqual({ enabled: false, providers: [] })
+  expect(configured({ MEXERICA_OFFICIAL_MCP: 'true' })).toEqual({ enabled: true, providers: [] })
+  expect(
+    configured({ MEXERICA_OFFICIAL_MCP: 'true', MEXERICA_OFFICIAL_MCP_PROVIDERS: '' }),
+  ).toEqual({ enabled: true, providers: [] })
 })
 
 test('an existing explicit allowlist still needs the administrator to enable it', () => {
@@ -34,5 +34,20 @@ test('an existing explicit allowlist still needs the administrator to enable it'
   expect(configured({ ...list, MEXERICA_OFFICIAL_MCP: 'true' })).toEqual({
     enabled: true,
     providers: ['titanos', 'helium10'],
+  })
+})
+
+test('the three new providers need the same explicit opt-in', () => {
+  const list = { MEXERICA_OFFICIAL_MCP_PROVIDERS: 'conty, himetrica, dinzo' }
+  const providers = ['conty', 'himetrica', 'dinzo']
+
+  expect(configured(list)).toEqual({ enabled: false, providers })
+  expect(configured({ ...list, MEXERICA_OFFICIAL_MCP: 'false' })).toEqual({
+    enabled: false,
+    providers,
+  })
+  expect(configured({ ...list, MEXERICA_OFFICIAL_MCP: 'true' })).toEqual({
+    enabled: true,
+    providers,
   })
 })
