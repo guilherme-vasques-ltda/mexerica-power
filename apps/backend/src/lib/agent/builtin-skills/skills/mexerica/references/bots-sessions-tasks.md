@@ -22,6 +22,11 @@
 - **Limits:** the connection renews by itself while Grok uses it and ends after 30 days without use; each message waits up to 30 minutes for Grok; up to 40 messages can wait at once. Text only.
 - **Disconnect:** on the page, **Disconnect** (remove the connector and the routine in Grok too). Click the status at the top of the chat to open the page again.
 
+## Muse (external Bot)
+- **What it is:** Muse keeps running in Muse; Mexerica only carries the conversation to it. Muse has no way to be notified, so it comes by on its own every 15 minutes: answers take a while. Shown only when the server offers it.
+- **Connect:** **Bots → + → Connect Muse**. A private chat named "Muse" (then "Muse 2"…) opens on the **Connection with Muse** page: in Muse, add a connector named "Mexerica" with the address (**Copy address**) and, under **Headers**, `Authorization` with the value (**Copy value**, shown only right after connecting); then **Copy message for Muse** and paste it in your chat with Muse, so it comes by every 15 minutes, fetches your messages and answers in the chat.
+- **Status:** "Not connected in Muse yet", "Waiting for Muse to come by (every 15 min)", "Muse last came by 5 min ago". Same limits and **Disconnect** as Grok (remove the connector in Muse too).
+
 ## Capy Captains and Devin (external agents)
 - **What it is:** chat with your Capy Captains or with Devin from a private chat in Mexerica. They keep running in Capy or Devin, on your own account there; Mexerica sends what you write through their official API with your key and brings the answers back to the chat. Shown only when the server offers it.
 - **Connect:** **Bots → + → Talk to a Capy Captain** (or **Talk to Devin**). The first time, paste your key: in Capy, **Settings › API** (the key starts with `capy_` and shows only once); in Devin, **Settings › API keys**, plus your Devin organization (starts with `org-`). **Test and save** checks it. The key is stored encrypted on the Mexerica server, never comes back to the app or to the Bots, and is deleted when you disconnect.
