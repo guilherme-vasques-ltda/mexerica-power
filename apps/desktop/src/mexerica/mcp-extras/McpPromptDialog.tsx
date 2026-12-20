@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { MAX_PROMPT_ARG_CHARS, validatePromptArgs } from '../../../shared/mexerica/mcp-extras'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
+import { ModalFooter } from '../dialog/ModalLayout'
 
-import { MAX_PROMPT_ARG_CHARS, validatePromptArgs } from '../../../shared/mexerica/mcp-extras'
 import { mcpExtrasCopy } from './copy'
 
 import type { ExpandedMcpPrompt, McpPromptDescriptor } from '../../../shared/mexerica/mcp-extras'
@@ -87,7 +88,7 @@ export function McpPromptDialog({
       title={`${prompt.serverName}: ${prompt.title ?? prompt.name}`}
       width={540}
       footer={
-        <div className="flex justify-end gap-2">
+        <ModalFooter>
           <Button size="sm" type="button" variant="ghost" onClick={onClose}>
             {copy.cancelButton}
           </Button>
@@ -110,7 +111,7 @@ export function McpPromptDialog({
           >
             {copy.insertButton}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
       <div className="space-y-3 px-5 pb-4 text-sm">
