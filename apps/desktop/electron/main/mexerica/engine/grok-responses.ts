@@ -4,7 +4,7 @@ import {
   publishedProfile,
   resolveCapability,
 } from '../../../../shared/mexerica/model-profile/index.ts'
-import { MAX_VISION_BYTES } from '../../../../src/mexerica/vision/types.ts'
+import { MAX_VISION_BYTES } from '../../../../shared/mexerica/vision-image.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 import { cleanVisionImage } from '../vision/image.ts'
 
@@ -22,7 +22,7 @@ import type {
   ObservationScope,
   Operation,
 } from '../../../../shared/mexerica/model-profile/index.ts'
-import type { VisionRequest } from '../../../../src/mexerica/vision/types.ts'
+import type { VisionMime } from '../../../../shared/mexerica/vision-image.ts'
 import type { GrokBatch, ReconcileGrokCall } from './grok-responses-tool-state.ts'
 import type { GrokModelCallUsage } from './grok-responses-wire.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
@@ -34,7 +34,7 @@ export const isDirectGrokResponses = (baseUrl: string) => baseUrl === GROK_RESPO
 const MAX_POSTS = 16
 
 type Profile = Omit<CapabilityInput, 'identity' | 'now' | 'profile' | 'request'>
-type Image = Readonly<{ mime: VisionRequest['mime']; bytes: Uint8Array }>
+type Image = Readonly<{ mime: VisionMime; bytes: Uint8Array }>
 type Options = Pick<NativeToolAdapter, 'peerVersion' | 'authority' | 'approval'> & {
   profile: (operation: Operation) => Profile | undefined
   tools: NativeToolAdapter['tools']

@@ -16,7 +16,6 @@ import type {
   CapabilityInput,
   ModelIdentity,
 } from '../../../../shared/mexerica/model-profile/index.ts'
-import type { Profile } from '../../../../src/mexerica/engine/contract'
 import type { createGoogleAccess } from '../google-access.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { nativeObservations } from './native-observations.ts'
@@ -37,14 +36,18 @@ export type NativeScope = Readonly<{
 }>
 
 type Access = Omit<CapabilityInput, 'identity' | 'now' | 'request'>
+type NativeCard = Readonly<{
+  instanceId: string
+  card: string
+  kind: 'card' | 'managed'
+  primary?: true
+  imported?: true
+  sourceInstanceId?: string
+}>
 
 /** Desktop main-process inputs only. Neither ACP metadata nor the model catalog is evidence. */
 export type NativeProviderSource = Readonly<{
-  card: (
-    id: string,
-  ) =>
-    | Pick<Profile, 'instanceId' | 'card' | 'kind' | 'primary' | 'imported' | 'sourceInstanceId'>
-    | undefined
+  card: (id: string) => NativeCard | undefined
   observe?: (context: NativeScope, identity: ModelIdentity) => Access | undefined
   authorize?: (
     context: NativeScope,
