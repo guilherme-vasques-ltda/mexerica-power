@@ -55,7 +55,7 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
-function harness(notes = false, management = false, deliverables = false) {
+function harness(notes = false, management = false, deliverables = false, comments = false) {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -82,6 +82,7 @@ function harness(notes = false, management = false, deliverables = false) {
       area: () => false,
       management: () => management,
       deliverables: () => deliverables,
+      deliverableComments: () => comments,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
@@ -172,6 +173,20 @@ describe('contract', () => {
       reposForBots: 1,
       deliverables: 1,
     })
+  })
+
+  test('comments on deliverables are announced only with deliverables and their own switch on', async () => {
+    const base = { projects: 1, botProjects: 1, reposForBots: 1 }
+
+    expect(await (await harness(false, false, true, true).call('GET', '/capabilities')).json()).toEqual(
+      { ...base, deliverables: 1, deliverableComments: 1 },
+    )
+    expect(await (await harness(false, false, true, false).call('GET', '/capabilities')).json()).toEqual(
+      { ...base, deliverables: 1 },
+    )
+    expect(await (await harness(false, false, false, true).call('GET', '/capabilities')).json()).toEqual(
+      base,
+    )
   })
 
   test('project notes are announced and served only while the operator turns them on', async () => {
