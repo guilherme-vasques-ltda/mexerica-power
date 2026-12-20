@@ -710,12 +710,20 @@ describe('nudge', () => {
 })
 
 describe('notify on completion preference', () => {
-  test('a phone with the preference off skips a finished reply without a plan', async () => {
-    devices = [device('aa'), device('bb')]
+  test('a finished reply without a plan sends only the badge to a phone with the preference off', async () => {
+    devices = [device('off'), device('on')]
     devices[0]!.notifyOnCompletion = false
     await notifier().runEnded(run())
 
-    expect(sent.map((r) => r.deviceToken)).toEqual(['bb'])
+    const off = sent.find((r) => r.deviceToken === 'off')
+    const on = sent.find((r) => r.deviceToken === 'on')
+    expect(sent).toHaveLength(2)
+    expect(off?.collapseId).toBe('badge')
+    expect(off?.payload).toEqual({ accountId: 'user-1', aps: { badge: 3 } })
+    expect(on?.collapseId).toBe('session-1')
+    expect(on?.payload).toMatchObject({
+      aps: { alert: { title: 'Clear the cache', body: 'All done.' }, badge: 3 },
+    })
   })
 
   test('the preference off still receives plans, approvals, failures and nudges', async () => {
@@ -755,7 +763,32 @@ describe('notify on completion preference', () => {
     devices = [{ ...device('off'), notifyOnCompletion: false }, device('on')]
     await notifier().runEnded(run())
 
-    expect(sent.map((r) => r.deviceToken)).toEqual(['on'])
+    expect(sent.find((r) => r.deviceToken === 'off')?.payload).toEqual({
+      accountId: 'user-1',
+      aps: { badge: 3 },
+    })
+    expect(sent.find((r) => r.deviceToken === 'on')?.payload).toMatchObject({
+      aps: { alert: { body: 'All done.' } },
+    })
+  })
+
+  test('with every phone off, a finished reply sends only the badge after the activity is recorded', async () => {
+    devices = [{ ...device('off'), notifyOnCompletion: false }]
+    let recorded = false
+
+    await notifier({
+      unreadCount: () => Promise.resolve(recorded ? 4 : 3),
+    }).runEnded(
+      run({
+        activityRecorded: Promise.resolve().then(() => {
+          recorded = true
+        }),
+      }),
+    )
+
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.collapseId).toBe('badge')
+    expect(sent[0]?.payload).toEqual({ accountId: 'user-1', aps: { badge: 4 } })
   })
 
   test('a finished reply with a proposed plan still reaches a phone with the preference off', async () => {

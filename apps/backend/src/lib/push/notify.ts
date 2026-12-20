@@ -153,21 +153,23 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
           ? devices.filter((device) => device.notifyOnCompletion !== false)
           : devices
 
-        if (eligible.length === 0 || !admit(userId, run.sessionId)) return
+        if (!admit(userId, run.sessionId)) return
         await run.activityRecorded
-        const push = { title: conversationTitle(conversation), body: content.text, teamId }
-        const showing = content.quiet ? deps.onCard : undefined
+        const excluded = devices.filter((device) => !eligible.includes(device))
 
-        for (const [targets, aps] of await splitByCard(showing, userId, sessionId, eligible))
-          await alertUser(userId, targets, { ...push, sessionId, aps }, conversation)
+        if (eligible.length > 0) {
+          const push = { title: conversationTitle(conversation), body: content.text, teamId }
+          const showing = content.quiet ? deps.onCard : undefined
+
+          for (const [targets, aps] of await splitByCard(showing, userId, sessionId, eligible))
+            await alertUser(userId, targets, { ...push, sessionId, aps }, conversation)
+        }
+        if (excluded.length > 0) await pushBadge(userId, excluded)
       }),
     )
   }
 
-  async function refreshBadge(userId: string): Promise<void> {
-    badgePending.delete(userId)
-    const devices = await deps.devices.listForUser(userId)
-
+  async function pushBadge(userId: string, devices: PushDevice[]): Promise<void> {
     if (devices.length === 0) return
     const badge = await deps.unreadCount(userId)
     const project = deps.fcmProject?.()
@@ -177,6 +179,11 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         deps.devices.removeToken(token),
       )
     await send(devices, { accountId: userId, aps: { badge } }, 'badge')
+  }
+
+  async function refreshBadge(userId: string): Promise<void> {
+    badgePending.delete(userId)
+    await pushBadge(userId, await deps.devices.listForUser(userId))
   }
 
   async function planNumber(run: NotifiableRun, conversation: PushConversation | null) {
