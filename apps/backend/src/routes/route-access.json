@@ -1625,5 +1625,11 @@
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/linear/graphql": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/write": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/read": "user",
-  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user"
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user",
+  "DELETE /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member"
 }
