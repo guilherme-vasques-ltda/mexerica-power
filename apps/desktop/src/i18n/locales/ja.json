@@ -8748,6 +8748,7 @@
   "This is a high-risk operation. The gateway requires a bounded target and explicit approval, but the database account remains the final permission boundary.": "これは高リスクの操作です。ゲートウェイは対象範囲の限定と明示的な承認を求めますが、最終的な権限の境界はデータベースアカウントです。",
   "This is a larger grant than listing devices. If this OAuth client also carries device-write scopes, consider binding a separate client that only has {scope}, so the credential Nuphos holds for the data plane can do nothing else.": "これはデバイスの一覧取得より広い権限です。この OAuth クライアントがデバイスの書き込みスコープも持っている場合は、{scope} のみを持つ別のクライアントをバインドすることを検討してください。そうすれば、Nuphos がデータプレーン用に保持する認証情報で他の操作はできなくなります。",
   "This is exactly what will be sent. Secrets and personal data were hidden.|support report": "送信される内容はこれだけです。秘密情報と個人データは隠されています。",
+  "This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report": "送信される内容はこれだけです。フォルダー内のあなたの名前、リンク内のパスワード、キーはすでに取り除かれています。",
   "This is not a missing IAM role — the API is turned off on the project.": "IAM ロールが不足しているのではありません — プロジェクトでこの API が無効になっています。",
   "This is not the vault password.": "保管庫のパスワードではありません。",
   "This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.": "現在この機能はオフです。Windows 10（バージョン 2004）以降にインストールしたアプリでのみ動作します。",
