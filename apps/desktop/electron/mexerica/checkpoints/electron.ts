@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { app } from 'electron'
 
-import { TURN_UNDO_ENABLED } from '../../../src/mexerica/availability.ts'
+import { TURN_UNDO_ENABLED } from '../../../shared/mexerica/turn-undo.ts'
 import { callJson } from '../../agent/http.ts'
 import { authSession } from '../../auth-session.ts'
 import { isPickedFolders } from '../project-folders-core.ts'
