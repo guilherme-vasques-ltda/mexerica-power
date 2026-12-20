@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ChatImageWindowApi } from '../mexerica/chat-images/contract'
+import type { VisionApi } from '../mexerica/vision/types'
 import type {
   AgentDevice,
   AgentDeviceList,
@@ -31,9 +33,10 @@ import type {
   LocalShareInput,
   SignInAsk,
 } from './device-types.ts'
-import type { VisionApi } from '../mexerica/vision/types'
 
-export type WindowDeviceApi = VisionApi & {
+type LocalImageApi = VisionApi & ChatImageWindowApi
+
+export type WindowDeviceApi = LocalImageApi & {
   onWindowFullScreenChanged?: (cb: (fullScreen: boolean) => void) => () => void
   nativeControl(
     action: 'status' | 'open' | 'pair' | 'disconnect' | 'accessibility' | 'foreground',
