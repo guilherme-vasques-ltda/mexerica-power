@@ -9,6 +9,7 @@ import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 /** When Dots checks in by default: every hour on the hour, 9:00 to 17:00, São Paulo time. */
 export const DEFAULT_CHECK_IN = { from: 9, to: 17, timeZone: 'America/Sao_Paulo' } as const
 const PLACES: Record<string, string> = { 'America/Sao_Paulo': 'São Paulo' }
+
 export type CheckInHours = { from: number; to: number; timeZone: string }
 
 /** The connector's name in the other app: one per connection, so two never get mixed up. */

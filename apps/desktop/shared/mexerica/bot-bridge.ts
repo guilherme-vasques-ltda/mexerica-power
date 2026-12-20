@@ -276,34 +276,3 @@ export const linkProviderId = (
 /** A chat with a Capy Captain or with Devin, reached by their API. */
 export const isAgentLink = (link: Pick<BridgeLink, 'providerId'>) =>
   isAgentProvider(link.providerId)
-
-/** Reads the server's answer to `capabilities`; anything else means an older server. */
-export function readCapabilities(value: unknown): BridgeCapabilities {
-  const providers =
-    value && typeof value === 'object' && Array.isArray((value as BridgeCapabilities).providers)
-      ? (value as BridgeCapabilities).providers.filter(
-          (item) =>
-            item && isBridgeProvider(item.id) && item.wake === bridgeProviders[item.id].wake,
-        )
-      : []
-
-  const agents =
-    value && typeof value === 'object' && Array.isArray((value as BridgeCapabilities).agents)
-      ? [...new Set((value as BridgeCapabilities).agents.filter(isAgentProvider))]
-      : []
-
-  const privateAddress =
-    value &&
-    typeof value === 'object' &&
-    Array.isArray((value as BridgeCapabilities).privateAddress)
-      ? [...new Set((value as BridgeCapabilities).privateAddress.filter(isBridgeProvider))].filter(
-          (id) => providers.some((item) => item.id === id),
-        )
-      : []
-
-  return {
-    providers: providers.length ? providers : [{ id: 'grok', wake: 'bell' }],
-    agents,
-    privateAddress,
-  }
-}
