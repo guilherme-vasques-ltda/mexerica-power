@@ -10,14 +10,14 @@ import {
   toolKind,
   utcDay,
 } from './ai-gateway-budget'
-import { aiErrorResponse, errorBody, upstreamError } from './ai-gateway-errors'
+import { aiErrorResponse, upstreamError } from './ai-gateway-errors'
 import { gatewayRequestWithRetry } from './ai-gateway-request'
-import { scrubCompletion, sseParser } from './ai-gateway-response'
+import { scrubCompletion, streamGatewayResponse } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
+import { stabilizeGatewayPayload } from './cache-prefix'
 import { prepareChatPayload } from './context-budget'
 
 import type { GatewayRetryOptions } from './ai-gateway-request'
-import type { SseEvent } from './ai-gateway-response'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
 
 /*
@@ -88,11 +88,43 @@ export type AiGatewayStore = {
 }
 type Json = Record<string, unknown>
 
-const SSE_HEADERS = {
-  'content-type': 'text/event-stream; charset=utf-8',
-  'cache-control': 'no-store',
-}
 const FAILED = 502
+
+async function holdChatReservation(options: {
+  settings: AiGatewaySettings
+  store: AiGatewayStore
+  caller: AiCaller
+  day: string
+  reset: Record<string, string>
+  sentBody: string
+  payload: Json
+  hosted: boolean
+  stats: ReturnType<typeof prepareChatPayload>['stats']
+}): Promise<AiReservation | Response> {
+  const { settings, store, caller, day, reset, sentBody, payload, hosted, stats } = options
+  const reservation = reservationFor(settings, caller.userId, day, sentBody, payload, hosted)
+
+  if (reservation.tokens > settings.dailyTokensPerPerson || reservation.usd > settings.dailyUsd) {
+    return refuseChatCompletion(stats, 'too_large')
+  }
+  if (await overDailySpend(settings, store, day)) {
+    return refuseChatCompletion(stats, 'exhausted', reset)
+  }
+  const hold = await store.reserve(reservation, {
+    requests: settings.dailyRequestsPerPerson,
+    tokens: settings.dailyTokensPerPerson,
+    usd: settings.dailyUsd,
+  })
+
+  if (hold === 'person') return refuseChatCompletion(stats, 'limit', reset)
+  if (hold === 'server') {
+    return (await overDailySpend(settings, store, day))
+      ? refuseChatCompletion(stats, 'exhausted', reset)
+      : refuseChatCompletion(stats, 'busy')
+  }
+
+  return reservation
+}
 
 export type ForwardInput = {
   settings: AiGatewaySettings
@@ -137,34 +169,32 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
+  const { payload: stabilizedPayload, stats: prefixStats } = stabilizeGatewayPayload(
+    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools),
+    { enabled: settings.stablePrefix, hosted },
+  )
   const {
     payload,
     body: sentBody,
     stats,
-  } = prepareChatPayload(gatewayPayload(request, route, settings.maxOutputTokens, hostedTools), {
+  } = prepareChatPayload(stabilizedPayload, {
     enabled: settings.l2Prune,
     hosted,
   })
-  const reservation = reservationFor(settings, caller.userId, day, sentBody, payload, hosted)
-
-  if (reservation.tokens > settings.dailyTokensPerPerson || reservation.usd > settings.dailyUsd) {
-    return refuseChatCompletion(stats, 'too_large')
-  }
-  if (await overDailySpend(settings, store, day))
-    return refuseChatCompletion(stats, 'exhausted', reset)
-  const hold = await store.reserve(reservation, {
-    requests: settings.dailyRequestsPerPerson,
-    tokens: settings.dailyTokensPerPerson,
-    usd: settings.dailyUsd,
+  const held = await holdChatReservation({
+    settings,
+    store,
+    caller,
+    day,
+    reset,
+    sentBody,
+    payload,
+    hosted,
+    stats,
   })
 
-  if (hold === 'person') return refuseChatCompletion(stats, 'limit', reset)
-  if (hold === 'server') {
-    // Below the cap, what is held for requests still running may come back: try again soon.
-    return (await overDailySpend(settings, store, day))
-      ? refuseChatCompletion(stats, 'exhausted', reset)
-      : refuseChatCompletion(stats, 'busy')
-  }
+  if (held instanceof Response) return held
+  const reservation = held
 
   const metadata: Record<string, string> = { user_id: caller.userId, plan: caller.plan }
 
@@ -173,7 +203,16 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   let responded = false
   let retries = 0
   let usage: Json | undefined
-  const settle = chatSettlement({ input, reservation, route: route.id, started, id, hosted, stats })
+  const settle = chatSettlement({
+    input,
+    reservation,
+    route: route.id,
+    started,
+    id,
+    hosted,
+    stats,
+    prefixStats,
+  })
   const record = (status: number) => settle(status, usage, responded, retries)
   const failed = async () => {
     await record(FAILED)
@@ -224,75 +263,12 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     return Response.json(answer, { headers: { 'cache-control': 'no-store' } })
   }
 
-  const reader = upstream.body?.getReader()
-
-  if (!reader) return failed()
-  const decoder = new TextDecoder()
-  const encoder = new TextEncoder()
-  const parser = sseParser()
-  let finished = false
-
-  /** The events as the caller sees them; a bad or failed event ends the stream with our error. */
-  const relay = (events: SseEvent[]) => {
-    const out: string[] = []
-
-    for (const event of events) {
-      if (finished) break
-      if (event.done) {
-        out.push('data: [DONE]')
-        finished = true
-        continue
-      }
-      const chunk = 'data' in event ? scrubCompletion(event.data, id, route.id) : null
-
-      if (!chunk) {
-        out.push(`data: ${JSON.stringify(errorBody('unavailable'))}`)
-        finished = true
-        usage = undefined
-
-        return { text: out, failed: true }
-      }
-      if (chunk.usage) usage = chunk.usage as Json
-      out.push(`data: ${JSON.stringify(chunk)}`)
-    }
-
-    return { text: out, failed: false }
-  }
-
-  const body = new ReadableStream<Uint8Array>({
-    // Reads until it has something to pass on: a pull that enqueues nothing is not called again.
-    async pull(controller) {
-      try {
-        for (;;) {
-          const { done, value } = await reader.read()
-          const events = done
-            ? [...parser.take(decoder.decode()), ...parser.end()]
-            : parser.take(decoder.decode(value, { stream: true }))
-          const { text, failed: bad } = relay(events)
-
-          // A stream cut before [DONE] ends with our error, so the caller never takes it as done.
-          if (done && !bad && !finished)
-            text.push(`data: ${JSON.stringify(errorBody('unavailable'))}`)
-          if (text.length > 0) controller.enqueue(encoder.encode(`${text.join('\n\n')}\n\n`))
-          if (bad || finished || done) {
-            await record(bad || !finished ? FAILED : upstream.status)
-            await reader.cancel().catch(() => {})
-            controller.close()
-
-            return
-          }
-          if (text.length > 0) return
-        }
-      } catch {
-        await record(499)
-        controller.error(new Error('IA do Mexerica stream ended'))
-      }
-    },
-    async cancel() {
-      await reader.cancel().catch(() => {})
-      await record(499)
-    },
+  const response = streamGatewayResponse({
+    upstream,
+    id,
+    routeId: route.id,
+    record: (status, streamUsage) => settle(status, streamUsage, responded, retries),
   })
 
-  return new Response(body, { headers: SSE_HEADERS })
+  return response ?? failed()
 }

@@ -43,6 +43,7 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   dailyUsd: 20,
   estimate: { input: 1, output: 2 },
   l2Prune: false,
+  stablePrefix: false,
   hostedTools: false,
   hostedToolWorstCaseTokens: 0,
   hostedToolWorstCaseUsd: 0,
@@ -2600,5 +2601,158 @@ describe('IA do Mexerica pre-stream retry', () => {
     expect(delays).toHaveLength(0)
     expect(record).toHaveBeenCalledTimes(1)
     expect(usage[0]?.status).toBe(499)
+  })
+})
+
+const cachePrefixEvents = (log: ReturnType<typeof mockL2Log>) =>
+  log.mock.calls
+    .filter(([, event]) => event === 'mexerica_ai.cache_prefix')
+    .map(([, , properties]) => properties)
+
+const clientTimeBlockFixture = (date: string) =>
+  `<mexerica_client_time>\n<timezone>America/Sao_Paulo</timezone>\n<current_date>${date}</current_date>\n</mexerica_client_time>`
+
+describe('IA do Mexerica stable prefix integration', () => {
+  test('keeps payloads and events unchanged when stablePrefix is false', async () => {
+    const messages = [
+      { role: 'system', content: `${SECRET_PROMPT}\n\n${clientTimeBlockFixture('2026-12-14')}` },
+      { role: 'user', content: 'hello' },
+    ]
+    const { sent, upstream } = gateway(completion)
+    const log = mockL2Log()
+
+    try {
+      const res = await app({ upstream, settings: settings({ stablePrefix: false }) }).request(
+        request(ask({ messages })),
+      )
+
+      expect(res.status).toBe(200)
+      expect(sent[0]?.body.messages).toEqual(messages)
+      expect(cachePrefixEvents(log)).toHaveLength(0)
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test('stabilizes system prefix across dates, reserves post-stabilization bytes, and logs mexerica_ai.cache_prefix once without leaking prompt text', async () => {
+    const { sent, upstream } = gateway(() =>
+      Response.json(
+        {
+          id: 'chatcmpl-vendor-cache',
+          object: 'chat.completion',
+          created: 1,
+          model: REAL_MODEL,
+          choices: [{ index: 0, message: { role: 'assistant', content: SECRET_ANSWER } }],
+          usage: {
+            prompt_tokens: 42,
+            completion_tokens: 8,
+            total_tokens: 50,
+            prompt_tokens_details: { cached_tokens: 32 },
+          },
+        },
+        { headers: leakyHeaders },
+      ),
+    )
+    const { store } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const log = mockL2Log()
+
+    try {
+      const res1 = await app({
+        upstream,
+        store,
+        settings: settings({ stablePrefix: true }),
+      }).request(
+        request(
+          ask({
+            messages: [
+              {
+                role: 'system',
+                content: `${SECRET_PROMPT}\n\n${clientTimeBlockFixture('2026-12-14')}`,
+              },
+              { role: 'user', content: 'hello' },
+            ],
+          }),
+        ),
+      )
+
+      const res2 = await app({
+        upstream,
+        store,
+        settings: settings({ stablePrefix: true }),
+      }).request(
+        request(
+          ask({
+            messages: [
+              {
+                role: 'system',
+                content: `${SECRET_PROMPT}\n\n${clientTimeBlockFixture('2026-12-15')}`,
+              },
+              { role: 'user', content: 'hello' },
+            ],
+          }),
+        ),
+      )
+
+      expect(res1.status).toBe(200)
+      expect(res2.status).toBe(200)
+      expect((sent[0]?.body.messages as { content: string }[])[0]?.content).toBe(SECRET_PROMPT)
+      expect((sent[1]?.body.messages as { content: string }[])[0]?.content).toBe(SECRET_PROMPT)
+      expect((sent[0]?.body.messages as { content: string }[])[1]?.content).toContain(
+        'date=2026-12-14',
+      )
+      expect((sent[1]?.body.messages as { content: string }[])[1]?.content).toContain(
+        'date=2026-12-15',
+      )
+      expect(reserve.mock.calls[0]?.[0].inputTokens).toBe(Buffer.byteLength(sent[0]!.rawBody))
+
+      const events = cachePrefixEvents(log)
+
+      expect(events).toHaveLength(2)
+      expect(events[0]?.system_hash).toBe(events[1]?.system_hash)
+      expect(events[0]?.prefix_hash).toBe(events[1]?.prefix_hash)
+      expect(events[0]).toMatchObject({
+        enabled: true,
+        changed: true,
+        reason: 'stabilized',
+        volatile_blocks_moved: 1,
+        delivery: 'responded',
+        success: true,
+        prompt_tokens: 42,
+        cached_tokens: 32,
+      })
+      expect(JSON.stringify(events)).not.toContain(SECRET_PROMPT)
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test('composes stablePrefix with l2Prune on large payloads', async () => {
+    const messages = [
+      { role: 'system', content: `${SECRET_PROMPT}\n\n${clientTimeBlockFixture('2026-12-16')}` },
+      ...l2Messages(),
+    ]
+    const { sent, upstream } = gateway(completion)
+    const log = mockL2Log()
+
+    try {
+      const res = await app({
+        upstream,
+        settings: settings({ stablePrefix: true, l2Prune: true }),
+      }).request(request(ask({ messages })))
+
+      expect(res.status).toBe(200)
+      expect((sent[0]?.body.messages as { content: string }[])[0]?.content).toBe(SECRET_PROMPT)
+      expect(l2Events(log)).toHaveLength(1)
+      expect(l2Events(log)[0]).toMatchObject({ mode: 'enabled', reason: 'pruned', success: true })
+      expect(cachePrefixEvents(log)).toHaveLength(1)
+      expect(cachePrefixEvents(log)[0]).toMatchObject({
+        enabled: true,
+        changed: true,
+        reason: 'stabilized',
+      })
+    } finally {
+      log.mockRestore()
+    }
   })
 })
