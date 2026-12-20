@@ -7,7 +7,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L294-L303",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L297-L306",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:b17c70239dfd1807d8bc295b71d137ba9403781777edb8259e675ac9977f0ba7"
+          "version": "repo-file-v1:sha256:47f92132aff76ff615734b8aa9a763bfb955dd60ef204c1d52c547ba18bf59c7"
         }
       ]
     },
@@ -58,11 +58,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
-          "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
+          "version": "repo-lines-v1:sha256:b0ce692fd66b5c2dff8c85d8e36e87004f574489171ec7747c2c2292e3a99bbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NDk0NjdjYTdkYzE3ZGU3NDI2MjU4YjI2YWEyMmM4NzhkN2RiNWI1MWIyNzI5OTRhY2Q5NDI4YmMwZTE5MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNWVjNWI5NTE0OGZjMmMwZDU0ZGYyZTczMmM1NDQ5NmJkNDE5YjI0NTdlNzgyYzRmMTU3ODM1NjVhOTY1Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmNTMwZjI2YTg3ODI1ZmNmNTM5MTMxNzk1MjI5MWIzYThlMGIyNzhmNDU4NjliOTUzNmNhMWNmYjQ5NjJlNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3M2E0ZDc2MzFmYzc1YzFhZjRiYjgyMzI3NjNlODBmODM0YmRlNTRlY2ZhYWI5YTc0MDdhY2Q3NmJjNjJhMTQifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
+          "version": "repo-file-v1:sha256:c1e7d253db467a37fb348c29b69de9ead1c8520d476fc8e335b8406c9610ba88"
         }
       ]
     },
@@ -192,7 +192,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx",
-          "version": "repo-file-v1:sha256:8844f62a6cafe2b79dd95c5967642b5e98e05e1aee2e9e045cd3e296f41744e1"
+          "version": "repo-file-v1:sha256:3a57bdf73d6b9fa580a4fee115a7bb49e3081a0becc0ff2ab3aed0cf835c0251"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
@@ -606,7 +606,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
-          "version": "repo-file-v1:sha256:c31d8f350a3c30608668ee8a2ddd8d0c5e8dd1a597d94e0f03c1f8868999fc51"
+          "version": "repo-file-v1:sha256:e5fa8c379d8a62e03a6efddabc5d4ab63f7412cc8d756e43dd10c6db0b7ff878"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts",
@@ -668,7 +668,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
-          "version": "repo-file-v1:sha256:2c3639a886c9ac8dea7b704d0e5ca3b785c7232d93c1580ee9befd739e37d04f"
+          "version": "repo-file-v1:sha256:b17d6e8d397627f74d59a7d1a7a21683000de26e0bc60c9b8cf5936b78546bab"
         }
       ]
     },
@@ -768,11 +768,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
-          "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
+          "version": "repo-lines-v1:sha256:b0ce692fd66b5c2dff8c85d8e36e87004f574489171ec7747c2c2292e3a99bbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NDk0NjdjYTdkYzE3ZGU3NDI2MjU4YjI2YWEyMmM4NzhkN2RiNWI1MWIyNzI5OTRhY2Q5NDI4YmMwZTE5MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNWVjNWI5NTE0OGZjMmMwZDU0ZGYyZTczMmM1NDQ5NmJkNDE5YjI0NTdlNzgyYzRmMTU3ODM1NjVhOTY1Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmNTMwZjI2YTg3ODI1ZmNmNTM5MTMxNzk1MjI5MWIzYThlMGIyNzhmNDU4NjliOTUzNmNhMWNmYjQ5NjJlNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3M2E0ZDc2MzFmYzc1YzFhZjRiYjgyMzI3NjNlODBmODM0YmRlNTRlY2ZhYWI5YTc0MDdhY2Q3NmJjNjJhMTQifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
+          "version": "repo-file-v1:sha256:c1e7d253db467a37fb348c29b69de9ead1c8520d476fc8e335b8406c9610ba88"
         }
       ]
     },
@@ -815,7 +815,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L294-L303",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L297-L306",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -826,7 +826,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:b17c70239dfd1807d8bc295b71d137ba9403781777edb8259e675ac9977f0ba7"
+          "version": "repo-file-v1:sha256:47f92132aff76ff615734b8aa9a763bfb955dd60ef204c1d52c547ba18bf59c7"
         }
       ]
     },

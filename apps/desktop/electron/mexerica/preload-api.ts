@@ -7,6 +7,7 @@ import {
   BROWSER_POPUP_AUDIO_CHANNEL,
 } from '../../shared/mexerica/browser-audio'
 
+import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
@@ -67,6 +68,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       return () => ipcRenderer.off(BROWSER_AUDIBILITY_CHANNEL, listener)
     },
     ...equivalentModelPreloadApi,
+    ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),

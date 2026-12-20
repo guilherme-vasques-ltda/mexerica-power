@@ -2,7 +2,7 @@ import SwiftUI
 
 struct MexericaAboutView: View {
     @Environment(\.locale) private var locale
-    @State private var copyStatus: LocalizedStringKey?
+    @State private var copyStatus: String.LocalizationValue?
     private let version = MexericaAbout.installedVersion()
 
     var body: some View {
@@ -26,7 +26,7 @@ struct MexericaAboutView: View {
                     }
                 }
             } footer: {
-                if let copyStatus { Text(copyStatus) }
+                if let copyStatus { Text(verbatim: localizedStatus(copyStatus)) }
             }
             .listRowBackground(Theme.surface)
 
@@ -69,12 +69,16 @@ struct MexericaAboutView: View {
     }
 
     private func copy() {
-        let status: LocalizedStringKey = switch MexericaAbout.copyInstalledVersion(version) {
+        let status: String.LocalizationValue = switch MexericaAbout.copyInstalledVersion(version) {
         case .done: "Version copied"
         case .unavailable, .failed: "Couldn't copy. Select the version and copy it by hand."
         }
         copyStatus = status
-        AccessibilityNotification.Announcement(Text(status)).post()
+        AccessibilityNotification.Announcement(localizedStatus(status)).post()
+    }
+
+    private func localizedStatus(_ key: String.LocalizationValue) -> String {
+        String(localized: LocalizedStringResource(key, locale: locale))
     }
 
     private static func label(_ id: AboutLinkID) -> LocalizedStringKey {
