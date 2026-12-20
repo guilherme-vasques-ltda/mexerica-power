@@ -155,6 +155,7 @@ test('Pi model selection reuses existing login frames and accepts only the offer
     'authenticated',
   ])
   const modelFrame = frames[3]
+
   if (modelFrame?.type !== 'step') throw new Error('Expected a model choice')
   const doc = {
     _id: 'fixture',
@@ -166,6 +167,7 @@ test('Pi model selection reuses existing login frames and accepts only the offer
     expiresAt: new Date('2030-01-01T00:00:00Z'),
     step: modelFrame.step,
   }
+
   expect(acceptsAnswer(doc, 'gemini-helium')).toBe(true)
   expect(acceptsAnswer(doc, 'gemini-4-argon')).toBe(false)
 })
