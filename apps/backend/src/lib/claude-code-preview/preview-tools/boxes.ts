@@ -12,6 +12,18 @@ import { boxState, createBox, pauseBox, resumeBox } from '@/lib/agent/devices/bo
 import { isDevicePresent, waitForPresence } from '@/lib/agent/devices/presence'
 import { getAgentDevice, listTeamBoxes } from '@/lib/agent/devices/store'
 import { parseObjectId } from '@/lib/objectid'
+import { announcedBoxProviders } from '@/mexerica/box-drivers/providers'
+import {
+  UPDATE_BOX_ACTIONS_HELP,
+  assertBoxCreation,
+  boxProviderField,
+  createDriverBox,
+  isInstabox,
+  isOriginBoxCall,
+  listDriverBoxes,
+  updateBox,
+  updateBoxFields,
+} from '@/mexerica/box-drivers/tools'
 import { teamByosBindings } from '@/models'
 import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
@@ -83,9 +95,11 @@ export function boxToolModule(
         description:
           "List the team's instabox accounts and the Boxes (computers from Nuphos) on them that you may use, " +
           'with each one’s state. Use an account id with create_box and a deviceId with update_box, ' +
-          'local_exec, local_cua or update_task.',
-        inputSchema: z.object({ label }).strict(),
-        execute: async () => {
+          'local_exec, local_cua or update_task. providers lists each provider and its actions; ' +
+          'pass provider to list the machines of one other than instabox.',
+        inputSchema: z.object({ label, provider: boxProviderField }).strict(),
+        execute: async ({ provider }) => {
+          if (provider && !isInstabox(provider)) return listDriverBoxes(ctx, provider)
           const accounts = await teamAccounts(ctx)
           const ids = new Set(accounts.map((a) => a.id))
           const boxes = (await listTeamBoxes(ctx.teamId)).filter(
@@ -97,7 +111,11 @@ export function boxToolModule(
             ),
           )
 
-          return { accounts, boxes: usable.filter((b) => b !== null) }
+          return {
+            accounts,
+            boxes: usable.filter((b) => b !== null),
+            providers: announcedBoxProviders(true),
+          }
         },
       }),
       create_box: tool({
@@ -117,9 +135,11 @@ export function boxToolModule(
               .describe('From list_boxes; may be left out when the team has one account.'),
             name: z.string().trim().min(1).max(200).optional().describe('The Box’s name.'),
             vcpus: z.number().int().min(1).optional().describe('The smallest size when left out.'),
+            provider: boxProviderField,
           })
           .strict(),
-        execute: async ({ accountId, name, vcpus }) => {
+        execute: async ({ accountId, name, vcpus, provider }) => {
+          if (provider && !isInstabox(provider)) return createDriverBox(ctx, provider)
           const accounts = await teamAccounts(ctx)
           const account = accountId ?? (accounts.length === 1 ? accounts[0]?.id : undefined)
 
@@ -131,6 +151,7 @@ export function boxToolModule(
             )
           if ((await deviceAccessDeps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
             throw new Error('Only a team administrator can create a Box.')
+          await assertBoxCreation(ctx, 'instabox')
           const device = await createBox(ctx.userId, ctx.teamId, name ?? 'Agent Box', {
             vcpus,
             accountId: account,
@@ -167,15 +188,20 @@ export function boxToolModule(
         description:
           'Stop, start or delete a Box on one of the team’s instabox accounts. stop pauses the machine ' +
           '(its disk stays; a later local_exec or start wakes it); delete removes the machine, its ' +
-          'disk and the computer from Mexerica, and cannot be undone. Delete needs the Box’s owner.',
+          'disk and the computer from Mexerica, and cannot be undone. Delete needs the Box’s owner.' +
+          UPDATE_BOX_ACTIONS_HELP,
         inputSchema: z
           .object({
             label,
             deviceId: z.string().min(1).describe('From list_boxes.'),
-            action: z.enum(['stop', 'start', 'delete']),
+            ...updateBoxFields,
           })
           .strict(),
-        execute: async ({ deviceId, action }) => {
+        execute: async (input) => {
+          const { deviceId, action } = input
+
+          if (!isOriginBoxCall(input))
+            return updateBox(ctx, input, (level) => requireAgentBox(ctx, deviceId, level))
           const device = await requireAgentBox(
             ctx,
             deviceId,
