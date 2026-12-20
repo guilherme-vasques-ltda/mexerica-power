@@ -204030,130 +204030,6 @@
         }
       }
     },
-    "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপনার Bots এর সাথে কথা বলুন এবং তাদের উত্তর শুনুন। একটি কলে, অডিও এই ডিভাইস থেকে সরাসরি ভয়েস প্রদানকারীর কাছে যায়; এই সার্ভারের মাধ্যমে আপনার কী পাস দিয়ে উচ্চারণ এবং জোরে পড়ুন, যা কিছুই রাখে না। Mexerica কখনই অডিও সংরক্ষণ করে না; শুধুমাত্র পাঠ্য কথোপকথনে যোগদান করে।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sprichst du mit deinem Bots und höre sich seine Antworten an. Bei einem Anruf geht der Ton direkt von diesem Gerät an den Sprachanbieter; Diktieren und Vorlesen mit deinem Schlüssel passieren diesen Server, der nichts speichert. Mexerica speichert niemals das Audio; Nur der Text beteiligt sich an der Konversation."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Habla con tus Bots y escucha sus respuestas. En una llamada, el audio va directo de este dispositivo al proveedor de voz; el dictado y la lectura en voz alta con tu clave pasan por este servidor, que no guarda nada. Mexerica nunca guarda el audio; solo el texto entra en la conversación."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Habla con tus Bots y escucha sus respuestas. En una llamada, el audio va directo de este dispositivo al proveedor de voz; el dictado y la lectura en voz alta con tu clave pasan por este servidor, que no guarda nada. Mexerica nunca guarda el audio; solo el texto entra en la conversación."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parlez avec vos Bots et écoutez leurs réponses. En appel, l’audio va directement de cet appareil au fournisseur de voix ; la dictée et la lecture à voix haute avec votre clé passent par ce serveur, qui ne garde rien. Mexerica ne stocke jamais l’audio ; seul le texte rejoint la conversation."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eñe'ê nde Bots ndive ha ehendu iñembohovái. Peteĩ ñehenóipe, audio oho derecho ko tembipuru’ígui ñe’ẽ ñeme’ẽhárape; dictación ha emoñe’ẽ en voz en voz nde clave reheve ohasa ko servidor rupive, ndoñongatúiva mba’eve. Mexerica araka’eve noñongatúi pe audio; pe jehaipyre añoite omoirũ pe ñomongeta."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अपने Bots से बात करें और उनके उत्तर सुनें। किसी कॉल में, ऑडियो सीधे इस डिवाइस से वॉयस प्रदाता तक जाता है; श्रुतलेख और अपनी कुंजी के साथ ज़ोर से पढ़ना इस सर्वर से होकर गुजरता है, जिसमें कुछ भी नहीं रहता है। Mexerica कभी भी ऑडियो संग्रहीत नहीं करता; केवल पाठ ही बातचीत में शामिल होता है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bicara dengan Bot Anda dan dengarkan balasannya. Dalam panggilan, audio langsung dari perangkat ini ke penyedia suara; dikte dan bacakan dengan kunci Anda melewati server ini, yang tidak menyimpan apa pun. Mexerica tidak pernah menyimpan audio; hanya teks yang masuk ke percakapan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parla con il tuo Bots e ascolta le loro risposte. Durante una chiamata, l'audio passa direttamente da questo dispositivo al fornitore vocale; dettatura e lettura ad alta voce con la chiave passata attraverso questo server, che non conserva nulla. Mexerica non memorizza mai l'audio; solo il testo si unisce alla conversazione."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot と話して返信を聞けます。通話では音声はこのデバイスから音声プロバイダーへ直接送られます。あなたのキーを使う音声入力と読み上げはこのサーバーを経由しますが、サーバーは何も保存しません。Mexerica は音声を保存しません。会話に加わるのはテキストだけです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bot과 대화하고 답변을 들어 보세요. 통화에서는 오디오가 이 기기에서 음성 제공업체로 바로 전송됩니다. 내 키를 사용하는 받아쓰기와 소리 내어 읽기는 이 서버를 거치며, 서버는 아무것도 저장하지 않습니다. Mexerica는 오디오를 저장하지 않으며 텍스트만 대화에 추가됩니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Porozmawiaj ze swoim Bots i usłysz jego odpowiedzi. Podczas połączenia dźwięk jest przesyłany bezpośrednio z tego urządzenia do dostawcy usług głosowych; dyktando i czytaj na głos za pomocą klucza, przechodząc przez ten serwer, który nic nie przechowuje. Mexerica nigdy nie przechowuje dźwięku; tylko tekst dołącza do rozmowy."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Converse com seus Bots e ouça as respostas. Na chamada, o áudio vai direto deste aparelho para o provedor de voz; o ditado e a leitura em voz alta com a sua chave passam por este servidor, que não guarda nada. O Mexerica nunca guarda o áudio; só o texto entra na conversa."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Converse com seus Bots e ouça as respostas. Na chamada, o áudio vai direto deste aparelho para o provedor de voz; o ditado e a leitura em voz alta com a sua chave passam por este servidor, que não guarda nada. O Mexerica nunca guarda o áudio; só o texto entra na conversa."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поговорите со своим Bots и выслушайте его ответы. Во время разговора звук передается прямо с этого устройства провайдеру голосовой связи; диктовка и чтение вслух с помощью вашего ключа проходят через этот сервер, который ничего не хранит. Mexerica никогда не сохраняет аудио; к разговору присоединяется только текст."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คุยกับ Bot ของคุณและฟังคำตอบ ในการโทร เสียงจะส่งจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงโดยตรง ส่วนการพิมพ์ด้วยเสียงและการอ่านออกเสียงด้วยคีย์ของคุณจะผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บสิ่งใดไว้ Mexerica ไม่เก็บเสียงเลย มีเพียงข้อความที่เข้าร่วมการสนทนา"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поговоріть зі своїм Bots і почуйте їхні відповіді. Під час виклику аудіо передається прямо з цього пристрою до оператора голосового зв’язку; диктування та читання вголос за допомогою вашого ключа проходять через цей сервер, який нічого не зберігає. Mexerica ніколи не зберігає аудіо; лише текст приєднується до розмови."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اپنے Bots سے بات کریں اور ان کے جوابات سنیں۔ کال میں، آڈیو اس ڈیوائس سے سیدھا آواز فراہم کرنے والے کو جاتا ہے۔ اس سرور کے ذریعے اپنی کلید کے ذریعے ڈکٹیشن اور بلند آواز سے پڑھیں، جو کچھ بھی نہیں رکھتا ہے۔ Mexerica کبھی بھی آڈیو کو اسٹور نہیں کرتا ہے۔ صرف متن گفتگو میں شامل ہوتا ہے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与你的 Bot 交谈并收听回复。通话时，音频直接从此设备发送到语音提供商；使用你的密钥进行的听写和朗读会经过此服务器，服务器不保留任何内容。Mexerica 从不存储音频，只有文字会加入对话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與你的 Bot 交談並聆聽回覆。通話時，音訊直接從此裝置傳送到語音供應商；使用你的金鑰進行的聽寫和朗讀會經過此伺服器，伺服器不會保留任何內容。Mexerica 從不儲存音訊，只有文字會加入對話。"
-          }
-        }
-      }
-    },
     "Tap to load image from %@" : {
       "comment" : "Card shown instead of an image from another site until the person taps it",
       "localizations" : {
@@ -237981,130 +237857,6 @@
         }
       }
     },
-    "Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "বার্তা বক্সে মাইক্রোফোন দ্বারা ব্যবহৃত. একটি প্রদানকারীকে আপনার কী বিল করা হয় এবং এই সার্ভারের মাধ্যমে রেকর্ডিং পায়, যা কিছুই রাখে না।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird vom Mikrofon im Nachrichtenfeld verwendet. Ein Provider verrechnet deinen Schlüssel und holt sich die Aufnahme über diesen Server, der nichts behält."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo usa el micrófono del cuadro de mensaje. Un proveedor se cobra a tu clave y recibe la grabación a través de este servidor, que no guarda nada."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lo usa el micrófono del cuadro de mensaje. Un proveedor se cobra a tu clave y recibe la grabación a través de este servidor, que no guarda nada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisé par le micro de la zone de message. Un fournisseur est facturé sur votre clé et reçoit l’enregistrement via ce serveur, qui ne conserve rien."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oipuru micrófono oĩva marandu ryrúpe. Peteĩ proveedor ojefactura nde clave-pe ha ohupyty pe grabación ko servidor rupive, ndoñongatúiva mba’eve."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "संदेश बॉक्स में माइक्रोफ़ोन द्वारा उपयोग किया जाता है. एक प्रदाता को आपकी कुंजी का बिल भेजा जाता है और वह इस सर्वर के माध्यम से रिकॉर्डिंग प्राप्त करता है, जिसमें कुछ भी नहीं रहता है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dipakai oleh mikrofon di kotak pesan. Penyedia ditagihkan ke kunci Anda dan menerima rekaman melalui server ini, yang tidak menyimpan apa pun."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilizzato dal microfono nella finestra di messaggio. Un fornitore paga la tua chiave e riceve la registrazione attraverso questo server, che non conserva nulla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メッセージ欄のマイクで使われます。プロバイダーの料金はあなたのキーに請求され、録音はこのサーバー経由で届きます。サーバーには何も保存されません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "메시지 입력란의 마이크에서 사용됩니다. 제공업체 요금은 내 키로 청구되며, 녹음은 이 서버를 거쳐 전달되고 서버에는 아무것도 저장되지 않습니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Używany przez mikrofon w skrzynce wiadomości. Dostawca jest obciążany Twoim kluczem i pobiera nagranie za pośrednictwem tego serwera, który nic nie zatrzymuje."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usado pelo microfone da caixa de mensagem. Um provedor é cobrado na sua chave e recebe a gravação por este servidor, que não guarda nada."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usado pelo microfone da caixa de mensagem. Um provedor é cobrado na sua chave e recebe a gravação por este servidor, que não guarda nada."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Используется микрофоном в окне сообщений. Провайдер выставляет счет на ваш ключ и получает запись через этот сервер, который ничего не сохраняет."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ใช้กับไมโครโฟนในช่องข้อความ ผู้ให้บริการจะเรียกเก็บเงินกับคีย์ของคุณ และรับไฟล์บันทึกเสียงผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Використовується мікрофоном у вікні повідомлень. Постачальник виставляє рахунок на ваш ключ і отримує запис через цей сервер, який нічого не зберігає."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "میسج باکس میں مائیکروفون کے ذریعے استعمال کیا جاتا ہے۔ ایک فراہم کنندہ کو آپ کی کلید پر بل دیا جاتا ہے اور اسے اس سرور کے ذریعے ریکارڈنگ ملتی ہے، جو کچھ بھی نہیں رکھتا ہے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由消息框中的麦克风使用。服务商费用计入你的密钥，录音经由此服务器转交，服务器不保留任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由訊息框中的麥克風使用。服務商費用計入你的金鑰，錄音經由此伺服器轉交，伺服器不保留任何內容。"
-          }
-        }
-      }
-    },
     "User" : {
       "localizations" : {
         "bn" : {
@@ -246853,130 +246605,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收到 Webhook 時"
-          }
-        }
-      }
-    },
-    "When dictation uses a voice key from Account > Voice, recordings go to that key's provider, through this server, which keeps nothing." : {
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ভয়েস কী থাকলে রেকর্ডিং এই সার্ভার হয়ে প্রদানকারীর কাছে যায়; এখানে কিছু রাখা হয় না।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei einem Sprachschlüssel gehen Aufnahmen über diesen Server an den Anbieter; hier wird nichts gespeichert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando el dictado usa una clave de voz de Cuenta > Voz, las grabaciones van al proveedor de esa clave, a través de este servidor, que no guarda nada."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuando el dictado usa una clave de voz de Cuenta > Voz, las grabaciones van al proveedor de esa clave, a través de este servidor, que no guardá nada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quand la dictée utilise une clé vocale de Compte > Voix, les enregistrements vont au fournisseur de cette clé, via ce serveur, qui ne conserve rien."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voz clave ndive grabación oho proveedor-pe; ápe mba’eve noñeñongatúi."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वॉइस कुंजी के साथ रिकॉर्डिंग इस सर्वर से प्रदाता तक जाती है; यहाँ कुछ सहेजा नहीं जाता।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saat dikte memakai kunci suara dari Akun > Suara, rekaman dikirim ke penyedia kunci itu melalui server ini, yang tidak menyimpan apa pun."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Con una chiave vocale, le registrazioni vanno al fornitore tramite questo server, che non conserva nulla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力が アカウント > 音声 の音声キーを使うときは、録音はこのサーバー経由でそのキーのプロバイダーに送られます。サーバーには何も保存されません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "받아쓰기가 계정 > 음성의 음성 키를 사용할 때는 녹음이 이 서버를 거쳐 그 키의 제공업체로 전달되며, 서버에는 아무것도 저장되지 않습니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Z kluczem głosowym nagrania trafiają do dostawcy przez ten serwer, który nic nie zapisuje."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando o ditado usa uma chave de voz de Conta > Voz, as gravações vão para o provedor dessa chave, por este servidor, que não guarda nada."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quando o ditado usa uma chave de voz de Conta > Voz, as gravações vão para o provedor dessa chave, por este servidor, que não guarda nada."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С голосовым ключом записи идут провайдеру через этот сервер, который ничего не хранит."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เมื่อการพิมพ์ด้วยเสียงใช้คีย์เสียงจาก บัญชี > เสียง ไฟล์บันทึกเสียงจะส่งไปยังผู้ให้บริการของคีย์นั้นผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "З голосовим ключем записи йдуть постачальнику через цей сервер, який нічого не зберігає."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "وائس کلید کے ساتھ ریکارڈنگ اس سرور کے ذریعے فراہم کنندہ کو جاتی ہے؛ یہاں کچھ محفوظ نہیں۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当听写使用“账号 > 语音”中的语音密钥时，录音会经由此服务器发送给该密钥的服务商，服务器不保留任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當聽寫使用「帳號 > 語音」中的語音金鑰時，錄音會經由此伺服器傳送給該金鑰的服務商，伺服器不保留任何內容。"
           }
         }
       }
@@ -338487,6 +338115,254 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的帳號正在刪除，因此變更已暫停。"
+          }
+        }
+      }
+    },
+    "In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot-এর সঙ্গে সরাসরি কলে আপনার ডিভাইস ও ভয়েস পরিষেবা প্রদানকারীর মধ্যে অডিও এই সার্ভার দিয়ে যায়। নিজের কী ব্যবহার করলে সার্ভার আপনার বলা কথার রেকর্ডিং বা পড়ে শোনানোর লেখা প্রদানকারীকে পাঠায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Live-Anrufen mit einem Bot überträgt dieser Server den Ton zwischen deinem Gerät und dem Sprachanbieter. Mit deinem eigenen Schlüssel sendet der Server dem Anbieter die Diktataufnahme oder den vorzulesenden Text."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las llamadas en vivo con un Bot, el audio pasa por este servidor entre tu dispositivo y el proveedor de voz. Si usas tu propia clave, el servidor envía al proveedor el audio del dictado o el texto que se leerá en voz alta."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En las llamadas en vivo con un Bot, el audio pasa por este servidor entre tu dispositivo y el proveedor de voz. Si usás tu propia clave, el servidor envía al proveedor el audio del dictado o el texto que se leerá en voz alta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lors des appels en direct avec un Bot, le son passe par ce serveur entre votre appareil et le fournisseur vocal. Si vous utilisez votre clé, le serveur transmet au fournisseur le son de la dictée ou le texte à lire à voix haute."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reñe’ẽ jave Bot ndive, pe ñe’ẽ ohasa ko mohendahavusu rupi ne mba’e’oka ha ñe’ẽ me’ẽhára apytépe. Reiporúramo nde llave, pe mohendahavusu omondo me’ẽhárape ne ñe’ẽ ryapu térã moñe’ẽrã oñemoñe’ẽ hatã hag̃ua."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot से लाइव कॉल में आपके डिवाइस और वॉइस सेवा प्रदाता के बीच ऑडियो इस सर्वर से होकर जाता है। अपनी कुंजी इस्तेमाल करने पर सर्वर प्रदाता को आपकी बोली की रिकॉर्डिंग या पढ़कर सुनाया जाने वाला टेक्स्ट भेजता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat menelepon Bot secara langsung, audio antara perangkat dan penyedia suara melewati server ini. Jika Anda memakai kunci sendiri, server mengirim audio dikte atau teks yang akan dibacakan ke penyedia."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durante le chiamate in diretta con un Bot, l’audio passa da questo server tra il dispositivo e il fornitore del servizio vocale. Se usi la tua chiave, il server invia al fornitore l’audio della dettatura o il testo da leggere ad alta voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot とのライブ通話では、端末と音声サービス提供元の間で、このサーバーを経由して音声をやり取りします。ご自身のキーを使うと、サーバーは音声入力の録音または読み上げるテキストを提供元に送ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot과 실시간 통화를 할 때 기기와 음성 서비스 제공업체 간에 오가는 오디오는 이 서버를 거칩니다. 본인 키를 사용하면 서버가 받아쓰기 녹음이나 읽어 줄 텍스트를 제공업체에 보냅니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podczas rozmów na żywo z Botem dźwięk między urządzeniem a dostawcą usługi głosowej przechodzi przez ten serwer. Gdy używasz własnego klucza, serwer wysyła dostawcy nagranie dyktanda lub tekst do odczytania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nas chamadas ao vivo com um Bot, o áudio passa por este servidor entre o aparelho e o provedor de voz. Quando você usa sua chave, o servidor envia ao provedor o áudio do ditado ou o texto para leitura."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nas chamadas em direto com um Bot, o áudio passa por este servidor entre o dispositivo e o fornecedor de voz. Quando usa a sua chave, o servidor envia ao fornecedor o áudio do ditado ou o texto para leitura."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При разговоре с Bot в реальном времени звук между устройством и поставщиком голосовой услуги проходит через этот сервер. Если вы используете свой ключ, сервер передаёт поставщику запись диктовки или текст для чтения вслух."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อคุยกับ Bot แบบสด เสียงระหว่างอุปกรณ์ของคุณกับผู้ให้บริการเสียงจะผ่านเซิร์ฟเวอร์นี้ หากใช้คีย์ของคุณเอง เซิร์ฟเวอร์จะส่งเสียงที่คุณพูดเพื่อป้อนข้อความหรือข้อความที่จะอ่านออกเสียงให้ผู้ให้บริการ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Під час розмови з Bot наживо звук між пристроєм і постачальником голосових послуг проходить через цей сервер. Якщо ви користуєтеся власним ключем, сервер передає постачальнику запис диктування або текст для читання вголос."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot کے ساتھ لائیو کال میں آپ کے آلے اور صوتی سروس فراہم کنندہ کے درمیان آواز اس سرور سے گزرتی ہے۔ اپنی کلید استعمال کرنے پر سرور آپ کی ڈکٹیشن کی ریکارڈنگ یا پڑھ کر سنانے والا متن فراہم کنندہ کو بھیجتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 Bot 实时通话时，设备和语音服务商之间的音频会经过此服务器。使用自己的密钥时，服务器会将听写录音或要朗读的文本发给服务商。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 Bot 即時通話時，裝置和語音服務商之間的音訊會經過這台伺服器。使用自己的金鑰時，伺服器會將聽寫錄音或要朗讀的文字傳給服務商。"
+          }
+        }
+      }
+    },
+    "When you dictate with your own key, this server sends the recording to the provider, who may charge you." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিজের কী দিয়ে বলে লিখলে এই সার্ভার রেকর্ডিংটি পরিষেবা প্রদানকারীকে পাঠায়। এর জন্য প্রদানকারী টাকা নিতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du mit deinem eigenen Schlüssel diktierst, sendet dieser Server die Aufnahme an den Anbieter. Dafür können Kosten anfallen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando dictas con tu propia clave, este servidor envía la grabación al proveedor, que puede cobrarte por el uso."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando dictás con tu propia clave, este servidor envía la grabación al proveedor, que puede cobrarte por el uso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous dictez avec votre clé, ce serveur transmet l’enregistrement au fournisseur, qui peut vous facturer ce service."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiporúramo nde llave reñe’ẽ hag̃ua ojehai hag̃ua, ko mohendahavusu omondo ne ñe’ẽ ryapu pe me’ẽhárape, ha upéva ikatu nekovra."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपनी कुंजी से बोलकर लिखने पर यह सर्वर रिकॉर्डिंग प्रदाता को भेजता है। प्रदाता इसके लिए शुल्क ले सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat Anda mendikte dengan kunci sendiri, server ini mengirim rekaman ke penyedia. Penyedia dapat mengenakan biaya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando detti con la tua chiave, questo server invia la registrazione al fornitore, che può addebitarti il servizio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご自身のキーで音声入力をすると、このサーバーが録音をサービス提供元に送ります。提供元から料金を請求される場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "본인 키로 받아쓰기를 하면 이 서버가 녹음을 제공업체에 보냅니다. 제공업체에서 요금을 청구할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy dyktujesz z własnym kluczem, ten serwer wysyła nagranie do dostawcy, który może naliczyć opłatę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao ditar com sua chave, você envia a gravação por este servidor ao provedor, que pode cobrar pelo uso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando dita com a sua chave, este servidor envia a gravação ao fornecedor, que pode cobrar pela utilização."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При диктовке с вашим ключом этот сервер отправляет запись поставщику услуги. Он может взимать плату."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อใช้คีย์ของคุณเองเพื่อป้อนข้อความด้วยเสียง เซิร์ฟเวอร์นี้จะส่งเสียงที่บันทึกไปยังผู้ให้บริการ ซึ่งอาจคิดค่าบริการ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ви диктуєте з власним ключем, цей сервер надсилає запис постачальнику, який може стягнути плату."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اپنی کلید سے بول کر لکھتے وقت یہ سرور ریکارڈنگ فراہم کنندہ کو بھیجتا ہے، جو اس کی فیس لے سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用自己的密钥听写时，此服务器会将录音发给服务商，服务商可能会收费。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用自己的金鑰聽寫時，這台伺服器會將錄音傳給服務商，服務商可能會收費。"
           }
         }
       }

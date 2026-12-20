@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_title">语音</string>
-    <string name="mexerica_voice_privacy">与你的 Bot 交谈并收听回复。通话时，音频直接从此设备发送到语音提供商；使用你的密钥进行的听写和朗读会经过此服务器，服务器不保留任何内容。Mexerica 从不存储音频，只有文字会加入对话。</string>
+    <string name="mexerica_voice_privacy">与 Bot 实时通话时，设备和语音服务商之间的音频会经过此服务器。使用自己的密钥时，服务器会将听写录音或要朗读的文本发给服务商。</string>
     <string name="mexerica_voice_call_answers">通话中，Bot 说出的回答会发送给您密钥对应的语音提供商。回答可能引用对话、文件和工具结果。</string>
     <string name="mexerica_voice_limits">通话在 %1$d 分钟后或静音 %2$d 秒后结束。</string>
 </resources>

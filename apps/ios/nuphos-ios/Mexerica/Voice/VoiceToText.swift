@@ -157,7 +157,7 @@ struct VoiceToTextPicker: View {
                     Text("This iPhone cannot recognize your language offline. Pick another option in Account > Voice.").foregroundStyle(.red)
                 }
             }
-            Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
+            Text("When you dictate with your own key, this server sends the recording to the provider, who may charge you.")
         }
         if let voice, voice.reserve?.dictation != nil {
             VoiceReserveSection(area: .dictation, voice: voice, keys: keys,
@@ -173,7 +173,7 @@ struct DictationProviderNote: View {
 
     var body: some View {
         if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)?.stt.isEmpty == false {
-            Text("When dictation uses a voice key from Account > Voice, recordings go to that key's provider, through this server, which keeps nothing.")
+            Text("When you dictate with your own key, this server sends the recording to the provider, who may charge you.")
         }
     }
 }

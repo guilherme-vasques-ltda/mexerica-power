@@ -90,7 +90,7 @@ struct VoiceSettingsView: View {
     @ViewBuilder
     private var intro: some View {
         Section {} footer: {
-            Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+            Text("In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.")
         }
         if voice.insecureServer {
             Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
@@ -198,7 +198,7 @@ struct VoiceSettingsView: View {
                     .foregroundStyle(.secondary)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+                    Text("In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.")
                     Text("In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.")
                 }
             }
@@ -261,7 +261,7 @@ struct VoiceSettingsView: View {
         let transcription = VoiceOffer.shared.transcription(for: session.token)
         let live = voice.relay?.providers ?? []
         Section {} footer: {
-            Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+            Text("In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.")
         }
         if voice.insecureServer {
             Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
