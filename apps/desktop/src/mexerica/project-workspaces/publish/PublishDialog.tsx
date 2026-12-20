@@ -198,18 +198,14 @@ export function PublishDialog({
                 {t('Close')}
               </Button>
               {pull && (
-                <a
-                  href={pull.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-8 items-center rounded-[10px] px-2.5 text-[13px] font-medium text-link outline-none hover:underline focus-visible:ring-1 focus-visible:ring-line-focus"
-                  onClick={(event) => {
-                    event.preventDefault()
-                    void openExternally(pull.url)
-                  }}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void openExternally(pull.url)}
                 >
                   {t('Open review')}
-                </a>
+                </Button>
               )}
               {!finished && (
                 <Button
@@ -218,7 +214,7 @@ export function PublishDialog({
                   disabled={!message.trim()}
                   onClick={() => void start()}
                 >
-                  {t('Start|publish')}
+                  {t('Save and send')}
                 </Button>
               )}
             </>

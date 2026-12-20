@@ -55,11 +55,17 @@ function gitEnv(options: RunOptions) {
     const auth = Buffer.from(`x-access-token:${options.token}`).toString('base64')
 
     Object.assign(env, {
-      GIT_CONFIG_COUNT: '2',
+      GIT_CONFIG_COUNT: '5',
       GIT_CONFIG_KEY_0: 'credential.helper',
       GIT_CONFIG_VALUE_0: '',
       GIT_CONFIG_KEY_1: 'http.https://github.com/.extraheader',
       GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${auth}`,
+      GIT_CONFIG_KEY_2: 'http.followRedirects',
+      GIT_CONFIG_VALUE_2: 'false',
+      GIT_CONFIG_KEY_3: 'http.sslVerify',
+      GIT_CONFIG_VALUE_3: 'true',
+      GIT_CONFIG_KEY_4: 'http.https://github.com/.sslVerify',
+      GIT_CONFIG_VALUE_4: 'true',
     })
   }
 

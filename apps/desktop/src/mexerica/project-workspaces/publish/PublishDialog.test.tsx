@@ -19,7 +19,7 @@ test('requires a summary and shows all steps as waiting', async () => {
     <PublishDialog record={record} teamId="team" onClose={() => {}} />,
     async ({ body }) => {
       const start = [...body.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Start',
+        (button) => button.textContent === 'Save and send',
       ) as HTMLButtonElement
 
       assert.equal(start.disabled, true)
@@ -56,7 +56,7 @@ test('runs the three steps, reports progress and opens the review link', async (
       }}
     />,
     async ({ body, click }) => {
-      await click('Start')
+      await click('Save and send')
       await flush()
       assert.deepEqual(seen, [
         'project-workspaces:publish',
@@ -65,13 +65,13 @@ test('runs the three steps, reports progress and opens the review link', async (
       ])
       assert.equal((body.textContent ?? '').match(/Done/g)?.length, 3)
       assert.equal(refreshed, 3)
-      const link = [...body.querySelectorAll('a')].find(
-        (item) => item.textContent === 'Open review',
+      assert.ok(
+        [...body.querySelectorAll('button')].some((button) => button.textContent === 'Open review'),
       )
-
-      assert.equal(link?.getAttribute('href'), 'https://github.com/acme/app/pull/3')
       assert.equal(
-        [...body.querySelectorAll('button')].some((button) => button.textContent === 'Start'),
+        [...body.querySelectorAll('button')].some(
+          (button) => button.textContent === 'Save and send',
+        ),
         false,
       )
     },
@@ -104,7 +104,7 @@ test('shows the active step and cancelling stops it while keeping the message', 
   await renderUi(
     <PublishDialog record={record} teamId="team" suggestedMessage="Fix login" onClose={() => {}} />,
     async ({ body, click }) => {
-      await click('Start')
+      await click('Save and send')
       assert.match(body.textContent ?? '', /In progress/)
       assert.match(body.textContent ?? '', /Cancel/)
       await click('Cancel')
@@ -120,7 +120,9 @@ test('shows the active step and cancelling stops it while keeping the message', 
       assert.match(body.textContent ?? '', /Stopped/)
       assert.doesNotMatch(body.textContent ?? '', /In progress/)
       assert.ok(
-        [...body.querySelectorAll('button')].some((button) => button.textContent === 'Start'),
+        [...body.querySelectorAll('button')].some(
+          (button) => button.textContent === 'Save and send',
+        ),
       )
     },
     request,
@@ -140,7 +142,7 @@ test('translates blocked files and authentication errors by kind', async () => {
   await renderUi(
     <PublishDialog record={record} teamId="team" suggestedMessage="Fix login" onClose={() => {}} />,
     async ({ body, click }) => {
-      await click('Start')
+      await click('Save and send')
       await flush()
       assert.match(
         body.textContent ?? '',
@@ -154,7 +156,7 @@ test('translates blocked files and authentication errors by kind', async () => {
   await renderUi(
     <PublishDialog record={record} teamId="team" suggestedMessage="Fix login" onClose={() => {}} />,
     async ({ body, click }) => {
-      await click('Start')
+      await click('Save and send')
       await flush()
       assert.match(
         body.textContent ?? '',

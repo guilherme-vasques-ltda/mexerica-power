@@ -54,6 +54,8 @@ test(
       wrapper,
       `#!/bin/sh
 printf '%s\\n' "$@" >> '${log}'
+printf 'CFG %s|%s|%s|%s|%s|%s\\n' "$GIT_CONFIG_COUNT" "$GIT_CONFIG_KEY_0" "$GIT_CONFIG_KEY_1" "$GIT_CONFIG_KEY_2" "$GIT_CONFIG_KEY_3" "$GIT_CONFIG_KEY_4" >> '${log}'
+printf 'CFGVALUES %s|%s|%s\\n' "$GIT_CONFIG_VALUE_2" "$GIT_CONFIG_VALUE_3" "$GIT_CONFIG_VALUE_4" >> '${log}'
 case " $* " in
   *" push "*) cat '${stderrFile}' >&2; exit 1;;
 esac
@@ -95,6 +97,11 @@ exec '${realGit}' "$@"
 
       assert.ok(!argv.includes(TOKEN))
       assert.match(argv, /push/)
+      assert.match(
+        argv,
+        /CFG 5\|credential\.helper\|http\.https:\/\/github\.com\/\.extraheader\|http\.followRedirects\|http\.sslVerify\|http\.https:\/\/github\.com\/\.sslVerify/,
+      )
+      assert.match(argv, /CFGVALUES false\|true\|true/)
     }
   },
 )
