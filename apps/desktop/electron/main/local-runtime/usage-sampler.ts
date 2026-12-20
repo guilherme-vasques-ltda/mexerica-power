@@ -1,4 +1,5 @@
 import { LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
+import { CLAUDE_USAGE_UNSUPPORTED } from './agent-cli-usage.ts'
 import { agentCliEnv } from './config.ts'
 import { USAGE_SAMPLE_MS, USAGE_SIGN_IN_FLOOR_MS } from './controller-types.ts'
 
@@ -30,6 +31,7 @@ export function createUsageSampler(
   now: () => number = Date.now,
 ): {
   sample: (provider: LocalAgentProvider) => Promise<void>
+  reset: (provider: LocalAgentProvider) => void
   stop: () => void
 } {
   let timer: ReturnType<typeof setInterval> | undefined
@@ -66,15 +68,17 @@ export function createUsageSampler(
     // a ten-minute cadence into twenty.
     const startedAt = now()
 
-    attempts.set(provider, { at: startedAt, inFlight: true })
-    const usage = await deps
+    const reading = { at: startedAt, inFlight: true }
+
+    attempts.set(provider, reading)
+    const result = await deps
       .userEnv()
-      .then((env) => {
+      .then(async (env) => {
         const agentHome = deps.agentHome?.(provider, env)
 
         if (deps.agentHome && !agentHome) return undefined
 
-        return deps.readUsage(
+        const usage = await deps.readUsage(
           provider,
           agentHome
             ? agentCliEnv({
@@ -85,22 +89,39 @@ export function createUsageSampler(
               })
             : env,
         )
+
+        return { usage }
       })
       .catch(() => {})
-      .finally(() => attempts.set(provider, { at: startedAt, inFlight: false }))
+      .finally(() => {
+        reading.inFlight = false
+      })
 
-    if (usage === undefined || agent.generation !== generation) return
-    agent.usage = usage
-    agent.usageAt = new Date().toISOString()
+    if (
+      !result ||
+      (result.usage === undefined && agent.usage !== CLAUDE_USAGE_UNSUPPORTED) ||
+      agent.generation !== generation ||
+      attempts.get(provider) !== reading
+    )
+      return
+    agent.usage = result.usage
+    agent.usageAt = result.usage === undefined ? undefined : new Date().toISOString()
     onReading()
   }
 
   return {
     sample,
+    reset: (provider) => {
+      attempts.delete(provider)
+      signedOut.delete(provider)
+      agents[provider].usage = undefined
+      agents[provider].usageAt = undefined
+    },
     stop: () => {
       if (timer) clearInterval(timer)
       timer = undefined
       attempts.clear()
+      signedOut.clear()
     },
   }
 }
