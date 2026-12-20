@@ -90,7 +90,7 @@ class BotVoiceAreaModel<T>(private val api: BotVoiceAreasApi, private val area: 
         val results = values.groupBy { it.before }.flatMap { (before, group) ->
             api.saveAll(area, teamId, before, group.map { it.botId to it.revision })
         }.toMutableList()
-        val removable = reserves.filter { it.beforeReserve == null }
+        val removable = reserves.filter { views[it.botId]?.reserve != null }
         if (removable.isNotEmpty()) {
             results += api.saveAll(area, teamId, null, removable.map { it.botId to it.revision }, withValue = false, reserveWrite = ReserveWrite(null))
         }

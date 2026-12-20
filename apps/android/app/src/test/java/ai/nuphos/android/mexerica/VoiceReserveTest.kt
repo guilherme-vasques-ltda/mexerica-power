@@ -7,6 +7,8 @@ import ai.nuphos.android.mexerica.voice.BotVoiceAreasApi
 import ai.nuphos.android.mexerica.voice.BotVoiceCodec
 import ai.nuphos.android.mexerica.voice.BotVoiceResult
 import ai.nuphos.android.mexerica.voice.BotVoiceViews
+import ai.nuphos.android.mexerica.voice.BotReader
+import ai.nuphos.android.mexerica.voice.BotVoiceUnknown
 import ai.nuphos.android.mexerica.voice.BotReading
 import ai.nuphos.android.mexerica.voice.BotVoiceTarget
 import ai.nuphos.android.mexerica.voice.ChosenVoiceTransport
@@ -259,16 +261,18 @@ class VoiceReserveTest {
         assertEquals(2, model.undo.size)
         val before = hits.count { it.method == "POST" }
         answers["/mexerica-voice/bots/settings/readAloud/batch"] = Answer(200, """{"results":[
-            {"botId":"bot-a","ok":true,"view":{"value":$value,"revision":"r-a3","inherited":false,"reserve":null},"before":$value,"beforeReserve":$reserved}]}""")
+            {"botId":"bot-a","ok":true,"view":{"value":$value,"revision":"r-a3","inherited":false,"reserve":null},"before":$value,"beforeReserve":$reserved},
+            {"botId":"bot-b","ok":true,"view":{"value":$value,"revision":"r-b3","inherited":false,"reserve":null},"before":$value,"beforeReserve":$reserved}]}""")
         model.undoLast()
         val undo = hits.filter { it.method == "POST" }.drop(before)
         // One batch removes the reserve that was new; the earlier one is not sent again in anyone's name.
         assertEquals(1, undo.size)
         assertEquals(JsonNull, body(undo[0])["reserve"])
-        assertEquals("""[{"botId":"bot-a","ifRevision":"r-a2"}]""", body(undo[0])["bots"].toString())
+        assertEquals("""[{"botId":"bot-a","ifRevision":"r-a2"},{"botId":"bot-b","ifRevision":"r-b2"}]""", body(undo[0])["bots"].toString())
         assertNull(model.problem)
         assertTrue(model.reserveNotRestored)
         assertNull(model.views.getValue("bot-a").reserve)
+        assertNull(model.views.getValue("bot-b").reserve)
     }
 
     @Test fun theReadingCarriesBothMarksOnlyWithAReserveAndShowsItsUseOnlyOnSuccess() = runBlocking {
@@ -349,6 +353,20 @@ class VoiceReserveTest {
 
     private fun botRead(revision: String, reserve: String = "null") =
         """{"value":{"enabled":true,"choice":{"provider":"openai","model":"m1","voice":"coral"}},"revision":"$revision","inherited":false,"reserve":$reserve}"""
+
+    @Test fun anInheritedReaderIsCheckedAgainBeforeAnotherReplyLeavesThePhone() = runBlocking {
+        val route = "/mexerica-voice/bots/bot-a/settings/readAloud"
+        val target = BotVoiceTarget("bot-a", "team-1")
+        val api = BotVoiceAreasApi(api())
+        answers[route] = Answer(200, """{"value":{"enabled":true,"choice":null},"revision":"r1","inherited":true}""")
+        assertEquals(BotReader.Account, BotReader.current(api, token, target))
+        answers[route] = Answer(200, """{"value":{"enabled":true,"choice":{"provider":"device"}},"revision":"r2","inherited":false}""")
+        assertEquals(BotReader.Device(null), BotReader.current(api, token, target))
+        answers[route] = Answer(200, """{"value":{"enabled":false,"choice":null},"revision":"r3","inherited":false}""")
+        assertTrue(runCatching { BotReader.current(api, token, target) }.exceptionOrNull() === BotVoiceUnknown)
+        assertEquals(3, hits.size)
+        assertTrue(hits.all { it.path == route && it.method == "GET" })
+    }
 
     @Test fun aBotsReadingKeepsTheRevisionItStartedFromForEveryPartAndNeverResendsAConflict() = runBlocking {
         val areas = VoiceCapabilities.parse(areasOffer)!!.botVoiceAreas!!

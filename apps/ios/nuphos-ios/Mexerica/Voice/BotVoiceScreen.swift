@@ -199,10 +199,10 @@ final class BotVoiceModel {
     /// at the revision the undo answered. A Bot that cannot take it is refused alone.
     func restoreBackup(_ item: VoiceReserveRestore) async {
         answered(item)
-        guard reserveOn, let notice = reserveOffer?.noticeVersion, !busy else { return }
+        guard reserveOn, let noticeVersion = reserveOffer?.noticeVersion, !busy else { return }
         busy = true
         defer { busy = false }
-        let edit = VoiceReserveEdit.accept(item.reserve, notice: notice)
+        let edit = VoiceReserveEdit.accept(item.reserve, notice: noticeVersion)
         let bots = item.bots.compactMap { id in views[.readAloud]?[id].map { (botId: id, ifRevision: $0.revision) } }
         var refused: [String] = []
         for start in stride(from: 0, to: bots.count, by: offer.maxBots) {
@@ -303,7 +303,9 @@ struct BotVoiceScreen<Intro: View, Account: View>: View {
             }
             .listRowBackground(Theme.surface)
 
-            if let model { bots(model) } else { ProgressView().frame(maxWidth: .infinity).listRowBackground(Theme.surface) }
+            if area != .tools || offer.toolsAvailable {
+                if let model { bots(model) } else { ProgressView().frame(maxWidth: .infinity).listRowBackground(Theme.surface) }
+            }
 
             account(area)
         }
@@ -313,7 +315,9 @@ struct BotVoiceScreen<Intro: View, Account: View>: View {
             fresh.show(store.bots.filter { $0.ownsChat && ($0.teamId ?? teamId) == teamId })
             model = fresh
         }
-        .task(id: "\(model != nil)|\(area.rawValue)") { await model?.load(area) }
+        .task(id: "\(model != nil)|\(area.rawValue)") {
+            if area != .tools || offer.toolsAvailable { await model?.load(area) }
+        }
         .modifier(BotVoiceAlerts(model: model))
     }
 

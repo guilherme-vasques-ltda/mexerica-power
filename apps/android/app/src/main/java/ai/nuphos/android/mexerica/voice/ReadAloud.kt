@@ -141,6 +141,7 @@ object ReadAloud {
         session: ai.nuphos.android.session.AuthSession,
         preview: Pair<String, SpeechChoice>? = null,
         bot: BotReader? = null,
+        target: BotVoiceTarget? = null,
         onReserveUsed: (String) -> Unit = {},
         onError: (Throwable) -> Unit,
     ) {
@@ -152,12 +153,6 @@ object ReadAloud {
         if (parts.isEmpty()) return
         stop()
         LivePreviewTurn.stopPlaying()
-        val voice = preview?.first ?: when (bot) {
-            is BotReader.Device -> ReadAloudText.DEVICE
-            is BotReader.Bot -> BOT
-            else -> ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
-        }
-        val named = (bot as? BotReader.Device)?.voice
         val app = context.applicationContext
         readingId = id
         job = scope.launch {
@@ -179,12 +174,25 @@ object ReadAloud {
                 }
                 .build()
             try {
-                if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@launch
                 val reserves = VoiceOffer.capabilities?.reserve?.readAloud
+                val active = if (target == null) bot else {
+                    val signedIn = token ?: throw BotVoiceUnknown
+                    val api = BotVoiceAreasApi(VoiceApi(signedIn), reserve = reserves != null)
+                    BotReader.current(api, signedIn, target)
+                }
+                ensureActive()
+                if (session.token != token || session.user?.id != userId) return@launch
+                if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@launch
+                val voice = preview?.first ?: when (active) {
+                    is BotReader.Device -> ReadAloudText.DEVICE
+                    is BotReader.Bot -> BOT
+                    else -> ReadAloudText.voice(chosen(app, userId), VoiceOffer.capabilities, VoiceOffer.keys)
+                }
+                val named = (active as? BotReader.Device)?.voice
                 // A preview and a phone voice never use a reserve; the account's applies only to its own reading.
-                val accountMark = if (preview == null && token != null && (bot == null || bot is BotReader.Account) && reserves?.primary?.contains(voice) == true)
+                val accountMark = if (preview == null && token != null && (active == null || active is BotReader.Account) && reserves?.primary?.contains(voice) == true)
                     VoiceReserves.mark(VoiceReserves.read(token), voice) else null
-                val botReading = (bot as? BotReader.Bot)?.let { BotReading.start(it.target, reserves != null) ?: throw BotVoiceUnknown }
+                val botReading = (active as? BotReader.Bot)?.let { BotReading.start(it.target, reserves != null) ?: throw BotVoiceUnknown }
                 suspend fun hear(sound: VoiceApi.VoiceAudio, mark: ReserveMark?) {
                     if (sound.reserveUsed && mark != null) onReserveUsed(mark.destination)
                     play(sound.bytes)
@@ -343,7 +351,7 @@ fun ReadAloudButton(id: String, text: String, bot: BotVoiceTarget? = null) {
         if (target != null && state !is BotVoiceViews.State.Known) {
             failure = BotVoiceUnknown
             if (state is BotVoiceViews.State.Failed) scope.launch { BotVoiceViews.loadRead(token!!, areas!!, target, force = true, reserve = reserve) }
-        } else ReadAloud.toggle(context, id, text, session, bot = reader, onReserveUsed = { reserved = it }) {
+        } else ReadAloud.toggle(context, id, text, session, target = target, onReserveUsed = { reserved = it }) {
             failure = it
             // The Bot's voice changed while reading: nothing is asked again, its area is read again for the next tap.
             if (target != null && (it as? VoiceApi.Refused)?.code == "bot_voice_conflict") {

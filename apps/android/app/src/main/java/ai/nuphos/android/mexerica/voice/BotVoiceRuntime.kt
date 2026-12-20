@@ -19,6 +19,12 @@ sealed interface BotReader {
     data class Bot(val target: BotVoiceTarget) : BotReader
 
     companion object {
+        suspend fun current(api: BotVoiceAreasApi, token: String, target: BotVoiceTarget): BotReader {
+            val view = api.view(BotVoiceAreasApi.READ, target.botId, target.teamId) ?: throw BotVoiceUnknown
+            BotVoiceViews.remember(token, target, view)
+            return of(view.value, target) ?: throw BotVoiceUnknown
+        }
+
         /** Null when the Bot's reading is off: no listen button and nothing is synthesized. */
         fun of(value: ReadAloudValue, target: BotVoiceTarget): BotReader? = if (!value.enabled) null else when (val choice = value.choice) {
             null -> Account

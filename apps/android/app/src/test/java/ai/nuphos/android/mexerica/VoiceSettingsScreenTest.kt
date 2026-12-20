@@ -372,6 +372,16 @@ class VoiceSettingsScreenTest {
         compose.onNodeWithTag("mexerica-bot-voice-all").assertIsDisplayed()
     }
 
+    @Test fun aServerWithoutBotToolsKeepsTheAccountTabAndSkipsTheBotRoute() {
+        answers["/mexerica-voice/capabilities"] = AREAS.replace(""""tools":{"translation":true},""", "")
+        showBots(areas = false)
+        compose.onNodeWithTag("mexerica-voice-tab-files").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("mexerica-voice-tab-files").assertIsSelected()
+        absent("mexerica-bot-voice-files")
+        assertTrue(hits.none { it.path.endsWith("/settings/tools") })
+    }
+
     @Test fun switchingBotTabsReadsTheSelectedAreaWithoutWriting() = checkOtherAreas(false)
 
     @Test fun switchingBotTabsInTheDarkKeepsAllAndTheOwnBots() = checkOtherAreas(true)

@@ -123,6 +123,7 @@ internal fun BotVoicePart(tab: VoiceTab, offer: VoiceCapabilities, api: VoiceApi
     val token = LocalAuthSession.current.token ?: return
     val areas = offer.botVoiceAreas
     if (areas == null && tab != VoiceTab.Files) return
+    if (areas != null && tab == VoiceTab.Files && areas.translation == null) return
     var selected by rememberSaveable(teamId) { mutableStateOf<String?>(null) }
     if (selected != null && bots.none { it.sessionId == selected }) selected = null
     VoiceArea(R.string.mexerica_bot_voice_bots, null, "bots-${tab.tag}") {
@@ -154,12 +155,8 @@ internal fun BotVoicePart(tab: VoiceTab, offer: VoiceCapabilities, api: VoiceApi
             }
             VoiceTab.Files -> {
                 LaunchedEffect(models, ids) { models.tools.load(ids) }
-                var translation by remember(token) { mutableStateOf(areas.translation) }
-                LaunchedEffect(token, areas.translation) {
-                    if (areas.translation == null) translation = runCatching { BotToolsApi(token).offer()?.translation }.getOrNull()
-                }
                 AreaEditor(models.tools, ids, selected, tab, BotTools(transcription = true, translation = false), token) { draft, set ->
-                    ToolsEditor(draft, set, translation == true)
+                    ToolsEditor(draft, set, areas.translation == true)
                 }
             }
         }

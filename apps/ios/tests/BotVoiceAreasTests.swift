@@ -53,6 +53,9 @@ enum BotVoiceAreasTests {
         check(BotVoiceAreasOffer.parse(data("<html>")) == nil, "a page is no offer")
         let bare = BotVoiceAreasOffer.parse(data(#"{"voice":{"botVoiceAreas":{"version":1,"maxBots":500}}}"#))
         check(bare?.maxBots == 50 && bare?.translation == false && bare?.readTuning.isEmpty == true, "at most 50 Bots; no translation unless announced")
+        check(bare?.toolsAvailable == false && offer.toolsAvailable, "only teams with a tools offer can open Bot tools")
+        let tools = BotVoiceAreasOffer.parse(data(#"{"voice":{"botVoiceAreas":{"version":1,"maxBots":50,"tools":{"translation":false}}}}"#))
+        check(tools?.toolsAvailable == true && tools?.translation == false, "transcription without translation is still available")
     }
 
     static func values() {

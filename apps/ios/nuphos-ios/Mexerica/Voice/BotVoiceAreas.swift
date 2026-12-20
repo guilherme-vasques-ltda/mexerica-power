@@ -360,6 +360,7 @@ struct BotVoiceAreasOffer: Equatable, Sendable {
     static let version = 1
     static let maxBotsCap = 50
     let maxBots: Int
+    let toolsAvailable: Bool
     let translation: Bool
     let readTuning: [BotModelControls]
     let liveTuning: [BotModelControls]
@@ -376,8 +377,8 @@ struct BotVoiceAreasOffer: Equatable, Sendable {
         guard let block = block as? [String: Any], BotVoiceJSON.number(block["version"]) == Double(version),
               let max = BotVoiceJSON.number(block["maxBots"]), max >= 1, max == max.rounded() else { return nil }
         let tuning = block["tuning"] as? [String: Any]
-        let translation = BotVoiceJSON.flag((block["tools"] as? [String: Any])?["translation"]) ?? false
-        return BotVoiceAreasOffer(maxBots: Swift.min(Int(Swift.min(max, 1000)), maxBotsCap), translation: translation,
+        let translation = BotVoiceJSON.flag((block["tools"] as? [String: Any])?["translation"])
+        return BotVoiceAreasOffer(maxBots: Swift.min(Int(Swift.min(max, 1000)), maxBotsCap), toolsAvailable: translation != nil, translation: translation == true,
                                   readTuning: controls(tuning?["readAloud"], keys: BotReadTuning.keys, providers: BotReadChoice.cloudProviders),
                                   liveTuning: controls(tuning?["live"], keys: ["tone", "pace"], providers: BotLiveChoice.providers))
     }

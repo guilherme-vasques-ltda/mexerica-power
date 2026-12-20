@@ -17,7 +17,7 @@ protocol VoiceReserveValue: Equatable, Sendable {
 }
 
 /// `ReadReserve`: a provider voice from the same catalog, controls and ranges as a Bot's voice.
-struct ReadReserve: VoiceReserveValue {
+nonisolated struct ReadReserve: VoiceReserveValue {
     let primaryProvider: String
     let choice: BotReadChoice
 
@@ -33,7 +33,7 @@ struct ReadReserve: VoiceReserveValue {
 }
 
 /// `DictationReserve`: only the provider; its model, format and adapter are the ones it already dictates with.
-struct DictationReserve: VoiceReserveValue {
+nonisolated struct DictationReserve: VoiceReserveValue {
     let primaryProvider: String
     let provider: String
 

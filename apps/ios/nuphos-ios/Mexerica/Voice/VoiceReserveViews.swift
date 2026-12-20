@@ -155,7 +155,14 @@ struct VoiceReserveSection: View {
                     Button("Confirm the backup again") { reconfirm(destination) }
                         .accessibilityIdentifier("voiceReserve.reconfirm")
                 }
-                Button("Turn off the backup", role: .destructive) { Task { await change(.clear, token: token) } }
+                Button("Turn off the backup", role: .destructive) {
+                    Task {
+                        switch area {
+                        case .readAloud: await change(VoiceReserveEdit<ReadReserve>.clear, token: token)
+                        case .dictation: await change(VoiceReserveEdit<DictationReserve>.clear, token: token)
+                        }
+                    }
+                }
                     .disabled(busy)
                     .accessibilityIdentifier("voiceReserve.off")
             }
