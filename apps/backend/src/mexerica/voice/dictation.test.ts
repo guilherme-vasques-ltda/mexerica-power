@@ -314,7 +314,7 @@ test('listing Meta does not authorize this installation to use or check an exist
   })
   h.accepted.set(person, MUSE_TERMS_VERSION)
 
-  expect((await (await h.send('GET', '/capabilities')).json()).voice.dictation).toEqual({
+  expect(await (await h.send('GET', '/capabilities')).json()).toHaveProperty('voice.dictation', {
     providers: ['elevenlabs'],
   })
   expect((await h.send('PUT', '/keys/meta', { key: KEY })).status).toBe(404)
