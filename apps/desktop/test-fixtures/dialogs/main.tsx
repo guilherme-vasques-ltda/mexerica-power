@@ -105,6 +105,38 @@ const panel = {
   layout: { x: 0, y: 0, w: 6, h: 4 },
 }
 
+const worktree = {
+  id: 'w1',
+  sessionId: 's1',
+  runtimeId: 'r1',
+  projectId: 'p1',
+  projectKey: 'loja',
+  repositoryId: 'repo1',
+  sourceRoot: '/projetos/loja',
+  relativeProjectPath: '.',
+  worktreeRoot: '/projetos/copias/loja-ajuste-cardapio',
+  workspacePath: '/projetos/copias/loja-ajuste-cardapio',
+  branch: 'mep/ajuste-cardapio',
+  baseBranch: 'main',
+  baseCommit: OLD,
+  createdAt: 0,
+  state: 'ready' as const,
+}
+const worktreeStatus = {
+  ...worktree,
+  head: NEW,
+  dirty: true,
+  staged: 1,
+  modified: 3,
+  untracked: 2,
+  ignored: 4,
+  ahead: 2,
+  behind: 1,
+  conflicts: [] as string[],
+  operation: null as 'rebase' | 'other' | null,
+  locked: false,
+  missing: false,
+}
 const noop = () => {}
 const asyncNoop = () => Promise.resolve(true)
 
@@ -206,26 +238,33 @@ const entries: Record<string, ReactNode> = {
   'powered-by-instabox': <PoweredByInstaBox onOpen={noop} />,
   'worktree-actions': (
     <WorktreeActions
-      record={
-        {
-          id: 'w1',
-          sessionId: null,
-          runtimeId: 'r1',
-          projectId: 'p1',
-          projectKey: 'loja',
-          repositoryId: 'repo1',
-          sourceRoot: '/projetos/loja',
-          relativeProjectPath: '',
-          worktreeRoot: '/projetos/loja-ajuste',
-          workspacePath: '/projetos/loja-ajuste',
-          branch: 'ajuste-cardapio',
-        } as never
-      }
+      record={worktree}
+      status={worktreeStatus}
       onClose={noop}
       onAction={asyncNoop}
       onRefresh={asyncNoop}
       onTerminal={asyncNoop}
       onNew={noop}
+      onAskBot={noop}
+    />
+  ),
+  'worktree-actions-conflict': (
+    <WorktreeActions
+      record={worktree}
+      status={{
+        ...worktreeStatus,
+        dirty: true,
+        modified: 0,
+        untracked: 0,
+        operation: 'rebase',
+        conflicts: ['src/cardapio/precos.ts', 'src/cardapio/Cardapio.tsx'],
+      }}
+      onClose={noop}
+      onAction={asyncNoop}
+      onRefresh={asyncNoop}
+      onTerminal={asyncNoop}
+      onNew={noop}
+      onAskBot={noop}
     />
   ),
   'panel-editor': <PanelEditorModal teamId="demo" panel={null} onCancel={noop} onSave={noop} />,

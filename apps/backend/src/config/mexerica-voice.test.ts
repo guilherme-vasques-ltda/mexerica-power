@@ -9,6 +9,7 @@ const keys = [
   'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
   'MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS',
   'MEXERICA_VOICE_DICTATION_PROVIDERS',
+  'MEXERICA_VOICE_META_DICTATION_AUTHORIZED',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
@@ -44,6 +45,7 @@ describe('mexericaVoiceConfig', () => {
       readAloudProviders: ['google', 'xai', 'elevenlabs'],
       transcriptionProviders: ['mamute', 'deepgram'],
       dictationProviders: ['openai', 'google', 'xai', 'deepgram', 'elevenlabs', 'meta'],
+      metaDictationAuthorized: false,
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -173,7 +175,7 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['none'])
   })
 
-  test('dictation offers every provider by default, and the list keeps only the ones it names', () => {
+  test('the dictation list keeps only the providers it names', () => {
     delete process.env.MEXERICA_VOICE_DICTATION_PROVIDERS
     expect(mexericaVoiceConfig().dictationProviders).toEqual([
       'openai',
@@ -188,6 +190,17 @@ describe('mexericaVoiceConfig', () => {
     process.env.MEXERICA_VOICE_DICTATION_PROVIDERS = ' , '
     expect(mexericaVoiceConfig().dictationProviders).toEqual([])
     delete process.env.MEXERICA_VOICE_DICTATION_PROVIDERS
+  })
+
+  test('listing Meta does not replace specific approval from the installation operator', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    process.env.MEXERICA_VOICE_DICTATION_PROVIDERS = 'meta'
+    delete process.env.MEXERICA_VOICE_META_DICTATION_AUTHORIZED
+    expect(mexericaVoiceConfig().metaDictationAuthorized).toBe(false)
+    process.env.MEXERICA_VOICE_META_DICTATION_AUTHORIZED = 'true'
+    expect(mexericaVoiceConfig().metaDictationAuthorized).toBe(true)
+    process.env.MEXERICA_VOICE_META_DICTATION_AUTHORIZED = 'false'
+    expect(mexericaVoiceConfig().metaDictationAuthorized).toBe(false)
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

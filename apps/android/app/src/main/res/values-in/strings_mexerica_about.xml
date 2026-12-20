@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Tentang Mexerica</string>
+    <string name="mexerica_about_version">Versi</string>
+    <string name="mexerica_about_version_unavailable">Versi tidak tersedia</string>
+    <string name="mexerica_about_copy">Salin versi</string>
+    <string name="mexerica_about_copied">Versi disalin</string>
+    <string name="mexerica_about_copy_failed">Tidak bisa menyalin. Pilih versinya lalu salin secara manual.</string>
+    <string name="mexerica_about_open_failed">Tidak bisa membuka tautan. Coba lagi.</string>
+    <string name="mexerica_about_help">Bantuan</string>
+    <string name="mexerica_about_policies">Kebijakan</string>
+    <string name="mexerica_about_downloads">Unduhan</string>
+    <string name="mexerica_about_documentation">Dokumentasi</string>
+    <string name="mexerica_about_website">Situs web</string>
+    <string name="mexerica_about_terms">Ketentuan layanan</string>
+    <string name="mexerica_about_privacy">Kebijakan privasi</string>
+    <string name="mexerica_about_security">Keamanan</string>
+    <string name="mexerica_about_subprocessors">Subpemroses</string>
+    <string name="mexerica_about_license">Lisensi</string>
+    <string name="mexerica_about_notices">Pemberitahuan hak cipta</string>
+    <string name="mexerica_about_art_license">Lisensi karya seni</string>
+    <string name="mexerica_about_desktop">Aplikasi untuk Mac, Windows, dan Linux</string>
+    <string name="mexerica_about_ios_beta">Beta untuk iPhone dan iPad</string>
+    <string name="mexerica_about_ios_beta_note">Beta TestFlight dengan tempat terbatas</string>
+    <string name="mexerica_about_chrome">Ekstensi Chrome</string>
+    <string name="mexerica_about_policy_note">Ini adalah kebijakan produk. Pilihan privasi Anda tetap ada di pengaturan aplikasi.</string>
+</resources>

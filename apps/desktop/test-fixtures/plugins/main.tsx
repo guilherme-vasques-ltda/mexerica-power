@@ -115,6 +115,7 @@ let snapshot: Snapshot = {
   destinations,
   plans: [plan],
   providers: ['capy', 'devin', 'cursor', 'paradev', 't3'],
+  services: ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'],
 }
 const previewApi = {
   mexericaPlugins: (_team: string, op: PluginOp) => {

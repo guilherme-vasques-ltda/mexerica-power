@@ -45,6 +45,7 @@ test('Responses is confined to the official key, approved model and stateless fu
     upstream++
     assert.equal(url, baseUrl + '/responses')
     assert.equal(options?.redirect, 'manual')
+    assert.equal(new Headers(options?.headers).get('x-model-call-id'), null)
 
     return Promise.resolve(
       new Response(frames.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {
@@ -85,6 +86,7 @@ test('Responses is confined to the official key, approved model and stateless fu
 
   assert.equal(redirect.status, 502)
   assert.equal(redirect.headers.get('location'), null)
+  assert.equal(redirect.headers.get('x-model-call-id'), null)
   assert.equal(upstream, 1)
   status = 200
   await assert.rejects(post().then((reply) => reply.text()))

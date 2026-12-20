@@ -16,6 +16,7 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { createLiveController } from './live-controller.ts'
+import { pauseError, startError } from './live-snapshot.ts'
 import type { AudioEvents } from './live-audio.ts'
 import { LiveFault } from './live-transport.ts'
 import type { Events } from './live-transport.ts'
@@ -139,6 +140,37 @@ test('Live publishes valid lifecycle snapshots, invalidates stale generations an
   assert.ok((await r.live.command({ ...scope, generation: 2, type: 'stopLive' })).ok)
   assert.equal(r.live.snapshot()?.broadcast.state, 'live_off')
 })
+
+for (const provider of LIVE_PROVIDERS) {
+  test(`Live stops ${provider} in the order its transport requires`, async (t) => {
+    const stopped: string[] = []
+    const { live } = rig({
+      connect: async (_, signal) => {
+        signal.addEventListener('abort', () => stopped.push('abort'), { once: true })
+
+        return {
+          audio: () => true,
+          frame: () => true,
+          mute: () => undefined,
+          interrupt: () => undefined,
+          close() {
+            stopped.push('transport')
+          },
+        }
+      },
+    })
+
+    t.after(() => live.dispose())
+    assert.ok(
+      (await live.command({ ...start, config: { ...config, provider, videoEnabled: false } })).ok,
+    )
+    assert.ok((await live.command({ ...scope, type: 'stopLive' })).ok)
+    assert.deepEqual(
+      stopped,
+      provider === 'gemini_duplex' ? ['transport', 'abort'] : ['abort', 'transport'],
+    )
+  })
+}
 
 for (const cause of LIVE_BARGE_IN_CAUSES) {
   test('barge-in cuts playback and measures the acknowledgment for ' + cause, async (t) => {
@@ -358,6 +390,89 @@ test('a new Skyberga session starts the meter from zero', async (t) => {
 
   r.live.sync(next)
   assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 0)
+})
+
+test('Duplex cuts audio and screen with reserve and rejects late counts from that stream', async (t) => {
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 10 })
+  const duplex = { ...start, config: { ...config, provider: 'gemini_duplex' as const } }
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(duplex)).ok)
+  const old = r.provider()
+
+  clock = 12_000
+  old.duplexUsage?.({ audioSeconds: 12, thought: 6000 }, false)
+  const stopped = r.live.snapshot()?.broadcast
+
+  assert.ok(stopped)
+  assert.equal(stopped.pausedReason, 'cost_cap')
+  assert.equal(stopped.micLive || stopped.screenLive, false)
+  assert.equal(r.calls.closed, 2)
+  assert.equal(stopped.spentMicroUsd, 63_000)
+  old.duplexUsage?.({ audioSeconds: 90 }, true)
+  r.input().audio(Uint8Array.of(1, 0))
+  assert.equal(r.calls.chunks, 0)
+  assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, stopped.spentMicroUsd)
+  assert.deepEqual(await r.live.command(duplex), { ok: false, error: 'live_cost_cap' })
+})
+
+test('Duplex pauses for missing usage, not as a drop or a cap, and Live can go on', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 100 })
+  const duplex = { ...start, config: { ...config, provider: 'gemini_duplex' as const } }
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(duplex)).ok)
+  clock = 5_000
+  r.provider().duplexUsage?.({ audioSeconds: 5 }, false)
+  clock = 26_000
+  t.mock.timers.tick(1000)
+  const paused = r.live.snapshot()!.broadcast
+
+  assert.equal(paused.pausedReason, 'usage_unavailable')
+  assert.equal(paused.micLive || paused.screenLive, false)
+  assert.equal(r.calls.closed, 2)
+  assert.ok((paused.spentMicroUsd ?? 0) < (paused.capMicroUsd ?? 0))
+  assert.deepEqual(await r.live.command({ ...scope, type: 'unmuteMic' }), {
+    ok: false,
+    error: 'live_usage_unavailable',
+  })
+  assert.ok((await r.live.command(duplex)).ok, 'continuing opens a new metered stream')
+})
+
+test('a start that fails on missing usage says so, never a safety rule or a drop', () => {
+  const duplex = { ...config, provider: 'gemini_duplex' as const }
+
+  assert.equal(startError(true, 'usage_unavailable', duplex), 'live_usage_unavailable')
+  assert.equal(pauseError('usage_unavailable'), 'live_usage_unavailable')
+  // The other answers stay as they were.
+  assert.equal(startError(true, 'provider_disconnected', duplex), 'gemini_duplex_disconnected')
+  assert.equal(startError(true, 'cost_cap', duplex), 'live_cost_cap')
+  assert.equal(startError(false, 'usage_unavailable', duplex), 'live_stale_generation')
+  assert.equal(startError(true, null, duplex), 'live_policy_denied')
+})
+
+test('Duplex settles at the final provider duration without changing the local clock', async (t) => {
+  let clock = 0
+  const r = rig({ now: () => clock })
+
+  t.after(() => r.live.dispose())
+  assert.ok(
+    (
+      await r.live.command({
+        ...start,
+        config: { ...config, provider: 'gemini_duplex' },
+      })
+    ).ok,
+  )
+
+  clock = 19_000
+  r.provider().duplexUsage?.({ audioSeconds: 16 }, true)
+  r.provider().disconnected()
+  assert.equal(r.live.snapshot()?.broadcast.liveMs, 19_000)
+  assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 24_000)
 })
 
 test('a second tool while one runs is refused as busy, and a tool while paused as live_paused', async (t) => {
