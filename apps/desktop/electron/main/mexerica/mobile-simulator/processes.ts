@@ -11,7 +11,16 @@ import type { ChildProcess, SpawnOptions } from 'node:child_process'
 export type SpawnProcess = (file: string, args: string[], options: SpawnOptions) => ChildProcess
 export type TerminateProcess = (child: ChildProcess) => Promise<void>
 
-type Entry = { child: ChildProcess; ownerId: string; key: string; pid: number }
+export type ProcessOwner = { ownerId: string; teamId?: string; account?: string }
+type Entry = ProcessOwner & { child: ChildProcess; key: string; pid: number }
+
+function sameOwner(entry: Entry, owner: ProcessOwner): boolean {
+  return (
+    entry.ownerId === owner.ownerId &&
+    entry.teamId === owner.teamId &&
+    entry.account === owner.account
+  )
+}
 
 export class ProcessRegistry {
   private readonly entries = new Map<number, Entry>()
@@ -27,7 +36,7 @@ export class ProcessRegistry {
     return [...this.entries.values()].find((entry) => entry.key === key)
   }
 
-  start(spec: CommandSpec, meta: { ownerId: string; key: string }): boolean {
+  start(spec: CommandSpec, meta: ProcessOwner & { key: string }): boolean {
     if (this.findByKey(meta.key)) return false
     let child: ChildProcess
 
@@ -47,7 +56,14 @@ export class ProcessRegistry {
       child.once('error', () => undefined)
       throw new MobileSimulatorFailure('failed')
     }
-    const entry: Entry = { child, ownerId: meta.ownerId, key: meta.key, pid }
+    const entry: Entry = {
+      child,
+      ownerId: meta.ownerId,
+      teamId: meta.teamId,
+      account: meta.account,
+      key: meta.key,
+      pid,
+    }
 
     this.entries.set(pid, entry)
     const forget = () => {
@@ -63,29 +79,42 @@ export class ProcessRegistry {
 
   private async kill(entry: Entry): Promise<void> {
     if (this.entries.get(entry.pid) !== entry) return
-    this.entries.delete(entry.pid)
     try {
       await this.terminate(entry.child)
     } catch {
       throw new MobileSimulatorFailure('failed')
     }
+    if (this.entries.get(entry.pid) === entry) this.entries.delete(entry.pid)
   }
 
-  async stopKey(key: string): Promise<boolean> {
+  async stopKey(key: string, owner?: ProcessOwner): Promise<boolean> {
     const entry = this.findByKey(key)
 
     if (!entry) return false
+    if (owner && !sameOwner(entry, owner)) return false
     await this.kill(entry)
 
     return true
   }
 
-  async release(ownerId: string): Promise<number> {
-    const matches = [...this.entries.values()].filter((entry) => entry.ownerId === ownerId)
+  async release(
+    ownerId: string,
+    context: { teamId?: string; account?: string } = {},
+  ): Promise<number> {
+    const owner: ProcessOwner = { ownerId, teamId: context.teamId, account: context.account }
+    const matches = [...this.entries.values()].filter((entry) => sameOwner(entry, owner))
 
     await Promise.allSettled(matches.map((entry) => this.kill(entry)))
 
-    return matches.length
+    return matches.filter((entry) => this.entries.get(entry.pid) !== entry).length
+  }
+
+  async releaseAccount(account: string): Promise<number> {
+    const matches = [...this.entries.values()].filter((entry) => entry.account === account)
+
+    await Promise.allSettled(matches.map((entry) => this.kill(entry)))
+
+    return matches.filter((entry) => this.entries.get(entry.pid) !== entry).length
   }
 
   async stopAll(): Promise<number> {
@@ -93,7 +122,7 @@ export class ProcessRegistry {
 
     await Promise.allSettled(matches.map((entry) => this.kill(entry)))
 
-    return matches.length
+    return matches.filter((entry) => this.entries.get(entry.pid) !== entry).length
   }
 
   hasKey(key: string): boolean {

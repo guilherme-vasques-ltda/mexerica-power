@@ -19,7 +19,7 @@ mock.module('electron', {
 const { mobileSimulatorApi } = await import('./mobile-simulator-preload.ts')
 
 test('preload forwards only mobile-simulator channels with team and input', async () => {
-  const input = { deviceId: 'android:emulator-5554' }
+  const input = { deviceId: 'android:emulator-5554', ownerId: 'tab-1' }
   const result = await mobileSimulatorApi.mobileSimulator(
     'mobile-simulator:shutdown',
     'team-1',
@@ -30,6 +30,14 @@ test('preload forwards only mobile-simulator channels with team and input', asyn
   assert.deepEqual(invocations, [{ channel: 'mobile-simulator:shutdown', teamId: 'team-1', input }])
   await assert.rejects(
     mobileSimulatorApi.mobileSimulator('project-workspaces:list' as never, 'team-1', null as never),
+    /Invalid mobile simulator channel/,
+  )
+  await assert.rejects(
+    mobileSimulatorApi.mobileSimulator(
+      'mobile-simulator:not-a-channel' as never,
+      'team-1',
+      null as never,
+    ),
     /Invalid mobile simulator channel/,
   )
   assert.equal(invocations.length, 1)

@@ -144,10 +144,15 @@ export async function locateTools(options: ToolDiscoveryOptions = {}): Promise<R
   const rootPaths: string[] = []
   const envRoots = [env.ANDROID_HOME, env.ANDROID_SDK_ROOT]
 
+  const isAbsolute =
+    platform === 'win32'
+      ? (value: string) => path.win32.isAbsolute(value)
+      : (value: string) => path.posix.isAbsolute(value)
+
   for (const raw of envRoots) {
     const value = raw?.trim()
 
-    if (value && !rootPaths.includes(value)) rootPaths.push(value)
+    if (value && isAbsolute(value) && !rootPaths.includes(value)) rootPaths.push(value)
   }
   const fallback = defaultSdkRoot(platform, env, homedir, join)
 

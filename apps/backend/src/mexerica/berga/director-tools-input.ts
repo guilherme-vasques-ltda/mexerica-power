@@ -2,7 +2,7 @@
 // the same schemas, so a call it lets through without a card is exactly what the tool runs.
 import { z } from 'zod'
 
-import { lessonFields } from './director-lessons-policy'
+import { lessonDraftSchema, lessonFields } from './director-lessons-policy'
 import { directorChanges } from './director-policy'
 
 export const DIRECTOR_SETTINGS_TOOL = 'berga_director_settings'
@@ -22,13 +22,12 @@ export const directorLessonsInput = z
     lesson: lessonFields.optional(),
   })
   .strict()
-  .refine(({ action, id, lesson }) =>
-    action === 'list'
-      ? !id && !lesson
-      : action === 'teach'
-        ? !id && Boolean(lesson)
-        : Boolean(id && lesson),
-  )
+  .refine(({ action, id, lesson }) => {
+    if (action === 'list') return !id && !lesson
+    if (action === 'teach') return !id && lessonDraftSchema.safeParse(lesson).success
+
+    return Boolean(id && lesson && Object.keys(lesson).length > 0)
+  })
 
 /** A call the tool itself accepts is the owner's own. Removing a lesson is not one: only the window removes. */
 export function cardFreeDirectorCall(tool: string, rawInput: unknown): boolean {

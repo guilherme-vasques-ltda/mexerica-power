@@ -6,14 +6,15 @@ import { owner } from '../../local-ipc-owner.ts'
 import { ipcContext } from '../../project-workspace-ipc.ts'
 
 import { MobileSimulatorFailure } from './errors.ts'
+import { ownerIdPattern } from './validate.ts'
 
 import type {
   MobileSimulatorChannel,
   MobileSimulatorRequests,
   MobileSimulatorResult,
 } from '../../../../shared/mexerica/mobile-simulator.ts'
-import type { MobileSimulatorService } from './service.ts'
-import type { IpcMainInvokeEvent } from 'electron'
+import type { MobileSimulatorContext, MobileSimulatorService } from './service.ts'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
 type Logger = (error: MobileSimulatorFailure) => void
 
@@ -40,13 +41,34 @@ function defaultLog(error: MobileSimulatorFailure): void {
   else console.error(`[mobile-simulator] ${error.code}`)
 }
 
+export function accountKey(account: {
+  api: string
+  userId: string | null
+  epoch?: number
+}): string {
+  return `${account.api}|${account.userId ?? ''}|${String(account.epoch ?? 0)}`
+}
+
+function ownerIdFromInput(input: unknown): string | null {
+  if (typeof input !== 'object' || input === null) return null
+  const value = (input as { ownerId?: unknown }).ownerId
+
+  if (typeof value !== 'string' || value.startsWith('-') || !ownerIdPattern.test(value)) return null
+
+  return value
+}
+
 function request<K extends MobileSimulatorChannel>(
   service: MobileSimulatorService,
+  channel: K,
   run: (
     service: MobileSimulatorService,
     input: MobileSimulatorRequests[K]['input'],
+    context: MobileSimulatorContext,
   ) => Promise<MobileSimulatorRequests[K]['result']>,
   log: Logger,
+  watchedAccounts: WeakSet<AbortSignal>,
+  pageOwners: WeakMap<WebContents, Map<string, () => void>>,
 ): MobileSimulatorHandlers[K] {
   return (async (event: IpcMainInvokeEvent, teamId: string, input: unknown) => {
     const contents = owner(event)
@@ -56,11 +78,54 @@ function request<K extends MobileSimulatorChannel>(
     })
 
     try {
-      const { guard } = await ipcContext(event, teamId, () => gone)
+      const { account, guard } = await ipcContext(event, teamId, () => gone)
+      const accountId = accountKey(account)
+      const context: MobileSimulatorContext = { teamId, account: accountId }
+
+      if (!watchedAccounts.has(account.signal)) {
+        watchedAccounts.add(account.signal)
+        const forget = () => {
+          void service.releaseAccount(accountId).catch(() => {})
+        }
+
+        if (account.signal.aborted) forget()
+        else account.signal.addEventListener('abort', forget, { once: true })
+      }
+
+      const ownerId = ownerIdFromInput(input)
+      const tracksOwner =
+        (channel === 'mobile-simulator:boot' || channel === 'mobile-simulator:release') &&
+        ownerId !== null
+      const pageKey = tracksOwner ? `${teamId}|${accountId}|${ownerId}` : null
+
+      if (pageKey && ownerId) {
+        let owners = pageOwners.get(contents)
+
+        if (!owners) {
+          owners = new Map()
+          pageOwners.set(contents, owners)
+        }
+        if (!owners.has(pageKey)) {
+          const unregister = onPageGone(contents, () => {
+            const current = pageOwners.get(contents)
+
+            current?.delete(pageKey)
+            void service.release({ ownerId }, context).catch(() => {})
+          })
+
+          owners.set(pageKey, unregister)
+        }
+      }
 
       try {
-        const value = await run(service, input as MobileSimulatorRequests[K]['input'])
+        const value = await run(service, input as MobileSimulatorRequests[K]['input'], context)
 
+        if (channel === 'mobile-simulator:release' && pageKey) {
+          const unregister = pageOwners.get(contents)?.get(pageKey)
+
+          pageOwners.get(contents)?.delete(pageKey)
+          unregister?.()
+        }
         guard()
 
         return { ok: true, value }
@@ -82,51 +147,42 @@ export function createMobileSimulatorHandlers(
   service: MobileSimulatorService,
   log: Logger = defaultLog,
 ): MobileSimulatorHandlers {
+  const watchedAccounts = new WeakSet<AbortSignal>()
+  const pageOwners = new WeakMap<WebContents, Map<string, () => void>>()
+  const handle = <K extends MobileSimulatorChannel>(
+    channel: K,
+    run: (
+      current: MobileSimulatorService,
+      input: MobileSimulatorRequests[K]['input'],
+      context: MobileSimulatorContext,
+    ) => Promise<MobileSimulatorRequests[K]['result']>,
+  ) => request(service, channel, run, log, watchedAccounts, pageOwners)
+
   return {
-    'mobile-simulator:diagnose': request<'mobile-simulator:diagnose'>(
-      service,
-      (current) => current.diagnose(),
-      log,
+    'mobile-simulator:diagnose': handle('mobile-simulator:diagnose', (current) =>
+      current.diagnose(),
     ),
-    'mobile-simulator:list': request<'mobile-simulator:list'>(
-      service,
-      (current) => current.list(),
-      log,
+    'mobile-simulator:list': handle('mobile-simulator:list', (current) => current.list()),
+    'mobile-simulator:boot': handle('mobile-simulator:boot', (current, input, context) =>
+      current.boot(input, context),
     ),
-    'mobile-simulator:boot': request<'mobile-simulator:boot'>(
-      service,
-      (current, input) => current.boot(input),
-      log,
+    'mobile-simulator:shutdown': handle('mobile-simulator:shutdown', (current, input, context) =>
+      current.shutdown(input, context),
     ),
-    'mobile-simulator:shutdown': request<'mobile-simulator:shutdown'>(
-      service,
-      (current, input) => current.shutdown(input),
-      log,
+    'mobile-simulator:screenshot': handle('mobile-simulator:screenshot', (current, input) =>
+      current.screenshot(input),
     ),
-    'mobile-simulator:screenshot': request<'mobile-simulator:screenshot'>(
-      service,
-      (current, input) => current.screenshot(input),
-      log,
+    'mobile-simulator:appearance': handle('mobile-simulator:appearance', (current, input) =>
+      current.appearance(input),
     ),
-    'mobile-simulator:appearance': request<'mobile-simulator:appearance'>(
-      service,
-      (current, input) => current.appearance(input),
-      log,
+    'mobile-simulator:input': handle('mobile-simulator:input', (current, input) =>
+      current.input(input),
     ),
-    'mobile-simulator:input': request<'mobile-simulator:input'>(
-      service,
-      (current, input) => current.input(input),
-      log,
+    'mobile-simulator:open-simulator': handle('mobile-simulator:open-simulator', (current, input) =>
+      current.openSimulator(input),
     ),
-    'mobile-simulator:open-simulator': request<'mobile-simulator:open-simulator'>(
-      service,
-      (current, input) => current.openSimulator(input),
-      log,
-    ),
-    'mobile-simulator:release': request<'mobile-simulator:release'>(
-      service,
-      (current, input) => current.release(input),
-      log,
+    'mobile-simulator:release': handle('mobile-simulator:release', (current, input, context) =>
+      current.release(input, context),
     ),
   }
 }

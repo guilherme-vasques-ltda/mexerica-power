@@ -79,6 +79,8 @@ export function nativeTask(
     ...(conversation.isOwner && { own: true }),
     sessionId: conversation.sessionId,
     ...(kind && { waitingFor: kind }),
+    ...(conversation.lifecycle && { lifecycle: conversation.lifecycle }),
+    ...(conversation.canArchive !== undefined && { canArchive: conversation.canArchive }),
   }
 }
 

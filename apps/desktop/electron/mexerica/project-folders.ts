@@ -7,9 +7,12 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { FOLDER_MOVED, folderRequest } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { parseProject, projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
 import { JsonStore } from '../project-workspaces/store.ts'
 
+import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
+import { CLONE_GENERIC_ERROR, runRepoClone } from './project-clone/repo-operation.ts'
 import {
   defaultProjectFolder,
   deviceRef,
@@ -22,9 +25,10 @@ import {
   tooBroad,
 } from './project-folders-core.ts'
 
-import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 import type { FolderOperation } from '../../shared/mexerica/project-folders.ts'
 import type { PickedFolders } from './project-folders-core.ts'
+
+type ProjectResponse = { ok: true; value: unknown } | { ok: false; status: number; message: string }
 
 let store: JsonStore<PickedFolders> | undefined
 
@@ -156,5 +160,40 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
 
       return { ok: true, value: await look(teamId, op) }
     }
+    case 'cloneRepo':
+      try {
+        const account = await agentAccount()
+
+        return await runRepoClone(teamId, op, {
+          account,
+          listRoute: (id) => projectRequest(id, { kind: 'list' }).path,
+          parseProject,
+          fetchProjects: (route) => callJson('GET', route, undefined, 15_000, account),
+          localFolder: (target) => localFolder(teamId, target),
+          startClone: (input, ctx) => startClone(teamId, input, ctx),
+          look: (target) => look(teamId, target),
+        })
+      } catch {
+        return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
+      }
+    case 'clones':
+      try {
+        const projectId = projectIdOf(op.projectId)
+
+        return { ok: true, value: cloneStates(await agentAccount(), teamId, projectId) }
+      } catch {
+        return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
+      }
+    case 'cancelClone':
+      try {
+        const projectId = projectIdOf(op.projectId)
+
+        return {
+          ok: true,
+          value: cancelClone(await agentAccount(), teamId, projectId, op.fullName),
+        }
+      } catch {
+        return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
+      }
   }
 }

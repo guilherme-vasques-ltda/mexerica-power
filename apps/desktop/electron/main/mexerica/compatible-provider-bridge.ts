@@ -6,13 +6,16 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
 import { checkedProviderResponse } from './compatible-provider-response.ts'
+import { statelessResponses, statelessResponsesCount } from './engine/responses-request.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ReadableStream } from 'node:stream/web'
 
+export type ProviderProtocol = CompatibleProtocol | 'openai-responses'
+
 type Connection = {
-  protocol: CompatibleProtocol
+  protocol: ProviderProtocol
   baseUrl: string
   models: readonly string[]
   key: () => Promise<string | null>
@@ -21,6 +24,8 @@ type Connection = {
 const LOOPBACK = '127.0.0.1'
 const MAX_BODY = 32 * 1024 * 1024
 const token = () => randomBytes(32).toString('base64url')
+const OPENAI_API = 'https://api.openai.com/v1'
+const RESPONSES_COUNT = '/responses/input_tokens'
 
 export function compatibleBaseUrl(baseUrl: string): string {
   const url = new URL(baseUrl)
@@ -44,12 +49,21 @@ export function compatibleBaseUrl(baseUrl: string): string {
 }
 
 export const compatibleHeaders = (
-  protocol: CompatibleProtocol,
+  protocol: ProviderProtocol,
   key: string,
 ): Record<string, string> =>
   protocol === 'anthropic-messages'
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
     : { authorization: `Bearer ${key}` }
+
+export const isOfficialOpenAi = (baseUrl: string) => compatibleBaseUrl(baseUrl) === OPENAI_API
+
+export function providerRoute(protocol: ProviderProtocol) {
+  if (protocol === 'openai-responses') return '/responses'
+  if (protocol === 'anthropic-messages') return '/messages'
+
+  return '/chat/completions'
+}
 
 function leaksKey(text: string, key: string): boolean {
   const forms = [
@@ -106,8 +120,12 @@ export async function startCompatibleProviderBridge(connection: Connection) {
   const { protocol, key: readKey } = connection
   const models = new Set(connection.models)
   const headersForKey = (key: string) => compatibleHeaders(protocol, key)
-  const route = protocol === 'anthropic-messages' ? '/messages' : '/chat/completions'
-  const upstreamUrl = compatibleBaseUrl(connection.baseUrl) + route
+  const responses = protocol === 'openai-responses'
+
+  if (responses && !isOfficialOpenAi(connection.baseUrl))
+    throw new Error('Invalid provider destination.')
+  const route = providerRoute(protocol)
+  const upstreamBase = compatibleBaseUrl(connection.baseUrl)
   const sessions = new Map<string, AbortController>()
   const control = token()
   let origin: string
@@ -147,27 +165,36 @@ export async function startCompatibleProviderBridge(connection: Connection) {
         ? request.headers['x-api-key']
         : request.headers.authorization?.match(/^Bearer (\S+)$/u)?.[1]
     const session = typeof credential === 'string' ? sessions.get(credential) : undefined
+    const count = responses && request.url === RESPONSES_COUNT
 
     if (!session) return fail(response, 401)
     if (
       request.method !== 'POST' ||
-      (request.url !== route && !(route === '/messages' && request.url === '/messages?beta=true'))
+      (!count &&
+        request.url !== route &&
+        !(route === '/messages' && request.url === '/messages?beta=true'))
     ) {
       return fail(response, 404)
     }
 
     const body = await requestBody(request).catch(() => null)
 
-    if (!body || typeof body.model !== 'string' || !models.has(body.model)) {
+    if (
+      !body ||
+      typeof body.model !== 'string' ||
+      !models.has(body.model) ||
+      (responses && !(count ? statelessResponsesCount(body) : statelessResponses(body)))
+    ) {
       return fail(response, 400)
     }
     const key = await readKey()
 
-    if (!key || session.signal.aborted) return fail(response, 403)
+    if (!key || (responses && !key.startsWith('sk-')) || session.signal.aborted)
+      return fail(response, 403)
     const abort = new AbortController()
 
     response.once('close', () => abort.abort())
-    const upstream = await fetch(upstreamUrl, {
+    const upstream = await fetch(upstreamBase + (count ? RESPONSES_COUNT : route), {
       method: 'POST',
       headers: { ...headersForKey(key), 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -179,9 +206,9 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     if (
       !upstream.ok ||
       !upstream.body ||
-      (type !== 'text/event-stream' && type !== 'application/json')
+      (type !== 'application/json' && (count || type !== 'text/event-stream'))
     ) {
-      if (!upstream.ok) {
+      if (!upstream.ok && !responses) {
         const reason = await providerReason(upstream, key)
 
         const detail = reason ? `: ${reason}` : '.'

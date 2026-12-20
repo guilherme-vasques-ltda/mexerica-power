@@ -183,6 +183,12 @@ export function handleDeepLink(url: string) {
       file_count: payload.files.length,
       source: payload.source,
       has_team_id: Boolean(payload.teamId),
+      has_project_id: Boolean(payload.projectId),
+      has_group_id: Boolean(payload.groupId),
+      has_repo: Boolean(payload.repo),
+      has_pr: Boolean(payload.pr),
+      has_title: Boolean(payload.title),
+      stripped_invisible: Boolean(payload.strippedInvisible),
     })
     // A link to a team another signed-in account is in opens as that account.
     void openInTeamAccount(payload.teamId ?? null, () => {

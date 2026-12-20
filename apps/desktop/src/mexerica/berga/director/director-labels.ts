@@ -3,6 +3,7 @@ import { AGENT_PROVIDER } from '../../../types/runtime.ts'
 
 import type {
   DirectorEngine,
+  DirectorLessonConfidence,
   DirectorLessonScope,
   DirectorLimitGuard,
   DirectorOutcome,
@@ -59,6 +60,13 @@ export function scopeLabel(scope: DirectorLessonScope): string {
   if (scope === 'project') return t('Project|director')
 
   return t('General|director')
+}
+
+export function confidenceLabel(confidence: DirectorLessonConfidence): string {
+  if (confidence === 'high') return t('High confidence|director')
+  if (confidence === 'medium') return t('Medium confidence|director')
+
+  return t('Low confidence|director')
 }
 
 export function engineLabel(engine: DirectorEngine | 'berga'): string {
