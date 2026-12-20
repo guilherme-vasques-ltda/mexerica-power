@@ -45,6 +45,20 @@ const OPTIONS: Record<Source, { icon: typeof Cloud; title: SkyKey; text: SkyKey 
   },
 }
 
+/** The source Mexerica recommends, and the one an installed Desktop starts with. */
+export const RECOMMENDED_SOURCE: Source = 'byok'
+
+function Recommended() {
+  return (
+    <span
+      data-jev-recommended
+      className="ml-2 inline-flex shrink-0 items-center rounded-full border border-action-primary/40 px-1.5 py-px align-middle text-[11px] font-semibold text-action-primary"
+    >
+      {sky('Recommended')}
+    </span>
+  )
+}
+
 /** Said on the chosen option: that it is deciding right now, or that it is chosen and is not. */
 function InUse({ inUse }: { inUse: boolean }) {
   return (
@@ -79,16 +93,19 @@ function foundNote(settings: Keys, source: Source): { kind: string; text: SkyKey
 }
 
 /**
- * The choice among the five sources. One is chosen, by the person only, and only the chosen
- * one can carry "In use now".
+ * The choice among the sources offered here. One is chosen, by the person only, and only the
+ * chosen one can carry "In use now".
  */
 export function JevOptions({
   settings,
+  sources = JEV_SOURCES,
   disabled,
   inUse,
   onSource,
 }: {
   settings: Keys
+  /** The sources this surface offers, in the order shown. */
+  sources?: readonly Source[]
   disabled: boolean
   /** The source deciding right now, or null when none is. */
   inUse: Source | null
@@ -103,11 +120,11 @@ export function JevOptions({
       aria-label={sky('Jev source')}
       onValueChange={(next: string) => {
         // Only one of the known sources is ever asked for.
-        if (isJevSource(next)) onSource(next)
+        if (isJevSource(next) && sources.includes(next)) onSource(next)
       }}
       className="grid gap-2"
     >
-      {JEV_SOURCES.map((source) => {
+      {sources.map((source) => {
         const { icon: Icon, title, text } = OPTIONS[source]
         const selected = source === chosen
         const note = foundNote(settings, source)
@@ -128,6 +145,7 @@ export function JevOptions({
             <span className="min-w-0">
               <span className="block text-[13px] font-semibold text-main">
                 {sky(title)}
+                {source === RECOMMENDED_SOURCE && <Recommended />}
                 {selected && <InUse inUse={inUse === source} />}
               </span>
               <span className="mt-0.5 block text-[12px] text-tertiary">{sky(text)}</span>

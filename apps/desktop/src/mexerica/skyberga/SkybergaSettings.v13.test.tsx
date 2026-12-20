@@ -22,6 +22,8 @@ const { SkybergaSettings } = await import('./SkybergaSettings')
 const { createMemorySettingsBridge } = await import('./memory-settings.ts')
 const { JEV_MODELS, JEV_SOURCES } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { SKY_PT_BR } = await import('./copy.ts')
+const { DECISION_PROVIDERS_LOCALES, DECISION_PROVIDERS_PT_BR } =
+  await import('./copy.decision-providers.ts')
 const { createRoot } = await import('react-dom/client')
 
 type Initial = Parameters<typeof createMemorySettingsBridge>[0]
@@ -501,20 +503,20 @@ test('a test result is dropped when the source, its key or the permission change
   }
 })
 
-test('the permission names the chosen source and who receives the labels', async () => {
+test('the permission names who receives the labels for the chosen source', async () => {
   const receiver = { gemini: 'Google', openai: 'OpenAI' } as const
-  const pt = { gemini: 'o Google', openai: 'a OpenAI' } as const
 
   for (const source of DIRECT) {
-    const { one, text } = await mount(chosen(source, { [`${source}KeySaved`]: true }))
+    const { one } = await mount(chosen(source, { [`${source}KeySaved`]: true }))
+    const line = one('[data-jev-receiver]')
 
-    assert.equal(
-      one('[data-jev-receiver]')?.textContent,
-      `Chosen source: ${TITLE[source]}. The labels go to ${receiver[source]}.`,
+    assert.equal(line?.getAttribute('data-jev-receiver'), source)
+    assert.match(
+      line?.textContent ?? '',
+      new RegExp(
+        `^Only filtered screen labels go to ${receiver[source]}\\. Never what you typed\\.`,
+      ),
     )
-    assert.equal(one('[data-jev-receiver]')?.getAttribute('data-jev-receiver'), source)
-    assert.equal(SKY_PT_BR[`${receiver[source]}|to`], pt[source])
-    assert.match(text(), /It applies to all five sources\./)
   }
 })
 
@@ -683,4 +685,48 @@ test('under StrictMode a replaced key drops the old result once, and the new tes
       ['test', source],
     ])
   }
+})
+
+test('allowing Gemini warns about a free Google key and waits for the tick', async () => {
+  const { one, button, click, bridge } = await mount(
+    chosen('gemini', { geminiKeySaved: true }, false),
+  )
+  const consent = one('[role="switch"][aria-label="Send screen labels to Jev"]') as HTMLElement
+
+  await click(consent)
+  const warning = one('[data-jev-free-key]')
+
+  assert.match(warning?.textContent ?? '', /free tier, Google may use these labels/)
+  assert.equal(button('Allow')?.disabled, true, 'not before the tick')
+  await click(one('[data-jev-free-key] input[type="checkbox"]') as unknown as HTMLElement)
+  assert.equal(button('Allow')?.disabled, false)
+  await click(button('Allow'))
+  assert.equal(bridge.current().decision.consent, true)
+})
+
+test('allowing OpenAI asks with no free key warning', async () => {
+  const { one, button, click } = await mount(chosen('openai', { openaiKeySaved: true }, false))
+
+  await click(one('[role="switch"][aria-label="Send screen labels to Jev"]') as HTMLElement)
+  assert.equal(one('[data-jev-free-key]'), null)
+  assert.equal(button('Allow')?.disabled, false)
+})
+
+test('OpenRouter lists only its decision models and says so', async () => {
+  const { option, click, all, text } = await mount(ON)
+
+  await click(option('openrouter'))
+  const models = all('[role="group"][aria-label="OpenRouter model"] button').map((b) =>
+    b.textContent.trim(),
+  )
+
+  assert.deepEqual(models, ['Jev (TypeSafe)', 'Gemini Decision 2'])
+  assert.match(text(), /Only models made for decisions are listed\./)
+})
+
+test('the new decision copy has every app language', () => {
+  for (const [language, table] of Object.entries(DECISION_PROVIDERS_LOCALES))
+    for (const key of Object.keys(DECISION_PROVIDERS_PT_BR))
+      assert.ok(table[key as keyof typeof table]?.trim(), `${language}: ${key}`)
+  assert.equal(Object.keys(DECISION_PROVIDERS_LOCALES).length, 20)
 })

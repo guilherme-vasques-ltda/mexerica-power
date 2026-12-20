@@ -70,6 +70,7 @@ function Spend({ spend }: { spend: NonNullable<SkybergaSettingsState['cloudSpend
  */
 export function JevSource({
   settings,
+  sources,
   disabled,
   onSource,
   onOpenRouterModel,
@@ -79,6 +80,8 @@ export function JevSource({
   onTest,
 }: {
   settings: SkybergaSettingsState
+  /** The sources this surface offers. All five unless said otherwise. */
+  sources?: readonly Source[]
   disabled: boolean
   onSource: (source: Source) => void
   onOpenRouterModel: (model: OpenRouterDecisionModel) => void
@@ -143,7 +146,8 @@ export function JevSource({
         <JevStatusLine settings={settings} />
         <JevOptions
           settings={settings}
-          disabled={disabled || !consent}
+          sources={sources}
+          disabled={disabled}
           inUse={sourceStatus(settings, sky).inUse}
           onSource={onSource}
         />
@@ -177,6 +181,9 @@ export function JevSource({
                 {sky(model === JEV_MODELS.openrouter ? 'Jev (TypeSafe)' : 'Gemini Decision 2')}
               </Button>
             ))}
+            <span className="basis-full text-[12px] text-tertiary">
+              {sky('Only models made for decisions are listed.')}
+            </span>
           </div>
         )}
         {isJevKeySource(source) && (
@@ -224,7 +231,12 @@ export function JevSource({
           </p>
         </LearnMore>
       </div>
-      <JevConsent source={source} consent={consent} disabled={disabled} onChange={onConsent} />
+      <JevConsent
+        source={source}
+        consent={consent}
+        disabled={disabled || (missingKey && !consent)}
+        onChange={onConsent}
+      />
     </>
   )
 }

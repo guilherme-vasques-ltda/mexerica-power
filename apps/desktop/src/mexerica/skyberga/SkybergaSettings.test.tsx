@@ -305,11 +305,11 @@ test('consent is never one click: turning it on asks again, with the example in 
   const consent = () => toggle('Send screen labels to Jev')
 
   assert.equal(
-    container.querySelector('[role="radiogroup"]')?.getAttribute('aria-disabled'),
-    'true',
-    'no source can be chosen without consent',
+    container.querySelector('[role="radiogroup"]')?.hasAttribute('aria-disabled'),
+    false,
+    'a source can be chosen before consent: choosing one sends nothing',
   )
-  assert.match(container.textContent, /It applies to all five sources\./)
+  assert.match(container.textContent, /Only filtered screen labels go to Mexerica Cloud\./)
   await click(consent())
   assert.equal(bridge.current().decision.consent, false, 'the switch alone grants nothing')
   assert.match(container.textContent, /Allow sending screen labels to Jev\?/)
