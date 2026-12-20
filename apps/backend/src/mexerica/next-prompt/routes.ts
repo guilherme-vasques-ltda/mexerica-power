@@ -2,24 +2,25 @@ import { Hono } from 'hono'
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { supportsNextPrompt } from './policy'
 import { setNextPromptGeneration } from './store'
 
-import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
-export function createNextPromptRoutes(
+type NextPromptEnv = { Variables: { userId: string } }
+
+export function createNextPromptRoutes<E extends NextPromptEnv = NextPromptEnv>(
+  resolveTeam: (c: Context<E>) => Promise<string | undefined>,
   deps = {
-    resolveTeam: resolveVerifiedTeamId,
     read: getReadableConversation,
     write: setNextPromptGeneration,
   },
 ) {
-  const routes = new Hono<{ Variables: AuthVariables }>()
+  const routes = new Hono<E>()
 
   routes.put('/conversations/:sessionId/next-prompt', async (c) => {
-    const teamId = await deps.resolveTeam(c, readTeamIdCandidate(c))
+    const teamId = await resolveTeam(c)
     const userId = c.get('userId')
     const sessionId = c.req.param('sessionId')
 

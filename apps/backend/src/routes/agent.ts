@@ -54,6 +54,8 @@ import { createDeviceShareRoutes } from './agent/routes-devices-share'
 import { sessionConfigRoutes } from './agent/routes-session-config'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 
+import type { AuthVariables } from '@/middleware/auth'
+
 agent.route('/', conversationParticipantsRoutes)
 agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
@@ -68,7 +70,12 @@ agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createChatUiRoutes())
-agent.route('/', createNextPromptRoutes())
+agent.route(
+  '/',
+  createNextPromptRoutes<{ Variables: AuthVariables }>((c) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c)),
+  ),
+)
 agent.route(
   '/',
   createConversationLifecycleRoutes((c, teamId) =>

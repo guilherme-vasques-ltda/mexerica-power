@@ -46,8 +46,7 @@ function route(
   )
   app.route(
     '/',
-    createNextPromptRoutes({
-      resolveTeam: async () => (team ? 'team' : undefined),
+    createNextPromptRoutes(async () => (team ? 'team' : undefined), {
       read: async () => conversation,
       write,
     }),
