@@ -14,7 +14,7 @@ export const VISION_FORMATS: readonly VisionRequest['mime'][] = [
 const QUALITIES = [0.88, 0.78, 0.68]
 const MAX_JPEG_SEGMENTS = 1024
 
-export type VisionImageProblem = 'unsupported' | 'unreadable' | 'too-large'
+export type VisionImageProblem = 'unsupported' | 'unreadable' | 'too-large' | 'too-large-original'
 
 export class VisionImageError extends Error {
   readonly reason: VisionImageProblem
@@ -202,6 +202,7 @@ function draw(image: ImageBitmap) {
 export async function prepareVisionImage(
   file: File,
   stale: () => boolean = () => false,
+  { reduce = true }: { reduce?: boolean } = {},
 ): Promise<VisionFile | null> {
   if (!isVisionFormat(file.type) || file.size <= 0 || file.size > MAX_RAW_PICK_BYTES)
     throw new VisionImageError('unsupported')
@@ -210,6 +211,18 @@ export async function prepareVisionImage(
   try {
     await inspect(file)
     if (stale()) return null
+    if (!reduce) {
+      if (file.size > MAX_VISION_BYTES) throw new VisionImageError('too-large-original')
+      const original = await decode(file)
+
+      try {
+        if (stale()) return null
+      } finally {
+        original.close()
+      }
+
+      return file as VisionFile
+    }
     const image = await decode(file)
     let drawn: ReturnType<typeof draw>
 
@@ -252,10 +265,10 @@ export function createVisionPreparer(prepare = prepareVisionImage) {
   let turn: Promise<unknown> = Promise.resolve()
 
   return {
-    choose(file: File): Promise<VisionFile | null> {
+    choose(file: File, options?: { reduce?: boolean }): Promise<VisionFile | null> {
       const attempt = ++latest
       const stale = () => attempt !== latest
-      const result = turn.then(() => (stale() ? null : prepare(file, stale)))
+      const result = turn.then(() => (stale() ? null : prepare(file, stale, options)))
 
       turn = result.catch(() => null)
 

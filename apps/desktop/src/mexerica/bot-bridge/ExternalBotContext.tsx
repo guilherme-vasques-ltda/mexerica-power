@@ -1,10 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { StatusDot } from '../../components/ui/status-dot'
-import { t } from '../../i18n'
 
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
-import { agentService, agentStateText, agentStateTone } from './agentState'
+import { agentStateText, agentStateTone, connectionTitle } from './agentState'
+import { dotsStateText } from './dotsState'
 import { museStateText } from './museState'
 import { bridgeState } from './connectionState'
 import { stateText, stateTone, useNow } from './stateText'
@@ -27,23 +27,18 @@ export function ExternalBotContext({
   if (!bot) return null
   const agent = isAgentLink(bot)
   const state = bridgeState(bot, channel, now)
-  const muse = bot.providerId === 'muse'
   const text = agent
     ? agentStateText(bot, channel)
-    : muse
-      ? museStateText(state, now)
-      : stateText(state, now)
+    : bot.providerId === 'dots'
+      ? dotsStateText(state, now)
+      : bot.providerId === 'muse'
+        ? museStateText(state, now)
+        : stateText(state, now)
 
   return (
     <button
       type="button"
-      title={
-        agent
-          ? t('Connection with {service}', { service: agentService(bot) })
-          : muse
-            ? t('Connection with {service}', { service: 'Muse' })
-            : t('Connection with Grok')
-      }
+      title={connectionTitle(bot)}
       className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-secondary hover:bg-state-hover"
       onClick={onOpen}
     >

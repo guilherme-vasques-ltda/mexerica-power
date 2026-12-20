@@ -59,11 +59,13 @@ import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
 import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
 import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
+import { setupMcpElicitationIndexes } from '@/mexerica/mcp-extras/elicitation-store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
@@ -148,6 +150,7 @@ export async function setupIndexes(): Promise<void> {
     ['webhook-replay', setupWebhookReplayIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
+    ['conversation-file-moves', setupConversationFileMoveIndexes],
     ['todos', setupTodoIndexes],
     ['plans', setupPlanIndexes],
     ['skill-metadata', setupSkillMetadataIndexes],
@@ -186,6 +189,7 @@ export async function setupIndexes(): Promise<void> {
     ['runtime-auth-refusals', setupRuntimeAuthRefusalIndexes],
     ['agent-instructions', setupAgentInstructionIndexes],
     ['team-mcp-servers', setupTeamMcpServerIndexes],
+    ['mcp-elicitations', setupMcpElicitationIndexes],
     ['team-webhooks', setupWebhookIndexes],
     // Idempotent cleanup, not an index; remove once every deployment ran it.
     ['slack-external-chats-unwatched', unwatchExternalChats],

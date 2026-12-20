@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { Rejected } from './adapter'
+import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
 import { McpClient } from './mcp-transport'
 
 import type { Remote, Target } from './adapter'
@@ -91,7 +91,23 @@ export async function connect(
 
   try {
     await client.initialize()
-  } catch {
+  } catch (error) {
+    if (isCredentialRejected(error)) {
+      throw new Rejected(
+        'MCP credential rejected; no task dispatched',
+        error.status,
+        true,
+        'credential_rejected',
+      )
+    }
+    if (isInsufficientScope(error)) {
+      throw new Rejected(
+        'MCP permission denied; no task dispatched',
+        error.status,
+        false,
+        'insufficient_scope',
+      )
+    }
     throw new Rejected('MCP connection could not be verified; no task dispatched')
   }
 

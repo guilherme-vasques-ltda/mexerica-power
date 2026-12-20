@@ -203,6 +203,8 @@ export type PromptSessionContext = {
   computerWaitDelivery?: { id: string; expiresAtMs: number }
   /** Stable execution id (`activeTurnKey`) bound on OpenAB for execution-bound steering (MEP-900). */
   executionId?: string
+  /** Mexerica: registers the active turn's watchdog while `session/prompt` runs. */
+  onWatchdog?: (watchdog: TurnWatchdog) => () => void
 }
 
 // Re-presents the turn's session context on every prompt. OpenAB stores it for

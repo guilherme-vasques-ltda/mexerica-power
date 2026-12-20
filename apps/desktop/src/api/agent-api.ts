@@ -67,9 +67,21 @@ export const agentApi = {
     teamId: string,
     runtimeId: string,
     grantComputerUse?: boolean,
-  ) => window.api.agentMoveConversationRuntime(sessionId, teamId, runtimeId, grantComputerUse),
+    carryFiles?: boolean,
+  ) =>
+    window.api.agentMoveConversationRuntime(
+      sessionId,
+      teamId,
+      runtimeId,
+      grantComputerUse,
+      carryFiles,
+    ),
   agentCheckConversationMove: (sessionId: string, teamId: string, runtimeId: string) =>
     window.api.agentCheckConversationMove(sessionId, teamId, runtimeId),
+  agentGetConversationMoveFiles: (sessionId: string, teamId: string) =>
+    window.api.agentGetConversationMoveFiles(sessionId, teamId),
+  agentRetryConversationMoveFiles: (sessionId: string, teamId: string) =>
+    window.api.agentRetryConversationMoveFiles(sessionId, teamId),
   agentImportLocalSession: (args: {
     source: LocalSessionSource
     id: string

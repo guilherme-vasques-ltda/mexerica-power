@@ -10,8 +10,8 @@ import {
   isAgentProvider,
   isBridgeId,
   isBridgeProvider,
-  readCapabilities,
 } from '../../../shared/mexerica/bot-bridge'
+import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
 
 import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 

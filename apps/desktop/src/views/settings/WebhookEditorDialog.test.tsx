@@ -179,6 +179,7 @@ test('a valid webhook is submitted with its events and headers, then closes', as
     {
       name: 'Ops alerts',
       url: 'https://example.com/hook',
+      scope: 'session',
       events: ['session.turn.completed'],
       headers: [{ name: 'Authorization', value: 'Bearer token' }],
     },
