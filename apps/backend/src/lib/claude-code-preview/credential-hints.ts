@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
+import { linearEnabled } from '@/mexerica/linear/availability'
 
 import type { PersonalCredentialProvider } from '@/models/personal-credentials'
 
@@ -59,11 +60,19 @@ export function vended<T>(provider: string, collection: string, labelOf: (item: 
   })
 }
 
-function personalSetupHint(provider: PersonalCredentialProvider): string {
+function personalSetupHint(
+  provider: PersonalCredentialProvider,
+  options?: { agentRuntime?: string },
+): string {
   if (provider === 'github') {
     return 'Use the github skill: raw personal tokens stay server-side; call POST /teams/$TEAM/personal-credentials/github/read (reads) or POST /teams/$TEAM/personal-credentials/github/write (issues/PRs/reviews); see skills/github/SKILL.md.'
   }
   if (provider === 'linear') {
+    if (linearEnabled())
+      return options?.agentRuntime === 'mexerica-engine'
+        ? 'Raw personal tokens stay server-side.'
+        : 'Use the native Linear tools: raw personal tokens stay server-side.'
+
     return 'Use the linear skill: raw personal tokens stay server-side; call POST /teams/$TEAM/personal-credentials/linear/graphql; see skills/linear/SKILL.md.'
   }
 
@@ -75,14 +84,17 @@ function personalSetupHint(provider: PersonalCredentialProvider): string {
 }
 
 /** How the agent lists and sets up one of the member's own Personal Credentials. */
-export function personalCredentialDetails(c: {
-  id: string
-  provider: PersonalCredentialProvider
-  login: string
-}) {
+export function personalCredentialDetails(
+  c: {
+    id: string
+    provider: PersonalCredentialProvider
+    login: string
+  },
+  options?: { agentRuntime?: string },
+) {
   return {
     label: `${c.login} (your own ${NAMES[c.provider]})`,
     credentialPath: `personal-credentials/${c.provider}/token`,
-    hint: `${personalSetupHint(c.provider)} This account's connectionId is ${c.id}: pass it when several accounts are connected, and ask which one when the request does not say.`,
+    hint: `${personalSetupHint(c.provider, options)} This account's connectionId is ${c.id}: pass it when several accounts are connected, and ask which one when the request does not say.`,
   }
 }

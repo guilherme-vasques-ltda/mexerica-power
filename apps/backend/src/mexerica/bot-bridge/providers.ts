@@ -23,7 +23,7 @@ export const bridgeProviderIds = Object.entries(externalBotProviders)
   .map(([id]) => id) as [BridgeProvider, ...BridgeProvider[]]
 
 /** Links stored before providers existed are Grok links. */
-export const linkProvider = (link: { provider?: BridgeProvider }): BridgeProvider =>
+export const linkProvider = (link: { provider?: ExternalBotProvider }): ExternalBotProvider =>
   link.provider ?? 'grok'
 
 /** What this server announces, so a newer app knows which providers it may offer. */
@@ -31,5 +31,8 @@ export function bridgeCapabilities() {
   return {
     providers: bridgeProviderIds.map((id) => ({ id, wake: externalBotProviders[id].wake })),
     quota: 'connection' as const,
+    agents: Object.entries(externalBotProviders)
+      .filter(([, provider]) => !provider.bridge)
+      .map(([id]) => id),
   }
 }

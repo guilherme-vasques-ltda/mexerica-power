@@ -167,6 +167,17 @@ enum MexericaToolLabels {
         case "linear_list_projects": String(localized: "List Linear projects")
         case "linear_get_project": String(localized: "Read a Linear project")
         case "linear_list_cycles": String(localized: "List Linear cycles")
+        case "linear_create_issue": String(localized: "Create a Linear issue")
+        case "linear_create_label": String(localized: "Create a Linear label")
+        case "linear_project_update": String(localized: "Post a Linear project update")
+        case "linear_comment": String(localized: "Comment on a Linear issue")
+        case "linear_update_issue": String(localized: "Change a Linear issue")
+        case "linear_set_status": String(localized: "Change Linear issue status")
+        case "linear_set_labels": String(localized: "Change Linear issue labels")
+        case "linear_set_cycle_project": String(localized: "Move Linear issue")
+        case "linear_link_pr": String(localized: "Link a pull request to Linear")
+        case "linear_relate_issues": String(localized: "Relate Linear issues")
+        case "linear_link_conversation": String(localized: "Link Linear issue to conversation")
         default: nil
         }
     }

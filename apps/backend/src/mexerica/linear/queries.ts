@@ -18,16 +18,16 @@ export const ACCOUNTS_QUERY = `
 `
 
 const SEARCH_ORDER = {
-  updated_desc: 'updatedAt',
-  updated_asc: 'updatedAt',
-  created_desc: 'createdAt',
-  created_asc: 'createdAt',
-  priority: 'priority',
+  updated_desc: 'orderBy: updatedAt',
+  updated_asc: 'orderBy: updatedAt',
+  created_desc: 'orderBy: createdAt',
+  created_asc: 'orderBy: createdAt',
+  priority: 'sort: [{ priority: { order: Ascending } }]',
 } as const
 
 /** A fixed search document; only the order enum comes from this map, never from the model. */
 export function searchIssuesQuery(orderBy?: keyof typeof SEARCH_ORDER): string {
-  const order = orderBy ? `, orderBy: ${SEARCH_ORDER[orderBy]}` : ''
+  const order = orderBy ? `, ${SEARCH_ORDER[orderBy]}` : ''
 
   return `
   query LinearSearchIssues($filter: IssueFilter, $first: Int!, $after: String) {
@@ -118,13 +118,13 @@ export const LIST_PROJECTS_QUERY = `
 `
 
 export const GET_PROJECT_QUERY = `
-  query LinearGetProject($id: String!) {
+  query LinearGetProject($id: String!, $projectId: ID!) {
     project(id: $id) {
       ${PROJECT_FIELDS}
       lead { id name }
-      updates(first: 5) {
-        nodes { id body health createdAt url user { id name } }
-      }
+    }
+    projectUpdates(first: 5, filter: { project: { id: { eq: $projectId } } }) {
+      nodes { id body health createdAt url user { id name } }
     }
   }
 `

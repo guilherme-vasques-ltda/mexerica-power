@@ -6,13 +6,13 @@ import SwiftUI
 enum OnboardingLanguage {
     static let preferenceKey = "onboarding.language"
     static let options = [
-        ("en", "English (United States)"), ("zh-Hant", "繁體中文 (Taiwan)"), ("zh-Hans", "简体中文 (China)"),
-        ("ja", "日本語 (Japan)"), ("ko", "한국어 (South Korea)"), ("th", "ไทย (Thailand)"),
-        ("id", "Bahasa Indonesia (Indonesia)"), ("es", "Español (Spain)"), ("es-AR", "Español (Argentina)"),
-        ("pt-BR", "Português (Brazil)"), ("pt-PT", "Português (Portugal)"), ("fr", "Français (France)"),
-        ("hi", "हिन्दी (India)"), ("it", "Italiano (Italy)"), ("bn", "বাংলা (Bangladesh)"),
-        ("ru", "Русский (Russia)"), ("ur", "اردو (Pakistan)"), ("gn", "Avañe'ẽ (Paraguay)"),
-        ("de", "Deutsch (Germany)"), ("pl", "Polski (Poland)"), ("uk", "Українська (Ukraine)"),
+        ("en", "English (United States)"), ("zh-Hant", "繁體中文 (台灣)"), ("zh-Hans", "简体中文 (中国)"),
+        ("ja", "日本語 (日本)"), ("ko", "한국어 (대한민국)"), ("th", "ไทย (ประเทศไทย)"),
+        ("id", "Bahasa Indonesia (Indonesia)"), ("es", "Español (España)"), ("es-AR", "Español (Argentina)"),
+        ("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)"), ("fr", "Français (France)"),
+        ("hi", "हिन्दी (भारत)"), ("it", "Italiano (Italia)"), ("bn", "বাংলা (বাংলাদেশ)"),
+        ("ru", "Русский (Россия)"), ("ur", "اردو (پاکستان)"), ("gn", "Avañe'ẽ (Paraguái)"),
+        ("de", "Deutsch (Deutschland)"), ("pl", "Polski (Polska)"), ("uk", "Українська (Україна)"),
     ]
 
     static func effectiveCode(_ selection: String) -> String {

@@ -455,19 +455,19 @@ export async function getProjectTool(
     project?:
       | (Parameters<typeof projectOut>[0] & {
           lead?: { id: string; name: string | null } | null
-          updates?: {
-            nodes?: {
-              id: string
-              body: string
-              health?: string | null
-              createdAt?: string
-              url?: string | null
-              user?: { id: string; name: string | null } | null
-            }[]
-          }
         })
       | null
-  }>(account, GET_PROJECT_QUERY, { id: args.project }, deps)
+    projectUpdates?: {
+      nodes?: {
+        id: string
+        body: string
+        health?: string | null
+        createdAt?: string
+        url?: string | null
+        user?: { id: string; name: string | null } | null
+      }[]
+    } | null
+  }>(account, GET_PROJECT_QUERY, { id: args.project, projectId: args.project }, deps)
 
   if (!data.project) throw new AppError(404, 'linear_not_found', 'Linear project not found')
   const project = data.project
@@ -476,7 +476,7 @@ export async function getProjectTool(
     project: {
       ...projectOut(project),
       lead: project.lead ? { id: project.lead.id, name: project.lead.name ?? null } : null,
-      updates: (project.updates?.nodes ?? []).map((update) => ({
+      updates: (data.projectUpdates?.nodes ?? []).map((update) => ({
         id: update.id,
         body: update.body,
         health: update.health ?? null,

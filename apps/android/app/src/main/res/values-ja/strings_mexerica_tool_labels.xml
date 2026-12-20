@@ -21,4 +21,15 @@
     <string name="mexerica_tool_linear_list_projects">Linear プロジェクトを一覧表示</string>
     <string name="mexerica_tool_linear_get_project">Linear プロジェクトを読む</string>
     <string name="mexerica_tool_linear_list_cycles">Linear サイクルを一覧表示</string>
+    <string name="mexerica_tool_linear_create_issue">Linear に issue を作成</string>
+    <string name="mexerica_tool_linear_create_label">Linear にラベルを作成</string>
+    <string name="mexerica_tool_linear_project_update">Linear プロジェクト更新を投稿</string>
+    <string name="mexerica_tool_linear_comment">Linear issue にコメント</string>
+    <string name="mexerica_tool_linear_update_issue">Linear issue を変更</string>
+    <string name="mexerica_tool_linear_set_status">Linear issue の状態を変更</string>
+    <string name="mexerica_tool_linear_set_labels">Linear issue のラベルを変更</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Linear issue を移動</string>
+    <string name="mexerica_tool_linear_link_pr">プルリクエストを Linear にリンク</string>
+    <string name="mexerica_tool_linear_relate_issues">Linear issue を関連付ける</string>
+    <string name="mexerica_tool_linear_link_conversation">Linear issue を会話にリンク</string>
 </resources>

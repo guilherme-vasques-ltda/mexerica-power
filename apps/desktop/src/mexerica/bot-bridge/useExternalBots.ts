@@ -5,7 +5,13 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { bridgeProviders, isBridgeId, isBridgeProvider } from '../../../shared/mexerica/bot-bridge'
+import {
+  bridgeProviders,
+  isAgentProvider,
+  isBridgeId,
+  isBridgeProvider,
+  readCapabilities,
+} from '../../../shared/mexerica/bot-bridge'
 
 import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 
@@ -37,7 +43,7 @@ export function decodeLinks(value: unknown): BridgeLink[] {
       typeof item.account === 'string' &&
       (item.providerId === undefined
         ? item.provider === bridgeProviders.grok.label
-        : isBridgeProvider(item.providerId)) &&
+        : isBridgeProvider(item.providerId) || isAgentProvider(item.providerId)) &&
       item.activation === 'manual' &&
       Array.isArray(item.conversations) &&
       item.conversations.every(
@@ -69,4 +75,22 @@ export function useExternalBots(teamId: string) {
     links: query.isSuccess ? (query.data ?? []) : [],
     refresh: () => queryClient.invalidateQueries({ queryKey: key(teamId, user) }),
   }
+}
+
+/** What this server offers; an older one answers nothing useful and offers only Grok. */
+export function useExternalCapabilities(teamId: string) {
+  const user = useCurrentUser()?.id ?? ''
+  const query = useQuery(
+    {
+      queryKey: [...key(teamId, user), 'capabilities'],
+      queryFn: async () =>
+        readCapabilities(await bridgeCall(teamId, { kind: 'capabilities' }).catch(() => null)),
+      enabled: Boolean(teamId && user && window.api?.mexericaBotBridge),
+      retry: false,
+      staleTime: 300_000,
+    },
+    queryClient,
+  )
+
+  return query.data ?? readCapabilities(undefined)
 }

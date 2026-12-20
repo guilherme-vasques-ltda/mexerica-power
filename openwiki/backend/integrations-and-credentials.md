@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/backend/src/lib/byos/redact-url.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+  - id: openwiki-source-6c15b1b3b2663b55a96fdf44
+    resource: repo://apps/backend/src/lib/claude-code-preview/hidden-skills.ts
   - id: openwiki-source-a518731495b4908999c18ca6
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
@@ -39,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
   - id: openwiki-source-7e661c1db209c28ae5124d23
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.ts
+  - id: openwiki-source-cb5a099c7a5b3762d422ef41
+    resource: repo://apps/backend/src/mexerica/direct-connector-write-routes.ts
   - id: openwiki-source-26d083b2bc8198a6b36da55a
     resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
   - id: openwiki-source-676fdc29f47cc24745c5b57a
@@ -53,10 +57,22 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/connect.ts
   - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
     resource: repo://apps/backend/src/mexerica/linear/grants.ts
+  - id: openwiki-source-a9bdd0d167f64b8ab7139382
+    resource: repo://apps/backend/src/mexerica/linear/limits.ts
+  - id: openwiki-source-368ff05b97678fa541bc919b
+    resource: repo://apps/backend/src/mexerica/linear/native-resources.ts
+  - id: openwiki-source-450e720f5c2359e237ffa0c4
+    resource: repo://apps/backend/src/mexerica/linear/queries.ts
   - id: openwiki-source-7493c64084d5a1f3efaaf6fb
     resource: repo://apps/backend/src/mexerica/linear/seal.ts
   - id: openwiki-source-4d908e3d6cdd38320ebf4355
     resource: repo://apps/backend/src/mexerica/linear/status.ts
+  - id: openwiki-source-20a46841d3d15e9bded8d108
+    resource: repo://apps/backend/src/mexerica/linear/tools.ts
+  - id: openwiki-source-16ee4828e4a2b8144cb9e28e
+    resource: repo://apps/backend/src/mexerica/linear/write-guards.ts
+  - id: openwiki-source-23533a6a16e78ce9ea793a78
+    resource: repo://apps/backend/src/mexerica/linear/write-tools.ts
   - id: openwiki-source-2e541e56921d9ff43f3d6ca3
     resource: repo://apps/backend/src/mexerica/mail-result.test.ts
   - id: openwiki-source-9d19dc22b9a3b7261b093e16
@@ -197,12 +213,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
-  - id: openwiki-source-20a46841d3d15e9bded8d108
-    resource: repo://apps/backend/src/mexerica/linear/tools.ts
-  - id: openwiki-source-450e720f5c2359e237ffa0c4
-    resource: repo://apps/backend/src/mexerica/linear/queries.ts
-  - id: openwiki-source-a9bdd0d167f64b8ab7139382
-    resource: repo://apps/backend/src/mexerica/linear/limits.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -597,3 +607,7 @@ Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in
 ### Native Linear tools for Bots
 
 `mexerica/linear/tools.ts` and `tool-definitions.ts` give Bots server-side `linear_*` tools, registered in the preview tool modules. Each tool runs a fixed GraphQL document written in `queries.ts` (explicit `first`, at most 50); the model never sends GraphQL and never sees a token. Every call goes through `usableLinearAccounts` for its verb, so a turn with no usable account, no verb for the Bot or the wrong audience gets no Linear tool definitions at all, and the everyday prompt text is byte-identical with and without Linear. Read tools: `linear_accounts`, `linear_search_issues`, `linear_get_issue`, `linear_list_comments`, `linear_my_issues`, `linear_team_context`, `linear_list_projects`, `linear_get_project`, `linear_list_cycles`. Linear content returns marked as outside data. Limits are 30 calls per turn and 300 per hour per account; Linear's 429 and 401 become `linear_rate_limited` and `linear_reconnect`.
+
+### Native Linear write tools and the closed legacy path
+
+Write tools: `linear_create_issue`, `linear_create_label`, `linear_project_update` (create), `linear_comment` (comment), and `linear_update_issue`, `linear_set_status`, `linear_set_labels`, `linear_set_cycle_project`, `linear_link_pr`, `linear_relate_issues`, `linear_link_conversation` (edit). Each write has an operation key (account, target, operation and call number in the turn) in `mexerica_linear_item_links`, so a retried call returns the same item and a partial result resumes; the same collection keeps PR to issue associations and the attachment id of the conversation link, which uses the app's internal conversation address, never a share link. Outside a direct chat, creating and commenting carry the provenance stamp and state, label, cycle, relation and attachment changes are refused. A team workspace write needs a verified turn actor. While `MEXERICA_LINEAR` is on, the legacy `/linear/graphql` proxy (personal and team mounts) refuses native accounts, the credential hint points to `linear_accounts` and the `linear` skill is hidden; turning the switch off restores the previous behavior. Session resources for a native account resolve by organization and issue UUID without storing the credential (`native-resources.ts`).
