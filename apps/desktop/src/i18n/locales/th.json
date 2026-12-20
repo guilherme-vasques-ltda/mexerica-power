@@ -8752,6 +8752,7 @@
   "This is a high-risk operation. The gateway requires a bounded target and explicit approval, but the database account remains the final permission boundary.": "นี่เป็นการดำเนินการที่มีความเสี่ยงสูง เกตเวย์กำหนดให้ต้องจำกัดขอบเขตเป้าหมายและได้รับการอนุมัติอย่างชัดเจน แต่บัญชีฐานข้อมูลยังคงเป็นขอบเขตสิทธิ์สุดท้าย",
   "This is a larger grant than listing devices. If this OAuth client also carries device-write scopes, consider binding a separate client that only has {scope}, so the credential Nuphos holds for the data plane can do nothing else.": "สิทธิ์นี้กว้างกว่าการแสดงรายการอุปกรณ์ หาก OAuth client นี้มีขอบเขตการเขียนอุปกรณ์ด้วย ควรพิจารณาผูก client แยกที่มีเพียง {scope} เพื่อให้ข้อมูลรับรองที่ Nuphos ใช้สำหรับ data plane ทำอย่างอื่นไม่ได้",
   "This is exactly what will be sent. Secrets and personal data were hidden.|support report": "นี่คือสิ่งที่จะถูกส่งทั้งหมด ข้อมูลลับและข้อมูลส่วนบุคคลถูกซ่อนไว้แล้ว",
+  "This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report": "นี่คือสิ่งที่จะถูกส่งทั้งหมด ชื่อของคุณในโฟลเดอร์ รหัสผ่านในลิงก์ และคีย์ถูกนำออกแล้ว",
   "This is not a missing IAM role — the API is turned off on the project.": "ไม่ใช่การขาดบทบาท IAM — API ถูกปิดอยู่ในโปรเจกต์",
   "This is not the vault password.": "นี่ไม่ใช่รหัสผ่านตู้นิรภัย",
   "This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.": "ขณะนี้ฟีเจอร์นี้ปิดอยู่ และจะใช้ได้เฉพาะในแอปที่ติดตั้งบน Windows 10 (เวอร์ชัน 2004) ขึ้นไป",

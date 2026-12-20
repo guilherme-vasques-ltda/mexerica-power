@@ -484,7 +484,7 @@ class VaultRestartTest {
         val keys = Regex("""name="(vault_restart_\w+)"""").findAll(File("src/main/res/values/strings_mexerica_vault_restart.xml").readText()).map { it.groupValues[1] }.toList()
         assertTrue(keys.size > 40)
         val files = File("src/main/res").listFiles()!!.map { File(it, "strings_mexerica_vault_restart.xml") }.filter { it.exists() }
-        assertEquals(11, files.size)
+        assertEquals(22, files.size)
         files.forEach { file -> keys.forEach { key -> assertTrue("$key in ${file.parentFile.name}", file.readText().contains("name=\"$key\"")) } }
     }
 

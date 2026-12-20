@@ -8752,6 +8752,7 @@
   "This is a high-risk operation. The gateway requires a bounded target and explicit approval, but the database account remains the final permission boundary.": "這是高風險操作。閘道要求限定目標範圍並取得明確核准，但最終的權限邊界仍是資料庫帳號。",
   "This is a larger grant than listing devices. If this OAuth client also carries device-write scopes, consider binding a separate client that only has {scope}, so the credential Nuphos holds for the data plane can do nothing else.": "這項授權的範圍比列出裝置更大。如果此 OAuth 用戶端還具有裝置寫入範圍，建議另外繫結一個只有 {scope} 的用戶端，讓 Nuphos 用於資料平面的憑證無法執行其他操作。",
   "This is exactly what will be sent. Secrets and personal data were hidden.|support report": "這正是將要傳送的內容。機密資訊和個人資料已被隱藏。",
+  "This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report": "這正是將要傳送的內容。資料夾中的你的名字、連結中的密碼和金鑰都已移除。",
   "This is not a missing IAM role — the API is turned off on the project.": "這不是缺少 IAM 角色 — 而是該專案已關閉此 API。",
   "This is not the vault password.": "這不是保險庫密碼。",
   "This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.": "此功能目前已關閉。它只會在 Windows 10（版本 2004）或更新版本上安裝的應用程式中運作。",

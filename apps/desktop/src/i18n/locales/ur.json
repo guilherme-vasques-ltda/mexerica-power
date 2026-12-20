@@ -8752,6 +8752,7 @@
   "This is a high-risk operation. The gateway requires a bounded target and explicit approval, but the database account remains the final permission boundary.": "یہ ایک ہائی رسک آپریشن ہے۔ گیٹ وے کو ایک پابند ہدف اور واضح منظوری کی ضرورت ہوتی ہے، لیکن ڈیٹا بیس اکاؤنٹ حتمی اجازت کی حد رہتا ہے۔",
   "This is a larger grant than listing devices. If this OAuth client also carries device-write scopes, consider binding a separate client that only has {scope}, so the credential Nuphos holds for the data plane can do nothing else.": "یہ آلات کی فہرست سے بڑی گرانٹ ہے۔ اگر یہ OAuth کلائنٹ ڈیوائس لکھنے کے دائرہ کار بھی رکھتا ہے، تو ایک علیحدہ کلائنٹ کو بائنڈنگ کرنے پر غور کریں جس کے پاس صرف {scope} ہے، اس لیے ڈیٹا جہاز کے لیے Nuphos کی حامل اسناد اور کچھ نہیں کر سکتی ہیں۔",
   "This is exactly what will be sent. Secrets and personal data were hidden.|support report": "بالکل یہی بھیجا جائے گا۔ خفیہ معلومات اور ذاتی ڈیٹا چھپا دیا گیا ہے۔",
+  "This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report": "بالکل یہی بھیجا جائے گا۔ فولڈرز میں آپ کا نام، لنکس میں پاس ورڈ اور کلیدیں پہلے ہی ہٹا دی گئی ہیں۔",
   "This is not a missing IAM role — the API is turned off on the project.": "یہ ایک غائب IAM رول نہیں ہے — API پروجیکٹ پر بند ہے۔",
   "This is not the vault password.": "یہ والٹ پاس ورڈ نہیں ہے۔",
   "This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.": "یہ فی الحال بند ہے۔ یہ صرف Windows 10 (ورژن 2004) یا بعد میں انسٹال کردہ ایپ میں کام کرے گا۔",

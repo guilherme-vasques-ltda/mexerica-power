@@ -8752,6 +8752,7 @@
   "This is a high-risk operation. The gateway requires a bounded target and explicit approval, but the database account remains the final permission boundary.": "위험도가 높은 작업입니다. 게이트웨이는 제한된 대상과 명시적 승인을 요구하지만, 최종 권한 경계는 데이터베이스 계정입니다.",
   "This is a larger grant than listing devices. If this OAuth client also carries device-write scopes, consider binding a separate client that only has {scope}, so the credential Nuphos holds for the data plane can do nothing else.": "이는 기기 목록 조회보다 넓은 권한입니다. 이 OAuth 클라이언트에 기기 쓰기 범위도 있다면 {scope}만 가진 별도 클라이언트를 바인딩하여 Nuphos가 데이터 플레인용으로 보유한 자격 증명이 다른 작업을 할 수 없도록 하는 것을 고려하세요.",
   "This is exactly what will be sent. Secrets and personal data were hidden.|support report": "보내지는 내용은 정확히 이것입니다. 비밀 정보와 개인 정보는 가려졌습니다.",
+  "This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report": "보내질 내용은 정확히 이것입니다. 폴더 속 이름, 링크 속 비밀번호와 키는 이미 제거되었습니다.",
   "This is not a missing IAM role — the API is turned off on the project.": "IAM 역할이 없는 것이 아닙니다 — 프로젝트에서 API가 꺼져 있습니다.",
   "This is not the vault password.": "보관함 비밀번호가 아닙니다.",
   "This is off for now. It will only work in the installed app on Windows 10 (version 2004) or later.": "지금은 꺼져 있습니다. Windows 10(버전 2004) 이상에 설치된 앱에서만 작동합니다.",
