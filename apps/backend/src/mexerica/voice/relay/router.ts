@@ -169,11 +169,11 @@ function refused(item: Record<string, unknown> | undefined) {
 }
 
 function argumentsOf(value: unknown) {
-  if (typeof value !== 'string') return undefined
+  if (typeof value !== 'string') return
   try {
     return record(JSON.parse(value))
   } catch {
-    return undefined
+    return
   }
 }
 

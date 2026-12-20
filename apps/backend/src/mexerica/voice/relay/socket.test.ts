@@ -1106,7 +1106,7 @@ describe('a call continues the conversation with the same Bot', () => {
                   type: 'function_call',
                   name: yes ? 'answer_approval' : 'send_to_bot',
                   arguments: JSON.stringify(yes ? { card: 'card-1' } : { text: said }),
-                  call_id: `call-${routed.length}`,
+                  call_id: `call-${String(routed.length)}`,
                   status: 'completed',
                 },
               ],
