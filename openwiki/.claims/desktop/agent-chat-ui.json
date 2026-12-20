@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:7ad627f1f711c118864db6f8f2aebe93828a444f0598c9ee3ce260b320f2d924"
+          "version": "repo-file-v1:sha256:e21de228ee6fbf70c55abd06bce346f1f55c5dee3edbf69a3e6c82488806f27f"
         }
       ]
     },
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:af44f34b1e8e7844fce5d91648b58569cb2a5806cb61f24d3549d26f4229d0d5"
+          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
@@ -554,7 +554,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
+          "version": "repo-file-v1:sha256:19473d9425e8e5efed5ca9662ef84b7fc3b9c77d13fc34bb89cf4a186e1b885c"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -650,7 +650,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.test.ts",
-          "version": "repo-file-v1:sha256:a49ee4398a622addcae4e65c692a08a06d2c10e4bd285ba1085cd555378b35ae"
+          "version": "repo-file-v1:sha256:65210933462a42914b61e1402993a7c7d5f2c38e7e636858cf49df53e3a8be2e"
         }
       ]
     },
@@ -808,7 +808,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
+          "version": "repo-file-v1:sha256:19473d9425e8e5efed5ca9662ef84b7fc3b9c77d13fc34bb89cf4a186e1b885c"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -866,7 +866,45 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:7ad627f1f711c118864db6f8f2aebe93828a444f0598c9ee3ce260b320f2d924"
+          "version": "repo-file-v1:sha256:e21de228ee6fbf70c55abd06bce346f1f55c5dee3edbf69a3e6c82488806f27f"
+        }
+      ]
+    },
+    {
+      "id": "claim_81aacbfc85557a06610a32d0a2b3c0ac",
+      "statement": "In an existing conversation, a per-file upload streams progress and shows a distinct confirmation phase. Cancelling or retrying one file does not transfer an already confirmed, unexpired sibling again. The local offline queue is separate from the server queue, stores text drafts with operating-system encryption, and scopes them to the hub, signed-in account, team and conversation on the device. Delivery starts with the saved message id. If the receipt is uncertain, the app checks server history and the server queue instead of sending a fresh copy. A separate laboratory projects the same file and queue cards into a simulated flow for first messages and reloads. It checks an uncertain attachment rather than issuing fresh writes, and reselects an expired attachment only before admission and for the same content. The lab is not mounted by the app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts",
+          "version": "repo-file-v1:sha256:e4e746e2c4d8b776fd3e81b3f723d74cd05b17d7020852166869126892399087"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
+          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
+          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
+          "version": "repo-file-v1:sha256:7063e52f59f6c3332d009cdeb57de74ef13c78b78f52b74aec8f16d6381792aa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
+          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat.ts",
+          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
+          "version": "repo-file-v1:sha256:ea13b19bf111f135997f5b8291e4ce49dfc420b628ab2811a2a05b00f43858b5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts",
+          "version": "repo-file-v1:sha256:c76e7c02bd941d018437dedf6cf5577f81eabfc58cb69d635694651896001cdb"
         }
       ]
     }
