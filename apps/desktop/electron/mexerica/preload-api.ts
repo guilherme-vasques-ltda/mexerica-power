@@ -13,6 +13,7 @@ import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
+import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
@@ -50,6 +51,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    ...equivalentModelPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),

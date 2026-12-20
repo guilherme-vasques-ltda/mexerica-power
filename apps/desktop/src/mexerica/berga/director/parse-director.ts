@@ -5,6 +5,7 @@ import { isRaw, list, optional, strings, text } from '../parse-raw.ts'
 import {
   DIRECTOR_EFFORTS,
   DIRECTOR_ENGINES,
+  DIRECTOR_LESSON_CONFIDENCES,
   DIRECTOR_LESSON_SCOPES,
   DIRECTOR_LIMIT_GUARDS,
   DIRECTOR_LIMITS,
@@ -188,6 +189,8 @@ export function parseDirectorLesson(raw: unknown): DirectorLesson | null {
   const scope = pick(DIRECTOR_LESSON_SCOPES, raw.scope)
 
   if (!id || !scope) return null
+  const evidence = text(raw.evidence)?.trim().slice(0, DIRECTOR_LIMITS.lessonEvidence)
+  const confidence = pick(DIRECTOR_LESSON_CONFIDENCES, raw.confidence)
 
   return optional(
     {
@@ -195,6 +198,9 @@ export function parseDirectorLesson(raw: unknown): DirectorLesson | null {
       scope,
       words: text(raw.words) ?? '',
       meaning: text(raw.meaning) ?? '',
+      ...(evidence ? { evidence } : {}),
+      ...(confidence ? { confidence } : {}),
+      ...(raw.confounded === true ? { confounded: true } : {}),
       createdAt: text(raw.createdAt) ?? '',
       updatedAt: text(raw.updatedAt) ?? '',
       via: raw.via === 'chat' ? ('chat' as const) : ('window' as const),

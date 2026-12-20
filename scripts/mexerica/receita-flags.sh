@@ -31,6 +31,7 @@ declare -A segredo=(
   [MEXERICA_VAULT_ENTRIES]='MEXERICA_VAULT_FILES_DIR MEXERICA_VAULT_FILES_S3_BUCKET'
   # O bucket proprio de cada pessoa guarda as chaves dele cifradas; sem a chave, nao liga.
   [MEXERICA_BOT_STORAGE_S3]='MEXERICA_BOT_STORAGE_ENCRYPTION_KEY'
+  [MEXERICA_OPENAI_ASYNC]='LINODE_BYOK_ENCRYPTION_KEY CLOUDFLARE_BYOK_ENCRYPTION_KEY'
 )
 
 # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
@@ -67,6 +68,7 @@ done <<<"$lidas"
 declare -A desligadas=(
   [MEXERICA_BERGA_AUTOPILOT_AUTO]='respostas automaticas do Berga Autopilot'
   [MEXERICA_ENGINE_ENABLED]='Mexerica Engine'
+  [MEXERICA_OPENAI_ASYNC]='tarefas privadas de texto na OpenAI'
 )
 for flag in "${!desligadas[@]}"; do
   grep -qx -- "$flag" <<<"$lidas" || continue
