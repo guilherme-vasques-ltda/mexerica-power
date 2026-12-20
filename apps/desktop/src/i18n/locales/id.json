@@ -9240,6 +9240,7 @@
   "This message was not sent. You can prepare a draft and send it again yourself.": "Pesan ini tidak terkirim. Anda bisa menyiapkan draf dan mengirimkannya lagi sendiri.",
   "This model cannot use tools on this connection. Nothing was sent.": "Model ini tidak bisa memakai alat di koneksi ini. Tidak ada yang dikirim.",
   "This model does not accept tools. Choose another model.": "Model ini tidak menerima alat. Pilih model lain.",
+  "This model does not support chat. Choose another model.": "Model ini tidak mendukung percakapan. Pilih model lain.",
   "This model has no effort levels.": "Model ini tidak punya tingkat usaha.",
   "This model is no longer available. Pick another one.": "Model ini tidak lagi tersedia. Pilih yang lain.",
   "This model or voice is not offered. Pick another one.": "Model atau suara ini tidak tersedia. Pilih yang lain.",

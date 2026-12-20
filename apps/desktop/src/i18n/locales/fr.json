@@ -9240,6 +9240,7 @@
   "This message was not sent. You can prepare a draft and send it again yourself.": "Ce message n’a pas été envoyé. Vous pouvez préparer un brouillon et le renvoyer vous-même.",
   "This model cannot use tools on this connection. Nothing was sent.": "Ce modèle ne peut pas utiliser d’outils avec cette connexion. Rien n’a été envoyé.",
   "This model does not accept tools. Choose another model.": "Ce modèle n’accepte pas les outils. Choisissez un autre modèle.",
+  "This model does not support chat. Choose another model.": "Ce modèle ne permet pas de discuter. Choisissez un autre modèle.",
   "This model has no effort levels.": "Ce modèle n'a pas de niveaux d'effort.",
   "This model is no longer available. Pick another one.": "Ce modèle n'est plus disponible. Choisissez-en un autre.",
   "This model or voice is not offered. Pick another one.": "Ce modèle ou cette voix n’est pas proposé. Choisissez-en un autre.",

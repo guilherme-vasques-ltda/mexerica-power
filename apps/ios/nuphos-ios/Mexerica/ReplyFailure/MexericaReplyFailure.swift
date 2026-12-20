@@ -16,7 +16,7 @@ enum MexericaReplyFailure {
 
     /// The reason code the server sends; a code this app does not know reads as `unknown`.
     enum Reason: String, Equatable, Sendable {
-        case tools, offline, auth, usage, timeout, opencode_config, no_model, unknown
+        case tools, offline, auth, usage, timeout, opencode_config, no_model, chat_model_incompatible, unknown
 
         init(code: String?) { self = code.flatMap(Self.init(rawValue:)) ?? .unknown }
 
@@ -30,6 +30,7 @@ enum MexericaReplyFailure {
             case .timeout: String(localized: "The Bot took too long to reply.")
             case .opencode_config: String(localized: "Mexerica on this computer is out of date for this Bot. Update the app.")
             case .no_model: String(localized: "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.")
+            case .chat_model_incompatible: String(localized: "This model does not support chat. Choose another model.")
             case .unknown: String(localized: "The Bot couldn’t reply.")
             }
         }

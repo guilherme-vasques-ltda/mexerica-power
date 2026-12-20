@@ -231,6 +231,8 @@ No Desktop o seletor tem três colunas (`mexerica/chat/ChatPickerColumns.tsx`): 
 
 Na lista de modelos de uma conexão (`ConnectionModels`), as variantes `:batch` e `:free`/`:tee` ficam ocultas por padrão, cada grupo com um interruptor (“Ocultar :batch”, “Ocultar :free e :tee”) que só aparece quando a lista tem esse tipo. “Selecionar todos” e “Limpar seleção” valem só para o que está à vista. Quando o provedor diz o que cada modelo faz (OpenRouter, `output_modalities`), aparece a escolha Texto, Imagem, Vídeo e Áudio, aberta em Texto, só se a lista tiver mais de um tipo. Modelo novo dessas variantes ou que não responde em texto chega desmarcado, então também não aparece no seletor de motor até a pessoa marcar. A regra fica em `connect-ai/modelFilters.ts`.
 
+No seletor da conversa da IA incluída, um modelo comprovadamente incompatível com conversa naquela conexão não é uma opção, mesmo se estiver marcado na lista da conexão. Se já estava escolhido, a escolha e o histórico ficam; ao enviar, o aviso de falha existente explica “Este modelo não serve para conversar. Escolha outro modelo.” Nenhum modelo substitui o escolhido sozinho.
+
 Os modelos do Vercel AI Gateway que estão no Vercel Token Pass aparecem no grupo **Vercel Token Pass**, antes dos grupos da Vercel AI Gateway, e saem dos grupos normais. O grupo é só visual: o valor escolhido continua o id real do modelo e os números 1–9 seguem a ordem visível. A busca “token pass” acha o grupo com todos os modelos do passe. A chave do cartão Vercel avisa que a mesma chave serve o Token Pass e o catálogo completo da Vercel, que é cobrado à parte, e recomenda criar a chave com “Restrict to Token Pass only”.
 
 ### 5.4 Cartões de conector e Mexerica Plugins

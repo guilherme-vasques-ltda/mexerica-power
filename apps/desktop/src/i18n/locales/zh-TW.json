@@ -9240,6 +9240,7 @@
   "This message was not sent. You can prepare a draft and send it again yourself.": "此訊息未傳送。你可以準備草稿，再自行重新傳送。",
   "This model cannot use tools on this connection. Nothing was sent.": "此模型在此連線上無法使用工具。未傳送任何內容。",
   "This model does not accept tools. Choose another model.": "此模型不支援工具。請選擇其他模型。",
+  "This model does not support chat. Choose another model.": "此模型不支援聊天。請選擇其他模型。",
   "This model has no effort levels.": "此模型沒有推理強度等級。",
   "This model is no longer available. Pick another one.": "此模型已無法使用，請選擇其他模型。",
   "This model or voice is not offered. Pick another one.": "不提供此模型或語音。請選擇其他項目。",
