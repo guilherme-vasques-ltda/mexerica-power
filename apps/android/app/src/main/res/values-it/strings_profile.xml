@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">Prima di utilizzare gli agenti AI</string>
     <string name="profile_consent_recipients_title">Chi riceve questi dati</string>
-    <string name="profile_consent_recipients_body_opencode">A seconda del motore IA e del modello, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore usato da OpenCode (OpenCode Zen se non connesso) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva tracce IA per diagnostica e miglioramento.</string>
+    <string name="profile_consent_recipients_body_opencode">A seconda dell’IA e del modello che usi, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore di modelli usato dall’IA inclusa (OpenCode Zen quando non è collegata a nessuno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva registri del lavoro dell’IA, che possono includere contenuti di conversazioni e strumenti, per diagnosticare problemi e migliorare il servizio.</string>
     <string name="profile_consent_choice_title">La tua scelta</string>
     <string name="profile_consent_read_privacy_policy">Leggi l\'informativa sulla privacy</string>
     <string name="profile_consent_agree">Accetta e continua</string>
@@ -129,4 +129,7 @@
     <string name="profile_usage_data">Invia dati di utilizzo</string>
     <string name="profile_usage_data_help">Salvata su questo dispositivo. Mexerica per Android non invia ancora dati di utilizzo.</string>
     <string name="profile_two_factor_unavailable">L\'autenticazione a due fattori non è disponibile su questo server. Ditelo a chi lo gestisce.</string>
+    <string name="profile_consent_recipients_body">A seconda dell’IA e del modello che usi, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore di modelli usato dall’IA inclusa (OpenCode Zen quando non è collegata a nessuno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva registri del lavoro dell’IA, che possono includere contenuti di conversazioni e strumenti, per diagnosticare problemi e migliorare il servizio.</string>
+    <string name="profile_consent_choice_body">Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o richiederne l\'eliminazione. Puoi revocare l\'autorizzazione in qualsiasi momento in Conto → Privacy. Il ritiro interrompe il nuovo utilizzo dell\'IA da questa app; non annulla i trasferimenti completati né interrompe il lavoro già in esecuzione, incluso il lavoro avviato su altri dispositivi o da agenti pianificati.</string>
+    <string name="profile_consent_intro">L\'utilizzo di un agente invia il tuo prompts, la cronologia delle conversazioni, le immagini e i file caricati e i risultati pertinenti dagli strumenti collegati ai fornitori necessari per soddisfare la tua richiesta.</string>
 </resources>

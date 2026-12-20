@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">इससे पहले कि आप एआई एजेंटों का उपयोग करें</string>
     <string name="profile_consent_recipients_title">यह डेटा कौन प्राप्त करता है</string>
-    <string name="profile_consent_recipients_body_opencode">आपके AI इंजन और मॉडल के आधार पर, इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, OpenCode प्रदाता या Amazon Web Services शामिल हैं।</string>
+    <string name="profile_consent_recipients_body_opencode">आप जिस AI और मॉडल का उपयोग करते हैं, उसके अनुसार इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, बिल्ट-इन AI जिस मॉडल प्रदाता का उपयोग करता है (किसी से जुड़ा न होने पर OpenCode Zen), या Amazon Web Services शामिल हैं। ट्रेसिंग चालू होने पर Mexerica समस्याओं का पता लगाने और सेवा बेहतर करने के लिए AI के काम का रिकॉर्ड रखता है, जिसमें बातचीत और टूल की सामग्री हो सकती है।</string>
     <string name="profile_consent_choice_title">आपकी पसंद</string>
     <string name="profile_consent_read_privacy_policy">गोपनीयता नीति पढ़ें</string>
     <string name="profile_consent_agree">सहमत हों और जारी रखें</string>
@@ -129,4 +129,7 @@
     <string name="profile_usage_data">उपयोग डेटा भेजें</string>
     <string name="profile_usage_data_help">इस डिवाइस पर सहेजा गया। Android के लिए Mexerica अभी उपयोग डेटा नहीं भेजता।</string>
     <string name="profile_two_factor_unavailable">इस सर्वर पर दो-कारक प्रमाणीकरण उपलब्ध नहीं है। बताओ जो भी इसे प्रबंधित करता है।</string>
+    <string name="profile_consent_recipients_body">आप जिस AI और मॉडल का उपयोग करते हैं, उसके अनुसार इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, बिल्ट-इन AI जिस मॉडल प्रदाता का उपयोग करता है (किसी से जुड़ा न होने पर OpenCode Zen), या Amazon Web Services शामिल हैं। ट्रेसिंग चालू होने पर Mexerica समस्याओं का पता लगाने और सेवा बेहतर करने के लिए AI के काम का रिकॉर्ड रखता है, जिसमें बातचीत और टूल की सामग्री हो सकती है।</string>
+    <string name="profile_consent_choice_body">केवल वही जानकारी साझा करें जिसे साझा करने के लिए आप अधिकृत हैं। आप अस्वीकार कर सकते हैं और फिर भी अपना खाता प्रबंधित कर सकते हैं या इसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। निकासी से इस ऐप से नए AI का उपयोग बंद हो जाता है; यह पूर्ण किए गए स्थानांतरण को पूर्ववत नहीं करता है या पहले से चल रहे कार्य को नहीं रोकता है, जिसमें अन्य उपकरणों पर या निर्धारित एजेंटों द्वारा शुरू किया गया कार्य भी शामिल है।</string>
+    <string name="profile_consent_intro">एक एजेंट का उपयोग करने से आपका prompts, वार्तालाप इतिहास, अपलोड की गई छवियां और फ़ाइलें, और आपके अनुरोध को पूरा करने के लिए आवश्यक प्रदाताओं को कनेक्टेड टूल से प्रासंगिक परिणाम भेजता है।</string>
 </resources>

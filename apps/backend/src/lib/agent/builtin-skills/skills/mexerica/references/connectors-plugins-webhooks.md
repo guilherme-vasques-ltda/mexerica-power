@@ -34,6 +34,7 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 - Triggered only on conversations started via the Bot ask API with a `webhook_id` (and non-Bot child tasks) — not a global broadcast of every chat.
 - **4 events:** `session.turn.completed`, `session.turn.failed`, `session.input_required`, `task.reported` (plus `webhook.test`).
 - Requires `https://` URL (SSRF-protected, 10 s timeout). **No HMAC body signature** — authenticate using encrypted custom headers (write-only; changing the URL clears headers).
+- Each POST comes with the `User-Agent: Mexerica-Webhooks/1.0` header. In session events, `data.next.check` and `data.next.reply` say how to follow up: `action` (`check` or `reply`), `session_id`, and `tool`, the name of the API tool to call (kept for existing integrations).
 - Retries exponentially for **24 hours**; HTTP `410 Gone` disables the webhook automatically. Delivery logs expire after **7 days**. Limits: **20 webhooks/team**, **10 headers/webhook**.
 
 ### Inbound Webhooks

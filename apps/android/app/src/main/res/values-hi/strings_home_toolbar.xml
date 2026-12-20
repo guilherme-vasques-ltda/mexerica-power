@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_toolbar_runtimes">इंजन और कंप्यूटर</string>
+    <string name="home_toolbar_runtimes">कंप्यूटर और AI</string>
     <string name="home_toolbar_switch_team">टीम बदलें</string>
     <string name="home_toolbar_choose_team">टीम चुनें</string>
     <string name="home_toolbar_create">बनाएँ</string>

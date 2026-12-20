@@ -27,7 +27,7 @@
     <string name="box_create_failed">Computer konnte nicht erstellt werden</string>
     <string name="box_refresh_failed">Computer konnten nicht aktualisiert werden. Versuche es erneut.</string>
     <string name="box_resume_failed">Computer konnte nicht fortgesetzt werden. Versuche es erneut.</string>
-    <string name="box_uncertain">Die Anfrage war möglicherweise erfolgreich. Prüfe Computer &amp; KI-Engines, bevor du einen weiteren Computer erstellst.</string>
+    <string name="box_uncertain">Die Anfrage war möglicherweise erfolgreich. Prüfe Computer und KI, bevor du einen weiteren Computer erstellst.</string>
     <string name="box_visit">Mexerica besuchen</string>
     <string name="box_name">Name</string>
     <string name="box_not_available">Das Erstellen eines Mexerica-Computers ist für dieses Team nicht mehr verfügbar.</string>

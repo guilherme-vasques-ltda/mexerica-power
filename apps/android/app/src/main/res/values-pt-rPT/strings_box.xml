@@ -27,7 +27,7 @@
     <string name="box_create_failed">Não foi possível criar o computador</string>
     <string name="box_refresh_failed">Não foi possível atualizar os computadores. Tente de novo.</string>
     <string name="box_resume_failed">Não foi possível retomar o computador. Tente de novo.</string>
-    <string name="box_uncertain">O pedido pode ter dado certo. Confira Computadores e IAs antes de criar outro computador.</string>
+    <string name="box_uncertain">O pedido pode ter resultado. Verifique Computadores e IA antes de criar outro computador.</string>
     <string name="box_visit">Visitar o Mexerica</string>
     <string name="box_name">Nome</string>
     <string name="box_not_available">Criar um computador Mexerica não está mais disponível para esta equipa.</string>

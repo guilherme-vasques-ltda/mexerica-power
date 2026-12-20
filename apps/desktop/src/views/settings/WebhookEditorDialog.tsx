@@ -219,7 +219,7 @@ export function WebhookEditorDialog({
             value={draft.url}
             onChange={(e) => setDraft({ ...draft, url: e.target.value })}
             maxLength={2048}
-            placeholder="https://example.com/nuphos-webhook"
+            placeholder="https://example.com/webhook"
             className={inputClasses}
           />
         </Field>

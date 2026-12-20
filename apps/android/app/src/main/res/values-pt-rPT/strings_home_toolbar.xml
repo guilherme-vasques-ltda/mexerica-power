@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_toolbar_runtimes">Motores e computadores</string>
+    <string name="home_toolbar_runtimes">Computadores e IA</string>
     <string name="home_toolbar_switch_team">Trocar de equipa</string>
     <string name="home_toolbar_choose_team">Escolher equipa</string>
     <string name="home_toolbar_create">Criar</string>

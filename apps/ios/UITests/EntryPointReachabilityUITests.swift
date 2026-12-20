@@ -99,8 +99,8 @@ final class EntryPointReachabilityUITests: XCTestCase {
     /// the only page in the app that manages them.
     func testHomeReachesComputersAndRuntimes() throws {
         launch(page: "agent")
-        reachHomeControl("Computers & runtimes").tap()
-        XCTAssertTrue(app.navigationBars["Computers & runtimes"].waitForExistence(timeout: 10),
+        reachHomeControl("Computers & AI").tap()
+        XCTAssertTrue(app.navigationBars["Computers & AI"].waitForExistence(timeout: 10),
                       "Computers & runtimes did not open")
         shot("computers")
     }

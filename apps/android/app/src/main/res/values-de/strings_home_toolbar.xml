@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_toolbar_runtimes">Computer und Laufzeiten</string>
+    <string name="home_toolbar_runtimes">Computer und KI</string>
     <string name="home_toolbar_switch_team">Team wechseln</string>
     <string name="home_toolbar_choose_team">Team wählen</string>
     <string name="home_toolbar_create">Erstellen</string>

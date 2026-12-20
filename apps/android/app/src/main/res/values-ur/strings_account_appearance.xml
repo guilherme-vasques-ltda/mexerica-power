@@ -2,7 +2,7 @@
 <resources>
     <string name="account_appearance">ظاہری شکل</string>
     <string name="account_bot_avatars">Bot اوتار</string>
-    <string name="account_bot_avatars_help">Bots کو کریکٹر اوتار دیں۔ AI انجن آئیکن دکھانے کے لیے اسے بند کریں۔</string>
+    <string name="account_bot_avatars_help">Bots کو کریکٹر اوتار دیں۔ ان کے AI کا آئیکن دکھانے کے لیے اسے بند کریں۔</string>
     <string name="account_integrations">انضمام</string>
     <string name="account_connectors">کنیکٹرز</string>
     <string name="account_signed_in_accounts">سائن ان کیے گئے اکاؤنٹس</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">Antes de usar agentes de IA</string>
     <string name="profile_consent_recipients_title">Quién recibe estos datos</string>
-    <string name="profile_consent_recipients_body_opencode">Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de OpenCode (OpenCode Zen cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio.</string>
+    <string name="profile_consent_recipients_body_opencode">Según la IA y el modelo que uses, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio.</string>
     <string name="profile_consent_choice_title">Tu elección</string>
     <string name="profile_consent_read_privacy_policy">Leer la política de privacidad</string>
     <string name="profile_consent_agree">Aceptar y continuar</string>
@@ -129,4 +129,7 @@
     <string name="profile_usage_data">Enviar datos de uso</string>
     <string name="profile_usage_data_help">Este ajuste se guarda en este dispositivo. Mexerica para Android todavía no envía datos de uso.</string>
     <string name="profile_two_factor_unavailable">La autenticación en dos pasos no está disponible en este servidor. Avisa a quien lo administra.</string>
+    <string name="profile_consent_recipients_body">Según la IA y el modelo que uses, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio.</string>
+    <string name="profile_consent_choice_body">Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados.</string>
+    <string name="profile_consent_intro">Usar un agente envía tus instrucciones, el historial de la conversación, las imágenes y archivos que subiste y los resultados relevantes de las herramientas conectadas a los proveedores necesarios para atender tu solicitud.</string>
 </resources>

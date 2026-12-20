@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_toolbar_runtimes">Komputery i narzędzia AI</string>
+    <string name="home_toolbar_runtimes">Komputery i AI</string>
     <string name="home_toolbar_switch_team">Zmień drużynę</string>
     <string name="home_toolbar_choose_team">Wybierz zespół</string>
     <string name="home_toolbar_create">Utwórz</string>
