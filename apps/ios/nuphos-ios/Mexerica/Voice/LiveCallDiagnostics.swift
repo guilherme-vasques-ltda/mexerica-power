@@ -44,6 +44,16 @@ typealias CarPlayAttempt = LiveCallAttempt
 nonisolated final class LiveCallAttempt: @unchecked Sendable {
     enum Origin: String { case phone, carPlay }
 
+    private static var environment: String {
+        #if targetEnvironment(simulator)
+        "simulator"
+        #elseif os(iOS)
+        "device"
+        #else
+        "unknown"
+        #endif
+    }
+
     enum Stage: String, CaseIterable {
         case preflight, permission, post, socket, ready, audio, live, recovery, interruption, route, local, server
     }
@@ -185,6 +195,7 @@ nonisolated final class LiveCallAttempt: @unchecked Sendable {
         guard let end = sample.end else { return nil }
         var lines = ["live-call/v1", "origin=\(origin.rawValue)", "stage=\(sample.stage.rawValue)", "end=\(end.code)"]
         if let previous = sample.previousStage { lines.append("previousStage=\(previous.rawValue)") }
+        lines.append("environment=\(Self.environment)")
         lines.append("devicePath=\(sample.path?.rawValue ?? "unknown")")
         if let route = sample.route { lines.append("input=\(route.input) output=\(route.output)") }
         if let route = sample.lastRoute, route != sample.route {

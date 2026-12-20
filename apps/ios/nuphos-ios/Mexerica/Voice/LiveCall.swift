@@ -36,6 +36,7 @@ final class LiveCall: Identifiable {
     private var tasks: [Task<Void, Never>] = []
     private var owedScheduled = false
     private var readyReceived = false
+    private var openingAudio: LiveCallOpeningBuffer?
     private let clock = ContinuousClock.now
 
     init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false,
@@ -288,6 +289,7 @@ final class LiveCall: Identifiable {
                 receivedMessage = true
                 carPlayAttempt?.advance(.ready)
             }
+            let packet: LiveCallOpeningBuffer.Packet
             switch message {
             case .string(let text):
                 guard text.utf8.count <= LiveCallServerMessage.maximumTextBytes else {
@@ -297,43 +299,75 @@ final class LiveCall: Identifiable {
                     return
                 }
                 // A message this app does not know is ignored: a newer server may say more.
-                if let parsed = LiveCallServerMessage.parse(text) {
-                    if case .ready = parsed, state.phase == .connecting {
-                        readyReceived = true
-                        carPlayAttempt?.advance(.audio)
-                        do {
-                            try await audio.prepare { [weak self] in
-                                Task { @MainActor in self?.audioFailed(.interruption) }
-                            }
-                        }
-                        catch {
-                            if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
-                            return
-                        }
-                        guard !Task.isCancelled, !state.ended else { return }
-                    }
-                    if case .ended(let reason) = parsed, !state.ended {
-                        endCode = reason
-                        carPlayAttempt?.finish(.server(.init(code: reason)), at: .server)
-                    }
-                    apply(state.receive(parsed, nowMs: nowMs()))
+                guard let parsed = LiveCallServerMessage.parse(text) else { continue }
+                if case .ready(let maxCallSeconds, _) = parsed {
+                    guard !readyReceived, !state.ended else { continue }
+                    readyReceived = true
+                    openingAudio = LiveCallOpeningBuffer()
+                    tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds) })
+                    continue
                 }
+                packet = .control(parsed)
             case .data(let pcm):
-                let attempt = carPlayAttempt
-                let audible = pcm.contains { $0 != 0 }
-                guard let seq = state.playback.frame(audible: audible) else { continue }
-                if !pcm.isEmpty { attempt?.frame(.received, signal: audible) }
-                let failure = await audio.play(pcm, audible: audible) { [weak self] ms in
-                    attempt?.frame(.played, signal: audible)
-                    self?.heard(seq: seq, ms: ms)
-                }
-                if let failure {
-                    audioFailed(failure, rejectedPlayback: true)
-                    return
-                }
+                packet = .audio(pcm)
             @unknown default:
                 continue
             }
+            if openingAudio != nil, !packet.bypassesOpening {
+                guard openingAudio?.append(packet) == true else {
+                    audioFailed(.playback, rejectedPlayback: true)
+                    return
+                }
+            } else {
+                await handle(packet)
+            }
+        }
+    }
+
+    private func finishOpening(maxCallSeconds: Int) async {
+        guard !state.ended, !Task.isCancelled else { return }
+        carPlayAttempt?.advance(.audio)
+        do {
+            try await audio.prepare { [weak self] in
+                Task { @MainActor in self?.audioFailed(.interruption) }
+            }
+        } catch {
+            if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure) }
+            return
+        }
+        guard !state.ended, !Task.isCancelled else { return }
+        guard await startAudio(), !state.ended, !Task.isCancelled else { return }
+        state.audioStarted(maxCallSeconds: maxCallSeconds)
+        carPlayAttempt?.advance(.live)
+        if muted { send(LiveCallAppMessage.mute(true)) }
+        while !state.ended, !Task.isCancelled {
+            guard let packet = openingAudio?.take() else {
+                openingAudio = nil
+                return
+            }
+            await handle(packet)
+        }
+    }
+
+    private func handle(_ packet: LiveCallOpeningBuffer.Packet) async {
+        guard !state.ended, !Task.isCancelled else { return }
+        switch packet {
+        case .control(let message):
+            if case .ended(let reason) = message {
+                endCode = reason
+                carPlayAttempt?.finish(.server(.init(code: reason)), at: .server)
+            }
+            apply(state.receive(message, nowMs: nowMs()))
+        case .audio(let pcm):
+            let attempt = carPlayAttempt
+            let audible = pcm.contains { $0 != 0 }
+            guard let seq = state.playback.frame(audible: audible) else { return }
+            if !pcm.isEmpty { attempt?.frame(.received, signal: audible) }
+            let failure = await audio.play(pcm, audible: audible) { [weak self] ms in
+                attempt?.frame(.played, signal: audible)
+                self?.heard(seq: seq, ms: ms)
+            }
+            if let failure { audioFailed(failure, rejectedPlayback: true) }
         }
     }
 
@@ -361,19 +395,17 @@ final class LiveCall: Identifiable {
         for effect in effects {
             switch effect {
             case .send(let text): send(text)
-            case .startAudio: startAudio()
             case .interrupt: audio.interrupt(); sendOwedLater()
             case .close(let hangUp): close(hangUp: hangUp)
             }
         }
     }
 
-    private func startAudio() {
+    private func startAudio() async -> Bool {
         let attempt = carPlayAttempt
-        attempt?.advance(.audio)
         audio.setMuted(muted)
         do {
-            try audio.start(attempt: attempt, onFrame: { [weak socket = self.socket] frame, suppressed in
+            try await audio.start(attempt: attempt, onFrame: { [weak socket = self.socket] frame, suppressed in
                 let signal = !suppressed && attempt?.needsInputSignal == true && frame.contains { $0 != 0 }
                 attempt?.frame(.captured, signal: signal)
                 socket?.send(.data(frame)) { error in
@@ -388,11 +420,11 @@ final class LiveCall: Identifiable {
                     }
                 }
             })
-            attempt?.advance(.live)
             audio.setMuted(muted)
-            if muted { send(LiveCallAppMessage.mute(true)) }
+            return true
         } catch {
-            audioFailed(error as? LiveCallAudio.Failure, observeRoute: false)
+            if !Task.isCancelled { audioFailed(error as? LiveCallAudio.Failure, observeRoute: false) }
+            return false
         }
     }
 
@@ -426,6 +458,7 @@ final class LiveCall: Identifiable {
     private func close(hangUp: Bool) {
         for task in tasks { task.cancel() }
         tasks = []
+        openingAudio = nil
         pathMonitor?.cancel()
         pathMonitor = nil
         audio.stop()

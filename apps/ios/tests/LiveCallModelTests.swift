@@ -10,7 +10,8 @@ private func object(_ text: String) -> [String: Any] {
 
 @main
 enum LiveCallModelTests {
-    static func main() {
+    @MainActor
+    static func main() async throws {
         // Who sees the call button: only a server that announces the relay, for a provider with a working key.
         let relayJSON = #"{"voice":{"version":1,"call":[],"keys":["openai","google"],"realtime":[],"tts":[],"stt":[],"limits":{"maxCallSeconds":1800,"silenceSeconds":60},"relay":{"protocol":1,"providers":["openai","google","grok"],"audio":["pcm16-24k"],"maxCallSeconds":1800,"silenceChoices":[30,60,120,300,45],"geminiTerms":1}}}"#
         let offer = VoiceCapabilities.parse(Data(relayJSON.utf8))
@@ -221,9 +222,12 @@ enum LiveCallModelTests {
         check(state.receive(.phase("connecting"), nowMs: 0).isEmpty && state.receive(.notice("new_code"), nowMs: 0).isEmpty,
               "phase and an unknown notice change nothing")
         check(state.receive(.ping(n: 1), nowMs: 0) == [.send(#"{"type":"pong","n":1}"#)], "a ping is answered before ready too")
-        check(state.receive(.ready(maxCallSeconds: 1800, silenceSeconds: 60), nowMs: 0) == [.startAudio] && state.phase == .live,
-              "ready opens the microphone and the call is live")
-        check(state.receive(.ready(maxCallSeconds: 1800, silenceSeconds: 60), nowMs: 0).isEmpty, "a second ready changes nothing")
+        check(state.receive(.ready(maxCallSeconds: 1800, silenceSeconds: 60), nowMs: 0).isEmpty && state.phase == .connecting,
+              "a server ready alone does not mark the call live")
+        state.audioStarted(maxCallSeconds: 1800)
+        check(state.phase == .live && state.maxCallSeconds == 1800, "the call is live when local audio starts")
+        _ = state.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        check(state.phase == .live && state.maxCallSeconds == 1800, "a second ready changes nothing")
         _ = state.receive(.ending(reason: "silence", inSeconds: 10), nowMs: 0)
         check(state.ending == "The call ends in 10 s because of silence. Speak to keep going.", "the silence warning is shown in words")
         _ = state.receive(.endingCancelled, nowMs: 0)
@@ -271,7 +275,7 @@ enum LiveCallModelTests {
               "flush stops the voice and says where it stopped")
         check(!state.playback.playing && state.playback.heard(seq: 4, ms: 40, nowMs: 1270) == nil, "a flushed frame is never heard")
         var quick = LiveCallState()
-        _ = quick.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        quick.audioStarted(maxCallSeconds: 60)
         _ = quick.receive(.audio(seq: 1), nowMs: 0); _ = quick.playback.frame()
         _ = quick.playback.heard(seq: 1, ms: 40, nowMs: 0)
         _ = quick.receive(.audio(seq: 2), nowMs: 0); _ = quick.playback.frame()
@@ -281,7 +285,7 @@ enum LiveCallModelTests {
         // The server ends a call with more than 10 played a second: frames that play one by one, each heard as soon
         // as it is queued, with flushes in between and the owed timer firing at the floor, never pass that.
         var burst = LiveCallState()
-        _ = burst.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        burst.audioStarted(maxCallSeconds: 60)
         var sentAt: [Int] = []
         var seq = 0
         var timerAt = 100
@@ -317,7 +321,7 @@ enum LiveCallModelTests {
         check(late.fail(LiveCallWords.ended("unreachable")) == [.close(hangUp: true)]
               && late.phase == .ended("Could not connect the call. Try again."), "no ready in time ends the call with a reason")
         var deaf = LiveCallState()
-        _ = deaf.receive(.ready(maxCallSeconds: 60, silenceSeconds: nil), nowMs: 0)
+        deaf.audioStarted(maxCallSeconds: 60)
         _ = deaf.fail(LiveCallWords.ended("audio"))
         check(deaf.phase == .ended("Could not open the microphone."), "an audio failure is told")
         var cut = LiveCallState()
@@ -425,6 +429,95 @@ enum LiveCallModelTests {
         check(!LiveCallAudioProfile.car.listens(speaking: true, msSinceVoice: nil), "the car's microphone waits while the Bot speaks")
         check(!LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: LiveCallAudioProfile.carEchoTailMs - 1), "and a moment after, for the echo")
         check(LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: LiveCallAudioProfile.carEchoTailMs), "then it hears again")
+        try await inputSettling()
+        openingBuffer()
         print("live-call-model-tests: ok")
+    }
+
+    @MainActor
+    static func inputSettling() async throws {
+        enum Halt: Error { case ended }
+
+        let start = ContinuousClock.now
+        var time = start
+        var reads = 0
+        let value = try await LiveCallAudioSettle.wait(check: {}, probe: {
+            reads += 1
+            return [Result<Int, LiveCallInputSetup>.failure(.sampleRate), .failure(.channelCount), .failure(.converter), .success(42)][reads - 1]
+        }, now: { time }, sleep: { time = $0 })
+        check(value == 42 && reads == 4 && time == start + .milliseconds(150), "only the valid input finishes settling")
+
+        for reason in [LiveCallInputSetup.sampleRate, .channelCount, .converter] {
+            time = start
+            reads = 0
+            do {
+                let _: Int = try await LiveCallAudioSettle.wait(check: {}, probe: {
+                    reads += 1
+                    return .failure(reads == 1 && reason != .sampleRate ? .sampleRate : reason)
+                }, now: { time }, sleep: { time = $0 })
+                fatalError("a persistent input failure cannot start")
+            } catch let issue as LiveCallInputSetup {
+                check(issue == reason && reads == 20 && time == start + .seconds(1), "timeout keeps the last issue without another probe")
+            }
+        }
+
+        time = start
+        reads = 0
+        do {
+            let _: Int = try await LiveCallAudioSettle.wait(check: {
+                if time > start { throw Halt.ended }
+            }, probe: {
+                reads += 1
+                return .failure(LiveCallInputSetup.converter)
+            }, now: { time }, sleep: { time = $0 })
+            fatalError("an invalidated call cannot start")
+        } catch Halt.ended {
+            check(reads == 1, "a liveness failure prevents the next hardware read")
+        }
+
+        let cancelled = Task { @MainActor in
+            let _: Int = try await LiveCallAudioSettle.wait(check: {}, probe: {
+                check(reads == 1, "a cancelled task never probes again")
+                reads += 1
+                return .failure(LiveCallInputSetup.converter)
+            }, now: { time }, sleep: { _ in withUnsafeCurrentTask { $0?.cancel() } })
+        }
+        do {
+            try await cancelled.value
+            fatalError("a cancelled call cannot start")
+        } catch is CancellationError {
+            check(reads == 2, "cancellation stops before the next probe")
+        }
+    }
+
+    static func openingBuffer() {
+        typealias Packet = LiveCallOpeningBuffer.Packet
+        var buffer = LiveCallOpeningBuffer()
+        let ordered: [Packet] = [.control(.audio(seq: 1)), .audio(Data([1, 0])), .control(.flush(seq: 1))]
+        for packet in ordered {
+            check(!packet.bypassesOpening && buffer.append(packet), "playback waits for local audio")
+        }
+        check(Packet.control(.ping(n: 4)).bypassesOpening, "a ping does not wait for audio startup")
+        for packet in [Packet.control(.ended(reason: "silence")), Packet.control(.ended(reason: "provider"))] {
+            check(packet.bypassesOpening, "an explicit end is processed before buffered audio")
+        }
+        for expected in ordered {
+            check(buffer.take() == expected, "buffered audio and flush keep the socket order")
+        }
+        check(buffer.take() == nil, "draining the buffer does not repeat packets")
+        for _ in 0..<1024 { check(buffer.append(.control(.notice("test"))), "the queue fits its packet limit") }
+        check(!buffer.append(.control(.notice("test"))), "pending packet count is bounded")
+        buffer = LiveCallOpeningBuffer()
+        check(buffer.append(.audio(Data(count: LiveCallServerMessage.maximumMessageBytes))), "one maximum-sized relay message fits")
+        check(!buffer.append(.audio(Data([0]))) && !buffer.append(.control(.notice("test"))), "buffered PCM and text bytes are bounded together")
+
+        var remoteEnd = LiveCallState()
+        check(remoteEnd.receive(.ended(reason: "silence"), nowMs: 0) == [.close(hangUp: false)], "server end during startup does not send hangup")
+        remoteEnd.audioStarted(maxCallSeconds: 60)
+        check(remoteEnd.ended && remoteEnd.maxCallSeconds == 0, "a late startup cannot revive a remotely ended call")
+        var localEnd = LiveCallState()
+        check(localEnd.hangUp() == [.close(hangUp: true)], "local end during startup sends one hangup")
+        localEnd.audioStarted(maxCallSeconds: 60)
+        check(localEnd.ended && localEnd.hangUp().isEmpty, "a late startup cannot revive a locally ended call")
     }
 }

@@ -67,12 +67,20 @@ enum LiveCallDiagnosticsTests {
         call.route(.init(inputs: [.builtIn], outputs: [.builtIn]))
         call.finish(.failed(.configurationChanged), at: .route)
         let completed = report()
+        #if targetEnvironment(simulator)
+        let environment = "simulator"
+        #elseif os(iOS)
+        let environment = "device"
+        #else
+        let environment = "unknown"
+        #endif
         precondition(completed == """
             live-call/v1
             origin=phone
             stage=route
             end=configurationChanged
             previousStage=live
+            environment=\(environment)
             devicePath=wifi
             input=carAudio output=carAudio
             lastInput=builtIn lastOutput=builtIn

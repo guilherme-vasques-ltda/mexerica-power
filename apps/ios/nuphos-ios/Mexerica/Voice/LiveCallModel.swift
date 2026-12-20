@@ -338,12 +338,46 @@ nonisolated struct LiveCallInputStartup {
 nonisolated enum LiveCallInputSetup: Error {
     case sampleRate, channelCount, converter
 
+    static func invalidFormat(rate: Double, channels: UInt32) -> Self? {
+        guard rate.isFinite, rate > 0 else { return .sampleRate }
+        guard channels > 0 else { return .channelCount }
+        return nil
+    }
+
     static func makeConverter<Converter>(rate: Double, channels: UInt32,
                                          create: () -> Converter?) -> Result<Converter, Self> {
-        guard rate.isFinite, rate > 0 else { return .failure(.sampleRate) }
-        guard channels > 0 else { return .failure(.channelCount) }
+        if let problem = invalidFormat(rate: rate, channels: channels) { return .failure(problem) }
         guard let converter = create() else { return .failure(.converter) }
         return .success(converter)
+    }
+}
+
+nonisolated enum LiveCallAudioSettle {
+    static let window: Duration = .seconds(1)
+    static let interval: Duration = .milliseconds(50)
+
+    @MainActor
+    static func wait<Value, Issue: Error>(
+        check: () throws -> Void,
+        probe: () throws -> Result<Value, Issue>,
+        now: () -> ContinuousClock.Instant = { .now },
+        sleep: (ContinuousClock.Instant) async throws -> Void = { try await Task.sleep(until: $0, clock: .continuous) }
+    ) async throws -> Value {
+        let deadline = now() + window
+        var lastIssue: Issue?
+        while true {
+            try Task.checkCancellation()
+            try check()
+            if let lastIssue, now() >= deadline { throw lastIssue }
+            switch try probe() {
+            case .success(let value): return value
+            case .failure(let issue):
+                lastIssue = issue
+                let current = now()
+                guard current < deadline else { throw issue }
+                try await sleep(min(deadline, current + interval))
+            }
+        }
     }
 }
 

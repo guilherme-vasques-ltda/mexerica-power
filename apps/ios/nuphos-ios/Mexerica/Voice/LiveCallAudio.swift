@@ -30,6 +30,10 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         let frame: @Sendable (Data, Bool) -> Void
         let failure: @Sendable (Failure) -> Void
     }
+    private struct PreparedInput {
+        let format: AVAudioFormat
+        let converter: AVAudioConverter
+    }
 
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
@@ -81,6 +85,7 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
 
     @MainActor
     func prepare(onInterruption: @escaping @Sendable () -> Void) async throws {
+        try checkCarAudio()
         let session = AVAudioSession.sharedInstance()
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: nil
@@ -138,7 +143,7 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             switch HardwareRoute.readiness(matches: matches(route), beforeDeadline: ContinuousClock.now < deadline) {
             case .ready: return route
             case .unavailable: throw Failure.routeUnavailable
-            case .wait: try await Task.sleep(until: min(deadline, .now + .milliseconds(50)), clock: .continuous)
+            case .wait: try await Task.sleep(until: min(deadline, .now + LiveCallAudioSettle.interval), clock: .continuous)
             }
         }
     }
@@ -147,39 +152,32 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     /// itself mid-call. A start that fails part way undoes what it set up and throws, so the call can say why.
     @MainActor
     func start(attempt: LiveCallAttempt?, onFrame: @escaping @Sendable (Data, Bool) -> Void,
-               onFailure: @escaping @Sendable (Failure) -> Void) throws {
+               onFailure: @escaping @Sendable (Failure) -> Void) async throws {
         let capture = Capture(attempt: attempt, frame: onFrame, failure: onFailure)
         do {
             let routeIsCar = expectedCarRoute != nil
             let profile = LiveCallAudioProfile.pick(fromCar: fromCar, routeIsCar: routeIsCar)
             lock.withLock { self.profile = profile }
             let route = expectedCarRoute
-            if profile == .car {
-                try checkCarAudio()
-                guard let route, route == Self.hardwareRoute() else { throw Failure.route }
-            }
-
-            let input = engine.inputNode
-            if profile.voiceProcessing { try input.setVoiceProcessingEnabled(true) }
-            if profile == .phone, usesCarOutput() { throw Failure.route }
-            if player.engine == nil { engine.attach(player) }
-            engine.connect(player, to: engine.mainMixerNode, format: playback)
-            try checkCarAudio()
-            let format = try installInput(capture)
+            guard profile != .car || route != nil else { throw Failure.route }
+            let (inputRoute, input) = try await waitForInput(expectedCar: route, profile: profile)
+            guard try startupRoute(expectedCar: route) == inputRoute else { throw Failure.route }
+            try checkInputFormat(input)
+            installInput(capture, using: input)
             engine.prepare()
-            try checkCarAudio()
+            guard try startupRoute(expectedCar: route) == inputRoute else { throw Failure.route }
+            try checkInputFormat(input)
             try engine.start()
-            if let route, route != Self.hardwareRoute() { throw Failure.route }
-            if profile == .phone, usesCarOutput() { throw Failure.route }
-            try checkCarAudio()
+            guard try startupRoute(expectedCar: route) == inputRoute else { throw Failure.route }
             guard engine.isRunning else { throw Failure.configuration }
+            try checkInputFormat(input)
             player.play()
             guard lock.withLock({ validity.start() }) else { throw invalidationFailure }
             recordRoute(for: attempt)
             self.capture = capture
             watchInput(capture)
             let formatSignature = route.map { _ in
-                (input: AudioFormat(format), output: AudioFormat(engine.outputNode.outputFormat(forBus: 0)))
+                (input: AudioFormat(input.format), output: AudioFormat(engine.outputNode.outputFormat(forBus: 0)))
             }
             hardwareCheck = formatSignature
             let verifyRoute: @Sendable () -> Void = { [weak self] in
@@ -229,19 +227,73 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     }
 
     @MainActor
-    private func installInput(_ capture: Capture, recovering: Bool = false) throws -> AVAudioFormat {
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        let wire = wire
-        let setup = LiveCallInputSetup.makeConverter(rate: format.sampleRate, channels: format.channelCount) {
+    private func startupRoute(expectedCar: HardwareRoute?) throws -> HardwareRoute {
+        try checkCarAudio()
+        let current = Self.hardwareRoute()
+        if let expectedCar {
+            guard current == expectedCar else { throw Failure.route }
+        } else if current.outputs.contains(.carAudio) {
+            throw Failure.route
+        }
+        return current
+    }
+
+    @MainActor
+    private func waitForInput(expectedCar: HardwareRoute?, profile: LiveCallAudioProfile) async throws -> (HardwareRoute, PreparedInput) {
+        var configured = false
+        return try await LiveCallAudioSettle.wait(check: checkCarAudio, probe: { () throws -> Result<(HardwareRoute, PreparedInput), Failure> in
+            let route = try startupRoute(expectedCar: expectedCar)
+            if !configured {
+                if let problem = inputHardwareProblem() { return .failure(.inputSetup(problem, recovering: false)) }
+                guard !route.inputs.isEmpty, !route.outputs.isEmpty else { return .failure(.routeUnavailable) }
+                let input = engine.inputNode
+                if profile.voiceProcessing { try input.setVoiceProcessingEnabled(true) }
+                if player.engine == nil { engine.attach(player) }
+                engine.connect(player, to: engine.mainMixerNode, format: playback)
+                configured = true
+            }
+            switch readInput(recovering: false) {
+            case .failure(let reason): return .failure(reason)
+            case .success(let input):
+                guard !route.inputs.isEmpty, !route.outputs.isEmpty else { return .failure(.routeUnavailable) }
+                guard try startupRoute(expectedCar: expectedCar) == route else { return .failure(.route) }
+                return .success((route, input))
+            }
+        })
+    }
+
+    @MainActor
+    private func inputHardwareProblem() -> LiveCallInputSetup? {
+        let format = engine.inputNode.inputFormat(forBus: 0)
+        return LiveCallInputSetup.invalidFormat(rate: format.sampleRate, channels: format.channelCount)
+    }
+
+    @MainActor
+    private func checkInputFormat(_ input: PreparedInput) throws {
+        if let problem = inputHardwareProblem() { throw Failure.inputSetup(problem, recovering: false) }
+        let tap = engine.inputNode.outputFormat(forBus: 0)
+        if let problem = LiveCallInputSetup.invalidFormat(rate: tap.sampleRate, channels: tap.channelCount) {
+            throw Failure.inputSetup(problem, recovering: false)
+        }
+        guard AudioFormat(tap) == AudioFormat(input.format) else { throw Failure.format }
+    }
+
+    @MainActor
+    private func readInput(recovering: Bool) -> Result<PreparedInput, Failure> {
+        if let problem = inputHardwareProblem() { return .failure(.inputSetup(problem, recovering: recovering)) }
+        let format = engine.inputNode.outputFormat(forBus: 0)
+        return LiveCallInputSetup.makeConverter(rate: format.sampleRate, channels: format.channelCount) {
             AVAudioConverter(from: format, to: wire)
         }
-        let converter: AVAudioConverter
-        switch setup {
-        case .success(let value): converter = value
-        case .failure(let problem): throw Failure.inputSetup(problem, recovering: recovering)
-        }
-        input.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable [weak self] buffer, _ in
+        .map { PreparedInput(format: format, converter: $0) }
+        .mapError { .inputSetup($0, recovering: recovering) }
+    }
+
+    @MainActor
+    private func installInput(_ capture: Capture, using input: PreparedInput) {
+        let converter = input.converter
+        let wire = wire
+        engine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: input.format) { @Sendable [weak self] buffer, _ in
             guard let self, let epoch = self.observeInput(),
                   let pcm = Self.convert(buffer, with: converter, to: wire) else { return }
             let (frames, suppressed) = self.collect(pcm, epoch: epoch, attempt: capture.attempt)
@@ -251,7 +303,6 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             }
         }
         inputTapInstalled = true
-        return format
     }
 
     @MainActor
@@ -366,7 +417,7 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     @MainActor
     private func restartPhone() async -> Failure? {
         guard let capture else { return .configuration }
-        let deadline = ContinuousClock.now + .seconds(1)
+        let deadline = ContinuousClock.now + LiveCallAudioSettle.window
         var failure = Failure.configuration
         while !Task.isCancelled {
             let route = Self.hardwareRoute()
@@ -385,7 +436,7 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
                 }
             }
             guard ContinuousClock.now < deadline else { return failure }
-            try? await Task.sleep(until: min(deadline, .now + .milliseconds(50)), clock: .continuous)
+            try? await Task.sleep(until: min(deadline, .now + LiveCallAudioSettle.interval), clock: .continuous)
         }
         return invalidationFailure
     }
@@ -398,14 +449,15 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         removeInput()
         try checkCarAudio()
         guard Self.hardwareRoute() == route else { return false }
-        let input = try installInput(capture, recovering: true)
+        let input = try readInput(recovering: true).get()
+        installInput(capture, using: input)
         engine.prepare()
         try checkCarAudio()
         guard Self.hardwareRoute() == route else { return false }
         try engine.start()
         try checkCarAudio()
         guard Self.hardwareRoute() == route,
-              AudioFormat(engine.inputNode.outputFormat(forBus: 0)) == AudioFormat(input),
+              AudioFormat(engine.inputNode.outputFormat(forBus: 0)) == AudioFormat(input.format),
               engine.isRunning else { return false }
         player.play()
         guard lock.withLock({ () -> Bool in

@@ -52,6 +52,46 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     }
 }
 
+nonisolated struct LiveCallOpeningBuffer {
+    enum Packet: Equatable {
+        case control(LiveCallServerMessage)
+        case audio(Data)
+
+        var bypassesOpening: Bool {
+            switch self {
+            case .control(.ping), .control(.ended): true
+            default: false
+            }
+        }
+
+        var bytes: Int {
+            switch self {
+            case .audio(let pcm): pcm.count
+            case .control(.phase(let text)), .control(.notice(let text)), .control(.card(let text, _)),
+                 .control(.ending(let text, _)), .control(.ended(let text)): text.utf8.count
+            default: 0
+            }
+        }
+    }
+
+    private var packets: [Packet] = []
+    private var bytes = 0
+
+    mutating func append(_ packet: Packet) -> Bool {
+        guard packets.count < 1024, packet.bytes <= LiveCallServerMessage.maximumMessageBytes - bytes else { return false }
+        packets.append(packet)
+        bytes += packet.bytes
+        return true
+    }
+
+    mutating func take() -> Packet? {
+        guard !packets.isEmpty else { return nil }
+        let packet = packets.removeFirst()
+        bytes -= packet.bytes
+        return packet
+    }
+}
+
 /// The few controls the app may send; the server closes a call on anything else.
 nonisolated enum LiveCallAppMessage {
     /// 40 ms of PCM16 LE mono at 24 kHz: the size of every microphone frame.
@@ -177,7 +217,6 @@ nonisolated struct LiveCallState: Sendable {
 
     enum Effect: Equatable, Sendable {
         case send(String)
-        case startAudio
         case interrupt
         /// Closes the socket, saying `hangup` first when the call ends from this side.
         case close(hangUp: Bool)
@@ -196,15 +235,16 @@ nonisolated struct LiveCallState: Sendable {
 
     var ended: Bool { if case .ended = phase { true } else { false } }
 
+    mutating func audioStarted(maxCallSeconds: Int) {
+        guard phase == .connecting else { return }
+        phase = .live
+        self.maxCallSeconds = maxCallSeconds
+    }
+
     mutating func receive(_ message: LiveCallServerMessage, nowMs: Int) -> [Effect] {
         guard !ended else { return [] }
         switch message {
-        case .ready(let max, _):
-            guard phase == .connecting else { return [] }
-            phase = .live
-            maxCallSeconds = max
-            return [.startAudio]
-        case .phase, .notice:
+        case .ready, .phase, .notice:
             return []
         case .audio(let seq):
             playback.announce(seq)
