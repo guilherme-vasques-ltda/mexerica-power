@@ -1,8 +1,11 @@
-import { request } from './client.ts'
+import { parseCloneStates } from '../../../shared/mexerica/project-clone.ts'
 import { parseComputers, parseThisComputer } from '../../../shared/mexerica/project-folders.ts'
 
-import type { ServerProject } from './contract.ts'
+import { request } from './client.ts'
+
+import type { RepoCloneState } from '../../../shared/mexerica/project-clone.ts'
 import type { ThisComputer } from '../../../shared/mexerica/project-folders.ts'
+import type { ServerProject } from './contract.ts'
 
 const local = (project: ServerProject) => ({
   projectId: project.id,
@@ -37,4 +40,18 @@ export const useDefaultFolder = (teamId: string, project: ServerProject) =>
 /** Forgets a computer the person no longer uses for the project. */
 export async function forgetComputer(teamId: string, projectId: string, device: string) {
   await request(teamId, { kind: 'forgetComputer', projectId, device })
+}
+
+/** The background clones of the project on this computer. */
+export const loadClones = async (teamId: string, projectId: string): Promise<RepoCloneState[]> =>
+  parseCloneStates(await request(teamId, { kind: 'clones', projectId }))
+
+/** Starts cloning a repository of the project into its folder here. */
+export async function cloneRepository(teamId: string, projectId: string, fullName: string) {
+  await request(teamId, { kind: 'cloneRepo', projectId, fullName })
+}
+
+/** Stops a clone that is still running on this computer. */
+export async function cancelRepositoryClone(teamId: string, projectId: string, fullName: string) {
+  await request(teamId, { kind: 'cancelClone', projectId, fullName })
 }

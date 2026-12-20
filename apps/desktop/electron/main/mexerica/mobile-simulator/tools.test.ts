@@ -151,3 +151,20 @@ test('distinguishes sdk-missing from emulator-missing', async () => {
   assert.equal(adbOnly.adb, '/opt/android-sdk/platform-tools/adb')
   assert.equal(adbOnly.emulator, null)
 })
+
+test('ignores relative ANDROID_HOME and ANDROID_SDK_ROOT values', async () => {
+  const fallback = '/home/sample/Android/Sdk'
+  const tools = await locateTools({
+    platform: 'linux',
+    env: { ANDROID_HOME: 'relative/sdk', ANDROID_SDK_ROOT: './sdk' },
+    homedir: '/home/sample',
+    fileExists: existsSet([
+      path.posix.join(fallback, 'platform-tools', 'adb'),
+      path.posix.join(fallback, 'emulator', 'emulator'),
+    ]),
+  })
+
+  assert.equal(tools.diagnosis.android, 'ready')
+  assert.equal(tools.adb, path.posix.join(fallback, 'platform-tools', 'adb'))
+  assert.equal(tools.emulator, path.posix.join(fallback, 'emulator', 'emulator'))
+})

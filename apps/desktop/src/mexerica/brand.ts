@@ -8,6 +8,7 @@ import { BRAND_NAME, pluginsBrandText } from '../../../backend/src/mexerica/bran
 import { MEXERICA_ENGINE_ENABLED } from './availability.ts'
 
 export {
+  appLink,
   BRAND_NAME,
   PLUGINS_BRAND_NAME,
   pluginsBrandText,

@@ -4,9 +4,17 @@ import { useCallback, useEffect, useRef } from 'react'
 import { api } from '../../api'
 import { writeAccountStorage } from '../../app/accountStorage'
 import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState'
+import { loadComposerDraft, newChatDraftKey } from '../../components/agent/panel/composerDrafts'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
+import { toast } from '../../components/ui/toast'
 import { useStableCallback } from '../../hooks/useStableCallback'
+import { t } from '../../i18n'
+import { startNextTaskIn } from '../../lib/taskProjects'
 import { ATLAS_WEB_BASE_URL } from '../../lib/webBaseUrl'
+import { listProjects, loadArea } from '../../mexerica/projects/client'
+import { projectFolderForTask } from '../../mexerica/projects/task-folder'
+import { askDraftChoice } from '../../mexerica/prompt-link/draftPromptStore'
+import { promptLinkPayload } from '../../mexerica/prompt-link/preference'
 import { publicChatDraft } from '../../mexerica/public-chat-draft'
 
 import { exposeDockBrowserTabs } from './store/dockBrowserTabs'
@@ -59,13 +67,54 @@ export function useWorkspaceAgentLinks(a: Args) {
     (payload: AgentChatDeepLinkPayload) => {
       if (payload.teamId) workspaceActions.enterTeam(payload.teamId)
       const teamId = payload.teamId ?? selectScope(workspaceStore.getState())?.teamId
+      const effective = promptLinkPayload(payload)
 
       // As for any new task with a prompt: its composer is on the Tasks page.
       if (teamId) setSidebarMode(teamId, 1)
-      chatPromptNonceRef.current += 1
-      workspaceActions.setSessionReadOnly(false)
-      // Left in the composer for the user to read and send.
-      enqueueChatPrompt(publicChatDraft(payload, chatPromptNonceRef.current))
+      const existing = teamId ? loadComposerDraft(newChatDraftKey(teamId, 'primary')) : null
+      const hasDraft = Boolean(existing?.text.trim() || existing?.filePaths.length)
+      const position = async () => {
+        if (!effective.projectId || !teamId) return
+        try {
+          const project = (await listProjects(teamId)).find(
+            (item) => item.id === effective.projectId,
+          )
+
+          if (!project) return
+          if (effective.groupId) {
+            const area = await loadArea(teamId, project.id)
+
+            if (!area.groups.some((group) => group.id === effective.groupId)) return
+          }
+          const path = await projectFolderForTask(teamId, project)
+
+          if (!path) return
+          startNextTaskIn(teamId, path, project.name, project.id, effective.groupId)
+        } catch {
+          // Not found or no access: opens as any other link.
+        }
+      }
+      const queue = (replace: boolean) => {
+        chatPromptNonceRef.current += 1
+        workspaceActions.setSessionReadOnly(false)
+        if (effective.strippedInvisible)
+          toast.info(t('We removed invisible characters from this link for safety'))
+        // Left in the composer for the user to read and send.
+        enqueueChatPrompt(publicChatDraft(effective, chatPromptNonceRef.current, { replace }))
+      }
+      const finish = () => {
+        if (!hasDraft) {
+          queue(false)
+
+          return
+        }
+        void askDraftChoice().then((choice) => {
+          if (choice !== 'cancel') queue(choice === 'replace')
+        })
+      }
+
+      if (effective.projectId && teamId) void position().then(finish)
+      else finish()
     },
     [chatPromptNonceRef, enqueueChatPrompt, workspaceActions, workspaceStore],
   )
