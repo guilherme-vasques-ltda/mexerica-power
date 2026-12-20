@@ -18,9 +18,9 @@ export function Preview({
 }) {
   const dialog = /^(capy-key|capy-refused|capy-pick|devin-key)$/u.test(state)
   const [page, setPage] = useState(
-    !dialog && !['waiting', 'rung', 'missed-chat', 'capy-chat'].includes(state),
+    !dialog && !['waiting', 'rung', 'missed-chat', 'capy-chat', 'muse-chat'].includes(state),
   )
-  const agent = link.providerId === 'capy'
+  const agent = link.providerId === 'capy' || link.providerId === 'muse'
 
   return (
     <div className="fixed inset-0 flex bg-appBg text-main">
@@ -41,9 +41,11 @@ export function Preview({
         ) : (
           <div className="flex flex-1 flex-col justify-end gap-3 p-8 text-[14px]">
             <p className="user-message-bubble self-end rounded-2xl rounded-tr-md px-3.5 py-2">
-              {agent
-                ? 'Como está o PR da campainha do Grok?'
-                : 'Resume as notícias de hoje sobre energia solar?'}
+              {link.providerId === 'muse'
+                ? 'Três ideias de post para o lançamento?'
+                : agent
+                  ? 'Como está o PR da campainha do Grok?'
+                  : 'Resume as notícias de hoje sobre energia solar?'}
             </p>
             <div className="rounded-2xl border border-line-control bg-surface-raised p-3 text-tertiary">
               …

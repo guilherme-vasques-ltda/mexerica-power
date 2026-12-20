@@ -3,7 +3,7 @@
 // ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired,
 // and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
 // Capy and Devin: capy-key | capy-refused | capy-pick | devin-key (the dialog), capy-page | capy-failed
-// (the page) | capy-chat (the chat); ?style=classic for the Classic style.
+// (the page) | capy-chat (the chat); Muse: muse-setup | muse-seen (the page) | muse-chat; ?style=classic for the Classic style.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -57,6 +57,17 @@ const link: BridgeLink = {
 }
 
 const agent = /^(capy|devin)-/u.test(state)
+const museLink: BridgeLink = {
+  ...link,
+  name: 'Muse',
+  account: 'Muse',
+  provider: 'Muse',
+  providerId: 'muse',
+  wake: 'poll',
+  bell: undefined,
+  seenAt: state === 'muse-setup' ? null : minutesAgo(6),
+  conversations: [{ channel, kind: 'direct' as const, waiting: state === 'muse-chat' }],
+}
 const agentLink: BridgeLink = {
   ...link,
   name: 'Mexerica Powers',
@@ -109,12 +120,16 @@ const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { Preview } = await import('./Preview')
 const { keepFreshCredential } = await import('../../src/mexerica/bot-bridge/freshCredential')
 
-if (state === 'setup') keepFreshCredential(channel, 'x'.repeat(43))
+if (state === 'setup' || state === 'muse-setup') keepFreshCredential(channel, 'x'.repeat(43))
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      <Preview channel={channel} link={agent ? agentLink : link} state={view} />
+      <Preview
+        channel={channel}
+        link={agent ? agentLink : state.startsWith('muse-') ? museLink : link}
+        state={view}
+      />
     </ToastProvider>
   </QueryClientProvider>,
 )
