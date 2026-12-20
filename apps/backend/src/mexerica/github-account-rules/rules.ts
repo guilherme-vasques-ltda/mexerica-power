@@ -1,5 +1,6 @@
 // Resolves the member's GitHub account from their rules for a proxy call.
 import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 import { ownPersonalCredentialOptions } from '@/lib/personal-credentials'
 
 import { resolveGithubAccount } from './resolve'
@@ -7,7 +8,11 @@ import { getGithubAccountRules } from './store'
 
 import type { GithubAccountTarget } from './resolve'
 
-/** The account the member's rules choose for this target; undefined keeps today's behaviour. */
+/**
+ * The account the member's rules choose for this target; undefined keeps today's behaviour.
+ * A rule naming a removed or reconnecting account asks which account to use, even when only one
+ * other account is left, so the call never runs as an identity the member did not pick there.
+ */
 export async function ruleConnectionId(
   teamId: string,
   userId: string,
@@ -17,10 +22,27 @@ export async function ruleConnectionId(
   const rules = await getGithubAccountRules(teamId, userId)
 
   if (!rules.enabled) return undefined
-  const accounts = (await ownPersonalCredentialOptions(userId, teamId))
-    .filter((account) => account.provider === 'github')
-    .map((account) => ({ id: account.id, live: account.status === 'connected' }))
+  const options = (await ownPersonalCredentialOptions(userId, teamId)).filter(
+    (account) => account.provider === 'github',
+  )
+  const accounts = options.map((account) => ({
+    id: account.id,
+    live: account.status === 'connected',
+  }))
   const resolved = resolveGithubAccount(rules, target, accounts)
 
-  return resolved.stale ? undefined : resolved.connectionId
+  if (resolved.stale) {
+    throw new AppError(
+      409,
+      'personal_credential_account_required',
+      'The account chosen for this owner or repository was removed or needs reconnecting: ask which account to use, then name it with connectionId',
+      {
+        accounts: options
+          .filter((account) => account.status === 'connected')
+          .map(({ id, login }) => ({ id, login })),
+      },
+    )
+  }
+
+  return resolved.connectionId
 }

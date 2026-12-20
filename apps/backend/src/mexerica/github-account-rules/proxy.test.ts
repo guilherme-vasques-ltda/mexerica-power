@@ -272,7 +272,7 @@ describe.skipIf(false)('GitHub account rules in the proxies (MEP-1351)', () => {
     expect(upstreamCalls.at(-1)?.auth).toBe('Bearer gh-work')
   })
 
-  test('a stale rule keeps today behaviour: two live accounts answer 409', async () => {
+  test('a stale rule asks which account to use: two live accounts answer 409', async () => {
     setRules({ exceptions: [{ scope: 'owner', target: 'acme', connectionId: 'missing' }] })
     const token = await directToken()
     const write = await post('/github/write', token, writeBody())
@@ -283,6 +283,17 @@ describe.skipIf(false)('GitHub account rules in the proxies (MEP-1351)', () => {
 
     expect(read.status).toBe(409)
     expect(await read.json()).toMatchObject({ code: 'personal_credential_account_required' })
+  })
+
+  test('a stale rule asks even when only one other account is left', async () => {
+    saved.splice(0, saved.length, work)
+    setRules({ exceptions: [{ scope: 'owner', target: 'acme', connectionId: homeId }] })
+    const token = await directToken()
+    const write = await post('/github/write', token, writeBody())
+
+    expect(write.status).toBe(409)
+    expect(await write.json()).toMatchObject({ code: 'personal_credential_account_required' })
+    expect(upstreamCalls).toHaveLength(0)
   })
 
   test('a rule change between two calls takes effect on the next call', async () => {
