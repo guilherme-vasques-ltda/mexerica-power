@@ -5,6 +5,7 @@ import { MessageResponse } from '../../../components/agent/MessageResponse'
 import { Button } from '../../../components/ui/button'
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
+import { ContentMinimap } from '../../minimap/ContentMinimap'
 
 import { DeliverableFields } from './DeliverableForm'
 import { withoutRepeatedTitle } from './labels'
@@ -169,6 +170,7 @@ export function DeliverableBody({ teamId, item }: { teamId: string; item: Delive
 
   return (
     <article className="max-w-[72ch] [&_h1]:!text-[20px]">
+      <ContentMinimap mode="document" content={body} />
       {body ? (
         <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
           {body}
