@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  botSetupPage,
   bridgeRequest,
   chooseExternalDestination,
   externalMention,
@@ -87,4 +88,25 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
   assert.throws(() =>
     bridgeRequest(team, { kind: 'invite', name: 'x', account: 'x', provider: 'capy' }),
   )
+})
+
+test('routine operations carry only the link, the pasted values and a switch', () => {
+  assert.deepEqual(
+    bridgeRequest(team, { kind: 'bell', id, url: ' https://grok.com/r ', key: ' k ', extra: 1 })
+      .body,
+    { kind: 'bell', id, url: 'https://grok.com/r', key: 'k' },
+  )
+  assert.deepEqual(bridgeRequest(team, { kind: 'bell-switch', id, on: false }).body, {
+    kind: 'bell-switch',
+    id,
+    on: false,
+  })
+  assert.deepEqual(bridgeRequest(team, { kind: 'bell-test', id, url: 'x' }).body, {
+    kind: 'bell-test',
+    id,
+  })
+  assert.throws(() => bridgeRequest(team, { kind: 'bell-switch', id, on: 'yes' }))
+  assert.throws(() => bridgeRequest(team, { kind: 'bell', id, url: '', key: 'k' }))
+  assert.deepEqual(botSetupPage('grok'), { url: 'https://grok.com/', title: 'Grok' })
+  assert.throws(() => botSetupPage('https://evil.example'))
 })
