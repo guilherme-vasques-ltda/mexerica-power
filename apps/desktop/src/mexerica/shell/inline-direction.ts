@@ -9,7 +9,9 @@ export function fromInlineStart(clientX: number, rtl = appIsRtl, windowWidth = w
   return rtl ? windowWidth - clientX : clientX
 }
 
-/** A translateX that moves toward the inline-start edge by `distance` (a CSS length). */
-export function towardInlineStart(distance: string, rtl = appIsRtl) {
-  return rtl ? `translateX(${distance})` : `translateX(calc(-1 * ${distance}))`
+/** A translateX that moves an element its own width plus `extraPx` toward the inline-start edge. */
+export function towardInlineStart(extraPx: number, rtl = appIsRtl) {
+  return rtl
+    ? `translateX(calc(100% + ${String(extraPx)}px))`
+    : `translateX(calc(-100% - ${String(extraPx)}px))`
 }

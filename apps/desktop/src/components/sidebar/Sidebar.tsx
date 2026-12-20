@@ -227,9 +227,7 @@ export const Sidebar = memo(function Sidebar({
           insetInlineStart: RAIL_WIDTH,
           width,
           // Hidden, it slides out from under the rail, past the window's edge.
-          transform: showSidebar
-            ? 'translateX(0)'
-            : towardInlineStart(`calc(100% + ${String(RAIL_WIDTH)}px)`),
+          transform: showSidebar ? 'translateX(0)' : towardInlineStart(RAIL_WIDTH),
         }}
         onMouseEnter={collapsed ? () => setPeek(true) : undefined}
         // Only leaving past the trailing edge dismisses the peek.

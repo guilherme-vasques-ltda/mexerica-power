@@ -10,9 +10,6 @@ test('the pointer distance counts from the left, or from the right in RTL', () =
 })
 
 test('sliding toward the start goes left, or right in RTL', () => {
-  assert.equal(
-    towardInlineStart('calc(100% + 52px)', false),
-    'translateX(calc(-1 * calc(100% + 52px)))',
-  )
-  assert.equal(towardInlineStart('calc(100% + 52px)', true), 'translateX(calc(100% + 52px))')
+  assert.equal(towardInlineStart(52, false), 'translateX(calc(-100% - 52px))')
+  assert.equal(towardInlineStart(52, true), 'translateX(calc(100% + 52px))')
 })
