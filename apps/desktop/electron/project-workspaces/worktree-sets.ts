@@ -79,7 +79,7 @@ export async function createWorkspaceSet(
 
     if (
       conversationBinding(registry, sessionId) ||
-      (registry.sets ?? []).some((set) => set.sessionId === sessionId) ||
+      (registry.sets ?? []).some((set) => !set.closedAt && set.sessionId === sessionId) ||
       registry.worktrees.length + projects.length > 1000
     )
       throw new Error('Conversation already has a worktree or worktree limit reached')
