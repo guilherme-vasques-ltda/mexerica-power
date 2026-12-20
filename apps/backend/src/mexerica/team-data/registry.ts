@@ -30,6 +30,7 @@ import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
+import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { OTTO_TEAM_DATA } from './otto-data'
@@ -187,6 +188,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     expiresWithin: '2 minutes',
   },
   {
+    collection: 'mexerica_webhook_deliveries',
+    holds: 'Recent delivery IDs of signed incoming webhooks, to refuse a repeated event',
+    exported: false,
+    why: 'Replay protection state',
+    expiresWithin: '2 days',
+  },
+  {
     collection: 'mexerica_connection_policies',
     holds: 'Which Bot may use which connection, and for what',
     exported: false,
@@ -286,6 +294,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...GOOGLE_LINK_TEAM_DATA,
   ...ADMIN_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
+  ...MCP_EXTRAS_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

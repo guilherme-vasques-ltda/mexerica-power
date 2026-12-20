@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
-import { Rejected, viewsProjects } from './adapter'
+import { isCredentialRejected, isInsufficientScope, Rejected, viewsProjects } from './adapter'
 import { invalid, missing, sharedBot, tooMany } from './contract'
 import { forgetConnection, remember, resumePoint } from './overview-cursors'
 import { markBots } from './private-bots'
 import { cachedRead } from './read-cache'
 import { allowed, checkGrants } from './service'
+import { pluginPermissionError, pluginReauthorizationError } from './verification'
 
 import type { ProjectOverview, ThreadDetail } from './adapter'
 import type { Audience, Connection, Scope } from './contract'
@@ -81,12 +82,14 @@ async function readable(deps: Services, scope: Scope, id: string, bot?: Audience
   return { connection, adapter }
 }
 
-export async function call<T>(work: () => Promise<T>): Promise<T> {
+export async function call<T>(work: () => Promise<T>, scope?: Pick<Scope, 'teamId'>): Promise<T> {
   try {
     return await work()
   } catch (error) {
     if (error instanceof AppError) throw error
     if (error instanceof Rejected && error.status === 429) throw tooMany()
+    if (isCredentialRejected(error)) throw pluginReauthorizationError(scope)
+    if (isInsufficientScope(error)) throw pluginPermissionError()
     throw missing()
   }
 }
@@ -106,7 +109,7 @@ export async function projectOverview(
     // Marked before the read: a turn that got data never runs unguarded.
     if (bot) await deps.store.markRead(scope, bot.turnKey, [bot.botId, bot.sessionId])
 
-    return { overview: await call(() => adapter.overview!(connection.target, token)) }
+    return { overview: await call(() => adapter.overview!(connection.target, token), scope) }
   }
 
   // The person's own page keeps its last read; a Bot always reads afresh, under its turn's guard.
@@ -130,7 +133,7 @@ export async function projectThread(
   const { token } = await deps.store.credentials(scope, id)
 
   if (bot) await deps.store.markRead(scope, bot.turnKey, [bot.botId, bot.sessionId])
-  const result = await call(() => adapter.thread!(connection.target, token, thread, from))
+  const result = await call(() => adapter.thread!(connection.target, token, thread, from), scope)
 
   remember(scope, id, thread, result.from)
 
@@ -165,5 +168,5 @@ export async function ownsProjectThread(deps: Services, scope: Scope, id: string
   take(scope, id, 'file')
   const { token } = await deps.store.credentials(scope, id)
 
-  return call(() => owns(connection.target, token, thread))
+  return call(() => owns(connection.target, token, thread), scope)
 }

@@ -1,4 +1,10 @@
-import { Pencil as PencilIcon, Send as SendIcon, Trash2 as Trash2Icon } from 'lucide-react'
+import {
+  KeyRound as KeyRoundIcon,
+  Pencil as PencilIcon,
+  Send as SendIcon,
+  ShieldCheck as ShieldCheckIcon,
+  Trash2 as Trash2Icon,
+} from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
@@ -29,6 +35,8 @@ export function WebhookCard({
   busy,
   onToggle,
   onTest,
+  onRotateSecret,
+  onReauthorize,
   onEdit,
   onDelete,
 }: {
@@ -36,9 +44,13 @@ export function WebhookCard({
   busy: boolean
   onToggle: (enabled: boolean) => void
   onTest: () => void
+  onRotateSecret: () => void
+  onReauthorize: () => void
   onEdit: () => void
   onDelete: () => void
 }) {
+  const isTeamWide = hook.scope === 'team'
+
   return (
     <div className="rounded-xl border border-line-control p-4">
       <div className="flex items-start gap-3">
@@ -58,6 +70,12 @@ export function WebhookCard({
         />
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
+        <span className="rounded-md bg-surface-sunken px-1.5 py-0.5 text-[11.5px] text-secondary">
+          {isTeamWide ? t('Scope: Team-wide') : t('Scope: Session-bound')}
+        </span>
+        <span className="rounded-md bg-surface-sunken px-1.5 py-0.5 text-[11.5px] text-secondary">
+          {hook.hasSigningSecret ? t('HMAC signing enabled') : t('HMAC signing unavailable')}
+        </span>
         {hook.events.map((event) => (
           <span
             key={event}
@@ -67,6 +85,25 @@ export function WebhookCard({
           </span>
         ))}
       </div>
+      {hook.authorizationValid === false && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-status-danger/40 bg-status-danger/5 px-3 py-2 text-[12px] text-status-danger">
+          <span>
+            {t(
+              'Creator authorization expired. Re-authorize as a team administrator to resume deliveries.',
+            )}
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={onReauthorize}
+          >
+            <UiIcon size={14} icon={ShieldCheckIcon} className="mr-1.5 h-3.5 w-3.5" />
+            {t('Re-authorize')}
+          </Button>
+        </div>
+      )}
       <div className="mt-2 space-y-0.5 text-[12px] text-tertiary">
         {hook.headers.length > 0 && (
           <p>{t('Headers: {names}', { names: hook.headers.join(', ') })}</p>
@@ -80,7 +117,11 @@ export function WebhookCard({
           <LastDelivery hook={hook} />
         </p>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-1">
+        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onRotateSecret}>
+          <UiIcon size={16} icon={KeyRoundIcon} className="mr-1.5 h-4 w-4" />
+          {t('Rotate secret')}
+        </Button>
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onTest}>
           <UiIcon size={16} icon={SendIcon} className="mr-1.5 h-4 w-4" />
           {t('Send test')}
