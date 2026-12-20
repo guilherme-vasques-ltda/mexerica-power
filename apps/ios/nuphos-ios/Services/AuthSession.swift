@@ -364,6 +364,7 @@ final class AuthSession {
         aiConsentAccepted = false
         aiConsentVersion = nil
         aiConsentError = nil
+        clearLegalConsent()
         ComposerDrafts.clear()
         LaunchCache.clear()
         TransferFiles.clear()
@@ -458,7 +459,7 @@ final class AuthSession {
             }
             legalConsentLoaded = true
         } catch {
-            if generation == expected, !Task.isCancelled {
+            if generation == expected, self.token == token, !Task.isCancelled {
                 legalConsentError = String(localized: "We could not reach Mexerica. Check your connection and try again.")
             }
         }
@@ -610,6 +611,10 @@ final class AuthSession {
         token = nil
         aiConsentAccepted = false
         aiConsentVersion = nil
+        clearLegalConsent()
+    }
+
+    private func clearLegalConsent() {
         legalConsentStatus = nil
         legalConsentSupported = true
         legalConsentLoaded = false

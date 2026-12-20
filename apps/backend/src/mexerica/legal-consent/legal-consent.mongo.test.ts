@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 import { requireAuth } from '@/middleware/auth'
@@ -17,6 +18,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
   const id = new ObjectId()
   const app = new Hono()
   const aiConsent = { accepted: true, version: 'ai-test-version', updatedAt: new Date() }
+  let sessionToken = ''
 
   app.onError(errorHandler)
   app.route('/auth', auth)
@@ -36,18 +38,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
       createdAt: new Date(),
       updatedAt: new Date(),
     })
+    sessionToken = await createUserSession(id.toHexString())
   })
 
   afterAll(async () => {
+    await userSessions().deleteMany({ userId: id.toHexString() })
     await users().deleteOne({ _id: id })
     await closeDb()
   })
 
-  function request(path: string, options: { current?: boolean; body?: unknown } = {}) {
+  function request(
+    path: string,
+    options: { current?: boolean; body?: unknown; token?: string } = {},
+  ) {
     return app.request(path, {
       method: options.body === undefined ? 'GET' : 'PUT',
       headers: {
-        Authorization: `Bearer ${signNuphosToken(id, 60)}`,
+        Authorization: `Bearer ${options.token ?? sessionToken}`,
         ...(options.current && { 'x-mexerica-legal-consent': '1' }),
         ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
       },
@@ -58,6 +65,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
   test('keeps old clients and account routes working while enforcing current receipts', async () => {
     expect((await app.request('/health/live')).status).toBe(200)
     expect((await app.request('/auth/legal-consent')).status).toBe(401)
+    expect((await request('/auth/legal-consent', { token: signNuphosToken(id, 60) })).status).toBe(
+      403,
+    )
     expect((await request('/auth/me', { current: true })).status).toBe(200)
     expect((await request('/auth/legal-consent/document/other', { current: true })).status).toBe(
       400,
@@ -96,6 +106,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
       stored?.legalConsent?.terms?.acceptedAt?.toISOString() ?? null,
     )
     expect(repeat.allAccepted).toBe(true)
+
+    expect((await put({ terms: { version: LEGAL_TERMS_VERSION, accepted: false } })).status).toBe(
+      200,
+    )
+    const declined = await users().findOne({ _id: id })
+
+    expect(declined?.legalConsent?.terms?.accepted).toBe(false)
+    expect(declined?.legalConsent?.terms?.acceptedAt).toBeUndefined()
+    expect(declined?.legalConsent?.privacy?.acceptedAt).toEqual(
+      stored?.legalConsent?.privacy?.acceptedAt,
+    )
+    expect((await put(terms)).status).toBe(200)
 
     await users().updateOne({ _id: id }, { $set: { 'legalConsent.terms.version': '2025-01-01' } })
     expect((await request('/workspace', { current: true })).status).toBe(403)

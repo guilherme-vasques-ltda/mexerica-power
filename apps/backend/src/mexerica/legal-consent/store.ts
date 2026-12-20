@@ -112,21 +112,23 @@ function legalDocUpdate(
   doc: LegalDocId,
   { version, accepted }: { version: string; accepted: boolean },
 ) {
-  const path = `$legalConsent.${doc}`
+  const path = `legalConsent.${doc}`
 
   return {
-    version,
-    accepted,
-    updatedAt: '$$NOW',
-    ...(accepted && {
-      acceptedAt: {
-        $cond: [
-          { $and: [{ $eq: [`${path}.accepted`, true] }, { $eq: [`${path}.version`, version] }] },
-          { $ifNull: [`${path}.acceptedAt`, '$$NOW'] },
-          '$$NOW',
-        ],
-      },
-    }),
+    [`${path}.version`]: version,
+    [`${path}.accepted`]: accepted,
+    [`${path}.updatedAt`]: '$$NOW',
+    [`${path}.acceptedAt`]: accepted
+      ? {
+          $cond: [
+            {
+              $and: [{ $eq: [`$${path}.accepted`, true] }, { $eq: [`$${path}.version`, version] }],
+            },
+            { $ifNull: [`$${path}.acceptedAt`, '$$NOW'] },
+            '$$NOW',
+          ],
+        }
+      : '$$REMOVE',
   }
 }
 
@@ -154,10 +156,8 @@ export async function saveLegalConsent(
     [
       {
         $set: {
-          ...(termsUpdate && { 'legalConsent.terms': legalDocUpdate('terms', termsUpdate) }),
-          ...(privacyUpdate && {
-            'legalConsent.privacy': legalDocUpdate('privacy', privacyUpdate),
-          }),
+          ...(termsUpdate && legalDocUpdate('terms', termsUpdate)),
+          ...(privacyUpdate && legalDocUpdate('privacy', privacyUpdate)),
         },
       },
     ],
