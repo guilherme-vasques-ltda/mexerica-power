@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { stripInvisibleChars } from '@/mexerica/invisible-chars'
+
 export const EXTENSION_DRIVER_MODES = ['ask', 'auto', 'read-only'] as const
 export type ExtensionDriverMode = (typeof EXTENSION_DRIVER_MODES)[number]
 
@@ -129,7 +131,6 @@ export type ExtensionServerEvent =
     }
   | { type: 'cancel'; callId: string }
 
-const BIDI_RE = /[\u202A-\u202E\u2066-\u2069\uFEFF]/g
 const ENVELOPE_TAG_RE = /<\/?untrusted_browser_data[^>]*>/gi
 
 function stripControlChars(input: string): string {
@@ -145,10 +146,9 @@ function stripControlChars(input: string): string {
   return out
 }
 
-/** Neutralizes control/bidi chars and forged envelope markers from web pages. */
+/** Neutralizes control/invisible chars and forged envelope markers from web pages. */
 export function neutralizeUntrustedText(input: string, maxLen = 40_000): string {
-  const cleaned = stripControlChars(input)
-    .replace(BIDI_RE, '')
+  const cleaned = stripInvisibleChars(stripControlChars(input))
     .replace(ENVELOPE_TAG_RE, '[redacted-tag]')
     .trim()
 

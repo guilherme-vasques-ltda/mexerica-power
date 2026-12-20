@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
+import { insertChangelog, renderChangelog } from './docs-changelog.mjs'
 import {
+  autoSummary,
   buildRelease,
   pullRequests,
   releaseTag,
@@ -65,6 +67,72 @@ test('notes link only our download site and attach nothing', () => {
       url,
     )
   }
+})
+
+test('a summary leads the notes and the pull requests fold into a technical list', () => {
+  const notes = renderNotes({
+    component: 'desktop',
+    version: '0.176.0',
+    sourceSha: B,
+    previousSha: A,
+    prs: [
+      { number: 8, title: 'docs(openwiki): refresh evidence through 1234abcd' },
+      { number: 9, title: 'feat(calendly): conectar' },
+    ],
+    summary: '### Calendly\n\n- Conecte o Calendly.\n',
+  })
+
+  assert.match(notes, /## O que há de novo\n\n### Calendly\n\n- Conecte o Calendly\./u)
+  assert.match(notes, /## Detalhes técnicos\n\n<details>\n<summary>1 pull requests<\/summary>/u)
+  assert.match(notes, /- feat\(calendly\): conectar \(#9\)\n\n<\/details>/u)
+  assert.doesNotMatch(notes, /openwiki/u)
+})
+
+test('the same summary becomes the Mintlify changelog entry, tagged by platform', () => {
+  assert.equal(
+    renderChangelog({
+      version: '0.176.0',
+      summary: '### Calendly\n\n- Conecte o Calendly.\n',
+      date: new Date('2026-12-20T15:00:00Z'),
+      downloads: [{ label: 'macOS Apple Silicon' }, { label: 'Linux x64' }],
+    }),
+    '<Update label="0.176.0" description="2026-12-20" tags={["Mac", "Linux"]}>\n\n**Calendly**\n\n- Conecte o Calendly.\n\n</Update>\n',
+  )
+})
+
+test('a new entry goes above the newest one and a rerun replaces its own entry', () => {
+  const page =
+    '---\ntitle: "Novidades"\n---\n\nIntro.\n\n<Update label="0.175.0" description="x">\n\n- Old.\n\n</Update>\n'
+  const added = insertChangelog(
+    page,
+    '<Update label="0.176.0" description="y">\n\n- New.\n\n</Update>\n',
+  )
+
+  assert.ok(added.indexOf('0.176.0') < added.indexOf('0.175.0'))
+  assert.match(added, /^---\ntitle/u)
+  const replaced = insertChangelog(
+    added,
+    '<Update label="0.176.0" description="y">\n\n- Newer.\n\n</Update>\n',
+  )
+
+  assert.match(replaced, /- Newer\./u)
+  assert.doesNotMatch(replaced, /- New\./u)
+  assert.match(replaced, /- Old\./u)
+  assert.throws(() => insertChangelog(page, '- no entry'), /must start with <Update/u)
+})
+
+test('without a curated summary, features and fixes come from the pull request titles', () => {
+  assert.equal(
+    autoSummary([
+      { number: 1, title: 'feat(calendly): conectar com chave pessoal (MEP-1286)' },
+      { number: 2, title: 'fix: tira termos internos (MEP-1336, MEP-1337)' },
+      { number: 3, title: 'docs(openwiki): refresh evidence through 1234abcd' },
+      { number: 4, title: 'test(ios): confere a nota' },
+      { number: 5, title: 'Plain title' },
+      { number: 6, title: 'feat(ios): conectar com chave pessoal (MEP-1287)' },
+    ]),
+    '### Novidades\n\n- Conectar com chave pessoal\n\n### Correções\n\n- Tira termos internos',
+  )
 })
 
 const repo = mkdtempSync(join(tmpdir(), 'github-release-'))
@@ -152,17 +220,100 @@ test('fails closed on a commit outside main and release branches', async () => {
   )
 })
 
-test('fails closed when the download site does not have the version', async () => {
-  await assert.rejects(
-    inRepo(() =>
+test('a version not yet on the download site drafts without links and warns why', async () => {
+  const release = await inRepo(() =>
+    buildRelease({
+      component: 'desktop',
+      version: '0.173.1',
+      sourceSha: source,
+      previousSha: previous,
+      fetcher: async () => ({ ok: false, status: 404 }),
+    }),
+  )
+
+  assert.doesNotMatch(release.notes, /## Baixar/u)
+  assert.doesNotMatch(release.changelog, /tags=/u)
+  assert.match(
+    release.warnings[0],
+    /not on https:\/\/download\.mexerica\.app yet: .*-arm64\.dmg 404/u,
+  )
+})
+
+test('names the reason when the download site cannot be reached', async () => {
+  const release = await inRepo(() =>
+    buildRelease({
+      component: 'desktop',
+      version: '0.173.1',
+      sourceSha: source,
+      previousSha: previous,
+      fetcher: async () => {
+        throw new Error('unexpected redirect')
+      },
+    }),
+  )
+
+  assert.match(release.warnings[0], /-arm64\.dmg unexpected redirect/u)
+})
+
+test('the previous release defaults to the newest older tag of the same app', async () => {
+  git('tag', 'desktop-v0.173.0', previous)
+  git('tag', 'desktop-v0.172.9', previous)
+  git('tag', 'ios-v0.173.0', source)
+  try {
+    const release = await inRepo(() =>
       buildRelease({
         component: 'desktop',
         version: '0.173.1',
         sourceSha: source,
-        fetcher: async () => ({ ok: false }),
+        fetcher: onlyArm,
       }),
-    ),
-    /is not on https:\/\/download\.mexerica\.app/u,
+    )
+
+    assert.equal(release.previousSha, previous)
+    assert.match(release.notes, /- Second \(#2\)/u)
+  } finally {
+    git('tag', '-d', 'desktop-v0.173.0', 'desktop-v0.172.9', 'ios-v0.173.0')
+  }
+})
+
+test('a curated summary in docs/releases wins over the pull request titles', async () => {
+  mkdirSync(join(repo, 'docs/releases/desktop'), { recursive: true })
+  writeFileSync(join(repo, 'docs/releases/desktop/0.173.1.md'), '### Tema\n\n- Curado.\n')
+  try {
+    const release = await inRepo(() =>
+      buildRelease({
+        component: 'desktop',
+        version: '0.173.1',
+        sourceSha: source,
+        previousSha: previous,
+        fetcher: onlyArm,
+      }),
+    )
+
+    assert.match(release.notes, /## O que há de novo\n\n### Tema\n\n- Curado\./u)
+    assert.match(release.changelog, /\*\*Tema\*\*/u)
+  } finally {
+    rmSync(join(repo, 'docs'), { recursive: true })
+  }
+})
+
+test('a summary adds the changelog entry to the output', async () => {
+  const release = await inRepo(() =>
+    buildRelease({
+      component: 'desktop',
+      version: '0.173.1',
+      sourceSha: source,
+      previousSha: previous,
+      summary: '- Novidade.\n',
+      date: new Date('2026-12-20T15:00:00Z'),
+      fetcher: onlyArm,
+    }),
+  )
+
+  assert.match(release.notes, /## O que há de novo\n\n- Novidade\./u)
+  assert.match(
+    release.changelog,
+    /^<Update label="0\.173\.1" description="2026-12-20" tags=\{\["Mac"\]\}>/u,
   )
 })
 

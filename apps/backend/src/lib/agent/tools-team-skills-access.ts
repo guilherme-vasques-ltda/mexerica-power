@@ -2,12 +2,18 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { heldForApproval } from '@/mexerica/skill-approval/edits'
+import { putSkillObjects } from '@/mexerica/skill-packs/agent-writes'
 
+import { skillFileEncodingInput } from './skill-file-content'
 import {
   isSkillsStoreConfigured,
   personalSkillsScope,
   teamSkillsScope,
 } from './skill-store/service'
+
+import type { SkillMutationContext, SkillObjectWrite } from './skill-store/service'
+import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
 
 export const scopeInput = z
   .enum(['team', 'personal'])
@@ -26,6 +32,17 @@ export const label = z
   .min(1)
   .max(160)
   .describe('Short human-readable description of this single action, shown to the user as a step.')
+
+export const skillFileInputSchema = z.object({
+  path: z
+    .string()
+    .min(1)
+    .describe(
+      'Path relative to the skill directory, e.g. "scripts/run.sh" or "references/notes.md".',
+    ),
+  content: z.string().describe('File content: UTF-8 text, or base64 with `encoding: "base64"`.'),
+  encoding: skillFileEncodingInput,
+})
 
 /** Runs a skill tool, answering a refused store call with its reason instead of throwing. */
 export async function run<T>(fn: () => Promise<T>): Promise<T | { ok: false; error: string }> {
@@ -76,4 +93,24 @@ export async function requireScopeAccess(args: {
   }
 
   return { ok: true, scope: teamSkillsScope(teamId) }
+}
+
+/**
+ * Saves skill objects and returns any non-blocking readiness warnings from the scan, and
+ * whether the change waits for an administrator's approval instead (Mexerica).
+ */
+export async function saveSkillObjects(
+  scope: string,
+  writes: SkillObjectWrite[],
+  context: SkillMutationContext,
+): Promise<{ warnings: SkillReadinessWarning[]; held: boolean }> {
+  let warnings: SkillReadinessWarning[] = []
+
+  const saved = await putSkillObjects(scope, writes, context, {
+    onReadiness: (found) => {
+      warnings = found
+    },
+  })
+
+  return { warnings, held: heldForApproval(saved) }
 }

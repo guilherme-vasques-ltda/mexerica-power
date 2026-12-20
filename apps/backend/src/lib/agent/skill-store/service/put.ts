@@ -29,6 +29,7 @@ import { MAX_SKILL_UPLOAD_BYTES } from './types'
 import type { SkillMutationAction } from '../metadata'
 import type { WriteCondition } from '../write-condition'
 import type { SkillMutationContext, SkillObject, SkillObjectWrite } from './types'
+import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
 import type { PriorSkillObject } from '@/mexerica/skill-validation/store-snapshot'
 
 const skillWriteFailed = () => new Error('The skill could not be saved')
@@ -39,14 +40,18 @@ export async function putSkillObject(
   body: Buffer,
   contentType: string | null | undefined,
   context: SkillMutationContext,
-): Promise<SkillObject> {
+): Promise<SkillObject & { warnings: SkillReadinessWarning[] }> {
+  let warnings: SkillReadinessWarning[] = []
   const [saved] = await putSkillObjects(scope, [{ key, body, contentType }], context, {
     stageAttachment: true,
+    onReadiness: (found) => {
+      warnings = found
+    },
   })
 
   if (!saved) throw new Error('Skill object mutation completed without an object')
 
-  return saved
+  return { ...saved, warnings }
 }
 
 /**
@@ -63,6 +68,7 @@ export async function putSkillObjects(
     expectedEtags?: Record<string, string>
     removeKeys?: string[]
     stageAttachment?: boolean
+    onReadiness?: (warnings: SkillReadinessWarning[]) => void
   } = {},
 ): Promise<SkillObject[]> {
   if (writes.length === 0) {
@@ -130,7 +136,7 @@ export async function putSkillObjects(
       (!sameSkillEtags(beforeEtags, previousResult.afterEtags) && !leftByUpdate)
     )
       throw skillSnapshotChanged()
-    await checkStoredSkill(
+    const replayScan = await checkStoredSkill(
       normalized,
       keyPrefix,
       beforeObjects,
@@ -139,6 +145,8 @@ export async function putSkillObjects(
       removeKeys,
       options.stageAttachment,
     )
+
+    options.onReadiness?.(replayScan.warnings)
     const replayed: SkillObject[] = []
 
     for (const write of normalizedWrites) {
@@ -175,6 +183,8 @@ export async function putSkillObjects(
     removeKeys,
     options.stageAttachment,
   )
+
+  options.onReadiness?.(scan.warnings)
   const conditionFor = (key: string): WriteCondition => {
     const etag = beforeEtags[key]
 

@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts",
-          "version": "repo-file-v1:sha256:56ac6bb0c0142d4737858859857960f7f85b39578b45c84b274482a8f95b498d"
+          "version": "repo-file-v1:sha256:d683ce1b15bfd2d74ad3b2032488d4891459cb99802bccc846f596d9a36cf4cf"
         }
       ]
     },
@@ -750,7 +750,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:2c9fdcd31b8589791082f56f67b3c7e900a6f229f2e1c5e692a798f4177f4d40"
+          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:f01eb9ef986d1e11d6d0faeb917d1ffbce295d71c2f2e23e846cc4a44ad48ccf"
+          "version": "repo-file-v1:sha256:a179be8e33727b6915b87f3fca459407af4d0016d9a1d2d1a2386f6adff9114e"
         }
       ]
     },

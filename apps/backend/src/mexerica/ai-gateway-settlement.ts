@@ -6,6 +6,7 @@ import { L2_PRESSURE_BYTES } from './context-budget'
 import { isObject } from './context-budget-content'
 
 import type { AiReservation, AiUsage, ForwardInput } from './ai-gateway'
+import type { GatewayPrefixStats } from './cache-prefix'
 import type { ContextBudgetStats } from './context-budget'
 
 type Json = Record<string, unknown>
@@ -32,7 +33,7 @@ function usageForLog(usage: Json | undefined) {
 type Refusal = 'too_large' | 'limit' | 'exhausted' | 'busy'
 type ContextL2Outcome =
   | { delivery: 'refused'; success: false; refusal: Refusal }
-  | { delivery: 'responded' | 'unconfirmed'; success: boolean }
+  | { delivery: 'responded' | 'unconfirmed'; success: boolean; retries?: number }
 
 function recordContextL2(stats: ContextBudgetStats, outcome: ContextL2Outcome, usage?: Json): void {
   if (stats.before_bytes < L2_PRESSURE_BYTES) return
@@ -40,6 +41,24 @@ function recordContextL2(stats: ContextBudgetStats, outcome: ContextL2Outcome, u
   try {
     logEvent('info', 'mexerica_ai.context_l2', {
       ...stats,
+      ...outcome,
+      ...(outcome.success ? usageForLog(usage) : {}),
+    })
+  } catch {
+    // Logging is best effort.
+  }
+}
+
+function recordCachePrefix(
+  prefixStats: GatewayPrefixStats | undefined,
+  outcome: { delivery: 'responded' | 'unconfirmed'; success: boolean },
+  usage?: Json,
+): void {
+  if (!prefixStats?.enabled) return
+
+  try {
+    logEvent('info', 'mexerica_ai.cache_prefix', {
+      ...prefixStats,
       ...outcome,
       ...(outcome.success ? usageForLog(usage) : {}),
     })
@@ -66,6 +85,7 @@ type Settlement = {
   id: string
   hosted: boolean
   stats: ContextBudgetStats
+  prefixStats?: GatewayPrefixStats
 }
 
 export function chatSettlement({
@@ -76,14 +96,16 @@ export function chatSettlement({
   id,
   hosted,
   stats,
+  prefixStats,
 }: Settlement) {
   const { caller, settings, store } = input
   let recorded = false
 
-  return async (status: number, usage: Json | undefined, responded: boolean) => {
+  return async (status: number, usage: Json | undefined, responded: boolean, retries = 0) => {
     if (recorded) return
     recorded = true
     const { usageKnown, ...used } = measured(usage, status, reservation, hosted)
+    const retryField = retries > 0 ? { retries } : {}
     const entry: AiUsage = {
       requestId: id,
       userId: caller.userId,
@@ -98,6 +120,7 @@ export function chatSettlement({
         ? costOf(settings, used.promptTokens, used.completionTokens)
         : reservation.usd,
       usageKnown,
+      ...retryField,
       createdAt: started,
     }
 
@@ -105,10 +128,13 @@ export function chatSettlement({
       logError('mexerica_ai.usage_record.failed', error, { request_id: id })
     })
     void input.meter?.(entry, caller)
-    recordContextL2(
-      stats,
-      { delivery: responded ? 'responded' : 'unconfirmed', success: status >= 200 && status < 300 },
-      usage,
-    )
+    const outcome = {
+      delivery: responded ? ('responded' as const) : ('unconfirmed' as const),
+      success: status >= 200 && status < 300,
+      ...retryField,
+    }
+
+    recordContextL2(stats, outcome, usage)
+    recordCachePrefix(prefixStats, outcome, usage)
   }
 }

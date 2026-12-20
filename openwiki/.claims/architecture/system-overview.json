@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:83cab433745b94bd1dd919ed639e608c527c609a6e94b15f67d63de977d0a478"
+          "version": "repo-file-v1:sha256:2d5550d143a254855f5a66f526c8755db93959a5a4ddc88dd5edb3b95c39aec7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -406,11 +406,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:969755e02f53b7ab09cebea2ac6f86f9613d6b222427f70f04cca9c36f107b53"
+          "version": "repo-file-v1:sha256:b6d2eed5ec09c7cbd0538238b24f0bdb42b64b51b5e8bc54de91aaa3775687b4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:940738a5a31eb9a100c5154e24e881fbf8cc366feac0f3fe95ccc1c5696b8595"
+          "version": "repo-file-v1:sha256:461af463c33ec436e7e4fb1a06cd13a2ea3dfe9ef83bc83f98b47a2470dcd85b"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
@@ -438,11 +438,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:969755e02f53b7ab09cebea2ac6f86f9613d6b222427f70f04cca9c36f107b53"
+          "version": "repo-file-v1:sha256:b6d2eed5ec09c7cbd0538238b24f0bdb42b64b51b5e8bc54de91aaa3775687b4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:940738a5a31eb9a100c5154e24e881fbf8cc366feac0f3fe95ccc1c5696b8595"
+          "version": "repo-file-v1:sha256:461af463c33ec436e7e4fb1a06cd13a2ea3dfe9ef83bc83f98b47a2470dcd85b"
         },
         {
           "resource": "repo://deploy/mexerica/producao.md#L280-L299",
@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:f36962827f791f0550a1ea5a0338197071e6b8467bfd4e7a85faf00b4d38f044"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         }
       ]
     },
@@ -818,7 +818,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:83cab433745b94bd1dd919ed639e608c527c609a6e94b15f67d63de977d0a478"
+          "version": "repo-file-v1:sha256:2d5550d143a254855f5a66f526c8755db93959a5a4ddc88dd5edb3b95c39aec7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -934,7 +934,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:f36962827f791f0550a1ea5a0338197071e6b8467bfd4e7a85faf00b4d38f044"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         }
       ]
     },
@@ -944,7 +944,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:f36962827f791f0550a1ea5a0338197071e6b8467bfd4e7a85faf00b4d38f044"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
@@ -972,7 +972,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:f36962827f791f0550a1ea5a0338197071e6b8467bfd4e7a85faf00b4d38f044"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",

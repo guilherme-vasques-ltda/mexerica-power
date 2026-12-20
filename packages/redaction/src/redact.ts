@@ -1,5 +1,5 @@
 // What never leaves the app or the server in an error report, telemetry event or support text:
-// the person's name inside home-folder paths, sign-ins inside links, sensitive link parameters,
+// the person's name inside home-folder paths, e-mail addresses, sign-ins inside links, sensitive link parameters,
 // Authorization and cookie headers, and well-known key shapes. Pure TypeScript with no Node or
 // browser API, so the Desktop (main and window) and the server run the very same rules.
 //
@@ -39,6 +39,11 @@ const BEARER = /\b(Bearer)\s{1,8}[A-Za-z0-9._~+/=-]{8,4096}/gi
 
 const URL_USERINFO = /\b([a-z][a-z0-9+.-]{0,31}:\/\/)[^\s/?#@"'<>\\]{1,512}@/gi
 
+// An address: a local part, @, and two or more labels ending in a letters-only top level, so
+// package versions (react@18.2.0) and decorators stay.
+const EMAIL =
+  /(?<![\w.%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}\.){1,8}[A-Za-z]{2,24}(?![\w-])/g
+
 const SENSITIVE_WORD = String.raw`(?:token|key|secret|passw(?:or)?d|pwd|pass|code|signature|sig|auth|credential|session|jwt|otp)`
 const QUERY_PARAM = new RegExp(
   String.raw`([?&#;][\w.-]{0,40}?${SENSITIVE_WORD}[\w.-]{0,40}=)[^&#\s"'<>\\]{1,8192}`,
@@ -66,13 +71,14 @@ const KEY_SHAPES: RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{5,4096}\.[A-Za-z0-9_-]{5,8192}\.[A-Za-z0-9_-]{5,4096}/g,
 ]
 
-/** The text with personal folder names, sign-ins, sensitive parameters, headers and keys hidden. */
+/** The text with personal folder names, e-mail addresses, sign-ins, sensitive parameters, headers and keys hidden. */
 export function redactText(text: string): string {
   let out = text
     .replace(PRIVATE_KEY, REDACTED)
     .replace(HEADER, `$1$2${REDACTED}`)
     .replace(BEARER, `$1 ${REDACTED}`)
     .replace(URL_USERINFO, `$1${REDACTED}@`)
+    .replace(EMAIL, REDACTED)
     .replace(QUERY_PARAM, `$1${REDACTED}`)
     .replace(ASSIGNMENT, `$1${REDACTED}`)
 
