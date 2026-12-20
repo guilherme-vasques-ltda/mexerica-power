@@ -50,7 +50,7 @@ export function TerminalLinksSetting() {
         <div className="text-[13px] text-main">{title}</div>
         <p className="mt-0.5 text-[12px] text-tertiary">
           {t(
-            "When a command in a terminal on this computer opens a web page, it opens as a tab in the conversation's browser. Applies to terminals you open after changing this.",
+            "When a command in a terminal on this computer opens a web page, it shows up as a tab in the conversation's browser, starting with the next terminal you open.",
           )}
         </p>
       </div>

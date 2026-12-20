@@ -67,7 +67,7 @@ test('shows the switch and saves changes', async () => {
     assert.ok(toggle)
     assert.equal(toggle.getAttribute('aria-label'), 'Open terminal links in the conversation')
     assert.equal(toggle.getAttribute('aria-checked'), 'true')
-    assert.ok(container.textContent?.includes('Applies to terminals you open after changing this.'))
+    assert.ok(container.textContent?.includes('starting with the next terminal you open.'))
     await act(async () => toggle.click())
     assert.deepEqual(calls, [['set', false]])
     assert.equal(

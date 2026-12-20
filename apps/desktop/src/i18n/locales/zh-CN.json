@@ -9714,7 +9714,7 @@
   "When GitHub has a new version": "当 GitHub 有新版本时",
   "When a Bot or task needs you to decide something, it shows up here. Answer it there and it leaves the Inbox.": "当 Bot 或任务需要你做决定时，会显示在这里。在这里回答后，它就会离开收件箱。",
   "When a Bot waits on something outside the chat (a merge, an approval, a reply), it schedules a check on itself here. With no answer yet, it checks again later, waiting longer each time, until it settles or reaches its limit.": "当 Bot 等待聊天之外的事情（合并、审批、回复）时，会在这里为自己安排一次检查。如果还没有结果，它会稍后再查，每次间隔更长，直到解决或达到上限。",
-  "When a command in a terminal on this computer opens a web page, it opens as a tab in the conversation's browser. Applies to terminals you open after changing this.": "当此计算机上的终端中的命令打开网页时，它会在对话的浏览器中作为标签页打开。适用于更改此设置后打开的终端。",
+  "When a command in a terminal on this computer opens a web page, it shows up as a tab in the conversation's browser, starting with the next terminal you open.": "当此计算机上的终端中的命令打开网页时，从下一个打开的终端开始，它会在对话的浏览器中显示为标签页。",
   "When a model or plan hits its limit, the Director moves to the next one.": "当某个模型或套餐达到上限时，导演会切换到下一个。",
   "When a picture explains an idea better, Bots add a diagram, a simple mockup, a chart or a screenshot to their answer. Image files are saved in the assets folder of the work folder and shown in the chat.": "当一张图更能说明想法时，Bot 会在回答中加入图表、简单的原型、统计图或截图。图片文件保存在工作文件夹的 assets 文件夹中，并显示在聊天里。",
   "When an update is ready, restart to install it after 10 minutes without keyboard or mouse input, while no task is running on this computer.": "有可安装的更新时，如果 10 分钟内没有键盘或鼠标操作，且这台电脑上没有正在运行的任务，就自动重启并安装。",
