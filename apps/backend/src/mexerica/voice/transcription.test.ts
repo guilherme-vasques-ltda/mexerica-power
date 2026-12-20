@@ -166,7 +166,8 @@ test('no key, a broken key, no recording or a format the providers do not read n
     (await dictate({ provider: 'openai' }, new File([AUDIO], 'page.html', { type: 'text/html' })))
       .status,
   ).toBe(415)
-  expect((await dictate({ provider: 'elevenlabs' })).status).toBe(404)
+  expect((await dictate({ provider: 'elevenlabs' })).status).toBe(409)
+  expect((await dictate({ provider: 'acme' })).status).toBe(404)
   expect((await dictate({})).status).toBe(404)
   const saved = await deps.store.get(person, 'openai')
 

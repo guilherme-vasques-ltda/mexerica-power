@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_copy_code">कोड कॉपी करें</string>
+    <string name="markdown_code_copied">नकल की गई</string>
+    <string name="markdown_image_alt">छवि</string>
+</resources>

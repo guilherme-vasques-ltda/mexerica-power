@@ -19,16 +19,21 @@ import {
   Terminal,
   Network,
   Palette,
-  Sparkles,
   Puzzle,
   FolderKanban,
   ListTodo,
+  ListChecks,
+  NotebookPen,
+  Users,
 } from 'lucide-react'
 
 import { t } from '../i18n/index.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
+import { PERSONAL_NOTES_PAGE } from '../mexerica/personal-notes/contract.ts'
+import { PERSONAL_PEOPLE_PAGE } from '../mexerica/personal-people/contract.ts'
 import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
+import { PERSONAL_TASKS_PAGE } from '../mexerica/personal-tasks/contract.ts'
 
 import type { LucideIcon } from 'lucide-react'
 
@@ -60,7 +65,7 @@ export const CONNECTORS_NAV_ITEM: TeamOverviewNavItem = {
 /** Team pages hosted in Team Settings. Their keys still name them in links and ⌘K. */
 export const TEAM_SETTINGS_PAGE_NAV_ITEMS: TeamOverviewNavItem[] = [
   { key: 'team.agents', label: t('Computers'), icon: Monitor },
-  { key: 'team.agent-skills', label: t('Skills'), icon: Sparkles },
+  { key: 'team.agent-skills', label: t('Skills'), icon: BookOpen },
   { key: 'team.agent-memories', label: t('Memories'), icon: Brain },
 ]
 
@@ -99,10 +104,13 @@ export function isFullWidthTeamPage(active: string): boolean {
   return (
     active === 'team.home' ||
     active === 'team.schedule' ||
+    active === PERSONAL_TASKS_PAGE ||
     active === 'team.plugins' ||
     active === 'team.projects' ||
     active === BERGA_TOWER_PAGE ||
     active === SHARED_TASKS_PAGE ||
+    active === PERSONAL_PEOPLE_PAGE ||
+    active === PERSONAL_NOTES_PAGE ||
     isDrivePage(active)
   )
 }
@@ -112,9 +120,12 @@ const MAIN_PANE_NAV_ITEMS = [
   { key: 'team.plugins', label: t('Plugins'), icon: Puzzle },
   { key: 'team.projects', label: t('Projects'), icon: FolderKanban },
   { key: SHARED_TASKS_PAGE, label: t('Shared tasks'), icon: ListTodo },
+  { key: PERSONAL_PEOPLE_PAGE, label: t('People'), icon: Users },
+  { key: PERSONAL_NOTES_PAGE, label: t('Notes'), icon: NotebookPen },
   HOME_NAV_ITEM,
   BERGA_TOWER_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },
+  { key: PERSONAL_TASKS_PAGE, label: t('My tasks'), icon: ListChecks },
   ARCHIVED_CHATS_NAV_ITEM,
   LEGACY_INBOX_NAV_ITEM,
   { key: 'team.plans', label: t('Plans'), icon: ClipboardList },

@@ -40,4 +40,6 @@ export type ConversationProps = {
   onOpenAgentSettings?: () => void
   /** Quotes a selected text excerpt from a message into the active composer. */
   onQuote?: (quote: QuoteSelectionTarget) => void
+  /** Sends a quick-ask prompt directly in the active conversation. */
+  onSendPrompt?: (text: string) => unknown
 }

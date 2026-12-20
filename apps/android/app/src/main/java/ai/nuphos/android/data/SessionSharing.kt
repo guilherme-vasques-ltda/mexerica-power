@@ -3,6 +3,7 @@ package ai.nuphos.android.data
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import ai.nuphos.android.model.TeamMember
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 import androidx.annotation.StringRes
 import kotlinx.serialization.Serializable
 
@@ -20,8 +21,10 @@ data class SessionAccess(val generalAccess: GeneralAccess, val participants: Lis
     /** `role` is `owner`, `reply`, or `view` for someone who cannot use the session's computer yet. */
     @Serializable
     data class Participant(val id: String, val name: String, val email: String, val isOwner: Boolean,
-        val role: String? = null, val avatarURL: String? = null, val deactivated: Boolean = false) {
-        val displayName get() = name.ifBlank { email.ifBlank { Words(R.string.fixed_unknown_user) } }
+        val role: String? = null, val avatarURL: String? = null, val deactivated: Boolean = false,
+        /** A removed person (MEP-1272). */
+        val removed: Boolean = false) {
+        val displayName get() = if (removed) RemovedPerson.label else name.ifBlank { email.ifBlank { Words(R.string.fixed_unknown_user) } }
         val canReply get() = role != "view"
         @get:StringRes val roleTitle get() = if (canReply) R.string.chat_share_can_reply else R.string.chat_share_can_view
     }

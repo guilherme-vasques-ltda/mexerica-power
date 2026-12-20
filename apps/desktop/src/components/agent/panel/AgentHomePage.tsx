@@ -32,6 +32,8 @@ export function AgentHomePage({
   dropRegisterRef,
   teamId,
   draftKey,
+  conversationLabel,
+  voiceVisible,
   shown = true,
   newChatRequest = 0,
   userName,
@@ -63,6 +65,8 @@ export function AgentHomePage({
   teamId?: string
   /** Where the composer's unsent text is kept; see newChatDraftKey. */
   draftKey?: string
+  conversationLabel?: string
+  voiceVisible?: boolean
   /** The signed-in user's display name, greeted by its first word. */
   userName?: string
   /** The project the task starts in, named instead of the greeting. */
@@ -126,6 +130,8 @@ export function AgentHomePage({
                   autoFocus={autoFocusComposer && shown}
                   dropRegisterRef={dropRegisterRef}
                   draftKey={draftKey}
+                  conversationLabel={conversationLabel}
+                  voiceVisible={voiceVisible}
                   onImportSession={onImportSession}
                   mentionScope={teamId ? { teamId } : undefined}
                 />

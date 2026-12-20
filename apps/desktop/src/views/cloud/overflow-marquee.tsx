@@ -1,10 +1,30 @@
 import clsx from 'clsx'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { CSSProperties } from 'react'
 
 /** Scroll speed while the hidden part of the text slides into view. */
 const PX_PER_SECOND = 40
+
+const measurements = new Map<Element, () => void>()
+let observer: ResizeObserver | undefined
+
+function observeOverflow(element: Element, measure: () => void) {
+  observer ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) measurements.get(target)?.()
+  })
+  measurements.set(element, measure)
+  observer.observe(element)
+
+  return () => {
+    observer?.unobserve(element)
+    measurements.delete(element)
+    if (measurements.size === 0) {
+      observer?.disconnect()
+      observer = undefined
+    }
+  }
+}
 
 /**
  * One truncated line that, only when it overflows, slides sideways to show its end while the
@@ -16,18 +36,14 @@ export function OverflowMarquee({ text, className }: { text: string; className?:
   const ref = useRef<HTMLSpanElement>(null)
   const [overflow, setOverflow] = useState(0)
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = ref.current
 
     if (!element) return
-    const measure = () => setOverflow(Math.max(0, element.scrollWidth - element.clientWidth))
 
-    measure()
-    const observer = new ResizeObserver(measure)
-
-    observer.observe(element)
-
-    return () => observer.disconnect()
+    return observeOverflow(element, () =>
+      setOverflow(Math.max(0, element.scrollWidth - element.clientWidth)),
+    )
   }, [text])
 
   // Two slides plus the pauses at each end, which take 30% of the animation.

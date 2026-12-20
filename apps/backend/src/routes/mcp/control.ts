@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Driving a session from an MCP client as the app does: the agents it may run
 // on, Stop, the waiting messages, and the run's events after a cursor. Each
 // tool checks access as the app's route for the same action does.
@@ -12,6 +13,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { storedMessageBody } from '@/mexerica/stored-message-text'
 import { queued, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
 import { stopConversationTurn } from '@/routes/agent/run-cancel'
 
@@ -115,7 +117,7 @@ export async function nuphosListQueue(
     session_id: conversation.sessionId,
     queued: (await queued(conversation)).map((message) => ({
       queued_id: message.id,
-      text: message.renderedText,
+      text: storedMessageBody(message.renderedText, message.metadata),
       mine: (message.actorUserId ?? owner) === ctx.userId,
       received_at: new Date(message.receivedAt).toISOString(),
     })),
@@ -137,7 +139,7 @@ export async function nuphosRemoveQueued(
     return toolResult({
       session_id: conversation.sessionId,
       removed: true,
-      text: message.renderedText,
+      text: storedMessageBody(message.renderedText, message.metadata),
     })
   } catch (err) {
     if (err instanceof AppError) return toolError(err.message)

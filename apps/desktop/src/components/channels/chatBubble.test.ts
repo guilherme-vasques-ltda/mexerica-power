@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { themes } from '../../../../../packages/design-tokens/src/tokens.mjs'
+import { mexericaLight } from '../../mexerica/theme/lightPalette.ts'
 
 type Rgb = [number, number, number]
 
@@ -65,7 +66,7 @@ const contrast = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-test('outgoing user bubbles unify Task and Bot Chat with Cream Espresso and Ardosia Slate AAA contrast', () => {
+test('outgoing user bubbles keep Espresso and Ardosia Slate contrast for Classic Light and Dark', () => {
   // Bot Chat (.user-message-bubble.chat-bubble-mine) inherits .user-message-bubble directly.
   assert.ok(!css.includes('.chat-bubble-mine'), 'separate .chat-bubble-mine override is back')
 
@@ -147,4 +148,33 @@ test('outgoing user bubbles unify Task and Bot Chat with Cream Espresso and Ardo
   )
 
   assert.notDeepEqual(lightBg, lightAgentOverSheet.map(Math.round))
+})
+
+test('Mexerica Light shares a peach outgoing bubble with readable text in Task and Bot Chat', () => {
+  const selector =
+    "html.light:not([data-mexerica-style='classic'])\n    .user-message-bubble:not(.theme-dark, .theme-dark *)"
+  const rule = block(selector)
+
+  assert.match(rule, /background-color: var\(--color-state-selected\)/)
+  assert.match(rule, /(?:^|\s)color: rgb\(var\(--color-text-primary\)\)/)
+  for (const token of ['base', 'primary', 'secondary', 'tertiary']) {
+    assert.ok(rule.includes(`--color-text-${token}: inherit;`))
+  }
+
+  const state = mexericaLight['state.selected'] as { color: string; alpha: number }
+  const sheet = hex(String(mexericaLight['surface.sheet']))
+  const fill = over(hex(state.color), state.alpha, sheet)
+  const chipFill = over(hex(state.color), state.alpha, fill)
+  const primary = hex(String(mexericaLight['text.primary']))
+  const mentionHover = over(primary, 0.18, fill)
+
+  assert.ok(fill[0] > fill[1] && fill[1] > fill[2] && fill[2] >= 225)
+  assert.ok(contrast(fill, sheet) > 1.1, 'outgoing fill should be visually distinct from the sheet')
+  assert.ok(contrast(primary, mentionHover) >= 4.5, 'mention label on hover')
+  for (const token of ['text.primary', 'text.secondary', 'text.tertiary']) {
+    const ink = hex(String(mexericaLight[token]))
+
+    assert.ok(contrast(ink, fill) >= (token === 'text.primary' ? 7 : 4.5), token)
+    assert.ok(contrast(ink, chipFill) >= 4.5, `${token} on a selected resource chip`)
+  }
 })

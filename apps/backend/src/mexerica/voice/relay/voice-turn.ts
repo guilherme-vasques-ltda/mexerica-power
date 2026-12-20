@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { pendingKey } from '@/lib/agent/pending-messages'
@@ -8,7 +9,7 @@ import { AppError } from '@/lib/errors'
 import { withRedis } from '@/lib/redis'
 
 import { refuseClosedEngine } from './engines'
-import { markedAgain, voiceOriginOf } from './origin'
+import { markedAgain, voiceMarked, voiceOriginOf } from './origin'
 
 /**
  * Settles whether a conversation is on a voice turn, once a turn's inputs are known: the message
@@ -30,6 +31,10 @@ export async function settleVoiceTurn(
     typedByOwner: boolean
     /** The engine this turn really runs on. */
     engine?: string
+    /** The turn takes up one that stopped: it starts no new request. */
+    resumed?: boolean
+    /** The turn starts a request that waited in the queue. */
+    queued?: boolean
   },
   inputs: readonly { metadata?: unknown }[],
 ) {
@@ -37,7 +42,11 @@ export async function settleVoiceTurn(
   const { sessionId } = turn
 
   // Before any mark is written: a turn that does not run leaves nothing behind.
-  await refuseClosedEngine(turn, said.length > 0)
+  await refuseClosedEngine(
+    turn,
+    said.length > 0,
+    !turn.resumed && !turn.queued && inputs.length === 1,
+  )
 
   if (said.length > 0) {
     const voiceTurn = { proven: said.every((origin) => origin.proven) }
@@ -46,9 +55,11 @@ export async function settleVoiceTurn(
     if (written.matchedCount !== 1)
       throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
 
-    return
+    return true
   }
-  if (!turn.typedByOwner) return
+  const held = async () => voiceMarked(sessionId, (await credentialSourceOf(sessionId))?.sessionId)
+
+  if (!turn.typedByOwner) return held()
   // Read before anything is checked: a mark written from here on has another count and stays.
   const doc = (await agentConversations().findOne(
     { sessionId },
@@ -56,11 +67,13 @@ export async function settleVoiceTurn(
   )) as { voiceSeq?: number } | null
   const voiceSeq = doc?.voiceSeq ?? { $exists: false }
 
-  if (!(await nothingElseHere(turn))) return
-  await agentConversations().updateOne(
-    { sessionId, voiceSeq },
-    { $unset: { voiceTurn: '', voiceBorn: '' } },
-  )
+  if (await nothingElseHere(turn))
+    await agentConversations().updateOne(
+      { sessionId, voiceSeq },
+      { $unset: { voiceTurn: '', voiceBorn: '' } },
+    )
+
+  return held()
 }
 
 /**

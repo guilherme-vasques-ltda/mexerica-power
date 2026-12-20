@@ -143,15 +143,19 @@ export async function approveAppForComputerUse(
   return card.ask()
 }
 
-// Claude Code and Codex ask before each `nuphos-tools` call, and Antigravity before each
-// call through its dispatcher, so the permission bridge decides those. Any other runtime
-// runs a call as soon as its agent makes it.
-const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'codex', 'antigravity'])
+// Claude Code asks before each `nuphos-tools` call, and Antigravity before each call
+// through its dispatcher, so the permission bridge decides those. Any other runtime,
+// Codex in its full-access mode included, runs a call as soon as its agent makes it.
+const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'antigravity'])
 const APPROVAL_TITLES: Partial<Record<string, string>> = {
   local_cua: 'Screen control',
   local_browser: 'Browser control',
   meeting_join: 'Joining a meeting',
+  otto_publish_now: 'Publishing a post',
+  otto_schedule: 'Scheduling a post',
 }
+// Mexerica: the person approves a post only seeing all of it, where it goes and when (MEP-1289).
+const SHOWN_IN_FULL = new Set(['otto_publish_now', 'otto_schedule'])
 
 /** Why this call may not run, or undefined once it may: the bridge's rules, decided here. */
 async function refusal(
@@ -175,7 +179,7 @@ async function refusal(
   await card.publish({
     type: 'tool-input-available',
     toolName: name,
-    input: skybergaEnabled() && shown === args ? { title } : shown,
+    input: skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown,
   })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined

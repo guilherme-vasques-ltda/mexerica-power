@@ -5,8 +5,9 @@ import { api } from '../../../api.ts'
 import { useCurrentUser } from '../../../hooks/useCurrentUser.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { t } from '../../../i18n/index.ts'
-import { runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { runtimeAllows } from '../../../lib/runtimeExecution.ts'
 import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskProjects.ts'
+import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
 import {
   knownConversationWorktree,
@@ -419,7 +420,7 @@ export function useTurnDispatch(acc: Acc) {
           tab.runtimeState,
           turnKind,
           questionId,
-          mode || replyTo ? 'queue' : undefined,
+          replyTo || mode === 'computerWait' ? 'queue' : mode,
         )
 
         // A refused steer falls back to the same server queue as an explicit queued send.
@@ -444,7 +445,7 @@ export function useTurnDispatch(acc: Acc) {
           !runtimeMayAcceptLater(tab.runtimeState) &&
           !(trimmed && !questionId && !turnKind && canQueuePastApproval(tab.approvalCards))
         ) {
-          toast.error(runtimeStateLabel(tab.runtimeState))
+          toast.error(shownRuntimeStateLabel(tab.runtimeState))
 
           return false
         }

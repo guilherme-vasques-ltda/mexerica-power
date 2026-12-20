@@ -5,6 +5,8 @@ import { Fragment, useMemo } from 'react'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -13,13 +15,12 @@ import {
 } from '../artifacts/useSessionArtifacts'
 
 import { conversationActivity } from './activity'
-import { AssistantMessage } from './AssistantMessage'
 import { toolAnchorIds } from './chatTarget'
 import { CardConversationContext } from './connectCardContext'
 import { DecisionCardsProvider } from './DecisionCardsProvider'
 import { AgentHomeAnimation } from './homeAnimation'
 import { OpenQuestionCards } from './OpenQuestionCards'
-import { CollapsedWorkView, LoadingText } from './partChrome'
+import { CollapsedWorkView } from './partChrome'
 import { collapseRepeatedFailures } from './repeatedFailures'
 import { DEFERRED_MESSAGE_STYLE } from './status'
 import { TabSignInCard } from './TabSignInCard'
@@ -112,7 +113,8 @@ function MessageList({
           <div className="h-px flex-1 bg-line-control/60" />
         </div>
       )}
-      <AssistantMessage
+      <BergaAssistantMessage
+        tab={tab}
         message={m}
         activityHistory={history}
         teamId={teamId}
@@ -251,19 +253,14 @@ function MessageList({
       ))}
       <OpenQuestionCards tab={tab} now={now} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
-      {statusLabel && !tab.agentSetupRequired && (
-        <div className="text-[13.5px] flex items-center gap-2">
-          {sendingFeedback ? (
-            <span role="status" className="text-tertiary">
-              {statusLabel}
-            </span>
-          ) : runtimeIsExecuting(tab.runtimeState) ? (
-            <LoadingText>{statusLabel}</LoadingText>
-          ) : (
-            <span role="status">{statusLabel}</span>
-          )}
-        </div>
-      )}
+      <InlineBackgroundWork
+        tab={tab}
+        teamId={teamId}
+        statusLabel={statusLabel}
+        sendingFeedback={sendingFeedback}
+        now={now}
+        onOpenNuphosLink={onOpenNuphosLink}
+      />
       <TabSignInCard
         tab={tab}
         teamId={teamId}

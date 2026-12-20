@@ -740,7 +740,7 @@ fun HomeScreen(
                 IconButton(onClick = { showRuntimes = false; store.refreshRuntimes() }, modifier = Modifier.align(Alignment.CenterStart).testTag("home-runtimes-close")) {
                     Icon(painterResource(R.drawable.dock_lucide_x), stringResource(R.string.home_toolbar_close_workspace), Modifier.size(16.dp))
                 }
-                Text(stringResource(R.string.home_toolbar_runtimes), style = IosText.headline, color = MaterialTheme.colorScheme.primary,
+                Text(stringResource(R.string.home_toolbar_runtimes), style = IosText.headline, color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = ai.nuphos.android.ui.agent.ArchivedListMetrics.TITLE_CLEARANCE.dp))
                 // As iOS: only with a team, and here only where the connect flow can open.

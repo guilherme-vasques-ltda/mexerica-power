@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_bot_tools_title">Bot उपकरण</string>
+    <string name="mexerica_bot_tools_transcription">प्रतिलेखन उपकरण</string>
+    <string name="mexerica_bot_tools_translation">अनुवाद उपकरण</string>
+    <string name="mexerica_bot_tools_notice">जो कोई भी बॉट से बात करता है वह इनका उपयोग कर सकता है, और आप उनके लिए भुगतान करते हैं।</string>
+</resources>

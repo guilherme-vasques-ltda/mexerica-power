@@ -28,7 +28,7 @@
     <string name="box_create_failed">Tidak dapat membuat komputer</string>
     <string name="box_refresh_failed">Tidak dapat memperbarui komputer. Coba lagi.</string>
     <string name="box_resume_failed">Tidak dapat melanjutkan komputer. Coba lagi.</string>
-    <string name="box_uncertain">Permintaan mungkin berhasil. Periksa komputer dan runtime sebelum membuat komputer lain.</string>
+    <string name="box_uncertain">Permintaan mungkin berhasil. Periksa Komputer &amp; AI sebelum membuat komputer lain.</string>
     <string name="box_visit">Kunjungi Mexerica</string>
     <string name="box_name">Nama</string>
     <string name="box_not_available">Pembuatan komputer Mexerica tidak lagi tersedia untuk tim ini.</string>

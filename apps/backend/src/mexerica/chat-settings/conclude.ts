@@ -1,4 +1,4 @@
-import { agentConversations } from '@/lib/agent/db/shared'
+import { closeInputRequestRecord } from '@/lib/agent/db/closed-input-requests'
 import { AppError } from '@/lib/errors'
 
 import { chatConnectPublisher } from '../chat-connect-publisher'
@@ -23,16 +23,24 @@ export async function concludeSettingsCard(args: {
     at: new Date(),
     message: args.pending,
   }
-  const closed = await agentConversations().updateOne(
+  const closed = await closeInputRequestRecord(
     {
       sessionId: args.sessionId,
       userId: args.userId,
+      'inputRequests.id': args.requestId,
       inputRequests: { $elemMatch: { id: args.requestId, status: 'open' } },
     },
-    { $pull: { inputRequests: { id: args.requestId } }, $push: { waitingAnswers: entry } },
+    args.requestId,
+    'answered',
+    undefined,
+    undefined,
+    {
+      resolution: { source: 'mexerica', kind: 'answered' },
+      waitingAnswer: entry,
+    },
   )
 
-  return closed.modifiedCount === 1
+  return Boolean(closed)
 }
 
 /** Answers a settings card through the same answer as any other card, closing it as above. */

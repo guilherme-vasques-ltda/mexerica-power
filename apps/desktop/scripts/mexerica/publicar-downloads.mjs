@@ -5,6 +5,12 @@
 //   node scripts/mexerica/publicar-downloads.mjs desktop release
 //   node scripts/mexerica/publicar-downloads.mjs cli <folder with nuphos-*.tar.gz> <X.Y.Z>
 //   node scripts/mexerica/publicar-downloads.mjs whatsapp-bridge
+//   node scripts/mexerica/publicar-downloads.mjs blockmap release/Mexerica-X.Y.Z-arm64.zip ...
+//
+// Every .zip and .exe a feed names goes up with a .blockmap built from those very bytes (and an
+// AppImage with its embedded one), or the publish stops: without it every update downloads the
+// whole installer. An installer remade after the build (a ZIP from the notarized DMG) needs the
+// blockmap command before the publish.
 //
 // Needs R2_ACCOUNT_ID, R2_DOWNLOADS_ACCESS_KEY_ID and R2_DOWNLOADS_SECRET_ACCESS_KEY
 // (an R2 token limited to the bucket), and runs on the Mac whose Keychain holds the
@@ -28,10 +34,12 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { execFileSync as runFile } from 'node:child_process'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 
 import yaml from 'js-yaml'
 
@@ -86,6 +94,60 @@ export function contentType(name) {
   return 'application/octet-stream'
 }
 
+/** Installers electron-updater downloads by difference, through a .blockmap beside them. */
+const DIFFERENTIAL = /\.(zip|exe)$/u
+
+/** The block sizes a .blockmap lists add up to the size of the file it was built from. */
+export function blockmapSize(bytes) {
+  const map = JSON.parse(gunzipSync(bytes).toString('utf8'))
+
+  return (map.files ?? []).reduce((sum, file) => sum + file.sizes.reduce((a, b) => a + b, 0), 0)
+}
+
+/**
+ * The .blockmap an installer in a feed must carry, or null for one updated whole (.deb, .dmg).
+ * Without it, or with one built from other bytes (a ZIP remade after the build), every update
+ * from or to this version downloads the whole installer. An AppImage carries its own.
+ */
+function updateBlockmap(feed, entry, path, size) {
+  const name = entry.url
+
+  if (name.endsWith('.AppImage')) {
+    if (!(Number(entry.blockMapSize) > 0))
+      fail(`${feed}: ${name} has no embedded block map (blockMapSize)`)
+
+    return null
+  }
+  if (!DIFFERENTIAL.test(name)) return null
+  const remake = `run: node scripts/mexerica/publicar-downloads.mjs blockmap ${name}`
+
+  if (!existsSync(`${path}.blockmap`))
+    fail(`${name} has no .blockmap beside it, so updates would download it whole; ${remake}`)
+  const blockmap = readFileSync(`${path}.blockmap`)
+  let mapped
+
+  try {
+    mapped = blockmapSize(blockmap)
+  } catch {
+    fail(`${name}.blockmap is not a block map; ${remake}`)
+  }
+  if (mapped !== size) fail(`${name}.blockmap was built from other bytes; ${remake}`)
+
+  return blockmap
+}
+
+/** Writes <file>.blockmap the way electron-builder does, for an installer remade after the build. */
+export async function writeBlockmap(file) {
+  const require = createRequire(import.meta.url)
+  const builder = createRequire(require.resolve('electron-builder'))
+  const { buildBlockMap } = builder('app-builder-lib/out/targets/blockmap/blockmap.js')
+
+  await buildBlockMap(file, 'gzip', `${file}.blockmap`)
+  if (blockmapSize(readFileSync(`${file}.blockmap`)) !== readFileSync(file).length)
+    fail(`${file}.blockmap does not cover the whole file`)
+  console.log(`wrote ${basename(file)}.blockmap`)
+}
+
 /**
  * The Desktop upload plan from an electron-builder output folder: every
  * latest*.yml there must name one stable version, and every file it names must
@@ -121,8 +183,9 @@ export function desktopPlan(dir) {
       if (digest('sha512', bytes, 'base64') !== entry.sha512)
         fail(`${name}: sha512 differs from ${feed}`)
       files.set(name, bytes)
-      if (existsSync(`${path}.blockmap`))
-        files.set(`${name}.blockmap`, readFileSync(`${path}.blockmap`))
+      const blockmap = updateBlockmap(feed, entry, path, bytes.length)
+
+      if (blockmap) files.set(`${name}.blockmap`, blockmap)
     }
   }
   // The DMG goes up with the Mac feed only, so it is always checked with the Mac app.
@@ -192,21 +255,43 @@ export function cliPlan(dir, version, installScript) {
   }
 }
 
-/** The pinned WhatsApp bridge component (MEP-397): one host.mjs and its GPL license text. */
-export function whatsappBridgePlan(hostBytes, licenseBytes, pin) {
-  if (digest('sha256', hostBytes, 'hex') !== pin.hostSha256)
-    fail('built WhatsApp bridge host.mjs does not match the pinned sha256 in the app')
-  if (digest('sha256', licenseBytes, 'hex') !== pin.licenseSha256)
-    fail('WhatsApp bridge LICENSE does not match the pinned sha256 in the app')
-  const base = `${DESKTOP_PREFIX}/${WHATSAPP_BRIDGE_PREFIX}/${pin.version}`
+/**
+ * The WhatsApp bridge component (MEP-397): one host.mjs and its GPL license text, and the
+ * signed feed that names them (MEP-980), which the app checks before it downloads a version.
+ * The version the app pins must be built byte for byte.
+ */
+export function whatsappBridgePlan(hostBytes, licenseBytes, pin, version = pin.version) {
+  if (!STABLE.test(version)) fail(`the WhatsApp bridge version ${version} is not X.Y.Z`)
+  if (version === pin.version) {
+    if (digest('sha256', hostBytes, 'hex') !== pin.hostSha256)
+      fail('built WhatsApp bridge host.mjs does not match the pinned sha256 in the app')
+    if (digest('sha256', licenseBytes, 'hex') !== pin.licenseSha256)
+      fail('WhatsApp bridge LICENSE does not match the pinned sha256 in the app')
+  }
+  const folder = `${DESKTOP_PREFIX}/${WHATSAPP_BRIDGE_PREFIX}`
+  const files = [
+    ['host.mjs', hostBytes],
+    ['LICENSE', licenseBytes],
+  ]
+  const feed = {
+    version,
+    files: files.map(([name, bytes]) => ({
+      name,
+      sha256: digest('sha256', bytes, 'hex'),
+      size: bytes.length,
+    })),
+  }
 
   return {
-    version: pin.version,
-    files: [
-      { key: `${base}/host.mjs`, bytes: hostBytes },
-      { key: `${base}/LICENSE`, bytes: licenseBytes },
+    version,
+    files: files.map(([name, bytes]) => ({ key: `${folder}/${version}/${name}`, bytes })),
+    feeds: [
+      {
+        key: `${folder}/latest.json`,
+        bytes: Buffer.from(`${JSON.stringify(feed, null, 2)}\n`),
+        signed: true,
+      },
     ],
-    feeds: [],
   }
 }
 
@@ -246,7 +331,14 @@ export function buildWhatsappBridge(here) {
     },
   )
 
-  return whatsappBridgePlan(readFileSync(out), readFileSync(join(bridgeDir, 'LICENSE')), pin)
+  const { version } = JSON.parse(readFileSync(join(bridgeDir, 'package.json'), 'utf8'))
+
+  return whatsappBridgePlan(
+    readFileSync(out),
+    readFileSync(join(bridgeDir, 'LICENSE')),
+    pin,
+    version,
+  )
 }
 
 /**
@@ -490,9 +582,16 @@ export async function put(item, cacheControl, expected, send = fetch) {
 export function announcedVersion(key, bytes) {
   const text = bytes.toString('utf8')
 
-  return key.endsWith('.yml')
-    ? yaml.load(text, { schema: yaml.FAILSAFE_SCHEMA })?.version
-    : text.trim()
+  if (key.endsWith('.yml')) return yaml.load(text, { schema: yaml.FAILSAFE_SCHEMA })?.version
+  if (key.endsWith('/latest.json')) {
+    try {
+      return JSON.parse(text)?.version
+    } catch {
+      return undefined
+    }
+  }
+
+  return text.trim()
 }
 
 /**
@@ -506,7 +605,15 @@ export async function announcementState(plan, send = fetch) {
     const now = await current(item.key, send)
 
     etags.set(item.key, now?.etag ?? null)
-    if (!now || !(item.key.endsWith('.yml') || item.key === `${CLI_PREFIX}/latest`)) continue
+    if (
+      !now ||
+      !(
+        item.key.endsWith('.yml') ||
+        item.key.endsWith('/latest.json') ||
+        item.key === `${CLI_PREFIX}/latest`
+      )
+    )
+      continue
     const live = announcedVersion(item.key, now.bytes)
 
     // The same announcement already up is a publish that stopped halfway: it may finish.
@@ -538,6 +645,11 @@ async function main([kind, dir, version]) {
   const here = fileURLToPath(new URL('.', import.meta.url))
   let plan
 
+  if (kind === 'blockmap' && dir) {
+    for (const file of process.argv.slice(3)) await writeBlockmap(file)
+
+    return
+  }
   if (kind === 'desktop' && dir) {
     plan = desktopPlan(dir)
     if (
@@ -551,10 +663,10 @@ async function main([kind, dir, version]) {
     plan = buildWhatsappBridge(here)
   } else {
     fail(
-      'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge',
+      'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge | blockmap <installer>...',
     )
   }
-  // The bridge component is pinned by checksum in the app, so it needs no release key.
+  // Announcements (the update feeds, cli/latest and a component's latest.json) carry the release key.
   if ([...plan.files, ...plan.feeds].some((item) => item.signed))
     plan = withSignatures(plan, keychainKey())
   const etags = await announcementState(plan)

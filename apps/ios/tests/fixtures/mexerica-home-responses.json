@@ -182,8 +182,14 @@
       {
        "id": "q1",
        "category": "approval",
-       "question": "Posso cancelar o pedido 4821? Ele parece duplicado do 4820",
-       "askedAt": "2026-12-11T12:12:00Z"
+       "question": "Posso cancelar o pedido 4821?",
+       "body": "O pedido **4821** parece repetir o **4820**: mesmo cliente, mesmos itens e 2 minutos de diferença.\n\n- O 4820 já foi pago e separado.\n- O 4821 ainda não foi cobrado.",
+       "options": [
+        "Cancelar o 4821",
+        "Manter os dois"
+       ],
+       "askedAt": "2026-12-11T12:12:00Z",
+       "status": "open"
       }
      ]
     },
@@ -224,6 +230,46 @@
      "readSeq": 4,
      "lastMessage": {
       "text": "Pronto para revisar",
+      "from": null
+     }
+    },
+    {
+     "sessionId": "t4",
+     "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+     "title": "Responder avaliações da semana",
+     "firstMessage": "Responder avaliações da semana",
+     "messageCount": 4,
+     "createdAt": "2026-12-11T08:30:00Z",
+     "lastActiveAt": "2026-12-11T08:30:00Z",
+     "isOwner": true,
+     "readOnly": false,
+     "agentRuntime": "claude-code",
+     "runtimeId": "11111111-1111-4111-8111-111111111111",
+     "runtimeLabel": "Mac mini",
+     "activitySeq": 4,
+     "readSeq": 4,
+     "lastMessage": {
+      "text": "7 respostas prontas para você ler",
+      "from": null
+     }
+    },
+    {
+     "sessionId": "t5",
+     "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+     "title": "Planejar a promoção de Natal",
+     "firstMessage": "Planejar a promoção de Natal",
+     "messageCount": 4,
+     "createdAt": "2026-12-11T08:00:00Z",
+     "lastActiveAt": "2026-12-11T08:00:00Z",
+     "isOwner": true,
+     "readOnly": false,
+     "agentRuntime": "claude-code",
+     "runtimeId": "11111111-1111-4111-8111-111111111111",
+     "runtimeLabel": "Mac mini",
+     "activitySeq": 4,
+     "readSeq": 4,
+     "lastMessage": {
+      "text": "Sugestão: kits com 10% até dia 20",
       "from": null
      }
     }
@@ -1284,6 +1330,725 @@
   "body": {
    "id": "a1",
    "enabled": false
+  }
+ },
+ "GET /agent/conversations?pendingDecision=true": {
+  "status": 200,
+  "body": {
+   "conversations": [
+    {
+     "sessionId": "t1",
+     "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+     "title": "Conferir pedido duplicado 4820",
+     "firstMessage": "Conferir pedido duplicado 4820",
+     "messageCount": 4,
+     "createdAt": "2026-12-11T11:00:00Z",
+     "lastActiveAt": "2026-12-11T11:00:00Z",
+     "isOwner": true,
+     "readOnly": false,
+     "agentRuntime": "claude-code",
+     "runtimeId": "11111111-1111-4111-8111-111111111111",
+     "runtimeLabel": "Mac mini",
+     "activitySeq": 4,
+     "readSeq": 4,
+     "lastMessage": {
+      "text": "Os dois pedidos têm o mesmo cliente",
+      "from": null
+     },
+     "inputRequests": [
+      {
+       "id": "q1",
+       "category": "approval",
+       "question": "Posso cancelar o pedido 4821?",
+       "body": "O pedido **4821** parece repetir o **4820**: mesmo cliente, mesmos itens e 2 minutos de diferença.\n\n- O 4820 já foi pago e separado.\n- O 4821 ainda não foi cobrado.",
+       "options": [
+        "Cancelar o 4821",
+        "Manter os dois"
+       ],
+       "askedAt": "2026-12-11T12:12:00Z",
+       "status": "open"
+      }
+     ]
+    },
+    {
+     "sessionId": "financeiro",
+     "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+     "title": "Financeiro",
+     "firstMessage": "Financeiro",
+     "messageCount": 10,
+     "createdAt": "2026-11-01T08:00:00Z",
+     "lastActiveAt": "2026-12-11T11:52:00Z",
+     "isOwner": true,
+     "readOnly": false,
+     "agentRuntime": "claude-code",
+     "runtimeId": "11111111-1111-4111-8111-111111111111",
+     "runtimeLabel": "Mac mini",
+     "avatar": "06-degas",
+     "activitySeq": 2,
+     "readSeq": 2,
+     "inputRequests": [
+      {
+       "id": "q2",
+       "category": "approval",
+       "question": "Pago hoje o boleto do fornecedor?",
+       "body": "Boleto de **R$ 1.240,00** da Papelaria Central, com vencimento na sexta.",
+       "options": [
+        "Pagar hoje",
+        "Agendar para sexta"
+       ],
+       "askedAt": "2026-12-11T11:52:00Z",
+       "status": "open"
+      }
+     ]
+    }
+   ],
+   "parents": [],
+   "nextCursor": null,
+   "hasMore": false
+  }
+ },
+ "GET /agent/conversations?scope=shared": {
+  "status": 200,
+  "body": {
+   "conversations": [],
+   "parents": [],
+   "nextCursor": null,
+   "hasMore": false
+  }
+ },
+ "GET /agent/triggers": {
+  "status": 200,
+  "body": []
+ },
+ "POST /agent/conversations/t1/decisions/q1/answer": {
+  "status": 200,
+  "body": {
+   "ok": true
+  }
+ },
+ "POST /agent/conversations/financeiro/decisions/q2/answer": {
+  "status": 200,
+  "body": {
+   "ok": true
+  }
+ },
+ "GET /agent/conversations/t1": {
+  "status": 200,
+  "body": {
+   "sessionId": "t1",
+   "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+   "title": "Conferir pedido duplicado 4820",
+   "firstMessage": "Confira se o pedido 4821 é repetido do 4820.",
+   "messageCount": 2,
+   "createdAt": "2026-12-11T09:00:00Z",
+   "lastActiveAt": "2026-12-11T09:10:00Z",
+   "isOwner": true,
+   "readOnly": false,
+   "agentRuntime": "claude-code",
+   "runtimeId": "11111111-1111-4111-8111-111111111111",
+   "runtimeLabel": "Mac mini",
+   "runtimeState": {
+    "schemaVersion": 2,
+    "epoch": "loja",
+    "revision": 1,
+    "state": "idle",
+    "phase": "idle",
+    "actions": {
+     "send": true,
+     "cancel": false,
+     "reply": false,
+     "steer": false
+    }
+   },
+   "messages": [
+    {
+     "id": "t1-m0",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Confira se o pedido 4821 é repetido do 4820."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      }
+     }
+    },
+    {
+     "id": "t1-m1",
+     "role": "assistant",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Os dois pedidos têm o mesmo cliente, os mesmos itens e 2 minutos de diferença. O 4820 já foi pago; o 4821 ainda não foi cobrado. Deixei a pergunta na sua Caixa de entrada antes de cancelar qualquer coisa."
+      }
+     ]
+    }
+   ],
+   "messagesFirstIndex": 0
+  }
+ },
+ "GET /agent/conversations/t3": {
+  "status": 200,
+  "body": {
+   "sessionId": "t3",
+   "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+   "title": "Relatório de vendas de novembro",
+   "firstMessage": "Monte o relatório de vendas de novembro e me diga o que mudou em relação a outubro.",
+   "messageCount": 4,
+   "createdAt": "2026-12-11T09:00:00Z",
+   "lastActiveAt": "2026-12-11T09:10:00Z",
+   "isOwner": true,
+   "readOnly": false,
+   "agentRuntime": "claude-code",
+   "runtimeId": "11111111-1111-4111-8111-111111111111",
+   "runtimeLabel": "Mac mini",
+   "runtimeState": {
+    "schemaVersion": 2,
+    "epoch": "loja",
+    "revision": 1,
+    "state": "idle",
+    "phase": "idle",
+    "actions": {
+     "send": true,
+     "cancel": false,
+     "reply": false,
+     "steer": false
+    }
+   },
+   "messages": [
+    {
+     "id": "t3-m0",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Monte o relatório de vendas de novembro e me diga o que mudou em relação a outubro."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      }
+     }
+    },
+    {
+     "id": "t3-m1",
+     "role": "assistant",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Pronto. Novembro fechou com 412 pedidos, 9% acima de outubro.\n\n**O que mudou**\n- Ticket médio subiu de R$ 86 para R$ 93.\n- Os kits de presente foram 31% das vendas.\n- Frete grátis acima de R$ 150 trouxe 58 pedidos.\n\nA planilha completa está pronta para revisar."
+      }
+     ]
+    },
+    {
+     "id": "t3-m2",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Ótimo. Quais produtos ficaram parados?"
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      }
+     }
+    },
+    {
+     "id": "t3-m3",
+     "role": "assistant",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Três itens venderam menos de 5 unidades no mês: caneca azul, agenda 2026 e o kit viagem. Sugiro uma promoção antes do Natal. Quer que eu prepare o texto com a Redatora?"
+      }
+     ]
+    }
+   ],
+   "messagesFirstIndex": 0
+  }
+ },
+ "POST /agent/conversations/t1/read": {
+  "status": 200,
+  "body": {
+   "activitySeq": 4,
+   "readSeq": 4
+  }
+ },
+ "POST /agent/conversations/t3/read": {
+  "status": 200,
+  "body": {
+   "activitySeq": 4,
+   "readSeq": 4
+  }
+ },
+ "GET /agent/conversations/chat-financeiro": {
+  "status": 200,
+  "body": {
+   "sessionId": "chat-financeiro",
+   "kind": "channel",
+   "title": "Financeiro",
+   "messages": [
+    {
+     "id": "f0",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Bom dia! Como ficou o caixa de ontem?"
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      },
+      "sentAt": "2026-12-11T11:40:00.000Z"
+     },
+     "createdAt": "2026-12-11T11:40:00.000Z"
+    },
+    {
+     "id": "f1",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Bom dia, Ana. Ontem entraram **R$ 3.482,00** em 37 pedidos e saíram R$ 912,00 em frete e embalagens."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "agent",
+       "id": "financeiro",
+       "displayName": "Financeiro",
+       "agentRuntime": "claude-code"
+      },
+      "sentAt": "2026-12-11T11:41:00.000Z"
+     },
+     "createdAt": "2026-12-11T11:41:00.000Z"
+    },
+    {
+     "id": "f2",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "O saldo do dia ficou em R$ 2.570,00. A planilha de dezembro já está atualizada."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "agent",
+       "id": "financeiro",
+       "displayName": "Financeiro",
+       "agentRuntime": "claude-code"
+      },
+      "sentAt": "2026-12-11T11:42:00.000Z"
+     },
+     "createdAt": "2026-12-11T11:42:00.000Z"
+    },
+    {
+     "id": "f3",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "E as contas desta semana?"
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      },
+      "sentAt": "2026-12-11T11:43:00.000Z"
+     },
+     "createdAt": "2026-12-11T11:43:00.000Z"
+    },
+    {
+     "id": "f4",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "São duas: o boleto da Papelaria Central, de R$ 1.240,00, vence na sexta, e a mensalidade da loja virtual, de R$ 89,00, vence no sábado."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "agent",
+       "id": "financeiro",
+       "displayName": "Financeiro",
+       "agentRuntime": "claude-code"
+      },
+      "sentAt": "2026-12-11T11:44:00.000Z"
+     },
+     "createdAt": "2026-12-11T11:44:00.000Z"
+    },
+    {
+     "id": "f5",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Deixei na sua Caixa de entrada a pergunta sobre pagar o boleto hoje ou agendar para sexta."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "agent",
+       "id": "financeiro",
+       "displayName": "Financeiro",
+       "agentRuntime": "claude-code"
+      },
+      "sentAt": "2026-12-11T11:45:00.000Z"
+     },
+     "createdAt": "2026-12-11T11:45:00.000Z"
+    }
+   ],
+   "messagesFirstIndex": 0,
+   "messageCount": 6,
+   "transcriptUpdatedAt": "2026-12-11T11:46:00.000Z",
+   "isOwner": true,
+   "canManage": true,
+   "readOnly": false,
+   "activitySeq": 10,
+   "readSeq": 10,
+   "timelineEvents": [],
+   "faces": [
+    {
+     "id": "financeiro",
+     "name": "Financeiro",
+     "agent": {
+      "avatar": "06-degas",
+      "provider": "claude-code"
+     }
+    }
+   ]
+  }
+ },
+ "GET /agent/conversations/chat-financeiro/agents": {
+  "status": 200,
+  "body": {
+   "agents": [
+    {
+     "sessionId": "financeiro",
+     "title": "Financeiro",
+     "ownerId": "507f1f77bcf86cd799439011",
+     "avatar": "06-degas"
+    }
+   ]
+  }
+ },
+ "POST /agent/conversations/chat-financeiro/read": {
+  "status": 200,
+  "body": {
+   "activitySeq": 10,
+   "readSeq": 10
+  }
+ },
+ "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/capabilities": {
+  "status": 200,
+  "body": {
+   "berga": 1
+  }
+ },
+ "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/tower": {
+  "status": 200,
+  "body": {
+   "items": [
+    {
+     "sessionId": "t1",
+     "title": "Conferir pedido duplicado 4820",
+     "status": "attention",
+     "owned": true,
+     "source": "task",
+     "updatedAt": "2026-12-11T12:12:00Z"
+    }
+   ],
+   "requests": [],
+   "bots": [],
+   "nextCursor": null,
+   "asOf": "2026-12-11T12:41:00Z",
+   "proposals": [
+    {
+     "id": "p-repor",
+     "kind": "handoff",
+     "name": "Estoque",
+     "botId": "estoque",
+     "role": "Repor os 3 itens abaixo do mínimo\n\nPedir ao fornecedor as canecas, as agendas e os kits antes do Natal.",
+     "originSessionId": "berga-chat",
+     "createdAt": "2026-12-11T12:30:00Z"
+    },
+    {
+     "id": "p-marketing",
+     "kind": "bot",
+     "name": "Marketing",
+     "role": "Cria as campanhas e os posts da loja.",
+     "originSessionId": "berga-chat",
+     "createdAt": "2026-12-11T12:20:00Z"
+    }
+   ]
+  }
+ },
+ "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/proposals/p-repor/answer": {
+  "status": 200,
+  "body": {
+   "requestId": "r1"
+  }
+ },
+ "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/proposals/p-marketing/answer": {
+  "status": 200,
+  "body": {}
+ },
+ "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/chat": {
+  "status": 200,
+  "body": {
+   "sessionId": "berga-chat"
+  }
+ },
+ "GET /agent/conversations/berga-chat": {
+  "status": 200,
+  "body": {
+   "sessionId": "berga-chat",
+   "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+   "title": "Berga",
+   "firstMessage": "",
+   "messageCount": 4,
+   "createdAt": "2026-12-11T09:00:00Z",
+   "lastActiveAt": "2026-12-11T09:10:00Z",
+   "isOwner": true,
+   "readOnly": false,
+   "agentRuntime": "claude-code",
+   "runtimeId": "11111111-1111-4111-8111-111111111111",
+   "runtimeLabel": "Mac mini",
+   "runtimeState": {
+    "schemaVersion": 2,
+    "epoch": "loja",
+    "revision": 1,
+    "state": "idle",
+    "phase": "idle",
+    "actions": {
+     "send": true,
+     "cancel": false,
+     "reply": false,
+     "steer": false
+    }
+   },
+   "messages": [
+    {
+     "id": "berga-chat-m0",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Como está a loja hoje? O que precisa de mim?"
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      }
+     }
+    },
+    {
+     "id": "berga-chat-m1",
+     "role": "assistant",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o boleto do fornecedor.\n\nPosso pedir ao Estoque para repor os itens antes do Natal."
+      }
+     ]
+    },
+    {
+     "id": "berga-chat-m2",
+     "role": "user",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Pode pedir."
+      }
+     ],
+     "metadata": {
+      "version": 1,
+      "sender": {
+       "type": "user",
+       "id": "507f1f77bcf86cd799439011",
+       "displayName": "Ana Souza",
+       "avatarURL": ""
+      }
+     }
+    },
+    {
+     "id": "berga-chat-m3",
+     "role": "assistant",
+     "parts": [
+      {
+       "type": "text",
+       "text": "Combinado. O repasse para o Estoque está esperando a sua confirmação na lista de pedidos."
+      }
+     ]
+    }
+   ],
+   "messagesFirstIndex": 0,
+   "berga": true
+  }
+ },
+ "POST /agent/conversations/berga-chat/read": {
+  "status": 200,
+  "body": {
+   "activitySeq": 4,
+   "readSeq": 4
+  }
+ },
+ "GET /mexerica-voice/capabilities": {
+  "status": 200,
+  "body": {
+   "voice": {
+    "version": 1,
+    "call": [
+     "speech",
+     "realtime"
+    ],
+    "keys": [
+     "openai",
+     "google"
+    ],
+    "realtime": [
+     "openai"
+    ],
+    "stt": [
+     "openai"
+    ],
+    "tts": [
+     "openai"
+    ],
+    "speechVoices": [],
+    "limits": {
+     "maxCallSeconds": 1800,
+     "silenceSeconds": 60
+    },
+    "relay": {
+     "protocol": 1,
+     "audio": [
+      "pcm16-24k"
+     ],
+     "maxCallSeconds": 1800,
+     "providers": [
+      "openai"
+     ],
+     "silenceChoices": [
+      30,
+      60,
+      120,
+      300
+     ],
+     "berga": 1,
+     "bergaActs": 1
+    },
+    "settingsV2": true
+   }
+  }
+ },
+ "GET /mexerica-voice/keys": {
+  "status": 200,
+  "body": {
+   "keys": [
+    {
+     "provider": "openai",
+     "last4": "AB12",
+     "status": "ok",
+     "checkedAt": "2026-12-11T12:00:00.000Z"
+    }
+   ]
+  }
+ },
+ "GET /mexerica-voice/realtime/openai/options": {
+  "status": 200,
+  "body": {
+   "options": {
+    "provider": "openai",
+    "models": [
+     "gpt-realtime"
+    ],
+    "defaultModel": "gpt-realtime",
+    "voices": [
+     "marin",
+     "cedar"
+    ],
+    "defaultVoice": "marin"
+   }
+  }
+ },
+ "GET /mexerica-voice/relay/berga-drive": {
+  "status": 200,
+  "body": {
+   "version": 1,
+   "actions": [
+    "event"
+   ],
+   "minutes": [
+    5,
+    10,
+    15
+   ]
+  }
+ },
+ "GET /agent/mexerica-transcription/capabilities": {
+  "status": 200,
+  "body": {
+   "transcription": {
+    "version": 1,
+    "personalKey": true,
+    "managed": true
+   }
+  }
+ },
+ "GET /agent/mexerica-transcription/usage": {
+  "status": 200,
+  "body": {
+   "usage": {
+    "usedMinutes": 252,
+    "limitMinutes": 600
+   }
+  }
+ },
+ "GET /agent/mexerica-transcription/keys": {
+  "status": 200,
+  "body": {
+   "keys": []
   }
  }
 }

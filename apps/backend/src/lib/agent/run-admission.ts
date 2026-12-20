@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
@@ -92,11 +93,18 @@ export async function hasActiveAgentRunForSession(
   return (await activeRunForSession(userId, sessionId)) !== null
 }
 
+export type SessionRunClaim = (() => void) & {
+  readonly token?: string
+  readonly signal?: AbortSignal
+  readonly isLost?: () => boolean
+  readonly verify?: () => Promise<boolean>
+}
+
 export async function claimAgentRunForSession(
   userId: string,
   sessionId: string,
   runtimeOperation = false,
-): Promise<(() => void) | null> {
+): Promise<SessionRunClaim | null> {
   // Redis is what keeps two backend replicas from moving or deleting the same
   // conversation at once. Development runs a single replica — and the local dev
   // stack has no Redis at all — so the in-process reservation below is already
@@ -135,16 +143,37 @@ export async function claimAgentRunForSession(
     throw error
   }
   let released = false
-
-  return () => {
-    if (released) return
-    released = true
-    if (agentRunSessionReservations.get(key) === token) {
-      agentRunSessionReservations.delete(key)
-    }
-    // Only once the reservation is gone can the next turn claim the session.
-    void releaseRemoteReservation().then(() => {
-      sessionReleased(userId, sessionId)
-    })
+  const remote = releaseRemoteReservation as {
+    signal?: AbortSignal
+    isLost?: () => boolean
+    verify?: () => Promise<boolean>
   }
+  const isLost = () =>
+    released || agentRunSessionReservations.get(key) !== token || Boolean(remote.isLost?.())
+  const verify = async (): Promise<boolean> => {
+    if (isLost()) return false
+    if (remote.verify) return await remote.verify()
+
+    return true
+  }
+
+  return Object.assign(
+    () => {
+      if (released) return
+      released = true
+      if (agentRunSessionReservations.get(key) === token) {
+        agentRunSessionReservations.delete(key)
+      }
+      // Only once the reservation is gone can the next turn claim the session.
+      void releaseRemoteReservation().then(() => {
+        sessionReleased(userId, sessionId)
+      })
+    },
+    {
+      token,
+      ...(remote.signal ? { signal: remote.signal } : {}),
+      isLost,
+      verify,
+    },
+  )
 }

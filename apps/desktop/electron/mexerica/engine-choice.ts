@@ -1,26 +1,29 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { BrowserWindow } from 'electron'
+
 import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
-import { createDeviceAgent, removeDeviceAgent } from '../atlas/boxes.ts'
+import { showAppDialog } from '../app-dialog.ts'
 import { listRuntimeInstances } from '../atlas/runtime-instances.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
-import {
-  commitLocalAgent,
-  discardLocalAgent,
-  engineCatalog,
-  engineIssue,
-  getLocalRuntimeState,
-  setLocalCustomProvider,
-} from '../main/local-runtime/index.ts'
+import { t } from '../main/i18n.ts'
+import { engineCatalog, engineIssue, getLocalRuntimeState } from '../main/local-runtime/index.ts'
 import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
+import {
+  engineCardsOff,
+  offerFeatures,
+  profileSwitchEnabled,
+} from '../main/mexerica/engine/activation.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
+import { verifiedCard } from '../main/mexerica/engine/provider-checks.ts'
 
 import { engineWindow } from './app-window.ts'
-import { readLinks, writeLinks } from './connect-ai.ts'
+import { readLinks } from './connect-ai.ts'
 import { capable } from './engine-capabilities.ts'
+import { engineModels } from './engine-models.ts'
 import { confirmedVps } from './vps-engine.ts'
 
 import type { EngineSetup, EngineSwitch } from '../../src/mexerica/engine/contract'
@@ -33,37 +36,17 @@ function check(event: IpcMainInvokeEvent) {
 const id = (value: unknown): value is string =>
   typeof value === 'string' && /^[\w-]{1,200}$/u.test(value)
 
-async function installed(
-  account: SignedIn,
-  team: string,
-  runtimeId: string,
-  source?: string,
-  externalId?: string,
-) {
+async function installed(account: SignedIn, team: string, runtimeId: string, source?: string) {
   if (!id(team) || !id(runtimeId)) throw unavailable()
   const waits = [0, 150, 300, 600, 1200, 2400]
 
-  // A new installation also needs time for its first signed-in report to reach the server.
-  if (externalId) waits.push(...Array.from({ length: 15 }, () => 4000))
   for (const wait of waits) {
     if (wait) await delay(wait, undefined, { signal: account.signal })
     stillCurrent(account)
     const catalog = await listRuntimeInstances(team)
     const entry = catalog.find((row) => row.id === runtimeId)
-    const external = externalId ? catalog.find((row) => row.id === externalId) : undefined
 
     stillCurrent(account)
-    if (
-      externalId &&
-      (external?.provider !== 'opencode' ||
-        external.status !== 'active' ||
-        !external.local?.online ||
-        external.local.signedIn !== true ||
-        external.local.ownerUserId !== account.userId ||
-        external.local.deviceId !== entry?.local?.deviceId ||
-        external.local.instanceId !== source)
-    )
-      continue
     if (
       entry?.local?.online &&
       entry.local.signedIn === true &&
@@ -81,8 +64,11 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
   const account = await agentAccount()
 
   if (!id(team) || !engineCatalog || !(await capable(account))) throw unavailable()
+  if (engineCardsOff(account.signal).has(setup.card)) throw unavailable()
   const model =
-    setup.card === 'mexerica' ? await offeredModel(account, setup.model) : setup.value?.models[0]
+    setup.card === 'mexerica'
+      ? await offeredModel(account, setup.model)
+      : await verifiedCard(setup, account.signal)
 
   if (!model) throw unavailable()
   stillCurrent(account)
@@ -92,6 +78,55 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
   await installed(account, team, entry.runtimeId)
 
   return entry
+}
+
+const confirmingLegacy = new WeakSet<IpcMainInvokeEvent['sender']>()
+
+async function adoptLegacy(event: IpcMainInvokeEvent, team: string, instanceId: string) {
+  check(event)
+  const window = BrowserWindow.fromWebContents(event.sender)
+
+  if (
+    !window ||
+    !id(team) ||
+    !id(instanceId) ||
+    !engineCatalog ||
+    confirmingLegacy.has(event.sender)
+  )
+    throw unavailable()
+  confirmingLegacy.add(event.sender)
+  try {
+    const account = await agentAccount()
+
+    if (!(await capable(account))) throw unavailable()
+    const saved = await engineCatalog.legacyForApproval(instanceId)
+
+    stillCurrent(account)
+    if (!saved) throw unavailable()
+    const confirmed = await showAppDialog(window, {
+      title: t('Use the saved key'),
+      message: t('Use this saved connection on {server}?', { server: new URL(account.api).host }),
+      detail: t(
+        'The key already saved on this computer is used. Existing Bots keep the AI they use now.',
+      ),
+      confirmLabel: t('Use the saved key'),
+      cancelLabel: t('Cancel'),
+    })
+
+    if (!confirmed) return null
+    check(event)
+    stillCurrent(account)
+    if (!(await capable(account))) throw unavailable()
+    check(event)
+    const profile = await engineCatalog.adoptLegacy(instanceId, saved.ref)
+
+    stillCurrent(account)
+    await installed(account, team, profile.runtimeId, instanceId)
+
+    return profile
+  } finally {
+    confirmingLegacy.delete(event.sender)
+  }
 }
 
 // Borrow only an actual connection on this device. A manual or free model never opts in.
@@ -123,7 +158,7 @@ async function borrow(account: SignedIn, team: string, source: string, model?: s
   const profile =
     value ??
     (await engineCatalog.connect(
-      { card: card?.card ?? 'mexerica', label: saved?.name || 'Mexerica Engine' },
+      { card: card?.card ?? 'mexerica', label: saved?.name || 'Mexerica AI' },
       selected,
       instance,
     ))
@@ -142,89 +177,26 @@ async function engineForNewBot(
   if (!MEXERICA_ENGINE_ENABLED) return null
   check(event)
   if (!id(source) || !id(team)) return null
-  const embedded = source.includes('_mexerica-engine_')
-
-  if (!embedded && !engineCatalog) return null
+  if (!source.includes('_mexerica-engine_')) return null
   const account = await agentAccount()
 
   if (!(await capable(account))) return null
-  if (embedded) {
-    if (!source.startsWith(`local_${account.userId}_${readDeviceIdentity().deviceId}_`))
-      return confirmedVps(account, team, source, model)
-    if (!engineCatalog) throw unavailable()
-    const state = engineCatalog.current() ?? (await engineCatalog.refresh())
+  if (!source.startsWith(`local_${account.userId}_${readDeviceIdentity().deviceId}_`))
+    return confirmedVps(account, team, source, model)
+  if (!engineCatalog) throw unavailable()
+  const state = engineCatalog.current() ?? (await engineCatalog.refresh())
 
-    if (
-      !state.profiles.some(
-        (row) => row.runtimeId === source && row.ready && (!model || row.model === model),
-      )
+  if (
+    !state.profiles.some(
+      (row) =>
+        row.runtimeId === source &&
+        row.ready &&
+        (!model || (row.models ?? [row.model]).includes(model)),
     )
-      throw unavailable()
+  )
+    throw unavailable()
 
-    return installed(account, team, source)
-  }
-
-  return borrow(account, team, source, model)
-}
-
-async function installExternal(account: SignedIn, team: string, from: string) {
-  const profile = engineCatalog?.current()?.profiles.find((row) => row.runtimeId === from)
-  const { userId } = account
-
-  if (!profile || !engineCatalog || !userId) throw unavailable()
-  const device = readDeviceIdentity().deviceId
-  const target = (source: string) => `local_${userId}_${device}_opencode_${source}`
-  const added: { created?: string; linked?: boolean } = {}
-
-  try {
-    const source = await engineCatalog.share(
-      profile.instanceId,
-      async (row, settings) => {
-        stillCurrent(account)
-        const agent = await createDeviceAgent(device, team, 'opencode', row.label)
-
-        stillCurrent(account)
-        if (!id(agent.instanceId) || agent.runtimeId !== target(agent.instanceId))
-          throw unavailable()
-        added.created = agent.instanceId
-        // Saving a card commits the pending instance. Managed connections have no card to save.
-        if (settings) await setLocalCustomProvider('opencode', settings, agent.instanceId)
-        else await commitLocalAgent(agent.instanceId)
-        stillCurrent(account)
-
-        return agent.instanceId
-      },
-      async (instanceId) => {
-        const runtimeId = target(instanceId)
-
-        await installed(account, team, from, instanceId, runtimeId)
-        stillCurrent(account)
-        if (profile.kind === 'card') {
-          writeLinks([...readLinks(), { instanceId, runtimeId, card: profile.card }])
-          added.linked = true
-        }
-      },
-    )
-
-    return target(source)
-  } catch {
-    stillCurrent(account)
-    const { created, linked } = added
-
-    if (created) {
-      try {
-        if (linked) writeLinks(readLinks().filter((link) => link.instanceId !== created))
-      } finally {
-        try {
-          await removeDeviceAgent(device, team, created, true)
-        } catch {
-          stillCurrent(account)
-          await discardLocalAgent(created)
-        }
-      }
-    }
-    throw new Error('OpenCode setup failed.')
-  }
+  return installed(account, team, source)
 }
 
 async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
@@ -249,7 +221,23 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
     if (!selected) throw unavailable()
     target = selected.id
   }
-  if (target === 'external') target = await installExternal(account, teamId, fromRuntimeId)
+  if (
+    target === 'external' ||
+    (fromRuntimeId.includes('_mexerica-engine_') && !target.includes('_mexerica-engine_'))
+  )
+    throw unavailable()
+  if (!input.recover && fromRuntimeId.includes('_mexerica-engine_')) {
+    const direct = engineCatalog
+      ?.current()
+      ?.profiles.filter(
+        (row) => row.primary && row.ready && row.kind === 'card' && !row.sourceInstanceId,
+      )
+    const from = direct?.find((row) => row.runtimeId === fromRuntimeId)
+    const to = direct?.find((row) => row.runtimeId === target)
+
+    if (!profileSwitchEnabled(account.signal) || !from || to?.card !== from.card || from === to)
+      throw unavailable()
+  }
   stillCurrent(account)
 
   return callJson(
@@ -287,14 +275,25 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return state
+    return { ...state, ...offerFeatures(account.signal) }
   },
   'agent:engineConnect': setup,
+  'agent:engineAdoptLegacy': adoptLegacy,
+  'agent:engineModels': engineModels,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {
     check(event)
     if (!engineCatalog || !id(instanceId) || !(await capable(await agentAccount())))
       throw unavailable()
     await engineCatalog.remove(instanceId)
+  },
+  'agent:engineRename': async (event: IpcMainInvokeEvent, instanceId: string, label: string) => {
+    check(event)
+    const account = await agentAccount()
+
+    if (!engineCatalog || !id(instanceId) || !(await capable(account))) throw unavailable()
+    stillCurrent(account)
+    await engineCatalog.rename(instanceId, label)
+    stillCurrent(account)
   },
   'agent:engineChange': change,
 }

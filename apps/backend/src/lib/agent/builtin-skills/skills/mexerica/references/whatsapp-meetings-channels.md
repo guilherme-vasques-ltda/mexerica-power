@@ -1,0 +1,29 @@
+# WhatsApp, Recall.ai Meeting Bots & Other Channels
+
+## WhatsApp per Bot
+Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a separate GPL-3.0 process using **Baileys** (WhatsApp Web protocol).
+- **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Bot.
+- **Two run modes:**
+  - **Server mode:** bridge talks to the backend over a local Unix socket; session is encrypted in MongoDB with AES-256-GCM.
+  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending only HMAC chat keys to the server.
+- **Pairing:** QR code or pairing code.
+- **Cautious defaults per Bot (`Bot settings → WhatsApp`):**
+  - Wake mode: **`on-demand`** (options: `on-demand`, `each-message`, or `interval` 15–1,440 min, default 60).
+  - Power: **`view`** (read-only; options: `view`, `reply-direct`, `reply-groups`).
+  - Send mode: **`ask`** (always asks your approval before sending; option: `auto`).
+  - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled.
+  - Audio/video transcription: saved sealed directly onto the incoming message.
+- **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
+
+## Meeting Bots (Recall.ai)
+Configured by a team Admin under **Settings → General → Meeting bots** (BYOK Recall.ai key — does not consume workspace tool credits or require Recall dashboard webhooks).
+- **Regions:** `us-west-2` (default), `us-east-1`, `eu-central-1`, `ap-northeast-1`.
+- **Real-time transcription:** **Deepgram (`nova-3`)** with `multi` language (covers 9 of 10 app languages; Traditional Chinese `zh-TW` requires setting `zh-TW` explicitly) or `recallai`. Optional separate speaker streams.
+- **Default limits:** waiting room timeout **5 min**, empty call timeout **5 min**, max meeting duration **2 hours**, **1 concurrent meeting bot per team**, up to **20 meeting bots per team per 24 h**.
+- **Reading your meetings from another AI app:** an AI app connected to Mexerica with **your own key** can list your meeting bots, see a meeting's speakers and read its transcript page by page (read only). It sees only meetings you started in that team; keys of a Bot or of a task cannot read them. Transcripts are kept for **90 days**.
+- **Joining a meeting via Berga:** Berga checks the Bot's `meetingJoin` status and points you to the Bot's direct chat so you approve the meeting card yourself — Berga does not delegate joining directly.
+
+## Other Channels
+- **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Bots in shared channels, and mention `@` participants.
+- **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.
+- **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Bots draft replies and **you always publish them manually**.

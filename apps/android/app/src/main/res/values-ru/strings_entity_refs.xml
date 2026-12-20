@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">Тодо</string>
+    <string name="entity_schedule">Расписание</string>
+    <string name="entity_inbox">Входящие</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">Задача</string>
+    <string name="entity_done">Готово</string>
+    <string name="entity_overdue">Просрочено</string>
+    <string name="entity_active">Активный</string>
+    <string name="entity_paused">Приостановлено</string>
+    <string name="entity_ended">Закончено</string>
+    <string name="entity_needs_reply">Нужен ваш ответ</string>
+    <string name="entity_answered">Ответил</string>
+    <string name="entity_snoozed">Отложено</string>
+    <string name="entity_withdrawn">снято</string>
+    <string name="entity_running">Бег</string>
+    <string name="entity_waiting">Жду тебя</string>
+    <string name="entity_archived">В архиве</string>
+    <string name="entity_due_today">Срок оплаты сегодня, %1$s</string>
+    <string name="entity_unavailable_title">Товар недоступен</string>
+    <string name="entity_unavailable_detail">Удалено или вам не предоставлен доступ</string>
+    <string name="entity_unavailable">Недоступно</string>
+    <string name="entity_open_task">Открыть задачу</string>
+    <string name="entity_items">Предметы</string>
+    <string name="entity_more">+%1$d подробнее</string>
+</resources>

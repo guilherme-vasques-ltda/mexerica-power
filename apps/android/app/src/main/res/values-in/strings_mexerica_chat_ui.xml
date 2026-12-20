@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_callout_note">Catatan</string>
+    <string name="mexerica_callout_tip">Tips</string>
+    <string name="mexerica_callout_important">Penting</string>
+    <string name="mexerica_callout_warning">Peringatan</string>
+    <string name="mexerica_callout_caution">Hati-hati</string>
+    <string name="chat_ui_trend_up">Naik</string>
+    <string name="chat_ui_trend_down">Turun</string>
+    <string name="chat_ui_trend_flat">Tidak berubah</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Computer Mexerica</string>
+    <string name="box_setup">Configurazione motore IA</string>
+    <string name="box_connect">Collega un computer</string>
+    <string name="box_guide_body">I tuoi Bot e le tue attività hanno bisogno di un motore IA. Collega il computer con Mexerica Desktop o chiedi a un amministratore del team di condividerne uno.</string>
+    <string name="box_description">Un computer Linux gestito da Mexerica per te, con Claude Code, Codex, Mexerica e altri strumenti IA. Accedi con il tuo account.</string>
+    <string name="box_description_opencode">Un computer Linux gestito da Mexerica per te, con Claude Code, Codex, OpenCode e altri strumenti IA. Accedi con il tuo account.</string>
+    <string name="box_step1">1. Apri Mexerica sul tuo computer.</string>
+    <string name="box_step2">2. Accedi e scegli questo team.</string>
+    <string name="box_step3">3. Collega il computer e aggiungi un motore IA.</string>
+    <string name="box_body">Un computer Linux con Claude Code, Codex, Mexerica e altri strumenti IA. I computer attivi contano nei vCPU del tuo piano; quelli in pausa no.</string>
+    <string name="box_body_opencode">Un computer Linux con Claude Code, Codex, OpenCode e altri strumenti IA. I computer attivi contano nei vCPU del tuo piano; quelli in pausa no.</string>
+    <string name="box_name_help">Lascialo vuoto per chiamarlo %1$s.</string>
+    <string name="box_create">Crea computer</string>
+    <string name="box_creating">Creazione…</string>
+    <string name="box_starting">Avvio del computer e relativa autonomia, in genere da 10 a 30 secondi...</string>
+    <string name="box_ready">Il tuo computer è in esecuzione. Scegli uno strumento AI per accedere.</string>
+    <string name="box_failed">Impossibile avviare il computer.</string>
+    <string name="box_timeout">Il computer non si è avviato dopo 5 minuti.</string>
+    <string name="box_plan">Scegli un piano in Mexerica sul tuo computer.</string>
+    <string name="box_state_starting">Inizio</string>
+    <string name="box_state_connecting">Connessione</string>
+    <string name="box_state_paused">In pausa</string>
+    <string name="box_state_error">Non è iniziato</string>
+    <string name="box_resume">Riprendi</string>
+    <string name="box_create_failed">Impossibile creare il computer</string>
+    <string name="box_refresh_failed">Impossibile aggiornare i computer. Riprova.</string>
+    <string name="box_resume_failed">Impossibile riprendere il computer. Riprova.</string>
+    <string name="box_uncertain">La richiesta potrebbe essere riuscita. Controlla Computer e IA prima di crearne un altro.</string>
+    <string name="box_visit">Visita Mexerica</string>
+    <string name="box_name">Nome</string>
+    <string name="box_not_available">La creazione di un computer Mexerica non è più disponibile per questo team.</string>
+</resources>

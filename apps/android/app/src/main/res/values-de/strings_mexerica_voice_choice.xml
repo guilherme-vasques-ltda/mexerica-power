@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">Modell</string>
+    <string name="mexerica_voice_voice">Stimme</string>
+    <string name="mexerica_voice_preview">Höre sich eine Vorschau an</string>
+    <string name="mexerica_voice_preview_stop">Vorschau stoppen</string>
+    <string name="mexerica_voice_preview_text">Hallo! Dies ist die Stimme, die dir die Antworten vorliest.</string>
+    <string name="mexerica_voice_choice_failed">Die Stimme konnte nicht gespeichert werden</string>
+    <string name="mexerica_voice_choices_failed">Die Stimmen konnten nicht geladen werden</string>
+    <string name="mexerica_voice_choices_retry">Versuche es erneut</string>
+    <string name="mexerica_voice_preview_failed">Die Vorschau konnte nicht abgespielt werden</string>
+</resources>

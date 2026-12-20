@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { buildAgentCard } from '@/lib/lark/card'
 import {
   CARDLESS_TOOLS,
@@ -9,6 +10,7 @@ import {
   textDelta,
 } from '@/lib/lark/stream-sink-frames'
 import { logEvent } from '@/lib/observability'
+import { CHANNEL_BLOCK_MAX_CHARS, blocksToText } from '@/mexerica/chat-ui/to-channel'
 import { parseSseDataPayload } from '@/routes/agent-stream-watchdog'
 
 import type { LarkCardState, LarkStep } from '@/lib/lark/card'
@@ -239,12 +241,13 @@ export class LarkAgentRunSink {
   // last text segment (the final answer), falling back to the full body if there
   // was only ever one block.
   private finalBody(): string {
-    return this.lastBlock.trim() || this.body.trim()
+    return blocksToText(this.lastBlock.trim() || this.body.trim(), CHANNEL_BLOCK_MAX_CHARS)
   }
 
   private state(phase: LarkCardState['phase']): LarkCardState {
     return {
-      body: phase === 'running' ? this.body : this.finalBody(),
+      body:
+        phase === 'running' ? blocksToText(this.body, CHANNEL_BLOCK_MAX_CHARS) : this.finalBody(),
       steps: this.steps,
       phase,
       ...(phase !== 'running' ? { sessionId: this.sessionId } : {}),

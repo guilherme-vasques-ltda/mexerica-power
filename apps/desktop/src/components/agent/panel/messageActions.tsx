@@ -156,7 +156,7 @@ export function AssistantMessageActions({
       )}
     >
       <CopyMessageButton text={text} label={t('Copy response')} shortcut={alwaysVisible} />
-      <ReadAloudButton text={text} />
+      <ReadAloudButton text={text} bot={decision} />
       {decision && (
         <EngineFeature>
           <ReviewDraft key={`${decision.messageId}-review`} {...decision} text={text} />

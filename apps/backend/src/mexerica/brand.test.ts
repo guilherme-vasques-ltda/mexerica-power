@@ -16,4 +16,12 @@ describe('brandText (server error/notice text)', () => {
 
     expect(brandText(technical)).toBe(technical)
   })
+
+  test('a word a translation hyphenates to it shows the brand too', () => {
+    expect(brandText('Dein Nuphos-Plan')).toBe('Dein Mexerica-Plan')
+    expect(brandText('Nuphos-এ ফিরে যান')).toBe('Mexerica-এ ফিরে যান')
+    expect(brandText('Nuphos-Setup.exe X-Nuphos-Device-Id')).toBe(
+      'Nuphos-Setup.exe X-Nuphos-Device-Id',
+    )
+  })
 })

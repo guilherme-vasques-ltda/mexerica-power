@@ -28,10 +28,11 @@ import {
 import { botScreenStore } from './connection-policy-scope'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
+import { calendarPolicyConnections } from './google-calendar/policy-connections'
 import { queryServerBoundary } from './mcp-query-profile'
 
 import type { ChatAnswerRouteDeps } from './chat-connect-answer'
-import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
+import type { ConnectionReach, PolicyView } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -104,6 +105,7 @@ export async function managedConnections(
       account: doc.login || null,
       reach: doc.composioAccountId ? 'dispatch' : 'handout',
     })),
+    ...(await calendarPolicyConnections(userId, teamId)),
     ...catalog.map((row): ManagedConnection => ({
       connection: catalogConnectionKey(row.id),
       source: 'composio',
@@ -157,12 +159,6 @@ export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
       await publish(args)
     },
   },
-}
-
-type PolicyView = {
-  mode: ConnectionPolicyMode | 'unset'
-  effects: ConnectionEffect[]
-  revision: number
 }
 
 /**

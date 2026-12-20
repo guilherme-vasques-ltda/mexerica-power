@@ -1,4 +1,5 @@
 import { runtimeTypingIn } from '../../lib/runtimeExecution'
+import { runFailed } from '../../mexerica/home/runFailed'
 import { ChatIcon } from '../channels/channelParts'
 
 import { activityOf } from './bot-activity'
@@ -64,6 +65,7 @@ export function botChatRow({
     foldedStatus: undefined,
     // A question wins over an unread post, as on a chat's row; reading clears only the unread one.
     dot: activity.kind === 'asking' ? 'waiting' : unread ? 'unread' : null,
+    failed: runFailed(bot?.runtimeState) || Boolean(chat.failed),
     // The motion says "working"; the mark keeps only what asks for attention.
     // Unset otherwise, so a pinned face can show the row's dot in its place.
     trailing:

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">写真を撮る</string>
+    <string name="mx_composer_no_camera">このデバイスにはカメラアプリがありません。代わりに「写真」から選んでください。</string>
+</resources>

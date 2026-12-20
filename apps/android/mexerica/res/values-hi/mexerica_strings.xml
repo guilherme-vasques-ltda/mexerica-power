@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reply_file_unavailable">फ़ाइल उपलब्ध नहीं</string>
+    <string name="mexerica_mfa_verifying">सत्यापन किया जा रहा है...</string>
+    <string name="mexerica_mfa_use_authenticator">अपने प्रमाणक ऐप का उपयोग करें</string>
+    <string name="mexerica_mfa_use_recovery">पुनर्प्राप्ति कोड का उपयोग करें</string>
+    <string name="mexerica_mfa_confirm_title">पुष्टि करें कि यह आप ही हैं</string>
+    <string name="mexerica_mfa_confirm_body">जारी रखने के लिए अपने प्रमाणक ऐप से एक कोड दर्ज करें।</string>
+    <string name="mexerica_mfa_continue">जारी रखें</string>
+    <string name="mexerica_github_account_organization">संगठन</string>
+    <string name="mexerica_github_account_user">उपयोगकर्ता</string>
+</resources>

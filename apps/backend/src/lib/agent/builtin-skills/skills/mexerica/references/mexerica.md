@@ -1,0 +1,44 @@
+# Mexerica Overview, Profile, Appearance, Sync, Updates & Help
+
+## What Mexerica is
+Mexerica is an open-source workspace where a team works with persistent AI **Bots** and one-off **Tasks** in shared or private chats, coordinated by **Berga** (the team's CEO/coordinator). It runs across Desktop (macOS, Windows, Linux), Mobile (iOS, Android), Chrome extension, and CLI (`mexerica`), against Mexerica Cloud or a self-hosted server.
+
+- **Teams / Workspaces:** Everything — Bots, Berga chat, Tasks, Projects, Connectors, Skills, Memories, Computers, and personal areas — is isolated per team. Switch teams from the team switcher at the top of the sidebar.
+- **Getting the apps:** Download Desktop, iOS, or Android and sign in with the **same account** (Google, Apple, or e-mail code). The new device joins your existing teams and syncs automatically.
+
+## Settings navigation
+Desktop organizes settings into clear groups:
+- **You:** Profile, Appearance (includes Notices and focus + Bot reactions), Personal instructions, Sync my setup, Files and storage (when enabled).
+- **Team:** General, Members, Billing, Instructions, Skills, Memories, Archived, Audit log.
+- **Bots:** Bot settings, Automatic approvals (when Berga is active).
+- **AI and voice:** AI for Bots, Voice.
+- **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
+- **Connections:** Webhooks.
+- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode).
+- **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
+
+## Profile
+In **Settings → Profile**, edit your avatar (upload & crop or remove), display name (up to 100 chars), and username (1–40 chars: letters, numbers, `_`, `-`). Your sign-in e-mail is read-only. **Log out** signs out only this computer.
+
+## Appearance, Style, Theme, Language & App Icons
+In **Settings → Appearance**:
+- **Style:** **Mexerica** (Light = warm Mexerica light; Dark = Slate / Ardósia) or **Classic** (Light = Porcelain; Dark = Graphite).
+- **Theme:** **System**, **Light**, or **Dark**.
+- **Language:** 21 supported languages (`en`, `pt-BR`, `pt-PT`, `es`, `es-AR`, `fr`, `it`, `de`, `pl`, `ru`, `uk`, `hi`, `bn`, `ur` [RTL], `gn`, `id`, `ja`, `ko`, `th`, `zh-CN`, `zh-TW`), saved locally and to your account. You can also switch language on the sign-in screen before logging in.
+- **App icon:** 20 selectable icons (shown while the app is open; the OS shows the default icon when closed).
+- **Notices and focus** (anchored in Appearance when Berga is active): configure Berga notice sources (Calendar, E-mail, Git — all off by default), Focus mode, Daily summary (on by default, no AI), and Quiet hours (default 22:00–08:00, `America/Sao_Paulo`).
+- **Bot reactions and emoji** (when enabled on the server): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.
+
+## Personal instructions
+In **Settings → Personal instructions**, write standing preferences that apply only to **your** Bots and Tasks in the current team (injected after team instructions; nobody else sees them).
+- **Limits:** up to 20 snippets per scope, 120 chars title, 8,000 chars per snippet, 24,000 chars total per scope. Each snippet can be toggled on or off individually.
+
+## Sync my setup
+In **Settings → Sync my setup**, mirror local skill folders (e.g. `~/.claude/skills`, quick add for `~/.codex/skills`, or any custom folder) and `~/.claude/CLAUDE.md` read-only into your personal Skills and Personal instructions for this team.
+- Toggle **Keep in sync while open** or click **Sync now**.
+- Skills over **4 MB** are skipped; each AI loads a limited number of files and MB of personal skills, so smaller skills sync first. When two folders share a skill name, the first folder wins. Editing a synced skill inside the app will be overwritten on the next sync.
+- Skills with symlinks pointing outside their folder stay blocked until you review and allow them manually.
+
+## App updates & Help
+- **Settings → Updates:** downloads updates in the background. **Restart** asks confirmation because it interrupts running local tasks. **Install updates automatically** restarts only after **10 minutes** of keyboard/mouse inactivity with **zero** tasks running on this computer. AI CLI programs update in **AI for Bots**.
+- **Settings → Help:** keyboard shortcuts (`Cmd+/` or `Ctrl+/`), the 3 latest **What's new** notes, an **Update** button when ready, and a link to the full changelog.

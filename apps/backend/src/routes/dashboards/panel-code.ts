@@ -15,7 +15,7 @@ export async function assertNoEmbeddedKey(code: string): Promise<void> {
     throw new AppError(
       400,
       'panel_code_has_key',
-      `Panel code ${found.replace(/^content /, '')}. Select the credential in the panel's credentialAccess and read it with nuphos.get instead.`,
+      `Panel code ${found.replace(/^content /, '')}. Select the credential in the panel's credentialAccess and read it with mexerica.get instead.`,
     )
   }
 }

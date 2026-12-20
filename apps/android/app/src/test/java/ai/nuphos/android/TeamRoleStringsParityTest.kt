@@ -9,7 +9,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 /**
- * The role names, summaries and can / can't rows read word for word as on Desktop, in every language (#6839).
+ * The role names, summaries and can / can't rows read word for word as on Desktop, in every language (#6839, MEP-1335).
  * Desktop's `memberRows.ts` gives the English for each role and row, its locale files the translations.
  */
 class TeamRoleStringsParityTest {
@@ -17,7 +17,13 @@ class TeamRoleStringsParityTest {
     /** `apps/android/app/src/main/res/values` → `apps`. */
     private val apps = generateSequence(values) { it.parentFile }.elementAt(6)
     private val desktop = File(apps, "desktop/src")
-    private val locales = mapOf("es" to "es", "fr" to "fr", "in" to "id", "ja" to "ja", "ko" to "ko", "pt" to "pt-BR", "pt-rBR" to "pt-BR", "th" to "th", "zh-rCN" to "zh-CN", "zh-rTW" to "zh-TW")
+    private val locales = mapOf(
+        "b+gn" to "gn", "bn" to "bn", "de" to "de", "es" to "es", "es-rAR" to "es-AR", "fr" to "fr", "hi" to "hi", "in" to "id",
+        "it" to "it", "ja" to "ja", "ko" to "ko", "pl" to "pl", "pt" to "pt-BR", "pt-rBR" to "pt-BR", "pt-rPT" to "pt-PT",
+        "ru" to "ru", "th" to "th", "uk" to "uk", "ur" to "ur", "zh-rCN" to "zh-CN", "zh-rTW" to "zh-TW",
+    )
+    /** Desktop's plain English for source text that names an internal part (`mexerica/plain-text/en.json`). */
+    private val plainEnglish = Json.parseToJsonElement(File(desktop, "mexerica/plain-text/en.json").readText()).jsonObject
 
     private val stringPattern = Regex("""<string name="([^"]+)">(.*?)</string>""")
     private fun stringsIn(dir: File): Map<String, String> = dir.listFiles { f -> f.name.startsWith("strings") && f.extension == "xml" }!!
@@ -46,7 +52,10 @@ class TeamRoleStringsParityTest {
 
     @Test fun englishMatchesDesktop() {
         val android = stringsIn(values)
-        for ((key, english) in expectedEnglish()) assertEquals("values/$key", english, android[key])
+        for ((key, english) in expectedEnglish()) {
+            val shown = plainEnglish[english]?.jsonPrimitive?.content ?: english
+            assertEquals("values/$key", shown, android[key])
+        }
     }
 
     @Test fun everyLanguageMatchesDesktopsTranslation() {

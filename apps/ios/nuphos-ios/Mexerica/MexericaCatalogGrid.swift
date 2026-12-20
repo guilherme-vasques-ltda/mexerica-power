@@ -188,11 +188,14 @@ enum MexericaCatalogGrid {
     enum Item: Identifiable {
         case native(Connector, ConnectorBinding)
         case catalog(Card)
+        /// An official MCP server the person signs in to on their own (MEP-1032).
+        case official(MexericaOfficialMcp.Provider)
 
         var id: String {
             switch self {
             case .native(let connector, let binding): "native:\(connector.key):\(binding.id)"
             case .catalog(let card): "catalog:\(card.slug)"
+            case .official(let provider): "official-mcp:\(provider.id)"
             }
         }
 
@@ -200,18 +203,23 @@ enum MexericaCatalogGrid {
             switch self {
             case .native(let connector, _): connector.title.lowercased()
             case .catalog(let card): card.name.lowercased()
+            case .official(let provider): provider.known.name.lowercased()
             }
         }
     }
 
     /// The bindings of `native` that match the search, and the cards placed here, mixed and sorted by name
     /// (a native connector's bindings stay in their order).
-    static func items(_ place: Place, native: [(Connector, [ConnectorBinding])], cards: [Card], query: String) -> [Item] {
+    static func items(_ place: Place, native: [(Connector, [ConnectorBinding])], cards: [Card], query: String,
+                      official: [MexericaOfficialMcp.Provider] = []) -> [Item] {
         let bound = native.flatMap { connector, bindings in
             bindings.filter { matches(query, $0.label, $0.detail, connector.title, connector.key) }.map { Item.native(connector, $0) }
         }
         let placed = cards.filter { $0.place == place }.map(Item.catalog)
-        return (bound + placed).enumerated()
+        let signIns = official
+            .filter { self.place(serverCategory: $0.known.category) == place && matches(query, $0.known.name, $0.id) }
+            .map(Item.official)
+        return (bound + placed + signIns).enumerated()
             .sorted { $0.element.sortName == $1.element.sortName ? $0.offset < $1.offset : $0.element.sortName < $1.element.sortName }
             .map(\.element)
     }

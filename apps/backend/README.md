@@ -25,7 +25,7 @@ local Unix socket — never import bridge code into `apps/backend`.
 - `scripts/` — Operational tooling including `scripts/nuphos-admin.ts`
   (packaged into the container as `/usr/local/bin/nuphos-admin`),
   `scripts/generate-api-schema.ts`, and `scripts/setup-local-database-key.ts`.
-- [`Dockerfile`](Dockerfile) — Multi-stage `oven/bun:1.4.3-alpine` production
+- [`Dockerfile`](Dockerfile) — Multi-stage `oven/bun:1.4.5-alpine` production
   image running as unprivileged `bun` user on port `3000`.
 
 ### Core Runtime Stack

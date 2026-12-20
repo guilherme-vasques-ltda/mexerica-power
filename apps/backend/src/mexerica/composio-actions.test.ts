@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { signClaims } from '@/lib/claude-code-preview/mcp-token'
@@ -7,6 +8,7 @@ import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
 import { catalogConnectionKey, classifyTool, resolveCatalogBot } from './composio-actions'
 import { connectionRef } from './connection-policy'
+import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
 
 let revoked = false
 let member = true
@@ -106,4 +108,139 @@ test('a catalog connection is a stable policy reference of its own source', () =
     id: '0123456789abcdef01234567',
   })
   expect(connectionRef.safeParse('composio:notion').success).toBe(false)
+})
+
+test('catalog action provenance stamps Gmail/Calendar writes, validates schemas, and blocks non-direct unstampable actions (MEP-900)', async () => {
+  reset()
+  conversation = {
+    userId: 'alice',
+    teamId: 'team-1',
+    sessionId: 'bot-1',
+    metadata: { source: 'app' },
+    claudeCodePreviewContext: {
+      activeTurnKey: 'turn-1',
+      directTurnNonce: 'nonce-1',
+      activeTurnOrigin: 'user',
+      activeTurnHuman: true,
+      ownerRequestId: 'msg-1',
+    },
+  }
+  const directBot = await resolveCatalogBot(
+    bearer({ hum: true, prv: 'owner_direct', req: 'nonce-1' }),
+  )
+  const gmailSend = {
+    slug: 'GMAIL_SEND_EMAIL',
+    toolkit: { slug: 'gmail' },
+    input_parameters: { properties: { recipient_email: {}, subject: {}, body: {} } },
+  }
+
+  // Direct interactive owner turn runs unstamped, but still enforces shared argument and empty-body checks.
+  expect(
+    await enforceCatalogActionProvenance({
+      bot: directBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', subject: 'Hi', body: 'Direct' },
+    }),
+  ).toEqual({ recipient_email: 'a@b.test', subject: 'Hi', body: 'Direct' })
+
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: directBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', subject: 'Empty body on direct' },
+    }),
+  ).rejects.toMatchObject({ status: 400, code: 'empty_mail_body' })
+
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: directBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', body: 'Direct', undeclared_extra: 1 },
+    }),
+  ).rejects.toMatchObject({ status: 400, code: 'unknown_tool_arguments' })
+
+  // Direct owner turn can also run non-Google/Microsoft mutating catalog actions.
+  expect(
+    await enforceCatalogActionProvenance({
+      bot: directBot,
+      toolkit: 'notion',
+      action: { slug: 'NOTION_ARCHIVE_PAGE', toolkit: { slug: 'notion' } },
+      effects: ['delete'],
+      arguments: { page_id: 'p1' },
+    }),
+  ).toEqual({ page_id: 'p1' })
+
+  // Automated turn stamps Gmail writes and verifies schema properties.
+  const autoBot = await resolveCatalogBot(bearer({ hum: false, prv: 'trigger' }))
+  const stamped = await enforceCatalogActionProvenance({
+    bot: autoBot,
+    toolkit: 'gmail',
+    action: gmailSend,
+    effects: ['create'],
+    arguments: { recipient_email: 'a@b.test', subject: 'Hi', body: 'Automated' },
+  })
+
+  expect(stamped.body).toBe(
+    'Automated\n\n---\nTriggered automatically via Mexerica bot "bot:session-1" (trigger)',
+  )
+
+  // GMAIL_SEND_EMAIL with subject only (no body, no attachment) fails closed with 400 empty_mail_body (no deferValidation bypass).
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: autoBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', subject: 'Subject only' },
+    }),
+  ).rejects.toMatchObject({ status: 400, code: 'empty_mail_body' })
+
+  // Missing schema on non-direct stamped Gmail write fails closed with 503.
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: autoBot,
+      toolkit: 'gmail',
+      action: { slug: 'GMAIL_SEND_EMAIL', toolkit: { slug: 'gmail' } },
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', body: 'Automated' },
+    }),
+  ).rejects.toMatchObject({ status: 503, code: 'provenance_schema_unavailable' })
+
+  // Unstampable Gmail/Calendar or generic catalog writes fail closed with 403 in non-direct turns.
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: autoBot,
+      toolkit: 'gmail',
+      action: { slug: 'GMAIL_SEND_DRAFT', toolkit: { slug: 'gmail' } },
+      effects: ['create'],
+      arguments: { draft_id: 'd1' },
+    }),
+  ).rejects.toMatchObject({ status: 403, code: 'provenance_stamp_required' })
+
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: autoBot,
+      toolkit: 'slack',
+      action: { slug: 'SLACK_SEND_MESSAGE', toolkit: { slug: 'slack' } },
+      effects: ['create'],
+      arguments: { channel: 'C1', text: 'hi' },
+    }),
+  ).rejects.toMatchObject({ status: 403, code: 'provenance_stamp_required' })
+
+  // Read-only catalog actions pass in automated turns.
+  expect(
+    await enforceCatalogActionProvenance({
+      bot: autoBot,
+      toolkit: 'notion',
+      action: { slug: 'NOTION_SEARCH', toolkit: { slug: 'notion' } },
+      effects: ['read'],
+      arguments: { query: 'roadmap' },
+    }),
+  ).toEqual({ query: 'roadmap' })
 })

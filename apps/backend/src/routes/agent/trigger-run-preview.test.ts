@@ -37,6 +37,7 @@ useDb({
         }
       },
       findOne: async () => null,
+      updateMany: async () => ({ modifiedCount: 0 }),
     }),
   }),
 })

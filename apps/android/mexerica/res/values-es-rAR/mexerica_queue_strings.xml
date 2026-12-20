@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Enviar ahora</string>
+    <string name="mexerica_queue_send_now_hint">Enviar ahora se une al turno en curso y puede interrumpir la herramienta que se está ejecutando.</string>
+    <string name="mexerica_queue_reorder_failed">No se pudo cambiar el orden. La cola volvió al orden del servidor.</string>
+    <string name="mexerica_queue_drag">Mantené presionado y arrastra para reordenar</string>
+    <string name="mexerica_queue_edit">Editar</string>
+</resources>

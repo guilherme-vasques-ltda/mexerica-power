@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Bot پن کریں</string>
+    <string name="pins_unpin_bot">Bot کو ان پن کریں</string>
+    <string name="pins_pin">پن کریں</string>
+    <string name="pins_unpin">ان پن کریں</string>
+    <string name="pins_no_messages">ابھی تک کوئی پیغامات نہیں ہیں</string>
+    <string name="pins_needs_input">آپ کے ان پٹ کی ضرورت ہے</string>
+    <string name="pins_running">چل رہا ہے</string>
+    <string name="pins_unread">غیر پڑھی پوسٹس</string>
+</resources>

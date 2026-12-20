@@ -1,6 +1,6 @@
 // Finds the deleted teams past their 30 days and the due account deletions, and erases what the
-// inherited code keeps for them (MEP-183). Off unless MEXERICA_ORIGIN_ERASURE is set; until
-// MEXERICA_ORIGIN_ERASURE_APPLY is set too, a run only counts, per domain, what it would erase.
+// inherited code keeps for them (MEP-183). On by default: MEXERICA_ORIGIN_ERASURE=false turns it
+// off, and MEXERICA_ORIGIN_ERASURE_APPLY=false makes a run only count what it would erase.
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -11,12 +11,15 @@ import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
 import { accountTeams, deletionRequests } from './account-teams'
+import { COPIES_VERSION } from './anonymize'
+import { accountOAuthPending, mexericaData, teamOAuthPending } from './before-parent'
 import { pendingCollections } from './catalog'
 import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
-import { ensureJob, jobId, jobs } from './store'
+import { BLOCKED, ensureJob, jobId, jobs } from './store'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
+import { tracesDomain } from './traces'
 
 import type { Plan } from './executor'
 import type { Domain, Kind, Target } from './types'
@@ -29,11 +32,17 @@ export const ORIGIN_DOMAINS: Domain[] = [
   teamBoxes,
   teamPush,
   teamContent,
+  teamOAuthPending,
+  tracesDomain('team'),
+  mexericaData('team'),
   // A transfer it waits for needs the owner still able to sign in.
   accountTeams,
   accountIdentity,
   accountPersonal,
   accountVault,
+  accountOAuthPending,
+  tracesDomain('account'),
+  mexericaData('account'),
 ]
 
 export const planFor = (
@@ -120,7 +129,16 @@ export async function eraseOriginData(
   const ready = await jobs()
     .find({
       state: { $nin: ['done', 'superseded'] },
-      $or: [{ hold: { $exists: false } }, { 'hold.until': { $lte: now } }],
+      $or: [
+        { hold: { $exists: false } },
+        { 'hold.until': { $lte: now } },
+        // A disabled account waiting for its teams or a provider is anonymized without waiting.
+        {
+          kind: 'account',
+          state: { $in: BLOCKED },
+          'anonymized.copiesVersion': { $ne: COPIES_VERSION },
+        },
+      ],
     })
     .sort({ updatedAt: 1 })
     .limit(BATCH)

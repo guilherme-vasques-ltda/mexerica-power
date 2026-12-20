@@ -22,7 +22,7 @@ export type ChannelMention = {
 export type AgentMessageMention = { id: string; displayName: string; offset?: number }
 
 /** The message a message replies to, e.g. a Discord reply; `id` is a channel post's. */
-export type AgentMessageReply = { id?: string; authorName: string; text: string }
+export type AgentMessageReply = { id?: string; authorName: string; text: string; removed?: true }
 
 /** What a channel post sends as `replyTo`: either a post id or a selected excerpt. */
 export type ChannelReplyPayload = string | { messageId: string; text?: string }
@@ -36,6 +36,7 @@ export type AgentChannelPost = {
     displayName: string
     avatarURL?: string
     agentRuntime?: AgentProvider
+    removed?: true
   }
   text: string
   more: number

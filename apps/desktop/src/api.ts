@@ -70,6 +70,7 @@ import type { WindowVaultApi } from './api/window-vault.ts'
 import type { WindowVercelApi } from './api/window-vercel.ts'
 import type { WindowWebhooksApi } from './api/window-webhooks.ts'
 import type { WindowProjectWorkspacesApi } from './mexerica/project-workspaces/contract.ts'
+import type { WindowBotBridgeApi } from '../shared/mexerica/bot-bridge.ts'
 
 export * from './api/agent-audit-types.ts'
 export * from './api/agent-trigger-types.ts'
@@ -87,7 +88,8 @@ declare global {
   // autofix for this shape for that reason.
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface Window {
-    api: WindowK8sApi &
+    api: WindowBotBridgeApi &
+      WindowK8sApi &
       WindowAppApi &
       WindowTeamApi &
       WindowCloudflareApi &

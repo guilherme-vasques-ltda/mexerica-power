@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">Реклама, исследование продуктов, Amazon, Mercado Livre, Shopee и Titanos ERP. Только чтение.</string>
+    <string name="mexerica_official_mcp_text_otto">Материалы и черновики в Otto Doti. Только чтение.</string>
+    <string name="mexerica_official_mcp_text_visor">Ваши счета, карты, расходы и бюджеты через Open Finance. Только чтение.</string>
+    <string name="mexerica_official_mcp_text_higgsfield">Ваши проекты и генерации изображений и видео в Higgsfield. Только чтение.</string>
+    <string name="mexerica_official_mcp_text_helium10">Ключевые слова, товары, конкуренты и прибыль Amazon в Helium 10. Только чтение.</string>
+    <string name="mexerica_official_mcp_text_junglescout">Категории, бренды, продажи и ключевые слова Amazon в Jungle Scout. Только чтение.</string>
+    <string name="mexerica_official_mcp_unavailable">Пока недоступно на этом сервере</string>
+    <string name="mexerica_official_mcp_reconnect">Войдите снова</string>
+    <string name="mexerica_official_mcp_connected_line">Подключено · только вы</string>
+    <string name="mexerica_official_mcp_reconnect_line">Войдите снова, чтобы продолжить</string>
+    <string name="mexerica_official_mcp_closing">Отключение…</string>
+    <string name="mexerica_official_mcp_own_sign_in">Вы входите на странице сервиса. Mexerica никогда не видит ваш пароль.</string>
+    <string name="mexerica_official_mcp_broad_title">Широкое разрешение</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s даёт только широкое разрешение. Mexerica ограничивает его чтением.</string>
+    <string name="mexerica_official_mcp_broad_accept">Понимаю и хочу продолжить</string>
+    <string name="mexerica_official_mcp_disconnect">Отключить</string>
+    <string name="mexerica_official_mcp_disconnect_title">Отключить %1$s?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica сразу прекратит использовать аккаунт %1$s и попросит сервис отозвать доступ.</string>
+    <string name="mexerica_official_mcp_connected">%1$s подключён.</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s отключён.</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s отключён здесь, но сервис не подтвердил отзыв. Отзовите доступ и на сайте %1$s.</string>
+    <string name="mexerica_official_mcp_error_broad">Примите широкое разрешение, чтобы продолжить.</string>
+    <string name="mexerica_official_mcp_error_changed">Сервис изменил вход. Попробуйте позже.</string>
+    <string name="mexerica_official_mcp_error_expired">Срок входа истёк. Попробуйте снова.</string>
+    <string name="mexerica_official_mcp_error_cancelled">Вход отменен.</string>
+    <string name="mexerica_official_mcp_error_failed">Не удалось подключиться. Попробуйте снова.</string>
+</resources>

@@ -5,11 +5,20 @@ import ai.nuphos.android.data.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
+import okio.source
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 
@@ -22,7 +31,8 @@ class BotStorageApi(
     private val origin: String = BackendOrigin.forToken(token),
     private val bytesClient: OkHttpClient = plainClient,
 ) {
-    class Failed(val status: Int, val code: String? = null) : IOException("bot storage: HTTP $status")
+    /** A refusal, with the server's code and its message already in the person's language, when it sent them. */
+    class Failed(val status: Int, val code: String? = null, val serverMessage: String? = null) : IOException("bot storage: HTTP $status")
 
     companion object {
         /** A JSON answer of the storage routes is small; a bigger one is not the server's. */
@@ -52,7 +62,7 @@ class BotStorageApi(
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val answer = runCatching { response.body.source().takeIf { !it.request(MAX_ERROR_BYTES + 1) }?.buffer?.readUtf8() }.getOrNull()
-                    throw Failed(response.code, errorCode(answer))
+                    throw Failed(response.code, errorCode(answer), errorMessage(answer))
                 }
                 val source = response.body.source()
                 if (source.request(MAX_ANSWER_BYTES + 1)) throw IOException("bot storage: answer too large")
@@ -88,6 +98,13 @@ class BotStorageApi(
 
     /** Where the person's new files go in this team; null with no bucket of their own. */
     suspend fun connection() = StorageConnection.parse(send("GET", team("connection")))
+    /** The person's bucket and the services on offer, for the "Connect my storage" page (MEP-1270). */
+    suspend fun connectionPage() = StorageConnectionPage.parse(send("GET", team("connection")))
+    /** The server tests the bucket before it saves; changing a connection is the same call again. */
+    suspend fun saveConnection(form: StorageForm) = StorageConnection.parse(send("PUT", team("connection"), form.body()))
+        ?: throw IOException("bot storage: unreadable connection")
+    /** New files go back to the server's storage; nothing in the bucket is deleted. */
+    suspend fun disconnect() { send("DELETE", team("connection")) }
     suspend fun moves() = StorageMove.parseList(send("GET", team("moves")))
     suspend fun startMove() = StorageMove.parse(send("POST", team("moves")))
     suspend fun move(moveId: String) = StorageMove.parse(send("GET", team(BotStoragePaths.move(moveId))))
@@ -105,6 +122,32 @@ class BotStorageApi(
 
     /** Deletes the trash the person saw, one file at a time, never a file that arrived after; stops at the first refusal. */
     suspend fun emptyTrash(snapshot: TrashSnapshot) { snapshot.fileIds.forEach { delete(it) } }
+
+    /**
+     * Sends a file into [folder]: the server answers with a short signed link on itself, and the bytes go there as a
+     * stream of exactly [size] bytes, without the person's sign-in. The file the server confirms is returned.
+     */
+    suspend fun upload(folder: String, name: String, size: Long, contentType: String?, open: () -> InputStream?): StoredFile {
+        val body = buildJsonObject {
+            put("folder", folder)
+            put("name", name)
+            put("size", size)
+            contentType?.let { put("contentType", it) }
+        }.toString()
+        val ticket = UploadTicket.parse(send("POST", at("files"), body), origin)
+            ?: throw IOException("bot storage: refused upload link")
+        val bytes = object : RequestBody() {
+            override fun contentType() = contentType?.toMediaTypeOrNull()
+            override fun contentLength() = size
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) {
+                (open() ?: throw IOException("bot storage: unreadable file")).source().use { sink.writeAll(it) }
+            }
+        }
+        val answer = call(bytesClient, Request.Builder().url(ticket.url).put(bytes).header("Accept", "application/json").build())
+        val confirmed = runCatching { Json.parseToJsonElement(answer) }.getOrNull() as? JsonObject
+        return storedFileOf(confirmed?.get("file")) ?: ticket.file
+    }
 
     /** Writes the file's bytes to [out], from the server's own short-lived ticket link only. */
     suspend fun download(fileId: String, out: OutputStream) {

@@ -41,6 +41,18 @@ const COPY: Record<SupportedLanguage, Copy> = {
     confirmedTitle: 'Identidade confirmada',
     confirmed: 'Volte ao app para terminar. Você pode fechar esta janela.',
   },
+  'pt-PT': {
+    restartedSubject: 'O teu Cofre do {brand} foi reiniciado',
+    restarted:
+      'O teu Cofre do {brand} foi reiniciado em {when}, a partir do dispositivo "{device}". É um Cofre novo e vazio: os itens anteriores continuam selados e não voltam, e os teus outros dispositivos já não fazem parte dele.',
+    firstSubject: 'O teu Cofre do {brand} foi configurado',
+    first:
+      'O teu Cofre do {brand} foi configurado em {when}, no dispositivo "{device}", depois de confirmares a tua identidade.',
+    notYou:
+      'Não foste tu? Muda a tua palavra-passe agora e, em Definições → Conta → Dispositivos com sessão iniciada, termina as sessões que não reconheces.',
+    confirmedTitle: 'Identidade confirmada',
+    confirmed: 'Volta à app para terminar. Podes fechar esta janela.',
+  },
   es: {
     restartedSubject: 'Tu Bóveda de {brand} se reinició',
     restarted:
@@ -53,6 +65,18 @@ const COPY: Record<SupportedLanguage, Copy> = {
     confirmedTitle: 'Identidad confirmada',
     confirmed: 'Vuelve a la app para terminar. Puedes cerrar esta ventana.',
   },
+  'es-AR': {
+    restartedSubject: 'Tu Bóveda de {brand} se reinició',
+    restarted:
+      'Tu Bóveda de {brand} se reinició el {when}, desde el dispositivo "{device}". Es una Bóveda nueva y vacía: lo que había antes queda sellado y no vuelve, y tus otros dispositivos ya no están en ella.',
+    firstSubject: 'Tu Bóveda de {brand} está lista',
+    first:
+      'Tu Bóveda de {brand} se configuró el {when}, en el dispositivo "{device}", después de que confirmaste tu identidad.',
+    notYou:
+      '¿No fuiste vos? Cambiá tu contraseña ahora y, en Ajustes → Cuenta → Dispositivos con sesión iniciada, cerrá las sesiones que no reconozcas.',
+    confirmedTitle: 'Identidad confirmada',
+    confirmed: 'Volvé a la app para terminar. Podés cerrar esta ventana.',
+  },
   fr: {
     restartedSubject: 'Votre Coffre {brand} a été recommencé',
     restarted:
@@ -64,6 +88,114 @@ const COPY: Record<SupportedLanguage, Copy> = {
       'Ce n’était pas vous ? Changez votre mot de passe maintenant, puis dans Réglages → Compte → Appareils connectés, fermez les sessions que vous ne reconnaissez pas.',
     confirmedTitle: 'Identité confirmée',
     confirmed: 'Revenez à l’app pour terminer. Vous pouvez fermer cette fenêtre.',
+  },
+  it: {
+    restartedSubject: 'Il tuo Vault di {brand} è stato riavviato',
+    restarted:
+      'Il tuo Vault di {brand} è stato riavviato il {when}, dal dispositivo "{device}". È un Vault nuovo e vuoto: gli elementi precedenti restano sigillati e non tornano, e gli altri tuoi dispositivi non ne fanno più parte.',
+    firstSubject: 'Il tuo Vault di {brand} è stato configurato',
+    first:
+      'Il tuo Vault di {brand} è stato configurato il {when}, sul dispositivo "{device}", dopo che hai confermato la tua identità.',
+    notYou:
+      'Non eri tu? Cambia subito la password e vai in Impostazioni → Account → Dispositivi connessi per chiudere le sessioni che non riconosci.',
+    confirmedTitle: 'Identità confermata',
+    confirmed: 'Torna all’app per finire. Puoi chiudere questa finestra.',
+  },
+  de: {
+    restartedSubject: 'Dein {brand}-Tresor wurde neu gestartet',
+    restarted:
+      'Dein {brand}-Tresor wurde am {when} auf dem Gerät „{device}“ neu gestartet. Es ist ein neuer, leerer Tresor: frühere Einträge bleiben versiegelt und kommen nicht zurück, und deine anderen Geräte gehören nicht mehr dazu.',
+    firstSubject: 'Dein {brand}-Tresor wurde eingerichtet',
+    first:
+      'Dein {brand}-Tresor wurde am {when} auf dem Gerät „{device}“ eingerichtet, nachdem du deine Identität bestätigt hast.',
+    notYou:
+      'Das warst nicht du? Ändere sofort dein Passwort und beende unter Einstellungen → Konto → Angemeldete Geräte alle Sitzungen, die du nicht kennst.',
+    confirmedTitle: 'Identität bestätigt',
+    confirmed: 'Geh zurück zur App, um fertigzumachen. Du kannst dieses Fenster schließen.',
+  },
+  pl: {
+    restartedSubject: 'Twój Sejf {brand} został uruchomiony od nowa',
+    restarted:
+      'Twój Sejf {brand} został uruchomiony od nowa {when} na urządzeniu „{device}”. To nowy, pusty Sejf: wcześniejsze elementy pozostają zapieczętowane i nie wrócą, a inne Twoje urządzenia nie są już w nim zapisane.',
+    firstSubject: 'Twój Sejf {brand} został skonfigurowany',
+    first:
+      'Twój Sejf {brand} został skonfigurowany {when} na urządzeniu „{device}”, po potwierdzeniu Twojej tożsamości.',
+    notYou:
+      'To nie Ty? Zmień hasło od razu, a potem w Ustawienia → Konto → Zalogowane urządzenia zakończ sesje, których nie rozpoznajesz.',
+    confirmedTitle: 'Tożsamość potwierdzona',
+    confirmed: 'Wróć do aplikacji, aby dokończyć. Możesz zamknąć to okno.',
+  },
+  ru: {
+    restartedSubject: 'Твоё Хранилище {brand} было перезапущено',
+    restarted:
+      'Твоё Хранилище {brand} было перезапущено {when} с устройства «{device}». Это новое пустое Хранилище: прежние записи остаются запечатанными и не вернутся, а другие твои устройства больше в нём не состоят.',
+    firstSubject: 'Твоё Хранилище {brand} настроено',
+    first:
+      'Твоё Хранилище {brand} было настроено {when} на устройстве «{device}» после подтверждения твоей личности.',
+    notYou:
+      'Это был не ты? Сразу смени пароль, а затем в Настройки → Аккаунт → Подключённые устройства заверши сеансы, которые не узнаёшь.',
+    confirmedTitle: 'Личность подтверждена',
+    confirmed: 'Вернись в приложение, чтобы завершить. Это окно можно закрыть.',
+  },
+  uk: {
+    restartedSubject: 'Твоє Сховище {brand} було перезапущено',
+    restarted:
+      'Твоє Сховище {brand} було перезапущено {when} з пристрою «{device}». Це нове порожнє Сховище: попередні записи залишаються запечатаними й не повернуться, а інші твої пристрої більше не входять до нього.',
+    firstSubject: 'Твоє Сховище {brand} налаштовано',
+    first:
+      'Твоє Сховище {brand} було налаштовано {when} на пристрої «{device}» після підтвердження твоєї особи.',
+    notYou:
+      'Це був не ти? Одразу зміни пароль, а потім у Налаштування → Акаунт → Підключені пристрої заверши сеанси, яких не впізнаєш.',
+    confirmedTitle: 'Особу підтверджено',
+    confirmed: 'Повернися в застосунок, щоб завершити. Це вікно можна закрити.',
+  },
+  hi: {
+    restartedSubject: 'आपका {brand} Vault फिर से शुरू किया गया',
+    restarted:
+      'आपका {brand} Vault {when} को "{device}" डिवाइस से फिर से शुरू किया गया। यह एक नया, खाली Vault है: पुरानी चीज़ें बंद रहेंगी और वापस नहीं आएंगी, और आपके दूसरे डिवाइस अब इसमें नहीं हैं।',
+    firstSubject: 'आपका {brand} Vault सेट हो गया',
+    first:
+      'आपकी पहचान की पुष्टि होने के बाद {when} को "{device}" डिवाइस पर आपका {brand} Vault सेट हो गया।',
+    notYou:
+      'यह आप नहीं थे? अभी अपना पासवर्ड बदलें, फिर सेटिंग्स → अकाउंट → साइन-इन डिवाइस में जाकर अनजान सेशन बंद करें।',
+    confirmedTitle: 'पहचान की पुष्टि हो गई',
+    confirmed: 'पूरा करने के लिए ऐप पर वापस जाएं। आप यह विंडो बंद कर सकते हैं।',
+  },
+  bn: {
+    restartedSubject: 'আপনার {brand} Vault আবার শুরু করা হয়েছে',
+    restarted:
+      'আপনার {brand} Vault {when} তারিখে "{device}" ডিভাইস থেকে আবার শুরু করা হয়েছে। এটি একটি নতুন, খালি Vault: আগের আইটেমগুলো সিল করা থাকবে এবং ফিরে আসবে না, আর আপনার অন্য ডিভাইসগুলো আর এতে নেই।',
+    firstSubject: 'আপনার {brand} Vault সেট করা হয়েছে',
+    first:
+      'আপনার পরিচয় নিশ্চিত করার পর {when} তারিখে "{device}" ডিভাইসে আপনার {brand} Vault সেট করা হয়েছে।',
+    notYou:
+      'এটি আপনি নন? এখনই পাসওয়ার্ড পরিবর্তন করুন, তারপর সেটিংস → অ্যাকাউন্ট → সাইন-ইন করা ডিভাইস-এ গিয়ে অচেনা সেশনগুলো বন্ধ করুন।',
+    confirmedTitle: 'পরিচয় নিশ্চিত হয়েছে',
+    confirmed: 'শেষ করতে অ্যাপে ফিরে যান। আপনি এই উইন্ডোটি বন্ধ করতে পারেন।',
+  },
+  ur: {
+    restartedSubject: 'آپ کا {brand} Vault دوبارہ شروع کر دیا گیا ہے',
+    restarted:
+      'آپ کا {brand} Vault {when} کو "{device}" ڈیوائس سے دوبارہ شروع کیا گیا۔ یہ ایک نیا، خالی Vault ہے: پہلے والی چیزیں سیل رہیں گی اور واپس نہیں آئیں گی، اور آپ کی دوسری ڈیوائسز اب اس میں نہیں ہیں۔',
+    firstSubject: 'آپ کا {brand} Vault سیٹ ہو گیا ہے',
+    first:
+      'آپ کی شناخت کی تصدیق کے بعد {when} کو "{device}" ڈیوائس پر آپ کا {brand} Vault سیٹ ہو گیا۔',
+    notYou:
+      'یہ آپ نہیں تھے؟ ابھی اپنا پاس ورڈ بدلیں، پھر سیٹنگز → اکاؤنٹ → سائن ان ڈیوائسز میں جا کر انجان سیشن بند کریں۔',
+    confirmedTitle: 'شناخت کی تصدیق ہو گئی',
+    confirmed: 'مکمل کرنے کے لیے ایپ پر واپس جائیں۔ آپ یہ ونڈو بند کر سکتے ہیں۔',
+  },
+  gn: {
+    restartedSubject: 'Nde {brand} Vault oñepyrũ jey',
+    restarted:
+      'Nde {brand} Vault oñepyrũ jey {when}-pe, dispositivo "{device}" guive. Kóva peteĩ Vault pyahu ha nandi: umi mba’e ymaguare opyta oñembotypyrépe ha ndouvéima, ha ambue ne dispositivo ndoikévéima ipype.',
+    firstSubject: 'Nde {brand} Vault oñembosako’íma',
+    first:
+      'Nde {brand} Vault oñembosako’i {when}-pe, dispositivo "{device}"-pe, emoneĩ rire mávapa nde.',
+    notYou:
+      'Ndaha’éipa nde? Emoambue ko’ág̃a ne contraseña, ha upéi Configuración → Cuenta → Dispositivos conectados-pe emboty umi sesión ndereikuaáiva.',
+    confirmedTitle: 'Oñemoneĩ mávapa nde',
+    confirmed: 'Ejevy app-pe emohu’ã hag̃ua. Ikatu emboty ko ventana.',
   },
   id: {
     restartedSubject: 'Brankas {brand} Anda dimulai ulang',

@@ -22,11 +22,13 @@ export const teamLimit = 200
 const activeTeam = (teamId: ObjectId) => ({ _id: teamId, deletedAt: { $exists: false as const } })
 const activeUser = (userId: ObjectId) => ({ _id: userId, deletedAt: { $exists: false as const } })
 
-export function pilotCounterpart(actor: Actor) {
+export function taskAudience(actor: Actor) {
+  if (!config.mexericaSharedTasks.read) throw absent()
+  if (config.mexericaSharedTasks.teamMembers) return null
   const userId = actor.userId.toHexString()
   const pair = config.mexericaSharedTasks.pairs.get(actor.teamId.toHexString())
 
-  if (!config.mexericaSharedTasks.read || !pair) throw absent()
+  if (!pair) throw absent()
   if (pair[0] === userId) return new ObjectId(pair[1])
   if (pair[1] === userId) return new ObjectId(pair[0])
   throw absent()
@@ -38,13 +40,11 @@ export function sideOf(row: SharedTask, actor: Actor): Side {
 
 export const relation = (side: Side): TaskSide => (side === 'sender' ? 'sent' : 'received')
 
+export const canShareTasks = (member: NuphosTeamDoc['members'][number]) =>
+  !member.deletedAt && (member.role === 'ADMINISTRATOR' || member.role === 'EDITOR')
+
 export function eligible(team: NuphosTeamDoc, userId: ObjectId) {
-  return team.members.find(
-    (m) =>
-      m.userId.equals(userId) &&
-      !m.deletedAt &&
-      (m.role === 'ADMINISTRATOR' || m.role === 'EDITOR'),
-  )
+  return team.members.find((m) => m.userId.equals(userId) && canShareTasks(m))
 }
 
 function requireBinding(team: NuphosTeamDoc, actor: Actor) {
@@ -63,21 +63,25 @@ export function participant(binding: Binding, side: Side): Filter<SharedTask> {
   }
 }
 
-export function visible(actor: Actor, binding: Binding): Filter<SharedTask> {
-  const other = pilotCounterpart(actor)
+export function taskSides(binding: Binding, counterpart: ObjectId | null) {
+  return (['sender', 'assignee'] as const).map((side) => ({
+    ...participant(binding, side),
+    ...(counterpart
+      ? { [`${side === 'sender' ? 'assignee' : 'sender'}.userId`]: counterpart }
+      : {}),
+  }))
+}
 
+export function visible(actor: Actor, binding: Binding): Filter<SharedTask> {
   return {
     ...retainedSharedTasks,
     teamId: actor.teamId,
-    $or: [
-      { ...participant(binding, 'sender'), 'assignee.userId': other },
-      { ...participant(binding, 'assignee'), 'sender.userId': other },
-    ],
+    $or: taskSides(binding, taskAudience(actor)),
   }
 }
 
 export async function taskAccess(actor: Actor) {
-  const counterpart = pilotCounterpart(actor)
+  const counterpart = taskAudience(actor)
   const team = await teams().findOne(activeTeam(actor.teamId), {
     projection: { members: 1, name: 1 },
   })
@@ -88,19 +92,26 @@ export async function taskAccess(actor: Actor) {
   return { team, counterpart, binding: requireBinding(team, actor) }
 }
 
+const dueAccounts = () => db().collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
+const dueFilter = (ids: ObjectId[]) => ({
+  _id: { $in: ids.map((id) => id.toHexString()) },
+  $expr: { $lte: ['$dueAt', '$$NOW'] },
+})
+
 export async function sharedTaskDeadlineDue(ids: ObjectId[], session?: ClientSession) {
-  return Boolean(
-    await db()
-      .collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
-      .findOne(
-        { _id: { $in: ids.map((id) => id.toHexString()) }, $expr: { $lte: ['$dueAt', '$$NOW'] } },
-        { session, projection: { _id: 1 } },
-      ),
-  )
+  return Boolean(await dueAccounts().findOne(dueFilter(ids), { session, projection: { _id: 1 } }))
+}
+
+export async function sharedTasksDueAccounts(ids: ObjectId[]) {
+  const rows = await dueAccounts()
+    .find(dueFilter(ids), { projection: { _id: 1 } })
+    .toArray()
+
+  return new Set(rows.map(({ _id }) => _id))
 }
 
 export async function fenceTeam(actor: WritingActor, session: ClientSession) {
-  const counterpart = pilotCounterpart(actor)
+  const counterpart = taskAudience(actor)
 
   if (!config.mexericaSharedTasks.write) throw absent()
   const login = await userSessions().updateOne(

@@ -13,6 +13,7 @@ import { ReviewDialog } from '../../design/canvas/ReviewDialog'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
+import { ModalFooter } from '../../mexerica/dialog/ModalLayout'
 
 import { genId } from './helpers'
 import { StepPaths } from './StepPaths'
@@ -109,12 +110,14 @@ export function MapDetails({
           width={560}
           onClose={() => setOpen(false)}
           footer={
-            <Button size="sm" onClick={() => setOpen(false)}>
-              {t('Done')}
-            </Button>
+            <ModalFooter>
+              <Button size="sm" onClick={() => setOpen(false)}>
+                {t('Done')}
+              </Button>
+            </ModalFooter>
           }
         >
-          <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto p-1 text-sm">
+          <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-5 pb-4 text-sm">
             {editing && (
               <div className="flex flex-wrap gap-2">
                 <input

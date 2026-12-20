@@ -105,6 +105,7 @@ export default defineConfig(({ command }) => ({
           preload: 'electron/preload.ts',
           'browser-preload': 'electron/browser-preload.ts',
           'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
+          'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
         },
         vite: {
           build: {
