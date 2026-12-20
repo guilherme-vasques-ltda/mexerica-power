@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 import { BOX_DRIVERS } from '../box-drivers/registry'
 
+import { runningOnAccount } from './running'
 import { listBoxAccounts, reserveBoxUsage } from './store'
 
 import type { BoxAccount, BoxAccountUsage } from './store'
@@ -210,17 +211,6 @@ export async function writeOnAccount(
   throw new AppError(503, 'box_account_busy', 'The account is busy. Try again in a moment.')
 }
 
-/** Reservations whose machine has no record yet: each recorded machine covers one made before it. */
-function unrecorded(pending: Date[], machines: CloudMachine[]) {
-  const reserved = pending.map((at) => at.getTime()).sort((a, b) => a - b)
-  let covered = 0
-
-  for (const at of machines.map((row) => row.createdAt.getTime()).sort((a, b) => a - b))
-    if (covered < reserved.length && (reserved[covered] ?? Infinity) <= at) covered++
-
-  return reserved.length - covered
-}
-
 const SPENDING = ['create', 'fork', 'resize', 'extend']
 
 async function fits(
@@ -243,10 +233,8 @@ async function fits(
   )
 
   if (op.creates) {
-    const running = machines.filter((row) => !row.endingAt).length
-
     if (!sizeAllowed(account, spend.size)) return false
-    if (running + unrecorded(usage.pending, machines) >= limits.maxRunning) return false
+    if (runningOnAccount(machines, usage.pending) >= limits.maxRunning) return false
     if (usage.creates >= limits.createsPerDay) return false
   }
   if (!(await costFits(account, machines, usage, op))) return false
