@@ -10,11 +10,13 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 
+import type { moveConversationRuntime } from './conversation-runtime-move'
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota'
-import type { moveConversationRuntime } from './conversation-runtime-move'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { FallbackSettings } from '@/mexerica/ai-fallback/store'
+
+type MoveOptions = NonNullable<Parameters<typeof moveConversationRuntime>[3]>
 
 const TEAM_ID = '69e989027ab63e8d6a0ffcb6'
 const HOUR = 60 * 60_000
@@ -25,7 +27,6 @@ let usedPercent: Record<string, number>
 let offline: boolean
 let offlineCode: string
 let refusals: Record<string, string>
-type MoveOptions = NonNullable<Parameters<typeof moveConversationRuntime>[3]>
 let moves: ({ to: string } & MoveOptions)[]
 let updates: Record<string, unknown>[]
 let instances: RuntimeInstance[]
