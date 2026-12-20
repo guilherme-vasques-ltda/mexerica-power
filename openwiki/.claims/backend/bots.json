@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:9c41b9f1170ddd7c2a531084b6a5b3036366acd59fa507f1238ffe81e14bda60"
+          "version": "repo-file-v1:sha256:4b714aa350dfa4a8501fff05db0faabadbec15a211bf63b1a19df3f90386e34e"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -276,7 +276,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:e763c789c5b353be1ebffa98c6e176a6c8135c3c1a460eafae1d1c76ea75a02a"
+          "version": "repo-file-v1:sha256:87849d0a0c450b1ca4345d53554ab1386716e9a8927de4bf29c5216534924e08"
         }
       ]
     },
@@ -286,19 +286,19 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx",
-          "version": "repo-file-v1:sha256:677f91e82552ae5daaa60fd5d14c1a9f6b4b8a9e53d5b90d2977c5b87f3b4805"
+          "version": "repo-file-v1:sha256:85b0f02c1ff3544573c4f85261f567b795e4163bbf0624b683f22e803011e055"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
-          "version": "repo-file-v1:sha256:d787e4f69d04bf4c04de2e005464d00cf57e7710383bf08eafe3f898eeecec22"
+          "version": "repo-file-v1:sha256:ae43a11aea9893b00d5f6904f337962de4caeaa8fdf651a9e9ca32603e14f3da"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
-          "version": "repo-file-v1:sha256:1563161f5c8510663a4560bfd86309fc0bdbd7b9e6c5ee8bd79508333b09f3d4"
+          "version": "repo-file-v1:sha256:7b06030ed1ac50adb22b001f7681da122959033c9bdc880661b91ec6fdaa9261"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:8b4488e9c23d6701bbb009e664fef9b57a00d26eeb81aec6c16ec3803cac1b8c"
+          "version": "repo-file-v1:sha256:71cd703764cbb41709ce1ca7f5c5c73872856c701937a5b9b67e39ed2f40cb4f"
         }
       ]
     },
