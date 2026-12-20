@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
-          "version": "repo-file-v1:sha256:e03debdae6f30b17898af26395b6725191adf3a24e61898cbb080357d28cc055"
+          "version": "repo-file-v1:sha256:cfe6b2e05043f422599ecaacec92a1ca32e943d6b2cffe2c2bddf4103bc9962a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:966e45b379fa7689c4b4258879787e9139fb18fad84c0362ff67b55a8823ea02"
+          "version": "repo-file-v1:sha256:31d23642f5ae21984dd12f3a807f19d6626afb32f1976c3a0cf56aae96021ee6"
         }
       ]
     },
