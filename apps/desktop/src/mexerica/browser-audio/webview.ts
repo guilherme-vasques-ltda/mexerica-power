@@ -21,10 +21,10 @@ export function createBrowserWebview(tabId: string, url: string) {
   view.addEventListener('dom-ready', onReady)
   const unbind = bindBrowserAudio(tabId, view, {
     applyToPopups: (muted) => {
-      if (guestId !== undefined) window.api?.mexericaSetBrowserPopupAudio(guestId, muted)
+      if (guestId !== undefined) window.api.mexericaSetBrowserPopupAudio?.(guestId, muted)
     },
     observeAudible: (update) =>
-      window.api?.onMexericaBrowserAudibility((id, audible) => {
+      window.api.onMexericaBrowserAudibility?.((id, audible) => {
         if (id === guestId) update(audible)
       }),
   })
