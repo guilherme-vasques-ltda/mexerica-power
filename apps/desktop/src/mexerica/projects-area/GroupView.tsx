@@ -156,9 +156,15 @@ export function GroupView({
           now={now}
           onAct={act}
           move={{ groups: views, current: group.id, onMove }}
+          summary={{ teamId, projectId: project.id }}
         />
       ) : view === 'board' ? (
-        <StateBoard tasks={tasks} now={now} onAct={act} />
+        <StateBoard
+          tasks={tasks}
+          now={now}
+          onAct={act}
+          summary={{ teamId, projectId: project.id }}
+        />
       ) : (
         <ol className="projects-card projects-tasks">
           {tasks.map((task) => (
@@ -170,6 +176,7 @@ export function GroupView({
               onAct={act}
               onMove={onMove}
               now={now}
+              summary={{ teamId, projectId: project.id }}
             />
           ))}
         </ol>

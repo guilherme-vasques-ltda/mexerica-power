@@ -10,6 +10,7 @@ import { logEvent } from '@/lib/observability'
 
 import { currentEntry } from '../official-mcp/membership'
 
+import { calendlyActionDefinitions, calendlyActionRuns } from './action-tools'
 import { calendlyAvailable } from './availability'
 import { accountView, accountsOf } from './connections'
 import { availableTimesFor, createSingleUseLink, eventTypesFor } from './event-types'
@@ -216,14 +217,14 @@ export function calendlyToolModule(deps: CalendlyToolDeps = defaults()): Preview
   if (!deps.enabled()) return { definitions: [], handlers: () => ({}) }
 
   return {
-    definitions: calendlyToolDefinitions,
+    definitions: [...calendlyToolDefinitions, ...calendlyActionDefinitions],
     handlers: (ctx) => {
       const tool = (name: string, run: Run) => calendlyHandler(ctx, deps, name, run)
 
       return {
         [CALENDLY_TOOLS.accounts]: tool(CALENDLY_TOOLS.accounts, async ({ owner, actor }) => ({
           accounts: (await accountsOf(owner))
-            .filter((row) => allows(row, actor, ['read']) || allows(row, actor, ['create']))
+            .filter((row) => EFFECTS.some((effect) => allows(row, actor, [effect])))
             .map((row) => {
               const view = accountView(row)
 
@@ -256,6 +257,12 @@ export function calendlyToolModule(deps: CalendlyToolDeps = defaults()): Preview
         ),
         [CALENDLY_TOOLS.link]: tool(CALENDLY_TOOLS.link, ({ owner, actor }, raw) =>
           createSingleUseLink(owner, linkArgs.parse(raw), actor, deps.calendly),
+        ),
+        ...Object.fromEntries(
+          Object.entries(calendlyActionRuns(deps.calendly)).map(([name, run]) => [
+            name,
+            tool(name, run),
+          ]),
         ),
       }
     },

@@ -245,10 +245,9 @@ test('every action asks first and then saves all four for that Bot only', async 
   assert.equal(calls.filter(({ name }) => name === 'setBot').length, 0)
   assert.ok(view.text().includes('Allow Vendas to do everything on Calendly?'))
   assert.ok(
-    view
-      .text()
-      .includes('The Bot can do everything this account allows, including actions added later.'),
+    view.text().includes('cancels meetings. Calendly e-mails the guests, and there is no undo.'),
   )
+  assert.ok(view.text().includes('moves meetings to a new time and marks who did not show up.'))
   await view.click(view.buttons('Allow all actions')[0])
   assert.deepEqual(calls.find(({ name }) => name === 'setBot')?.args, [
     'team',

@@ -28,6 +28,7 @@ import {
   DeliverableSkeleton,
   UnsavedConfirm,
 } from './DeliverableParts'
+import { DeliverableSummaryAction } from './DeliverySummary'
 import { changesFromDraft, draftFrom, draftProblem, isDraftDirty } from './draft'
 import { authorName, updatedLabel } from './labels'
 import { openDeliverablesPage } from './navigation'
@@ -289,6 +290,7 @@ export function DeliverablePage({
             onEdit={startEdit}
             onRemove={() => remove.mutate(item)}
             onOpenConversation={onOpenConversation}
+            summaryAction={<DeliverableSummaryAction teamId={teamId} item={item} size="sm" />}
           />
           <DeliverableBody teamId={teamId} item={item} />
         </>

@@ -41,7 +41,10 @@ export type CalendlyEventView = {
   eventTypeId: string | null
 }
 
-const eventView = (row: CalendlyConnection, event: CalendlyScheduledEvent): CalendlyEventView => ({
+export const eventView = (
+  row: CalendlyConnection,
+  event: CalendlyScheduledEvent,
+): CalendlyEventView => ({
   id: idOf(event.uri, 'scheduled_events') ?? '',
   source: 'calendly',
   accountId: row._id.toHexString(),
@@ -114,7 +117,7 @@ export async function eventsFor(
 }
 
 /** One meeting of the account's own user; another person's meeting in the organization is not. */
-async function ownEvent(
+export async function ownEvent(
   row: CalendlyConnection,
   token: string,
   id: string,
@@ -145,7 +148,7 @@ export type CalendlyInviteeView = {
   answers: { question: string; answer: string }[]
 }
 
-const inviteeView = (invitee: CalendlyInvitee): CalendlyInviteeView => ({
+export const inviteeView = (invitee: CalendlyInvitee): CalendlyInviteeView => ({
   id: invitee.uri.split('/').pop() ?? '',
   name: invitee.name ?? '',
   email: invitee.email ?? '',

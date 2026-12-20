@@ -137,7 +137,7 @@ export function CalendlyPage({ teamId, state }: { teamId: string; state: Calendl
         })}
       {...(!showConnect && { empty: t('No account connected yet.') })}
       footnote={`${t('Each account starts with no Bot allowed.')} ${t(
-        'Read sees your meetings and open times; Create makes single-use booking links.',
+        'Read sees your meetings; Create books and makes links; Edit moves meetings; Delete cancels.',
       )}`}
     >
       {showConnect && (

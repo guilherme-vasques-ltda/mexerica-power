@@ -19,6 +19,7 @@ import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
 import { DeliverablesZipBar } from './DeliverablesZipBar'
 import { DeliverableTree } from './DeliverableTree'
+import { DeliverableSummaryAction } from './DeliverySummary'
 import { downloadDeliverablesZip } from './downloadZip'
 import { kindOptions, statusOptions } from './labels'
 import {
@@ -255,6 +256,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           selected={selected}
           onSelect={selectMany}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
+          actionFor={(item) => <DeliverableSummaryAction teamId={teamId} item={item} />}
         />
       )}
     </ProjectPageFrame>

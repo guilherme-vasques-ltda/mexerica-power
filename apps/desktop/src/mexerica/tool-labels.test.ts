@@ -63,6 +63,10 @@ test('the Calendly tools are shown by translated labels', () => {
     calendly_event_types: 'See Calendly links',
     calendly_available_times: 'See open times in Calendly',
     calendly_single_use_link: 'Create a single-use Calendly link',
+    calendly_book: 'Book a Calendly meeting',
+    calendly_cancel: 'Cancel a Calendly meeting',
+    calendly_reschedule: 'Move a Calendly meeting',
+    calendly_no_show: 'Mark a Calendly no-show',
   }
 
   for (const [tool, label] of Object.entries(labels)) {
