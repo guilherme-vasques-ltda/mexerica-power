@@ -26,8 +26,8 @@ test('locates iOS on darwin only after xcrun simctl help succeeds', async () => 
   })
 
   assert.equal(ready.diagnosis.ios, 'ready')
-  assert.equal(ready.xcrun, 'xcrun')
-  assert.deepEqual(probes, [{ file: 'xcrun', args: ['simctl', 'help'], timeout: 5_000 }])
+  assert.equal(ready.xcrun, '/usr/bin/xcrun')
+  assert.deepEqual(probes, [{ file: '/usr/bin/xcrun', args: ['simctl', 'help'], timeout: 5_000 }])
   const missing = await locateTools({
     platform: 'darwin',
     env: {},

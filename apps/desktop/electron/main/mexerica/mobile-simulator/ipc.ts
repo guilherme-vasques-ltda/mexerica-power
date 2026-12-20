@@ -1,11 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import os from 'node:os'
 
-import { stillCurrent } from '../../../account-request.ts'
-import { agentAccount } from '../../../agent/http.ts'
 import { onPageGone } from '../../../page-owner.ts'
-import { projectScope, verifyTeam } from '../../../project-workspaces/service.ts'
 import { owner } from '../../local-ipc-owner.ts'
+import { ipcContext } from '../../project-workspace-ipc.ts'
 
 import { MobileSimulatorFailure } from './errors.ts'
 
@@ -27,11 +25,6 @@ export type MobileSimulatorHandlers = {
   ) => Promise<MobileSimulatorResult<MobileSimulatorRequests[K]['result']>>
 }
 
-const checkedTeams = new WeakMap<
-  AbortSignal,
-  Map<string, { until: number; ready: Promise<unknown> }>
->()
-
 export function sanitizeDetail(detail: string, home = os.homedir()): string {
   let text = detail.trim().slice(0, 2000)
 
@@ -45,45 +38,6 @@ function defaultLog(error: MobileSimulatorFailure): void {
 
   if (detail) console.error(`[mobile-simulator] ${error.code}: ${detail}`)
   else console.error(`[mobile-simulator] ${error.code}`)
-}
-
-async function contextFor(
-  event: IpcMainInvokeEvent,
-  teamId: string,
-  gone: () => boolean,
-): Promise<() => void> {
-  const contents = owner(event)
-  const account = await agentAccount()
-
-  projectScope(account, teamId)
-  const guard = () => {
-    stillCurrent(account)
-    if (gone() || contents.isDestroyed() || contents !== owner(event))
-      throw new Error('Mobile simulator window changed')
-  }
-
-  guard()
-  let teams = checkedTeams.get(account.signal)
-
-  if (!teams) {
-    teams = new Map()
-    checkedTeams.set(account.signal, teams)
-  }
-  let membership = teams.get(teamId)
-
-  if (!membership || membership.until <= Date.now()) {
-    const ready = verifyTeam(account, teamId).catch((error: unknown) => {
-      teams.delete(teamId)
-      throw error
-    })
-
-    membership = { until: Date.now() + 15_000, ready }
-    teams.set(teamId, membership)
-  }
-  await membership.ready
-  guard()
-
-  return guard
 }
 
 function request<K extends MobileSimulatorChannel>(
@@ -102,7 +56,7 @@ function request<K extends MobileSimulatorChannel>(
     })
 
     try {
-      const guard = await contextFor(event, teamId, () => gone)
+      const { guard } = await ipcContext(event, teamId, () => gone)
 
       try {
         const value = await run(service, input as MobileSimulatorRequests[K]['input'])

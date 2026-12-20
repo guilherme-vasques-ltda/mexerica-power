@@ -103,7 +103,7 @@ test('builds exact argv arrays for every simulator command', () => {
   ])
   assert.equal(androidRotateCommands('adb', 'emulator-5554', 'portrait')[1]?.args.at(-1), '0')
   assert.deepEqual(openSimulatorCommand(UDID), {
-    file: 'open',
+    file: '/usr/bin/open',
     args: ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', UDID],
   })
   assert.deepEqual(androidWmSizeCommand('adb', 'emulator-5554'), {

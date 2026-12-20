@@ -270,7 +270,7 @@ test('opens the iOS Simulator on darwin only and rejects Android device ids', as
 
   assert.equal(await service.openSimulator({ deviceId: `ios:${UDID}` }), true)
   assert.deepEqual(actions()[0], {
-    file: 'open',
+    file: '/usr/bin/open',
     args: ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', UDID],
   })
   await assert.rejects(

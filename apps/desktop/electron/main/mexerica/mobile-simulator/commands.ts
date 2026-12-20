@@ -17,7 +17,7 @@ const simctl = (xcrun: string, args: string[]): CommandSpec => ({
   args: ['simctl', ...args],
 })
 
-export const iosListCommand = (xcrun = 'xcrun'): CommandSpec =>
+export const iosListCommand = (xcrun: string): CommandSpec =>
   simctl(xcrun, ['list', 'devices', '--json'])
 export const androidListCommand = (adb = 'adb'): CommandSpec => ({
   file: adb,
@@ -99,7 +99,7 @@ export const androidRotateCommands = (
   },
 ]
 export const openSimulatorCommand = (udid: string): CommandSpec => ({
-  file: 'open',
+  file: '/usr/bin/open',
   args: ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', udid],
 })
 

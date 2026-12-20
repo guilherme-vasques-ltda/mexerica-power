@@ -25,6 +25,9 @@ export type ResolvedTools = {
 
 const XCRUN_TIMEOUT_MS = 5_000
 
+/** Absolute, so a PATH entry cannot stand in for Apple's tool. */
+export const XCRUN = '/usr/bin/xcrun'
+
 function defaultProbe(file: string, args: string[], timeoutMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     try {
@@ -132,9 +135,9 @@ export async function locateTools(options: ToolDiscoveryOptions = {}): Promise<R
   let xcrun: string | null = null
 
   if (platform === 'darwin') {
-    if (await probe('xcrun', ['simctl', 'help'], XCRUN_TIMEOUT_MS)) {
+    if (await probe(XCRUN, ['simctl', 'help'], XCRUN_TIMEOUT_MS)) {
       ios = 'ready'
-      xcrun = 'xcrun'
+      xcrun = XCRUN
     } else ios = 'xcode-missing'
   }
 

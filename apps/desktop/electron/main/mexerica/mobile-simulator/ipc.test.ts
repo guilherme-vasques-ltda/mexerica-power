@@ -36,6 +36,9 @@ before(async () => {
       },
     },
   })
+  mock.module('../../../consent.ts', {
+    namedExports: { requireMainProcessConsent: () => Promise.resolve() },
+  })
   mock.module('../../local-ipc-owner.ts', {
     namedExports: {
       owner: (ipcEvent: IpcMainInvokeEvent) => {
@@ -49,6 +52,7 @@ before(async () => {
     namedExports: {
       projectScope: () => 'scope',
       verifyTeam: (_account: unknown, team: string) => checkTeam(team),
+      worktreesFor: () => [],
     },
   })
   ;({ createMobileSimulatorHandlers, sanitizeDetail } = await import('./ipc.ts'))

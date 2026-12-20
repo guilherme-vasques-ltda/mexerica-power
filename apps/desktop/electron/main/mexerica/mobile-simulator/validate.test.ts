@@ -100,6 +100,7 @@ test('text input allows only [A-Za-z0-9 .,@_-], max 200 chars, and encodes space
     'a|b',
     'a&b',
     '100%',
+    '-flag',
   ]) {
     assert.throws(() => encodeAdbText(value), invalid)
   }

@@ -100,7 +100,7 @@ export function requireRotation(value: unknown): MobileSimulatorRotation {
 export function requireText(value: unknown): string {
   const text = requireString(value)
 
-  if (!safeTextPattern.test(text)) throw invalid()
+  if (text.startsWith('-') || !safeTextPattern.test(text)) throw invalid()
 
   return text
 }
