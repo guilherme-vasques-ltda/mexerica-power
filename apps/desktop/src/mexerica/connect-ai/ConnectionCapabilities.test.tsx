@@ -184,3 +184,23 @@ test('only a passed tool test confirms tools, for the model it ran on', async ()
     await ui.close()
   }
 })
+
+test('a key pasted into the model field is never repeated, and nothing can be tested or saved', async () => {
+  const ui = await fixture('gpt-fixture-value')
+
+  try {
+    respond = async () => ({ status: 'restricted' })
+    await ui.click('Fetch models')
+    await ui.click('Test key')
+    const summary = ui.container.querySelector('section')
+
+    assert.ok(summary)
+    assert.doesNotMatch(summary.textContent ?? '', /fixture-value/)
+    assert.match(ui.row('Model available'), /No model chosen yet/)
+    assert.equal(ui.button('Test tools').disabled, true)
+    assert.equal(ref.current?.value, undefined)
+    assert.equal(requests.filter((r) => r.action === 'tools').length, 0)
+  } finally {
+    await ui.close()
+  }
+})

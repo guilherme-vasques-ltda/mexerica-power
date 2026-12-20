@@ -135,7 +135,7 @@ export function ConnectionChecks({
         name={name}
         success={t('The model requested the test tool. No tool was run.')}
       />
-      <ConnectionCapabilities summary={checks.summary} model={fixedModel ?? selected} />
+      <ConnectionCapabilities summary={checks.summary} model={fixedModel ?? checks.shownModel} />
     </div>
   )
 }

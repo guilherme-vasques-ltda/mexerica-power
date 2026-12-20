@@ -76,12 +76,13 @@ export function useConnectionChecks(
   )
   const accepted = results.key === 'ok' || results.key === 'restricted'
   const toolsAllowed = usable && toolTestAllowed(limit)
+  const shownModel = apiKey && selected.includes(apiKey) ? '' : selected
   const summary = capabilitySummary({
     via: 'key',
     key: results.key,
     list: results.list,
     listed: results.models && listed,
-    model: selected,
+    model: shownModel,
     limit,
     tools: results.tools,
   })
@@ -139,6 +140,7 @@ export function useConnectionChecks(
     busy,
     ready,
     selected,
+    shownModel,
     usable,
     toolsAllowed,
     limit,
