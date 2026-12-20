@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:39ee113820cb09ed9eb5768cf749ca4454a40fffd2292beb14ae24bff32e8d1d"
+          "version": "repo-file-v1:sha256:cb286a3988f81cf9d1527e3fb5819ac84dd968ffe98fcf7785bc633097d7ab5f"
         }
       ]
     },
@@ -596,7 +596,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:61c30042eae8e704c85ac06c5addaf7788eea833e2814ff1222f9cb33ba392e7"
+          "version": "repo-file-v1:sha256:57b4f3c759871ef51d77db9d14ac5199110c3519565050ad7609e27a7343d37e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -866,7 +866,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:39ee113820cb09ed9eb5768cf749ca4454a40fffd2292beb14ae24bff32e8d1d"
+          "version": "repo-file-v1:sha256:cb286a3988f81cf9d1527e3fb5819ac84dd968ffe98fcf7785bc633097d7ab5f"
         }
       ]
     }

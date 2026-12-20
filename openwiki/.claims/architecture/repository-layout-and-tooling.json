@@ -118,7 +118,7 @@
         },
         {
           "resource": "repo://scripts/layer-imports.baseline.json",
-          "version": "repo-file-v1:sha256:8a6e941e5cf2b5a61618540bfb110b099e0e3fd481ddf5e5affbba3fd78d45de"
+          "version": "repo-file-v1:sha256:9bc74e416bd219213bde5e51630c3c8a21087cf331ca0a95e71cd95b4f3cf513"
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
