@@ -23,6 +23,30 @@ export const isManaged = (binding: Binding) =>
   binding.kind === 'managed' || (binding.kind === 'vault' && binding.managed)
 
 type Stored = Binding & { revision: string }
+
+export function bindingSession() {
+  return {
+    histories: new Map<string, unknown[]>(),
+    toolCalls: new Map<string, Set<string>>(),
+    tokens: 0,
+    active: new Map<string, AbortController>(),
+  }
+}
+
+export function claimToolCall(
+  toolCalls: Map<string, Set<string>>,
+  historyId: string,
+  callId: string,
+) {
+  const calls = toolCalls.get(historyId) ?? new Set<string>()
+
+  if (calls.has(callId) || calls.size >= 4096) return false
+  calls.add(callId)
+  toolCalls.set(historyId, calls)
+
+  return true
+}
+
 export type Sources = {
   keys: KeyStore
   modelList?: () => boolean

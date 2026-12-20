@@ -80,6 +80,7 @@ function* streamFragments(data: unknown): Generator<Fragment> {
     content_block?: Record<string, unknown>
     output_index?: number
   }
+
   if (typeof delta === 'string') {
     if (type && responsesDeltas.has(type)) {
       yield { slot: `responses:${output_index}:${type}`, value: delta }
