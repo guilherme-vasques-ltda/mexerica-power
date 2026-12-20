@@ -72,5 +72,9 @@ When a picture explains an idea better than words (a UI change, a new screen, a 
 
 A team administrator can turn this off in **Settings → General → Visuals in answers** (on by default). On an older server the switch does not appear.
 
-## Archived
-In **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
+## Archived, Concluded for now and Snoozed
+- **Archived:** in **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
+- **Concluded for now:** in a conversation's menu (**More actions**), **Concluded for now** clears it from your active list without archiving it. It stays out of the way until you open it again; its history, files and connections stay intact. In a shared Task or group chat, this choice is yours alone: what a teammate concludes or snoozes does not change your list.
+- **Snoozed:** choose **Snooze** and pick when it should come back, up to one year from now. Until then it stays in your Snoozed list; once the time passes, it is active again on its own.
+- **Comes back by itself:** a concluded or snoozed conversation returns to your active list when you send a new message in it, or sooner when the Bot needs you: it asks for approval, asks you a question, or a run fails. In that case the conversation shows why it came back until you open it, act on it or write there.
+- **Loops and routines keep running:** concluding or snoozing a conversation never stops its Loops or scheduled triggers. If you try to archive a conversation that still has active Loops or triggers, Mexerica warns you first and suggests **Concluded for now** instead. Archiving does not delete messages or history either.

@@ -121,6 +121,12 @@ export type AgentConversation = ConversationTaskState & {
   // readable; list endpoints only hide them when asked (archived=exclude).
   archivedAt?: Date
   memberArchivedAt?: Record<string, Date> // By user id: someone else archived a shared Task for them alone.
+  /** Mexerica (MEP-1385): per-user "concluded for now" mark. */
+  memberSettledAt?: Record<string, Date>
+  /** Mexerica (MEP-1385): per-user "snoozed until" mark. */
+  memberSnoozedUntil?: Record<string, Date>
+  /** Mexerica (MEP-1385): why a snooze woke early, until the person acts. */
+  memberSnoozeWoke?: Record<string, { reason: 'approval' | 'question' | 'failed'; at: Date }>
   // When it was last un-archived by hand. The idle sweep counts from here as well as from
   // lastActiveAt, so a restored conversation is not filed away again an hour later.
   archiveRestoredAt?: Date
