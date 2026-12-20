@@ -427,6 +427,40 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         (await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Cheio' })).status,
       ).toBe(409)
       await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: before?.turns ?? [] } })
+      const first = await queued('Primeira da fila')
+      const second = await queued('Segunda da fila')
+      const checkIn = (await rpc('check_in', { room_id: room }, credential)).body as {
+        result: { structuredContent: { waiting: { request_id: string }[] } }
+      }
+
+      expect(checkIn).toMatchObject({
+        result: {
+          structuredContent: {
+            you: 'Sabiá',
+            owner: 'Synthetic holder',
+            conversation: 'room',
+            more: false,
+            waiting: [
+              { request_id: first.id, author: 'owner', text: 'Primeira da fila' },
+              { request_id: second.id, author: 'owner', text: 'Segunda da fila' },
+            ],
+          },
+        },
+      })
+      expect(JSON.stringify(checkIn)).toContain('Only Synthetic holder can OK anything outside')
+      for (const turn of [first, second])
+        expect(
+          (
+            await rpc(
+              'return_directed_reply',
+              { ...reply, request_id: turn.id, text: `Resposta ${turn.id}` },
+              credential,
+            )
+          ).body,
+        ).toMatchObject({ result: { structuredContent: { status: 'applied' } } })
+      expect((await rpc('check_in', { room_id: room }, credential)).body).toMatchObject({
+        result: { structuredContent: { waiting: [], more: false } },
+      })
       const expired = await queued('Prazo vence')
       const baseTime = Date.now()
 
