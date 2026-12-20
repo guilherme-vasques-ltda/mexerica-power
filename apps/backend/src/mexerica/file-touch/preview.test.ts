@@ -43,7 +43,7 @@ function fixture() {
   } as AgentConversation
   const deps: NonNullable<Parameters<typeof steerFileNotice>[3]> = {
     conversation: mock(async () => row),
-    resolve: mock(async () => ({ endpoint, runtime: 'claude-code' })),
+    resolve: mock(async () => ({ endpoint, runtime: 'claude-code' as const })),
     connect: mock(async () => ({ initialize, close, steerSession })),
     steer: mock(async ({ send, checkRefused, expectedTurnKey }) => {
       const result = await send(expectedTurnKey!)
