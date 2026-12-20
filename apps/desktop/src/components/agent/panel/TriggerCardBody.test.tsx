@@ -87,5 +87,5 @@ test('a webhook Trigger without a recorded delivery degrades gracefully', async 
     enabled: true,
   }
 
-  assert.equal(await render(webhookTrigger), 'Waiting for webhook')
+  assert.equal(await render(webhookTrigger), "Waiting for the other service's notice")
 })
