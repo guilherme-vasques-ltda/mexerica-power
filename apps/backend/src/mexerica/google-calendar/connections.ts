@@ -3,8 +3,9 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { closeAgentGrant } from './agent-auth'
 import { eraseFeedsWhere } from './feeds/feeds'
-import { revokeToken } from './google-oauth'
+import { revokeGrant } from './google-oauth'
 import { openCalendar } from './seal'
 import {
   connectionContext,
@@ -28,6 +29,7 @@ export type GoogleCalendarAccountView = {
   email: string
   label: string | null
   status: 'active' | 'reconnect'
+  agentStatus: 'not_connected' | 'pending' | 'active' | 'closing'
   hiddenCalendarIds: string[]
   createdAt: string
 }
@@ -37,6 +39,11 @@ export const accountView = (row: GoogleCalendarConnection): GoogleCalendarAccoun
   email: row.email,
   label: row.label,
   status: row.status === 'active' ? 'active' : 'reconnect',
+  agentStatus: row.agent
+    ? row.agent.phase === 'active' || row.agent.phase === 'closing'
+      ? row.agent.phase
+      : 'pending'
+    : 'not_connected',
   hiddenCalendarIds: row.hiddenCalendarIds,
   createdAt: row.createdAt.toISOString(),
 })
@@ -45,25 +52,6 @@ export function connectionId(raw: string): ObjectId {
   if (!ObjectId.isValid(raw) || new ObjectId(raw).toHexString() !== raw) throw notFound()
 
   return new ObjectId(raw)
-}
-
-/**
- * Ends a grant at Google: the refresh token first, since revoking it ends the whole grant.
- * `true` when Google confirmed or no longer knows the token; never throws.
- */
-export async function revokeGrant(grant: GoogleCalendarGrant, fetchImpl?: GoogleFetch) {
-  for (const token of [grant.refreshToken, grant.accessToken]) {
-    if (!token) continue
-    try {
-      await revokeToken(token, fetchImpl)
-
-      return true
-    } catch {
-      // The other token may still be answered.
-    }
-  }
-
-  return false
 }
 
 export async function discardPending(pending: GoogleCalendarPending, fetchImpl?: GoogleFetch) {
@@ -105,18 +93,20 @@ export async function finishClosing(
   fetchImpl: GoogleFetch | undefined,
   final: boolean,
 ): Promise<boolean> {
-  let revoked = true
+  const agentRevoked = await closeAgentGrant(closing, { fetch: fetchImpl }, final)
+  let manualRevoked = true
 
   if (closing.grant) {
     try {
-      revoked = await revokeGrant(
+      manualRevoked = await revokeGrant(
         JSON.parse(openCalendar(closing.grant, connectionContext(closing))) as GoogleCalendarGrant,
         fetchImpl,
       )
     } catch {
-      revoked = false
+      manualRevoked = false
     }
   }
+  const revoked = agentRevoked && manualRevoked
   const attempts = (closing.revoke?.attempts ?? 0) + 1
 
   if (revoked || final || attempts >= MAX_REVOKE_ATTEMPTS) {
@@ -126,7 +116,10 @@ export async function finishClosing(
     logEvent('warn', 'google_calendar.revoke_retry', { attempts })
     await googleCalendarConnections().updateOne(
       { _id: closing._id, status: 'closing' },
-      { $set: { revoke: { attempts, nextAt: new Date(Date.now() + 2 ** attempts * 60_000) } } },
+      {
+        $set: { revoke: { attempts, nextAt: new Date(Date.now() + 2 ** attempts * 60_000) } },
+        ...(manualRevoked ? { $unset: { grant: '', accessExpiresAt: '' } } : {}),
+      },
     )
   }
 

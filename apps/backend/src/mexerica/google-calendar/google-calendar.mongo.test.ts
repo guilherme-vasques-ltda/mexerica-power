@@ -10,6 +10,18 @@ import { Hono } from 'hono'
 import { managedConnections } from '../connection-policy-routes'
 import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
+import {
+  AGENT_SCOPES,
+  agentAccessTokenFor,
+  agentCalendarEnabled,
+  sweepAgentGrants,
+} from './agent-auth'
+import {
+  completeAgentConsent,
+  disconnectAgent,
+  finishAgentCallback,
+  startAgentConsent,
+} from './agent-consent'
 import { disconnectAccount, listAccounts, retryRevocations, updateAccount } from './connections'
 import { reconcileDepartures, revokeGoogleCalendarOnDeparture } from './departures'
 import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
@@ -17,6 +29,7 @@ import { calendarsFor, eventsFor } from './events'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { fakeGoogle } from './google.fixture'
 import { googleCalendarConnections, googleCalendarPending } from './store'
+import { accessTokenFor } from './tokens'
 import { createGoogleCalendarRoutes } from './routes'
 import { calendarToolModule } from './tools'
 
@@ -64,6 +77,32 @@ async function connect(sub = 'sub-ana', user = userId) {
   return completeSignIn({ teamId, userId: user, ...callback, initiator }, deps())
 }
 
+const agentOwner = (id: string) => ({
+  teamId,
+  userId,
+  membership: 0,
+  id: new ObjectId(id),
+  initiator,
+  sessionId: 'test-session',
+})
+
+function enableAgent() {
+  Object.assign(config.mexericaGoogleCalendar, {
+    agentEnabled: true,
+    agentClientId: 'test-agent-client.apps.example',
+    agentClientSecret: 'test-agent-fixture',
+  })
+}
+
+async function approveAgent(owner: ReturnType<typeof agentOwner>) {
+  const { authorizeUrl } = await startAgentConsent(owner, deps())
+  const callback = await finishAgentCallback(google.approve(authorizeUrl, 'sub-ana'), deps())
+
+  if (!('code' in callback)) throw new Error(callback.error)
+
+  return callback
+}
+
 const owner = (): Owner => ({ teamId, userId, membership: 0 })
 const iso = (day: number, hour: number) =>
   `2026-12-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00-03:00`
@@ -91,6 +130,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
       enabled: true,
       clientId: 'test-client.apps.example',
       clientSecret: 'test-secret',
+      agentEnabled: false,
+      agentClientId: undefined,
+      agentClientSecret: undefined,
       encryptionKey: 'a'.repeat(64),
       encryptionKeyPrevious: undefined,
       encryptionKeyId: 'k1',
@@ -141,6 +183,202 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
     expect(row?.subject).toBe('sub-ana')
     expect(JSON.stringify(row)).not.toContain('refresh-')
     expect(row?.grant?.alg).toBe('A256GCM')
+  })
+
+  test('the Bot opt-in is independent of credentials and fails closed without a dedicated client', async () => {
+    const account = agentOwner((await connect()).id)
+    const row = (await googleCalendarConnections().findOne({ _id: account.id }))!
+
+    Object.assign(config.mexericaGoogleCalendar, {
+      agentClientId: 'test-agent-client.apps.example',
+      agentClientSecret: 'test-agent-fixture',
+    })
+    expect(agentCalendarEnabled()).toBe(false)
+    await expect(startAgentConsent(account, deps())).rejects.toMatchObject({
+      code: 'google_calendar_unavailable',
+    })
+    config.mexericaGoogleCalendar.agentEnabled = true
+    config.mexericaGoogleCalendar.agentClientSecret = undefined
+    expect(agentCalendarEnabled()).toBe(true)
+    await expect(agentAccessTokenFor(row, deps())).rejects.toMatchObject({
+      code: 'google_calendar_unavailable',
+    })
+    enableAgent()
+    config.mexericaGoogleCalendar.agentClientId = config.mexericaGoogleCalendar.clientId
+    await expect(startAgentConsent(account, deps())).rejects.toMatchObject({
+      code: 'google_calendar_unavailable',
+    })
+    expect((await googleCalendarConnections().findOne({ _id: account.id }))!.agent).toBeUndefined()
+  })
+
+  test('separate read-only PKCE consent preserves the manual grant and requires the same person, session and account', async () => {
+    enableAgent()
+    const account = agentOwner((await connect()).id)
+    const other = agentOwner((await connect('sub-ana-work')).id)
+    const original = (await googleCalendarConnections().findOne({ _id: account.id }))!
+    const manual = await accessTokenFor(account.id, deps())
+    const { authorizeUrl } = await startAgentConsent(account, deps())
+    const url = new URL(authorizeUrl)
+    const back = google.approve(authorizeUrl, 'sub-ana')
+
+    expect(url.searchParams.get('scope')?.split(' ')).toEqual([...AGENT_SCOPES])
+    expect(url.searchParams.get('client_id')).not.toBe(config.mexericaGoogleCalendar.clientId!)
+    expect(url.searchParams.get('redirect_uri')).toEndWith('/google-calendar/agent/oauth/callback')
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    expect(await finishCallback(back, deps())).toHaveProperty('error')
+    const callback = await finishAgentCallback(back, deps())
+
+    expect('code' in callback).toBe(true)
+    if (!('code' in callback)) throw new Error(callback.error)
+    expect(callback.code).not.toBe(back.code)
+    expect(await finishAgentCallback(back, deps())).toHaveProperty('error')
+    for (const wrong of [
+      { id: other.id },
+      { userId: otherId },
+      { teamId: new ObjectId().toHexString() },
+      { sessionId: 'other-test-session' },
+      { initiator: 'x'.repeat(43) },
+    ]) {
+      await expect(
+        completeAgentConsent({ ...account, ...callback, ...wrong }, deps()),
+      ).rejects.toMatchObject({
+        code: 'google_calendar_not_ready',
+      })
+    }
+    const view = await completeAgentConsent({ ...account, ...callback }, deps())
+
+    expect(view.agentStatus).toBe('active')
+    expect(JSON.stringify(view)).not.toContain('access-')
+    await expect(completeAgentConsent({ ...account, ...callback }, deps())).rejects.toThrow()
+    const row = (await googleCalendarConnections().findOne({ _id: account.id }))!
+    const bearer = await agentAccessTokenFor(row, deps())
+
+    expect(bearer === manual).toBe(false)
+    expect(JSON.stringify(row)).not.toContain(bearer)
+    expect(row.grant).toEqual(original.grant)
+    expect(row.generation).toBe(original.generation)
+    expect(await disconnectAgent(account, deps())).toEqual({ revoked: true })
+    expect(google.revoked).toHaveLength(1)
+    expect((await listAccounts(owner()))[0]?.agentStatus).toBe('not_connected')
+    await expect(agentAccessTokenFor(row, deps())).rejects.toMatchObject({
+      code: 'google_calendar_reconnect',
+    })
+    expect((await accessTokenFor(account.id, deps())) === manual).toBe(true)
+    expect(await calendarsFor(owner(), account.id.toHexString(), deps())).toHaveLength(3)
+  })
+
+  test('wrong Google subject and too broad or incomplete scope sets never become Bot grants', async () => {
+    enableAgent()
+    const account = agentOwner((await connect()).id)
+
+    for (const attempt of [
+      { subject: 'sub-ana-work', scopes: [...AGENT_SCOPES], error: 'google_calendar_not_found' },
+      {
+        subject: 'sub-ana',
+        scopes: [...AGENT_SCOPES.slice(0, -1)],
+        error: 'google_calendar_wrong_scopes',
+      },
+      {
+        subject: 'sub-ana',
+        scopes: [...AGENT_SCOPES, 'https://www.googleapis.com/auth/drive'],
+        error: 'google_calendar_wrong_scopes',
+      },
+    ]) {
+      const { authorizeUrl } = await startAgentConsent(account, deps())
+
+      google.grantScopes(attempt.scopes)
+      expect(
+        await finishAgentCallback(google.approve(authorizeUrl, attempt.subject), deps()),
+      ).toEqual({
+        error: attempt.error,
+      })
+      expect(
+        (await googleCalendarConnections().findOne({ _id: account.id }))?.agent,
+      ).toBeUndefined()
+    }
+    expect(google.revoked).toHaveLength(3)
+    expect(await calendarsFor(owner(), account.id.toHexString(), deps())).toHaveLength(3)
+  })
+
+  test('an unclaimed Bot consent expires and cannot attach after manual disconnect and reconnect', async () => {
+    enableAgent()
+    const account = agentOwner((await connect()).id)
+    const callback = await approveAgent(account)
+
+    await sweepAgentGrants({ ...deps(), now: () => Date.now() + 15 * 60_000 })
+    expect(google.revoked).toHaveLength(1)
+    await expect(completeAgentConsent({ ...account, ...callback }, deps())).rejects.toThrow()
+    const second = await approveAgent(account)
+
+    expect(await disconnectAccount({ ...account, id: account.id.toHexString() }, deps())).toEqual({
+      revoked: true,
+    })
+    const replacement = agentOwner((await connect()).id)
+
+    expect(google.revoked).toHaveLength(3)
+    expect(await googleCalendarConnections().findOne({ _id: account.id })).toBeNull()
+    await expect(completeAgentConsent({ ...replacement, ...second }, deps())).rejects.toThrow()
+    expect((await listAccounts(owner()))[0]?.agentStatus).toBe('not_connected')
+  })
+
+  test('a Google exchange finishing after manual disconnect cannot restore either connection', async () => {
+    enableAgent()
+    const account = agentOwner((await connect()).id)
+    const { authorizeUrl } = await startAgentConsent(account, deps())
+    const entered = Promise.withResolvers<void>()
+    const unblock = Promise.withResolvers<void>()
+    const exchange = finishAgentCallback(google.approve(authorizeUrl, 'sub-ana'), {
+      fetch: async (url, init) => {
+        if (new URL(url).pathname === '/token') {
+          entered.resolve()
+          await unblock.promise
+        }
+
+        return google.fetch(url, init)
+      },
+    })
+    let replacement: Awaited<ReturnType<typeof connect>>
+
+    try {
+      await entered.promise
+      const disconnected = await disconnectAccount(
+        { ...account, id: account.id.toHexString() },
+        deps(),
+      )
+
+      expect(disconnected).toEqual({ revoked: false })
+      expect(await listAccounts(owner())).toEqual([])
+      replacement = await connect()
+    } finally {
+      unblock.resolve()
+    }
+    expect(await exchange).toEqual({ error: 'google_calendar_not_found' })
+    expect(google.revoked).toHaveLength(2)
+    expect(await googleCalendarConnections().findOne({ _id: account.id })).toBeNull()
+    expect((await listAccounts(owner()))[0]?.agentStatus).toBe('not_connected')
+    expect(await calendarsFor(owner(), replacement.id, deps())).toHaveLength(3)
+  })
+
+  test('refresh uses only the Bot credential and an invalid refresh scope stops Bot access without touching manual access', async () => {
+    enableAgent()
+    const account = agentOwner((await connect()).id)
+    const callback = await approveAgent(account)
+
+    await completeAgentConsent({ ...account, ...callback }, deps())
+    const row = (await googleCalendarConnections().findOne({ _id: account.id }))!
+    const previous = await agentAccessTokenFor(row, deps())
+    const later = Date.now() + 3_600_000
+    const renewed = await agentAccessTokenFor(row, { ...deps(), now: () => later })
+
+    expect(renewed === previous).toBe(false)
+    google.grantScopes([...AGENT_SCOPES, 'https://www.googleapis.com/auth/drive'])
+    await expect(
+      agentAccessTokenFor(row, { ...deps(), now: () => later + 3_600_000 }),
+    ).rejects.toMatchObject({
+      code: 'google_calendar_reconnect',
+    })
+    expect(google.revoked).toHaveLength(1)
+    expect(await calendarsFor(owner(), account.id.toHexString(), deps())).toHaveLength(3)
   })
 
   test('a state is used once, and another app instance cannot claim the sign-in', async () => {
@@ -552,7 +790,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
       c.set('teamId' as never, teamId as never)
       await next()
     })
-    root.route('/g', createGoogleCalendarRoutes(deps()).team)
+    const routes = createGoogleCalendarRoutes(deps())
+
+    root.route('/g', routes.team)
+    root.route('/mexerica/google-calendar', routes.callback)
     const call = (method: string, path: string, body?: unknown) =>
       root.request(`/g${path === '/' ? '' : path}`, {
         method,
@@ -560,11 +801,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       })
 
-    const list = (await (await call('GET', '/')).json()) as { accounts: { id: string }[] }
+    const list = (await (await call('GET', '/')).json()) as {
+      version: number
+      google: { agentAuthorizationAvailable: boolean }
+      accounts: { id: string; agentStatus: string }[]
+    }
 
     expect(list.accounts.map((account) => account.id)).toEqual([view.id])
+    expect(list.accounts[0]?.agentStatus).toBe('not_connected')
+    expect(list.version).toBe(1)
+    expect(list.google.agentAuthorizationAvailable).toBe(false)
+    expect((await call('POST', '/start', { initiator, agent: true })).status).toBe(400)
     expect((await call('POST', '/start', { initiator })).status).toBe(200)
     expect((await call('GET', `/accounts/${view.id}/calendars`)).status).toBe(200)
+    enableAgent()
+    const agent = `/accounts/${view.id}/agent`
+    const advertised = (await (await call('GET', '/')).json()) as typeof list
+
+    expect(advertised.google.agentAuthorizationAvailable).toBe(true)
+    const start = await call('POST', `${agent}/start`, { initiator })
+    const setup = (await start.json()) as { authorizeUrl: string; expiresAt: string }
+    const query = google.approve(setup.authorizeUrl, 'sub-ana')
+    const callback = await root.request(
+      `/mexerica/google-calendar/agent/oauth/callback?${new URLSearchParams(query).toString()}`,
+    )
+    const html = await callback.text()
+    const deepLink = new URL(JSON.parse(/location\.href = ("[^"]+")/u.exec(html)![1]!) as string)
+
+    expect(start.status).toBe(200)
+    expect(callback.headers.get('cache-control')).toBe('no-store')
+    expect(callback.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(deepLink.hostname).toBe('google-calendar-agent-callback')
+    expect(deepLink.searchParams.get('code')).not.toBe(query.code)
+    const completed = await call('POST', `${agent}/complete`, {
+      ...Object.fromEntries(deepLink.searchParams),
+      initiator,
+    })
+
+    expect(completed.status).toBe(200)
+    expect(await completed.json()).toHaveProperty('agentStatus', 'active')
+    config.mexericaGoogleCalendar.agentEnabled = false
+    expect(await (await call('DELETE', agent)).json()).toEqual({ revoked: true })
     const created = await call('POST', `/accounts/${view.id}/calendars/sub-ana-main/events`, {
       title: 'Almoço',
       start: iso(22, 12),

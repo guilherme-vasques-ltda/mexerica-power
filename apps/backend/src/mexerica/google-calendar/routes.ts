@@ -10,8 +10,15 @@ import { zv } from '@/lib/validate'
 import { appLink } from '../app-link'
 import { currentEntry } from '../official-mcp/membership'
 
+import { AGENT_CALLBACK, agentAuthorizationAvailable } from './agent-auth'
+import {
+  completeAgentConsent,
+  disconnectAgent,
+  finishAgentCallback,
+  startAgentConsent,
+} from './agent-consent'
 import { googleCalendarAvailable, requireGoogleCalendar } from './availability'
-import { disconnectAccount, listAccounts, updateAccount } from './connections'
+import { connectionId, disconnectAccount, listAccounts, updateAccount } from './connections'
 import { startGoogleCalendarSweep } from './departures'
 import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
 import { calendarsFor, eventsFor } from './events'
@@ -32,6 +39,7 @@ import type { FeedFetchDeps } from './feeds/fetch'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const DESKTOP_RETURN = appLink('google-calendar-callback')
+const AGENT_DESKTOP_RETURN = appLink('google-calendar-agent-callback')
 const initiator = z.string().min(32).max(128)
 const PERSON = { kind: 'person' } as const
 
@@ -105,7 +113,7 @@ export function createGoogleCalendarRoutes(
 
     return c.json({
       version: 1 as const,
-      google: { available },
+      google: { available, agentAuthorizationAvailable: agentAuthorizationAvailable() },
       feeds: { available: feedsAvailable() },
       accounts: available ? await listAccounts(me) : [],
       ...(feedsAvailable() ? { feedList: await listFeeds(me) } : {}),
@@ -127,6 +135,40 @@ export function createGoogleCalendarRoutes(
         { teamId: c.get('teamId'), userId: c.get('userId'), ...c.req.valid('json') },
         deps,
       ),
+    ),
+  )
+
+  team.post('/accounts/:id/agent/start', zv('json', startBody), async (c) =>
+    c.json(
+      await startAgentConsent(
+        {
+          ...(await owner(c)),
+          id: connectionId(c.req.param('id')),
+          sessionId: c.get('sessionId')!,
+          ...c.req.valid('json'),
+        },
+        deps,
+      ),
+    ),
+  )
+
+  team.post('/accounts/:id/agent/complete', zv('json', completeBody), async (c) =>
+    c.json(
+      await completeAgentConsent(
+        {
+          ...(await owner(c)),
+          id: connectionId(c.req.param('id')),
+          sessionId: c.get('sessionId')!,
+          ...c.req.valid('json'),
+        },
+        deps,
+      ),
+    ),
+  )
+
+  team.delete('/accounts/:id/agent', async (c) =>
+    c.json(
+      await disconnectAgent({ ...(await owner(c)), id: connectionId(c.req.param('id')) }, deps),
     ),
   )
 
@@ -238,11 +280,26 @@ export function createGoogleCalendarRoutes(
     return desktopCallbackResponse(c, DESKTOP_RETURN, result)
   })
 
+  callback.get(AGENT_CALLBACK, async (c) => {
+    c.header('Cache-Control', 'no-store')
+    c.header('Referrer-Policy', 'no-referrer')
+    const result = await finishAgentCallback(
+      { code: c.req.query('code'), state: c.req.query('state'), error: c.req.query('error') },
+      deps,
+    ).catch(() => ({ error: 'callback_failed' }))
+
+    return desktopCallbackResponse(c, AGENT_DESKTOP_RETURN, result)
+  })
+
   return { team, callback }
 }
 
 export const googleCalendarRoutes = createGoogleCalendarRoutes()
 
-if (config.mexericaGoogleCalendar.enabled || config.mexericaGoogleCalendar.feedsEnabled) {
+if (
+  config.mexericaGoogleCalendar.enabled ||
+  config.mexericaGoogleCalendar.feedsEnabled ||
+  config.mexericaGoogleCalendar.agentEnabled
+) {
   startGoogleCalendarSweep()
 }

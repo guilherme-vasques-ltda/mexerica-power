@@ -1,5 +1,5 @@
 // A simulated Google (OAuth and Calendar v3) for tests: in memory, with fictitious data only.
-import { CALENDAR_EVENTS_SCOPE, CALENDAR_LIST_SCOPE, codeChallenge } from './google-oauth'
+import { CALENDAR_EVENTS_SCOPE, codeChallenge } from './google-oauth'
 
 import type { GoogleCalendarListEntry, GoogleEvent } from './google'
 import type { GoogleFetch } from './google-http'
@@ -11,10 +11,12 @@ type Account = {
   events: Map<string, GoogleEvent[]>
 }
 
+type Consent = { sub: string; clientId: string; scopes: string[] }
+
 export function fakeGoogle() {
   const accounts = new Map<string, Account>()
-  const codes = new Map<string, { sub: string; challenge: string; scopes: string[] }>()
-  const tokens = new Map<string, string>()
+  const codes = new Map<string, Consent & { challenge: string; redirectUri: string }>()
+  const tokens = new Map<string, Consent>()
   const revoked: string[] = []
   const calls: {
     method: string
@@ -24,7 +26,7 @@ export function fakeGoogle() {
   }[] = []
   let seq = 0
   let revokeFails = false
-  let grantedScopes = ['openid', 'email', CALENDAR_LIST_SCOPE, CALENDAR_EVENTS_SCOPE]
+  let grantedScopes: string[] | undefined
 
   const account = (sub: string, email: string) => {
     const row: Account = {
@@ -51,8 +53,10 @@ export function fakeGoogle() {
 
     codes.set(code, {
       sub,
+      clientId: url.searchParams.get('client_id') ?? '',
+      redirectUri: url.searchParams.get('redirect_uri') ?? '',
       challenge: url.searchParams.get('code_challenge') ?? '',
-      scopes: grantedScopes,
+      scopes: grantedScopes ?? (url.searchParams.get('scope') ?? '').split(' ').filter(Boolean),
     })
 
     return { code, state: url.searchParams.get('state') ?? '' }
@@ -66,18 +70,18 @@ export function fakeGoogle() {
   const error = (status: number, reason: string) =>
     json(status, { error: { errors: [{ reason }], status: reason } })
 
-  const issue = (sub: string, scopes: string[]) => {
+  const issue = (consent: Consent) => {
     const access = `access-${String(++seq)}`
     const refresh = `refresh-${String(++seq)}`
 
-    tokens.set(access, sub)
-    tokens.set(refresh, sub)
+    tokens.set(access, consent)
+    tokens.set(refresh, consent)
 
     return {
       access_token: access,
       refresh_token: refresh,
       expires_in: 3600,
-      scope: scopes.join(' '),
+      scope: consent.scopes.join(' '),
     }
   }
 
@@ -99,37 +103,49 @@ export function fakeGoogle() {
         const entry = codes.get(form.get('code') ?? '')
 
         codes.delete(form.get('code') ?? '')
-        if (!entry || codeChallenge(form.get('code_verifier') ?? '') !== entry.challenge) {
+        if (
+          !entry ||
+          form.get('client_id') !== entry.clientId ||
+          form.get('redirect_uri') !== entry.redirectUri ||
+          codeChallenge(form.get('code_verifier') ?? '') !== entry.challenge
+        ) {
           return json(400, { error: 'invalid_grant' })
         }
 
-        return json(200, issue(entry.sub, entry.scopes))
+        return json(200, issue(entry))
       }
-      const sub = tokens.get(form.get('refresh_token') ?? '')
+      const consent = tokens.get(form.get('refresh_token') ?? '')
 
-      if (!sub) return json(400, { error: 'invalid_grant' })
+      if (!consent || form.get('client_id') !== consent.clientId)
+        return json(400, { error: 'invalid_grant' })
       const access = `access-${String(++seq)}`
 
-      tokens.set(access, sub)
+      tokens.set(access, consent)
 
-      return json(200, { access_token: access, expires_in: 3600, scope: grantedScopes.join(' ') })
+      return json(200, {
+        access_token: access,
+        expires_in: 3600,
+        scope: (grantedScopes ?? consent.scopes).join(' '),
+      })
     }
     if (url.href === 'https://oauth2.googleapis.com/revoke') {
       if (revokeFails) return json(503, {})
       const token = new URLSearchParams(init.body as string).get('token') ?? ''
 
-      if (!tokens.has(token)) return json(400, { error: 'invalid_token' })
-      const sub = tokens.get(token)
+      const consent = tokens.get(token)
 
-      for (const [key, value] of tokens) if (value === sub) tokens.delete(key)
+      if (!consent) return json(400, { error: 'invalid_token' })
+      for (const [key, value] of tokens) {
+        if (value.sub === consent.sub && value.clientId === consent.clientId) tokens.delete(key)
+      }
       revoked.push(token)
 
       return json(200, {})
     }
-    const sub = tokens.get((headers.get('authorization') ?? '').replace(/^Bearer /u, ''))
-    const row = sub ? accounts.get(sub) : undefined
+    const consent = tokens.get((headers.get('authorization') ?? '').replace(/^Bearer /u, ''))
+    const row = consent ? accounts.get(consent.sub) : undefined
 
-    if (!row) return error(401, 'authError')
+    if (!row || !consent) return error(401, 'authError')
     if (url.href === 'https://openidconnect.googleapis.com/v1/userinfo') {
       return json(200, { sub: row.sub, email: row.email })
     }
@@ -147,6 +163,8 @@ export function fakeGoogle() {
     const calendar = row.calendars.find((item) => item.id === calendarId)!
     const writable = calendar.accessRole === 'owner' || calendar.accessRole === 'writer'
 
+    if (method !== 'GET' && !consent.scopes.includes(CALENDAR_EVENTS_SCOPE))
+      return error(403, 'forbidden')
     if (!eventId && method === 'GET') {
       const from = url.searchParams.get('timeMin') ?? ''
       const to = url.searchParams.get('timeMax') ?? ''
@@ -214,7 +232,7 @@ export function fakeGoogle() {
     setRevokeFails: (fails: boolean) => {
       revokeFails = fails
     },
-    grantScopes: (scopes: string[]) => {
+    grantScopes: (scopes?: string[]) => {
       grantedScopes = scopes
     },
     addEvent: (
