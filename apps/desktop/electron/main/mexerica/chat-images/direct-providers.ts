@@ -43,7 +43,8 @@ function isAuthorized(provider: DirectImageProvider, request: DirectImageRequest
     knownImagePrice(quote) &&
     consent.payerId === payer.id &&
     consent.revision === quote.revision &&
-    consent.usdMicros === quote.usdMicros
+    consent.usdMicros === quote.usdMicros &&
+    consent.basis === quote.basis
   )
 }
 

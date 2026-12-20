@@ -15,3 +15,23 @@ export function directImagePrice(
 
   return { revision: `${reference}@${date}`, usdMicros }
 }
+
+export function geminiImageEstimate(input: unknown, output: unknown): ImagePrice | undefined {
+  if (
+    typeof input !== 'number' ||
+    !Number.isSafeInteger(input) ||
+    input <= 0 ||
+    input > 131_072 ||
+    typeof output !== 'number' ||
+    !Number.isSafeInteger(output) ||
+    output < 1_120 ||
+    output > 65_536
+  )
+    return
+
+  return {
+    revision: `https://aistudio.google.com/docs/models/gemini-nano-banana-3#pricing@${date}`,
+    usdMicros: Math.ceil(input * 1.5 + output * 30),
+    basis: 'conservative',
+  }
+}

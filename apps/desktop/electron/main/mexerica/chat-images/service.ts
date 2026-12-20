@@ -23,6 +23,7 @@ import type { ImageConnections } from '../image-connections.ts'
 import type { VisionCard } from '../vision/cards.ts'
 import type { ChatImageAccess } from './access.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
+import type { GoogleImageAuthority } from './gemini-image-offers.ts'
 import type { ChatImageDiscovery } from './models.ts'
 import type { createChatImageStore } from './store.ts'
 
@@ -41,6 +42,7 @@ export type ChatImageServiceOptions = {
   authorize: (owner: Owner, scope: ChatImageScope) => Promise<ChatImageAccess>
   discover: ChatImageDiscovery
   connections?: ImageConnections
+  googleAuthority?: GoogleImageAuthority
   directOffers?: (
     owner: Owner,
     scope: ChatImageScope,
@@ -75,12 +77,14 @@ export function createChatImageService({
   authorize,
   discover,
   connections,
+  googleAuthority,
   store,
   send = fetch,
   now = () => performance.now(),
   timeoutMs = 120_000,
   directOffers = connections &&
-    ((owner, _scope, signal) => savedImageOffers(connections, owner, signal, send)),
+    ((owner, scope, signal) =>
+      savedImageOffers({ connections, send, googleAuthority }, owner, scope, signal)),
 }: ChatImageServiceOptions) {
   const pending = new Map<number, Job>()
   const active = new Map<number, Job>()

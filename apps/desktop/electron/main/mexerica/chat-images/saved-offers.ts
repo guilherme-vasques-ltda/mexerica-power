@@ -1,15 +1,18 @@
-import { publishedProfile } from '../../../../shared/mexerica/model-profile/index.ts'
 import { compatibleModels } from '../../local-runtime/compatible-model-list.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 import { savedDirectVisionCards } from '../vision/cards.ts'
 
+import { geminiImageOffers } from './gemini-image-offers.ts'
 import { GROK_IMAGE_BASE, grokImageSpec } from './grok-image.ts'
 import { directImagePrice } from './image-prices.ts'
+import { publishedImageOperation } from './image-profile.ts'
 import { readImageJson } from './provider-response.ts'
 
+import type { ChatImageScope } from '../../../../shared/mexerica/chat-images.ts'
 import type { ImageConnections } from '../image-connections.ts'
 import type { VisionCard, VisionSession } from '../vision/cards.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
+import type { GoogleImageAuthority } from './gemini-image-offers.ts'
 
 type KeyInfo = {
   team_id?: unknown
@@ -117,28 +120,32 @@ function supportedOperations(inputs: readonly string[] | undefined) {
       (!inputs.includes('text') || (operation === 'edit' && !inputs.includes('image')))
     )
       return false
-    const profile = publishedProfile({
-      provider: 'xai',
-      channel: 'images',
-      model: grokImageSpec.model,
-      operation: operation === 'create' ? 'generate' : 'edit',
-    })
 
-    return profile?.published.status === 'yes'
+    return publishedImageOperation('xai', 'images', grokImageSpec.model, operation)
   })
 }
 
+type Sources = {
+  connections: ImageConnections
+  send: typeof fetch
+  googleAuthority?: GoogleImageAuthority
+}
+
 export async function savedImageOffers(
-  connections: ImageConnections,
+  { connections, send, googleAuthority }: Sources,
   owner: VisionSession,
+  scope: ChatImageScope,
   signal: AbortSignal,
-  send: typeof fetch,
 ): Promise<DirectImageOffer[]> {
   const options: DirectImageOffer[] = []
 
   for (const card of savedDirectVisionCards(owner, connections)) {
     if (signal.aborted) break
-    const offers = await grokImageOffers(card, signal, send).catch(() => [])
+    const load =
+      card.baseUrl === GROK_IMAGE_BASE
+        ? grokImageOffers(card, signal, send)
+        : geminiImageOffers(card, owner, scope, signal, send, googleAuthority)
+    const offers = await load.catch(() => [])
 
     options.push(...offers)
   }

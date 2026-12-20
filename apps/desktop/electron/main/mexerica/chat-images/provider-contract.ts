@@ -17,7 +17,11 @@ export type ChatImageAdapter<Input extends ImageProviderRequest> = (
 
 export type ImageOperation = 'create' | 'edit'
 export type DirectImageProvider = 'gemini' | 'meta' | 'grok'
-export type ImagePrice = Readonly<{ revision: string; usdMicros: number }>
+export type ImagePrice = Readonly<{
+  revision: string
+  usdMicros: number
+  basis?: 'conservative'
+}>
 export type ImagePayer = Readonly<{ id: string; label: string }>
 export type ImageAccess = Readonly<{
   provider: DirectImageProvider

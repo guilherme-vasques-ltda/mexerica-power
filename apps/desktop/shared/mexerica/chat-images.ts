@@ -56,6 +56,7 @@ export type ChatImageDirectPrepared =
       quote: ChatImageDirectOption & {
         payerLabel: string
         usdMicros: number
+        basis?: 'conservative'
       }
     }
   | ChatImageFailure

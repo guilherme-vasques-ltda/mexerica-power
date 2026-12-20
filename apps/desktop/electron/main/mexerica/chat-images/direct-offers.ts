@@ -14,6 +14,7 @@ export type DirectImageOffer = Readonly<{
   providerId: string
   name: string
   key: string
+  authorityRevision?: string
   access: ImageAccess
   payer: ImagePayer
   quote: ImagePrice
@@ -56,12 +57,20 @@ export function directOfferFor(offers: readonly DirectImageOffer[], draft: ChatI
   return matches.length === 1 ? matches[0] : undefined
 }
 
-export function directOfferBinding({ providerId, key, access, payer, quote }: DirectImageOffer) {
+export function directOfferBinding({
+  providerId,
+  key,
+  authorityRevision,
+  access,
+  payer,
+  quote,
+}: DirectImageOffer) {
   return createHash('sha256')
     .update(
       JSON.stringify([
         providerId,
         key,
+        authorityRevision,
         access.provider,
         access.credential,
         access.model,
@@ -70,6 +79,7 @@ export function directOfferBinding({ providerId, key, access, payer, quote }: Di
         payer.label,
         quote.revision,
         quote.usdMicros,
+        quote.basis,
       ]),
     )
     .digest('hex')

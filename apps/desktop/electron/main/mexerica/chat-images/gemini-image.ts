@@ -6,6 +6,10 @@ export const geminiImageSpec = {
   model: 'gemini-nano-banana-3',
   credential: 'google-paid-project',
 } as const
+const root = 'https://generativelanguage.googleapis.com/v1beta'
+
+export const GEMINI_IMAGE_MODEL_URL = `${root}/models/${geminiImageSpec.model}`
+export const GEMINI_SAVED_BASE = `${root}/openai`
 const refusalCodes = new Set([
   'SAFETY',
   'IMAGE_SAFETY',
@@ -30,8 +34,8 @@ function renderedImage(parts: unknown) {
 }
 
 export const geminiImageWire: ImageWire = {
-  request: ({ key, model, prompt }, source) => ({
-    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+  request: ({ key, prompt }, source) => ({
+    url: `${GEMINI_IMAGE_MODEL_URL}:generateContent`,
     headers: { 'x-goog-api-key': key },
     body: {
       contents: [
