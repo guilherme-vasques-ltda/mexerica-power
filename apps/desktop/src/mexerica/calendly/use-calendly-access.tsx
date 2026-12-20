@@ -1,16 +1,27 @@
 import { useState } from 'react'
 
 import { CALENDLY_EFFECTS } from '../../../shared/mexerica/calendly'
+import { t } from '../../i18n'
 import { effectLabel, levelLabel } from '../connection-policy-labels'
 import { ConnectionPolicyConfirm } from '../ConnectionPolicyConfirm'
 
 import { useCalendlyBot } from './use-calendly'
 
 import type { CalendlyAccount, CalendlyEffect } from '../../../shared/mexerica/calendly'
-import type { PendingChoice } from '../ConnectionPolicyConfirm'
+import type { EffectHints, PendingChoice } from '../ConnectionPolicyConfirm'
 import type { BotAccess, OwnBot } from '../connector-accounts/types'
 
 type Level = 'read' | 'custom' | 'all'
+
+/** What each action does on Calendly; booking, moving and cancelling e-mail the guests. */
+const calendlyHints = (): EffectHints => ({
+  read: t('Sees your meetings, guests and open times.'),
+  create: t('Books meetings and makes single-use links. Calendly e-mails the guest.'),
+  edit: t(
+    'Moves meetings to a new time and marks who did not show up. Calendly e-mails the guest.',
+  ),
+  delete: t('Cancels meetings. Calendly e-mails the guests, and there is no undo.'),
+})
 
 const levelOf = (effects: CalendlyEffect[]): Level =>
   effects.length === CALENDLY_EFFECTS.length
@@ -103,6 +114,7 @@ export function useCalendlyAccess(teamId: string) {
         setPending(null)
       }}
       onClose={() => setPending(null)}
+      hints={calendlyHints()}
     />
   )
 

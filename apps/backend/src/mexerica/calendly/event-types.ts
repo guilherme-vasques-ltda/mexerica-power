@@ -72,7 +72,7 @@ export async function eventTypesFor(
 }
 
 /** An event type of the account's own user, never another person's of the organization. */
-async function ownEventType(
+export async function ownEventType(
   row: CalendlyConnection,
   token: string,
   id: string,
