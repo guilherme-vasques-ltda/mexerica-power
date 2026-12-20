@@ -58,6 +58,51 @@ test('long conversation replays an opaque checkpoint and keeps current instructi
   assert.deepEqual(raw[5].content, image)
 })
 
+test('checkpoint transport keeps the full source input and never reuses it after source or scope changes', async () => {
+  const formerDecision = user('Use the gray cover.')
+  const currentDecision = user(decision)
+  const restriction = user('Do not share the draft outside the team.')
+  const evidence = {
+    ...result,
+    output: JSON.stringify({ claim: decision, document: 'cover-notes.txt', page: 7 }),
+  }
+  const facts = [system, formerDecision, currentDecision, restriction]
+  const acknowledgement = assistant('Noted.')
+  const raw = [...facts, call, evidence, acknowledgement]
+  const unchanged = structuredClone(raw)
+  const suffix = user('What applies now, and what supports it?')
+  const context = create()
+  const initial = await context.prepare(payload(raw))
+
+  assert.deepEqual(initial.input, unchanged)
+  assert.ok(initial.context_management)
+  context.observe(completed([compact]))
+  const checkpoint = context.checkpoint()
+
+  assert.ok(checkpoint)
+  const next = await create({ checkpoint }).prepare(payload([...raw, suffix]))
+
+  assert.deepEqual(next.input, [system, compact, suffix])
+  assert.deepEqual(raw, unchanged)
+
+  const corrected = {
+    ...evidence,
+    output: JSON.stringify({ claim: decision, document: 'final-notes.txt', page: 11 }),
+  }
+  const withoutSource = [...facts, acknowledgement, suffix]
+
+  for (const [overrides, body] of [
+    [{}, payload(withoutSource)],
+    [{}, payload([...facts, call, corrected, acknowledgement, suffix])],
+    [{ key: 'revoked-source-scope' }, payload(withoutSource, { tools: [] })],
+  ]) {
+    const request = await create({ checkpoint, ...overrides }).prepare(body)
+
+    assert.deepEqual(request.input, body.input)
+    assert.ok(!request.input.some((item) => item.type === 'compaction'))
+  }
+})
+
 test('a local fixture recovers a decision after compaction and measures cache reuse before it', async (t) => {
   const prefix = [system, user(decision), call, result, assistant('Agreed.')]
   const original = [...prefix, user(image)]

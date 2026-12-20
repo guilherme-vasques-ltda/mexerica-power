@@ -85,6 +85,32 @@ function sse(events, beforeEnd) {
   )
 }
 
+function receivedFacts(input) {
+  let decision = null
+  let restriction = null
+  const sources = []
+
+  for (const item of input) {
+    if (item.type === 'function_call_output') sources.push(...JSON.parse(item.output).sources)
+    if (item.role !== 'user') continue
+    const text =
+      typeof item.content === 'string'
+        ? item.content
+        : item.content.map((part) => part.text ?? '').join('\n')
+
+    for (const line of text.split('\n')) {
+      if (line.startsWith('Decision: ')) decision = line.slice('Decision: '.length)
+      if (line.startsWith('Restriction: ')) restriction = line.slice('Restriction: '.length)
+    }
+  }
+
+  return {
+    decision,
+    restriction,
+    source: sources.findLast(({ claim }) => claim === decision) ?? null,
+  }
+}
+
 function setup(t, file, upstream, run = async () => 'No projects', model = catalogModel, count) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-responses-'))
   const store = new Map()
@@ -282,14 +308,22 @@ export function responsesSessions(file) {
   })
 
   test(
-    'OpenAI Responses counts before compaction, keeps the visible decision and scopes reuse',
+    'OpenAI Responses sends decisions and sources before compaction and replays the opaque result in scope',
     { timeout: 30000 },
     async (t) => {
       const decision = 'Use the violet cover; keep the title.'
+      const formerDecision = 'Use the gray cover.'
+      const restriction = 'Do not share the draft outside the team.'
+      const source = { claim: decision, document: 'cover-notes.txt', page: 7 }
+      const formerSource = { claim: formerDecision, document: 'old-draft.txt', page: 2 }
       const compact = { type: 'compaction', id: 'cmp_fixture', encrypted_content: 'opaque-fixture' }
       const call = functionCall()
-      const longResult = 'synthetic project row; '.repeat(25000)
+      const longResult = JSON.stringify({
+        sources: [source, formerSource],
+        entries: 'synthetic project row; '.repeat(25000),
+      })
       const recorded = []
+      const fixtureSnapshots = new Map()
       let deny = false
       const { sent, counted, chunks, connect, newAccount, turn } = setup(
         t,
@@ -299,8 +333,15 @@ export function responsesSessions(file) {
           if (index === 2) return sse(message('agreed', ['Agreed.']))
           if (index === 3) {
             assert.ok(body.context_management)
-            assert.ok(body.input.some(({ call_id }) => call_id === call.call_id))
-            assert.match(JSON.stringify(body.input), /violet cover/)
+            assert.ok(JSON.stringify(body.input).includes(formerDecision))
+            for (const type of ['function_call', 'function_call_output'])
+              assert.ok(
+                body.input.some((item) => item.type === type && item.call_id === call.call_id),
+              )
+            const facts = receivedFacts(body.input)
+
+            assert.deepEqual(facts, { decision, restriction, source })
+            fixtureSnapshots.set(compact.encrypted_content, facts)
             const events = message('compacted', ['Context kept.'], 'output_text', [compact])
 
             events.at(-1).response.usage.input_tokens_details = { cached_tokens: 1024 }
@@ -310,15 +351,27 @@ export function responsesSessions(file) {
             return sse(events)
           }
           if (index === 4) {
-            assert.ok(body.input.some(({ id }) => id === compact.id))
+            const checkpoint = body.input.find(({ type }) => type === 'compaction')
+
+            assert.deepEqual(checkpoint, compact)
             assert.ok(!body.input.some(({ call_id }) => call_id === call.call_id))
             assert.ok(!JSON.stringify(body.input).includes(longResult))
-            return sse(message('decision', [decision]))
+            assert.deepEqual(receivedFacts(body.input), {
+              decision: null,
+              restriction: null,
+              source: null,
+            })
+
+            return sse(
+              message('resumed', [
+                JSON.stringify(fixtureSnapshots.get(checkpoint.encrypted_content)),
+              ]),
+            )
           }
           assert.ok(!JSON.stringify(body.input).includes('violet cover'))
           assert.ok(!body.input.some(({ id }) => id === compact.id))
 
-          return sse(message('other', ['Different account.']))
+          return sse(message('separate', [JSON.stringify(receivedFacts(body.input))]))
         },
         async () => longResult,
         catalogModel,
@@ -330,7 +383,9 @@ export function responsesSessions(file) {
       await connect()
       const before = Date.now()
 
-      await turn(decision, { onModelCall: (call) => recorded.push(call) })
+      await turn(`Decision: ${formerDecision}\nRestriction: ${restriction}`, {
+        onModelCall: (call) => recorded.push(call),
+      })
       assert.equal(recorded.length, 2)
       assert.notEqual(recorded[0].id, recorded[1].id)
       for (const call of recorded) {
@@ -347,20 +402,36 @@ export function responsesSessions(file) {
       assert.equal(sent.length, 2)
       assert.equal(counted.length, 2)
       deny = false
-      const { usage } = await turn('Keep the earlier decision.')
+      const { usage } = await turn(`Decision: ${decision}`)
 
       assert.equal(usage.inputTokens, 218976)
       assert.equal(usage.cachedReadTokens, 1024)
       assert.equal(usage.cachedWriteTokens, undefined)
       assert.equal(sent[0].prompt_cache_key, sent[2].prompt_cache_key)
-      await turn('What did we decide?')
-      assert.equal(chunks.at(-1), decision)
+      await turn('What did we decide, what is the restriction, and which source supports it?')
+      assert.deepEqual(JSON.parse(chunks.at(-1)), { decision, restriction, source })
       assert.ok(JSON.stringify(sent[3].input).length < JSON.stringify(sent[2].input).length / 4)
+      await turn('What source still applies?', {
+        systemPrompt: 'Do not use prior project sources.',
+      })
+      assert.notEqual(sent[4].prompt_cache_key, sent[3].prompt_cache_key)
+      assert.deepEqual(JSON.parse(chunks.at(-1)), {
+        decision: null,
+        restriction: null,
+        source: null,
+      })
       newAccount()
       await connect()
-      await turn('An independent conversation.')
-      assert.notEqual(sent[4].prompt_cache_key, sent[3].prompt_cache_key)
-      assert.equal(chunks.at(-1), 'Different account.')
+      await turn('Decision: Use an independent cover.')
+      assert.notEqual(sent[5].prompt_cache_key, sent[3].prompt_cache_key)
+      assert.deepEqual(JSON.parse(chunks.at(-1)), {
+        decision: 'Use an independent cover.',
+        restriction: null,
+        source: null,
+      })
+      t.diagnostic(
+        'Snapshot contents are simulated from provider input; only transport and scope are verified.',
+      )
     },
   )
 
