@@ -68,7 +68,7 @@
 
 ## Subtasks, Fork, Task Plan, Background & Shared Tasks
 - **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
-- **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Fork into an isolated worktree** when applicable) branches a conversation without altering the original.
+- **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
 - **Task plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the task sees its plan; approving a plan does not auto-trigger a Bot.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 

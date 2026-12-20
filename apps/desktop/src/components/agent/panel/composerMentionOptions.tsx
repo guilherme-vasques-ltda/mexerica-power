@@ -4,6 +4,7 @@ import { Cpu, Laptop, LifeBuoy } from 'lucide-react'
 import { useId } from 'react'
 
 import { t } from '../../../i18n'
+import { KIND_ICONS, kindLabel } from '../../../mexerica/projects-area/deliverables/labels'
 import { Avatar } from '../../Avatar'
 import { AgentAvatar } from '../AgentAvatar'
 
@@ -31,6 +32,7 @@ const SECTION_TITLES: Record<MentionOption['kind'], string> = {
   session: t('Bots and tasks'),
   dev: t('Mexerica team|support report'),
   model: t('Models'),
+  deliverable: t('Deliverables'),
 }
 
 function MentionOptionRow({
@@ -94,6 +96,17 @@ function MentionOptionRow({
           detail={option.model.provider}
         />
       )
+    case 'deliverable': {
+      const Icon = KIND_ICONS[option.deliverable.kind]
+
+      return (
+        <Row
+          icon={<Icon size={16} className="shrink-0 text-tertiary" />}
+          label={option.deliverable.title}
+          detail={kindLabel(option.deliverable.kind)}
+        />
+      )
+    }
   }
 }
 
@@ -118,7 +131,7 @@ export function MentionPicker({
 }) {
   const headingId = useId()
   // Each kind is contiguous; `index` stays the option's place in the whole list.
-  const sections = (['member', 'device', 'session', 'model', 'dev'] as const)
+  const sections = (['member', 'device', 'session', 'deliverable', 'model', 'dev'] as const)
     .map((kind) => ({
       kind,
       rows: options.flatMap((option, index) => (option.kind === kind ? [{ option, index }] : [])),

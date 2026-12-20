@@ -3,6 +3,7 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import { bindingChatVeto, ChatModelIncompatible } from './chat-model.ts'
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
+import { ToolExchange } from './tool-exchange.ts'
 
 import type { CardBinding, EngineCards } from './card.ts'
 import type { EngineManaged } from './managed.ts'
@@ -30,6 +31,7 @@ export function bindingSession() {
   return {
     histories: new Map<string, unknown[] | ResponsesHistory>(),
     toolCalls: new Map<string, Set<string>>(),
+    exchanges: new ToolExchange(),
     tokens: 0,
     active: new Map<string, AbortController>(),
   }

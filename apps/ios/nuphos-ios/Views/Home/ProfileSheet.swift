@@ -151,6 +151,11 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
 
+                Section {
+                    NavigationLink("About Mexerica") { MexericaAboutView() }
+                }
+                .listRowBackground(Theme.surface)
+
                 Section("Danger zone") {
                     NavigationLink {
                         AccountDeletionView(user: currentUser)

@@ -6,9 +6,14 @@ import { mongoTranscriptionKeyStore } from '@/mexerica/transcription/key-store'
 import type { meterVoiceUse } from '@/mexerica/metering/sources'
 
 import { STT_PROVIDERS } from './capabilities'
-import { DICTATION_MODEL, dictate, dictationProvider, museWavSeconds } from './dictation'
-import { mongoTermsStore } from './relay/gemini-terms'
-import { mountMuseTerms, requireMuseTerms } from './muse-terms'
+import {
+  DICTATION_MODEL,
+  dictate,
+  dictationProvider,
+  dictationUnavailable,
+  museWavSeconds,
+} from './dictation'
+import { requireMuseTerms } from './muse-terms'
 import { TRANSCRIPTION, transcribe } from './transcription'
 import {
   recordingChecked,
@@ -54,13 +59,6 @@ type RouteDeps = DictationDeps & {
   now: () => Date
 }
 
-const unavailable = () =>
-  new AppError(
-    409,
-    'voice_dictation_provider_unavailable',
-    'This provider is not offered for dictation on this server',
-  )
-
 /**
  * The microphone's text on the person's own key: the first providers (OpenAI, Google, Grok) and
  * those added later (Deepgram, ElevenLabs Scribe, Muse). Only a provider the offer lists is called,
@@ -72,29 +70,28 @@ export function mountTranscriptionRoute(
   deps: RouteDeps,
   options: {
     offer: () => VoiceCapabilities | undefined
+    museTerms: MuseTermsStore
     guard: MiddlewareHandler
     reserve: (userId: string) => Promise<boolean>
     markIfRefused: (stored: StoredVoiceKey) => (error: unknown) => Promise<never>
   },
 ) {
   const dictationKeys = deps.dictationKeys ?? mongoTranscriptionKeyStore()
-  const museTerms = deps.museTerms ?? mongoTermsStore('museTerms')
   const providerOf = (value: string): SttProvider | DictationProvider => {
     const offer = options.offer()
     const stt = STT_PROVIDERS.find((name) => name === value)
 
     if (stt) {
-      if (!offer?.stt.includes(stt)) throw unavailable()
+      if (!offer?.stt.includes(stt)) throw dictationUnavailable()
 
       return stt
     }
     if (!dictationProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
-    if (!offer?.dictation?.providers.includes(value)) throw unavailable()
+    if (!offer?.dictation?.providers.includes(value)) throw dictationUnavailable()
 
     return value
   }
 
-  mountMuseTerms(app, options.guard, museTerms)
   app.post(
     '/transcription',
     options.guard,
@@ -113,8 +110,10 @@ export function mountTranscriptionRoute(
       if (stored?.status !== 'ok') {
         throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
       }
-      if (provider === 'meta') await requireMuseTerms(museTerms, userId)
       const audio = await recordingOf(checked.file, provider)
+
+      if (provider === 'meta')
+        await requireMuseTerms(options.museTerms, userId, body.museTermsVersion)
       const key = deps.sealer.open(stored.secret)
       const signal = c.req.raw.signal
       // Muse's length is read from its WAV; the others take the length the app measured.
