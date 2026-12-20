@@ -133,7 +133,7 @@ test('only the official Responses bridge can count the approved input with its l
     assert.equal(url, baseUrl + route)
     assert.equal(options?.redirect, 'manual')
     assert.equal(new Headers(options.headers).get('authorization'), `Bearer ${key}`)
-    assert.equal(typeof options.body, 'string')
+    assert.ok(typeof options.body === 'string')
     assert.deepEqual(JSON.parse(options.body), body)
 
     return Promise.resolve(Response.json(expected))
