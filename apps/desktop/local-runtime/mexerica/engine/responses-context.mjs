@@ -79,7 +79,7 @@ function compactItem(item) {
 }
 
 export function responsesContext({ window, output, key, checkpoint, count }) {
-  const inputBudget = window - output
+  const inputBudget = window > output ? window - output : 0
   const threshold = Math.floor(inputBudget * 0.8)
   let current
   let saved = checkpoint
@@ -95,6 +95,7 @@ export function responsesContext({ window, output, key, checkpoint, count }) {
       const prefix = raw.slice(0, countInstructions)
       const authority = digest([key, countPayload({ ...payload, input: prefix })])
       const samePrefix =
+        inputBudget > 0 &&
         saved?.authority === authority &&
         saved.length <= raw.length &&
         saved.digest === digest(raw.slice(0, saved.length))
@@ -106,23 +107,25 @@ export function responsesContext({ window, output, key, checkpoint, count }) {
         compactionModels.test(payload.model) &&
         (saved || raw.some((item) => item.role === 'assistant')) &&
         completeTools(input)
-      const measure = countPayload({ ...payload, input })
-      const local = estimate(measure)
-      let tokens = local.tokens
+      if (inputBudget > 0) {
+        const measure = countPayload({ ...payload, input })
+        const local = estimate(measure)
+        let tokens = local.tokens
 
-      if (count && !local.video && (local.media || tokens >= threshold * 0.75)) {
-        const value = await count(measure, signal)
+        if (count && !local.video && (local.media || tokens >= threshold * 0.75)) {
+          const value = await count(measure, signal)
 
-        signal?.throwIfAborted()
-        if (
-          value?.object !== 'response.input_tokens' ||
-          !Number.isSafeInteger(value.input_tokens) ||
-          value.input_tokens < 0
-        )
-          throw new Error('Invalid context count')
-        tokens = value.input_tokens
+          signal?.throwIfAborted()
+          if (
+            value?.object !== 'response.input_tokens' ||
+            !Number.isSafeInteger(value.input_tokens) ||
+            value.input_tokens < 0
+          )
+            throw new Error('Invalid context count')
+          tokens = value.input_tokens
+        }
+        if (tokens > inputBudget && !compact) throw new Error('Responses context budget exceeded')
       }
-      if (tokens > inputBudget && !compact) throw new Error('Responses context budget exceeded')
       current = compact ? { authority, raw } : undefined
 
       return {

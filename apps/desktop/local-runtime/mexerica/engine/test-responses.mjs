@@ -236,9 +236,9 @@ export function responsesSessions(file) {
       deny = false
       const usage = await turn('Keep the earlier decision.')
 
-      assert.equal(usage.inputTokens, 220000)
-      assert.equal(usage.inputTokenDetails.cacheReadTokens, 1024)
-      assert.equal(usage.inputTokenDetails.cacheWriteTokens, undefined)
+      assert.equal(usage.inputTokens, 218976)
+      assert.equal(usage.cachedReadTokens, 1024)
+      assert.equal(usage.cachedWriteTokens, undefined)
       assert.equal(sent[0].prompt_cache_key, sent[2].prompt_cache_key)
       await turn('What did we decide?')
       assert.equal(chunks.at(-1), decision)
@@ -328,6 +328,32 @@ export function responsesSessions(file) {
       assert.equal(await usage(), 15)
       assert.ok(!JSON.stringify(sent[3]).includes(encrypted))
       assert.ok(!JSON.stringify(sent[3]).includes('First user message'))
+    },
+  )
+
+  test(
+    'OpenAI Responses sends a long prompt for a model outside the Pi catalog',
+    { timeout: 30000 },
+    async (t) => {
+      const prompt = 'word '.repeat(30_000)
+      const { sent, counted, chunks, connect, turn } = setup(
+        t,
+        file,
+        (body) => {
+          assert.ok(body.input.at(-1).content?.[0]?.text === prompt)
+          assert.equal(body.context_management, undefined)
+
+          return sse(message('long_unlisted', ['accepted']))
+        },
+        undefined,
+        'gpt-6.3-astra-unlisted-fixture',
+      )
+
+      await connect()
+      await turn(prompt)
+      assert.equal(sent.length, 1)
+      assert.equal(counted.length, 0)
+      assert.deepEqual(chunks, ['accepted'])
     },
   )
 

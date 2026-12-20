@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { responsesHistory, turnUsage } from './responses-history.ts'
+import { responsesHistory } from './responses-history.ts'
+import { turnUsage } from './responses-turn-usage.ts'
 
 const request = {
   account: 'fixture-account-a',
@@ -59,10 +60,10 @@ test('turn accounting sums each Responses operation without treating missing fie
   }
 
   assert.deepEqual(turnUsage([first, second]), {
-    inputTokens: 9000,
+    inputTokens: 5928,
     outputTokens: 100,
     totalTokens: 9100,
-    inputTokenDetails: { cacheReadTokens: 3072 },
+    cachedReadTokens: 3072,
   })
   assert.equal(turnUsage([]), undefined)
 })

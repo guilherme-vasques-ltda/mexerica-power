@@ -169,7 +169,7 @@ async function turn({ model, protocol, origin, tools }) {
         baseUrl: origin,
         reasoning: catalog?.reasoning ?? false,
         ...(official && { thinkingLevelMap: { off: null } }),
-        contextWindow: catalog?.contextWindow ?? 32000,
+        contextWindow: catalog?.contextWindow ?? (official ? 0 : 32000),
         maxTokens: Math.min(catalog?.maxTokens ?? 4000, 4000),
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       },
