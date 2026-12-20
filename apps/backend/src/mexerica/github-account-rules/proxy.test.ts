@@ -311,6 +311,27 @@ describe.skipIf(false)('GitHub account rules in the proxies (MEP-1351)', () => {
     expect(upstreamCalls).toHaveLength(0)
   })
 
+  test('an empty connectionId does not skip the rules or the stale check', async () => {
+    saved.splice(0, saved.length, work)
+    setRules({ exceptions: [{ scope: 'owner', target: 'acme', connectionId: homeId }] })
+    const token = await directToken()
+    const write = await post('/github/write', token, writeBody({ connectionId: '' }))
+
+    expect(write.status).toBe(409)
+    const read = await post('/github/read', token, { path: '/repos/acme/app', connectionId: '' })
+
+    expect(read.status).toBe(409)
+    expect(upstreamCalls).toHaveLength(0)
+  })
+
+  test('dot-only owner or repository names are refused before any account is chosen', async () => {
+    const token = await directToken()
+
+    expect((await post('/github/write', token, writeBody({ repo: '..' }))).status).toBe(400)
+    expect((await post('/github/write', token, writeBody({ owner: '.' }))).status).toBe(400)
+    expect(upstreamCalls).toHaveLength(0)
+  })
+
   test('a rule change between two calls takes effect on the next call', async () => {
     setRules({ exceptions: [{ scope: 'owner', target: 'acme', connectionId: workId }] })
     const token = await directToken()

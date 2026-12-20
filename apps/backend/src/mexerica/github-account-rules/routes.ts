@@ -15,7 +15,7 @@ import type { GithubAccountRuleScope, GithubAccountRules } from './resolve'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/u
-const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/u
+const REPO_NAME = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/u
 const HEX24 = /^[0-9a-f]{24}$/iu
 
 const exceptionSchema = z

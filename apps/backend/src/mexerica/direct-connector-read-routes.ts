@@ -218,7 +218,7 @@ export function registerDirectConnectorReadRoutes(
 
             assertExpectedTeam(claims.tid, c.req.param('teamId'))
             const connectionId =
-              input.connectionId ??
+              (input.connectionId === '' ? undefined : input.connectionId) ??
               (await ruleConnectionId(claims.tid, claims.own, githubReadTarget(url, repo)))
             const personal = await personalOwnToken(claims.own, 'github', connectionId)
 
