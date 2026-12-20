@@ -8,7 +8,10 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('nuphos.theme', theme)
-localStorage.removeItem('mexerica.style')
+if (params.get('style') === 'classic') {
+  localStorage.setItem('mexerica.style', 'classic')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
+} else localStorage.removeItem('mexerica.style')
 localStorage.removeItem('mexerica.conversationLifecycle.enabled')
 document.documentElement.classList.toggle('light', theme === 'light')
 

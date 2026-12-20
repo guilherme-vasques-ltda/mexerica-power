@@ -9,17 +9,19 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { hasLifecycleField } from './api'
 import { useConversationLifecycleEnabled } from './preference'
+import { useTaskCompletionSupported } from './taskCompletion'
 
 import type { AgentConversation } from '../../api'
 import type { ConversationLifecycleFilter } from './contract'
 
 export function useSidebarLifecycleListing(teamId: string, taskCompletion?: boolean) {
   const lifecyclePref = useConversationLifecycleEnabled()
+  const supported = useTaskCompletionSupported()
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
   const listing = useAgentSessions(
     teamId,
     lifecyclePref ? lifecycleFilter : undefined,
-    taskCompletion,
+    taskCompletion ?? supported,
   )
   const needsProbe = lifecyclePref && listing.data?.length === 0
   const probe = useQuery(
