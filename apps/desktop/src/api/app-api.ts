@@ -45,6 +45,17 @@ export const appApi = {
   appAskMacPermission: (permission: MacPermission) => window.api.appAskMacPermission(permission),
   appRevealMacApp: () => window.api.appRevealMacApp(),
   appRelaunch: () => window.api.appRelaunch(),
+  windowCaptureGetState: () =>
+    window.api?.windowCaptureGetState?.() ?? Promise.resolve({ enabled: true }),
+  windowCaptureSetEnabled: (enabled: boolean) =>
+    window.api?.windowCaptureSetEnabled?.(enabled) ?? Promise.resolve({ enabled }),
+  windowCaptureList: () =>
+    window.api?.windowCaptureList?.() ?? Promise.resolve({ ok: false, reason: 'failed' as const }),
+  windowCaptureCapture: (id: string) =>
+    window.api?.windowCaptureCapture?.(id) ??
+    Promise.resolve({ ok: false, reason: 'failed' as const }),
+  windowCaptureRequestPermission: () =>
+    window.api?.windowCaptureRequestPermission?.() ?? Promise.resolve({ ok: false }),
   atlasListPersonalCredentials: () => window.api.atlasListPersonalCredentials(),
   atlasGmailAccounts: (teamId: string, botId?: string) =>
     window.api.atlasGmailAccounts(teamId, botId),

@@ -7,11 +7,14 @@ import {
   ChevronRight,
   FileSearch,
   Lock,
+  Monitor,
   Plus,
   Unlock,
 } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { setWindowCapturePickerOpen } from '../../../mexerica/window-capture/pickerStore'
+import { useWindowCaptureEnabled } from '../../../mexerica/window-capture/preference'
 import {
   Menu,
   MenuContent,
@@ -60,6 +63,9 @@ export function ComposerAttachmentMenu({
   onSelectAttachment: () => void
   onSelectFolderAttachment: () => void
 }) {
+  const captureEnabled = useWindowCaptureEnabled()
+  const canCaptureWindow =
+    typeof window !== 'undefined' && typeof window.api?.windowCaptureList === 'function'
   const sessionSubmenu = (
     source: LocalSessionSource,
     label: string,
@@ -122,6 +128,18 @@ export function ComposerAttachmentMenu({
             </MenuItem>
           </MenuContent>
         </MenuSubmenu>
+        {canCaptureWindow && captureEnabled && (
+          <MenuItem
+            icon={<Monitor className="w-3.5 h-3.5" strokeWidth={2} />}
+            onClick={() => {
+              onOpenChange(false)
+              setWindowCapturePickerOpen(true)
+            }}
+            title={t('Capture window')}
+          >
+            {t('Capture window')}
+          </MenuItem>
+        )}
         {extraItems}
         {sessionSubmenu(
           'claude-code',

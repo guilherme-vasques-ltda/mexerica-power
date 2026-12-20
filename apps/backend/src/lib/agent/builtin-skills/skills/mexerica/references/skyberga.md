@@ -39,6 +39,9 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
 
+## Window capture (Desktop)
+**Capture window** in the composer attachment menu and the ⌘⇧2 shortcut share Skyberga's protected-apps lock: Mexerica windows, payment and bank apps, password managers and System Settings are never captured. On macOS the shortcut can also read the front window's on-screen text, which arrives as a removable chip with secrets replaced by `[redacted]`. It never sends anything by itself, and the feature can be turned off in **Settings → Appearance → Window capture**.
+
 ## Protected Apps & Safety Boundaries
 - **Always blocked from reading/acting:** password managers (1Password, Bitwarden, Keychain Access, Passwords, KeePass, LastPass, Dashlane, Proton Pass), System Settings, Privacy & Security, banking apps/sites (Nubank, Itaú, Bradesco, Santander, Chase, HSBC, Revolut, Wise, Inter, Caixa, etc.), Mexerica itself, and terminals (Terminal, iTerm2, Warp, Ghostty, Alacritty, Kitty — Show me only). You can block up to **100 additional `.app`s**.
 - **Bots on your own computer:** the same fixed lock (password, verification code and card fields, password apps, Mexerica itself) also guards your Bots when they use this computer's screen and apps. Browsers are no longer off limits to your Bots by default; turn on **Keep bots out of browsers** in the computer's settings ("How free your bots are here") to keep them out. A team computer keeps the stricter mode. See the AI and computers guide.

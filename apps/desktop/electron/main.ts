@@ -87,6 +87,7 @@ import {
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { installTray } from './main/mexerica/tray.ts'
+import { disposeWindowCapture, initWindowCapture } from './main/mexerica/window-capture/bridge.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
@@ -225,6 +226,7 @@ function startDeferredStartup() {
   startSkillPackNotices()
   startCalendlyNotices()
   initGlobalDictation()
+  initWindowCapture()
   // Load saved locale first so the application menu is built once, then stay in sync.
   void initMainLocale()
     .catch(() => {})
@@ -261,6 +263,7 @@ teardownOnQuit(app, () => {
   clearDeferredStartupTimer()
   stopLocalDiagnostics()
   disposeGlobalDictation()
+  disposeWindowCapture()
   captureMain('app_quit')
   closeLocalEncoder()
   githubInstall.cancelAllPending()

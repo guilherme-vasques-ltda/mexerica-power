@@ -295,6 +295,21 @@ export type WindowAppApi = MexericaWindowApi &
       listener: (payload: { pausedForMeeting: boolean }) => void,
     ): () => void
     onGlobalDictationCancel?(listener: (payload: { meeting: boolean }) => void): () => void
+    windowCaptureGetState?(): Promise<{ enabled: boolean }>
+    windowCaptureSetEnabled?(enabled: boolean): Promise<{ enabled: boolean }>
+    windowCaptureList?(): Promise<
+      import('../mexerica/window-capture/types.ts').WindowCaptureListResult
+    >
+    windowCaptureCapture?(
+      id: string,
+    ): Promise<import('../mexerica/window-capture/types.ts').WindowCaptureCaptureResult>
+    windowCaptureRequestPermission?(): Promise<{ ok: boolean }>
+    onWindowCaptureOpenPicker?(listener: () => void): () => void
+    onWindowCaptureResult?(
+      listener: (
+        payload: import('../mexerica/window-capture/types.ts').WindowCapturePayload,
+      ) => void,
+    ): () => void
     localSetupStatus(teamId: string): Promise<LocalSetupStatus>
     localSetupSync(teamId: string): Promise<LocalSetupResult>
     localSetupApproveLinks(
