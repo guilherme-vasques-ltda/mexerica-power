@@ -17,6 +17,17 @@ const UDID = '8B1F6D3C-2A4E-4F70-9C11-6D2E3A4B5C6D'
 const UNKNOWN_UDID = '11111111-1111-4111-8111-111111111111'
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01])
 
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (error: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+
+  return { promise, resolve, reject }
+}
+
 const READY: ResolvedTools = {
   diagnosis: { ios: 'ready', android: 'ready' },
   xcrun: '/tools/xcrun',
@@ -149,15 +160,15 @@ test('boots and shuts down iOS only when this service booted it', async () => {
   const service = serviceWith(READY, runner)
   const deviceId = `ios:${UDID}`
 
-  assert.equal(await service.shutdown({ deviceId }), false)
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-a' }), false)
   assert.equal(actions().length, 0)
   assert.equal(await service.boot({ deviceId, ownerId: 'owner-a' }), true)
   assert.equal(await service.boot({ deviceId, ownerId: 'owner-a' }), true)
   assert.deepEqual(actions()[0], { file: '/tools/xcrun', args: ['simctl', 'boot', UDID] })
   assert.equal(actions().length, 1)
-  assert.equal(await service.shutdown({ deviceId }), true)
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-a' }), true)
   assert.deepEqual(actions()[1], { file: '/tools/xcrun', args: ['simctl', 'shutdown', UDID] })
-  assert.equal(await service.shutdown({ deviceId }), false)
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-a' }), false)
   assert.equal(actions().length, 2)
 })
 
@@ -194,9 +205,9 @@ test('boots and stops an AVD process by owner, killing its tracked PID tree', as
   assert.equal(terminated.length, 1)
   assert.deepEqual(registry.activePids(), [])
   assert.equal(await service.boot({ deviceId, ownerId: 'owner-a' }), true)
-  assert.equal(await service.shutdown({ deviceId }), true)
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-a' }), true)
   assert.equal(terminated.length, 2)
-  assert.equal(await service.shutdown({ deviceId }), false)
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-a' }), false)
 })
 
 test('captures PNG screenshots from iOS and Android and rejects non-PNG output', async () => {
@@ -350,4 +361,194 @@ test('release and stopAll kill tracked processes with no orphans', async () => {
   await service.stopAll()
   assert.equal(terminated.length, 2)
   assert.deepEqual(registry.activePids(), [])
+})
+
+const SECOND_UDID = 'C4D2E8F0-1B3A-4C5D-8E9F-0A1B2C3D4E5F'
+
+test('records owner and account context and only same owner shuts down or releases', async () => {
+  const { runner, actions } = fakeRunner()
+  const service = serviceWith(READY, runner)
+  const deviceId = `ios:${UDID}`
+  const ctx = { teamId: 'team-1', account: 'acct-a' }
+
+  await service.boot({ deviceId, ownerId: 'owner-a' }, ctx)
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-b' }, ctx), false)
+  assert.equal(
+    await service.shutdown(
+      { deviceId, ownerId: 'owner-a' },
+      { teamId: 'team-1', account: 'acct-b' },
+    ),
+    false,
+  )
+  assert.equal(
+    await service.release({ ownerId: 'owner-a' }, { teamId: 'team-2', account: 'acct-a' }),
+    false,
+  )
+  assert.equal(actions().filter((spec) => spec.args.includes('shutdown')).length, 0)
+  assert.equal(await service.release({ ownerId: 'owner-a' }, ctx), true)
+  assert.deepEqual(actions().at(-1), {
+    file: '/tools/xcrun',
+    args: ['simctl', 'shutdown', UDID],
+  })
+  assert.equal(await service.shutdown({ deviceId, ownerId: 'owner-a' }, ctx), false)
+})
+
+test('release stops only AVD processes of the same owner and account', async () => {
+  const terminated: ChildProcess[] = []
+  let pid = 900
+  const registry = new ProcessRegistry(
+    () =>
+      Object.assign(new EventEmitter(), {
+        pid: pid++,
+        kill: () => true,
+        ref: () => registry,
+        unref: () => registry,
+      }) as unknown as ChildProcess,
+    (child) => {
+      terminated.push(child)
+
+      return Promise.resolve()
+    },
+  )
+  const service = serviceWith(READY, fakeRunner().runner, { registry })
+  const ctx = { teamId: 'team-1', account: 'acct-a' }
+
+  assert.equal(
+    await service.boot({ deviceId: 'avd:Pixel_8_API_35', ownerId: 'owner-a' }, ctx),
+    true,
+  )
+  assert.equal(await service.release({ ownerId: 'owner-b' }, ctx), false)
+  assert.equal(
+    await service.release({ ownerId: 'owner-a' }, { teamId: 'team-1', account: 'acct-b' }),
+    false,
+  )
+  assert.equal(terminated.length, 0)
+  assert.equal(await service.release({ ownerId: 'owner-a' }, ctx), true)
+  assert.equal(terminated.length, 1)
+})
+
+test('a boot in flight when cleanup runs is shut down when it completes', async () => {
+  const gate = deferred<void>()
+  const started = deferred<void>()
+  const calls: CommandSpec[] = []
+  const runner: Runner = async (spec) => {
+    calls.push(spec)
+    const fixture = listFixture(spec)
+
+    if (fixture) return { stdout: Buffer.from(fixture), stderr: Buffer.alloc(0) }
+    if (spec.args[1] === 'boot') {
+      started.resolve()
+      await gate.promise
+    }
+
+    return { stdout: PNG, stderr: Buffer.alloc(0) }
+  }
+  const service = serviceWith(READY, runner)
+  const ctx = { teamId: 'team-1', account: 'acct-a' }
+  const booting = service.boot({ deviceId: `ios:${UDID}`, ownerId: 'owner-a' }, ctx)
+
+  await started.promise
+  assert.equal(await service.release({ ownerId: 'owner-a' }, ctx), false)
+  gate.resolve()
+  assert.equal(await booting, false)
+  assert.ok(calls.some((spec) => spec.args[1] === 'shutdown' && spec.args[2] === UDID))
+})
+
+test('stopAll shuts down iOS simulators this service booted and clears them', async () => {
+  const { runner, actions } = fakeRunner()
+  const service = serviceWith(READY, runner)
+  const ctx = { teamId: 'team-1', account: 'acct-a' }
+
+  await service.boot({ deviceId: `ios:${UDID}`, ownerId: 'owner-a' }, ctx)
+  await service.stopAll()
+  assert.deepEqual(
+    actions().filter((spec) => spec.args.includes('shutdown')),
+    [{ file: '/tools/xcrun', args: ['simctl', 'shutdown', UDID] }],
+  )
+  assert.equal(await service.shutdown({ deviceId: `ios:${UDID}`, ownerId: 'owner-a' }, ctx), false)
+})
+
+test('allows at most two boots in flight and rejects the third quickly', async () => {
+  const gates = [deferred<ResolvedTools>(), deferred<ResolvedTools>()]
+  let locateCalls = 0
+  const service = createMobileSimulator({
+    platform: 'darwin',
+    locate: () => {
+      const index = locateCalls++
+
+      return index < gates.length ? gates[index]!.promise : Promise.resolve(READY)
+    },
+    runner: fakeRunner().runner,
+  })
+  const ctx = { teamId: 'team-1', account: 'acct-a' }
+  const first = service.boot({ deviceId: `ios:${UDID}`, ownerId: 'owner-a' }, ctx)
+  const second = service.boot({ deviceId: `ios:${SECOND_UDID}`, ownerId: 'owner-a' }, ctx)
+
+  assert.equal(locateCalls, 2)
+  const third = service.boot({ deviceId: 'avd:Pixel_8_API_35', ownerId: 'owner-a' }, ctx)
+
+  await assert.rejects(third, failureCode('failed'))
+  assert.equal(locateCalls, 2)
+  gates[0]!.resolve(READY)
+  gates[1]!.resolve(READY)
+  assert.deepEqual(await Promise.all([first, second]), [true, true])
+})
+
+test('coalesces concurrent screenshots of the same device into one request', async () => {
+  const gate = deferred<void>()
+  let shots = 0
+  const runner: Runner = async (spec) => {
+    const fixture = listFixture(spec)
+
+    if (fixture) return { stdout: Buffer.from(fixture), stderr: Buffer.alloc(0) }
+    shots += 1
+    await gate.promise
+
+    return { stdout: PNG, stderr: Buffer.alloc(0) }
+  }
+  const service = serviceWith(READY, runner)
+  const deviceId = 'android:emulator-5554'
+  const first = service.screenshot({ deviceId })
+  const second = service.screenshot({ deviceId })
+
+  assert.equal(first, second)
+  gate.resolve()
+  const [a, b] = await Promise.all([first, second])
+
+  assert.deepEqual([...a], [...PNG])
+  assert.deepEqual([...b], [...PNG])
+  assert.equal(shots, 1)
+})
+
+test('caps the module at four concurrent child processes', async () => {
+  const gates: (() => void)[] = []
+  let active = 0
+  let max = 0
+  const runner: Runner = (spec) => {
+    active += 1
+    max = Math.max(max, active)
+
+    return new Promise((resolve) => {
+      gates.push(() => {
+        active -= 1
+        const fixture = listFixture(spec)
+
+        resolve({ stdout: Buffer.from(fixture ?? PNG), stderr: Buffer.alloc(0) })
+      })
+    })
+  }
+  const service = serviceWith(READY, runner)
+  const promises = Array.from({ length: 5 }, () => service.list())
+  const settled = Promise.allSettled(promises)
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(max, 4)
+  while (gates.length > 0) {
+    for (const release of gates.splice(0)) release()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  const outcomes = await settled
+
+  assert.equal(max, 4)
+  assert.ok(outcomes.some((outcome) => outcome.status === 'rejected'))
 })
