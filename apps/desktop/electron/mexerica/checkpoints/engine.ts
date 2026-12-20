@@ -6,7 +6,7 @@ import { open, readdir, readFile, rename, rm, stat, statfs } from 'node:fs/promi
 import path from 'node:path'
 
 import { compare, statSame } from './diff.ts'
-import { LIMITS } from './limits.ts'
+import { isSecretName, LIMITS } from './limits.ts'
 import { rootNode, sameAsScanned, sameNode } from './same-file.ts'
 import { copyIn, hasBlob, privateDir } from './store.ts'
 import { walk } from './walk.ts'
@@ -98,6 +98,7 @@ async function keep(
 ): Promise<IndexEntry> {
   const { limits } = copier
 
+  if (isSecretName(path.basename(abs))) return { ...entry, skip: 'secret' }
   if (entry.nlink > 1) return { ...entry, skip: 'hardlink' }
   if (entry.size > limits.fileBytes) return { ...entry, skip: 'too_big' }
   if (

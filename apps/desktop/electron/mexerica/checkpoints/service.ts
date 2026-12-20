@@ -76,6 +76,9 @@ export function checkpointService(deps: ServiceDeps) {
 
   const settingsFile = path.join(deps.userData, 'mexerica', 'turn-undo.json')
   let keep = true
+  const loaded = readJson<{ keep?: unknown }>(settingsFile).then((saved) => {
+    if (saved?.keep === false) keep = false
+  })
   const keeping = () => keep && deps.enabled()
   const notices = new Map<string, number>()
   const runtimes = new Map<string, () => SocketLike | null>()
@@ -93,6 +96,7 @@ export function checkpointService(deps: ServiceDeps) {
       return undoNotice(files)
     },
     accept: async (userId, workingDir) => {
+      await loaded
       const ctx = deps.session.context()
       const owner = ownerOf(ctx)
 
@@ -176,9 +180,12 @@ export function checkpointService(deps: ServiceDeps) {
           : null
       }
       case 'settings':
+        await loaded
+
         return { keep, usedBytes: await undo.usedBytes().catch(() => 0) }
       case 'setKeep':
         if (typeof asked.keep !== 'boolean') return null
+        await loaded
         keep = asked.keep
         if (!keep) tracker.cancelAll()
         await writePrivate(settingsFile, JSON.stringify({ keep })).catch(() => {})
@@ -250,15 +257,13 @@ export function checkpointService(deps: ServiceDeps) {
     async remember(folder: string | undefined) {
       const owner = current()
 
+      await loaded
       if (!folder || !owner || !keeping()) return
       await prepare()
       await rememberFolder(foldersFile(owner), folder, now()).catch(() => {})
     },
     /** Sign-outs, the first sweep and one every 6 hours. */
     start() {
-      void readJson<{ keep?: unknown }>(settingsFile).then((saved) => {
-        if (saved?.keep === false) keep = false
-      })
       const stop = followCheckpointAccounts(deps.session, {
         cancel: () => tracker.cancelAll(),
         erase: (owner) => deps.pool.seal(ownerDir(owner), 'erase', [base, ownerDir(owner)]),

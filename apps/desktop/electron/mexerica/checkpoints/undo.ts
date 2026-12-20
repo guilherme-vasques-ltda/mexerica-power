@@ -2,11 +2,12 @@
 // read from this account's vaults; each round goes back in the worker, the newest first, and a
 // file a round created goes to the Trash here once it is checked again. Nothing on the server is
 // touched and no message is removed.
-import { lstat, realpath } from 'node:fs/promises'
+import { realpath } from 'node:fs/promises'
 import path from 'node:path'
 
 import { vaultBytes } from './engine.ts'
 import { readJson, readTurns } from './read.ts'
+import { readCurrent } from './restore-fs.ts'
 import { listVaults } from './retention.ts'
 import { sameNode } from './same-file.ts'
 
@@ -143,10 +144,11 @@ export function checkpointUndo(deps: UndoDeps) {
   async function sendToTrash(folder: Folder, item: ToTrash) {
     const file = path.join(folder.root, ...item.rel.split('/'))
     const parent = path.dirname(file)
-    const now = await lstat(file).catch(() => null)
+    const now = await readCurrent(file)
 
     if (
-      !now?.isFile() ||
+      !('hash' in now) ||
+      now.hash !== item.current ||
       !sameNode(now, item) ||
       (await realpath(parent).catch(() => '')) !== parent
     )

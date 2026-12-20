@@ -21,6 +21,7 @@ export const UNDO_REASONS = [
   'too_many',
   'bot_resumed',
   'no_trash',
+  'secret',
 ] as const
 
 export type UndoReason = (typeof UNDO_REASONS)[number]

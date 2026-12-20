@@ -29,7 +29,9 @@ for (const [key, value] of Object.entries(browser))
 
 const asked: CheckpointsRequest[] = []
 let turns: UndoTurn[] = []
-const restorable: UndoItem[] = [
+let restoreReply: unknown = null
+let restorable: UndoItem[] = []
+const someRestorable: UndoItem[] = [
   { checkpointId: 'c1', rel: 'src/app.ts', change: 'modified', beforeSize: 1200, afterSize: 1500 },
 ]
 const skipped: UndoItem[] = [
@@ -42,7 +44,7 @@ Reflect.set(dom, 'api', {
     if (request.kind === 'list') return turns
     if (request.kind === 'preview') return { turns, restorable, skipped }
     if (request.kind === 'restore')
-      return { ok: true, restored: restorable, skipped, stopped: false }
+      return restoreReply ?? { ok: true, restored: restorable, skipped, stopped: false }
     if (request.kind === 'settings') return { keep: true, usedBytes: 2_500_000 }
     if (request.kind === 'erase') return { erased: true }
 
@@ -51,9 +53,14 @@ Reflect.set(dom, 'api', {
 })
 
 const { ChangesCard, UndoGate } = await import('./index')
-const { closeUndoPage } = await import('./undoPage')
-const { blockText, reasonText } = await import('./skipCopy')
+const { closeUndoPage, openUndoPage } = await import('./undoPage')
+const skipCopy = await import('./skipCopy')
+const { blockText, reasonText } = skipCopy
 const { FileVersionsBlock } = await import('../../security/FileVersionsBlock')
+const { rememberTurnReply } = await import('./replyKeys')
+
+rememberTurnReply('k1', 'a1')
+rememberTurnReply('k2', 'a2')
 
 const turn = (over: Partial<UndoTurn> = {}): UndoTurn => ({
   checkpointId: 'c1',
@@ -71,6 +78,8 @@ const turn = (over: Partial<UndoTurn> = {}): UndoTurn => ({
 const messages = [
   { id: 'u1', role: 'user', createdAt: 100_000, parts: [] },
   { id: 'a1', role: 'assistant', createdAt: 101_000, parts: [] },
+  { id: 'u2', role: 'user', createdAt: 102_000, parts: [] },
+  { id: 'a2', role: 'assistant', createdAt: 103_000, parts: [] },
 ] as unknown as Message[]
 let session = 0
 const makeTab = (): Tab =>
@@ -89,16 +98,22 @@ async function render(node: React.ReactElement) {
   return host
 }
 
-const button = (label: string) =>
-  [...(host?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === label)
+const buttons = (label: string) =>
+  [...dom.document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === label)
+const button = (label: string) => buttons(label)[0] as unknown as HTMLButtonElement | undefined
+const tick = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 0)))
 
 afterEach(async () => {
   await act(async () => closeUndoPage())
   asked.length = 0
+  restoreReply = null
+  restorable = someRestorable
   await act(async () => root?.unmount())
   host?.remove()
   root = null
 })
+
+restorable = someRestorable
 
 test('the card under the reply says how many files changed, with Undo', async () => {
   turns = [turn()]
@@ -137,7 +152,7 @@ test('Undo opens the page in place of the conversation, then puts the picked fil
     </>,
   )
 
-  assert.match(el.textContent ?? '', /Changes in this conversation · 3 files/)
+  assert.doesNotMatch(el.textContent ?? '', /Changes in this conversation/)
   await act(async () => button('Undo')?.click())
   await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)))
   const text = el.textContent ?? ''
@@ -147,7 +162,9 @@ test('Undo opens the page in place of the conversation, then puts the picked fil
   assert.match(text, /even what you saved in that time\./)
   assert.match(text, /Bots that run in the cloud are not included here\./)
   assert.match(text, /src\/app\.ts/)
-  assert.match(text, /Changed after the round\./)
+  assert.match(text, /before this Bot reply\./)
+  assert.match(text, /Stay as they are/)
+  assert.match(text, /Changed later, outside this reply\./)
   assert.deepEqual(
     asked.find((r) => r.kind === 'preview'),
     {
@@ -170,6 +187,73 @@ test('Undo opens the page in place of the conversation, then puts the picked fil
     },
   )
   assert.match(el.textContent ?? '', /1 file is back\./)
+  await act(async () => button('Back to the conversation')?.click())
+  assert.match(el.textContent ?? '', /transcript/)
+})
+
+test('the round of a follow-up stays on its own reply, and the link shows for two replies', async () => {
+  turns = [turn(), turn({ checkpointId: 'c2', turnKey: 'k2', startedAt: 102_005 })]
+  const tab = makeTab()
+  const el = await render(
+    <>
+      <ChangesCard tab={tab} message={messages[1]!} />
+      <ChangesCard tab={tab} message={messages[3]!} />
+      <UndoGate tab={tab} list={<p>transcript</p>} />
+    </>,
+  )
+
+  assert.equal(el.querySelectorAll('section').length, 2)
+  assert.match(el.textContent ?? '', /Changes in this conversation· 6 files/)
+  await act(async () => buttons('Undo')[1]?.click())
+  await tick()
+  assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c2'])
+})
+
+test('a round whose turn this computer did not see end has no card, only the link', async () => {
+  turns = [turn({ turnKey: 'unseen' })]
+  const tab = makeTab()
+  const el = await render(
+    <>
+      <ChangesCard tab={tab} message={messages[1]!} />
+      <UndoGate tab={tab} list={<p>transcript</p>} />
+    </>,
+  )
+
+  assert.equal(el.querySelectorAll('section').length, 0)
+  assert.match(el.textContent ?? '', /Changes in this conversation/)
+})
+
+test('a failed undo keeps the list with the reason and Try again', async () => {
+  turns = [turn()]
+  restoreReply = { ok: false, block: 'undoing' }
+  const tab = makeTab()
+  const el = await render(<UndoGate tab={tab} list={<p>transcript</p>} />)
+
+  await act(async () => openUndoPage(tab.sessionId, ['c1']))
+  await tick()
+  await act(async () => button('Undo 1 file')?.click())
+  await tick()
+  const text = el.textContent ?? ''
+
+  assert.match(text, /Another undo is in progress\. Wait for it to finish\./)
+  assert.match(text, /src\/app\.ts/)
+  assert.equal(el.querySelector('[role="alert"] svg'), null)
+  assert.ok(button('Try again'))
+})
+
+test('with nothing that can go back, only Back to the conversation', async () => {
+  turns = [turn()]
+  restorable = []
+  const tab = makeTab()
+  const el = await render(<UndoGate tab={tab} list={<p>transcript</p>} />)
+
+  await act(async () => openUndoPage(tab.sessionId, ['c1']))
+  await tick()
+
+  assert.match(el.textContent ?? '', /Stay as they are/)
+  assert.ok(button('Back to the conversation'))
+  assert.equal(button('Cancel'), undefined)
+  assert.equal(buttons('Undo 1 file').length + buttons('Undo 0 files').length, 0)
 })
 
 test('every reason and lock is a sentence, never a code', () => {
@@ -183,15 +267,25 @@ test('every reason and lock is a sentence, never a code', () => {
     assert.doesNotMatch(blockText(block), /_|runtime/i)
 })
 
-test('Settings › Security erases kept versions only after asking on the row itself', async () => {
+test('Settings › Security erases kept versions only after the destructive dialog', async () => {
   const el = await render(<FileVersionsBlock />)
 
   assert.match(el.textContent ?? '', /2\.5 MB in use/)
+  assert.match(el.textContent ?? '', /Keep file versions with each Bot reply/)
   assert.ok(el.querySelector('[role="switch"][aria-checked="true"]'))
   await act(async () => button('Erase versions')?.click())
-  assert.match(el.textContent ?? '', /Erase every kept version\?/)
+  await tick()
+  assert.match(dom.document.body.textContent ?? '', /Erase every kept version\?/)
   assert.equal(asked.filter((r) => r.kind === 'erase').length, 0)
-  await act(async () => button('Erase versions')?.click())
-  await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)))
+  await act(async () => buttons('Erase versions').at(-1)?.click())
+  await tick()
   assert.equal(asked.filter((r) => r.kind === 'erase').length, 1)
+})
+
+test('a later reply’s time shows the date when it is not today', () => {
+  const { clock } = skipCopy
+  const day = new Date(2026, 11, 20, 16, 41).getTime()
+
+  assert.doesNotMatch(clock(day, day), /Dec/)
+  assert.match(clock(day, day + 2 * 86_400_000), /Dec/)
 })

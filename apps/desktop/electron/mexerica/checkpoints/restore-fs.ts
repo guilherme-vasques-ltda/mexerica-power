@@ -156,6 +156,20 @@ export async function readCurrent(abs: string): Promise<Current> {
   }
 }
 
+/** The file is still the one read before: same node, and the same content read again now. */
+export async function stillSame(abs: string, seen: { hash: string; dev: number; ino: number }) {
+  const again = await readCurrent(abs)
+
+  return 'hash' in again && again.hash === seen.hash && sameNode(again, seen)
+}
+
+/** Takes back a file this undo wrote once the folders above it turn out to have changed. */
+export async function takeBack(abs: string, made: Seen) {
+  const there = await lstat(abs).catch(() => null)
+
+  if (there && sameNode(there, made)) await rm(abs, { force: true }).catch(() => {})
+}
+
 export async function source(vault: string, hash: string): Promise<Buffer | UndoReason> {
   try {
     return await readBlob(vault, hash, LIMITS.fileBytes)

@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { handleMcpElicitationFrame } from '../../../mexerica/mcp-extras/elicitationEvents'
-import { handleTurnGuardFrame } from '../../../mexerica/turn-guards/turnGuards'
+import { handleMexericaFrame } from '../../../mexerica/chat/streamFrames'
 
 import {
   appendMemoryProvenancePart,
@@ -53,7 +52,7 @@ export function handleSseControlFrame(
   const { setTabs, turnCompleteRef, turnPausedRef, enqueueTextDelta, queueTranscriptSync } = ctx
 
   if (handleRuntimeStateFrame(ctx, streamId, sse)) return true
-  if (handleTurnGuardFrame(streamId, sse) || handleMcpElicitationFrame(sse)) return true
+  if (handleMexericaFrame(streamId, sse)) return true
   if (
     sse.type === 'atlas-transcript-tail' &&
     Array.isArray(sse.messages) &&

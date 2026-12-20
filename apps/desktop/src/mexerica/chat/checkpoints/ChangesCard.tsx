@@ -5,7 +5,10 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 
-import { blockText, filesText } from './skipCopy'
+import { fileCount } from '../../files/labels'
+
+import { replyOfTurn } from './replyKeys'
+import { blockText } from './skipCopy'
 import { turnsOfReply } from './turnMatch'
 import { openUndoPage } from './undoPage'
 import { filesOf, turnsVersion, useTurns } from './useCheckpoints'
@@ -34,7 +37,7 @@ export function ChangesCard({
   onViewChanges?: (checkpointIds: string[]) => void
 }) {
   const all = useTurns(tab.readOnly ? undefined : tab.sessionId, turnsVersion(tab))
-  const turns = turnsOfReply(tab.messages, message.id, all)
+  const turns = turnsOfReply(tab.messages, message.id, all, replyOfTurn)
 
   if (turns.length === 0) return null
   const sum = (pick: (turn: (typeof turns)[number]) => number) =>
@@ -52,7 +55,8 @@ export function ChangesCard({
       <FileDiff aria-hidden className="h-4 w-4 shrink-0 text-secondary" />
       <div className="min-w-0 flex-1">
         <p className={`text-[13px] font-medium text-main ${undone ? 'line-through' : ''}`}>
-          {t('Changes · {files}', { files: filesText(files) })}
+          {t('Changes')}
+          <span className="font-normal text-tertiary"> · {fileCount(files)}</span>
         </p>
         <p className="mt-0.5 text-[12px] text-tertiary">
           {working && !undone

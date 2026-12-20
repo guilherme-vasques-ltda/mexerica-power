@@ -19,7 +19,9 @@ import {
   reasonOf,
   sameFolder,
   source,
+  stillSame,
   Stop,
+  takeBack,
   validRel,
   writeNew,
 } from './restore-fs.ts'
@@ -27,6 +29,8 @@ import { sameNode } from './same-file.ts'
 import { blobPath, copyIn, hasBlob } from './store.ts'
 
 import type { UndoItem, UndoReason } from '../../../shared/mexerica/turn-undo-screen.ts'
+import type { Chain } from './restore-fs.ts'
+import type { Seen } from './same-file.ts'
 import type { ChangedFile, CheckpointRecord, Folder } from './types.ts'
 
 /** A file the round created, to go to the Trash once the main process checks it again. */
@@ -105,22 +109,19 @@ async function undoFile(ctx: Context, file: ChangedFile, dryRun: boolean): Promi
     }
   }
   if (now.absent) {
+    let made: Awaited<ReturnType<typeof writeNew>>
+
     try {
       await makeParents(chain)
       if (!(await chainHolds(folder, chain, parent))) return { stop: true }
-      const made = await writeNew(abs, data!, file.mode)
-
-      if (!(await chainHolds(folder, chain, parent))) return { stop: true }
-      const there = await lstat(abs).catch(() => null)
-
-      if (!there || !sameNode(there, made)) return { stop: true }
+      made = await writeNew(abs, data!, file.mode)
     } catch (error) {
       if (error instanceof Stop) return { stop: true }
 
       return { reason: reasonOf(error) }
     }
 
-    return { ok: true, current }
+    return (await settled(ctx, chain, abs, made)) ? { ok: true, current } : { stop: true }
   }
   const tmp = path.join(parent, `${RESTORE_PREFIX}${randomUUID()}`)
   let made: Awaited<ReturnType<typeof writeNew>>
@@ -132,27 +133,27 @@ async function undoFile(ctx: Context, file: ChangedFile, dryRun: boolean): Promi
   }
   try {
     if (!(await chainHolds(folder, chain, parent))) return { stop: true }
-    const still = await lstat(abs).catch(() => null)
-
-    if (
-      !still?.isFile() ||
-      !sameNode(still, now) ||
-      still.size !== now.size ||
-      still.mtimeMs !== now.mtimeMs
-    )
-      return { reason: 'changed_outside' }
+    if (!(await stillSame(abs, now))) return { reason: 'changed_outside' }
     await rename(tmp, abs)
   } catch (error) {
     return { reason: reasonOf(error) }
   } finally {
     await rm(tmp, { force: true })
   }
+
+  return (await settled(ctx, chain, abs, made)) ? { ok: true, current } : { stop: true }
+}
+
+/** After a write, the folders above still hold and the file is the one written; if not, it is taken back. */
+async function settled(ctx: Context, chain: Chain, abs: string, made: Seen) {
+  if (!(await chainHolds(ctx.folder, chain, path.dirname(abs)))) {
+    await takeBack(abs, made)
+
+    return false
+  }
   const there = await lstat(abs).catch(() => null)
 
-  if (!(await chainHolds(folder, chain, parent)) || !there || !sameNode(there, made))
-    return { stop: true }
-
-  return { ok: true, current }
+  return Boolean(there && sameNode(there, made))
 }
 
 export async function readRecord(vault: string, checkpointId: string) {

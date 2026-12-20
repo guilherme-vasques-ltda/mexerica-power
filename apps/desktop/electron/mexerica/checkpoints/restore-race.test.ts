@@ -2,12 +2,23 @@
 // change the folder, abort or fill the disk at that exact moment.
 import assert from 'node:assert/strict'
 import * as fs from 'node:fs/promises'
-import { mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync } from 'node:fs'
+import {
+  constants,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { mock, test } from 'node:test'
 
 let onRename: ((from: string) => void) | undefined
-let onOpen: ((file: string) => void) | undefined
+let onOpen: ((file: string, flags: unknown) => void) | undefined
 
 mock.module('node:fs/promises', {
   namedExports: {
@@ -21,7 +32,7 @@ mock.module('node:fs/promises', {
       file: string,
       ...rest: Parameters<typeof fs.open> extends [unknown, ...infer R] ? R : never
     ) => {
-      onOpen?.(file)
+      onOpen?.(file, rest[0])
 
       return fs.open(file, ...rest)
     },
@@ -70,6 +81,64 @@ test('a parent swapped for a link between the check and the rename stops the bat
     ['folder_changed', 'folder_changed'],
   )
   assert.equal(readFileSync(path.join(box.dir, 'moved', 'a.txt'), 'utf8'), 'a2')
+  assert.deepEqual(readdirSync(outside), [])
+})
+
+test('a parent swapped for a link while a deleted file is written again leaves nothing outside', async (t) => {
+  const box = await realBox()
+
+  t.after(() => {
+    onOpen = undefined
+    box.done()
+  })
+  box.write('src/a.txt', 'a1')
+  const record = await round(box, () => rmSync(path.join(box.root, 'src', 'a.txt')))
+  const outside = path.join(box.dir, 'outside')
+  const target = path.join(box.root, 'src', 'a.txt')
+
+  const READ_ONLY = constants.O_RDONLY + (constants.O_NOFOLLOW ?? 0)
+
+  onOpen = (file, flags) => {
+    if (file !== target || typeof flags !== 'number' || flags === READ_ONLY) return
+    onOpen = undefined
+    mkdirSync(outside)
+    renameSync(path.join(box.root, 'src'), path.join(box.dir, 'moved'))
+    symlinkSync(outside, path.join(box.root, 'src'))
+  }
+  const result = await undoTurn({ folder: box.folder, checkpointId: record.id })
+
+  assert.equal(result.stopped, true)
+  assert.deepEqual(result.restored, [])
+  assert.deepEqual(readdirSync(outside), [])
+})
+
+test('content changed with the same size and time right before the write is not overwritten', async (t) => {
+  const box = await realBox()
+
+  t.after(() => {
+    onOpen = undefined
+    box.done()
+  })
+  box.write('a.txt', 'a1')
+  const record = await round(box, () => box.write('a.txt', 'a2'))
+  const file = path.join(box.root, 'a.txt')
+
+  onOpen = (opened) => {
+    if (!restoring(opened)) return
+    onOpen = undefined
+    const { atime, mtime } = statSync(file)
+
+    writeFileSync(file, 'a9')
+    utimesSync(file, atime, mtime)
+  }
+  const result = await undoTurn({ folder: box.folder, checkpointId: record.id })
+
+  assert.deepEqual(
+    result.skipped.map((item) => [item.rel, item.reason]),
+    [['a.txt', 'changed_outside']],
+  )
+  assert.equal(readFileSync(file, 'utf8'), 'a9')
+  assert.deepEqual(readdirSync(box.root).filter(restoring), [])
 })
 
 test('a prompt during the undo stops it after the file it is on', async (t) => {

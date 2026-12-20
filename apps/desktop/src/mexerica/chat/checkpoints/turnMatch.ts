@@ -1,35 +1,33 @@
-// Which kept rounds belong to which reply (MEP-1305). The server never tells the app the key of a
-// round, so a round goes to the person's message sent last before it started, give or take the
-// clocks of this computer and the server.
+// Which kept rounds belong to which reply (MEP-1305). A round carries its turn's key, and the app
+// noted which reply that turn wrote when it ended; a round goes only under that reply. A reply
+// whose turn this computer did not see end gets no card: its round stays on the conversation's page.
 import type { UndoTurn } from '../../../../shared/mexerica/turn-undo-screen'
 
-type Said = { id: string; role: 'user' | 'assistant'; createdAt?: number }
+type Said = { id: string; role: 'user' | 'assistant' }
+type ReplyOf = (turnKey: string) => string | undefined
 
-/** How far this computer's clock may be from the server's. */
-export const CLOCK_SLACK_MS = 30_000
-
-/** The index of the person's message a round answers, or -1 before any. */
-function askedBy(messages: Said[], startedAt: number) {
-  let found = -1
-
-  messages.forEach((message, index) => {
-    if (message.role === 'user' && (message.createdAt ?? Infinity) <= startedAt + CLOCK_SLACK_MS)
-      found = index
-  })
-
-  return found
-}
-
-/** The rounds whose card goes under this reply: it must be the last reply before the next ask. */
-export function turnsOfReply(messages: Said[], messageId: string, turns: UndoTurn[]): UndoTurn[] {
+/** The rounds whose card goes under this reply: the last one before the next message of a person. */
+export function turnsOfReply(
+  messages: Said[],
+  messageId: string,
+  turns: UndoTurn[],
+  replyOf: ReplyOf,
+): UndoTurn[] {
   const index = messages.findIndex((message) => message.id === messageId)
 
   if (index < 0 || messages[index]?.role !== 'assistant' || turns.length === 0) return []
   if (messages[index + 1]?.role === 'assistant') return []
-  let asker = index
+  const block = new Set<string>()
 
-  while (asker >= 0 && messages[asker]?.role !== 'user') asker -= 1
-  if (asker < 0) return []
+  for (let at = index; at >= 0 && messages[at]?.role === 'assistant'; at -= 1)
+    block.add(messages[at]!.id)
 
-  return turns.filter((turn) => askedBy(messages, turn.startedAt) === asker)
+  return turns.filter((turn) => block.has(replyOf(turn.turnKey) ?? ''))
+}
+
+/** Whether some round has no reply of its own on screen, so only the page shows it. */
+export function hasUnplaced(messages: Said[], turns: UndoTurn[], replyOf: ReplyOf) {
+  const ids = new Set(messages.map((message) => message.id))
+
+  return turns.some((turn) => !ids.has(replyOf(turn.turnKey) ?? ''))
 }

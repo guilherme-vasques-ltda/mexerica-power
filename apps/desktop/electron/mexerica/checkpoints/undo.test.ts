@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, renameSync, symlinkSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -218,6 +225,36 @@ test('a created file whose folder was swapped before the Trash is left alone', a
     outcome.skipped.map((item) => item.reason),
     ['changed_outside'],
   )
+})
+
+test('a created file changed after the check is not sent to the Trash', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  const record = await round(box, () => box.write('made.txt', 'new'))
+  const { undo, trashed } = setup(box, {
+    pool: {
+      run: async <T>(_key: string, op: string, args: unknown[]) => {
+        if (op !== 'undo') return markRestored(...(args as Parameters<typeof markRestored>)) as T
+        const result = await undoTurn(args[0] as Parameters<typeof undoTurn>[0])
+
+        writeFileSync(path.join(box.root, 'made.txt'), 'person')
+
+        return result as T
+      },
+      seal: () => Promise.reject(new Error('unused')),
+      reopen: () => {},
+    },
+  })
+  const outcome = await undo.restore('c1', [record.id])
+
+  assert.ok(outcome.ok)
+  assert.deepEqual(trashed, [])
+  assert.deepEqual(
+    outcome.skipped.map((item) => [item.rel, item.reason]),
+    [['made.txt', 'changed_outside']],
+  )
+  assert.equal(readFileSync(path.join(box.root, 'made.txt'), 'utf8'), 'person')
 })
 
 test('a prompt during the undo stops the rounds still to go', async (t) => {

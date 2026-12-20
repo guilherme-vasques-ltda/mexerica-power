@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { CLOCK_SLACK_MS, turnsOfReply } from './turnMatch.ts'
+import { hasUnplaced, turnsOfReply } from './turnMatch.ts'
 
 import type { UndoTurn } from '../../../../shared/mexerica/turn-undo-screen.ts'
 
-const turn = (checkpointId: string, startedAt: number): UndoTurn => ({
+const turn = (checkpointId: string, turnKey: string, startedAt = 0): UndoTurn => ({
   checkpointId,
-  turnKey: checkpointId,
+  turnKey,
   startedAt,
   endedAt: startedAt + 5_000,
   created: 1,
@@ -17,45 +17,50 @@ const turn = (checkpointId: string, startedAt: number): UndoTurn => ({
   undone: false,
 })
 
-const messages = [
-  { id: 'u1', role: 'user' as const, createdAt: 100_000 },
-  { id: 'a1', role: 'assistant' as const, createdAt: 101_000 },
-  { id: 'a2', role: 'assistant' as const, createdAt: 102_000 },
-  { id: 'u2', role: 'user' as const, createdAt: 300_000 },
-  { id: 'a3', role: 'assistant' as const, createdAt: 301_000 },
-]
+const ids = (turns: UndoTurn[]) => turns.map((item) => item.checkpointId)
 
-test('a round goes under the last reply to the message sent before it started', () => {
-  const turns = [turn('r1', 100_500), turn('r2', 300_400)]
+test('a follow-up sent a few seconds after a round does not take its card', () => {
+  const messages = [
+    { id: 'u1', role: 'user' as const },
+    { id: 'a1', role: 'assistant' as const },
+    { id: 'u2', role: 'user' as const },
+    { id: 'a2', role: 'assistant' as const },
+  ]
+  const replies = new Map([
+    ['k1', 'a1'],
+    ['k2', 'a2'],
+  ])
+  const turns = [turn('r1', 'k1', 100_005), turn('r2', 'k2', 100_030)]
+  const replyOf = (key: string) => replies.get(key)
 
-  assert.deepEqual(
-    turnsOfReply(messages, 'a2', turns).map((t) => t.checkpointId),
-    ['r1'],
-  )
-  assert.deepEqual(
-    turnsOfReply(messages, 'a3', turns).map((t) => t.checkpointId),
-    ['r2'],
-  )
-  assert.deepEqual(turnsOfReply(messages, 'a1', turns), [])
+  assert.deepEqual(ids(turnsOfReply(messages, 'a1', turns, replyOf)), ['r1'])
+  assert.deepEqual(ids(turnsOfReply(messages, 'a2', turns, replyOf)), ['r2'])
+  assert.equal(hasUnplaced(messages, turns, replyOf), false)
 })
 
-test('a computer clock a little behind the server still finds the round', () => {
-  const turns = [turn('r2', 300_000 - CLOCK_SLACK_MS + 1)]
+test('the card goes under the last reply of the turn, never on a person’s message', () => {
+  const messages = [
+    { id: 'u1', role: 'user' as const },
+    { id: 'a1', role: 'assistant' as const },
+    { id: 'a2', role: 'assistant' as const },
+  ]
+  const replyOf = (key: string) => (key === 'k1' ? 'a1' : undefined)
+  const turns = [turn('r1', 'k1')]
 
-  assert.deepEqual(
-    turnsOfReply(messages, 'a3', turns).map((t) => t.checkpointId),
-    ['r2'],
-  )
+  assert.deepEqual(ids(turnsOfReply(messages, 'a2', turns, replyOf)), ['r1'])
+  assert.deepEqual(turnsOfReply(messages, 'a1', turns, replyOf), [])
+  assert.deepEqual(turnsOfReply(messages, 'u1', turns, replyOf), [])
+  assert.deepEqual(turnsOfReply(messages, 'nope', turns, replyOf), [])
 })
 
-test('no card on a person’s message, an unknown one, or before anyone asked', () => {
-  const turns = [turn('r0', 10_000), turn('r1', 100_500)]
+test('a round whose turn was not seen ending gets no card, whatever its time', () => {
+  const messages = [
+    { id: 'u1', role: 'user' as const },
+    { id: 'a1', role: 'assistant' as const },
+  ]
+  const turns = [turn('r1', 'k1', 0)]
+  const replyOf = () => undefined
 
-  assert.deepEqual(turnsOfReply(messages, 'u1', turns), [])
-  assert.deepEqual(turnsOfReply(messages, 'nope', turns), [])
-  assert.deepEqual(
-    turnsOfReply(messages, 'a2', turns).map((t) => t.checkpointId),
-    ['r1'],
-  )
-  assert.deepEqual(turnsOfReply([{ id: 'a0', role: 'assistant' }], 'a0', turns), [])
+  assert.deepEqual(turnsOfReply(messages, 'a1', turns, replyOf), [])
+  assert.equal(hasUnplaced(messages, turns, replyOf), true)
 })
