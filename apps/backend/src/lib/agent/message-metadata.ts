@@ -1,3 +1,4 @@
+import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
@@ -10,12 +11,13 @@ import { REMINDER_NOTE, resourceInstructions } from './resource-instructions'
 import { fenceUntrusted } from './untrusted-content'
 
 import type { CreatedTrigger } from './message-created-triggers'
+import type { MessageHintMetadata } from '@/mexerica/model-hint'
 
 export type { CreatedTrigger } from './message-created-triggers'
 export { systemSender } from './message-system-sender'
 
 /** Server-authored attribution. Never derive authorization from these fields. */
-export type MessageMetadata = {
+export type MessageMetadata = MessageHintMetadata & {
   version: 1
   sender: { removed?: true } & {
     type: 'user' | 'agent' | 'system'
@@ -187,7 +189,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
       : {}),
     ...(m.unattested === true && UNATTESTED.has(m.source) ? { unattested: true as const } : {}),
     ...(nonEmpty(m.cliTokenId) ? { cliTokenId: m.cliTokenId } : {}),
-    ...(mentions ? { mentions } : {}),
+    ...modelHintMetadata(m.source, m.modelHint, mentions ? { mentions } : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
@@ -249,9 +251,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
   const envelope = `<nuphos_message_metadata>\n${json}\n</nuphos_message_metadata>`
   const quoted = replyTo && `${replyTo.authorName}: ${replyTo.text}`
 
-  return [envelope, quoted && fenceUntrusted('replied-message', quoted, REPLY_NOTE)]
-    .filter(Boolean)
-    .join('\n\n')
+  return attributionWithHint(attribution, envelope, quoted, REPLY_NOTE)
 }
 
 const REPLY_NOTE =
