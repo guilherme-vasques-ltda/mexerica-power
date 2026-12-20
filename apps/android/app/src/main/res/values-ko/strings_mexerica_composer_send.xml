@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter로 줄 바꿈</string>
+    <string name="mexerica_composer_send_newline_help">물리 키보드에서는 Ctrl+Enter로 보냅니다. 답변 중에는 메시지가 차례를 기다립니다.</string>
+</resources>

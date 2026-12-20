@@ -67,7 +67,14 @@ In an open conversation, lower or raise the AI effort by one step without openin
 
 ### Sending with a physical keyboard
 
-By default, **Enter** sends your message and **Shift+Enter** starts a new line. If you often write several lines, change the send shortcut in Settings on this device. With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad, or **Ctrl+Enter** on Windows, Linux, or Android to send. The shortcut doesn't skip the queue. During a reply in the desktop app, choose **Send now** in the send menu if you want the Bot to receive the message right away. On a phone or tablet you can do this from an eligible message already in the queue.
+By default, **Enter** sends your message and **Shift+Enter** starts a new line. If you often write several lines, turn on **Enter starts a new line**. It is saved on each device separately:
+
+- **Desktop app:** **Settings → Appearance**.
+- **iPhone and iPad:** your profile, in the **Physical keyboard** section.
+- **Android:** your profile, in **Appearance**.
+- **Chrome extension:** the extension's **Options**, below notifications.
+
+With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad, or **Ctrl+Enter** on Windows, Linux, or Android to send. The shortcut doesn't skip the queue. During a reply in the desktop app, choose **Send now** in the send menu if you want the Bot to receive the message right away. On a phone or tablet you can do this from an eligible message already in the queue.
 
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
