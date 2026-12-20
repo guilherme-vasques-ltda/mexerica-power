@@ -11,6 +11,7 @@ import type { ProjectOperation } from '../../src/mexerica/projects/contract'
 
 import { FILE_ID, PLAN_ID, PROJECT_ID, SPEC_ID, TEAM, author, items } from './entregaveis-data'
 
+const now = '2026-12-19T18:30:00.000Z'
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 const screen = params.get('screen') ?? 'list'
@@ -61,6 +62,25 @@ const api = {
       if (screen === 'error') return failure(500, 'internal', 'Internal error')
       if (screen === 'denied') return failure(404, 'project_not_found', 'Not found')
       const summaries = items.map(({ content: _content, ...summary }) => summary)
+
+      if (screen === 'limit') {
+        const extra = Array.from({ length: 195 }, (_, index) => ({
+          id: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+          projectId: PROJECT_ID,
+          folder: 'Campanhas',
+          kind: 'plan' as const,
+          title: `Plano de campanha ${String(index + 1).padStart(3, '0')}`,
+          status: 'todo' as const,
+          link: null,
+          source: author('demo'),
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+          canManage: true,
+        }))
+
+        return { ok: true, value: { items: [...summaries, ...extra] } }
+      }
 
       return {
         ok: true,
@@ -126,6 +146,7 @@ const api = {
 
     return { ok: true, value: {} }
   },
+  mexericaSaveDeliverablesZip: async () => ({ saved: false }),
   atlasListTeamMembers: async () => [
     { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' },
     { id: 'bia', name: 'Bia', username: 'bia', email: 'bia@example.invalid' },
@@ -146,7 +167,7 @@ await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
 const DETAIL: Record<string, string> = { readonly: SPEC_ID, file: FILE_ID }
-const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group']
+const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group', 'limit']
 
 if (screen === 'group')
   (await import('../../src/mexerica/projects-area/deliverables/navigation')).openGroupDeliverables(

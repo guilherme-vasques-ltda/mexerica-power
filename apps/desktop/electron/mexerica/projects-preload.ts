@@ -6,4 +6,6 @@ import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 export const projectsPreloadApi = {
   mexericaProjects: (teamId: string, op: AnyProjectOperation) =>
     ipcRenderer.invoke('mexerica:projects', teamId, op),
+  mexericaSaveDeliverablesZip: (defaultPath: string, bytes: Uint8Array) =>
+    ipcRenderer.invoke('mexerica:saveDeliverablesZip', defaultPath, bytes),
 }

@@ -1,5 +1,8 @@
 import { ChevronRight, Folder } from 'lucide-react'
 
+import { Checkbox } from '../../../components/ui/checkbox'
+import { t } from '../../../i18n'
+
 import { KIND_ICONS, authorName, folderLabel, kindLabel, updatedLabel } from './labels'
 import { StatusBadge } from './StatusBadge'
 
@@ -30,11 +33,15 @@ export function DeliverableTree({
   currentUserId,
   members,
   onOpen,
+  selected,
+  onToggle,
 }: {
   items: DeliverableSummary[]
   currentUserId: string
   members: TeamMember[]
   onOpen: (id: string) => void
+  selected?: ReadonlySet<string>
+  onToggle?: (id: string) => void
 }) {
   return (
     <div className="space-y-6">
@@ -54,12 +61,23 @@ export function DeliverableTree({
               return (
                 <li
                   key={item.id}
-                  className={index > 0 ? 'border-t border-line-control/60' : undefined}
+                  className={`flex items-center${
+                    index > 0 ? ' border-t border-line-control/60' : ''
+                  }`}
                 >
+                  {onToggle && (
+                    <span className="flex items-center self-stretch pl-4">
+                      <Checkbox
+                        checked={selected?.has(item.id) ?? false}
+                        aria-label={t('Select {name}', { name: item.title })}
+                        onCheckedChange={() => onToggle(item.id)}
+                      />
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => onOpen(item.id)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-visible:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left outline-none transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-visible:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
                   >
                     <Icon className="size-4 shrink-0 text-secondary" aria-hidden />
                     <span className="min-w-0 flex-1">
