@@ -249,3 +249,44 @@ test('an old registry without parentId still loads and keeps validating', async 
   await writeFile(path.join(directory, 'registry.json'), JSON.stringify(registry))
   assert.equal(new Worktrees(directory).registry.read().projects[0].parentId, projects[1].id)
 })
+
+test('only a top-level folder creates child grants and picking a child folder makes it top-level', async (t) => {
+  const { parent, store, project } = await folderFixture(t)
+  const alpha = await makeRepo(parent, 'alpha')
+
+  await makeRepo(parent, 'beta')
+  await makeRepo(alpha, 'inner')
+  await makeRepo(alpha, 'other')
+  const set = await store.createSetInFolder(
+    {
+      projectId: project.id,
+      repos: ['alpha', 'beta'],
+      sessionId: randomUUID(),
+      runtimeId: 'local-runtime',
+      branchSlug: 'task',
+    },
+    guard,
+  )
+  const child = set.members.find((member) => member.sourceRoot === alpha)
+
+  assert.ok(child)
+  await assert.rejects(
+    store.createSetInFolder(
+      {
+        projectId: child.projectId,
+        repos: ['inner', 'other'],
+        sessionId: randomUUID(),
+        runtimeId: 'local-runtime',
+        branchSlug: 'task',
+      },
+      guard,
+    ),
+    /source project folder/,
+  )
+  store.revokeProject(project.id)
+  const picked = await store.authorize(alpha, guard)
+  const grant = store.registry.read().projects.find((entry) => entry.id === picked.id)
+
+  assert.equal(grant?.parentId, undefined)
+  assert.equal((await store.project(picked.id)).id, picked.id)
+})
