@@ -30,6 +30,7 @@ export async function resolveChatTurnRuntime(
       ...(body.runtimeId ? { runtimeId: body.runtimeId } : {}),
     }).catch((error: unknown) => {
       if (direct) throw error
+
       return queueForOfflineComputer(error, resume)
     }))
 

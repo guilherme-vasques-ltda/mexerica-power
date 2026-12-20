@@ -10,7 +10,7 @@ import {
   validateAttachmentSelections,
   withResponsesAttachments,
 } from './responses-attachments.ts'
-import { containsResponsesMedia } from './responses-request.ts'
+import { containsResponsesMedia, responsesAttachmentInput } from './responses-request.ts'
 import { runTurn } from './turn.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
@@ -32,6 +32,7 @@ export type StageAttachmentRequest = {
   conversationId: string
   turnId: string
   model: string
+  prompt: string
   selections: readonly Selection[]
 }
 type Profile = {
@@ -42,11 +43,18 @@ type Profile = {
 type Pending = {
   scope: AttachmentScope
   selections: readonly Selection[]
-  consent: ReturnType<typeof approveResponsesAttachments>
+  route: NonNullable<ReturnType<ResponsesAttachmentHost['route']>>
+  prompt: string
+  authorize: AuthorizeResponsesAttachment
   expires: number
 }
-type Plumbing = Parameters<typeof withResponsesAttachments>[0]
-type Media = Parameters<Parameters<typeof withResponsesAttachments>[1]>[0]
+type Resolver = Parameters<typeof withResponsesAttachments>[0]['resolve']
+export type AuthorizeResponsesAttachment = (request: {
+  prompt: string
+  selections: readonly Selection[]
+  signal: AbortSignal
+  check: () => void
+}) => Promise<Resolver | null>
 type Context = Parameters<typeof runTurn>[0]
 
 export function readAttachmentIntent(raw: unknown): AttachmentIntent | undefined {
@@ -75,52 +83,8 @@ function turnScope(profile: Profile, team: string, conversation: string, turn: s
   }
 }
 
-export function responsesAttachmentInput(
-  media: Media,
-  prompt: string,
-  authorizeDispatch: () => void,
-) {
-  let submitted = false
-
-  const apply = (body: Record<string, unknown>) => {
-    const { input, instructions } = body
-
-    if (!Array.isArray(input) || containsResponsesMedia(input)) throw attachmentError('unsupported')
-    delete body.context_management
-    if (submitted) return
-    if (instructions !== undefined && typeof instructions !== 'string')
-      throw attachmentError('unsupported')
-    const last: unknown = input.at(-1)
-
-    if (!last || typeof last !== 'object') throw attachmentError('unavailable')
-    const message = last as Record<string, unknown>
-
-    if (
-      message.role !== 'user' ||
-      !isDeepStrictEqual(message.content, [{ type: 'input_text', text: prompt }])
-    )
-      throw attachmentError('unavailable')
-    authorizeDispatch()
-    submitted = true
-    delete body.prompt_cache_key
-    delete body.prompt_cache_retention
-    body.prompt_cache_options = { mode: 'explicit' }
-    body.instructions = instructions
-      ? `${instructions}\n\n${media.instructions}`
-      : media.instructions
-    input[input.length - 1] = { ...message, content: media.input[0].content }
-  }
-
-  return { apply, submitted: () => submitted }
-}
-
 export class ResponsesAttachmentHost {
   private readonly pending = new Map<string, Pending>()
-  private readonly resolve: Plumbing['resolve']
-
-  constructor(resolve: Plumbing['resolve']) {
-    this.resolve = resolve
-  }
 
   private route(profile: Profile) {
     const { connection, binding } = profile
@@ -150,15 +114,24 @@ export class ResponsesAttachmentHost {
       : null
   }
 
-  stage(profile: Profile, request: StageAttachmentRequest) {
+  stage(
+    profile: Profile,
+    request: StageAttachmentRequest,
+    authorize: AuthorizeResponsesAttachment,
+  ) {
     const route = this.route(profile)
-    const { teamId, conversationId, turnId, selections } = request
+    const { teamId, conversationId, turnId, prompt, selections } = request
 
     if (request.model !== route?.model) throw attachmentError('unsupported')
+    if (typeof authorize !== 'function') throw attachmentError('consent_required')
     if (
       !validId(teamId) ||
       !validId(conversationId) ||
       !validId(turnId) ||
+      typeof prompt !== 'string' ||
+      !prompt.trim() ||
+      prompt.includes('\0') ||
+      /\p{Surrogate}/u.test(prompt) ||
       !Array.isArray(selections)
     )
       throw attachmentError('invalid_media')
@@ -174,9 +147,12 @@ export class ResponsesAttachmentHost {
     this.pending.set(receipt, {
       scope,
       selections: selected,
-      consent: approveResponsesAttachments(scope, route, selected),
+      route,
+      prompt,
+      authorize,
       expires: now + ttlMs,
     })
+    setTimeout(() => this.pending.delete(receipt), ttlMs).unref()
 
     return { receipt, expiresAt: now + ttlMs }
   }
@@ -194,15 +170,37 @@ export class ResponsesAttachmentHost {
     if (!entry || entry.expires <= Date.now() || !isDeepStrictEqual(entry.scope, scope))
       throw attachmentError('consent_required')
     this.pending.delete(attachments.receipt)
+    if (prompt !== entry.prompt || !isDeepStrictEqual(entry.route, route))
+      throw attachmentError('consent_required')
+    const check = () => {
+      signal.throwIfAborted()
+      context.check()
+      if (entry.expires <= Date.now()) throw attachmentError('consent_required')
+    }
+    check()
+    const consentSignal = AbortSignal.any([
+      signal,
+      AbortSignal.timeout(Math.max(0, entry.expires - Date.now())),
+    ])
+    const resolve = await entry.authorize({
+      prompt,
+      selections: entry.selections,
+      signal: consentSignal,
+      check,
+    })
 
+    check()
+    if (!resolve) throw attachmentError('consent_required')
     const { value, coverage } = await withResponsesAttachments(
       {
-        ...entry,
+        scope,
+        selections: entry.selections,
+        consent: approveResponsesAttachments(scope, route, entry.selections),
         route,
         prompt,
         signal,
-        check: context.check,
-        resolve: this.resolve,
+        check,
+        resolve,
       },
       async (media, _signal, authorizeDispatch) => {
         const outbound = responsesAttachmentInput(media, prompt, authorizeDispatch)
@@ -257,12 +255,16 @@ export function attachmentIngress(
           )
         : null
     },
-    async stage(id: string, request: StageAttachmentRequest) {
+    async stage(
+      id: string,
+      request: StageAttachmentRequest,
+      authorize: AuthorizeResponsesAttachment,
+    ) {
       const host = configured()
 
       if (!host) throw attachmentError('unsupported')
 
-      return host.stage(await profile(id, request.model), request)
+      return host.stage(await profile(id, request.model), request, authorize)
     },
   }
 }

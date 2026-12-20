@@ -21,6 +21,7 @@ const request = {
   conversationId: 'chat',
   turnId: 'turn-1',
   model: connection.model,
+  prompt: 'Check page',
   selections: [selection],
 }
 const bytes = Buffer.from('%PDF-1.7\n%%EOF')
@@ -44,9 +45,15 @@ async function fixture(t: TestContext, attachments?: ResponsesAttachmentHost) {
   await host.connect(id, connection, 'sk-not-a-real-key')
 
   return {
-    stage: () => host.attachmentIngress.stage(id, request),
+    stage: (authorize?: Parameters<typeof host.attachmentIngress.stage>[2]) =>
+      host.attachmentIngress.stage(id, request, authorize ?? (async () => resolve)),
     capability: () => host.attachmentIngress.capability(id, connection.model),
-    async send(meta: unknown, chat = 'chat', notify = (_method: string, _params: unknown) => {}) {
+    async send(
+      meta: unknown,
+      chat = 'chat',
+      notify = (_method: string, _params: unknown) => {},
+      parts = [{ type: 'text', text: request.prompt }],
+    ) {
       return prompt({
         host,
         instanceId: id,
@@ -54,7 +61,7 @@ async function fixture(t: TestContext, attachments?: ResponsesAttachmentHost) {
         session: startSession('acp-session', JSON.stringify(['team', chat])),
         requestId: 1,
         params: {
-          prompt: [{ type: 'text', text: 'Check page' }],
+          prompt: parts,
           _meta: {
             [responsesAttachmentMeta]: meta,
             'dev.openab/sessionMeta': {
@@ -102,11 +109,18 @@ test('the real ACP prompt sends scoped media through the E worker bridge only on
       history: [{ role: 'assistant', content: [{ type: 'text', text: '“Answer” [1, p. 1]' }] }],
     })
   })
-  const attachments = new ResponsesAttachmentHost(resolve)
+  const attachments = new ResponsesAttachmentHost()
   const current = await fixture(t, attachments)
 
   assert.equal((await current.capability())?.version, 1)
-  const { receipt } = await current.stage()
+  const seen: unknown[] = []
+  const { receipt } = await current.stage(async ({ prompt, selections }) => {
+    assert.equal(calls, 0)
+    assert.equal(counts, 0)
+    seen.push({ prompt, selections })
+
+    return resolve
+  })
   const intent = { version: 1, receipt, turnId: request.turnId }
   const usage: unknown[] = []
 
@@ -136,6 +150,7 @@ test('the real ACP prompt sends scoped media through the E worker bridge only on
     },
   })
   assert.deepEqual(usage, [{ inputTokens: 4, outputTokens: 3, totalTokens: 7 }])
+  assert.deepEqual(seen, [{ prompt: request.prompt, selections: request.selections }])
   await assert.rejects(current.send(intent))
   assert.equal(counts, 1)
   assert.equal(calls, 2)
@@ -145,16 +160,44 @@ test('the host refuses expired consent before opening an attachment', async (t) 
   let now = 1000
 
   t.mock.method(Date, 'now', () => now)
-  const current = await fixture(
-    t,
-    new ResponsesAttachmentHost(async () => {
-      assert.fail('expired asset was opened')
-    }),
-  )
-  const { receipt } = await current.stage()
+  const current = await fixture(t, new ResponsesAttachmentHost())
+  const { receipt } = await current.stage(async () => {
+    assert.fail('expired prompt asked for consent')
+  })
 
   now += 300_000
   await assert.rejects(current.send({ version: 1, receipt, turnId: request.turnId }))
+})
+
+test('a denied, changed, prefixed, or stale prompt never reaches the file resolver or provider', async (t) => {
+  const current = await fixture(t, new ResponsesAttachmentHost())
+  let now = 1000
+
+  t.mock.method(Date, 'now', () => now)
+  t.mock.method(globalThis, 'fetch', async () => assert.fail('provider was called'))
+  const blocked = async () => assert.fail('file was opened')
+  const refused = await current.stage(async () => null)
+  const changed = await current.stage(async () => assert.fail('changed text reached the dialog'))
+  const prefixed = await current.stage(async () => assert.fail('server context reached the dialog'))
+  const stale = await current.stage(async () => {
+    now += 300_000
+
+    return blocked
+  })
+  const intent = (receipt: string) => ({ version: 1, receipt, turnId: request.turnId })
+
+  await assert.rejects(current.send(intent(refused.receipt)))
+  await assert.rejects(current.send(intent(refused.receipt)))
+  await assert.rejects(
+    current.send(intent(changed.receipt), 'chat', undefined, [{ type: 'text', text: 'Changed' }]),
+  )
+  await assert.rejects(
+    current.send(intent(prefixed.receipt), 'chat', undefined, [
+      { type: 'text', text: 'Server-only context' },
+      { type: 'text', text: request.prompt },
+    ]),
+  )
+  await assert.rejects(current.send(intent(stale.receipt)))
 })
 
 test('without the E adapter the host does not advertise or silently downgrade attachments', async (t) => {
@@ -177,7 +220,7 @@ test('the host refuses to put attachment parts in local conversation history', a
 
     return Response.json({ history: media.input })
   })
-  const attachments = new ResponsesAttachmentHost(resolve)
+  const attachments = new ResponsesAttachmentHost()
   const current = await fixture(t, attachments)
   const { receipt } = await current.stage()
 

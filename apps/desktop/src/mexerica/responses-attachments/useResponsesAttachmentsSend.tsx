@@ -72,7 +72,7 @@ export function useResponsesAttachmentsSend(target: ResponsesAttachmentsTarget) 
 
       if (!context || !offered(paths)) return send(text, paths, people, options)
 
-      return consent.request(paths, context).then(async (outcome) => {
+      return consent.request(paths, context, text.trim()).then(async (outcome) => {
         if (outcome.kind === 'cancelled') return false
         if (outcome.kind === 'legacy') return send(text, paths, people, options)
         armResponsesAttachments(context.conversationId, paths, outcome.meta, outcome.names)

@@ -64,7 +64,7 @@ async function mount(to = target) {
   await act(async () => root.render(<Harness to={to} />))
 }
 
-function hostApi() {
+function hostApi(allowInspection = true) {
   Object.assign(dom, {
     api: {
       mexericaResponsesAttachmentsCapability: async (...args: unknown[]) => {
@@ -72,15 +72,20 @@ function hostApi() {
 
         return { version: 1, limits: { count: 4, bytes: 25_000_000, audioMs: 1_200_000 } }
       },
-      mexericaInspectResponsesAttachment: async () => ({
-        ok: true,
-        id: 'p',
-        version: 'v1',
-        name: 'contrato-exemplo.pdf',
-        size: 1_000,
-        kind: 'pdf',
-        pageCount: 3,
-      }),
+      mexericaInspectResponsesAttachments: async () =>
+        allowInspection
+          ? [
+              {
+                ok: true,
+                id: 'p',
+                version: 'v1',
+                name: 'contrato-exemplo.pdf',
+                size: 1_000,
+                kind: 'pdf',
+                pageCount: 3,
+              },
+            ]
+          : null,
       mexericaPrepareResponsesAttachments: async (request: unknown) => {
         hostCalls.prepare.push(request)
 
@@ -161,7 +166,21 @@ test('after the confirmation only the turn being sent takes the receipt', async 
   assert.equal(hostCalls.prepare.length, 1)
   assert.equal((hostCalls.prepare[0] as { instanceId: string }).instanceId, INSTANCE)
   assert.equal((hostCalls.prepare[0] as { model: string }).model, 'gpt-6.3-astra')
+  assert.equal((hostCalls.prepare[0] as { prompt: string }).prompt, 'oi')
   // A steer would upload the files the old way, so the approved send always queues.
   assert.equal(mode, 'queue')
   assert.deepEqual(takeResponsesAttachments('conv-1', ['/x/contrato.pdf']), {})
+})
+
+test('refusing the native file check leaves the draft and never calls send', async () => {
+  hostApi(false)
+  await mount()
+  await act(async () => {
+    const refused = await handle.wrap!(() => assert.fail('send or fallback ran'))('oi', [
+      '/x/contrato.pdf',
+    ])
+
+    assert.equal(refused, false)
+  })
+  assert.deepEqual(hostCalls.prepare, [])
 })

@@ -52,26 +52,28 @@ function hostApi(
   Object.assign(dom, {
     api: {
       mexericaResponsesAttachmentsCapability: async () => capability,
-      mexericaInspectResponsesAttachment: async (path: string) =>
-        path.endsWith('.pdf')
-          ? {
-              ok: true,
-              id: 'p',
-              version: 'v1',
-              name: 'contrato-exemplo.pdf',
-              size: 1_800_000,
-              kind: 'pdf',
-              pageCount: 12,
-            }
-          : {
-              ok: true,
-              id: 'w',
-              version: 'v1',
-              name: 'reuniao-exemplo.wav',
-              size: 30_000_000,
-              kind: 'audio',
-              durationMs: 2_700_000,
-            },
+      mexericaInspectResponsesAttachments: async (paths: string[]) =>
+        paths.map((path) =>
+          path.endsWith('.pdf')
+            ? {
+                ok: true,
+                id: 'p',
+                version: 'v1',
+                name: 'contrato-exemplo.pdf',
+                size: 1_800_000,
+                kind: 'pdf',
+                pageCount: 12,
+              }
+            : {
+                ok: true,
+                id: 'w',
+                version: 'v1',
+                name: 'reuniao-exemplo.wav',
+                size: 30_000_000,
+                kind: 'audio',
+                durationMs: 2_700_000,
+              },
+        ),
       mexericaPrepareResponsesAttachments: async (request: PrepareRequest) => {
         prepared.push(request)
         if (refuse) throw Object.assign(new Error('x'), { code: refuse })
@@ -88,7 +90,7 @@ function Harness() {
   const consent = useResponsesAttachmentsConsent()
 
   useEffect(() => {
-    handle.request = consent.request
+    handle.request = (paths, ctx) => consent.request(paths, ctx, 'Question')
   })
 
   return consent.dialog

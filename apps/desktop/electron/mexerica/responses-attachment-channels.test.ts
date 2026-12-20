@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -14,10 +15,12 @@ test('the preload and main negotiate support before inspecting and staging a pic
   const file = path.join(root, 'fixture.pdf')
   const pdf = await PDFDocument.create()
   const frame = { url: 'app://./index.html' }
-  const sender = { mainFrame: frame }
+  const sender = Object.assign(new EventEmitter(), { mainFrame: frame })
   let event = { sender, senderFrame: frame } as IpcMainInvokeEvent
   let account = new AbortController()
   let offer: { mexericaResponsesAttachments?: number } = {}
+  let allow = false
+  const nativeConfirm = t.mock.fn(async () => allow)
   const receipt = { receipt: randomUUID(), expiresAt: Date.now() + 300_000 }
   const install = t.mock.fn()
   const stage = t.mock.fn(async () => receipt)
@@ -32,6 +35,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
       stillCurrent: ({ signal }: { signal: AbortSignal }) => signal.throwIfAborted(),
     },
   })
+  t.mock.module('../consent.ts', { namedExports: { requireMainProcessConsent: nativeConfirm } })
   t.mock.module('../agent/http.ts', {
     namedExports: {
       agentAccount: async () => ({ signal: account.signal }),
@@ -74,14 +78,20 @@ test('the preload and main negotiate support before inspecting and staging a pic
     version: 1,
     limits: { count: 4, bytes: 25_000_000, audioMs: 1_200_000 },
   })
-  assert.deepEqual(await api.mexericaInspectResponsesAttachment(file), {
-    ok: false,
-    issue: 'unavailable',
-  })
+  assert.deepEqual(await api.mexericaInspectResponsesAttachments([file]), [
+    {
+      ok: false,
+      issue: 'unavailable',
+    },
+  ])
+  assert.equal(nativeConfirm.mock.callCount(), 0)
   assert.equal(api.getPathForFile(new File([], 'fixture.pdf')), file)
-  const pdfInfo = await api.mexericaInspectResponsesAttachment(file)
+  assert.equal(await api.mexericaInspectResponsesAttachments([file]), null)
+  assert.equal(nativeConfirm.mock.callCount(), 1)
+  allow = true
+  const pdfInfo = (await api.mexericaInspectResponsesAttachments([file]))?.[0]
 
-  assert.ok(pdfInfo.ok)
+  assert.ok(pdfInfo?.ok)
   assert.equal(pdfInfo.kind, 'pdf')
   if (pdfInfo.kind !== 'pdf') assert.fail('expected PDF')
   assert.equal(pdfInfo.pageCount, 1)
@@ -91,6 +101,7 @@ test('the preload and main negotiate support before inspecting and staging a pic
     conversationId: 'conversation',
     turnId: randomUUID(),
     model,
+    prompt: 'Question',
     selections: [
       {
         id: pdfInfo.id,
@@ -107,6 +118,11 @@ test('the preload and main negotiate support before inspecting and staging a pic
     issue: 'unsupported',
   })
   event = { sender, senderFrame: frame } as IpcMainInvokeEvent
+  sender.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+  assert.deepEqual(await api.mexericaPrepareResponsesAttachments(request), {
+    ok: false,
+    issue: 'unavailable',
+  })
   account.abort()
   account = new AbortController()
   assert.deepEqual(await api.mexericaPrepareResponsesAttachments(request), {

@@ -148,9 +148,9 @@ function fakeApi(
       'mexericaResponsesAttachmentsCapability',
       over.mexericaResponsesAttachmentsCapability ?? (() => ({ version: 1, limits })),
     ),
-    mexericaInspectResponsesAttachment: record(
-      'mexericaInspectResponsesAttachment',
-      over.mexericaInspectResponsesAttachment ?? inspectFake,
+    mexericaInspectResponsesAttachments: record(
+      'mexericaInspectResponsesAttachments',
+      over.mexericaInspectResponsesAttachments ?? ((paths: string[]) => paths.map(inspectFake)),
     ),
     mexericaPrepareResponsesAttachments: record(
       'mexericaPrepareResponsesAttachments',
@@ -188,17 +188,31 @@ test('offer: an old host or no PDF/WAV keeps the old flow without asking', async
     ),
     null,
   )
-  assert.equal(await offerFor(['/stereo.wav'], context, api), null)
+  const unreadable = await offerFor(['/stereo.wav'], context, api)
+
+  assert.ok(unreadable && unreadable !== 'cancelled')
+  assert.deepEqual(unreadable.picked, [])
+  assert.equal(unreadable.skipped[0]?.issue, 'invalid_media')
+})
+
+test('refusing native inspection cancels instead of offering the old upload', async () => {
+  const { api } = fakeApi({ mexericaInspectResponsesAttachments: () => null })
+
+  assert.equal(await offerFor(['/a.pdf'], context, api), 'cancelled')
 })
 
 test('offer: reads only through the host and starts with whole PDF and first 20 minutes', async () => {
   const { api, calls } = fakeApi()
   const offer = await offerFor(['/doc.pdf', '/photo.png', '/talk.wav', '/stereo.wav'], context, api)
 
-  assert.ok(offer)
+  assert.ok(offer && offer !== 'cancelled')
   assert.deepEqual(calls[0], {
     name: 'mexericaResponsesAttachmentsCapability',
     args: ['inst-1', 'gpt-6.3-astra'],
+  })
+  assert.deepEqual(calls[1], {
+    name: 'mexericaInspectResponsesAttachments',
+    args: [['/doc.pdf', '/talk.wav', '/stereo.wav']],
   })
   assert.deepEqual(
     offer.picked.map((p) => p.range),
@@ -214,10 +228,16 @@ test('offer: reads only through the host and starts with whole PDF and first 20 
   ])
 })
 
-test('prepare: sends ids, versions and ranges only, and returns the one-time metadata', async () => {
+test('prepare: sends the message and selected ids, versions and ranges, but no file data', async () => {
   const { api, calls } = fakeApi()
   const range = { kind: 'pdf', firstPage: 1, lastPage: 40, pageCount: 40 } as const
-  const meta = await prepareConsent([pick(pdf, range)], context, api, () => 'turn-9')
+  const meta = await prepareConsent(
+    [pick(pdf, range)],
+    context,
+    'This question',
+    api,
+    () => 'turn-9',
+  )
 
   assert.equal(SEND_META_KEY, 'mexerica/responsesAttachments')
   assert.deepEqual(meta, { version: 1, receipt: 'r-123', turnId: 'turn-9' })
@@ -228,6 +248,7 @@ test('prepare: sends ids, versions and ranges only, and returns the one-time met
       conversationId: 'conv-1',
       turnId: 'turn-9',
       model: 'gpt-6.3-astra',
+      prompt: 'This question',
       selections: [{ id: 'a', version: 'v1', range }],
     },
   ])
@@ -249,22 +270,27 @@ test('prepare: host refusals become plain issues, never a silent send', async ()
     ['weird', 'unavailable'],
   ])
     await assert.rejects(
-      prepareConsent(one, context, refuse(code)),
+      prepareConsent(one, context, 'Question', refuse(code)),
       (err: unknown) => err instanceof PrepareError && err.issue === issue,
     )
   await assert.rejects(
-    prepareConsent(one, context, fakeApi({ mexericaPrepareResponsesAttachments: () => ({}) }).api),
+    prepareConsent(
+      one,
+      context,
+      'Question',
+      fakeApi({ mexericaPrepareResponsesAttachments: () => ({}) }).api,
+    ),
     PrepareError,
   )
   await assert.rejects(
-    prepareConsent(one, context, {}),
+    prepareConsent(one, context, 'Question', {}),
     (err: unknown) => err instanceof PrepareError && err.issue === 'unsupported',
   )
   const { api, calls } = fakeApi()
   const pages = [pick(pdf, { kind: 'pdf', firstPage: 3, lastPage: 7, pageCount: 40 })]
 
   await assert.rejects(
-    prepareConsent(pages, context, api),
+    prepareConsent(pages, context, 'Question', api),
     (err: unknown) => err instanceof PrepareError && err.issue === 'unsupported',
   )
   assert.equal(calls.filter((c) => c.name === 'mexericaPrepareResponsesAttachments').length, 0)

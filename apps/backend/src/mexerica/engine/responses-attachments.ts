@@ -8,6 +8,7 @@ export const responsesAttachmentMeta = 'mexerica/responsesAttachments'
 export const responsesAttachmentsEnabled = () => config.mexericaEngineEnabled
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u
+
 type Intent = { version: 1; receipt: string; turnId: string }
 type Relay = {
   intent: Intent | null

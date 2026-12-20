@@ -4,16 +4,31 @@ import { embeddedEngine } from '../main/local-runtime/index.ts'
 import { ResponsesAttachmentHost } from '../main/mexerica/engine/responses-attachment-host.ts'
 
 import { engineWindow } from './app-window.ts'
+import {
+  attachmentPage,
+  confirmAttachmentInspection,
+  confirmAttachmentSend,
+} from './responses-attachment-consent.ts'
 import { ResponsesAttachmentFiles } from './responses-attachment-files.ts'
 
 import type { StageAttachmentRequest } from '../main/mexerica/engine/responses-attachment-host.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const files = new ResponsesAttachmentFiles()
-const transport = new ResponsesAttachmentHost((scope, selection, signal) =>
-  files.resolve(scope, selection, signal),
-)
+const transport = new ResponsesAttachmentHost()
 const enabled = new WeakSet<AbortSignal>()
+
+function guarded(page: AbortSignal, account: Awaited<ReturnType<typeof agentAccount>>) {
+  const signal = AbortSignal.any([page, account.signal])
+
+  return {
+    signal,
+    check() {
+      signal.throwIfAborted()
+      stillCurrent(account)
+    },
+  }
+}
 
 async function capability(event: IpcMainInvokeEvent, id: string, model: string) {
   if (!engineWindow(event) || !embeddedEngine || !/^engine-[a-f0-9-]{36}$/u.test(id)) return null
@@ -47,9 +62,10 @@ async function capability(event: IpcMainInvokeEvent, id: string, model: string) 
 
 export async function rememberResponsesAttachmentPaths(event: IpcMainInvokeEvent, paths: string[]) {
   if (!engineWindow(event)) return
+  const page = attachmentPage(event)
   const account = await agentAccount().catch(() => null)
 
-  if (account) files.allow(event.sender, paths, account.signal)
+  if (account && !page.aborted && !account.signal.aborted) files.allow(page, paths, account.signal)
 }
 
 function issue(error: unknown) {
@@ -67,19 +83,22 @@ export const responsesAttachmentChannels = {
   'mexerica:responsesAttachmentCapability': capability,
   'mexerica:rememberResponsesAttachmentPick': (event: IpcMainInvokeEvent, file: string) =>
     rememberResponsesAttachmentPaths(event, [file]),
-  'mexerica:inspectResponsesAttachment': async (event: IpcMainInvokeEvent, file: string) => {
+  'mexerica:inspectResponsesAttachments': async (event: IpcMainInvokeEvent, paths: string[]) => {
     try {
-      if (!engineWindow(event)) return { ok: false, issue: 'unavailable' } as const
+      const page = attachmentPage(event)
       const account = await agentAccount()
 
-      if (!enabled.has(account.signal)) return { ok: false, issue: 'unsupported' } as const
-      const inspected = await files.inspect(event.sender, file, account.signal)
+      if (!enabled.has(account.signal)) return null
 
-      stillCurrent(account)
-
-      return { ok: true, ...inspected } as const
-    } catch (error) {
-      return { ok: false, issue: issue(error) } as const
+      return await files.inspect(
+        page,
+        paths,
+        account.signal,
+        guarded(page, account),
+        (names, signal) => confirmAttachmentInspection(event.sender, names, signal),
+      )
+    } catch {
+      return null
     }
   },
   'mexerica:prepareResponsesAttachments': async (
@@ -87,21 +106,26 @@ export const responsesAttachmentChannels = {
     { instanceId, ...request }: StageAttachmentRequest & { instanceId: string },
   ) => {
     try {
-      if (!embeddedEngine || !(await capability(event, instanceId, request.model)))
+      if (!engineWindow(event) || !embeddedEngine)
         return { ok: false, issue: 'unsupported' } as const
+      const page = attachmentPage(event)
       const account = await agentAccount()
-      const revoke = files.allowTurn(event.sender, request, account.signal)
+      const guard = guarded(page, account)
 
-      try {
-        const result = await embeddedEngine.attachmentIngress.stage(instanceId, request)
+      if (!(await capability(event, instanceId, request.model)))
+        return { ok: false, issue: 'unsupported' } as const
+      const authorize = files.allowTurn(
+        page,
+        request,
+        account.signal,
+        guard,
+        (prompt, picked, signal) => confirmAttachmentSend(event.sender, prompt, picked, signal),
+      )
+      const result = await embeddedEngine.attachmentIngress.stage(instanceId, request, authorize)
 
-        stillCurrent(account)
+      guard.check()
 
-        return result
-      } catch (error) {
-        revoke()
-        throw error
-      }
+      return result
     } catch (error) {
       return { ok: false, issue: issue(error) } as const
     }

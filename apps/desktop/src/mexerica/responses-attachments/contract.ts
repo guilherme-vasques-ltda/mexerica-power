@@ -26,6 +26,7 @@ export type PrepareRequest = {
   conversationId: string
   turnId: string
   model: string
+  prompt: string
   selections: Selection[]
 }
 export type PrepareIssue = 'consent_required' | InspectIssue
@@ -46,7 +47,7 @@ export type Coverage = {
 
 export type ResponsesAttachmentsWindowApi = {
   mexericaResponsesAttachmentsCapability?: (instanceId: string, model: string) => Promise<unknown>
-  mexericaInspectResponsesAttachment?: (path: string) => Promise<unknown>
+  mexericaInspectResponsesAttachments?: (paths: string[]) => Promise<unknown>
   mexericaPrepareResponsesAttachments?: (request: PrepareRequest) => Promise<unknown>
 }
 

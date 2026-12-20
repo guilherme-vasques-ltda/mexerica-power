@@ -17,7 +17,12 @@ export type ConsentOutcome =
   | { kind: 'cancelled' }
   | { kind: 'approved'; meta: SendMeta; names: Record<string, string> }
 
-type Asking = { offer: Offer; context: ConsentContext; resolve: (outcome: ConsentOutcome) => void }
+type Asking = {
+  offer: Offer
+  context: ConsentContext
+  prompt: string
+  resolve: (outcome: ConsentOutcome) => void
+}
 
 /**
  * Asks before a send that carries a PDF or WAV the host can read. Without the host capability
@@ -26,18 +31,34 @@ type Asking = { offer: Offer; context: ConsentContext; resolve: (outcome: Consen
 export function useResponsesAttachmentsConsent() {
   const [asking, setAsking] = useState<Asking | null>(null)
   const askingRef = useRef<Asking | null>(null)
+  const inspecting = useRef(false)
 
-  useEffect(() => () => askingRef.current?.resolve({ kind: 'cancelled' }), [])
+  useEffect(
+    () => () => {
+      inspecting.current = false
+      askingRef.current?.resolve({ kind: 'cancelled' })
+    },
+    [],
+  )
 
   const request = useStableCallback(
-    async (paths: readonly string[], context: ConsentContext): Promise<ConsentOutcome> => {
-      if (askingRef.current) return { kind: 'cancelled' }
-      const offer = await offerFor(paths, context).catch(() => null)
+    async (
+      paths: readonly string[],
+      context: ConsentContext,
+      prompt: string,
+    ): Promise<ConsentOutcome> => {
+      if (askingRef.current || inspecting.current) return { kind: 'cancelled' }
+      inspecting.current = true
+      const offer = await offerFor(paths, context).catch(() => 'cancelled' as const)
+      const abandoned = !inspecting.current
+
+      inspecting.current = false
+      if (abandoned || offer === 'cancelled') return { kind: 'cancelled' }
 
       if (!offer) return { kind: 'legacy' }
 
       return new Promise((resolve) => {
-        askingRef.current = { offer, context, resolve }
+        askingRef.current = { offer, context, prompt, resolve }
         setAsking(askingRef.current)
       })
     },
@@ -52,7 +73,7 @@ export function useResponsesAttachmentsConsent() {
   async function confirm(picked: Picked[]) {
     if (!asking || asking.offer.skipped.length > 0) return
     try {
-      const meta = await prepareConsent(picked, asking.context)
+      const meta = await prepareConsent(picked, asking.context, asking.prompt)
       const names = Object.fromEntries(picked.map(({ file }) => [file.id, file.name]))
 
       finish({ kind: 'approved', meta, names })

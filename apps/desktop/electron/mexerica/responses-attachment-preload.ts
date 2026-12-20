@@ -25,10 +25,10 @@ export const responsesAttachmentApi = {
   },
   mexericaResponsesAttachmentsCapability: (instanceId: string, model: string) =>
     invoke('mexerica:responsesAttachmentCapability', instanceId, model),
-  mexericaInspectResponsesAttachment: async (path: string) => {
+  mexericaInspectResponsesAttachments: async (paths: string[]) => {
     await selected
 
-    return invoke('mexerica:inspectResponsesAttachment', path)
+    return invoke('mexerica:inspectResponsesAttachments', paths)
   },
   mexericaPrepareResponsesAttachments: (request: StageAttachmentRequest & { instanceId: string }) =>
     invoke('mexerica:prepareResponsesAttachments', request),

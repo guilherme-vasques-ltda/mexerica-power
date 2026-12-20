@@ -252,7 +252,7 @@ export function attachmentPrompt(
   return {
     sessionId,
     prompt: [
-      ...(lead ? [{ type: 'text', text: lead }] : []),
+      ...(lead && !current ? [{ type: 'text', text: lead }] : []),
       ...(current ? [] : attachments).flatMap(({ description, ...link }) =>
         description ? [link, { type: 'text', text: `${link.uri}: ${description}` }] : [link],
       ),

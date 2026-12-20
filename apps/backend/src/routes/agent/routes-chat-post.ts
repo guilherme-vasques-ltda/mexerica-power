@@ -140,6 +140,7 @@ agent.post('/chat', async (c) => {
     )
   ) {
     if (media) throw attachmentsUnavailable()
+
     return queuedChatReply(body, { status: 'queued', streamId })
   }
   const chatRuntime = await resolveChatTurnRuntime(resumeParams, Boolean(media))

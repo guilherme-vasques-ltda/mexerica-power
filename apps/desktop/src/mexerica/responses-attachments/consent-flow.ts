@@ -45,38 +45,37 @@ const wholePdf = ({ firstPage, lastPage, pageCount }: PdfRange) =>
 const baseName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
 /**
- * What to ask before a send, or null to keep the old flow: no PDF or WAV, a host without the
- * capability, a failed check or nothing readable. Only the host reads the files. Every other
+ * What to ask before a send, or null when the host does not offer selected media.
+ * Refusing local inspection cancels the whole send. Only the host reads files. Every other
  * file is listed as skipped, because a turn with a receipt carries no other attachment.
  */
 export async function offerFor(
   paths: readonly string[],
   context: ConsentContext,
   api: ResponsesAttachmentsWindowApi | null = windowApi(),
-): Promise<Offer | null> {
+): Promise<Offer | 'cancelled' | null> {
   const candidates = paths.filter(isCandidatePath)
   const capabilityOf = api?.mexericaResponsesAttachmentsCapability
-  const inspect = api?.mexericaInspectResponsesAttachment
 
-  if (
-    candidates.length === 0 ||
-    !capabilityOf ||
-    !inspect ||
-    !api.mexericaPrepareResponsesAttachments
-  )
-    return null
+  if (candidates.length === 0 || !capabilityOf) return null
   const capability = parseCapability(
     await capabilityOf(context.instanceId, context.model).catch(() => null),
   )
 
   if (!capability) return null
+  const inspect = api.mexericaInspectResponsesAttachments
+
+  if (!inspect || !api.mexericaPrepareResponsesAttachments) return 'cancelled'
+  const result: unknown = await inspect(candidates).catch(() => null)
+
+  if (!Array.isArray(result) || result.length !== candidates.length) return 'cancelled'
   const picked: Picked[] = []
   const skipped: Skipped[] = []
 
   for (const path of paths)
     if (!isCandidatePath(path)) skipped.push({ path, name: baseName(path), issue: 'unsupported' })
-  for (const path of candidates) {
-    const inspected = parseInspected(await inspect(path).catch(() => null))
+  for (const [index, path] of candidates.entries()) {
+    const inspected = parseInspected(result[index])
 
     if (!inspected.ok) skipped.push({ path, name: baseName(path), issue: inspected.issue })
     else
@@ -87,13 +86,14 @@ export async function offerFor(
       })
   }
 
-  return picked.length > 0 ? { limits: capability.limits, picked, skipped } : null
+  return { limits: capability.limits, picked, skipped }
 }
 
 /** Turns the person's confirmation into a one-time local receipt for this send only. */
 export async function prepareConsent(
   picked: readonly Picked[],
   context: ConsentContext,
+  prompt: string,
   api: ResponsesAttachmentsWindowApi | null = windowApi(),
   newTurnId: () => string = () => crypto.randomUUID(),
 ): Promise<SendMeta> {
@@ -112,6 +112,7 @@ export async function prepareConsent(
       conversationId: context.conversationId,
       turnId,
       model: context.model,
+      prompt,
       selections: toSelections(picked),
     })
   } catch (err) {
