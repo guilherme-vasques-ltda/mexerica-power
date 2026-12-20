@@ -157,7 +157,7 @@ function validValue(schema: Fields, value: unknown): boolean {
     if (!visit(depth)) return false
     if (node.type === 'object') {
       const fields = plainRecord(data)
-      const properties = node.properties as Record<string, Fields>
+      const properties = node.properties as Partial<Record<string, Fields>>
 
       return Boolean(
         fields &&
