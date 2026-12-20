@@ -18,7 +18,10 @@ export function Preview({
 }) {
   const dialog = /^(capy-key|capy-refused|capy-pick|devin-key)$/u.test(state)
   const [page, setPage] = useState(
-    !dialog && !['waiting', 'rung', 'missed-chat', 'capy-chat', 'muse-chat'].includes(state),
+    !dialog &&
+      !['waiting', 'rung', 'missed-chat', 'capy-chat', 'capy-stopped-chat', 'muse-chat'].includes(
+        state,
+      ),
   )
   const agent = link.providerId === 'capy' || link.providerId === 'muse'
 

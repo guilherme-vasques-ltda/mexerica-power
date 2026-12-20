@@ -32,7 +32,9 @@ export function ExternalBotHint({
   if (bot && isAgentLink(bot))
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {bot.agent?.failed && channel ? agentStateText(bot, channel) : agentHint(bot)}
+        {(bot.agent?.failed || bot.agent?.stopped) && channel
+          ? agentStateText(bot, channel)
+          : agentHint(bot)}
       </p>
     )
 

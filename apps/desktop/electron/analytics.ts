@@ -15,6 +15,8 @@
 // mapping would misattribute every operation done outside their "main" team.
 import { randomUUID } from 'node:crypto'
 
+import { redactDeep } from '../../../packages/redaction/src/redact.ts'
+
 import type { PostHog } from 'posthog-node'
 
 // No project key ships in the code: without POSTHOG_KEY, set when the app is
@@ -180,7 +182,9 @@ export function captureMainException(error: unknown, properties?: Record<string,
     const currentDistinctId = distinctId
     const stamped = withTeam(properties)
 
-    runWithClient((ph) => ph.captureException(err, currentDistinctId, stamped))
+    runWithClient((ph) =>
+      ph.captureException(redactDeep(err), currentDistinctId, redactDeep(stamped)),
+    )
   } catch {
     // ignore
   }

@@ -306598,7 +306598,7 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crear Disparadores que inician trabajo según un horario o un evento"
+            "value" : "Crear inicios automáticos, por horario o por evento"
           }
         },
         "fr" : {
@@ -306658,7 +306658,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criar gatilhos que iniciam trabalho em um horário ou evento"
+            "value" : "Criar inícios automáticos, por horário ou por evento"
           }
         },
         "ru" : {
@@ -306776,7 +306776,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criar e editar quadros, projetos, diagramas de arquitetura e painéis da equipe"
+            "value" : "Criar e editar quadros, designs, diagramas de arquitetura e painéis da equipe"
           }
         },
         "pt-PT" : {
@@ -307148,7 +307148,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparar, aprovar e executar alterações em bancos de dados"
+            "value" : "Preparar, aprovar e executar mudanças em bancos de dados"
           }
         },
         "pt-PT" : {
@@ -307218,7 +307218,7 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editá el trabajo compartido del equipo y usa sus credenciales, pero no puede conectar integraciones ni gestionar miembros."
+            "value" : "Edita el trabajo compartido del equipo y usa sus accesos, pero no puede conectar integraciones ni gestionar miembros."
           }
         },
         "fr" : {
@@ -307272,13 +307272,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edita o trabalho compartilhado e usa os acessos da equipe, mas não conecta integrações nem gerencia membros."
+            "value" : "Edita o trabalho compartilhado e usa os acessos da equipe, mas não pode conectar integrações nem gerenciar membros."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edita o trabalho partilhado e usa as credenciais da equipa, mas não pode ligar integrações nem gerir membros."
+            "value" : "Edita o trabalho partilhado e usa os acessos da equipa, mas não pode ligar integrações nem gerir membros."
           }
         },
         "ru" : {
@@ -307396,7 +307396,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode fazer tudo que um Editor faz e gerenciar membros, integrações e configurações da equipe."
+            "value" : "Pode fazer tudo que um editor faz e também gerenciar membros, integrações e configurações da equipe."
           }
         },
         "pt-PT" : {
@@ -307892,7 +307892,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Convidar pessoas, alterar papéis e remover membros"
+            "value" : "Convidar pessoas, mudar funções e remover membros"
           }
         },
         "pt-PT" : {
@@ -307944,13 +307944,19 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "webhooks, MCP সার্ভার, AIs এবং অনুমোদিত ইমেল ডোমেনগুলি পরিচালনা করুন"
+            "value" : "webhooks, MCP সার্ভার, AI এবং অনুমোদিত ইমেল ডোমেনগুলি পরিচালনা করুন"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwalte webhooks-, MCP-Server, Engines und zulässige E-Mail-Domänen"
+            "value" : "Verwalte webhooks-, MCP-Server, KIs und zulässige E-Mail-Domänen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage webhooks, MCP servers, AIs and allowed email domains"
           }
         },
         "es" : {
@@ -307962,13 +307968,13 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestionar webhooks, servidores MCP, IA y dominios de correo permitidos"
+            "value" : "Gestionar enlaces de aviso, conectores propios (MCP), IA y dominios de correo permitidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gérer les webhooks, serveurs MCP, environnements d’exécution et domaines e-mail autorisés"
+            "value" : "Gérer les webhooks, serveurs MCP, moteurs et domaines e-mail autorisés"
           }
         },
         "gn" : {
@@ -307986,7 +307992,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mengelola webhook, server MCP, runtime, dan domain email yang diizinkan"
+            "value" : "Mengelola webhook, server MCP, mesin, dan domain email yang diizinkan"
           }
         },
         "it" : {
@@ -307998,13 +308004,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Webhook、MCP サーバー、ランタイム、許可するメールドメインを管理"
+            "value" : "Webhook、MCP サーバー、エンジン、許可するメールドメインを管理"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹훅, MCP 서버, 런타임, 허용된 이메일 도메인 관리"
+            "value" : "웹훅, MCP 서버, 엔진, 허용된 이메일 도메인 관리"
           }
         },
         "pl" : {
@@ -308022,7 +308028,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerir webhooks, servidores MCP, IAs e domínios de e-mail permitidos"
+            "value" : "Gerir links de aviso, conectores próprios (MCP), IAs e domínios de e-mail permitidos"
           }
         },
         "ru" : {
@@ -308034,7 +308040,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "จัดการ Webhook เซิร์ฟเวอร์ MCP รันไทม์ และโดเมนอีเมลที่อนุญาต"
+            "value" : "จัดการ Webhook เซิร์ฟเวอร์ MCP เอนจิน และโดเมนอีเมลที่อนุญาต"
           }
         },
         "uk" : {
@@ -308046,19 +308052,19 @@
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "webhooks، MCP سرورز، AIs اور اجازت یافتہ ای میل ڈومینز کا نظم کریں"
+            "value" : "webhooks، MCP سرورز، AI اور اجازت یافتہ ای میل ڈومینز کا نظم کریں"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理 Webhook、MCP servers、运行环境和允许的电子邮件域名"
+            "value" : "管理 Webhook、MCP servers、引擎和允许的电子邮件域名"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理 Webhook、MCP servers、執行環境和允許的電子郵件網域"
+            "value" : "管理 Webhook、MCP servers、引擎和允許的電子郵件網域"
           }
         }
       }
@@ -308512,7 +308518,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renomear a equipe e alterar a foto"
+            "value" : "Renomear a equipe e alterar sua imagem"
           }
         },
         "pt-PT" : {
@@ -308636,7 +308642,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fazer consultas somente de leitura nos bancos de dados da equipe"
+            "value" : "Fazer consultas de leitura nos bancos de dados da equipe"
           }
         },
         "pt-PT" : {
@@ -308760,7 +308766,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ver os membros, quadros, painéis e contas conectadas da equipe"
+            "value" : "Ver membros, quadros, painéis e contas conectadas da equipe"
           }
         },
         "pt-PT" : {
@@ -308824,13 +308830,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ve el trabajo del equipo, chatea con los Bots y consulta bases de datos sin cambiar nada, pero no puede editar el trabajo compartido ni usar los accesos de nube, Kubernetes o Git."
+            "value" : "Ve el trabajo del equipo, chatea con los Bots y hace consultas de solo lectura en bases de datos, pero no puede editar el trabajo compartido ni usar los accesos de nube, Kubernetes o Git."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ve el trabajo del equipo, chatea con los Bots y ejecuta consultas de solo lectura en bases de datos, pero no puede editar el trabajo compartido ni usar credenciales de nube, Kubernetes o Git."
+            "value" : "Ve el trabajo del equipo, chatea con los Bots y hace consultas de solo lectura en bases de datos, pero no puede editar el trabajo compartido ni usar los accesos de nube, Kubernetes o Git."
           }
         },
         "fr" : {
@@ -308884,13 +308890,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vê o trabalho da equipe, conversa com Bots e consulta bancos de dados sem alterar nada, mas não edita o trabalho compartilhado nem usa os acessos de nuvem, Kubernetes ou Git."
+            "value" : "Vê o trabalho da equipe, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho compartilhado nem usar os acessos de nuvem, Kubernetes ou Git."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vê o trabalho da equipa, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho partilhado nem usar credenciais de nuvem, Kubernetes ou Git."
+            "value" : "Vê o trabalho da equipa, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho partilhado nem usar os acessos de nuvem, Kubernetes ou Git."
           }
         },
         "ru" : {
@@ -311186,7 +311192,7 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar las credenciales de nube, Kubernetes y Git del equipo"
+            "value" : "Usar los accesos de nube, Kubernetes y Git del equipo"
           }
         },
         "fr" : {
@@ -311246,7 +311252,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar as credenciais de nuvem, Kubernetes e Git da equipa"
+            "value" : "Usar os acessos de nuvem, Kubernetes e Git da equipa"
           }
         },
         "ru" : {
@@ -311860,7 +311866,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escrever habilidades, instruções e memórias da equipe"
+            "value" : "Editar habilidades, instruções e memórias da equipe"
           }
         },
         "pt-PT" : {

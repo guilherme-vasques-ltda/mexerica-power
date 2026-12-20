@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">ٹیم کا نام تبدیل کریں اور اس کی تصویر تبدیل کریں</string>
     <string name="team_capability_connect_integrations">کلاؤڈ اکاؤنٹس، کلسٹرز، ڈیٹا بیس اور دیگر انضمام کو مربوط یا ہٹا دیں</string>
     <string name="team_capability_manage_members">لوگوں کو مدعو کریں، کردار تبدیل کریں اور اراکین کو ہٹا دیں</string>
-    <string name="team_capability_manage_team_settings">webhooks، MCP سرورز، AIs اور اجازت یافتہ ای میل ڈومینز کا نظم کریں</string>
+    <string name="team_capability_manage_team_settings">webhooks، MCP سرورز، AI اور اجازت یافتہ ای میل ڈومینز کا نظم کریں</string>
     <string name="team_role_change_confirm">%1$s کو %2$s میں تبدیل کریں؟ %3$s</string>
 </resources>
