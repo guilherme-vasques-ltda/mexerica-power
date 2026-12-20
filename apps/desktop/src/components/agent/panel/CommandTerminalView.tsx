@@ -14,6 +14,7 @@ import type { ToolPart } from './parts'
 export function CommandTerminalView({ part }: { part: ToolPart }) {
   const command = trimDisplayBlock(getCommandFromInput(part.input) ?? '')
   const done = part.state === 'output-available' || part.state === 'output-error'
+  const waiting = part.state === 'approval-requested'
   const errored = part.state === 'output-error'
   const output = extractCommandOutput(done ? part.output : (part.liveOutput ?? part.output))
   const stdout = trimDisplayBlock(output.stdout)
@@ -37,7 +38,8 @@ export function CommandTerminalView({ part }: { part: ToolPart }) {
         <Terminal className="w-3 h-3" strokeWidth={2} />
         <span>{labelTool}</span>
         <div className="flex-1" />
-        {!done && <LoadingText>{t('running')}</LoadingText>}
+        {waiting && <span>{t('Waiting for approval')}</span>}
+        {!done && !waiting && <LoadingText>{t('running')}</LoadingText>}
         {done && exitCode !== null && exitCode !== 0 && (
           <span className="normal-case text-error">{t('exit {code}', { code: exitCode })}</span>
         )}

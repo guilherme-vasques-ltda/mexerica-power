@@ -7,18 +7,23 @@ import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
 import { CHAT_IMAGE_LIMIT, chatImageDate } from './chatImageCopy'
 
 import type { ChatImageCatalog } from '../../../shared/mexerica/chat-images'
+import type { ReactNode } from 'react'
 
 export function ChatImageList({
   catalog,
   canCreate,
+  direct = false,
   full,
+  connection,
   onOpen,
   onCreate,
   onClose,
 }: {
   catalog: ChatImageCatalog | null
   canCreate: boolean
+  direct?: boolean
   full: boolean
+  connection?: ReactNode
   onOpen: (id: string) => void
   onCreate: () => void
   onClose: () => void
@@ -45,7 +50,7 @@ export function ChatImageList({
   })
 
   if (full) reason = t('Limit reached. Delete an image to create another.')
-  else if (!catalog.providers.length) {
+  else if (!catalog.providers.length && !direct) {
     if (catalog.modelAccess === 'denied') reason = t('Selected credential does not have permission')
     else if (catalog.modelAccess === 'no_models') reason = t('No matching models')
     else if (catalog.modelAccess === 'check_failed') reason = t('Could not load models')
@@ -60,6 +65,7 @@ export function ChatImageList({
             'Images stay only on this computer. They are not added to the history others see and do not sync.',
           )}
         </p>
+        {connection}
         {catalog.attachments.length === 0 ? (
           <ModalEmpty title={t('No images yet')}>
             {t('The images you create in this conversation appear here.')}

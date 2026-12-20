@@ -71,6 +71,7 @@ export type ConversationPreviewContext = {
   activeTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
+  activeTurnCompaction?: true
   activeScheduledTriggerId?: string
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
@@ -192,6 +193,7 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan
+  todoAdoptionRemindedAt?: Date
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
   checkpoint?: SessionCheckpoint
   claudeCodePreviewContext?: ConversationPreviewContext

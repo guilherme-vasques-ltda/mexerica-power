@@ -23,6 +23,12 @@ export function officialMcpDescription(id: OfficialMcpId): string {
       return t('Amazon keywords, products, competitors and profits on Helium 10. Read only.')
     case 'junglescout':
       return t('Amazon categories, brands, sales and keywords on Jungle Scout. Read only.')
+    case 'conty':
+      return t('Creator campaigns and results in Conty. Read only.')
+    case 'himetrica':
+      return t('Website traffic and results in Himetrica. Read only.')
+    case 'dinzo':
+      return t('Personal spending and balances in Dinzo. Read only.')
   }
 }
 

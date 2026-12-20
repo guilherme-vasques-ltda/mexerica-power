@@ -65,13 +65,13 @@ final class VoiceDictation {
     }
 
     /// Stops recording and returns what was said.
-    func finish(token: String, teamId: String?) async throws -> String {
+    func finish(token: String, teamId: String?, consent: Bool = false) async throws -> String {
         stopRecording()
         phase = .transcribing
         defer { try? FileManager.default.removeItem(at: file) }
         // Mexerica: without a team, only the person's own voice key or this iPhone (MEP-198).
-        guard let teamId else { return try await VoiceToText.transcribePersonal(file, token: token) }
-        do { return try await Whisper.transcribe(file, token: token, teamId: teamId) } catch { throw await VoiceToText.explain(error, token: token) }
+        guard let teamId else { return try await VoiceToText.transcribePersonal(file, token: token, consent: consent) }
+        do { return try await Whisper.transcribe(file, token: token, teamId: teamId, consent: consent) } catch { throw await VoiceToText.explain(error, token: token) }
     }
 
     func cancel() {
@@ -105,7 +105,7 @@ enum Whisper {
         let errorDescription: String?
     }
 
-    static func transcribe(_ file: URL, token: String, teamId: String) async throws -> String {
+    static func transcribe(_ file: URL, token: String, teamId: String, consent: Bool = false) async throws -> String {
         let boundary = UUID().uuidString
         var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: "teams/\(teamId)/voice-transcriptions"))
         request.httpMethod = "POST"
@@ -116,7 +116,7 @@ enum Whisper {
 
         var body = Data()
         let prompt = (UserDefaults.standard.string(forKey: promptKey) ?? defaultPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
-        if let words = try await VoiceToText.transcribe(file, token: token, prompt: prompt) { return words }
+        if let words = try await VoiceToText.transcribe(file, token: token, prompt: prompt, consent: consent) { return words }
         if !prompt.isEmpty {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\n\(prompt)\r\n".utf8))
         }

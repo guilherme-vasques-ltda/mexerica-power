@@ -5,6 +5,7 @@ import path from 'node:path'
 import { app, ipcMain, webContents } from 'electron'
 
 import { attachAgentAdblock, prepareAgentWebviewAdblock } from '../../mexerica/browser-adblock.ts'
+import { markBotBrowserAudio } from '../../mexerica/browser-audio.ts'
 import {
   ancestorsOf,
   createBrowserIdleReaper,
@@ -290,6 +291,7 @@ function browserTabs(conversation: string): WebContents[] {
  */
 function track(contents: WebContents, tab: Tab): void {
   tabs.set(contents, tab)
+  if (tab.dockTab) markBotBrowserAudio(contents)
   idleReaper.touch(contents)
   attachAgentAdblock(contents)
   // Its downloads are saved with no save dialog, which the agent could not answer, where the

@@ -33,7 +33,14 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         const val MAX_ANSWER_BYTES = 256L * 1024
         /** A live voice preview is one short sentence. */
         const val MAX_PREVIEW_BYTES = 2L * 1024 * 1024
+        /** Sent by the server only on a success the reserve gave; nothing else from it is read. */
+        const val RESERVE_HEADER = "X-Mexerica-Voice-Reserve"
+
+        internal fun reserveUsed(response: Response) = response.isSuccessful && response.header(RESERVE_HEADER) == "used"
     }
+
+    /** Audio as the server sent it, and whether the reserve the person authorized made it. */
+    class VoiceAudio(val bytes: ByteArray, val reserveUsed: Boolean = false)
 
     /** Why the server refused; only its code and HTTP status, never what a provider said. */
     class Refused(val code: String?, val status: Int = 400) : IOException("voice: ${code ?: "failed"}") {
@@ -42,8 +49,9 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     }
 
     /** Null on a server without voice (404) or where it is off; throws only on real failures. */
-    suspend fun capabilities(): VoiceCapabilities? = withContext(Dispatchers.IO) {
-        client.newCall(Http.authorizedGet("$origin/mexerica-voice/capabilities", token)).execute().use { response ->
+    suspend fun capabilities(teamId: String? = null): VoiceCapabilities? = withContext(Dispatchers.IO) {
+        val team = teamId?.let { "?" + BotVoiceAreasApi.team(it) }.orEmpty()
+        client.newCall(Http.authorizedGet("$origin/mexerica-voice/capabilities$team", token)).execute().use { response ->
             when {
                 response.code == 404 || response.code == 403 -> null
                 !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
@@ -77,13 +85,15 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     /**
      * The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only.
-     * With a [choice], reads in that model and voice without saving it, as the preview does.
+     * With a [choice], reads in that model and voice without saving it, as the preview does. With a [reserve], the
+     * server may use the reserve the person authorized; this app never asks another provider itself.
      */
-    suspend fun speech(provider: String, text: String, choice: SpeechChoice? = null): ByteArray {
+    suspend fun speech(provider: String, text: String, choice: SpeechChoice? = null, reserve: String? = null): VoiceAudio {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val json = buildJsonObject {
             put("provider", provider); put("text", text)
             if (choice != null) { put("model", choice.model); put("voice", choice.voice) }
+            marks(reserve)
         }.toString().toByteArray()
         // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
         val body = object : okhttp3.RequestBody() {
@@ -111,7 +121,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                             if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()))
                             // Only audio is read with the audio limit; a page or JSON answering 200 is not the server's audio.
                             if (it.body.contentType()?.type != "audio") throw IOException("voice: answer is not audio")
-                            it.body.bytesUpTo(maxSpeechBytes)
+                            VoiceAudio(it.body.bytesUpTo(maxSpeechBytes), reserveUsed(it))
                         }
                     }
                     audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
@@ -130,6 +140,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             call.model?.let { put("model", it) }
             call.voice?.let { put("voice", it) }
             call.silenceSeconds?.let { put("silenceSeconds", it) }
+            if (call.useBotSettings) put("useBotSettings", true)
         }.toString()
         return RelayTicket.parse(send("POST", "relay/calls${teamQuery(call.teamId)}", body, expect = 200)) ?: throw IOException("unexpected live call answer")
     }
@@ -176,11 +187,44 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         LiveCallOptions.parse(send("GET", "realtime/${liveProvider(provider)}/options")) ?: throw IOException("unexpected live options answer")
 
     /** A short sample of a live voice spoken by the picked model, billed to the person's key. Kept in memory only. */
-    suspend fun livePreview(provider: String, model: String?, voice: String, language: String): ByteArray {
+    suspend fun livePreview(provider: String, model: String?, voice: String, language: String, tone: String? = null, pace: String? = null): ByteArray {
+        val json = buildJsonObject {
+            model?.let { put("model", it) }; put("voice", voice); put("language", language)
+            tone?.let { put("tone", it) }; pace?.let { put("pace", it) }
+        }.toString()
+        return audio("$origin/mexerica-voice/realtime/${liveProvider(provider)}/preview", json, MAX_PREVIEW_BYTES).bytes
+    }
+
+    /**
+     * The owner's Bot reads [text] with the voice saved in its read-aloud area; the server takes no other choice
+     * here. Billed to the owner's own key, sent once. With a [reserve], the revision of its reading area, the server
+     * may use the reserve the owner authorized for this Bot.
+     */
+    suspend fun botSpeech(botId: String, teamId: String, text: String, ifRevision: String, reserve: String? = null): VoiceAudio {
+        val json = buildJsonObject {
+            put("botId", BotVoiceAreasApi.bot(botId)); put("text", text); put("ifRevision", ifRevision); marks(reserve)
+        }.toString()
+        return audio("$origin/mexerica-voice/speech?${BotVoiceAreasApi.team(teamId)}", json, maxSpeechBytes)
+    }
+
+    /** A fixed short sentence in [language] read with [choice] without saving it, on the person's own key. */
+    suspend fun speechPreview(choice: ReadChoice.Cloud, language: String): ByteArray {
+        val chosen = BotVoiceCodec.json(ReadAloudValue(true, choice))["choice"]!!
+        val json = buildJsonObject { put("choice", chosen); put("language", language) }.toString()
+        return audio("$origin/mexerica-voice/speech/preview", json, MAX_PREVIEW_BYTES).bytes
+    }
+
+    /** Both marks or none: without them the server never uses a reserve. */
+    private fun kotlinx.serialization.json.JsonObjectBuilder.marks(revision: String?) {
+        if (revision == null) return
+        put("reserveVersion", VoiceReserveOffer.VERSION); put("reserveRevision", revision)
+    }
+
+    /** Audio asked for once: no retry, cancelling the wait cancels the request, and only an audio answer counts. */
+    private suspend fun audio(url: String, json: String, max: Long): VoiceAudio {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
-        val json = buildJsonObject { model?.let { put("model", it) }; put("voice", voice); put("language", language) }.toString()
         val request = Request.Builder()
-            .url("$origin/mexerica-voice/realtime/${liveProvider(provider)}/preview")
+            .url(url)
             .post(oneShot(json))
             .header("Authorization", "Bearer $token")
             .header("x-atlas-client", Http.clientHeader())
@@ -196,7 +240,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                         response.use {
                             if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()), it.code)
                             if (it.body.contentType()?.type != "audio") throw IOException("voice: answer is not audio")
-                            it.body.bytesUpTo(MAX_PREVIEW_BYTES)
+                            VoiceAudio(it.body.bytesUpTo(max), reserveUsed(it))
                         }
                     }
                     audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
@@ -207,12 +251,14 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     /**
      * A dictation turned into text by the provider the person picked, with their key on the server.
-     * The recording goes to this server only over HTTPS or to this device, is sent once and is not kept.
+     * The recording goes to this server only over HTTPS or to this device, is sent once and is not kept. With a
+     * [reserve], the server may use the reserve the person authorized; this app never sends it anywhere else.
      */
-    suspend fun transcribe(provider: String, file: java.io.File, prompt: String): VoiceTranscript {
+    suspend fun transcribe(provider: String, file: java.io.File, prompt: String, reserve: String? = null): VoiceTranscript {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val form = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("provider", provider)
         if (prompt.isNotBlank()) form.addFormDataPart("prompt", prompt.trim())
+        if (reserve != null) { form.addFormDataPart("reserveVersion", VoiceReserveOffer.VERSION.toString()); form.addFormDataPart("reserveRevision", reserve) }
         form.addFormDataPart("file", "dictation.m4a", file.asRequestBody("audio/mp4".toMediaType()))
         val request = Request.Builder()
             .url("$origin/mexerica-voice/transcription")
@@ -233,7 +279,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                         response.use {
                             val text = it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
                             if (!it.isSuccessful) throw Refused(refusal(text), it.code)
-                            VoiceTranscript.parse(text) ?: throw IOException("unexpected voice transcript")
+                            VoiceTranscript.parse(text)?.copy(reserveUsed = reserveUsed(it)) ?: throw IOException("unexpected voice transcript")
                         }
                     }.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
                 }

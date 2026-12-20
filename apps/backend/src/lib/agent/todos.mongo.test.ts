@@ -7,10 +7,22 @@ import { Collection, ObjectId } from 'mongodb'
 import { withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
+import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 
 import { agentConversations } from './db/shared'
+import { resolveEntityRefs } from './entity-refs'
+import { systemSender } from './message-metadata'
+import { SCHEDULED_WORK_SENDER } from './message-system-sender'
 import { reminders, setupReminderIndexes } from './reminders'
-import { createTodoTools, openTodos, setupTodoIndexes, todos, turnPending } from './todos'
+import {
+  createTodoTools,
+  openTodos,
+  setupTodoIndexes,
+  todoNeedsLogin,
+  todos,
+  turnPending,
+} from './todos'
 
 const owner = new ObjectId()
 const team = new ObjectId()
@@ -199,6 +211,93 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task to-do list', () => {
 
     expect(await openTodos(new ObjectId().toHexString(), taskId)).toEqual([])
     await run(taskId, { action: 'done', id })
+  })
+
+  test('marks, clears and completes an old note without changing the legacy entity status or its alarm', async () => {
+    const { id } = await run(otherTask, { action: 'add', title: 'Leia o relatório' })
+    const userId = owner.toHexString()
+    const note = { kind: 'todo' as const, id: String(id) }
+    const readRef = () => resolveEntityRefs([note], { userId, teamId })
+    const update = (status: string) => run(otherTask, { action: 'update', id, status })
+
+    expect(await run(otherTask, { action: 'list' })).toMatchObject({
+      todos: [{ status: 'pending' }],
+    })
+    expect(await readRef()).toMatchObject([{ status: 'open', todoStatus: 'pending' }])
+    await expect(run(taskId, { action: 'update', id, status: 'in_progress' })).rejects.toThrow(
+      'No open to-do',
+    )
+    expect(await update('requires_user_auth')).toMatchObject({
+      updated: { id, status: 'requires_user_auth' },
+    })
+    expect(await turnPending(teamId, otherTask)).toContain('[needs the user to sign in]')
+    expect(await readRef()).toMatchObject([{ status: 'open', todoStatus: 'requires_user_auth' }])
+    expect(await todoNeedsLogin(teamId, otherTask, userId)).toBeTrue()
+    expect(await todoNeedsLogin(teamId, taskId, userId)).toBeFalse()
+    expect(await update('in_progress')).toMatchObject({ updated: { id, status: 'in_progress' } })
+    expect(await todoNeedsLogin(teamId, otherTask, userId)).toBeFalse()
+    await update('requires_user_auth')
+    await run(otherTask, { action: 'done', id })
+    expect(await readRef()).toMatchObject([{ status: 'done', todoStatus: 'done' }])
+    expect(await todoNeedsLogin(teamId, otherTask, userId)).toBeFalse()
+    expect((await reminders().findOne({ dedupeKey: `todo-${String(id)}` }))?.status).toBe(
+      'cancelled',
+    )
+  })
+
+  test('stops todo alarms on login or two empty resumptions without taking away a human turn', async () => {
+    const userId = owner.toHexString()
+    const scope = { userId, teamId, sessionId: otherTask }
+    const { id } = await run(otherTask, { action: 'add', title: 'Confirme as permissões' })
+    const alarm = await reminders().findOne({ ...scope, dedupeKey: `todo-${String(id)}` })
+    const scheduled = `${SCHEDULED_WORK_SENDER}${alarm?._id.toHexString()}`
+    const auto = { role: 'user' as const, parts: [], metadata: systemSender(scheduled, 'Example') }
+    const human = { role: 'user' as const, parts: [], metadata: undefined }
+    const reply = { role: 'assistant' as const, parts: [{ type: 'text', text: 'Nada mudou.' }] }
+
+    expect(await filterAutomaticFollowups(scope, [auto, reply], [auto])).toEqual([auto])
+    expect(
+      await filterAutomaticFollowups(scope, [auto, reply, auto, reply], [auto, human]),
+    ).toEqual([human])
+    await run(otherTask, { action: 'update', id, status: 'requires_user_auth' })
+    expect(await filterAutomaticFollowups(scope, [], [auto, human])).toEqual([human])
+    await run(otherTask, { action: 'done', id })
+    expect(await filterAutomaticFollowups(scope, [], [auto])).toEqual([auto])
+  })
+
+  test('claims one checklist reminder, skips when a todo is open, and resets after a new list', async () => {
+    const scope = { userId: owner.toHexString(), teamId, sessionId: otherTask }
+    const notices: unknown[] = []
+    const turn = () => {
+      const { observe, flush } = observeTodoAdoption(scope, (frame) => notices.push(frame))
+
+      for (const toolCallId of ['1', '2', '3']) {
+        observe({
+          kind: 'tool',
+          title: 'Read',
+          toolCallId,
+          status: 'completed',
+          acpCall: { started: false },
+        })
+      }
+
+      return flush()
+    }
+
+    await Promise.all([turn(), turn()])
+    expect(notices).toHaveLength(1)
+    await turn()
+    expect(notices).toHaveLength(1)
+    await agentConversations().updateOne(scope, {
+      $set: { todoAdoptionRemindedAt: new Date(Date.now() - 60_000) },
+    })
+    const { id } = await run(otherTask, { action: 'add', title: 'Check the report' })
+
+    await turn()
+    expect(notices).toHaveLength(1)
+    await run(otherTask, { action: 'done', id })
+    await turn()
+    expect(notices).toHaveLength(2)
   })
 
   test('the turn names open to-dos in its page context, and drops the line when none are', async () => {

@@ -19,6 +19,7 @@ import { PREVIEW_MAX_BYTES } from './realtime'
 import { indicateReserve, meteredVoiceUpstream, runReserveOperation } from './reserve-operation'
 import { checkReserveVoice } from './reserve-preferences'
 import { SPEECH_MAX_AUDIO_BYTES, speechText, synthesize } from './speech'
+import { speechAccess } from './speech-access'
 import { speechChoiceFor } from './speech-voices'
 import { operationReserveRevision, reserveFailed } from './voice-reserve'
 
@@ -31,9 +32,7 @@ import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
 
-/** Read-aloud requests one person may send per hour, each billed to their own key. */
-export const VOICE_SPEECH_PER_HOUR = 300
-const HOUR_MS = 60 * 60 * 1000
+export { VOICE_SPEECH_PER_HOUR } from './speech-access'
 
 const previewLimit = bodyLimit({
   maxSize: 4 * 1024,
@@ -65,23 +64,7 @@ export function mountSpeechRoute(
 
     return voice
   }
-  const workingKey = async (userId: string, provider: VoiceProvider) => {
-    const stored = await deps.store.get(userId, provider)
-
-    if (stored?.status !== 'ok')
-      throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-
-    return { ...stored, provider }
-  }
-  const quota = async (userId: string) => {
-    if (!(await deps.store.reserve(`speech:${userId}`, VOICE_SPEECH_PER_HOUR, HOUR_MS))) {
-      throw new AppError(
-        429,
-        'voice_speech_limited',
-        'Too many read-aloud requests; try again later',
-      )
-    }
-  }
+  const { workingKey, quota } = speechAccess(deps)
   const run = async (
     stored: StoredVoiceKey & { provider: VoiceProvider },
     text: string,
@@ -97,8 +80,14 @@ export function mountSpeechRoute(
     const upstream = meteredVoiceUpstream(deps.upstream, () => {
       accepted = true
     })
+    const checkKey = async () => {
+      if ((await workingKey(userId, provider)).revision !== stored.revision)
+        throw new AppError(409, 'voice_key_missing', 'The voice key changed; try again')
+      signal.throwIfAborted()
+    }
 
     await options?.reserve?.()
+    await checkKey()
     const at = deps.now()
 
     try {
@@ -111,6 +100,11 @@ export function mountSpeechRoute(
         options?.limit ?? SPEECH_MAX_AUDIO_BYTES,
         choice,
       ).catch(route.markIfRefused(stored))
+
+      await checkKey().catch(async (error: unknown) => {
+        if (audio?.body instanceof ReadableStream) await audio.body.cancel().catch(() => {})
+        throw error
+      })
 
       return audio
     } finally {

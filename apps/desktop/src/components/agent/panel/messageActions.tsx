@@ -16,6 +16,7 @@ import { toast } from '../../ui/toast'
 import { isCopyReplyKey } from './copyReplyKey'
 import { ownsShortcut } from './modelSelectorParts'
 import { formatMessageTimestamp } from './streamText'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 
 import type { Message, MessageRating } from './model'
 import type { ReactionTarget } from '../../reactions/reactionStore'
@@ -123,6 +124,7 @@ export function AssistantMessageActions({
   alwaysVisible: boolean
   onSelectRating?: (rating: MessageRating | null) => void
 }) {
+  useClockPresentation()
   const ratingButton = (rating: MessageRating) => {
     const selected = feedback === rating
     const Icon = rating === 'up' ? ThumbsUp : ThumbsDown

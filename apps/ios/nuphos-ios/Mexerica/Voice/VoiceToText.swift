@@ -25,10 +25,15 @@ enum VoiceToText {
 
     /// The text from the chosen provider or this iPhone, or nil to keep the server's own dictation.
     /// The recording is sent once and never kept; picked "this iPhone", it is never sent at all.
-    static func transcribe(_ file: URL, token: String, prompt: String) async throws -> String? {
+    /// `consent`: the session's AI consent now; without it no backup is marked.
+    static func transcribe(_ file: URL, token: String, prompt: String, consent: Bool = false) async throws -> String? {
         guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
         if provider == VoiceToTextChoice.device { return try await OnDeviceSpeech.transcribe(file) }
-        return try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token)
+        let backup = await VoiceReserveStore.shared.dictationMarks(token: token, primary: provider, consent: consent)
+        let answer = try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token,
+                                                   reserve: backup?.marks ?? [:])
+        if answer.reserveUsed, let backup { await VoiceReserveStore.shared.dictated(byBackup: backup.provider, token: token) }
+        return answer.text
     }
 
     static var discardedTake: String { String(localized: "Voice input was discarded because the account or team changed.") }
@@ -36,9 +41,9 @@ enum VoiceToText {
 
     /// A chat without a team: only the person's own key or this iPhone transcribes, never the server's own
     /// dictation, which is billed per team.
-    static func transcribePersonal(_ file: URL, token: String) async throws -> String {
+    static func transcribePersonal(_ file: URL, token: String, consent: Bool = false) async throws -> String {
         let prompt = (UserDefaults.standard.string(forKey: Whisper.promptKey) ?? Whisper.defaultPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let words = try await transcribe(file, token: token, prompt: prompt) else { throw Whisper.Failure(errorDescription: personalNoKey) }
+        guard let words = try await transcribe(file, token: token, prompt: prompt, consent: consent) else { throw Whisper.Failure(errorDescription: personalNoKey) }
         return words
     }
 
@@ -99,6 +104,9 @@ extension View {
 }
 
 struct VoiceToTextPicker: View {
+    @Environment(AuthSession.self) private var session
+    @State private var switching = false
+    @State private var switchFailed = false
     let voice: VoiceCapabilities?
     let keys: [VoiceKey]
     let account: String?
@@ -115,8 +123,18 @@ struct VoiceToTextPicker: View {
             ?? VoiceToTextChoice.server
         Section {
             Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
-                VoiceToText.choose(value, for: account)
-                saved = value
+                guard !switching, value != shown else { return }
+                switching = true
+                Task {
+                    defer { switching = false }
+                    do {
+                        if voice?.reserve?.dictation != nil {
+                            try await VoiceReserveStore.shared.clearBeforeSwitch(.dictation, session: session)
+                        }
+                        VoiceToText.choose(value, for: account)
+                        saved = value
+                    } catch { switchFailed = true }
+                }
             })) {
                 Text("Standard dictation").tag(VoiceToTextChoice.server)
                 if device || chosen == VoiceToTextChoice.device {
@@ -126,6 +144,8 @@ struct VoiceToTextPicker: View {
                     Text(VoiceKey.names[provider] ?? provider).tag(provider)
                 }
             }
+            .disabled(switching)
+            .alert("Could not change the backup", isPresented: $switchFailed) { Button("OK", role: .cancel) {} }
         } footer: {
             if lost {
                 Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
@@ -137,7 +157,12 @@ struct VoiceToTextPicker: View {
                     Text("This iPhone cannot recognize your language offline. Pick another option in Account > Voice.").foregroundStyle(.red)
                 }
             }
-            Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
+            Text("When you dictate with your own key, this server sends the recording to the provider, who may charge you.")
+        }
+        if let voice, voice.reserve?.dictation != nil {
+            VoiceReserveSection(area: .dictation, voice: voice, keys: keys,
+                                primary: lost || shown == VoiceToTextChoice.server || shown == VoiceToTextChoice.device ? nil : shown)
+                .id(shown).disabled(switching)
         }
     }
 }
@@ -148,7 +173,7 @@ struct DictationProviderNote: View {
 
     var body: some View {
         if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)?.stt.isEmpty == false {
-            Text("When dictation uses a voice key from Account > Voice, recordings go to that key's provider, through this server, which keeps nothing.")
+            Text("When you dictate with your own key, this server sends the recording to the provider, who may charge you.")
         }
     }
 }

@@ -1,5 +1,6 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
@@ -18,7 +19,7 @@ import {
 } from './dispatch-deps'
 import { ingestReport } from './dispatch-report'
 import { activeDispatch, bergaRequests, LIMITS } from './dispatch-store'
-import { crashedStepNext, resumeCrashedStep } from './run-crash'
+import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -232,10 +233,20 @@ async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentCon
 }
 
 /** A crashed step: back to running once its Task runs again; until then it waits as failed. */
-async function followCrash(doc: BergaRequestDoc, step: StoredStep) {
-  if (crashedStepNext(step, { active: false, now: new Date(0) }) === 'none') return undefined
+async function followCrash(doc: BergaRequestDoc, step: StoredStep, task: AgentConversation) {
+  if (!isCrashed(step)) return undefined
+  const crashedAt = step.crashedAt?.getTime()
+
+  if (crashedAt === undefined || task.userId !== doc.userId || task.teamId !== doc.teamId)
+    return false
+  if (task.runtimeOperation && task.runtimeOperation.expiresAt.getTime() > Date.now()) return false
+  const local = getLocalActiveAgentRun(doc.userId, step.sessionId)
+
+  if (local && Date.parse(local.startedAt) > crashedAt) return resumeCrashedStep(doc, step)
   const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
-  const active = Boolean(await getActiveAgentRunForSession(doc.userId, step.sessionId))
+  const shared = await getActiveAgentRunForSession(doc.userId, step.sessionId)
+  const startedAt = Number(shared?.startedAt)
+  const active = Number.isSafeInteger(startedAt) && startedAt > crashedAt
   const next = crashedStepNext(step, { active, now: new Date() })
 
   return next === 'resume' ? resumeCrashedStep(doc, step) : false
@@ -255,7 +266,7 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
 
   if (report && report.id !== step.reportId)
     return ingestReport(doc, step, { ...report, status: report.status })
-  const crashed = await followCrash(doc, step)
+  const crashed = await followCrash(doc, step, task)
 
   if (crashed !== undefined) return crashed
   if (step.status !== 'running' || !(await hasStopped(doc, step, task))) return false

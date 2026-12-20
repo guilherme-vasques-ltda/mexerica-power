@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">เสียง</string>
     <string name="mexerica_voice_preview">ฟังตัวอย่าง</string>
     <string name="mexerica_voice_preview_stop">หยุดฟังตัวอย่าง</string>
-    <string name="mexerica_voice_preview_text">สวัสดี! นี่คือเสียงที่จะอ่านคำตอบให้คุณฟัง</string>
+    <string name="mexerica_voice_preview_text">สวัสดี ฉันคือ Mexerica! ฉันจะช่วยคุณวางแผนแต่ละวันและทำให้ไอเดียของคุณเป็นจริง</string>
     <string name="mexerica_voice_choice_failed">บันทึกเสียงไม่ได้</string>
     <string name="mexerica_voice_choices_failed">โหลดรายการเสียงไม่ได้</string>
     <string name="mexerica_voice_choices_retry">ลองอีกครั้ง</string>

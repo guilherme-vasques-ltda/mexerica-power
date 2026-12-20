@@ -31,7 +31,7 @@ export type EndReason =
 
 /** The app's side of a call: a WebSocket in production. */
 export type AppSocket = {
-  send: (data: string | Uint8Array) => void
+  send: (data: string | Uint8Array) => boolean
   close: (code?: number, reason?: string) => void
   /** Bytes still waiting to reach the app. */
   bufferedAmount: () => number
