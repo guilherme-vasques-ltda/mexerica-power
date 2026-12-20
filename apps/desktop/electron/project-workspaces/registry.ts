@@ -70,8 +70,8 @@ function validWorktree(value: unknown): value is StoredWorktree {
         value.pullNumber > 0))
   )
 }
-function validSet(value: unknown, worktrees: StoredWorktree[]): value is StoredSet {
-  if (!(
+function validSet(value: unknown): value is StoredSet {
+  return (
     object(value) &&
     typeof value.id === 'string' &&
     uuidPattern.test(value.id) &&
@@ -86,10 +86,7 @@ function validSet(value: unknown, worktrees: StoredWorktree[]): value is StoredS
     value.members.every((member) => typeof member === 'string' && uuidPattern.test(member)) &&
     new Set(value.members).size === value.members.length &&
     typeof value.createdAt === 'number'
-  ))
-    return false
-
-  return value.members.every((id: string) => worktrees.some((record) => record.id === id))
+  )
 }
 export function validRegistry(value: unknown): value is Registry {
   if (!(
@@ -111,18 +108,13 @@ export function validRegistry(value: unknown): value is Registry {
   ))
     return false
 
-  const worktrees = value.worktrees
-
-  return (
-    value.sets === undefined ||
-    (Array.isArray(value.sets) && value.sets.every((item) => validSet(item, worktrees)))
-  )
+  return value.sets === undefined || (Array.isArray(value.sets) && value.sets.every(validSet))
 }
 
 export function workspaceSets(registry: Registry): WorkspaceSetRecord[] {
   return (registry.sets ?? []).map((set) => ({
     ...set,
-    members: set.members.map((id) => requireWorktree(registry.worktrees, id)),
+    members: set.members.flatMap((id) => registry.worktrees.filter((record) => record.id === id)),
   }))
 }
 

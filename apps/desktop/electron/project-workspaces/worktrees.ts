@@ -155,7 +155,13 @@ export class Worktrees {
 
     return sessionLocks.run(this.directory + sessionId, () =>
       repositoryLocks.run(project.git!.repositoryId, async () => {
-        if (this.binding(sessionId) || this.registry.read().worktrees.length >= 1000)
+        const registry = this.registry.read()
+
+        if (
+          this.binding(sessionId) ||
+          registry.sets?.some((set) => set.sessionId === sessionId) ||
+          registry.worktrees.length >= 1000
+        )
           throw new Error('Conversation already has a worktree or worktree limit reached')
         const id = randomUUID()
 

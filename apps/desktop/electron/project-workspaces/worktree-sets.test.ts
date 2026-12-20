@@ -273,14 +273,35 @@ test('rejects invalid project counts, duplicate projects and an occupied session
   )
 })
 
-test('validRegistry rejects a set with an unknown member id', async (t) => {
+test('a set whose member record is gone still loads and lists the members that remain', async (t) => {
   const { directory, projects, createSet } = await fixture(t)
   const set = await createSet([projects[0].id, projects[1].id])
-  const registry = JSON.parse(await readFile(path.join(directory, 'registry.json'), 'utf8')) as {
+  const file = path.join(directory, 'registry.json')
+  const registry = JSON.parse(await readFile(file, 'utf8')) as {
     sets: { members: string[] }[]
   }
 
   registry.sets[0].members[1] = randomUUID()
-  assert.equal(validRegistry(registry), false)
-  assert.ok(set.id)
+  assert.equal(validRegistry(registry), true)
+  await writeFile(file, JSON.stringify(registry))
+  const reopened = new Worktrees(directory)
+
+  assert.deepEqual(
+    reopened.getSet(set.id).members.map((member) => member.id),
+    [set.members[0].id],
+  )
+})
+
+test('a conversation that owns a set cannot also create a single worktree', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const sessionId = randomUUID()
+
+  await createSet([projects[0].id, projects[1].id], sessionId)
+  await assert.rejects(
+    store.create(
+      { projectId: projects[2].id, sessionId, runtimeId: 'local-runtime', branchSlug: 'task' },
+      guard,
+    ),
+    /already has a worktree/,
+  )
 })
