@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
+import { legacyKey } from './env'
 import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './mexerica-websearch'
 
-const KEYS = [
+const names = [
   'MEXERICA_WEBSEARCH',
   'MEXERICA_WEBSEARCH_TURN_CAP_USD',
   'MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD',
@@ -18,6 +19,7 @@ const KEYS = [
   'MEXERICA_WEBSEARCH_BRAVE_API_KEY',
   'MEXERICA_WEBSEARCH_TAVILY_API_KEY',
 ] as const
+const KEYS = [...names, ...names.map(legacyKey)]
 
 const saved = new Map(KEYS.map((key) => [key, process.env[key]]))
 
@@ -95,18 +97,48 @@ describe('mexericaWebsearchConfig', () => {
   })
 })
 
-test('the confirmed-request caps default to deny and never change the automatic limit', () => {
+test('an unset or empty flag permits direct search without enabling automatic search', () => {
   clearAll()
-  expect(mexericaDirectSearchConfig()).toEqual({ installationCapMicros: 0, teamCaps: new Map() })
+  expect(mexericaDirectSearchConfig()).toEqual({
+    enabled: true,
+    installationCapMicros: 5_000_000,
+    teamCaps: new Map(),
+  })
+  process.env.MEXERICA_WEBSEARCH = ''
+  process.env.MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD = ''
+  process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = ''
+  expect(mexericaDirectSearchConfig()).toEqual({
+    enabled: true,
+    installationCapMicros: 5_000_000,
+    teamCaps: new Map(),
+  })
+  process.env.NUPHOS_WEBSEARCH = 'false'
+  expect(mexericaDirectSearchConfig().enabled).toBe(false)
+  process.env.MEXERICA_WEBSEARCH = 'false'
+  expect(mexericaDirectSearchConfig().enabled).toBe(false)
+  expect(mexericaWebsearchConfig().enabled).toBe(false)
+  expect(mexericaWebsearchConfig().turnCapUsd).toBeCloseTo(0.02, 8)
+})
+
+test('explicit direct caps are preserved, including zero, without changing the automatic limit', () => {
+  clearAll()
   const team = '64b000000000000000000012'
 
+  process.env.MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD = '0'
+  process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = `${team}=0`
+  expect(mexericaDirectSearchConfig()).toEqual({
+    enabled: true,
+    installationCapMicros: 0,
+    teamCaps: new Map([[team, 0]]),
+  })
   process.env.MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD = '3'
   process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = `${team}=2.25`
   expect(mexericaDirectSearchConfig()).toEqual({
+    enabled: true,
     installationCapMicros: 3_000_000,
     teamCaps: new Map([[team, 2_250_000]]),
   })
-  expect(mexericaWebsearchConfig().turnCapUsd).toBe(0.02)
+  expect(mexericaWebsearchConfig().turnCapUsd).toBeCloseTo(0.02, 8)
   process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = `${team}=2.25,${team}=3`
   expect(() => mexericaDirectSearchConfig()).toThrow()
 })

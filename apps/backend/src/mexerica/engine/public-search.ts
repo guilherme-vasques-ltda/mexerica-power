@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { DIRECT_SEARCH_MAX_COST_MICROS } from '@/config/mexerica-websearch'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
@@ -50,10 +51,11 @@ export async function resolvePublicSearchOffer(
   expiresAt: number,
 ): Promise<{ consent: SearchConsent; connectionLabel: string }> {
   const policy = config.mexericaWebsearch
+  const { enabled, installationCapMicros, teamCaps } = config.mexericaDirectSearch
   const blocked = validDomains.safeParse(policy.blockedDomains)
   const runtime = bot.runtimeId
 
-  if (!policy.enabled || !blocked.success || policy.allowedDomains.length || !runtime)
+  if (!enabled || !blocked.success || policy.allowedDomains.length || !runtime)
     throw publicSearchUnavailable()
   const target = await requireRuntimeInstance(teamId, runtime, bot.userId).catch(() => {
     throw publicSearchUnavailable()
@@ -73,11 +75,11 @@ export async function resolvePublicSearchOffer(
   )
     throw publicSearchUnavailable()
 
-  const { installationCapMicros, teamCaps } = config.mexericaDirectSearch
   const maxCostMicros = Math.min(
+    DIRECT_SEARCH_MAX_COST_MICROS,
     requestedMaxCostMicros,
     installationCapMicros,
-    teamCaps.get(teamId) ?? 0,
+    teamCaps.get(teamId) ?? DIRECT_SEARCH_MAX_COST_MICROS,
   )
   const now = Date.now()
   const quote = quotedSearch(model, maxCostMicros, now)

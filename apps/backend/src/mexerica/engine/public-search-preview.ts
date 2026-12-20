@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { DIRECT_SEARCH_MAX_COST_MICROS } from '@/config/mexerica-websearch'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 
@@ -92,7 +93,13 @@ export async function publicSearchAvailable(
 ) {
   const bot = await publicSearchBot(channel, scope)
 
-  await resolvePublicSearchOffer(bot, scope.teamId, 5_000_000, '', Date.now() + 120_000)
+  await resolvePublicSearchOffer(
+    bot,
+    scope.teamId,
+    DIRECT_SEARCH_MAX_COST_MICROS,
+    '',
+    Date.now() + 120_000,
+  )
 
   return true
 }
