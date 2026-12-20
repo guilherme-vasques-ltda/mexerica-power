@@ -93,7 +93,7 @@ export function WorktreeSelector({
             value={selected}
             options={[
               { value: 'folder', label: t('Current folder') },
-              ...(project.baseBranch ? [{ value: 'worktree', label: t('New worktree') }] : []),
+              ...(project.baseBranch ? [{ value: 'worktree', label: t('New isolated copy') }] : []),
               ...existing.map((record) => ({ value: record.id, label: record.branch })),
             ]}
             onValueChange={(value) => {
@@ -107,7 +107,7 @@ export function WorktreeSelector({
             <>
               <input
                 className="w-28 rounded border border-line-control bg-surface px-2 py-1 text-main focus:border-line-focus"
-                aria-label={t('Worktree branch name')}
+                aria-label={t('Isolated copy name')}
                 aria-invalid={invalid}
                 disabled={disabled}
                 maxLength={48}
@@ -117,7 +117,7 @@ export function WorktreeSelector({
                 }
               />
               {project.baseBranch && (
-                <span>{t('Base branch {branch}', { branch: project.baseBranch })}</span>
+                <span>{t('From {branch}', { branch: project.baseBranch })}</span>
               )}
             </>
           )}
@@ -140,8 +140,8 @@ export function WorktreeSelector({
           {busy ? t('Waiting for folder selection…') : t('Authorize project folder')}
         </button>
       )}
-      {preparing && <span role="status">{t('Preparing worktree…')}</span>}
-      {error && <span role="alert">{t('Could not access project workspace.')}</span>}
+      {preparing && <span role="status">{t('Preparing isolated copy…')}</span>}
+      {error && <span role="alert">{t('Could not open the project folder. Try again.')}</span>}
       {invalid && (
         <span role="alert">
           {t(

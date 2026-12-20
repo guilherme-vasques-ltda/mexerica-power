@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter починає новий рядок</string>
+    <string name="mexerica_composer_send_newline_help">На фізичній клавіатурі надсилання — Ctrl+Enter. Під час відповіді повідомлення чекає своєї черги.</string>
+</resources>

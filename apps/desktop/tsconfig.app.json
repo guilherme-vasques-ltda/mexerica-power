@@ -30,6 +30,7 @@
     "test-fixtures/turn-changes/*.tsx",
     "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/whats-new/*.tsx",
+    "test-fixtures/about-preview/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",
     "test-fixtures/local-activity/*.tsx",
@@ -58,6 +59,7 @@
     "test-fixtures/connect-ai/*.tsx",
     "test-fixtures/mobile-simulator/*.tsx",
     "test-fixtures/effort-shortcuts/*.tsx",
+    "test-fixtures/composer-send/*.tsx",
     "test-fixtures/window-capture/*.tsx",
     "test-fixtures/responses-attachments/*.tsx"
   ],

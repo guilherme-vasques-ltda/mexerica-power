@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -200,12 +200,15 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       return fail(response, 403)
     if (responses && !count) connection.responsesInput?.(body)
     const abort = new AbortController()
+    const payload = JSON.stringify(body)
 
     response.once('close', () => abort.abort())
+    const modelCall = responses && !count ? randomUUID() : undefined
+    const dispatchedAt = modelCall ? Date.now() : undefined
     const upstream = await fetch(upstreamBase + (count ? RESPONSES_COUNT : route), {
       method: 'POST',
       headers: { ...headersForKey(key), 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: payload,
       redirect: 'manual',
       signal: AbortSignal.any([session.signal, abort.signal, AbortSignal.timeout(300_000)]),
     })
@@ -226,7 +229,14 @@ export async function startCompatibleProviderBridge(connection: Connection) {
 
       return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)
     }
-    response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
+    response.writeHead(200, {
+      'content-type': type,
+      'cache-control': 'no-store',
+      ...(modelCall && {
+        'x-model-call-id': modelCall,
+        'x-model-call-dispatched-at': String(dispatchedAt),
+      }),
+    })
     const stream = Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>)
 
     await pipeline(checkedProviderResponse(stream, type, key), response)

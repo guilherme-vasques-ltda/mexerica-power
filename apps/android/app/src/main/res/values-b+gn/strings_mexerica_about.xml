@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Mexerica rehegua</string>
+    <string name="mexerica_about_version">Versión rehegua</string>
+    <string name="mexerica_about_version_unavailable">Versión ndaipóri</string>
+    <string name="mexerica_about_copy">Ekopia versión</string>
+    <string name="mexerica_about_copied">Versión ojekopia</string>
+    <string name="mexerica_about_copy_failed">Ndaikatúi ojekopia. Eiporavo versión ha ekopia nde ae.</string>
+    <string name="mexerica_about_open_failed">Ndaikatúi ojepe’a link. Eñeha’ã jey.</string>
+    <string name="mexerica_about_help">Pytyvõ</string>
+    <string name="mexerica_about_policies">Política</string>
+    <string name="mexerica_about_downloads">Emboguejy</string>
+    <string name="mexerica_about_documentation">Documentación</string>
+    <string name="mexerica_about_website">Página web</string>
+    <string name="mexerica_about_terms">Ñeipuru rehegua</string>
+    <string name="mexerica_about_privacy">Privacidad rehegua política</string>
+    <string name="mexerica_about_security">Seguridad rehegua</string>
+    <string name="mexerica_about_subprocessors">Subprocesador</string>
+    <string name="mexerica_about_license">Licencia</string>
+    <string name="mexerica_about_notices">Derecho de autor rehegua marandu</string>
+    <string name="mexerica_about_art_license">Arte licencia</string>
+    <string name="mexerica_about_desktop">App Mac, Windows ha Linux-pe guarã</string>
+    <string name="mexerica_about_ios_beta">iPhone ha iPad beta</string>
+    <string name="mexerica_about_ios_beta_note">TestFlight beta, tenda sa’i</string>
+    <string name="mexerica_about_chrome">Chrome extensión</string>
+    <string name="mexerica_about_policy_note">Ko’ãva hína producto política. Nde privacidad poravo opyta app ñembohekópe.</string>
+</resources>

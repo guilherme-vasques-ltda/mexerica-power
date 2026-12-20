@@ -15,7 +15,7 @@ import { useServerProjects } from '../projects/queries'
 import { AreaTiles } from './AreaTiles'
 import { ComponentDetail, ComponentTile } from './ComponentTile'
 import { ConnectForm } from './ConnectForm'
-import { canViewProject, providerNames } from './model'
+import { canViewProject, offeredServices, providerNames } from './model'
 import { PluginGroup, PluginTile } from './PluginTile'
 import { ProviderMark } from './ProviderMark'
 import { usePlugins } from './queries'
@@ -57,7 +57,7 @@ export function PluginsPage({ teamId, userId }: { teamId: string; userId: string
   const operate = (op: PluginOp) => plugins.mutation.mutateAsync(op)
   const destinations = snapshot?.destinations ?? []
   const connected = new Set(destinations.map((destination) => destination.target.provider))
-  const providers = snapshot?.providers ?? []
+  const providers = snapshot ? offeredServices(snapshot) : []
   const lists = {
     installed: {
       destinations,

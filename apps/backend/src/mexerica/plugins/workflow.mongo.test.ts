@@ -69,7 +69,14 @@ function harness(team = teamId) {
   }
   const deps: Services = {
     store: mongoStore,
-    adapters: { capy: adapter, devin: adapter, paradev: adapter, cursor: adapter, t3: adapter },
+    adapters: {
+      capy: adapter,
+      devin: adapter,
+      paradev: adapter,
+      cursor: adapter,
+      t3: adapter,
+      cloudroom: adapter,
+    },
     available: () => [...providers],
     identify: async (scope, id): Promise<Audience> => {
       if (!['bento', 'lia', 'chat'].includes(id) || scope.userId !== owner.userId) throw missing()

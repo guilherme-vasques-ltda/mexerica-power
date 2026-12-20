@@ -147,7 +147,7 @@ test('after the confirmation only the turn being sent takes the receipt', async 
   let pending: boolean | Promise<boolean> = false
 
   await act(async () => {
-    pending = handle.wrap!(send)('oi', ['/x/contrato.pdf'])
+    pending = handle.wrap!(send)('oi', ['/x/contrato.pdf'], undefined, { mode: 'steer' })
     await new Promise((r) => setTimeout(r, 0))
   })
   assert.match(body.textContent ?? '', /The whole file goes\. Pages: 3\./)

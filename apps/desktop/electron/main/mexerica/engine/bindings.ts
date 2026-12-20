@@ -3,6 +3,7 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import { bindingChatVeto, ChatModelIncompatible } from './chat-model.ts'
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
+import { ToolExchange } from './tool-exchange.ts'
 
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
@@ -30,6 +31,7 @@ export function bindingSession() {
   return {
     histories: new Map<string, unknown[] | ResponsesHistory>(),
     toolCalls: new Map<string, Set<string>>(),
+    exchanges: new ToolExchange(),
     tokens: 0,
     active: new Map<string, AbortController>(),
   }
@@ -117,27 +119,6 @@ export async function readBinding(keys: KeyStore, account: string) {
     // A locked or unreadable credential store has no fallback.
   }
   throw unavailable()
-}
-
-export function liveBoundKey(
-  keys: KeyStore,
-  account: string,
-  revision: string,
-  check: () => void,
-  key: () => Promise<string | null>,
-) {
-  return async () => {
-    check()
-    const saved = await readBinding(keys, account)
-
-    check()
-    if (saved.revision !== revision) return null
-    const value = await key()
-
-    check()
-
-    return value
-  }
 }
 
 export async function resolveBinding(

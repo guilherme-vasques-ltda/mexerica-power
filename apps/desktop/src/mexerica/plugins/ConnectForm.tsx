@@ -21,6 +21,7 @@ const projectHints: Record<Provider, string> = {
   cursor: t('GitHub repository URL'),
   paradev: t('Project or cloud environment ID'),
   t3: t('Project ID'),
+  cloudroom: t('Workspace'),
 }
 
 export function ConnectForm({
@@ -152,6 +153,8 @@ export function ConnectForm({
             )}
           </>
         )}
+        {provider === 'cloudroom' &&
+          field('endpoint', t('Cloudroom address'), 'https://…', true, 'url')}
         {provider === 't3' ? (
           field('endpoint', t('T3 MCP endpoint'), 'https://…t3coderelay.com/mcp', true, 'url')
         ) : (
@@ -175,6 +178,8 @@ export function ConnectForm({
                 field('acuLimit', t('ACU limit (optional)'), '5', false, 'number')}
               {['cursor', 't3'].includes(provider) &&
                 field('branch', t('Source branch (optional)'), 'main')}
+              {provider === 'cloudroom' &&
+                field('agent', t('Execution provider'), 'codex / claude-code')}
             </div>
           </details>
         )}
@@ -185,6 +190,13 @@ export function ConnectForm({
           'Use the same alias for destinations that work on the same project. Verify that they can access the intended repository and revision.',
         )}
       </p>
+      {provider === 'cloudroom' && (
+        <p className="text-sm text-secondary">
+          {t(
+            'Use a public https:// address that the server can reach. A Cloudroom that only listens on your computer, or inside a private network or VPN, is out of reach.',
+          )}
+        </p>
+      )}
       <fieldset disabled={busy}>
         <legend className="mb-2 font-medium">{t('3. Review each Bot’s access')}</legend>
         <BotGrants bots={bots} grants={grants} onChange={setGrants} disabled={busy} />

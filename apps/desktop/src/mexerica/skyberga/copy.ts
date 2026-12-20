@@ -14,6 +14,7 @@ import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
+import { LIVE_PAUSE_LOCALES, LIVE_PAUSE_PT_BR } from './copy.live-pause.ts'
 import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
 import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
 import { POINT_PT_BR } from './copy.point.ts'
@@ -36,6 +37,7 @@ export const SKY_PT_BR = {
   ...LIVE_ACT_PT_BR,
   ...LOCK_PT_BR,
   ...LIVE_COST_PT_BR,
+  ...LIVE_PAUSE_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
   ...LIVE_FREE_KEY_PT_BR,
   ...LIVE_CAPTION_PT_BR,
@@ -68,6 +70,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LIVE_ACT_LOCALES[language],
     LOCK_LOCALES[language],
     LIVE_COST_LOCALES[language],
+    LIVE_PAUSE_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],
     LIVE_FREE_KEY_LOCALES[language],
     LIVE_CAPTION_LOCALES[language],

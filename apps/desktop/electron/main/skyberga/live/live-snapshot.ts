@@ -77,6 +77,7 @@ const pauseErrors: Partial<Record<LivePauseReason, LiveError>> = {
   consent_revoked: 'live_consent_revoked',
   window_lost: 'live_screen_unavailable',
   cost_cap: 'live_cost_cap',
+  usage_unavailable: 'live_usage_unavailable',
 }
 
 export const pauseError = (reason: LivePauseReason | null): LiveError =>

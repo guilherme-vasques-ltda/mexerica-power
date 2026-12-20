@@ -46,6 +46,10 @@ export const fixture = Buffer.from(`
           if (!next.ok) return process.send({ kind: 'error' })
           result = await next.json()
         }
+        process.send({ kind: 'modelCallUsage', call: {
+          id: 'fixture-call', modelId: model, dispatchedAt: 123, route: 'openai-responses',
+          outcome: 'completed', inputTokens: 4, outputTokens: 3, totalTokens: 7,
+        } })
         return process.send({
           kind: 'done', history: result.history ?? [...history, prompt], tokens: 7,
           operations: [{ inputTokens: 4, outputTokens: 3, totalTokens: 7 }],

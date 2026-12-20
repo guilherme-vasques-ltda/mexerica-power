@@ -90,6 +90,7 @@ struct ComposerAttachment: Identifiable, Equatable, Sendable {
 struct ComposerSubmission: Sendable {
     var text: String
     var attachments: [ComposerAttachment]
+    var queueOnly = false
 }
 
 /// A photo's thumbnail, or a file's extension on a plain card.

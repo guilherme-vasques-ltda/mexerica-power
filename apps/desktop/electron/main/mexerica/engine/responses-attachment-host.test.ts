@@ -149,7 +149,23 @@ test('the real ACP prompt sends scoped media through the E worker bridge only on
       },
     },
   })
-  assert.deepEqual(usage, [{ inputTokens: 4, outputTokens: 3, totalTokens: 7 }])
+  const totals = { inputTokens: 4, outputTokens: 3, totalTokens: 7 }
+
+  assert.deepEqual(usage, [
+    {
+      ...totals,
+      modelCalls: [
+        {
+          id: 'fixture-call',
+          modelId: request.model,
+          dispatchedAt: 123,
+          route: 'openai-responses',
+          outcome: 'completed',
+          ...totals,
+        },
+      ],
+    },
+  ])
   assert.deepEqual(seen, [{ prompt: request.prompt, selections: request.selections }])
   await assert.rejects(current.send(intent))
   assert.equal(counts, 1)

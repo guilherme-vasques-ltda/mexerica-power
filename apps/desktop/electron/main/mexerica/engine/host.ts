@@ -5,24 +5,23 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import {
   bindingSession,
-  claimToolCall,
   encode,
   isManaged,
-  liveBoundKey,
   readBinding,
   resolveBinding,
   runtimeBinding,
   unavailable,
 } from './bindings.ts'
+import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { attachmentIngress, runSelectedTurn } from './responses-attachment-host.ts'
-import { turnHistory } from './responses-history.ts'
+import { attachmentIngress } from './responses-attachment-host.ts'
 import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
+import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { Identity } from './profile.ts'
 import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
@@ -236,58 +235,25 @@ export class EngineHost {
     }
   }
 
-  private async execute(id: string, turn: Turn) {
+  async turnWithToolExchange(
+    id: string,
+    turn: Omit<Turn, 'grant' | 'tools'>,
+    adapter: NativeToolAdapter,
+  ) {
+    await this.execute(id, turn, adapter)
+  }
+
+  private async execute(id: string, turn: Turn, adapter?: NativeToolAdapter) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const profile = await this.ready(id, turn)
-    const { account, home, bytes, connection, binding, check, session, tools } = profile
-    const slot = turn.revision ? turn.conversation : ''
+    const ready = await this.ready(id, turn)
 
-    if (session.active.has(slot)) throw unavailable()
-    const controller = new AbortController()
-    const signals = [controller.signal]
-
-    if (turn.signal) signals.push(turn.signal)
-    if (turn.grant) signals.push(turn.grant.signal)
-    const signal = AbortSignal.any(signals)
-    const current = () => {
-      signal.throwIfAborted()
-      check()
-    }
-    const key = liveBoundKey(this.options.keys, account, binding.revision, current, connection.key)
-    const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
-    const history = turnHistory(profile, turn, allowedTools)
-
-    session.active.set(slot, controller)
-    try {
-      current()
-      const reply = await runSelectedTurn(
-        this.options.responsesAttachments,
-        profile,
-        {
-          protocol: connection.protocol,
-          model: connection.model,
-          home,
-          bytes,
-          signal,
-          monitorAccount: this.options.monitorAccount?.(),
-          key,
-          tools: allowedTools,
-          ...history.launch,
-          claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
-          check: current,
-        },
-        turn,
-      )
-
-      current()
-      session.tokens += reply.tokens
-
-      return { coverage: reply.coverage, usage: history.finish(reply) }
-    } finally {
-      session.active.delete(slot)
-      controller.abort()
-    }
+    return executeTurn(ready, turn, {
+      adapter,
+      responsesAttachments: this.options.responsesAttachments,
+      currentBinding: () => readBinding(this.options.keys, ready.account),
+      monitorAccount: () => this.options.monitorAccount?.(),
+    })
   }
 
   close() {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { MentionTarget } from './types.ts'
 
 // ---------------------------------------------------------------------------
@@ -111,6 +112,8 @@ export function iconNameForType(target: MentionTarget): string {
       return 'layers'
     case 'agent-session':
       return 'messageSquare'
+    case 'deliverable':
+      return 'file'
   }
 }
 

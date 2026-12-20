@@ -2,9 +2,7 @@ import { BrowserWindow } from 'electron'
 
 import {
   capabilitiesFromResponse,
-  MUSE_TERMS_VERSION,
   offerForOrigin,
-  parseMuseTerms,
   parseVoiceKey,
   parseVoiceKeys,
   readJsonUpTo,
@@ -23,6 +21,12 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 
 import { audioToolsChannels } from './audio-tools.ts'
 import { botVoiceChannels } from './bot-voice.ts'
+import {
+  acceptMuseTerms,
+  readMuseTerms,
+  requestMuseKey,
+  revokeMuseTerms,
+} from './muse-dictation-consent.ts'
 import { transcriptionChannels } from './transcription.ts'
 import { voiceCostChannels } from './voice-cost.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
@@ -54,9 +58,17 @@ const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 export const voiceKeys = {
   list: async () => parseVoiceKeys(await voiceRequest('GET', '/mexerica-voice/keys')),
   save: async (provider: VoiceProvider, key: string) =>
-    parseVoiceKey(await voiceRequest('PUT', keyPath(provider), { key })),
+    parseVoiceKey(
+      provider === 'meta'
+        ? await requestMuseKey('PUT', keyPath(provider), { key })
+        : await voiceRequest('PUT', keyPath(provider), { key }),
+    ),
   test: async (provider: VoiceProvider) =>
-    parseVoiceKey(await voiceRequest('POST', `${keyPath(provider)}/test`)),
+    parseVoiceKey(
+      provider === 'meta'
+        ? await requestMuseKey('POST', `${keyPath(provider)}/test`)
+        : await voiceRequest('POST', `${keyPath(provider)}/test`),
+    ),
   remove: async (provider: VoiceProvider) => {
     await voiceRequest('DELETE', keyPath(provider), undefined, 204)
   },
@@ -161,8 +173,6 @@ async function speakFor(
   }
 }
 
-const MUSE_TERMS = '/mexerica-voice/dictation/muse-terms'
-
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
   'mexerica:voiceCapabilities': () => readVoiceCapabilities(),
@@ -182,14 +192,9 @@ export const voiceChannels = {
     text: string,
     choice?: SpeechChoice,
   ) => speakFor(requestId, provider, text, choice),
-  'mexerica:museTerms': async () => parseMuseTerms(await voiceRequest('GET', MUSE_TERMS)),
-  'mexerica:acceptMuseTerms': async (_e: unknown, version: unknown) => {
-    if (version !== MUSE_TERMS_VERSION) {
-      throw buildAtlasError('Update the app to use Muse', 'voice_muse_terms_changed')
-    }
-
-    return parseMuseTerms(await voiceRequest('PUT', MUSE_TERMS, { version }))
-  },
+  'mexerica:museTerms': () => readMuseTerms(),
+  'mexerica:acceptMuseTerms': (_e: unknown, version: unknown) => acceptMuseTerms(version),
+  'mexerica:revokeMuseTerms': () => revokeMuseTerms(),
   'mexerica:speechVoices': () => speechVoices.list(),
   'mexerica:saveSpeechVoice': (_e: unknown, provider: VoiceProvider, choice: SpeechChoice) =>
     speechVoices.save(provider, choice),
