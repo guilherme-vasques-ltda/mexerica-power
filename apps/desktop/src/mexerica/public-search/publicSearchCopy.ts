@@ -20,6 +20,10 @@ const usd = (amount: number, language: string, digits: number) =>
 export const ceilingText = (micros: number, language: string = locale) =>
   usd(microsExact(micros), language, 6)
 
+/** "0.50" written the way the person's language writes it; the field takes a dot or a comma. */
+export const costPlaceholder = (language: string = locale) =>
+  new Intl.NumberFormat(language, { minimumFractionDigits: 2, useGrouping: false }).format(0.5)
+
 /** A reserve rounded up to the cent. */
 export const reserveText = (micros: number, language: string = locale) =>
   usd(microsUpToCent(micros), language, 2)

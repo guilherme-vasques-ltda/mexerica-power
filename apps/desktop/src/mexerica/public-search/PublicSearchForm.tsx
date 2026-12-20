@@ -12,7 +12,7 @@ import { t } from '../../i18n'
 import { Field } from '../connect-ai/ConnectAiParts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { costRangeText, publicSearchFailureText } from './publicSearchCopy'
+import { costPlaceholder, costRangeText, publicSearchFailureText } from './publicSearchCopy'
 
 import type {
   PublicSearchFailure,
@@ -66,7 +66,7 @@ export function PublicSearchForm({
             inputMode="decimal"
             disabled={preparing}
             aria-invalid={costWrong || undefined}
-            placeholder="0.50"
+            placeholder={costPlaceholder()}
             onBlur={() => setTouched(true)}
             onChange={(event) => onChange({ ...value, cost: event.target.value })}
           />
@@ -81,7 +81,7 @@ export function PublicSearchForm({
             </span>
           ) : (
             failure && (
-              <span role="alert" className="text-danger">
+              <span role="alert" className="text-status-danger">
                 {publicSearchFailureText(failure)}
               </span>
             )

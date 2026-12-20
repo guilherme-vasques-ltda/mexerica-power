@@ -73,7 +73,7 @@ export function PublicSearchReview({
       )
     if (problem)
       return (
-        <span role="alert" className="text-danger">
+        <span role="alert" className="text-status-danger">
           {publicSearchFailureText(problem)}
         </span>
       )
