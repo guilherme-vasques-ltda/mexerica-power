@@ -360,6 +360,52 @@ test('a new Skyberga session starts the meter from zero', async (t) => {
   assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 0)
 })
 
+test('Duplex cuts audio and screen with reserve and rejects late counts from that stream', async (t) => {
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 10 })
+  const duplex = { ...start, config: { ...config, provider: 'gemini_duplex' as const } }
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(duplex)).ok)
+  const old = r.provider()
+
+  clock = 12_000
+  old.duplexUsage?.({ audioSeconds: 12, thought: 6000 }, false)
+  const stopped = r.live.snapshot()?.broadcast
+
+  assert.ok(stopped)
+  assert.equal(stopped.pausedReason, 'cost_cap')
+  assert.equal(stopped.micLive || stopped.screenLive, false)
+  assert.equal(r.calls.closed, 2)
+  assert.equal(stopped.spentMicroUsd, 63_000)
+  old.duplexUsage?.({ audioSeconds: 90 }, true)
+  r.input().audio(Uint8Array.of(1, 0))
+  assert.equal(r.calls.chunks, 0)
+  assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, stopped.spentMicroUsd)
+  assert.deepEqual(await r.live.command(duplex), { ok: false, error: 'live_cost_cap' })
+})
+
+test('Duplex settles at the final provider duration without changing the local clock', async (t) => {
+  let clock = 0
+  const r = rig({ now: () => clock })
+
+  t.after(() => r.live.dispose())
+  assert.ok(
+    (
+      await r.live.command({
+        ...start,
+        config: { ...config, provider: 'gemini_duplex' },
+      })
+    ).ok,
+  )
+
+  clock = 19_000
+  r.provider().duplexUsage?.({ audioSeconds: 16 }, true)
+  r.provider().disconnected()
+  assert.equal(r.live.snapshot()?.broadcast.liveMs, 19_000)
+  assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 24_000)
+})
+
 test('a second tool while one runs is refused as busy, and a tool while paused as live_paused', async (t) => {
   let release: () => void = () => {}
   const r = rig({

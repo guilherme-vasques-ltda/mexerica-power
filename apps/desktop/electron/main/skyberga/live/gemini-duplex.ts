@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { duplexBillingEvent } from './duplex-usage.ts'
 import { duplexInstructions, guardedTool } from './live-deadline.ts'
 import { liveInstructions, readTool, toolCall, toolSchema } from './live-tools-schema.ts'
 import {
@@ -127,11 +128,11 @@ export async function connectGeminiDuplex(
   }, DUPLEX_SILENCE_MS)
 
   pad.unref?.()
-  const end = () => {
+  const end = (complete = true) => {
     if (ended) return
     ended = true
     clearInterval(pad)
-    send({ event_type: 'interaction.complete' })
+    if (complete) send({ event_type: 'interaction.complete' })
     channel?.close()
     channel = null
   }
@@ -189,8 +190,17 @@ export async function connectGeminiDuplex(
           }
           if (!ready) return
           if (type === 'interaction.requires_reconnection') return void reconnect()
-          if (type === 'interaction.completed' || type === 'interaction.cancelled')
-            return wire.disconnected()
+          const billing = duplexBillingEvent(message, grant.interaction)
+
+          if (billing) {
+            if (billing.usage) wire.duplexUsage?.(billing.usage, billing.final)
+            if (billing.final) {
+              end(false)
+              events.disconnected()
+            }
+
+            return
+          }
           if (type === 'output.audio.append' && Date.now() >= hushUntil) {
             const bytes = decodeAudio(message.data)
 
@@ -246,7 +256,7 @@ export async function connectGeminiDuplex(
     end()
     throw error
   }
-  signal.addEventListener('abort', end, { once: true })
+  signal.addEventListener('abort', () => end(false), { once: true })
 
   return {
     audio(bytes: Uint8Array) {
@@ -271,6 +281,6 @@ export async function connectGeminiDuplex(
       epoch++
       hushUntil = Date.now() + DUPLEX_HUSH_MS
     },
-    close: end,
+    close: () => end(),
   }
 }
