@@ -18,11 +18,11 @@ import { agentSessions } from '@/routes/agent-sessions'
 
 import { ENGINE } from './report'
 
+import type { ChatGrant } from './actions'
 import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
 import type { ToolResult } from '@/lib/mcp/protocol'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { AgentRun } from '@/routes/agent/types'
-import type { ChatGrant } from './actions'
 
 const userId = new ObjectId().toHexString()
 const other = new ObjectId().toHexString()
@@ -69,9 +69,9 @@ const actions = {
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const wasEnabled = config.mexericaEngineEnabled
 
-useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: teamId } }) })
-useRedis({ redisEnabled: () => false, withRedis: async () => null })
-useTokenRevocation({ isTokenRevoked: async () => false })
+useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'EDITOR', team: { id: teamId } }) })
+useRedis({ redisEnabled: () => false, withRedis: () => Promise.resolve(null) })
+useTokenRevocation({ isTokenRevoked: () => Promise.resolve(false) })
 
 async function setup(overrides: Partial<AgentConversation> = {}, active: Partial<AgentRun> = {}) {
   const doc = { ...bot, ...overrides }

@@ -5,8 +5,8 @@ import { externalLinks, internal } from '@/mexerica/internal-audience'
 
 import { authorizedBot } from './turn-check'
 
-import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ChatGrant } from './actions'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 export async function ownDirectTurn(ctx: PreviewToolContext, grant: ChatGrant): Promise<boolean> {
   if (
@@ -51,12 +51,11 @@ export async function ownDirectTurn(ctx: PreviewToolContext, grant: ChatGrant): 
       externalLinks([ctx.sessionId]),
     ])
 
-    return Boolean(
-      run &&
-      run.actorUserId === ctx.userId &&
+    return (
+      run?.actorUserId === ctx.userId &&
       run.streamId === source.streamId &&
       internal(bot, ctx.teamId, links) &&
-      (await liveChannels(ctx.userId, run))?.length === 0,
+      (await liveChannels(ctx.userId, run))?.length === 0
     )
   } catch {
     return false

@@ -14,16 +14,17 @@ import { engineActions } from './actions'
 import { ownDirectTurn } from './direct-turn'
 import { checkTurn } from './turn-check'
 
+import type { ChatGrant } from './actions'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 import type { AuthVariables } from '@/middleware/auth'
-import type { ChatGrant } from './actions'
 
 export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 
 export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
   if (grant || ctx.agentRuntime === 'mexerica-engine') {
     const call = calledToolName(payload)
+
     if (ctx.bergaRole !== 'specialist') return engineChat(ctx, grant, call)
 
     const ownerTurn =
