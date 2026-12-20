@@ -128,9 +128,15 @@ export function confirmOriginalPdfTest(
       message: t('Send attachments to {provider}?', {
         provider: providerName(destination.provider),
       }),
-      detail: payerNotice(destination),
+      detail: t(
+        'Mexerica sends a sample PDF it made to check that {provider} ({model}) reads PDFs. Your files and messages are not sent. {provider} may charge your account for this test. A test that passes is not repeated for this conversation for 30 minutes.',
+        { provider: providerName(destination.provider), model: destination.model },
+      ),
       confirmLabel: t('Run test'),
-      review: { filesLabel: t('Test connection'), files: [{ name: 'PDF' }] },
+      review: {
+        filesLabel: t('Test connection'),
+        files: [{ name: t('Sample PDF made by Mexerica') }],
+      },
     },
     signal,
   )
