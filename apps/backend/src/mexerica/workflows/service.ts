@@ -2,8 +2,8 @@
 // is conditional on the run's version so concurrent replicas cannot apply a transition twice.
 import { ObjectId } from 'mongodb'
 
+import { agentConversations } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { canSeeProject } from '@/mexerica/projects/access'
 
 import {
   applyDecision,
@@ -11,23 +11,16 @@ import {
   pauseRun as pauseTransition,
   resumeRun as resumeTransition,
 } from './machine'
-import { MAX_INPUT, MAX_OUTPUT, validateWorkflowInput } from './policy'
-import { workflowRuns, workflows } from './store'
+import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION, validateWorkflowInput } from './policy'
+import { insertOpenRun, workflowRuns, workflows } from './store'
+import { transitionUpdate } from './transition-write'
 
 import type { RunState } from './machine'
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
 import type { WorkflowRun, WorkflowSnapshot, WorkflowTrigger } from './store'
-import type { NuphosTeamRole } from '@/lib/identity/types'
-import type { ProjectDoc } from '@/mexerica/projects/schema'
-import type { UpdateFilter } from 'mongodb'
+import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
-export function canDecideOnRun(
-  project: Pick<ProjectDoc, 'visibility' | 'createdBy' | 'memberIds'>,
-  userId: string,
-  role: NuphosTeamRole,
-): boolean {
-  return canSeeProject(project, userId) && role !== 'VIEWER'
-}
+export { canDecideOnRun } from './management'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -39,14 +32,26 @@ export async function createWorkflow(
   input: unknown,
   now = new Date(),
 ): Promise<WorkflowDefinition> {
+  const sessionId =
+    isRecord(input) && typeof input.sessionId === 'string' ? input.sessionId.trim() : ''
   const candidate = isRecord(input) ? { ...input, createdBy } : input
   const parsed = validateWorkflowInput(candidate)
 
   if (!parsed.ok) throw new AppError(400, parsed.error, `Invalid workflow: ${parsed.error}`)
+  if (!sessionId || sessionId.length > MAX_SESSION)
+    throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
+  const conversation = await agentConversations().findOne(
+    { sessionId, teamId, userId: createdBy, mexericaProjectId: projectId },
+    { projection: { _id: 1 } },
+  )
+
+  if (!conversation)
+    throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
   const definition: WorkflowDefinition = {
     _id: new ObjectId(),
     teamId,
     projectId,
+    sessionId,
     name: parsed.value.name,
     createdBy,
     stages: parsed.value.stages,
@@ -94,6 +99,8 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   const snapshot: WorkflowSnapshot = {
     stages: definition.stages.map((stage) => ({ ...stage })),
     maxAttemptsPerStage: definition.maxAttemptsPerStage,
+    sessionId: definition.sessionId,
+    createdBy: definition.createdBy,
     ...(definition.maxTokensPerRun === undefined
       ? {}
       : { maxTokensPerRun: definition.maxTokensPerRun }),
@@ -123,44 +130,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     updatedAt: now,
   }
 
-  await workflowRuns().insertOne(run)
-
-  return run
-}
-
-function transitionUpdate(
-  state: RunState,
-  now: Date,
-  extra: { tokens?: number; lastOutput?: string } = {},
-): UpdateFilter<WorkflowRun> {
-  const set: Record<string, unknown> = {
-    status: state.status,
-    stageIndex: state.stageIndex,
-    attempt: state.attempt,
-    stageStartedAt: state.stageStartedAt,
-    idempotencyKey: state.idempotencyKey,
-    completedEffects: state.completedEffects,
-    history: state.history,
-    updatedAt: now,
-    ...(state.stageDeadlineAt === null ? {} : { stageDeadlineAt: state.stageDeadlineAt }),
-    ...(state.reason === null ? {} : { reason: state.reason }),
-    ...(state.endedAt === null ? {} : { endedAt: state.endedAt }),
-    ...(state.expireAt === null ? {} : { expireAt: state.expireAt }),
-    ...(state.pendingEffectKey === null ? {} : { pendingEffectKey: state.pendingEffectKey }),
-    ...(state.notBefore === null ? {} : { notBefore: state.notBefore }),
-    ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
-    ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
-  }
-  const unset: Record<string, ''> = {}
-
-  if (state.stageDeadlineAt === null) unset.stageDeadlineAt = ''
-  if (state.reason === null) unset.reason = ''
-  if (state.endedAt === null) unset.endedAt = ''
-  if (state.expireAt === null) unset.expireAt = ''
-  if (state.pendingEffectKey === null) unset.pendingEffectKey = ''
-  if (state.notBefore === null) unset.notBefore = ''
-
-  return { $set: set, $unset: unset, $inc: { version: 1 } }
+  return insertOpenRun(run)
 }
 
 async function loadRun(teamId: string, runId: string): Promise<WorkflowRun> {
@@ -177,7 +147,7 @@ export async function applyTransition(
   run: WorkflowRun,
   state: RunState,
   now: Date,
-  extra: { tokens?: number; lastOutput?: string } = {},
+  extra: { tokens?: number; lastOutput?: string; lastVerdict?: LoopVerdictRecord } = {},
 ): Promise<WorkflowRun | null> {
   return workflowRuns().findOneAndUpdate(
     { _id: run._id, teamId: run.teamId, version: run.version, status: run.status },
@@ -264,6 +234,7 @@ export async function reportAgentResult(
   tokens: number | undefined,
   reason?: string,
   now = new Date(),
+  lastVerdict?: LoopVerdictRecord,
 ): Promise<WorkflowRun | null> {
   if (!ObjectId.isValid(runId)) return null
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
@@ -289,7 +260,7 @@ export async function reportAgentResult(
       status: 'running',
       pendingEffectKey: effectKey,
     },
-    transitionUpdate(result.state, now, { tokens: nextTokens, lastOutput }),
+    transitionUpdate(result.state, now, { tokens: nextTokens, lastOutput, lastVerdict }),
     { returnDocument: 'after' },
   )
 

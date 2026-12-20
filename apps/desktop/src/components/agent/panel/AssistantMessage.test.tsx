@@ -84,3 +84,135 @@ test('an approval without an action label still explains the cancelled request',
     'Not run: a new message cancelled the approval for "Using a tool". Ask again if you still want it.',
   )
 })
+
+test('changing the activity detail level keeps errors and approvals, hides successful steps, and reveals them on find', async () => {
+  const { Window: HappyWindow } = await import('happy-dom')
+  const { act } = await import('react')
+  const { createRoot } = await import('react-dom/client')
+  const { locateChatTarget } = await import('./chatTarget')
+  const { setActivityDetailLevel, DEFAULT_ACTIVITY_DETAIL_LEVEL } =
+    await import('../../../mexerica/activity-detail/preference')
+  const { setActivityFindQuery } = await import('../../../mexerica/activity-detail/find')
+  const dom = new HappyWindow()
+  const values = {
+    window: dom,
+    document: dom.document,
+    navigator: dom.navigator,
+    localStorage: dom.localStorage,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    CSS: { escape: (id: string) => id },
+    getComputedStyle: (node: { overflowY?: string }) => ({
+      overflowY: node.overflowY ?? 'visible',
+    }),
+    requestAnimationFrame: () => 0,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const original = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const message: Message = {
+    id: 'reply',
+    role: 'assistant',
+    createdAt: 2,
+    parts: [
+      {
+        type: 'tool',
+        toolCallId: 'success',
+        toolName: 'Bash',
+        state: 'output-available',
+        input: { command: 'printf test' },
+        output: { stdout: 'ok' },
+      },
+      {
+        type: 'tool',
+        toolCallId: 'failure',
+        toolName: 'Bash',
+        state: 'output-error',
+        input: { command: 'false' },
+        errorText: 'Boom',
+      },
+      {
+        type: 'tool',
+        toolCallId: 'approval',
+        toolName: 'Bash',
+        state: 'approval-requested',
+        input: { command: 'rm -rf tmp' },
+      },
+      { type: 'text', text: 'Checking the needle.', phase: 'commentary' },
+      { type: 'text', text: 'All done.', phase: 'final_answer' },
+    ],
+  }
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const render = () =>
+    act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          createElement(AssistantMessage, { message, streaming: false, now: 2 }),
+        ),
+      ),
+    )
+
+  try {
+    setActivityDetailLevel(DEFAULT_ACTIVITY_DETAIL_LEVEL)
+    await render()
+    assert.ok(container.querySelector('[data-tool-call-id="success"]:not([data-chat-fold-anchor])'))
+
+    await act(() => setActivityDetailLevel('zen'))
+    assert.ok(container.querySelector('[data-tool-call-id="failure"]'), 'error stays visible')
+    assert.ok(container.querySelector('[data-tool-call-id="approval"]'), 'approval stays visible')
+    assert.ok(container.textContent?.includes('All done.'))
+    assert.equal(
+      container.querySelector('[data-tool-call-id="success"]:not([data-chat-fold-anchor])'),
+      null,
+    )
+    assert.ok(container.textContent?.includes('Show 2 hidden steps'))
+    assert.ok(container.querySelector('[data-chat-fold-anchor][data-tool-call-id="success"]'))
+    assert.ok(!container.textContent?.includes('Checking the needle.'))
+
+    await act(() => setActivityFindQuery('needle'))
+    assert.ok(container.textContent?.includes('Checking the needle.'), 'find reveals hidden text')
+    await act(() => setActivityFindQuery(''))
+    assert.ok(!container.textContent?.includes('Checking the needle.'))
+
+    await act(() => setActivityDetailLevel('everything'))
+    assert.ok(container.querySelector('[data-tool-call-id="success"]:not([data-chat-fold-anchor])'))
+    assert.ok(!container.textContent?.includes('hidden steps'))
+
+    await act(() => setActivityDetailLevel('zen'))
+    let located = true
+
+    await act(() => {
+      located = locateChatTarget(container, { toolCallId: 'success' })
+    })
+    assert.equal(located, false, 'the hidden anchor asks the disclosure to open before locating')
+    assert.ok(
+      container.querySelector('[data-tool-call-id="success"]:not([data-chat-fold-anchor])'),
+      'target reveals the step',
+    )
+    let revealAnchor = true
+
+    await act(() => {
+      revealAnchor = locateChatTarget(container, { toolCallId: 'success' })
+    })
+    assert.equal(revealAnchor, true)
+  } finally {
+    setActivityFindQuery('')
+    setActivityDetailLevel(DEFAULT_ACTIVITY_DETAIL_LEVEL)
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of original) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
+})
