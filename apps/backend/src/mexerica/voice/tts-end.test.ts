@@ -113,6 +113,7 @@ test('the actual offer refuses old saved and explicit OpenAI choices before and 
 
     await deps.choices.save(person, 'openai', choice)
     const offer = voiceCapabilities(on, VOICE_IMPLEMENTED, now)!
+
     expect(offer.tts).not.toContain('openai')
     expect(offer.speechVoices).not.toContain('openai')
     for (const body of [
@@ -120,6 +121,7 @@ test('the actual offer refuses old saved and explicit OpenAI choices before and 
       { provider: 'openai', text: 'Oi', ...choice },
     ]) {
       const response = await send('POST', '/speech', body)
+
       expect(response.status).toBe(404)
       expect(((await response.json()) as { error: { code: string } }).error.code).toBe('not_found')
     }
