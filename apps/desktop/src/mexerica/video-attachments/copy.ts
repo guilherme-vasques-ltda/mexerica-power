@@ -1,8 +1,23 @@
 import { formatVideoTime } from '../../../shared/mexerica/video-attachments.ts'
 
-import type { VideoReview } from '../../../shared/mexerica/video-attachments.ts'
+import type { VideoMode, VideoReview } from '../../../shared/mexerica/video-attachments.ts'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
+
+export function videoConsentNotice(mode: VideoMode, t: Translate, provider?: string) {
+  if (mode === 'omitted') return t('Only the text will be sent. The video stays on this device.')
+  if (!provider) return ''
+  if (mode === 'native')
+    return t(
+      '{provider} will receive the full video, including audio if present. A copy will stay on this device.',
+      { provider },
+    )
+
+  return t(
+    '{provider} will receive only still images from the video, without audio. The original stays on this device.',
+    { provider },
+  )
+}
 
 export function videoModeLabel({ mode, atMs }: VideoReview, t: Translate, locale: string) {
   if (mode === 'native') return t('Full video')

@@ -1,4 +1,8 @@
-import { videoModeLabel, videoTimeLine } from '../../src/mexerica/video-attachments/copy.ts'
+import {
+  videoConsentNotice,
+  videoModeLabel,
+  videoTimeLine,
+} from '../../src/mexerica/video-attachments/copy.ts'
 import { requireMainProcessConsent } from '../consent.ts'
 import { activeLocaleCode, t } from '../main/i18n.ts'
 import { attachmentError } from '../main/mexerica/engine/responses-attachment-bytes.ts'
@@ -81,7 +85,7 @@ export function confirmAttachmentSend(
     'Review the exact message and files before sending. OpenAI may charge for processing.',
   )
 
-  if (keptOnly) detail = t('Video not sent to the AI')
+  if (keptOnly) detail = videoConsentNotice('omitted', t)
   else if (videoProvider)
     detail = t(
       'They go only with this reply, through your {provider} connection ({model}). {provider} may charge your account for this use.',
@@ -100,7 +104,7 @@ export function confirmAttachmentSend(
         filesLabel: t('Attachments'),
         files: files.map(({ name, range, video }) => ({
           name,
-          detail: reviewLine(range, video),
+          detail: reviewLine(range, video, videoProvider ? videoName : undefined),
         })),
         prompt: { label: t('Message'), text: prompt },
       },
@@ -109,13 +113,13 @@ export function confirmAttachmentSend(
   )
 }
 
-function reviewLine(range: Selection['range'], video?: VideoReview) {
+function reviewLine(range: Selection['range'], video?: VideoReview, provider?: string) {
   if (range.kind === 'video')
     return video
       ? [
           videoModeLabel(video, t, activeLocaleCode()),
           videoTimeLine(video, t),
-          t('The original stays on this device.'),
+          video.mode === 'omitted' ? '' : videoConsentNotice(video.mode, t, provider),
         ]
           .filter(Boolean)
           .join(' · ')

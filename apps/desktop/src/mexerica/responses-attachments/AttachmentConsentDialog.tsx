@@ -143,6 +143,7 @@ export function AttachmentConsentDialog({
                     name={item.file.name}
                     size={item.file.size}
                     review={video.review}
+                    provider={video.provider ?? undefined}
                   />
                 </li>
               )

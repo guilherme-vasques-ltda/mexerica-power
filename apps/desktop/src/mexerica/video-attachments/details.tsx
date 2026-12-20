@@ -1,13 +1,15 @@
 import { Film } from 'lucide-react'
 
-import { videoModeLabel, videoTimeLine } from './copy'
 import { locale, t } from '../../i18n'
 import { formatSize } from '../files/contract'
 
+import { videoConsentNotice, videoModeLabel, videoTimeLine } from './copy'
+
 import type { VideoReview } from '../../../shared/mexerica/video-attachments'
 
-function noteFor({ mode }: VideoReview, afterSend: boolean) {
-  if (mode === 'omitted' || !afterSend) return t('The original stays on this device.')
+function noteFor({ mode }: VideoReview, afterSend: boolean, provider?: string) {
+  if (!afterSend) return videoConsentNotice(mode, t, provider)
+  if (mode === 'omitted') return t('The original stays on this device.')
   if (mode === 'frames') return t('Only parts of the video were sent.')
 
   return t('There is no confirmation that the AI read all of it.')
@@ -17,11 +19,13 @@ export function VideoAttachmentDetails({
   name,
   size,
   review,
+  provider,
   afterSend = false,
 }: {
   name: string
   size?: number
   review: VideoReview
+  provider?: string
   afterSend?: boolean
 }) {
   return (
@@ -49,7 +53,7 @@ export function VideoAttachmentDetails({
               : 'text-[12px] text-tertiary'
           }
         >
-          {noteFor(review, afterSend)}
+          {noteFor(review, afterSend, provider)}
         </p>
       </div>
     </div>
