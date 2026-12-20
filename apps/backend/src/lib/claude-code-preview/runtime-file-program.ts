@@ -296,7 +296,7 @@ try {
   const code = error.code === 'ENOENT' ? 'file_not_found' : error.code === 'EACCES' || error.code === 'ELOOP' ? 'forbidden_path' : error.message;
   const allowed = manifest
     ? ['invalid_path', 'forbidden_path', 'not_a_file', 'not_a_directory', 'file_too_large', 'file_not_found', 'file_changed']
-    : ['invalid_path', 'forbidden_path', 'not_a_file', 'not_a_directory', 'file_too_large', 'file_not_found'];
+    : ['invalid_path', 'forbidden_path', 'not_a_file', 'not_a_directory', 'file_too_large', 'file_not_found', 'file_import_failed'];
   process.stdout.write(JSON.stringify({ error: allowed.includes(code) ? code : 'file_read_failed' }));
 } finally { await handle?.close(); }
 `

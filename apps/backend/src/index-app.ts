@@ -23,6 +23,7 @@ import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
 import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
+import { startConversationFileMoveSweep } from '@/mexerica/conversation-move/carry-files'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
@@ -293,6 +294,7 @@ export async function startMexericaJobs(): Promise<void> {
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
   })
   startComposioCatalogRefresh()
+  startConversationFileMoveSweep()
 }
 
 export async function stopMexericaJobs(): Promise<void> {

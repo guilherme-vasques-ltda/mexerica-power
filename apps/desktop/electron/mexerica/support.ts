@@ -11,7 +11,11 @@ import {
 import { callJson } from '../agent/http.ts'
 import { CLIENT_VERSION_VALUE } from '../client-version.ts'
 
-import type { SupportCapabilities, SupportFacts } from '../../shared/mexerica/support.ts'
+import type {
+  SupportCapabilities,
+  SupportEdits,
+  SupportFacts,
+} from '../../shared/mexerica/support.ts'
 
 const ROOT = '/agent/mexerica-support'
 const ID = /^[0-9a-f]{24}$/u
@@ -40,6 +44,29 @@ export async function readSupportCapabilities(): Promise<SupportCapabilities> {
   } catch {
     return NO_SUPPORT
   }
+}
+
+/** The person's edited text, checked again here: only strings within the same limits as the server. */
+export function sendEdits(edits: unknown): SupportEdits | undefined {
+  if (edits === undefined) return undefined
+  if (!edits || typeof edits !== 'object' || Array.isArray(edits)) throw new Error('Invalid edits')
+  const { title, description, steps, ...rest } = edits as Record<string, unknown>
+
+  if (Object.keys(rest).length) throw new Error('Invalid edits')
+  if (typeof title !== 'string' || typeof description !== 'string' || typeof steps !== 'string')
+    throw new Error('Invalid edits')
+  const clean = { title: title.trim(), description: description.trim(), steps: steps.trim() }
+
+  if (
+    clean.title.length < 5 ||
+    clean.title.length > 200 ||
+    clean.description.length < 20 ||
+    clean.description.length > 20_000 ||
+    clean.steps.length > 10_000
+  )
+    throw new Error('Invalid edits')
+
+  return clean
 }
 
 /** The screenshots the person marked, checked again here: JPEG only, three at most, 1 MB. */
@@ -71,16 +98,22 @@ export const supportChannels = {
     id: string,
     decision: 'send' | 'dismiss',
     images?: unknown,
+    edits?: unknown,
   ) => {
     if (decision !== 'send' && decision !== 'dismiss') throw new Error('Unknown decision')
     const marked = decision === 'send' ? sendImages(images) : []
+    const changed = decision === 'send' ? sendEdits(edits) : undefined
 
     return parseSupportReport(
       await callJson(
         'POST',
         reportPath(id, `/${decision}`),
         decision === 'send'
-          ? { platform: supportFacts().platform, ...(marked.length ? { images: marked } : {}) }
+          ? {
+              platform: supportFacts().platform,
+              ...(marked.length ? { images: marked } : {}),
+              ...(changed ?? {}),
+            }
           : {},
       ),
     )

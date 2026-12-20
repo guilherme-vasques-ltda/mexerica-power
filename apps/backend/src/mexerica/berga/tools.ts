@@ -14,6 +14,8 @@ import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
 import { ownerAsked } from './owner-asked'
+import { loopActionTools } from './proposal-loop-control'
+import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
 import { TOWER_TOOL } from './tower-tool'
 
 import type {
@@ -22,34 +24,6 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
-const noEdit = z.object({ label: z.string().max(200).optional() }).strict()
-const text = (max: number) => z.string().trim().min(1).max(max)
-const step = z
-  .object({
-    botId: text(128),
-    title: text(120),
-    prompt: text(6000).describe('Minimum context required. Do not copy secrets or transcripts.'),
-  })
-  .strict()
-const delegation = step.extend({
-  model: text(500).optional(),
-  runtimeId: text(256).optional(),
-  effort: text(100).optional(),
-  dependsOn: z
-    .array(z.number().int().min(0).max(4))
-    .max(5)
-    .optional()
-    .describe('Zero-based indices of earlier steps whose result is needed.'),
-})
-const request = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
-const proposedBot = noEdit.extend({
-  name: text(80),
-  role: text(1500),
-  avatar: text(80).optional(),
-  summary: text(160).optional(),
-})
-const consult = noEdit.extend(step.shape)
-const stop = noEdit.extend({ requestId: text(128) })
 const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name, MEXERICA_DOCS_TOOL.name])
 
 async function privateTurn(ctx: PreviewToolContext) {
@@ -238,6 +212,7 @@ export function leaderTools() {
       ({ scope }, { requestId }) => berga().stopBerga(scope, requestId, { model: true }),
     ),
     ...directorTools(tool),
+    ...loopActionTools(tool),
   ]
 }
 

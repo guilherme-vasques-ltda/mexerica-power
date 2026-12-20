@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-import { renderChangelog } from './docs-changelog.mjs'
+import { plainTitle, renderChangelog } from './docs-changelog.mjs'
 
 export const DOWNLOAD_URL = 'https://download.mexerica.app'
 const REPOSITORY_URL = 'https://github.com/guilherme-vasques-ltda/mexerica-power'
@@ -106,7 +106,7 @@ export function autoSummary(prs) {
     const items = type && groups[type[1]]?.[1]
     const text = type ? title.slice(type[0].length).replaceAll(ISSUE_REFS, '').trim() : ''
 
-    const item = text && `${text[0].toUpperCase()}${text.slice(1)}`
+    const item = text && plainTitle(`${text[0].toUpperCase()}${text.slice(1)}`)
 
     if (items && item && !items.includes(item)) items.push(item)
   }
@@ -154,7 +154,7 @@ export function renderNotes({
       lines.push('## Mudanças', '')
     }
     if (listed.length === 0) lines.push('- Nenhum pull request novo.')
-    for (const { number, title } of listed) lines.push(`- ${title} (#${number})`)
+    for (const { number, title } of listed) lines.push(`- ${plainTitle(title)} (#${number})`)
     if (summary) lines.push('', '</details>')
     lines.push(
       '',

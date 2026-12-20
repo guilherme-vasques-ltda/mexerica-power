@@ -11,6 +11,7 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { mexeriquinhaArt } from '../mexeriquinhas'
 
 import { answerProposal } from './client'
+import { BergaInlineLoopProposals } from './LoopProposal'
 import { bergaKeys, towerQuery } from './queries'
 
 import type { BergaProposal } from './contract'
@@ -109,9 +110,9 @@ function ProposalRow({
 }
 
 /**
- * Pending specialist proposals made by Berga in this chat, rendered inline below the messages so
- * the person can review and approve them without hunting for the Control tower. Every approved
- * Bot is created via the server's `answerProposal` endpoint with no external connections.
+ * Pending specialist and loop-control proposals made by Berga in this chat, rendered inline below
+ * the messages so the person can review and confirm each kind separately without hunting for the
+ * Control tower. Every approved Bot is created with no external connections.
  */
 export function BergaInlineProposals({
   teamId,
@@ -146,13 +147,35 @@ export function BergaInlineProposals({
   }, [responseRevision, teamId, userId, visible])
 
   const allProposals = tower.data?.pages[0]?.proposals ?? []
-  const pending = allProposals.filter(
-    (proposal) =>
-      proposal.kind !== 'handoff' &&
-      (!proposal.originSessionId || proposal.originSessionId === sessionId),
+  const scoped = allProposals.filter(
+    (proposal) => !proposal.originSessionId || proposal.originSessionId === sessionId,
   )
+  const pending = scoped.filter(
+    (proposal) => proposal.kind !== 'handoff' && proposal.kind !== 'loop_control',
+  )
+  const loopPending = scoped.filter((proposal) => proposal.kind === 'loop_control')
 
-  if (!pending.length) return null
+  if (!pending.length && !loopPending.length) return null
+
+  async function decideLoop(proposal: BergaProposal, accept: boolean) {
+    setBusyIds((prev) => new Set([...prev, proposal.id]))
+    try {
+      await answerProposal(teamId, proposal.id, accept)
+      await queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) })
+      if (accept) toast.success(t('Loop updated'))
+    } catch (error) {
+      await queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) })
+      toast.apiError(t('Could not answer the proposal'), error)
+    } finally {
+      setBusyIds((prev) => {
+        const next = new Set(prev)
+
+        next.delete(proposal.id)
+
+        return next
+      })
+    }
+  }
 
   async function decide(targets: readonly BergaProposal[], accept: boolean) {
     if (!targets.length) return
@@ -195,50 +218,59 @@ export function BergaInlineProposals({
   const anyBusy = pending.some((item) => busyIds.has(item.id))
 
   return (
-    <section
-      aria-label={t('Berga proposal')}
-      data-berga-inline-proposals=""
-      className="my-3 rounded-xl border border-line-control bg-surface-raised px-4 py-3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p aria-live="polite" className="text-[13px] font-semibold text-primary">
-          {pending.length === 1
-            ? t('Berga suggests creating a new Bot')
-            : t('Berga suggests creating {count} Bots', { count: pending.length })}
-        </p>
-        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-status-success">
-          <Shield className="size-3.5 shrink-0" strokeWidth={2} aria-hidden />
-          {t('No external access until you allow it')}
-        </span>
-      </div>
+    <>
+      {pending.length > 0 && (
+        <section
+          aria-label={t('Berga proposal')}
+          data-berga-inline-proposals=""
+          className="my-3 rounded-xl border border-line-control bg-surface-raised px-4 py-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p aria-live="polite" className="text-[13px] font-semibold text-primary">
+              {pending.length === 1
+                ? t('Berga suggests creating a new Bot')
+                : t('Berga suggests creating {count} Bots', { count: pending.length })}
+            </p>
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-status-success">
+              <Shield className="size-3.5 shrink-0" strokeWidth={2} aria-hidden />
+              {t('No external access until you allow it')}
+            </span>
+          </div>
 
-      <ul className="mt-2.5 divide-y divide-line-control">
-        {pending.map((proposal) => (
-          <ProposalRow
-            key={proposal.id}
-            proposal={proposal}
-            single={pending.length === 1}
-            busy={busyIds.has(proposal.id)}
-            onDecide={(accept) => void decide([proposal], accept)}
-          />
-        ))}
-      </ul>
+          <ul className="mt-2.5 divide-y divide-line-control">
+            {pending.map((proposal) => (
+              <ProposalRow
+                key={proposal.id}
+                proposal={proposal}
+                single={pending.length === 1}
+                busy={busyIds.has(proposal.id)}
+                onDecide={(accept) => void decide([proposal], accept)}
+              />
+            ))}
+          </ul>
 
-      {pending.length > 1 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line-control pt-2.5">
-          <Button size="xs" disabled={anyBusy} onClick={() => void decide(pending, true)}>
-            {t('Create all {count} Bots', { count: pending.length })}
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={anyBusy}
-            onClick={() => void decide(pending, false)}
-          >
-            {t('Dismiss all')}
-          </Button>
-        </div>
+          {pending.length > 1 && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line-control pt-2.5">
+              <Button size="xs" disabled={anyBusy} onClick={() => void decide(pending, true)}>
+                {t('Create all {count} Bots', { count: pending.length })}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={anyBusy}
+                onClick={() => void decide(pending, false)}
+              >
+                {t('Dismiss all')}
+              </Button>
+            </div>
+          )}
+        </section>
       )}
-    </section>
+      <BergaInlineLoopProposals
+        proposals={loopPending}
+        busyIds={busyIds}
+        onDecide={(proposal, accept) => void decideLoop(proposal, accept)}
+      />
+    </>
   )
 }
