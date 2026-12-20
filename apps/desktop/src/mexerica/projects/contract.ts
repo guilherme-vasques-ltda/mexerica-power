@@ -1,6 +1,5 @@
-// Projects (MEP-500), mounted by the server at /teams/:teamId/mexerica-projects: GitHub
-// repositories, one branch each, with instructions and who sees them. The renderer names an
-// operation; only main turns it into a path (`projectRequest`), so no free path crosses IPC.
+// Projects (MEP-500) at /teams/:teamId/mexerica-projects: GitHub repos, branches, instructions, who
+// sees them. Only main turns an operation into a path (`projectRequest`); no free path crosses IPC.
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
 import { repoEntries, repoEntry } from './repo-entry.ts'
