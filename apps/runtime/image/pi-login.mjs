@@ -4,8 +4,8 @@
 //
 // Pi signs in to a model provider with `pi auth login`, which only runs in a terminal. An
 // API key needs none: it is the entry Pi documents for its auth.json, so this writes that
-// entry, asks Pi whether the provider is ready, and starts every conversation on Pi's
-// default model for that provider (pi-session.mjs), as Pi's own login does: a conversation's
+// entry, asks Pi whether the provider is ready, and sets a starting model for that
+// provider (pi-session.mjs) when needed: a conversation's
 // model menu changes it. Without it, Pi starts on the first provider in its own order that has
 // any credential on the computer, not the one just signed in to. An account is Pi's own
 // `pi auth login <provider> --no-browser`, run in a terminal of its own (`script`), whose
@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
+import { modelSuggestions } from './mexerica/model-lifecycle.mjs'
 import { MODEL_SETTINGS, readJson, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 
@@ -33,7 +34,7 @@ const HOME = process.env.NUPHOS_AGENT_HOME || process.env.HOME || '/home/node'
 const PROVIDERS = [
   { value: 'anthropic', label: 'Anthropic', model: 'claude-opus-5-5' },
   { value: 'openai', label: 'OpenAI', model: 'gpt-6.1-sol' },
-  { value: 'google', label: 'Google Gemini', model: 'gemini-4-argon' },
+  { value: 'google', label: 'Google Gemini' },
   { value: 'openrouter', label: 'OpenRouter', model: 'moonshotai/kimi-k2.7-code' },
   { value: 'deepseek', label: 'DeepSeek', model: 'deepseek-v4-pro' },
   { value: 'xai', label: 'xAI', model: 'grok-4.7' },
@@ -76,6 +77,7 @@ const ACCOUNTS =
 
 // The computer itself: a key sent there over plain http never crosses the network.
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+const MODEL_LIFECYCLE_PROVIDERS = new Set(['google', 'anthropic', 'xai'])
 
 class LoginError extends Error {}
 
@@ -233,11 +235,13 @@ export async function runPiLogin({
   const agentDir = join(home, '.pi', 'agent')
   const authFile = join(agentDir, 'auth.json')
   const modelsFile = join(agentDir, 'models.json')
+  const settingsFile = join(agentDir, 'settings.json')
   const before = readJson(authFile)
   const beforeModels = readJson(modelsFile)
   mkdirSync(agentDir, { recursive: true, mode: 0o700 })
   // In the file, never on a command line, where every process on the computer could read it.
-  if (key) writeJson(authFile, { ...before, [provider]: { type: 'api_key', key } })
+  const saveKey = () => writeJson(authFile, { ...before, [provider]: { type: 'api_key', key } })
+  if (key) saveKey()
   if (endpoint)
     writeJson(modelsFile, {
       ...beforeModels,
@@ -257,16 +261,35 @@ export async function runPiLogin({
       await run(['auth', 'check', '--provider', provider, '--json'], agentDir),
     )
     if (check.status !== 'ready') throw new LoginError('Not ready')
-    const models = listedModels(await run(['--list-models'], agentDir), provider)
-    if (!models.length) throw new LoginError('No models')
-    // A Pi whose default has since changed starts where its list does.
-    const chosen = models.includes(preferred) ? preferred : models[0]
     const [defaultProvider, defaultModel] = MODEL_SETTINGS
-    writeJson(join(agentDir, 'settings.json'), {
-      ...readJson(join(agentDir, 'settings.json')),
-      [defaultProvider]: provider,
-      [defaultModel]: chosen,
-    })
+    const settings = readJson(settingsFile)
+    const tracksLifecycle = !account && MODEL_LIFECYCLE_PROVIDERS.has(provider)
+    const keepSelection =
+      tracksLifecycle &&
+      settings[defaultProvider] === provider &&
+      typeof settings[defaultModel] === 'string' &&
+      settings[defaultModel] !== ''
+    if (!keepSelection) {
+      const listed = listedModels(await run(['--list-models'], agentDir), provider)
+      const models = tracksLifecycle ? modelSuggestions(provider, listed) : listed
+      if (!models.length) throw new LoginError('No models')
+      let chosen = models.includes(preferred) ? preferred : models[0]
+      if (provider === 'google') {
+        const options = models
+          .filter((id) => /^[\w.:/@[\]-]{1,200}$/u.test(id) && !id.includes(key))
+          .slice(0, 100)
+          .map((id) => ({ value: id, label: id }))
+        if (!options.length) throw new LoginError('No models')
+        restore(authFile, before)
+        chosen = await choose('Choose a model', options)
+        saveKey()
+      }
+      writeJson(settingsFile, {
+        ...readJson(settingsFile),
+        [defaultProvider]: provider,
+        [defaultModel]: chosen,
+      })
+    }
   } catch (error) {
     // A sign-in that did not finish leaves the login as it was: none, when there was none.
     restore(authFile, before)

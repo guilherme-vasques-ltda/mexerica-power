@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { loginFrameReader } from './runtime-login-frames'
+import { acceptsAnswer } from './runtime-login-step'
 
 import type { RuntimeLoginFrame } from './runtime-login-step'
 
@@ -132,6 +133,41 @@ test('only a runtime that signs in by steps may ask, and only within bounds', ()
     { type: 'input', message: 'x'.repeat(501) },
   ])
     expect(() => read(`${JSON.stringify(bad)}\n`)).toThrow()
+})
+
+test('Pi model selection reuses existing login frames and accepts only the offered value', () => {
+  const frames: RuntimeLoginFrame[] = []
+  const read = loginFrameReader((frame) => frames.push(frame), undefined, true)
+  const input = { type: 'input', message: 'Google Gemini API key', secret: true }
+  const choice = {
+    type: 'choose',
+    message: 'Choose a model',
+    options: [{ value: 'gemini-helium', label: 'gemini-helium' }],
+  }
+  const done = { type: 'authenticated' }
+
+  for (const frame of [input, done, input, choice, done]) read(`${JSON.stringify(frame)}\n`)
+  expect(frames.map(({ type }) => type)).toEqual([
+    'step',
+    'authenticated',
+    'step',
+    'step',
+    'authenticated',
+  ])
+  const modelFrame = frames[3]
+  if (modelFrame?.type !== 'step') throw new Error('Expected a model choice')
+  const doc = {
+    _id: 'fixture',
+    attemptId: 'attempt',
+    teamId: 'team',
+    runtimeId: 'runtime',
+    userId: 'user',
+    state: 'awaiting_authorization' as const,
+    expiresAt: new Date('2030-01-01T00:00:00Z'),
+    step: modelFrame.step,
+  }
+  expect(acceptsAnswer(doc, 'gemini-helium')).toBe(true)
+  expect(acceptsAnswer(doc, 'gemini-4-argon')).toBe(false)
 })
 
 test('a removed API key reaches the sign-in as a frame of its own, with nothing in it', () => {

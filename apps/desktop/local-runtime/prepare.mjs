@@ -446,6 +446,10 @@ export async function prepare({
     cpSync(join(RUNTIME_DIR, 'hermes-login.mjs'), join(out, 'hermes-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'hermes-providers.json'), join(out, 'hermes-providers.json'))
     cpSync(join(RUNTIME_DIR, 'pi-login.mjs'), join(out, 'pi-login.mjs'))
+    cpSync(
+      join(RUNTIME_DIR, 'mexerica/model-lifecycle.mjs'),
+      join(out, 'mexerica/model-lifecycle.mjs'),
+    )
     cpSync(join(RUNTIME_DIR, 'pi-session.mjs'), join(out, 'pi-session.mjs'))
     // How Pi's and DSH's wrappers launch a `.cmd` on Windows.
     cpSync(join(RUNTIME_DIR, 'cmd-shell.mjs'), join(out, 'cmd-shell.mjs'))

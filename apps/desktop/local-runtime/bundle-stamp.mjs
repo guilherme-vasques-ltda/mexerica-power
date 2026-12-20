@@ -66,6 +66,7 @@ export const RUNTIME_SOURCES = [
   'hermes-session.mjs',
   'opencode-session.mjs',
   'pi-login.mjs',
+  'mexerica/model-lifecycle.mjs',
   'pi-session.mjs',
   'pi-acp/package.json',
   'pi-acp/package-lock.json',

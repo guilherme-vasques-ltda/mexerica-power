@@ -110,9 +110,9 @@ test('the models a provider offers are read from pi --list-models', () => {
 })
 
 const LISTING =
-  'provider model\ndeepseek deepseek-chat\ndeepseek deepseek-v4-pro\nxai grok-3\nxai grok-code\n'
+  'provider model\ndeepseek deepseek-chat\ndeepseek deepseek-v4-pro\nxai grok-3\nxai grok-4.6\n'
 
-async function signIn(answers, { ready = true, home } = {}) {
+async function signIn(answers, { ready = true, home, listing = LISTING, onFrame } = {}) {
   const frames = []
   const calls = []
   const lines = (async function* () {
@@ -120,9 +120,17 @@ async function signIn(answers, { ready = true, home } = {}) {
   })()
   const run = async (args, agentDir) => {
     calls.push({ args, agentDir, auth: readJson(join(agentDir, 'auth.json')) })
-    return args[0] === 'auth' ? JSON.stringify({ status: ready ? 'ready' : 'missing' }) : LISTING
+    return args[0] === 'auth' ? JSON.stringify({ status: ready ? 'ready' : 'missing' }) : listing
   }
-  const result = runPiLogin({ lines, emit: (frame) => frames.push(frame), home, run })
+  const result = runPiLogin({
+    lines,
+    emit: (frame) => {
+      frames.push(frame)
+      onFrame?.(frame)
+    },
+    home,
+    run,
+  })
   return { frames, calls, result }
 }
 
@@ -168,17 +176,103 @@ test("Pi signs in with an API key and starts on Pi's default model for the provi
   }
 })
 
-test('a provider whose default Pi no longer lists starts on the first model it lists', async () => {
+test('a new xAI sign-in skips retired suggestions but keeps Grok 4.6 available', async () => {
   const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
   try {
     const { result } = await signIn(['xai', 'xai-test'], { home })
     await result
     assert.deepEqual(readJson(join(home, '.pi', 'agent', 'settings.json')), {
       defaultProvider: 'xai',
-      defaultModel: 'grok-3',
+      defaultModel: 'grok-4.6',
     })
   } finally {
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+const GOOGLE_LISTING = 'google gemini-4-argon\ngoogle gemini-4-carbon\ngoogle gemini-helium\n'
+
+test('a new Google sign-in asks instead of defaulting to Argon or unverified Carbon', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { frames, calls, result } = await signIn(['google', 'fixture-key', 'gemini-helium'], {
+    home,
+    listing: GOOGLE_LISTING,
+  })
+  await result
+  assert.deepEqual(
+    frames.map(({ type }) => type),
+    ['choose', 'input', 'choose', 'authenticated'],
+  )
+  assert.deepEqual(frames[2].options, [{ value: 'gemini-helium', label: 'gemini-helium' }])
+  assert.deepEqual(
+    calls.map(({ args }) => args[0]),
+    ['auth', '--list-models'],
+  )
+  assert.deepEqual(readJson(join(home, '.pi', 'agent', 'settings.json')), {
+    defaultProvider: 'google',
+    defaultModel: 'gemini-helium',
+  })
+})
+
+test('a Google sign-in with no other listed choice leaves the previous login intact', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, '.pi', 'agent')
+  mkdirSync(dir, { recursive: true })
+  const settings = { defaultProvider: 'deepseek', defaultModel: 'deepseek-chat' }
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify(settings))
+  writeFileSync(join(dir, 'auth.json'), JSON.stringify(LOGIN))
+  const { frames, result } = await signIn(['google', 'fixture-key'], {
+    home,
+    listing: 'google gemini-4-argon\ngoogle gemini-4-carbon\n',
+  })
+  await assert.rejects(result)
+  assert.ok(!frames.some(({ type }) => type === 'authenticated'))
+  assert.deepEqual(readJson(join(dir, 'settings.json')), settings)
+  assert.deepEqual(readJson(join(dir, 'auth.json')), LOGIN)
+})
+
+test('while waiting for a Google model choice, no unfinished credential is saved', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const dir = join(home, '.pi', 'agent')
+  const { result } = await signIn(['google', 'fixture-key', 'gemini-4-carbon'], {
+    home,
+    listing: `${GOOGLE_LISTING}google prefix-fixture-key-suffix\n`,
+    onFrame(frame) {
+      if (frame.message !== 'Choose a model') return
+      assert.equal(existsSync(join(dir, 'auth.json')), false)
+      assert.deepEqual(
+        frame.options.map(({ value }) => value),
+        ['gemini-helium'],
+      )
+    },
+  })
+  await assert.rejects(result, /Unknown choice/u)
+  assert.equal(existsSync(join(dir, 'auth.json')), false)
+  assert.equal(existsSync(join(dir, 'settings.json')), false)
+})
+
+test('signing in again does not rewrite a previously saved model, even when it is unavailable', async (t) => {
+  for (const [defaultProvider, defaultModel] of [
+    ['google', 'gemini-4-argon'],
+    ['xai', 'grok-3'],
+    ['anthropic', 'claude-opus-4-5'],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    const dir = join(home, '.pi', 'agent')
+    mkdirSync(dir, { recursive: true })
+    const settings = JSON.stringify({ defaultProvider, defaultModel, theme: 'fixture' })
+    writeFileSync(join(dir, 'settings.json'), settings)
+    const { calls, result } = await signIn([defaultProvider, 'fixture-key'], { home, listing: '' })
+    await result
+    assert.deepEqual(
+      calls.map(({ args }) => args[0]),
+      ['auth'],
+    )
+    assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings)
   }
 })
 
