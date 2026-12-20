@@ -126,22 +126,26 @@ async function waitingWorkflowRuns(
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
   if (!config.mexericaWorkflows || role === undefined) return []
-  const runs = await workflowRuns()
-    .find({ teamId: scope.teamId, status: 'waiting_approval' })
+  const projectIds = await workflowRuns().distinct('projectId', {
+    teamId: scope.teamId,
+    status: 'waiting_approval',
+  })
+
+  if (projectIds.length === 0) return []
+  const allowed = (
+    await projects()
+      .find({ teamId: scope.teamId, _id: { $in: projectIds } })
+      .toArray()
+  )
+    .filter((project) => canDecideOnRun(project, scope.userId, role))
+    .map((project) => project._id)
+
+  if (allowed.length === 0) return []
+  const relevant = await workflowRuns()
+    .find({ teamId: scope.teamId, status: 'waiting_approval', projectId: { $in: allowed } })
     .sort({ stageStartedAt: -1, _id: -1 })
     .limit(KEPT)
     .toArray()
-
-  if (runs.length === 0) return []
-  const projectsOfRuns = await projects()
-    .find({ teamId: scope.teamId, _id: { $in: [...new Set(runs.map((run) => run.projectId))] } })
-    .toArray()
-  const allowed = new Set(
-    projectsOfRuns
-      .filter((project) => canDecideOnRun(project, scope.userId, role))
-      .map((project) => project._id),
-  )
-  const relevant = runs.filter((run) => allowed.has(run.projectId))
 
   if (relevant.length === 0) return []
   const definitions = await workflows()

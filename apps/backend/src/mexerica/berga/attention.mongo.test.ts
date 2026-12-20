@@ -19,6 +19,7 @@ import { bergaRequests } from './dispatch-store'
 import { createBergaRoutes } from './routes'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
+import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
 import type { WorkflowDefinition } from '@/mexerica/workflows/policy'
 import type { WorkflowRun } from '@/mexerica/workflows/store'
@@ -390,6 +391,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     } finally {
       config.mexericaWorkflows = true
     }
+  })
+
+  test('a waiting run is listed only for a known deciding role, and private runs never crowd it out', async () => {
+    const visibleProject = project()
+    const visibleWorkflow = workflow(visibleProject._id)
+    const visibleRun = waitingRun(visibleWorkflow, { stageStartedAt: minutesAgo(120) })
+    const hiddenProject = project({ visibility: 'private', createdBy: stranger })
+    const hiddenWorkflow = workflow(hiddenProject._id, 'Segredo')
+    const hiddenRuns = Array.from({ length: 60 }, () => waitingRun(hiddenWorkflow))
+
+    await projects().insertMany([visibleProject, hiddenProject])
+    await workflows().insertMany([visibleWorkflow, hiddenWorkflow])
+    await workflowRuns().insertMany([visibleRun, ...hiddenRuns])
+
+    expect((await listBergaAttention(scope, 'ADMINISTRATOR')).map((item) => item.runId)).toEqual([
+      visibleRun._id.toHexString(),
+    ])
+    expect(await listBergaAttention(scope, 'NOT_A_ROLE' as unknown as NuphosTeamRole)).toEqual([])
   })
 
   test('the route answers the member’s own list and nothing from anyone else', async () => {
