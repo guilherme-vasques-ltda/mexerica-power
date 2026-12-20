@@ -28,10 +28,12 @@ enum LiveCallAPI {
     }
 
     /// The call's socket on our server, with the session's token; the provider and its key are never reached from here.
-    static func socket(callId: String, teamId: String, token: String) throws -> (URLSession, URLSessionWebSocketTask) {
+    static func socket(callId: String, teamId: String, token: String,
+                       onOpen: (@Sendable () -> Void)? = nil) throws -> (URLSession, URLSessionWebSocketTask) {
         var request = try Self.request("GET", "mexerica-voice/relay/calls/\(callId)/socket", token: token, teamId: teamId)
         request.timeoutInterval = 20
-        let session = URLSession(configuration: .ephemeral, delegate: LiveCallNoRedirect.shared, delegateQueue: nil)
+        let delegate = onOpen.map { LiveCallNoRedirect(onOpen: $0) } ?? .shared
+        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
         let task = session.webSocketTask(with: request)
         task.maximumMessageSize = 64 * 1024
         return (session, task)
@@ -147,8 +149,15 @@ enum LiveCallAPI {
 }
 
 /// Live voice requests carry the person's session: a redirect is refused, never followed.
-final class LiveCallNoRedirect: NSObject, URLSessionTaskDelegate {
+nonisolated final class LiveCallNoRedirect: NSObject, URLSessionWebSocketDelegate {
     static let shared = LiveCallNoRedirect()
+    private let onOpen: (@Sendable () -> Void)?
+
+    init(onOpen: (@Sendable () -> Void)? = nil) { self.onOpen = onOpen }
+
+    func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol protocol: String?) {
+        onOpen?()
+    }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {

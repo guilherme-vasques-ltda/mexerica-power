@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">เกี่ยวกับ Mexerica</string>
+    <string name="mexerica_about_version">เวอร์ชัน</string>
+    <string name="mexerica_about_version_unavailable">ไม่พบข้อมูลเวอร์ชัน</string>
+    <string name="mexerica_about_copy">คัดลอกเวอร์ชัน</string>
+    <string name="mexerica_about_copied">คัดลอกเวอร์ชันแล้ว</string>
+    <string name="mexerica_about_copy_failed">คัดลอกไม่ได้ เลือกเวอร์ชันแล้วคัดลอกด้วยตัวเอง</string>
+    <string name="mexerica_about_open_failed">เปิดลิงก์ไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_about_help">ความช่วยเหลือ</string>
+    <string name="mexerica_about_policies">นโยบาย</string>
+    <string name="mexerica_about_downloads">ดาวน์โหลด</string>
+    <string name="mexerica_about_documentation">เอกสาร</string>
+    <string name="mexerica_about_website">เว็บไซต์</string>
+    <string name="mexerica_about_terms">ข้อกำหนดการให้บริการ</string>
+    <string name="mexerica_about_privacy">นโยบายความเป็นส่วนตัว</string>
+    <string name="mexerica_about_security">ความปลอดภัย</string>
+    <string name="mexerica_about_subprocessors">ผู้ประมวลผลช่วง</string>
+    <string name="mexerica_about_license">สัญญาอนุญาต</string>
+    <string name="mexerica_about_notices">ประกาศลิขสิทธิ์</string>
+    <string name="mexerica_about_art_license">สัญญาอนุญาตของงานศิลป์</string>
+    <string name="mexerica_about_desktop">แอปสำหรับ Mac, Windows และ Linux</string>
+    <string name="mexerica_about_ios_beta">เบต้าสำหรับ iPhone และ iPad</string>
+    <string name="mexerica_about_ios_beta_note">เบต้า TestFlight จำนวนที่นั่งจำกัด</string>
+    <string name="mexerica_about_chrome">ส่วนขยาย Chrome</string>
+    <string name="mexerica_about_policy_note">นี่คือนโยบายของผลิตภัณฑ์ ตัวเลือกความเป็นส่วนตัวของคุณยังอยู่ในการตั้งค่าของแอป</string>
+</resources>

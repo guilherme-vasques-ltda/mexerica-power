@@ -83,6 +83,50 @@ const duplexFetch =
       : Response.json({ id: 'interaction-1' })
   }
 
+test('Duplex forwards its own status and final billing totals without reconnecting after completion', async () => {
+  const socket = new MockSocket()
+  const log: unknown[] = []
+  const base = events().value
+  const connect = createLiveProvider({
+    cloud: async () => assert.fail('cloud'),
+    key: async () => KEY,
+    socket: () => socket.opened(),
+    fetch: duplexFetch([]),
+  })
+  const live = await connect(duplex, new AbortController().signal, {
+    ...base,
+    duplexUsage: (usage, final) => log.push({ usage, final }),
+    disconnected: () => log.push('closed'),
+  })
+
+  socket.receive({ event_type: 'usage_update', usage: { total_audio_seconds: 5 } })
+  socket.receive({ event_type: 'interaction.status_update', usage: { total_audio_seconds: '11' } })
+  socket.receive({
+    event_type: 'interaction.status_update',
+    interaction_id: 'unrelated',
+    usage: { total_audio_seconds: 11 },
+  })
+  socket.receive({
+    event_type: 'interaction.status_update',
+    interaction_id: 'interaction-1',
+    usage: { total_audio_seconds: 6, total_thought_tokens: 150 },
+  })
+  socket.receive({
+    event_type: 'interaction.completed',
+    interaction: { id: 'interaction-1', usage: { total_audio_video_seconds: 4 } },
+  })
+  assert.deepEqual(log, [
+    { usage: { audioSeconds: 6, thought: 150 }, final: false },
+    { usage: { videoSeconds: 4 }, final: true },
+    'closed',
+  ])
+  assert.equal(
+    socket.sent.filter(({ event_type }) => event_type === 'interaction.connect').length,
+    1,
+  )
+  live.close()
+})
+
 test('the beta providers use the key of their own provider, and never Mexerica Cloud', async () => {
   assert.equal(liveAccounts.gemini_duplex, liveAccounts.gemini_live)
   assert.equal(liveAccounts.openai_live, liveAccounts.openai_realtime)

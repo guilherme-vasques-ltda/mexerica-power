@@ -9,7 +9,14 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Audio, OpenAudio } from './live-audio.ts'
 import { maxAudioBytes } from './live-transport.ts'
-import type { Connect, LiveTransport, Speaker, ToolCall, ToolOutcome } from './live-transport.ts'
+import type {
+  Connect,
+  Events,
+  LiveTransport,
+  Speaker,
+  ToolCall,
+  ToolOutcome,
+} from './live-transport.ts'
 import { createLiveVideo } from './live-video.ts'
 import type { MaskedFrame } from './live-video.ts'
 
@@ -51,6 +58,8 @@ type Options = {
   pause: (reason: LivePauseReason) => void
   frameSent: () => void
   caption: (speaker: Speaker, text: string) => void
+  duplexUsage: NonNullable<Events['duplexUsage']>
+  connected: () => void
   now: () => number
 }
 
@@ -85,6 +94,7 @@ export async function connectMedia(
     disconnected: () => options.pause('provider_disconnected'),
     tool: options.tool,
     caption: options.caption,
+    duplexUsage: options.duplexUsage,
   })
 
   if (!options.check()) {
@@ -93,6 +103,7 @@ export async function connectMedia(
     return null
   }
   media.transport = transport
+  options.connected()
   if (config.voiceEnabled) {
     const audio = await options.openAudio(signal, {
       audio(bytes) {

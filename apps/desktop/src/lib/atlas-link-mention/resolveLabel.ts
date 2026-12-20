@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { listAlertRules, listDashboards } from '../../grafana/client'
+import { readDeliverable } from '../../mexerica/projects-area/deliverables/client'
 
 import type { MentionTarget } from './types.ts'
 
@@ -16,7 +18,8 @@ export async function resolveMentionLabel(
   cacheKey: string,
 ): Promise<string | null> {
   // Check access again on each open. Do not retain team document titles across users.
-  if (target.type === 'map' || target.type === 'design') return doResolve(target)
+  if (target.type === 'map' || target.type === 'design' || target.type === 'deliverable')
+    return doResolve(target)
   const cached = labelCache.get(cacheKey)
 
   if (cached) return cached
@@ -158,6 +161,11 @@ async function doResolve(target: MentionTarget): Promise<string | null> {
 
         return conversation.title || null
       }
+      case 'deliverable':
+        return (
+          (await readDeliverable(target.teamId, target.projectId, target.deliverableId)).title ||
+          null
+        )
       // No richer backend name to resolve — the parsed link already carries
       // everything the chip shows.
       case 'aws-nacl':

@@ -28,4 +28,5 @@ export type TranscriptionWindowApi = {
   /** Whether this account accepted the notice about Meta that Muse dictation needs. */
   mexericaMuseTerms(): Promise<{ version: number; accepted: boolean }>
   mexericaAcceptMuseTerms(version: number): Promise<{ version: number; accepted: boolean }>
+  mexericaRevokeMuseTerms(): Promise<{ version: number; accepted: boolean }>
 }

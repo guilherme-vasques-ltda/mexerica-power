@@ -3,6 +3,8 @@ import { GitBranch } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 
+import { changedFileCount, fileCountLabel, statusSummary } from './plain-status.ts'
+
 import type { WorktreeRecord, WorktreeStatus } from './contract.ts'
 
 export function WorktreeBadge({
@@ -14,35 +16,24 @@ export function WorktreeBadge({
   status?: WorktreeStatus
   onOpen: () => void
 }) {
-  const changes = status
-    ? status.staged + status.modified + status.untracked + status.conflicts.length
-    : 0
+  const changes = status ? changedFileCount(status) : 0
+  const summary = status ? statusSummary(status).join(' · ') : undefined
 
   return (
     <button
       type="button"
       className="titlebar-no-drag flex min-w-0 items-center gap-1 rounded px-2 py-1 text-xs text-secondary hover:bg-state-hover"
       onClick={onOpen}
-      aria-label={t('Manage worktree')}
+      aria-label={t('Manage isolated copy')}
+      title={summary}
     >
       <GitBranch aria-hidden className="size-3.5 shrink-0" />
       <span className="truncate">{status?.branch ?? record.branch}</span>
-      {status?.ahead != null && status.behind != null && (
-        <span
-          className="whitespace-nowrap"
-          title={t('{ahead} ahead, {behind} behind', {
-            ahead: status.ahead,
-            behind: status.behind,
-          })}
-        >
-          {t('↑{ahead} ↓{behind}', { ahead: status.ahead, behind: status.behind })}
-        </span>
+      {changes > 0 && <span className="whitespace-nowrap">{fileCountLabel(changes)}</span>}
+      {Boolean(status?.conflicts.length) && <span>{t('Files to fix')}</span>}
+      {(status?.missing || record.state !== 'ready') && (
+        <span>{t('Isolated copy unavailable')}</span>
       )}
-      {changes > 0 && (
-        <span className="whitespace-nowrap">{t('{count} changes', { count: changes })}</span>
-      )}
-      {Boolean(status?.conflicts.length) && <span>{t('Conflicts')}</span>}
-      {(status?.missing || record.state !== 'ready') && <span>{t('Worktree unavailable')}</span>}
     </button>
   )
 }

@@ -24,13 +24,20 @@ export function dictationAudioText(provider: SpeechToText): string | null {
 /** The notice about Meta, in plain words, shown before the first Muse dictation. */
 export function museNoticeText(): string {
   return t(
-    'Your audio goes to Meta, which may keep it with no set time limit. If your key came from a Meta coding subscription, Meta may use your data for training.',
+    'Your audio goes to Meta. Under its standard API, Meta does not use your content to train its models, but it may keep it as needed under its terms, with no general deletion deadline.',
+  )
+}
+
+/** Which key Muse dictation takes, and what accepting here does not replace. */
+export function museNoticeKey(): string {
+  return t(
+    "Use an access key created in Meta's dashboard; a Muse Code subscription does not cover dictation. Accepting is your own decision and does not replace permission from Meta.",
   )
 }
 
 /** When the notice was last checked against Meta's terms, as a date in the app's language. */
 export function museNoticeChecked(): string {
-  const date = new Date(2026, 11, 18).toLocaleDateString(locale, {
+  const date = new Date(2026, 11, 20).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',

@@ -58,6 +58,7 @@ export type MexericaVoiceSettings = {
    * list is neither offered nor called, and a request for it is refused with its own error.
    */
   dictationProviders?: readonly string[]
+  metaDictationAuthorized?: boolean
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -160,6 +161,7 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
       optional('MEXERICA_VOICE_DICTATION_PROVIDERS'),
       DEFAULT_DICTATION_PROVIDERS,
     ),
+    metaDictationAuthorized: enabled && bool('MEXERICA_VOICE_META_DICTATION_AUTHORIZED', false),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
     maxCallSeconds:

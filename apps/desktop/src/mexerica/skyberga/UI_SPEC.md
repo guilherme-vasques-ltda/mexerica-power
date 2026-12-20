@@ -1448,16 +1448,17 @@ Faixa entre o corpo e o composer, com borda Laranja:
 Aviso âmbar com `role="alert"`, sempre com estas três frases: o motivo, “Microfone e tela estão
 pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
 
-| `pausedReason`          | Título                               | Botões                               |
-| ----------------------- | ------------------------------------ | ------------------------------------ |
-| `protected_app`         | Live pausado: app protegido          | Continuar o Live, Encerrar o Live    |
-| `secure_input`          | Live pausado: campo de senha         | Continuar o Live, Encerrar o Live    |
-| `user_interrupted`      | Live pausado: você interrompeu       | Continuar o Live, Encerrar o Live    |
-| `mic_muted`             | Live pausado: microfone silenciado   | Reativar microfone, Encerrar o Live  |
-| `window_lost`           | Live pausado: perdi a janela         | Continuar o Live, Encerrar o Live    |
-| `provider_disconnected` | Live pausado: {provedor} desconectou | Continuar o Live, Encerrar o Live    |
-| `consent_revoked`       | Live pausado: permissão retirada     | Abrir Configurações, Encerrar o Live |
-| `cost_cap`              | Live pausado: teto de custo atingido | Abrir Configurações, Encerrar o Live |
+| `pausedReason`          | Título                                           | Botões                               |
+| ----------------------- | ------------------------------------------------ | ------------------------------------ |
+| `protected_app`         | Live pausado: app protegido                      | Continuar o Live, Encerrar o Live    |
+| `secure_input`          | Live pausado: campo de senha                     | Continuar o Live, Encerrar o Live    |
+| `user_interrupted`      | Live pausado: você interrompeu                   | Continuar o Live, Encerrar o Live    |
+| `mic_muted`             | Live pausado: microfone silenciado               | Reativar microfone, Encerrar o Live  |
+| `window_lost`           | Live pausado: perdi a janela                     | Continuar o Live, Encerrar o Live    |
+| `provider_disconnected` | Live pausado: {provedor} desconectou             | Continuar o Live, Encerrar o Live    |
+| `consent_revoked`       | Live pausado: permissão retirada                 | Abrir Configurações, Encerrar o Live |
+| `cost_cap`              | Live pausado: teto de custo atingido             | Abrir Configurações, Encerrar o Live |
+| `usage_unavailable`     | Live pausado: {provedor} parou de informar o uso | Continuar o Live, Encerrar o Live    |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some.
@@ -1465,12 +1466,20 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
   escolha ou a permissão mudou, o botão vira **Abrir Configurações** com a frase “A escolha do
   Live ou a permissão mudou nas Configurações. Confira lá primeiro.”
 - Pausa por privacidade nunca oferece **Reativar microfone**.
-- `provider_disconnected` diz “Não troquei de provedor.”
+- `provider_disconnected` diz “Não troquei de provedor.” Na Conversa natural (beta), o texto
+  concorda com o nome: “a Conversa natural (beta) desconectou”.
 - `cost_cap`: o Main fecha a conexão, o microfone e a tela quando o custo estimado da sessão
   chega ao teto. Continuar e Reativar microfone recusam com `live_cost_cap` enquanto o teto não
   subir; uma sessão nova do Skyberga começa do zero.
+- `cost_cap` antes do teto (o gasto estimado no snapshot é menor que o teto, porque o Main
+  reservou margem para uso ainda não informado): o título vira “Live pausado: perto do teto de
+  custo” e a frase diz “Pausei em cerca de {gasto} de {teto} (estimativa)”. Sem os números no
+  snapshot, fica o texto do teto atingido.
+- `usage_unavailable`: o Gemini Live Duplex parou de mandar a leitura de uso. Não é desconexão:
+  sem números novos o Main não consegue manter o custo abaixo do teto e fecha a transmissão.
+  Continuar abre uma transmissão nova, medida de novo.
 
-### 22.5 Os 21 erros
+### 22.5 Os 22 erros
 
 Aviso vermelho com `role="alert"`, o código em `data-live-error` e **Entendi**. Nenhum botão e
 nenhuma frase leva a outro provedor ou a outra credencial.
@@ -1483,6 +1492,9 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - `live_protected_app`, `live_secure_input`: “Nada foi enviado.”
 - `live_consent_revoked`: “A permissão do Jev não vale aqui.”
 - `live_cost_cap`: “Esta sessão chegou ao teto de custo” e leva às Configurações.
+- `live_usage_unavailable`: Continuar ou Reativar microfone recusados porque a leitura de uso
+  parou. Diz “Os números de uso pararam de chegar” e que o Live continua pausado; nunca fala em
+  regra de segurança, em “nada foi enviado” nem em desconexão.
 - `live_stale_generation`, `live_policy_denied`, `live_comm_error`: dizem que nada foi feito,
   ou que não se sabe se o pedido chegou.
 - Um erro que não cabe na transmissão pedida (`isLiveErrorFor`: outro provedor, ou chave numa

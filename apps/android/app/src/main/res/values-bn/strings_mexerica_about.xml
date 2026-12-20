@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Mexerica সম্পর্কে</string>
+    <string name="mexerica_about_version">সংস্করণ</string>
+    <string name="mexerica_about_version_unavailable">সংস্করণ পাওয়া যাচ্ছে না</string>
+    <string name="mexerica_about_copy">সংস্করণ কপি করুন</string>
+    <string name="mexerica_about_copied">সংস্করণ কপি হয়েছে</string>
+    <string name="mexerica_about_copy_failed">কপি করা যায়নি। সংস্করণটি নির্বাচন করে নিজে কপি করুন।</string>
+    <string name="mexerica_about_open_failed">লিঙ্ক খোলা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_about_help">সাহায্য</string>
+    <string name="mexerica_about_policies">নীতিমালা</string>
+    <string name="mexerica_about_downloads">ডাউনলোড</string>
+    <string name="mexerica_about_documentation">ডকুমেন্টেশন</string>
+    <string name="mexerica_about_website">ওয়েবসাইট</string>
+    <string name="mexerica_about_terms">পরিষেবার শর্তাবলি</string>
+    <string name="mexerica_about_privacy">গোপনীয়তা নীতি</string>
+    <string name="mexerica_about_security">নিরাপত্তা</string>
+    <string name="mexerica_about_subprocessors">সাব-প্রসেসর</string>
+    <string name="mexerica_about_license">লাইসেন্স</string>
+    <string name="mexerica_about_notices">কপিরাইট নোটিশ</string>
+    <string name="mexerica_about_art_license">আর্ট লাইসেন্স</string>
+    <string name="mexerica_about_desktop">Mac, Windows ও Linux-এর জন্য অ্যাপ</string>
+    <string name="mexerica_about_ios_beta">iPhone ও iPad বেটা</string>
+    <string name="mexerica_about_ios_beta_note">সীমিত আসনের TestFlight বেটা</string>
+    <string name="mexerica_about_chrome">Chrome এক্সটেনশন</string>
+    <string name="mexerica_about_policy_note">এগুলো পণ্যের নীতিমালা। আপনার নিজের গোপনীয়তার পছন্দ অ্যাপের সেটিংসেই থাকে।</string>
+</resources>

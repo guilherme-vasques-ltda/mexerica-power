@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Mexerica کے بارے میں</string>
+    <string name="mexerica_about_version">ورژن</string>
+    <string name="mexerica_about_version_unavailable">ورژن دستیاب نہیں</string>
+    <string name="mexerica_about_copy">ورژن کاپی کریں</string>
+    <string name="mexerica_about_copied">ورژن کاپی ہو گیا</string>
+    <string name="mexerica_about_copy_failed">کاپی نہیں ہو سکا۔ ورژن منتخب کر کے خود کاپی کریں۔</string>
+    <string name="mexerica_about_open_failed">لنک نہیں کھل سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_about_help">مدد</string>
+    <string name="mexerica_about_policies">پالیسیاں</string>
+    <string name="mexerica_about_downloads">ڈاؤن لوڈز</string>
+    <string name="mexerica_about_documentation">دستاویزات</string>
+    <string name="mexerica_about_website">ویب سائٹ</string>
+    <string name="mexerica_about_terms">سروس کی شرائط</string>
+    <string name="mexerica_about_privacy">رازداری کی پالیسی</string>
+    <string name="mexerica_about_security">سیکورٹی</string>
+    <string name="mexerica_about_subprocessors">ذیلی پروسیسرز</string>
+    <string name="mexerica_about_license">لائسنس</string>
+    <string name="mexerica_about_notices">کاپی رائٹ نوٹس</string>
+    <string name="mexerica_about_art_license">آرٹ لائسنس</string>
+    <string name="mexerica_about_desktop">Mac، Windows اور Linux کے لیے ایپ</string>
+    <string name="mexerica_about_ios_beta">iPhone اور iPad بیٹا</string>
+    <string name="mexerica_about_ios_beta_note">محدود جگہوں والا TestFlight بیٹا</string>
+    <string name="mexerica_about_chrome">Chrome ایکسٹینشن</string>
+    <string name="mexerica_about_policy_note">یہ پروڈکٹ کی پالیسیاں ہیں۔ آپ کی اپنی رازداری کی ترجیحات ایپ کی ترتیبات میں ہی رہتی ہیں۔</string>
+</resources>

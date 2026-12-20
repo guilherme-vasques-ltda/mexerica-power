@@ -5,6 +5,7 @@ import { mock, test } from 'node:test'
 const sent: { url: string; init: RequestInit }[] = []
 let calls = 0
 let account = { api: 'https://api.example.test', token: 'session', userId: 'person-a' }
+let museTerms: unknown = null
 
 mock.module('../main/account-leave-core.ts', {
   namedExports: {
@@ -18,17 +19,25 @@ mock.module('../account-request.ts', {
     stillCurrent: () => {},
   },
 })
+const contract = await import('../../src/mexerica/voice/contract.ts')
+
+mock.module('../../src/mexerica/voice/contract.ts', {
+  namedExports: { ...contract, MUSE_TERMS_VERSION: 2 },
+})
 globalThis.fetch = (async (url: string, init: RequestInit) => {
   calls += 1
   sent.push({ url, init })
 
-  return new Response(JSON.stringify({ text: 'oi', language: 'pt' }), {
+  const answer = url.endsWith('/dictation/muse-terms') ? museTerms : { text: 'oi', language: 'pt' }
+
+  return new Response(JSON.stringify(answer), {
     headers: { 'content-type': 'application/json' },
   })
 }) as typeof fetch
 
 const { transcribeAsNuphos, transcribeOnServer, transcribeWithProvider } =
   await import('./voice-transcription.ts')
+const { requestMuseKey, revokeMuseTerms } = await import('./muse-dictation-consent.ts')
 const A = 'person-a@https://api.example.test'
 const take = { filename: 'take.webm', bytes: new Uint8Array([1, 2, 3]), contentType: 'audio/webm' }
 
@@ -120,4 +129,64 @@ test("a provider take carries its length in whole seconds, and only the person's
   const seconds = sent.map(({ init }) => (init.body as FormData).get('seconds'))
 
   assert.deepEqual(seconds, ['12', null, null, null])
+})
+
+test('Muse uploads nothing to an old server, a revoked consent, or an unrecognized notice', async () => {
+  for (const answer of [
+    null,
+    { version: 1, accepted: true },
+    { version: 2, accepted: false },
+    { version: 2, accepted: 'true' },
+    { version: 3, accepted: true },
+  ]) {
+    sent.length = 0
+    museTerms = answer
+    await assert.rejects(transcribeWithProvider(A, 'meta', take))
+    assert.deepEqual(
+      sent.map(({ init }) => [init.method, init.body]),
+      [['GET', undefined]],
+    )
+  }
+})
+
+test('Muse uploads the current notice version only after a fresh consent read', async () => {
+  sent.length = 0
+  museTerms = { version: 2, accepted: true }
+
+  await transcribeWithProvider(A, 'meta', take)
+  assert.deepEqual(
+    sent.map(({ init }) => init.method),
+    ['GET', 'POST'],
+  )
+  assert.equal((sent[1]?.init.body as FormData).get('museTermsVersion'), '2')
+  assert.equal(sent[0]?.init.redirect, 'error')
+})
+
+test('Meta key actions require a compatible deployment; withdrawing sends no audio or key', async () => {
+  const keyPath = '/mexerica-voice/keys/meta'
+
+  sent.length = 0
+  museTerms = { version: 1, accepted: true }
+  await assert.rejects(requestMuseKey('PUT', keyPath, { key: 'fixture-key' }))
+  await assert.rejects(requestMuseKey('POST', `${keyPath}/test`))
+  assert.deepEqual(
+    sent.map(({ init }) => [init.method, init.body]),
+    [
+      ['GET', undefined],
+      ['GET', undefined],
+    ],
+  )
+
+  sent.length = 0
+  museTerms = { version: 2, accepted: false }
+  await requestMuseKey('PUT', keyPath, { key: 'fixture-key' })
+  assert.deepEqual(await revokeMuseTerms(), { version: 2, accepted: false })
+  assert.deepEqual(
+    sent.map(({ init }) => [init.method, init.body]),
+    [
+      ['GET', undefined],
+      ['PUT', JSON.stringify({ key: 'fixture-key' })],
+      ['DELETE', undefined],
+    ],
+  )
 })

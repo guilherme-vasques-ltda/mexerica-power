@@ -6,6 +6,14 @@ type UsageField =
   | 'cacheWriteTokens'
   | 'reasoningTokens'
 
+export type ModelCallUsage = Partial<Record<UsageField, number | null>> & {
+  id: string
+  modelId: string
+  dispatchedAt: number
+  route: string
+  outcome: 'completed' | 'incomplete' | 'cancelled' | 'failed'
+}
+
 export function turnUsage(operations: readonly unknown[]) {
   if (!operations.length) return
   const total = (name: UsageField) => {
