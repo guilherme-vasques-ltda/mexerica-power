@@ -15,6 +15,7 @@ export function todoToolRefs(part: Part): EntityRef[] {
   )
     return []
   const output = record(part.output)
+
   if (
     Array.isArray(output?.todos) &&
     !output.todos.some((row: unknown) => record(row)?.status === 'requires_user_auth')
