@@ -167,10 +167,15 @@ pedido em `POST /v1/sessions/{id}/prompts` (`<chave>_p`). Status lê
 `GET /v1/sessions/{id}/requests/{request_id}`: `accepted` e `delivered` seguem
 rodando, `completed` conclui, `interrupted` e `cancelled` param, `failed` falha.
 O resultado autorizado é só o texto do turno daquele pedido em
-`GET /v1/sessions/{id}/events?after=N`: começa no recibo em que o pedido passa a
-rodar, segue em recibos repetidos do mesmo pedido e termina no recibo final dele
-ou quando outro pedido começa (recibo de outro pedido que não seja `accepted`, ou
-registro `state` com outro pedido). Lê até 4 páginas de 256 registros; além disso
+`GET /v1/sessions/{id}/events?after=N` (`rest-cloudroom-turn.ts`): começa no
+registro `state` `starting_turn`/`running` do pedido ou no recibo em que ele passa
+a rodar, o que vier primeiro (o core pode gravar texto antes do recibo
+`delivered`), segue em recibos repetidos do mesmo pedido e termina no recibo final
+dele ou quando outro prompt começa de fato (`state` `starting_turn`/`running` de
+outro pedido, ou recibo `delivered` de outro prompt). Recibos de fila de outros
+pedidos (`accepted`, `cancelled`, o `completed` de um `cancel`) e de orientação
+ao turno não cortam. Um `text_delta` com `request_id` conta pelo pedido que nomeia;
+sem ele, conta se estiver dentro do turno. Lê até 4 páginas de 256 registros; além disso
 devolve o que leu com a marca de resposta incompleta. Falha de leitura ou página
 fora do formato não segura o status: o resumo vira a marca de resposta
 indisponível. Envio incerto guarda o `runId` determinístico, para conferir depois

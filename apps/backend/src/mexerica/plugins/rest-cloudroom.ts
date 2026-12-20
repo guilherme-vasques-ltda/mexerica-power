@@ -9,6 +9,7 @@ import {
 } from '../../lib/net/safe-outbound'
 
 import { Blocked, Rejected } from './adapter'
+import { delta, turn } from './rest-cloudroom-turn'
 import { id, input, mutation, parse, remoteInput, requireValid, summary } from './rest-shared'
 
 import type { Adapter, Remote, Target } from './adapter'
@@ -49,14 +50,6 @@ const statuses = new Map<string, Remote['status']>([
   ['interrupted', 'stopped'],
   ['cancelled', 'stopped'],
   ['failed', 'failed'],
-])
-const ended = new Set([
-  'completed',
-  'interrupted',
-  'cancelled',
-  'failed',
-  'unknown',
-  'unknown_after_restart',
 ])
 const textLimit = 16_000
 const incomplete = '\n[resposta incompleta: o registro passou do limite lido]'
@@ -137,28 +130,6 @@ function same(data: unknown, session: string): void {
   if (parse(accepted, data).session_id !== session) throw new Error('Sessão divergente.')
 }
 
-function text(data: unknown): string {
-  if (typeof data !== 'object' || data === null) return ''
-  const { delta, text: value } = data as { delta?: unknown; text?: unknown }
-
-  if (typeof delta === 'string') return delta
-
-  return typeof value === 'string' ? value : ''
-}
-
-/** Where a record moves this turn: it starts on its own delivery and ends on its own end or another turn's start. */
-function turn(kind: string, data: unknown, runId: string | undefined): 'start' | 'end' | undefined {
-  if ((kind !== 'receipt' && kind !== 'state') || typeof data !== 'object' || data === null)
-    return undefined
-  const { request_id: request, state } = data as { request_id?: unknown; state?: unknown }
-
-  if (typeof request !== 'string') return undefined
-  if (request !== runId) return kind === 'state' || state !== 'accepted' ? 'end' : undefined
-  if (kind !== 'receipt' || state === 'accepted') return undefined
-
-  return typeof state === 'string' && ended.has(state) ? 'end' : 'start'
-}
-
 export function createCloudroom(call: CoreRequest): Adapter {
   async function reply(root: string, token: string, remote: Remote): Promise<string | undefined> {
     let after = 0
@@ -177,10 +148,13 @@ export function createCloudroom(call: CoreRequest): Adapter {
         after = record.sequence
         const step = turn(record.kind, record.data, remote.runId)
 
+        if (step === 'end' && found) return summary(out, token)
         if (step === 'start') found = true
-        else if (step === 'end' && found) return summary(out, token)
-        else if (found && record.kind === 'text_delta')
-          out = (out + text(record.data)).slice(0, textLimit)
+        if (record.kind !== 'text_delta') continue
+        const { text, mine } = delta(record.data, remote.runId)
+
+        if (mine) found = true
+        if (mine ?? found) out = (out + text).slice(0, textLimit)
       }
       if (records.length < pageSize) return found ? summary(out, token) : undefined
     }
