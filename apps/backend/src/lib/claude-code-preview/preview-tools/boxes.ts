@@ -145,7 +145,7 @@ export function boxToolModule(
           .strict(),
         execute: async ({ accountId, name, vcpus, provider }) => {
           if (provider && !isInstabox(provider))
-            return createDriverBox(ctx, provider, boxToolDeps(boxDeps), accountId)
+            return createDriverBox(ctx, provider, boxToolDeps(boxDeps))
           const accounts = await teamAccounts(ctx)
           const account = accountId ?? (accounts.length === 1 ? accounts[0]?.id : undefined)
 

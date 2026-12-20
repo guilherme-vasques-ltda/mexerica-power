@@ -23,18 +23,31 @@ const boxDevice = {
   box: { provider: 'instabox', teamId: 'team1', sandboxId: 'm_1', accountId: 'acc' },
 } as AgentDevice
 
-function setup(state = 'stopped', answer: CardOutcome = 'approved', limit = true) {
+function setup(
+  state = 'stopped',
+  answer: CardOutcome = 'approved',
+  limit = true,
+  device: AgentDevice = boxDevice,
+) {
   const fixture = lifecycleFixture()
-  const api = fakeInstabox({ m_1: state }, [{ id: 'sn_a', name: 'a', sourceMachineId: 'm_1' }])
+  const api = fakeInstabox({ m_1: state }, [{ id: 'sn_a', name: 'a', sourceMachineId: 'm_1' }], {
+    m_1: 2,
+  })
   const levels: string[] = []
   const cards: BoxCardRequest[] = []
+  const spends: unknown[] = []
   const deps: BoxToolDeps = {
     lifecycle: fixture.deps,
     access: () => Promise.reject(new Error('instabox Boxes are found the origin’s way')),
     instaboxConnection: async () => api.conn,
     instaboxSize: async (vcpus) => ({ vcpus, memMiB: vcpus * 2048 }),
-    withinAccountLimit: async () => limit,
+    withinAccountLimit: async (_ctx, _provider, _action, spend) => {
+      spends.push(spend)
+
+      return limit
+    },
     boxAccounts: async () => [],
+    countAccountUse: async () => {},
     card: async (_ctx, request) => {
       cards.push(request)
 
@@ -46,12 +59,12 @@ function setup(state = 'stopped', answer: CardOutcome = 'approved', limit = true
   const originBox = async (level: 'manage' | 'owner') => {
     levels.push(level)
 
-    return boxDevice
+    return device
   }
   const run = (input: Omit<UpdateBoxInput, 'deviceId'>) =>
     updateBox(person, { deviceId: 'd1', ...input }, originBox, deps)
 
-  return { api, levels, run, cards, calls: fixture.calls }
+  return { api, levels, run, cards, spends, calls: fixture.calls }
 }
 
 describe('update_box on instabox', () => {
@@ -139,6 +152,14 @@ describe('update_box on instabox', () => {
       expect(cards).toEqual([])
       expect(api.sent).toEqual([...sent, 'PATCH /v1/machines/m_1 {"vcpus":4,"memMiB":8192}'])
     }
+  })
+
+  test('resize weighs what grows from the vCPUs the machine has now, not those it was created with', async () => {
+    const created8 = { ...boxDevice, box: { ...boxDevice.box, vcpus: 8 } } as AgentDevice
+    const { run, spends } = setup('stopped', 'approved', true, created8)
+
+    await run({ action: 'resize', vcpus: 4 })
+    expect(spends).toEqual([{ vcpus: 2, accountId: 'acc' }])
   })
 
   test('with no account limit in place, resize asks on the card and a no leaves the Box as it is', async () => {

@@ -7,6 +7,7 @@ import { isDestructiveBoxAction } from './actions'
 import {
   deleteMachineSnapshot,
   listMachineSnapshots,
+  machineVcpus,
   resizeMachine,
   requireOwnSnapshot,
   restoreMachine,
@@ -77,7 +78,7 @@ export async function updateInstaboxBox(
       case 'resize': {
         const size = await deps.instaboxSize(vcpus, box)
 
-        const vcpusMore = Math.max(0, size.vcpus - (box.vcpus ?? 0))
+        const vcpusMore = Math.max(0, size.vcpus - ((await machineVcpus(conn, sandboxId)) ?? 0))
 
         await ask({
           detail: `${String(size.vcpus)} vCPU`,

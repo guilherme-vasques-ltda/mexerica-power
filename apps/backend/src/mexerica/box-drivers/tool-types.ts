@@ -31,6 +31,13 @@ export type BoxToolDeps = {
     action: string,
     spend?: BoxSpend,
   ) => Promise<boolean>
+  /** After a yes on the card, what the action ordered or grew still counts on the account. */
+  countAccountUse: (
+    ctx: BoxToolCtx,
+    provider: string,
+    action: string,
+    spend?: BoxSpend,
+  ) => Promise<void>
   /** The team's accounts with a provider, as the Bot may see them: never their key. */
   boxAccounts: (teamId: string, provider: string) => Promise<BoxAccountView[]>
   card: BoxCard

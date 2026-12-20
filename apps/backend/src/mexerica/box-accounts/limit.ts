@@ -5,6 +5,7 @@
 // account, no account, a key the provider refused, a cost that cannot be projected, a limit that
 // cannot be read: all are false, never a silent yes.
 import { teamBoxUsage, teamVcpuLimit } from '@/lib/agent/devices/box-instabox-limit'
+import { AppError } from '@/lib/errors'
 
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 import { BOX_DRIVERS } from '../box-drivers/registry'
@@ -60,54 +61,169 @@ export function accountFor(accounts: BoxAccount[], accountId?: string) {
 const sizeAllowed = (account: BoxAccount, size?: string) =>
   account.limits.sizes.length === 0 || (size !== undefined && account.limits.sizes.includes(size))
 
-/** With a dollar cap, what was spent today plus `hours` of `size` must stay within it. */
-async function costFits(
+const HOUR_MS = 3_600_000
+const hoursBetween = (from: Date, to: Date) =>
+  Math.max(0, (to.getTime() - from.getTime()) / HOUR_MS)
+
+/** Today's start and end, UTC, as the provider's daily spending counts them. */
+function dayOf(now: Date) {
+  const start = new Date(`${now.toISOString().slice(0, 10)}T00:00:00Z`)
+
+  return {
+    day: start.toISOString().slice(0, 10),
+    start,
+    end: new Date(start.getTime() + 24 * HOUR_MS),
+  }
+}
+
+/** The account's usage today: a new day starts empty, a reservation older than PENDING_MS ends. */
+function usageToday(account: BoxAccount, now: Date): BoxAccountUsage & { usd: number } {
+  const { day } = dayOf(now)
+  const usage = account.usage
+  const same = usage?.day === day
+
+  return {
+    day,
+    creates: same ? usage.creates : 0,
+    usd: same ? (usage.usd ?? 0) : 0,
+    ...(same && usage.unmeasured ? { unmeasured: true } : {}),
+    pending: (usage?.pending ?? []).filter((at) => now.getTime() - at.getTime() < PENDING_MS),
+    rev: usage?.rev ?? 0,
+  }
+}
+
+type Support = NonNullable<ReturnType<AccountLimitDeps['drivers']['boxDriver']>>['account']
+
+/** `hours` of `size`; undefined when the size or its price is unknown. */
+async function projectedUsd(support: Support, size: string | undefined, hours: number) {
+  if (size === undefined) return undefined
+  const price = await support?.priceUsdPerHour?.(size).catch(() => undefined)
+
+  return price === undefined ? undefined : price * hours
+}
+
+/** What an action adds to the account today: one more creation, and its projected cost. */
+async function operation(
   deps: AccountLimitDeps,
   account: BoxAccount,
   provider: string,
-  size: string | undefined,
-  hours: number,
+  action: string,
+  spend: BoxSpend,
+) {
+  const now = deps.now()
+  const left = hoursBetween(now, dayOf(now).end)
+  const support = deps.drivers.boxDriver(provider)?.account
+  const hours =
+    action === 'extend'
+      ? Math.min(spend.hours ?? DAY_HOURS, left)
+      : Math.min(account.limits.autoStopHours, left)
+  const creates = action === 'create' || action === 'fork' ? 1 : 0
+
+  return { now, support, creates, usd: await projectedUsd(support, spend.size, hours) }
+}
+
+/**
+ * What the account's machines from before today run up today, which the provider may not have
+ * reported yet: each one active or ending, from midnight until it ends, stops automatically or the
+ * day does. Undefined when any active machine's price is unknown.
+ */
+async function carriedOverUsd(
+  machines: CloudMachine[],
+  support: Support,
+  now: Date,
+): Promise<number | undefined> {
+  const { start, end } = dayOf(now)
+  let total = 0
+
+  for (const machine of machines) {
+    const stop = machine.endingAt ?? machine.expiresAt ?? end
+    const hours = machine.createdAt < start ? hoursBetween(start, stop < end ? stop : end) : 0
+
+    if (machine.endingAt && hours === 0) continue
+    const usd = await projectedUsd(support, machine.size, hours)
+
+    if (usd === undefined) return undefined
+    total += usd
+  }
+
+  return total
+}
+
+/**
+ * With a dollar cap: what the provider reports spent today, what the day's operations were
+ * projected to cost, what earlier machines run up today and this action's cost stay within it.
+ * Anything that cannot be read or projected is false.
+ */
+async function costFits(
+  account: BoxAccount,
+  machines: CloudMachine[],
+  usage: ReturnType<typeof usageToday>,
+  op: Awaited<ReturnType<typeof operation>>,
 ) {
   const cap = account.limits.usdPerDay
 
   if (cap === undefined) return true
-  const support = deps.drivers.boxDriver(provider)?.account
-  const [spent, price] = await Promise.all([
-    support?.spentTodayUsd?.(account._id),
-    size === undefined ? undefined : support?.priceUsdPerHour?.(size),
+  if (op.usd === undefined || usage.unmeasured) return false
+  const [spent, carried] = await Promise.all([
+    op.support?.spentTodayUsd?.(account._id),
+    carriedOverUsd(machines, op.support, op.now),
   ])
 
-  if (spent === undefined || price === undefined) return false
+  if (spent === undefined || carried === undefined) return false
 
-  return spent + price * Math.min(hours, DAY_HOURS) <= cap
+  return spent + usage.usd + carried + op.usd <= cap
 }
 
-async function newMachineFits(
+/** Adds `op` to the day's usage; false when another reservation got there first. */
+function record(
+  deps: AccountLimitDeps,
+  account: BoxAccount,
+  usage: ReturnType<typeof usageToday>,
+  op: Awaited<ReturnType<typeof operation>>,
+) {
+  const unmeasured = usage.unmeasured === true || op.usd === undefined
+
+  return deps.reserve(account, {
+    day: usage.day,
+    creates: usage.creates + op.creates,
+    usd: usage.usd + (op.usd ?? 0),
+    ...(unmeasured ? { unmeasured } : {}),
+    pending: op.creates ? [...usage.pending, op.now] : usage.pending,
+    rev: usage.rev + 1,
+  })
+}
+
+const SPENDING = ['create', 'fork', 'resize', 'extend']
+
+async function fits(
   deps: AccountLimitDeps,
   account: BoxAccount,
   provider: string,
-  size?: string,
+  action: string,
+  spend: BoxSpend,
 ) {
-  if (!sizeAllowed(account, size)) return false
-  const now = deps.now()
-  const day = now.toISOString().slice(0, 10)
-  const usage = account.usage
-  const creates = usage?.day === day ? usage.creates : 0
-  const pending = (usage?.pending ?? []).filter((at) => now.getTime() - at.getTime() < PENDING_MS)
-  const running = (await deps.machines(account.teamId)).filter(
-    (row) => row.provider === provider && row.accountId === account._id && !row.endingAt,
-  ).length
+  const { limits } = account
 
-  if (running + pending.length >= account.limits.maxRunning) return false
-  if (creates >= account.limits.createsPerDay) return false
-  if (!(await costFits(deps, account, provider, size, account.limits.autoStopHours))) return false
+  if (action === 'resize' && (spend.size === undefined || !sizeAllowed(account, spend.size)))
+    return false
+  if (action === 'extend' && (spend.hours === undefined || spend.hours > limits.autoStopHours))
+    return false
+  const op = await operation(deps, account, provider, action, spend)
+  const usage = usageToday(account, op.now)
+  const machines = (await deps.machines(account.teamId)).filter(
+    (row) => row.provider === provider && row.accountId === account._id,
+  )
 
-  return deps.reserve(account, {
-    day,
-    creates: creates + 1,
-    pending: [...pending, now],
-    rev: (usage?.rev ?? 0) + 1,
-  })
+  if (op.creates) {
+    const running = machines.filter((row) => !row.endingAt).length
+
+    if (!sizeAllowed(account, spend.size)) return false
+    if (running + usage.pending.length >= limits.maxRunning) return false
+    if (usage.creates >= limits.createsPerDay) return false
+  }
+  if (!(await costFits(account, machines, usage, op))) return false
+
+  return record(deps, account, usage, op)
 }
 
 async function decide(
@@ -126,26 +242,9 @@ async function decide(
     )
   const account = accountFor(await deps.accounts(teamId, provider), spend.accountId)
 
-  if (!account || account.keyRejectedAt) return false
-  switch (action) {
-    case 'create':
-    case 'fork':
-      return newMachineFits(deps, account, provider, spend.size)
-    case 'resize':
-      return (
-        spend.size !== undefined &&
-        sizeAllowed(account, spend.size) &&
-        costFits(deps, account, provider, spend.size, account.limits.autoStopHours)
-      )
-    case 'extend':
-      return (
-        spend.hours !== undefined &&
-        spend.hours <= account.limits.autoStopHours &&
-        costFits(deps, account, provider, spend.size, spend.hours)
-      )
-    default:
-      return false
-  }
+  if (!account || account.keyRejectedAt || !SPENDING.includes(action)) return false
+
+  return fits(deps, account, provider, action, spend)
 }
 
 /** BoxToolDeps.withinAccountLimit: whatever cannot be read asks the person instead. */
@@ -156,4 +255,29 @@ export function accountLimit(deps: AccountLimitDeps = defaultAccountLimitDeps())
     action: string,
     spend: BoxSpend = {},
   ): Promise<boolean> => decide(deps, ctx.teamId, provider, action, spend).catch(() => false)
+}
+
+/**
+ * After the person said yes on the card, the action still counts on the account: a creation in
+ * the day's total, its cost in what the day committed, or the rest of the day asks when its cost
+ * cannot be projected. instabox counts its machines where they start.
+ */
+export function accountUse(deps: AccountLimitDeps = defaultAccountLimitDeps()) {
+  return async (
+    ctx: { teamId: string },
+    provider: string,
+    action: string,
+    spend: BoxSpend = {},
+  ): Promise<void> => {
+    if (provider === 'instabox' || !SPENDING.includes(action)) return
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const account = accountFor(await deps.accounts(ctx.teamId, provider), spend.accountId)
+
+      if (!account) return
+      const op = await operation(deps, account, provider, action, spend)
+
+      if (await record(deps, account, usageToday(account, op.now), op)) return
+    }
+    throw new AppError(503, 'box_account_busy', 'The account is busy. Try again in a moment.')
+  }
 }

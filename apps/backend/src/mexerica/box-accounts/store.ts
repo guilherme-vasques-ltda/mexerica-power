@@ -25,11 +25,20 @@ export type BoxAccountLimits = {
 }
 
 /**
- * What the account ordered without a card: creations this UTC day, which a machine's end never
- * gives back, and the ones still being ordered. `rev` changes on every reservation, so two
+ * What the account ordered this UTC day, within its limit or on a card: creations, which a
+ * machine's end never gives back, the cost they and every resize or extension were projected to
+ * add, and the creations still being ordered. `rev` changes on every reservation, so two
  * reservations made at once cannot both pass.
  */
-export type BoxAccountUsage = { day: string; creates: number; pending: Date[]; rev: number }
+export type BoxAccountUsage = {
+  day: string
+  creates: number
+  usd?: number
+  /** Set once an operation's cost could not be projected: the rest of the day asks on a card. */
+  unmeasured?: boolean
+  pending: Date[]
+  rev: number
+}
 
 export type BoxAccount = {
   _id: string

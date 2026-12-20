@@ -57,6 +57,44 @@ describe('Box tool guards', () => {
     expect(await driver.state({ machineId: 'fake-1' })).toBe('gone')
   })
 
+  test('a machine that cannot be ordered yet reaches neither the account limit nor its count', async () => {
+    const { deps, spent } = setup()
+    const asked: string[] = []
+
+    await expect(
+      createDriverBox(person, 'fake', {
+        ...deps,
+        card: async (_ctx, request) => {
+          asked.push(request.action)
+
+          return 'approved'
+        },
+      }),
+    ).rejects.toThrow('cannot be created')
+    expect(spent).toEqual([])
+    expect(asked).toEqual([])
+  })
+
+  test('a yes on the card counts what it ordered on the account; within the limit or after a no, nothing more', async () => {
+    const counted: unknown[] = []
+    const withLimit = (within: boolean, answer: 'approved' | 'rejected'): BoxToolDeps => ({
+      ...setup().deps,
+      withinAccountLimit: async () => within,
+      countAccountUse: async (_ctx, provider, action, spend) => {
+        counted.push({ provider, action, spend })
+      },
+      card: async () => answer,
+    })
+    const spend = { accountId: 'acc1', size: 'small' }
+
+    await assertBoxCreation(person, 'fake', withLimit(false, 'approved'), 'Dev', spend)
+    await assertBoxCreation(person, 'fake', withLimit(true, 'approved'), 'Dev', spend)
+    await expect(
+      assertBoxCreation(person, 'fake', withLimit(false, 'rejected'), 'Dev', spend),
+    ).rejects.toMatchObject({ code: 'box_not_approved' })
+    expect(counted).toEqual([{ provider: 'fake', action: 'create', spend }])
+  })
+
   test('a turn with no origin, one no person is watching, or another thread’s creates and changes nothing', async () => {
     const { deps, calls, running } = setup(rich)
     const unattended = [

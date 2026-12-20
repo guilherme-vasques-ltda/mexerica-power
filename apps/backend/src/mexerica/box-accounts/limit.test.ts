@@ -4,7 +4,7 @@ import { NOW, machine } from '../box-drivers/lifecycle-fixture'
 import { boxDriverRegistry } from '../box-drivers/registry'
 import { fakeBoxDriver } from '../box-drivers/testing'
 
-import { accountLimit } from './limit'
+import { accountLimit, accountUse } from './limit'
 
 import type { AccountLimitDeps } from './limit'
 import type { BoxAccount, BoxAccountUsage } from './store'
@@ -208,6 +208,79 @@ describe('the account limit', () => {
 
     expect(both.filter(Boolean)).toHaveLength(1)
     expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+  })
+
+  test('what the day already committed counts against the dollar cap before the provider reports it', async () => {
+    const stored = storedAccount({
+      maxRunning: 10,
+      createsPerDay: 10,
+      autoStopHours: 4,
+      usdPerDay: 10,
+    })
+    const limit = limitWith({
+      accounts: stored.accounts,
+      reserve: stored.reserve,
+      spent: 0,
+      price: 1,
+    })
+
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limit(ctx, 'fake', 'extend', { size: 'small', hours: 4 })).toBe(true)
+    expect(stored.usage()).toMatchObject({ creates: 1, usd: 8 })
+    expect(await limit(ctx, 'fake', 'resize', { size: 'medium' })).toBe(false)
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+  })
+
+  test('machines from before today count until they stop or the day ends; one with no price asks', async () => {
+    const yesterday = new Date(NOW.getTime() - 24 * 3_600_000)
+    const capped = (machines: CloudMachine[]) =>
+      limitWith({
+        accounts: async () => [
+          account({ limits: { ...account().limits, autoStopHours: 4, usdPerDay: 25 } }),
+        ],
+        machines: async () => machines,
+        spent: 0,
+        price: 1,
+      })(ctx, 'fake', 'create', { size: 'small' })
+    const stopsAt18 = new Date(NOW.getTime() + 6 * 3_600_000)
+
+    expect(
+      await capped([onAccount('a', { createdAt: yesterday, size: 'small', expiresAt: stopsAt18 })]),
+    ).toBe(true)
+    expect(await capped([onAccount('a', { createdAt: yesterday, size: 'small' })])).toBe(false)
+    expect(
+      await capped([onAccount('a', { createdAt: yesterday, size: 'small', endingAt: NOW })]),
+    ).toBe(true)
+    expect(await capped([onAccount('a', { size: 'small' })])).toBe(true)
+    expect(await capped([onAccount('a')])).toBe(false)
+  })
+
+  test('a yes on the card still counts the creation and its cost; an unknown cost asks the rest of the day', async () => {
+    const stored = storedAccount({ maxRunning: 10, createsPerDay: 1, usdPerDay: 100 })
+    const deps = { accounts: stored.accounts, reserve: stored.reserve, spent: 0, price: 1 }
+    const limit = limitWith(deps)
+    const counted = accountUse({
+      accounts: stored.accounts,
+      machines: async () => [],
+      drivers: boxDriverRegistry([
+        {
+          ...fakeBoxDriver('fake').driver,
+          account: { verifyKey: async () => {}, priceUsdPerHour: async () => 1 },
+        },
+      ]),
+      instaboxFits: async () => false,
+      reserve: stored.reserve,
+      now: () => NOW,
+    })
+
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+    await counted(ctx, 'fake', 'create', { size: 'small' })
+    expect(stored.usage()).toMatchObject({ creates: 2, usd: 16 })
+    expect(stored.usage()?.unmeasured).toBeUndefined()
+    await counted(ctx, 'fake', 'resize', {})
+    expect(stored.usage()).toMatchObject({ creates: 2, unmeasured: true })
+    expect(await limit(ctx, 'fake', 'extend', { size: 'small', hours: 1 })).toBe(false)
   })
 
   test('instabox on the team’s own account always asks: its use cannot be measured here', async () => {

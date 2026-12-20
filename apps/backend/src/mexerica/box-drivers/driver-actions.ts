@@ -109,6 +109,7 @@ export async function updateDriverBox(
 
       await ask({ detail: size, spend: { accountId: row.accountId, size } })
       await driver.resize?.(machine, size)
+      await deps.lifecycle.machines.setSize(row._id, size)
 
       return done
     }
@@ -116,7 +117,10 @@ export async function updateDriverBox(
       const hours = need(input.hours, 'hours', action)
       const until = new Date(deps.now().getTime() + hours * 3_600_000)
 
-      await ask({ detail: `${String(hours)} h`, spend: { accountId: row.accountId, hours } })
+      await ask({
+        detail: `${String(hours)} h`,
+        spend: { accountId: row.accountId, size: row.size, hours },
+      })
       await driver.extend?.(machine, until)
       if (row.ephemeral) await deps.lifecycle.machines.setExpiresAt(row._id, until)
 

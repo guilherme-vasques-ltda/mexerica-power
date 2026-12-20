@@ -41,6 +41,9 @@ export function setup(options: { limit?: string; driver?: Partial<BoxDriver> } =
       return true
     },
     boxAccounts: async () => [],
+    countAccountUse: async (_ctx, provider, action) => {
+      spent.push(`counted:${provider}:${action}`)
+    },
     card: async () => 'approved',
     role: async () => 'ADMINISTRATOR',
     now: () => NOW,

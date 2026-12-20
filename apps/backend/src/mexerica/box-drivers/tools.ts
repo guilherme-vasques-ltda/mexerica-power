@@ -9,7 +9,7 @@ import { deviceAccessDeps, requireDeviceAccess } from '@/lib/agent/devices/box-a
 import { boxConnection } from '@/lib/agent/devices/box-instabox-account'
 import { QUICK_TIMEOUT_MS } from '@/lib/agent/devices/box-instabox-client'
 import { boxSize } from '@/lib/agent/devices/box-instabox-limit'
-import { accountLimit } from '@/mexerica/box-accounts/limit'
+import { accountLimit, accountUse } from '@/mexerica/box-accounts/limit'
 import { listBoxAccounts } from '@/mexerica/box-accounts/store'
 import { boxAccountView } from '@/mexerica/box-accounts/view'
 
@@ -76,33 +76,40 @@ export const isInstabox = (provider: string | undefined) => !provider || provide
  */
 const withPerson = (ctx: BoxToolCtx) => ctx.turnOrigin === 'user' && ctx.turnHuman === true
 
+type SpendingDeps = Pick<BoxToolDeps, 'withinAccountLimit' | 'countAccountUse' | 'card'>
+
 /** Spending within the account's limit goes ahead; over it, or with no account, the person's yes. */
 async function confirmSpending(
   ctx: BoxToolCtx,
   provider: string,
   request: BoxCardRequest,
   spend: BoxSpend,
-  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'>,
+  deps: SpendingDeps,
 ) {
-  if (!(await deps.withinAccountLimit(ctx, provider, request.action, spend)))
-    await confirmOnCard(ctx, request, deps.card)
+  if (await deps.withinAccountLimit(ctx, provider, request.action, spend)) return
+  await confirmOnCard(ctx, request, deps.card)
+  await deps.countAccountUse(ctx, provider, request.action, spend)
 }
 
 /** What a new machine would be: its size and the account billed, as the card names them. */
 export type BoxCreation = BoxSpend & { account?: string; detail?: string }
 
-/** Creating a machine: only in a turn a person started, and within the account's limit. */
-export async function assertBoxCreation(
-  ctx: BoxToolCtx,
-  provider: string,
-  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'> = defaultBoxToolDeps(),
-  box = provider,
-  { account, detail, ...spend }: BoxCreation = {},
-): Promise<void> {
+function assertPerson(ctx: BoxToolCtx) {
   if (!withPerson(ctx))
     throw new Error(
       'A computer is created only in a turn a person started. Ask the person to create it.',
     )
+}
+
+/** Creating a machine: only in a turn a person started, and within the account's limit. */
+export async function assertBoxCreation(
+  ctx: BoxToolCtx,
+  provider: string,
+  deps: SpendingDeps = defaultBoxToolDeps(),
+  box = provider,
+  { account, detail, ...spend }: BoxCreation = {},
+): Promise<void> {
+  assertPerson(ctx)
   const request: BoxCardRequest = {
     action: 'create',
     deviceId: '',
@@ -119,7 +126,7 @@ export async function assertInstaboxCreation(
   account: { id: string; label: string },
   vcpus: number | undefined,
   box: string,
-  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'> = defaultBoxToolDeps(),
+  deps: SpendingDeps = defaultBoxToolDeps(),
   sizeOf: typeof boxSize = boxSize,
 ): Promise<void> {
   const size = withPerson(ctx)
@@ -147,7 +154,7 @@ export async function confirmBoxAction(
   ctx: BoxToolCtx,
   provider: string,
   request: Omit<BoxCardRequest, 'action'> & { action: BoxToolAction; spend?: BoxSpend },
-  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'>,
+  deps: SpendingDeps,
 ): Promise<void> {
   const { action } = request
 
@@ -209,26 +216,19 @@ export async function listDriverBoxes(
   }
 }
 
-/** A machine at a provider with a driver is ordered only once its computer can join safely. */
+/**
+ * A machine at a provider with a driver is ordered only once its computer can join safely; until
+ * then nothing reaches the account's limit or its count, as nothing would be ordered.
+ */
 export async function createDriverBox(
   ctx: BoxToolCtx,
   provider: string,
   deps: BoxToolDeps = defaultBoxToolDeps(),
-  accountId?: string,
 ): Promise<never> {
   requireBoxDriver(deps, provider)
-  if (withPerson(ctx) && (await deps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
+  assertPerson(ctx)
+  if ((await deps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
     throw new Error('Only a team administrator can create a computer.')
-  const accounts = withPerson(ctx) ? await deps.boxAccounts(ctx.teamId, provider) : []
-  const account = accountId
-    ? accounts.find((a) => a.id === accountId)
-    : accounts.length === 1
-      ? accounts[0]
-      : undefined
-
-  await assertBoxCreation(ctx, provider, deps, provider, {
-    ...(account ? { accountId: account.id, account: account.label } : {}),
-  })
   throw new Error(`Computers from ${provider} cannot be created from a conversation yet.`)
 }
 
@@ -263,6 +263,7 @@ export function defaultBoxToolDeps(): BoxToolDeps {
     instaboxConnection: (box) => boxConnection(box, QUICK_TIMEOUT_MS),
     instaboxSize: (vcpus, box) => boxSize(vcpus, box),
     withinAccountLimit: accountLimit(),
+    countAccountUse: accountUse(),
     boxAccounts: async (teamId, provider) =>
       (await listBoxAccounts(teamId, provider)).map(boxAccountView),
     card: askBoxCard,
