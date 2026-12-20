@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api } from '../../api'
+import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+
 import { hasLifecycleField } from './api'
 import { useConversationLifecycleEnabled } from './preference'
-import { useAgentSessions } from '../../components/sidebar/agentSessions'
 
 import type { AgentConversation } from '../../api'
 import type { ConversationLifecycleFilter } from './contract'
@@ -16,7 +17,7 @@ export function useSidebarLifecycleListing(teamId: string) {
   const lifecyclePref = useConversationLifecycleEnabled()
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
   const listing = useAgentSessions(teamId, lifecyclePref ? lifecycleFilter : undefined)
-  const needsProbe = lifecyclePref && listing.data !== undefined && listing.data.length === 0
+  const needsProbe = lifecyclePref && listing.data?.length === 0
   const probe = useQuery(
     {
       queryKey: [...queryKeys.agentSessions(teamId), 'lifecycle-probe'],

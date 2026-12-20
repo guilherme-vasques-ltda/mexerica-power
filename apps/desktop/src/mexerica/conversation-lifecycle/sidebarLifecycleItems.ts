@@ -4,8 +4,8 @@ import { AlarmClock, CalendarClock, CheckCircle2, RotateCcw } from 'lucide-react
 import { t } from '../../i18n'
 import { snoozeTimes } from '../../views/inbox/snooze'
 
-import type { ConversationLifecycle, ConversationLifecycleChange } from './contract'
 import type { ContextMenuItem } from '../../components/ContextMenu'
+import type { ConversationLifecycle, ConversationLifecycleChange } from './contract'
 
 export function lifecycleMenuItems({
   lifecycle,

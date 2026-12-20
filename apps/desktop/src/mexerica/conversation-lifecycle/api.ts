@@ -1,11 +1,11 @@
 import { api } from '../../api.ts'
 
+import type { AgentConversation, AgentConversationsPage } from '../../api/agent-types'
 import type {
   ConversationLifecycleChange,
   ConversationLifecycleResponse,
   ConversationLifecycleStatus,
 } from './contract'
-import type { AgentConversation, AgentConversationsPage } from '../../api/agent-types'
 
 /** The renderer side of the lifecycle contract: PUT/GET and the list filter param. */
 export const conversationLifecycleApi = {

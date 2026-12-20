@@ -1,11 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type {
-  ConversationLifecycleChange,
-  ConversationLifecycleFilter,
-  ConversationLifecycleResponse,
-  ConversationLifecycleStatus,
-} from '../mexerica/conversation-lifecycle/contract.ts'
-import type { ToolApprovalIdentity } from './agent-chat-types'
 
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 import { publishRuntimeStates } from '../lib/agentRuntimeStates.ts'
@@ -13,9 +6,13 @@ import { receiveConversationReadStates } from '../lib/agentUnreadSessions.ts'
 import { queryClient } from '../lib/query/client.ts'
 import { queryKeys } from '../lib/query/keys.ts'
 import { receiveSubAgents } from '../lib/subAgentIds.ts'
+import { conversationLifecycleAgentApi } from '../mexerica/conversation-lifecycle/agent-api.ts'
 
+import type { CloudCliProvider } from '../lib/cloudCli.ts'
+import type { ConversationLifecycleFilter } from '../mexerica/conversation-lifecycle/contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
-import type { DecisionAnswer } from './agent-chat-types.ts'
+import type { ToolApprovalIdentity, DecisionAnswer } from './agent-chat-types'
 import type { UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
   AgentCredentialSelection,
@@ -23,10 +20,9 @@ import type {
   GeneralAccess,
 } from './agent-types.ts'
 import type { LocalSessionSource } from './app-types.ts'
-import type { CloudCliProvider } from '../lib/cloudCli.ts'
-import type { AgentProvider } from '../types/runtime.ts'
 
 export const agentApi = {
+  ...conversationLifecycleAgentApi,
   agentResolveDecision: (
     sessionId: string,
     toolCallId: string,
@@ -166,17 +162,6 @@ export const agentApi = {
     window.api.agentSetBotInstructions(sessionId, instructions, teamId),
   agentSetConversationArchived: (sessionId: string, archived: boolean, teamId?: string) =>
     window.api.agentSetConversationArchived(sessionId, archived, teamId),
-  agentSetConversationLifecycle: (
-    sessionId: string,
-    change: ConversationLifecycleChange,
-    teamId?: string,
-  ): Promise<ConversationLifecycleResponse> =>
-    window.api.agentSetConversationLifecycle(sessionId, change, teamId),
-  agentGetConversationLifecycle: (
-    sessionId: string,
-    teamId?: string,
-  ): Promise<ConversationLifecycleStatus> =>
-    window.api.agentGetConversationLifecycle(sessionId, teamId),
   agentSetConversationWatched: (sessionId: string, watching: boolean, teamId?: string) =>
     window.api.agentSetConversationWatched(sessionId, watching, teamId),
   agentUnlinkConversationParent: (sessionId: string, teamId?: string) =>
