@@ -65,6 +65,18 @@ test('a trace keeps no storage ticket, in the span name or in its path', async (
   expect(JSON.stringify(seen)).not.toContain(ticket)
 })
 
+test('an external Bot private address never reaches a log line or a trace', () => {
+  const secret = `${'Zk3'.repeat(14)}q`
+  const logged = sanitizeProperties({
+    path: `/mexerica-bot-bridge/k/${secret}/mcp`,
+    in_flight: [`POST /mexerica-bot-bridge/k/${secret}/mcp (8 ms)`],
+    error: `fetch failed: https://app.example.test/mexerica-bot-bridge/k/${secret}/mcp`,
+  })
+
+  expect(JSON.stringify(logged)).not.toContain(secret)
+  expect(logged.path).toBe('/mexerica-bot-bridge/k/[key]/mcp')
+})
+
 test('other paths are left as they are', () => {
   expect(maskStorageTickets('/teams/t-1/agent/chat')).toBe('/teams/t-1/agent/chat')
 })

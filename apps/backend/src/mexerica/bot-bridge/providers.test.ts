@@ -20,6 +20,7 @@ test('each provider declares how it wakes; only bell and poll go through the bri
       { id: 'muse', wake: 'poll' },
     ],
     quota: 'connection',
+    privateAddress: ['muse'],
     agents: ['capy', 'devin'],
   })
 })
@@ -38,4 +39,8 @@ test('each credential gets its own lane and every lane shares one ceiling', () =
   expect(first).not.toContain('a'.repeat(43))
   expect(mcpSlotKeys()[0]).toEndWith(':anonymous')
   expect(mcpSlotKeys('a'.repeat(43))[0]).toBe(first)
+})
+
+test('with the private address switched off, no provider is offered one', () => {
+  expect(bridgeCapabilities(false).privateAddress).toEqual([])
 })

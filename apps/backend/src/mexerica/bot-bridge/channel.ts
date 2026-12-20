@@ -146,6 +146,24 @@ export async function enroll(scope: Scope, id: string, code: string) {
   return { credential: bearer }
 }
 
+/** A new secret for a connected link: the old address and header stop working at once. */
+export async function rotate(scope: Scope, id: string) {
+  const bearer = key()
+
+  await withTransaction(async (session) => {
+    await member(scope, session)
+    const won = await bridgeLinks().updateOne(
+      { ...live(scope), _id: id, bearer: { $exists: true } },
+      { $set: { bearer: hash(bearer) } },
+      { session },
+    )
+
+    if (!won.matchedCount) throw unavailable()
+  })
+
+  return { credential: bearer }
+}
+
 export async function attach(scope: Scope, id: string, channel: string, kind: Grant['kind']) {
   const guard = await channelGuard(scope, channel)
 
