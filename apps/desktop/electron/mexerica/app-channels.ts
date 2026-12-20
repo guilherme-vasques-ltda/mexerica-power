@@ -18,6 +18,7 @@ import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
+import { equivalentModelChannels } from './equivalent-models'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
 import {
@@ -59,6 +60,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...equivalentModelChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,

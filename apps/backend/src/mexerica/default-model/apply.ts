@@ -3,6 +3,7 @@ import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { logError } from '@/lib/observability'
 
+import { fallbackModelsCapabilities } from '../ai-fallback/routes'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
@@ -69,6 +70,7 @@ export const mexericaBotCapabilities = () => ({
   ...engineCapabilities(),
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
+  ...fallbackModelsCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>

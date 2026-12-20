@@ -1610,6 +1610,8 @@
   "GET /teams/:teamId/otto/scheduled": "member",
   "GET /teams/:teamId/default-model": "member",
   "PUT /teams/:teamId/default-model": "member",
+  "GET /teams/:teamId/equivalent-models": "admin",
+  "PUT /teams/:teamId/equivalent-models": "admin",
   "GET /teams/:teamId/linear": "member",
   "POST /teams/:teamId/linear/keys": "member",
   "PATCH /teams/:teamId/linear/keys/:id": "member",

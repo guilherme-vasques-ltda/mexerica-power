@@ -6,12 +6,15 @@ import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useConversationRuntimeMove } from '@/lib/test/doubles/conversation-runtime-move'
+import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota'
+import type { moveConversationRuntime } from './conversation-runtime-move'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { FallbackSettings } from '@/mexerica/ai-fallback/store'
 
 const TEAM_ID = '69e989027ab63e8d6a0ffcb6'
 const HOUR = 60 * 60_000
@@ -22,11 +25,13 @@ let usedPercent: Record<string, number>
 let offline: boolean
 let offlineCode: string
 let refusals: Record<string, string>
-let moves: { to: string; reason?: string; claimed?: boolean }[]
+type MoveOptions = NonNullable<Parameters<typeof moveConversationRuntime>[3]>
+let moves: ({ to: string } & MoveOptions)[]
 let updates: Record<string, unknown>[]
 let instances: RuntimeInstance[]
 let listedFor: (string | undefined)[]
 let continued: { actor?: string; sender?: string; source: string }[]
+let equivalent: FallbackSettings | null
 
 const instance = (id: string, extra: Partial<RuntimeInstance> = {}): RuntimeInstance => ({
   id,
@@ -71,6 +76,16 @@ useAgentDb({
     },
   }),
 })
+useDb({
+  db: () => ({
+    collection: (name: string) => ({
+      findOne: ({ _id }: { _id: string }) =>
+        Promise.resolve(
+          name === 'mexerica_ai_fallback_settings' && _id === TEAM_ID ? equivalent : null,
+        ),
+    }),
+  }),
+})
 useRuntimeCatalog({
   listRuntimeInstances: async (_teamId: string, userId?: string) => {
     listedFor.push(userId)
@@ -92,7 +107,7 @@ useConversationRuntimeMove({
     _conversation: AgentConversation,
     to: string,
     _userId: string,
-    options: { reason?: string; claimed?: boolean } = {},
+    options: MoveOptions = {},
   ) => {
     if (refusals[to]) throw new AppError(409, refusals[to], `${to} refused`)
     moves.push({ to, ...options })
@@ -117,6 +132,7 @@ beforeEach(() => {
   moves = []
   updates = []
   continued = []
+  equivalent = null
   installTurnRunner({
     claimAgentRunOrEnqueue: async ({ message }) => {
       continued.push({
@@ -357,6 +373,75 @@ test('a Codex usage limit counts as the agent failing, so the turn can fall back
       ),
     ),
   ).toBe(true)
+})
+
+test('leaving a grouped model skips unrelated choices and preserves chain order', async () => {
+  list = ['b', 'c', 'd', 'e']
+  instances = ['a', ...list].map((id) => instance(id))
+  conversation.initialSessionConfig = { model: 'primary' }
+  usedPercent = { a: 95 }
+  equivalent = {
+    enabled: true,
+    models: [
+      { runtimeId: 'a', model: 'primary' },
+      { runtimeId: 'e', model: 'last' },
+      { runtimeId: 'd', model: 'backup' },
+      { runtimeId: 'c', model: 'removed-model' },
+    ],
+  }
+  refusals = { c: 'model_not_offered' }
+
+  expect((await fallBackBeforeTurn(conversation, 'owner')).runtimeId).toBe('d')
+  expect(moves).toEqual([
+    {
+      to: 'd',
+      reason: 'quota',
+      claimed: false,
+      equivalentModel: { from: 'primary', to: 'backup' },
+    },
+  ])
+})
+
+test('a failed grouped model does not fall out of the group or onto a shared computer', async () => {
+  instances = [instance('a'), instance('b'), computer('c', { shared: { level: 'full' } })]
+  conversation.initialSessionConfig = { model: 'primary' }
+  equivalent = {
+    enabled: true,
+    models: [
+      { runtimeId: 'a', model: 'primary' },
+      { runtimeId: 'c', model: 'backup' },
+    ],
+  }
+
+  await fallBackAfterFailure('session', new AppError(503, 'runtime_offline', ''), 'owner')
+
+  expect(moves).toEqual([])
+  expect(continued).toEqual([])
+})
+
+test.each([
+  null,
+  {
+    enabled: false,
+    models: [
+      { runtimeId: 'a', model: 'primary' },
+      { runtimeId: 'c', model: 'backup' },
+    ],
+  },
+  {
+    enabled: true,
+    models: [
+      { runtimeId: 'a', model: 'another-model' },
+      { runtimeId: 'c', model: 'backup' },
+    ],
+  },
+])('no matching enabled group keeps the legacy automatic choice (%o)', async (settings) => {
+  equivalent = settings === null ? null : { ...settings, models: [...settings.models] }
+  conversation.initialSessionConfig = { model: 'primary' }
+  usedPercent = { a: 95 }
+
+  expect((await fallBackBeforeTurn(conversation, 'owner')).runtimeId).toBe('b')
+  expect(moves).toEqual([{ to: 'b', reason: 'quota', claimed: false }])
 })
 
 test('Claude Code on a model its endpoint does not serve counts as the agent failing', () => {
