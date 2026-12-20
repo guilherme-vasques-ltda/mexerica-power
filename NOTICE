@@ -1811,6 +1811,20 @@ Inherited files modified for Chrome profile and macOS keyboard control:
 - apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
 - apps/desktop/tsconfig.json
 
+Inherited files modified to record and display compact webhook delivery
+diagnostics on Triggers (MEP-906):
+
+- apps/backend/src/lib/agent/trigger-db-types.ts
+- apps/backend/src/lib/agent/trigger-payload-filter.ts
+- apps/backend/src/lib/agent/trigger-payload-filter.test.ts
+- apps/backend/src/routes/webhooks.ts
+- apps/backend/src/routes/webhooks.test.ts
+- apps/desktop/src/api/agent-trigger-types.ts
+- apps/desktop/src/components/agent/panel/TriggerCardBody.tsx
+- apps/desktop/src/components/agent/panel/TriggerCardBody.test.tsx
+- apps/desktop/src/components/agent/summary/TriggerRow.tsx
+- apps/desktop/src/i18n/locales/*.json
+
 Inherited files modified for transactional memory review fencing:
 
 - apps/backend/src/lib/agent/memory-native/memory-native.test.ts

@@ -2,6 +2,7 @@
 import clsx from 'clsx'
 import { Suspense, lazy } from 'react'
 
+import { PanelErrorBoundary } from '../../../mexerica/error-recovery/PanelErrorBoundary'
 import { DetailSidebarTransition } from '../../DetailSidebarTransition'
 
 import type { PanelViewCtx } from './ctx'
@@ -41,15 +42,22 @@ export function PanelPageLayout({ c, content }: { c: PanelViewCtx; content: Reac
           className="flex w-[40%] min-w-[360px] max-w-[640px] flex-shrink-0 flex-col overflow-hidden bg-agentCanvas"
         >
           {(requestClose) => (
-            <Suspense fallback={null}>
-              <JournalSidePanel
-                sessionId={activeTab.sessionId}
-                teamId={teamId}
-                onClose={requestClose}
-                onLocateInChat={locateInChat}
-                focusTarget={journalFocus}
-              />
-            </Suspense>
+            <PanelErrorBoundary
+              panel="journal-panel"
+              variant="compact"
+              resetKey={`${teamId ?? ''}:${activeTab.sessionId}`}
+              onClose={requestClose}
+            >
+              <Suspense fallback={null}>
+                <JournalSidePanel
+                  sessionId={activeTab.sessionId}
+                  teamId={teamId}
+                  onClose={requestClose}
+                  onLocateInChat={locateInChat}
+                  focusTarget={journalFocus}
+                />
+              </Suspense>
+            </PanelErrorBoundary>
           )}
         </DetailSidebarTransition>
       )}
