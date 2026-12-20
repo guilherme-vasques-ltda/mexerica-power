@@ -202,7 +202,7 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
               <p className="font-medium text-main">{t('Not available on this server yet')}</p>
               <p>
                 {t(
-                  'To connect Linear, an administrator needs to set up sign-in with Linear or a safe place for personal keys on this server.',
+                  'Ask a server administrator to turn on sign-in with Linear or secure storage for personal keys.',
                 )}
               </p>
             </div>

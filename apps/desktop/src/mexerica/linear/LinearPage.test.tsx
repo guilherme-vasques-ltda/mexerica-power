@@ -717,7 +717,7 @@ test('a server with Linear on but no way to connect says what is missing', async
     view
       .text()
       .includes(
-        'To connect Linear, an administrator needs to set up sign-in with Linear or a safe place for personal keys on this server.',
+        'Ask a server administrator to turn on sign-in with Linear or secure storage for personal keys.',
       ),
   )
   assert.equal(view.keyInput(), null)
