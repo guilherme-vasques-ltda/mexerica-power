@@ -28,11 +28,16 @@ export function setRepos(selection: WorkspaceSelection, multi: boolean): string[
   return selection.repos
 }
 
-/** A folder that is not a repository itself needs at least two checked repositories. */
+/** A folder that is not a repository, offered the checklist, needs two checked repositories. */
 export function needsMoreRepos(
   project: Pick<ProjectWorkspace, 'baseBranch'>,
   selection: WorkspaceSelection | undefined,
   multi: boolean,
 ): boolean {
-  return selection?.mode === 'worktree' && !project.baseBranch && !setRepos(selection, multi)
+  return (
+    selection?.mode === 'worktree' &&
+    Boolean(selection.repos) &&
+    !project.baseBranch &&
+    !setRepos(selection, multi)
+  )
 }

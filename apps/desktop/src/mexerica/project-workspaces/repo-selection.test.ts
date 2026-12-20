@@ -58,4 +58,8 @@ test('a folder that is not a repository needs two checked repositories', () => {
   )
   assert.equal(needsMoreRepos({ baseBranch: null }, { mode: 'folder' }, true), false)
   assert.equal(needsMoreRepos({ baseBranch: null }, undefined, true), false)
+  assert.equal(
+    needsMoreRepos({ baseBranch: null }, { mode: 'worktree', branchSlug: 'fix' }, true),
+    false,
+  )
 })
