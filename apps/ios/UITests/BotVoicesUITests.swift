@@ -67,6 +67,26 @@ final class BotVoicesUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
     }
 
+    func testVoiceAreasInBrazilianPortuguese() throws {
+        continueAfterFailure = false
+        let app = try openVoice(offer: ["version": 1, "maxBots": 50, "tools": ["translation": true]], portuguese: true)
+        let areas = app.segmentedControls["botVoices.area"]
+        XCTAssertTrue(areas.waitForExistence(timeout: 10))
+        for (index, title) in ["Leitura e ditado", "Conversa ao vivo", "Transcrição e tradução"].enumerated() {
+            XCTAssertTrue(scrollTo(app, areas, up: true))
+            areas.buttons.element(boundBy: index).tap()
+            XCTAssertTrue(text(app, title).waitForExistence(timeout: 5))
+            XCTAssertTrue(scrollTo(app, app.buttons["botVoices.bot.bot-mine-a"]))
+            XCTAssertTrue(app.buttons["botVoices.all"].exists)
+            shot("bot-voices-pt-\(index)")
+        }
+        let add = app.buttons["botVoices.addConnection"]
+        XCTAssertTrue(scrollTo(app, add, up: true))
+        add.tap()
+        XCTAssertTrue(app.navigationBars["Adicionar conexão"].waitForExistence(timeout: 10))
+        shot("bot-voices-pt-connections")
+    }
+
     func testOwnBotsAreSavedAndUndone() throws {
         continueAfterFailure = false
         let requests = URL.temporaryDirectory.appending(path: "bot-voices-requests-\(UUID()).jsonl")
@@ -216,7 +236,7 @@ final class BotVoicesUITests: XCTestCase {
     }
 
     private func openVoice(offer: [String: Any]?, voiceExtra: [String: Any] = [:], fixtures: String? = nil,
-                           requests: URL? = nil) throws -> XCUIApplication {
+                           requests: URL? = nil, portuguese: Bool = false) throws -> XCUIApplication {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/channel-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
@@ -273,18 +293,21 @@ final class BotVoicesUITests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push"]
+        if portuguese { app.launchArguments += ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"] }
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         if let requests { app.launchEnvironment["NUPHOS_PREVIEW_REQUESTS"] = requests.path }
         app.launch()
-        XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15))
-        app.buttons["Account"].tap()
-        let settings = app.buttons["Settings"]
+        let account = app.buttons[portuguese ? "Conta" : "Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 15))
+        account.tap()
+        let settings = app.buttons[portuguese ? "Ajustes" : "Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "No Settings in the account sheet")
         settings.tap()
-        let link = app.buttons["Voice"]
+        let title = portuguese ? "Voz" : "Voice"
+        let link = app.buttons[title]
         XCTAssertTrue(scrollTo(app, link), "No Voice in the account settings")
         link.tap()
-        XCTAssertTrue(app.navigationBars["Voice"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10))
         return app
     }
 
