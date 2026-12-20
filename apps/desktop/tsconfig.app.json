@@ -27,6 +27,7 @@
     "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
     "test-fixtures/turn-changes/*.tsx",
+    "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/whats-new/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",

@@ -10,6 +10,7 @@ import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
+import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 
@@ -75,6 +76,7 @@ export function AppearanceWithParts({
         {appearance}
         <ContentMinimapPreference />
         <TurnChangesPreference />
+        <ActivityDetailPreference />
         <WindowCapturePreference />
       </div>
       {teamId && berga && (

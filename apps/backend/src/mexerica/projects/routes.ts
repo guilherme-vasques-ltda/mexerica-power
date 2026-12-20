@@ -13,6 +13,8 @@ import { zv } from '@/lib/validate'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
+import { createWorkflowRoutes } from '../workflows/routes'
+
 import { createAreaRoutes } from './area-routes'
 import { projectCapabilities } from './capabilities'
 import { keepProjectDataOfViewers, removeProjectData } from './cleanup'
@@ -117,6 +119,7 @@ export function createProjectRoutes(
     management?: () => boolean
     deliverables?: () => boolean
     deliverableComments?: () => boolean
+    workflows?: () => boolean
     owns?: OwnsThread
   } = {},
 ) {
@@ -131,6 +134,7 @@ export function createProjectRoutes(
   const managementOn = deps.management ?? (() => config.projectManagement)
   const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
+  const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
   app.use('*', async (c, next) => {
@@ -155,7 +159,14 @@ export function createProjectRoutes(
 
   app.get('/capabilities', (c) =>
     c.json(
-      projectCapabilities(notesOn(), areaOn(), managementOn(), deliverablesOn(), commentsOn()),
+      projectCapabilities(
+        notesOn(),
+        areaOn(),
+        managementOn(),
+        deliverablesOn(),
+        commentsOn(),
+        workflowsOn(),
+      ),
     ),
   )
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
@@ -258,6 +269,7 @@ export function createProjectRoutes(
   })
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
+  app.route('/', createWorkflowRoutes(live, workflowsOn))
   app.get('/:projectId', project, async (c) => {
     const who = actor(c)
 

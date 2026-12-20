@@ -21,6 +21,9 @@ export type ChannelMention = {
 /** A teammate a message @mentions, as the server resolved them. */
 export type AgentMessageMention = { id: string; displayName: string; offset?: number }
 
+/** Mexerica: the model the person asked for this request's subtasks (MEP-1380). */
+export type AgentMessageModelHint = { model: string; label?: string; runtimeId?: string }
+
 /** The message a message replies to, e.g. a Discord reply; `id` is a channel post's. */
 export type AgentMessageReply = { id?: string; authorName: string; text: string; removed?: true }
 
