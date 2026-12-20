@@ -12,7 +12,7 @@ const PROVIDERS = [
   {
     pattern: /nomac/i,
     label: 'NoMac',
-    memory: 'on NoMac, a killed or silent job usually means it ran out of memory',
+    memory: 'on NoMac, a job killed with exit code 137 ran out of memory',
   },
 ]
 
