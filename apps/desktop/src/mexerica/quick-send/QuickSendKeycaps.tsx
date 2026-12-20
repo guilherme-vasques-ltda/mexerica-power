@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { t } from '../../i18n'
 import { Button } from '../../components/ui/button'
 import { Kbd } from '../../components/ui/kbd'
 import { Tooltip } from '../../components/ui/tooltip'
+import { t } from '../../i18n'
+import { useComposerSendKeyMode } from '../composer-send/preference'
 
 import { SEND_AND_NEXT_COMBO, SEND_NOW_COMBO } from './shortcuts'
 
@@ -25,9 +26,11 @@ export function QuickSendKeycaps({
   onSendNow?: () => void
   onSendAndNext?: () => void
 }) {
+  const sendKeyMode = useComposerSendKeyMode()
+
   if (sendDisabled || !hasPayload) return null
 
-  const showSendNow = canSendNow && Boolean(onSendNow)
+  const showSendNow = sendKeyMode === 'enter-to-send' && canSendNow && Boolean(onSendNow)
   const showSendAndNext = hasNextPending && Boolean(onSendAndNext)
 
   if (!showSendNow && !showSendAndNext) return null
