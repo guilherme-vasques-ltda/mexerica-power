@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentConversation, AgentConversationsPage } from '../../api/agent-types.ts'
+import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
 
 // A page also carries its rows' parents (and theirs) the viewer may read but it left out.
 type ReadPage = (options: {
@@ -7,6 +9,7 @@ type ReadPage = (options: {
   scope: 'mine' | 'shared'
   kind?: 'channel'
   archived: 'exclude'
+  lifecycle?: ConversationLifecycleFilter
   sort: 'activity'
 }) => Promise<AgentConversationsPage & { parents?: AgentConversation[] }>
 

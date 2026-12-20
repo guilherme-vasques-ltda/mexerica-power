@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts'
 
 import { runtimeHasProjectTools } from './deliverables/summary.ts'
 
+import type { ConversationLifecycle } from '../conversation-lifecycle/contract'
 import type { Plan, ExternalThread } from '../plugins/contract'
 import type { ProjectArea } from '../projects/area-contract.ts'
 
@@ -34,6 +35,9 @@ export type AreaTask = {
   projectId?: string
   /** A native task waiting for one known kind of thing; absent when unknown or several. */
   waitingFor?: WaitingFor
+  /** Per-viewer lifecycle of a native task; absent from an older server. */
+  lifecycle?: ConversationLifecycle
+  canArchive?: boolean
   connectionId?: string
   threadId?: string
 }

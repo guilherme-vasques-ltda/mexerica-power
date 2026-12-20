@@ -7,7 +7,8 @@
   "type": "module",
   "exports": {
     ".": "./src/redact.ts",
-    "./cases": "./src/cases.ts"
+    "./cases": "./src/cases.ts",
+    "./invisible-chars": "./src/invisible-chars.ts"
   },
   "scripts": {
     "test": "node --test --experimental-strip-types src/*.test.ts"

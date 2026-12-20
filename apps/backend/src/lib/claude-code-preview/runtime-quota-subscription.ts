@@ -19,6 +19,7 @@ const claudeUsageSchema = z
     seven_day: claudeWindow,
     seven_day_opus: claudeWindow,
     seven_day_sonnet: claudeWindow,
+    usageUnavailable: z.literal('unsupported-credential').optional().catch(undefined),
   })
   .passthrough()
 
@@ -58,6 +59,11 @@ export function normalizeClaudeUsage(
   const parsed = claudeUsageSchema.safeParse(body)
 
   if (!parsed.success) return unavailable(instance, fetchedAt, 'Unrecognized usage response')
+  if (parsed.data.usageUnavailable)
+    return {
+      ...unavailable(instance, fetchedAt, 'No usage windows reported'),
+      usageUnavailable: parsed.data.usageUnavailable,
+    }
   const windows: RuntimeQuotaWindow[] = []
 
   for (const [key, label] of CLAUDE_WINDOWS) {

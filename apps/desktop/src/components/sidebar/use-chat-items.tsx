@@ -91,11 +91,13 @@ export function useChatItems({
   teamId,
   chatShown,
   agentSessionId,
+  lifecycleEnabled = false,
 }: {
   agentSessions: AgentConversation[]
   teamId: string
   chatShown: boolean
   agentSessionId: string | null
+  lifecycleEnabled?: boolean
 }): Item[] {
   const runtimeStates = useAgentRuntimeStates()
   const unreadSessions = useAgentUnreadSessions()
@@ -214,6 +216,7 @@ export function useChatItems({
       runtimeState,
       unread,
       picked,
+      lifecycleEnabled,
     })
     // A menu rather than a one-click archive: a stray click only opens it.
     const row = {

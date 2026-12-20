@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { FileDiff } from 'lucide-react'
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal.tsx'
@@ -6,6 +7,7 @@ import { Button } from '../../components/ui/button.tsx'
 import { Switch } from '../../components/ui/Switch.tsx'
 import { t } from '../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
+import { useTurnChangesEnabled } from '../turn-changes/preference.ts'
 import { setPublishEnabled, usePublishEnabled } from './publish/publishPref.ts'
 
 import { useBotFixEnabled } from './bot-fix-preference.ts'
@@ -20,6 +22,7 @@ export function WorktreeActions({
   onAction,
   onRefresh,
   onTerminal,
+  onChanges,
   onNew,
   onAskBot,
 }: {
@@ -29,12 +32,14 @@ export function WorktreeActions({
   onAction: (action: WorktreeAction) => Promise<boolean>
   onRefresh: () => Promise<unknown>
   onTerminal: () => Promise<unknown>
+  onChanges?: () => Promise<unknown>
   onNew: () => void
   onAskBot?: (prompt: string) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const botFix = useBotFixEnabled()
+  const turnChangesEnabled = useTurnChangesEnabled()
   const publishEnabled = usePublishEnabled()
   const publishLabel = t('Show a button to save, send and open a review when there are changes.')
   const ready = record.state === 'ready' && status && !status.missing
@@ -131,6 +136,18 @@ export function WorktreeActions({
           >
             {t('Open terminal')}
           </Button>
+          {turnChangesEnabled && onChanges && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy || !ready}
+              onClick={() => void run(onChanges)}
+            >
+              <FileDiff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              {t('What the Bot changed')}
+            </Button>
+          )}
           <Button
             type="button"
             variant="secondary"

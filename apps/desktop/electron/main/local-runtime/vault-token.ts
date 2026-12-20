@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
-import { readClaudeTokenUsage } from './agent-cli-usage.ts'
+import { CLAUDE_USAGE_UNSUPPORTED } from './agent-cli-usage.ts'
 import { userDir } from './controller-types.ts'
 
 import type { AgentInstanceRecord } from './agent-instances.ts'
@@ -148,7 +148,6 @@ export function withVaultToken(
 
     return chosen ? readClaudeToken(vault, chosen) : Promise.resolve(null)
   }
-  const read = () => readOf(user())
   const live = new Set<Served>()
   const revoke = (entry: Served) => {
     live.delete(entry)
@@ -183,13 +182,10 @@ export function withVaultToken(
 
   return {
     ...deps,
-    // The token has no scope for the usage API, so its windows are read from a message's headers.
-    readUsage: async (provider, env) => {
-      if (provider !== 'claude-code' || !ref()) return deps.readUsage(provider, env)
-      const token = await read()
-
-      return token ? readClaudeTokenUsage(token) : undefined
-    },
+    readUsage: (provider, env) =>
+      provider === 'claude-code' && ref()
+        ? Promise.resolve(CLAUDE_USAGE_UNSUPPORTED)
+        : deps.readUsage(provider, env),
     // Signed in while the chosen token is shared with this computer. Only a started adapter reads
     // it: the probe is handed no socket.
     probeCli: async (provider, env, home) => {

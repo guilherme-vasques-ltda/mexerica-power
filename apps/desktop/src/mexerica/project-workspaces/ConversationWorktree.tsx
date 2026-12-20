@@ -17,6 +17,7 @@ export function ConversationWorktree({
   onManage,
   onNew,
   onTerminal,
+  onChanges,
   suggestedMessage,
   onAskBot,
 }: {
@@ -27,6 +28,7 @@ export function ConversationWorktree({
   onManage: (open: boolean) => void
   onNew: () => void
   onTerminal: () => Promise<unknown>
+  onChanges: () => Promise<unknown>
   suggestedMessage?: string
   onAskBot?: (prompt: string) => void
 }) {
@@ -75,6 +77,7 @@ export function ConversationWorktree({
           onNew={onNew}
           onTerminal={onTerminal}
           onAskBot={onAskBot}
+          onChanges={onChanges}
         />
       )}
     </>

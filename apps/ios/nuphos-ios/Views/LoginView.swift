@@ -110,6 +110,8 @@ struct LoginView: View {
 
                 VStack(spacing: 24) {
                     VStack(spacing: 8) {
+                        Image("MexericaLoginMascot").resizable().scaledToFit().frame(width: 60, height: 60)
+                            .accessibilityHidden(true)
                         Image("NuphosLockup").resizable().scaledToFit().frame(height: 40)
                             .accessibilityLabel("Mexerica logo")
                         Text("Sign in or create an account.")
@@ -175,6 +177,8 @@ struct LoginView: View {
                     }.disabled(signingIn)
                     Text("By continuing, you agree to our [Terms of Service](https://www.mexerica.app/terms) and [Privacy Policy](https://www.mexerica.app/privacy).", comment: "Legal text")
                         .font(.footnote).foregroundStyle(Theme.body).multilineTextAlignment(.center)
+                    MadeInBrazilFooter()
+                        .padding(.top, 4)
                 }
                 .padding(24)
                 .frame(maxWidth: 440)

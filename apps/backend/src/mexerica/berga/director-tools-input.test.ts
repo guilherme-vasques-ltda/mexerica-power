@@ -37,9 +37,27 @@ describe('Director tools in the private chat', () => {
     expect(cardFreeDirectorCall(LESSONS, { action: 'teach', lesson })).toBe(true)
     expect(
       cardFreeDirectorCall(LESSONS, {
+        action: 'teach',
+        lesson: {
+          ...lesson,
+          evidence: 'Owner corrected Berga during deploy #12',
+          confidence: 'high',
+          confounded: false,
+        },
+      }),
+    ).toBe(true)
+    expect(
+      cardFreeDirectorCall(LESSONS, {
         action: 'edit',
         id,
         lesson: { meaning: 'outra coisa aqui' },
+      }),
+    ).toBe(true)
+    expect(
+      cardFreeDirectorCall(LESSONS, {
+        action: 'edit',
+        id,
+        lesson: { evidence: null, confidence: null, confounded: null },
       }),
     ).toBe(true)
   })
@@ -49,7 +67,17 @@ describe('Director tools in the private chat', () => {
       { action: 'list', id },
       { action: 'teach' },
       { action: 'teach', id, lesson },
+      { action: 'teach', lesson: { ...lesson, evidence: '   ' } },
+      { action: 'teach', lesson: { ...lesson, evidence: 'x'.repeat(501) } },
+      { action: 'teach', lesson: { ...lesson, evidence: null } },
+      { action: 'teach', lesson: { ...lesson, confidence: 'certain' } },
+      { action: 'teach', lesson: { ...lesson, confidence: null } },
+      { action: 'teach', lesson: { ...lesson, confounded: 'yes' } },
+      { action: 'teach', lesson: { ...lesson, confounded: null } },
       { action: 'edit', id },
+      { action: 'edit', id, lesson: {} },
+      { action: 'edit', id, lesson: { evidence: '   ' } },
+      { action: 'edit', id, lesson: { confidence: 'unknown' } },
       { action: 'edit', lesson },
       { action: 'teach', lesson: { ...lesson, extra: 1 } },
       { action: 'edit', id: 'not-a-uuid', lesson },

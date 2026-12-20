@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+          "version": "repo-file-v1:sha256:e1d9d33f4b899cfcb641b2a266eda5c7106eacbda7ea6b51d34a479f4b0a2a32"
         }
       ]
     },
@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -596,7 +596,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:1d3890185b09d116cb989c1a32aa41835f3c100bb76958a67318007c4152bdfd"
+          "version": "repo-file-v1:sha256:0c60cc0b75cbee6a0968078513136935ee036464389a7384e76a529edbf804a5"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -704,7 +704,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
-          "version": "repo-file-v1:sha256:f03a0d636e77f02e9796a4c837b89bd615df8d75b3db1655f293d48ac888d36f"
+          "version": "repo-file-v1:sha256:cfb1fc7677ca07ce270640602d46037fe2abaa75903c02d98ebad5aa3d7e599a"
         }
       ]
     },
@@ -750,7 +750,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
+          "version": "repo-file-v1:sha256:b7f369ffcff5a857baa3c0fc92141b28e2ce0b3a2ee929c29a84b6369bb49973"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:3f3c7aad98aed03df7e7db222a998f7013b34e09cfe8aa39a4da9cc907dbed71"
+          "version": "repo-file-v1:sha256:e9a0faa7a77b3ded42daa51fee413b673055c80bb41e769f726a2701c872aeb1"
         }
       ]
     },
@@ -892,11 +892,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -914,7 +914,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+          "version": "repo-file-v1:sha256:e1d9d33f4b899cfcb641b2a266eda5c7106eacbda7ea6b51d34a479f4b0a2a32"
         }
       ]
     },
