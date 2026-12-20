@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
+import type { ProjectOperation, ProjectResponse } from '../../mexerica/projects/contract'
+import type { WorkflowsOperation } from '../../mexerica/projects-area/workflows/contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -19,8 +21,54 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
+const teamId = 'team-a'
+const projectId = '00000000-0000-4000-8000-000000000001'
+const owner = 'owner'
+const runId = 'c'.repeat(24)
+const at = '2026-12-20T12:00:00Z'
+const openedHrefs: string[] = []
+const ops: WorkflowsOperation[] = []
+const run = {
+  id: runId,
+  projectId,
+  workflowId: 'b'.repeat(24),
+  status: 'completed',
+  stageIndex: 1,
+  attempt: 0,
+  input: null,
+  lastOutput: null,
+  lastVerdict: null,
+  tokens: 0,
+  reason: null,
+  queuedAt: at,
+  stageStartedAt: at,
+  stageDeadlineAt: null,
+  endedAt: at,
+  createdAt: at,
+  updatedAt: at,
+}
+
+Object.assign(dom, {
+  api: {
+    mexericaProjects: async (_team: string, raw: ProjectOperation): Promise<ProjectResponse> => {
+      ops.push(raw as WorkflowsOperation)
+
+      return { ok: true, value: run }
+    },
+  },
+})
+mock.module('../../hooks/useCurrentUser', () => ({
+  useCurrentUser: () => ({ id: owner }),
+}))
+mock.module('../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => openedHrefs.push(href),
+}))
+
 const { AttentionItems } = await import('./AttentionItems')
 const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { bergaKeys } = await import('../../mexerica/berga/queries')
+const { workflowKeys } = await import('../../mexerica/projects-area/workflows/queries')
 
 const failed: BergaAttentionItem = {
   key: 'step:r1:0',
@@ -50,6 +98,7 @@ test('a failed Task and a paused automation wait in the Inbox, each with the but
   await act(async () =>
     root.render(
       createElement(AttentionItems, {
+        teamId,
         items: [
           failed,
           paused,
@@ -78,8 +127,86 @@ test('a failed Task and a paused automation wait in the Inbox, each with the but
   assert.deepEqual(opened, ['task-1', 'bot-chat'])
   assert.deepEqual(dismissed, ['routine:t1:2'])
   await act(async () =>
-    root.render(createElement(AttentionItems, { items: [], onOpen() {}, onDismiss() {} })),
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [],
+        onOpen: () => void 0,
+        onDismiss: () => void 0,
+      }),
+    ),
   )
   assert.equal(container.textContent, '')
+  await act(async () => root.unmount())
+})
+
+test('a workflow waiting for approval can be approved or opened from the Inbox', async () => {
+  const item: BergaAttentionItem = {
+    key: `workflow:${runId}:1:2`,
+    kind: 'workflow_waiting',
+    title: 'Corrigir PR',
+    detail: 'Aprovar o deploy?',
+    sessionId: 'bot-chat',
+    projectId,
+    runId,
+    at,
+  }
+
+  queryClient.clear()
+  queryClient.setQueryData(bergaKeys.attention(teamId, owner), [item])
+  queryClient.setQueryData(workflowKeys.list(teamId, owner, projectId), {
+    workflows: [],
+    runs: [],
+  })
+  const dismissed: string[] = []
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+
+  await act(async () =>
+    root.render(
+      createElement(AttentionItems, {
+        teamId,
+        items: [item],
+        onOpen: () => void 0,
+        onDismiss: (entry: BergaAttentionItem) => dismissed.push(entry.key),
+      }),
+    ),
+  )
+  const text = container.textContent ?? ''
+
+  assert.match(text, /Waiting for your approval: Corrigir PR/)
+  assert.match(text, /Aprovar o deploy\?/)
+  const icon = container.querySelector('svg')
+
+  assert.ok(icon?.getAttribute('class')?.includes('text-status-attention'))
+  const buttons = [...container.querySelectorAll('button')]
+  const label = (name: string) => buttons.find((node) => node.textContent === name)
+
+  await act(async () => label('Approve')?.click())
+  for (let attempt = 0; attempt < 100 && ops.length === 0; attempt += 1)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+  assert.deepEqual(ops, [{ kind: 'decideWorkflowRun', projectId, runId, decision: 'approve' }])
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const attention = queryClient.getQueryState(bergaKeys.attention(teamId, owner))
+    const workflows = queryClient.getQueryState(workflowKeys.list(teamId, owner, projectId))
+
+    if (attention?.isInvalidated && workflows?.isInvalidated) break
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+  }
+  assert.equal(queryClient.getQueryState(bergaKeys.attention(teamId, owner))?.isInvalidated, true)
+  assert.equal(
+    queryClient.getQueryState(workflowKeys.list(teamId, owner, projectId))?.isInvalidated,
+    true,
+  )
+  await act(async () => label('Open workflow')?.click())
+  assert.equal(openedHrefs.length, 1)
+  assert.match(
+    openedHrefs[0] ?? '',
+    new RegExp(`/teams/${teamId}/projects/${projectId}/workflows$`),
+  )
+  await act(async () => label('Dismiss')?.click())
+  assert.deepEqual(dismissed, [item.key])
   await act(async () => root.unmount())
 })
