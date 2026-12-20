@@ -166,18 +166,20 @@ export const voiceChannels = {
     team: unknown,
     bot: unknown,
     text: string,
+    revision: unknown,
     reserve?: unknown,
     expectedAccount?: unknown,
   ) => {
     const teamId = areaText(team)
     const botId = areaText(bot)
+    const ifRevision = areaText(revision, 128)
 
-    if (!teamId || !botId) throw buildAtlasError('Voice not available', 'not_found')
+    if (!teamId || !botId || !ifRevision) throw buildAtlasError('Voice not available', 'not_found')
 
     return speakFor(requestId, (stop) =>
       requestSpeech(
         `/mexerica-voice/speech?teamId=${encodeURIComponent(teamId)}`,
-        { botId, text, ...reserveRequest(reserve) },
+        { botId, text, ifRevision, ...reserveRequest(reserve) },
         stop,
         VOICE_SPEECH_MAX_BYTES,
         expectedAccount,

@@ -198,6 +198,7 @@ type MexericaBridge = AiBridge & {
     teamId: string,
     botId: string,
     text: string,
+    ifRevision: string,
     reserveRevision?: string,
     account?: string,
   ): ReturnType<MexericaWindowApi['mexericaSpeak']>

@@ -5,7 +5,13 @@ import { bodyLimit } from 'hono/body-limit'
 import { AppError } from '@/lib/errors'
 
 import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
-import { areaConflict, invalidArea, onlyFields, sentCloudRead } from './bot-voice-areas'
+import {
+  areaConflict,
+  areaRevision,
+  invalidArea,
+  onlyFields,
+  sentCloudRead,
+} from './bot-voice-areas'
 import { scopedVoiceBot } from './bot-voice-routes'
 import { botReadReserve, viewVoiceArea } from './bot-voice-store'
 import { callLanguage, previewSentence } from './preview-sentence'
@@ -229,13 +235,15 @@ export function mountSpeechRoute(
     )
 
     if (body && Object.hasOwn(body, 'botId')) {
-      onlyFields(body, ['botId', 'text', 'reserveVersion', 'reserveRevision'])
+      onlyFields(body, ['botId', 'text', 'ifRevision', 'reserveVersion', 'reserveRevision'])
       if (!voice.botVoiceAreas) throw new AppError(404, 'not_found', 'Bot voice is not available')
       if (typeof body.botId !== 'string') throw invalidArea()
       const bot = await scopedVoiceBot(c, body.botId, deps.ownedBot)
 
       if (!bot) throw new AppError(404, 'not_found', 'Bot not found')
       const view = viewVoiceArea(await deps.bots.profile(bot), 'readAloud')
+      if (body.ifRevision !== undefined && areaRevision(body.ifRevision) !== view.revision)
+        throw areaConflict()
       const { choice, enabled } = view.value
 
       if (!enabled || !choice || choice.provider === 'device')

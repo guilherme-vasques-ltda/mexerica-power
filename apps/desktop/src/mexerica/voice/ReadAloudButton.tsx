@@ -132,7 +132,7 @@ export function ReadAloudButton({
             return readAloud(id, text, 'device', undefined, undefined, choice.voice)
 
           return readAloud(id, text, choice.provider, undefined, undefined, undefined, {
-            bot: { teamId, botId },
+            bot: { teamId, botId, revision },
             reserve: reservePlayback(
               activeReserve(
                 'readAloud',

@@ -166,7 +166,7 @@ export async function readAloud(
   withdrawn?: () => void,
   deviceVoice?: string,
   options?: {
-    bot?: { teamId: string; botId: string }
+    bot?: { teamId: string; botId: string; revision: string }
     language?: string
     account?: string
     reserve?: { revision: string; used: () => void }
@@ -251,6 +251,7 @@ export async function readAloud(
               bot.teamId,
               bot.botId,
               chunk,
+              bot.revision,
               ...reserveArgs,
             )
           : await window.api.mexericaSpeak(request, reader, chunk, choice, ...reserveArgs)

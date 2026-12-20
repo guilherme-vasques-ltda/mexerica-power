@@ -24,5 +24,10 @@ export default defineConfig({
   ],
   css: { postcss: process.cwd() },
   publicDir: `${process.cwd()}/public`,
-  server: { host: '127.0.0.1', port: 52392, strictPort: true, fs: { allow: ['../..', avatarRoot] } },
+  server: {
+    host: '127.0.0.1',
+    port: 52392,
+    strictPort: true,
+    fs: { allow: ['../..', avatarRoot] },
+  },
 })

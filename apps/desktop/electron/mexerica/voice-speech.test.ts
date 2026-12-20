@@ -47,11 +47,18 @@ test('opted-in speech carries only a revision and reports reserve use only for a
     'bot',
     'reply',
     'current',
+    'current',
   )
   const normal = await voiceChannels['mexerica:speak'](undefined, 'test', 'elevenlabs', 'reply')
 
   assert.deepEqual(bodies, [
-    { botId: 'bot', text: 'reply', reserveVersion: 1, reserveRevision: 'current' },
+    {
+      botId: 'bot',
+      text: 'reply',
+      ifRevision: 'current',
+      reserveVersion: 1,
+      reserveRevision: 'current',
+    },
     { provider: 'elevenlabs', text: 'reply' },
   ])
   assert.equal(scoped.reserveUsed, true)
@@ -92,6 +99,7 @@ test('the conversation sends only the saved Bot and text; previews use the calle
     'team/a',
     'bot/b',
     'fixture text',
+    'read-revision',
   )
   const preview = await voiceChannels['mexerica:readVoicePreview'](
     undefined,
@@ -115,7 +123,7 @@ test('the conversation sends only the saved Bot and text; previews use the calle
         'https://example.test/mexerica-voice/speech?teamId=team%2Fa',
         'error',
         'no-store',
-        { botId: 'bot/b', text: 'fixture text' },
+        { botId: 'bot/b', text: 'fixture text', ifRevision: 'read-revision' },
       ],
       [
         'https://example.test/mexerica-voice/speech/preview',

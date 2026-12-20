@@ -170,6 +170,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       teamId: string,
       botId: string,
       text: string,
+      ifRevision: string,
       reserveRevision?: string,
       account?: string,
     ) =>
@@ -179,6 +180,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         teamId,
         botId,
         text,
+        ifRevision,
         reserveRevision,
         account,
       ),

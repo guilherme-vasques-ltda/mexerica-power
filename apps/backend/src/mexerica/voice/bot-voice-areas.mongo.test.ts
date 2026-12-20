@@ -678,6 +678,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(usage).toHaveLength(0)
     })
 
+    test('a later speech chunk cannot switch to a different saved voice during playback', async () => {
+      const { send, key, save } = harness()
+
+      await key('xai')
+      const { view } = await save(first, 'readAloud', reading)
+      const payload = { botId: first, text: 'First part', ifRevision: view.revision }
+      expect((await send('POST', '/speech', payload)).status).toBe(200)
+      await save(first, 'readAloud', local)
+      const next = await send('POST', '/speech', { ...payload, text: 'Second part' })
+
+      expect(next.status).toBe(409)
+      expect(requests).toHaveLength(1)
+      expect(usage).toHaveLength(1)
+    })
+
     test('the additive offer uses only supported controls on models already announced', async () => {
       const { send } = harness()
       const { voice } = await json<{ voice: VoiceCapabilities }>(await send('GET', '/capabilities'))
