@@ -1,7 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ExternalLink } from 'lucide-react'
+
 import { SkeletonReveal } from '../../components/SkeletonReveal'
 import { t } from '../../i18n'
-import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
+import {
+  CLAUDE_USAGE_URL,
+  claudeUsageUnsupported,
+  quotaLeftPercent,
+  quotaNote,
+  quotaWindowTone,
+} from '../../lib/runtimeQuota'
 import { quotaPaceSummary, quotaWindowPace } from '../../mexerica/quota/quotaPace'
 
 import { PanelHeading, PanelStat } from './RuntimePanel'
@@ -22,6 +30,17 @@ function QuotaStats({ quota }: { quota?: RuntimeQuota }) {
       {note && (
         <PanelStat label={t('Usage')} className="col-span-2">
           <span className="whitespace-normal">{note}</span>
+          {claudeUsageUnsupported(quota) && (
+            <a
+              href={CLAUDE_USAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 flex w-fit items-center gap-1.5 text-xs text-secondary hover:text-main hover:underline"
+            >
+              <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+              {t('Check usage on Claude')}
+            </a>
+          )}
         </PanelStat>
       )}
       {quota?.available &&
