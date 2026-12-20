@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { ENDED_RETENTION_MS } from './policy'
 
 import type { LoopStatus } from './policy'
+import type { LoopVerdictRecord } from './verdict'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 import type { ObjectId } from 'mongodb'
 
@@ -45,6 +46,7 @@ export type Loop = {
   /** The most recent checks, newest last. */
   wakes: LoopWake[]
   tokens: number
+  verdict?: LoopVerdictRecord
   outcome?: string
   endedAt?: Date
   /** Ended loops are removed by a TTL index at this time. */

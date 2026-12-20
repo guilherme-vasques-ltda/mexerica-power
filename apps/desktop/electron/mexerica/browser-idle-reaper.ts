@@ -1,0 +1,291 @@
+import {
+  createIdleCloseLease,
+  DEFAULT_IDLE_TTL_MS,
+  DEFAULT_SWEEP_INTERVAL_MS,
+  isIdle,
+  resolveIdleTtlMs,
+  stopOnWillQuit,
+} from './browser-idle-policy.ts'
+import {
+  ancestorsOf,
+  descendantsOf,
+  isTrackedTabAwaited,
+  isTrackedTabOnScreen,
+} from './browser-tab-tree.ts'
+
+import type {
+  BrowserIdleReaper,
+  IdleCloseLease,
+  IdleReaperOptions,
+  IdleTabState,
+  QuitLifecycleTarget,
+} from './browser-idle-policy.ts'
+import type { TrackedTabLike } from './browser-tab-tree.ts'
+
+export {
+  ancestorsOf,
+  DEFAULT_IDLE_TTL_MS,
+  DEFAULT_SWEEP_INTERVAL_MS,
+  descendantsOf,
+  isIdle,
+  isTrackedTabAwaited,
+  isTrackedTabOnScreen,
+  resolveIdleTtlMs,
+  stopOnWillQuit,
+}
+export type {
+  BrowserIdleReaper,
+  IdleCloseLease,
+  IdleReaperOptions,
+  IdleTabState,
+  QuitLifecycleTarget,
+  TrackedTabLike,
+}
+
+type PendingClose = {
+  lease: IdleCloseLease
+  promise: Promise<boolean>
+}
+
+/**
+ * Tracks last activity per agent browser tab and periodically closes idle tabs.
+ * Coordinates pending closes with incoming commands and descendant popups, stays paused after
+ * `stop()` until an explicit `start()`/`resume()`, and uses an `.unref()` interval.
+ */
+export function createBrowserIdleReaper<TContents extends object, TTab>(
+  options: IdleReaperOptions<TContents, TTab>,
+): BrowserIdleReaper<TContents> {
+  const activity = new Map<TContents, number>()
+  const inFlight = new Map<TContents, number>()
+  const pendingCloses = new Map<TContents, PendingClose>()
+  const clock = options.now ?? (() => Date.now())
+  const getTtlMs = options.ttlMs ?? (() => resolveIdleTtlMs())
+  const intervalMs = options.intervalMs ?? DEFAULT_SWEEP_INTERVAL_MS
+  let timer: ReturnType<typeof setInterval> | null = null
+  let stopped = false
+  let epoch = 0
+  let closeSeq = 0
+  const activeSweepControllers = new Set<AbortController>()
+
+  function clearTimer(): void {
+    if (!timer) return
+    clearInterval(timer)
+    timer = null
+  }
+
+  function ensureTimer(): void {
+    if (stopped || timer || intervalMs <= 0 || activity.size === 0) return
+    timer = setInterval(() => {
+      void sweep()
+    }, intervalMs)
+    if (typeof timer === 'object' && 'unref' in timer && typeof timer.unref === 'function') {
+      timer.unref()
+    }
+  }
+
+  function stop(): void {
+    stopped = true
+    epoch += 1
+    for (const controller of activeSweepControllers) controller.abort()
+    activeSweepControllers.clear()
+    for (const pending of pendingCloses.values()) pending.lease.revoke()
+    clearTimer()
+  }
+
+  function start(): void {
+    stopped = false
+    ensureTimer()
+  }
+
+  function selfAndAncestors(contents: TContents): TContents[] {
+    return options.ancestors ? [contents, ...options.ancestors(contents)] : [contents]
+  }
+
+  function hasPendingClose(contents: TContents): boolean {
+    return selfAndAncestors(contents).some((target) => pendingCloses.has(target))
+  }
+
+  function cancelPendingClose(contents: TContents): void {
+    for (const target of selfAndAncestors(contents)) pendingCloses.get(target)?.lease.revoke()
+  }
+
+  async function awaitPendingClose(contents: TContents): Promise<void> {
+    const waiting: Promise<boolean>[] = []
+
+    for (const target of selfAndAncestors(contents)) {
+      const pending = pendingCloses.get(target)
+
+      if (!pending) continue
+      pending.lease.revoke()
+      waiting.push(pending.promise)
+    }
+    if (waiting.length > 0) await Promise.allSettled(waiting)
+  }
+
+  function touch(contents: TContents, at = clock()): void {
+    activity.set(contents, at)
+    cancelPendingClose(contents)
+    ensureTimer()
+  }
+
+  function forget(contents: TContents): void {
+    activity.delete(contents)
+    inFlight.delete(contents)
+    if (activity.size === 0) clearTimer()
+  }
+
+  function isInFlight(contents: TContents): boolean {
+    return (inFlight.get(contents) ?? 0) > 0
+  }
+
+  function beginActivity(contents: TContents, at?: number): () => void {
+    inFlight.set(contents, (inFlight.get(contents) ?? 0) + 1)
+    touch(contents, at)
+    let released = false
+
+    return () => {
+      if (released) return
+      released = true
+      const remaining = (inFlight.get(contents) ?? 0) - 1
+
+      if (remaining <= 0) inFlight.delete(contents)
+      else inFlight.set(contents, remaining)
+      if (activity.has(contents)) touch(contents)
+    }
+  }
+
+  async function withActivity<T>(contents: TContents, work: () => Promise<T>): Promise<T> {
+    const release = beginActivity(contents)
+
+    try {
+      return await work()
+    } finally {
+      release()
+    }
+  }
+
+  function isBusyNow(contents: TContents, tab: TTab): boolean {
+    return isInFlight(contents) || Boolean(options.isBusy?.(contents, tab))
+  }
+
+  function hasProtectedOrRecentDescendant(
+    contents: TContents,
+    tab: TTab,
+    checkAt: number,
+    ttl: number,
+  ): boolean {
+    if (!options.descendants) return false
+    for (const [descContents, descTab] of options.descendants(contents, tab)) {
+      if (
+        options.isOnScreen(descContents, descTab) ||
+        options.isAwaited(descContents, descTab) ||
+        isBusyNow(descContents, descTab)
+      )
+        return true
+      const descLast = activity.get(descContents)
+
+      if (descLast !== undefined && checkAt - descLast < ttl) return true
+    }
+
+    return false
+  }
+
+  function isEligibleToReap(contents: TContents, tab: TTab, checkAt: number, ttl: number): boolean {
+    const lastActivityAt = activity.get(contents)
+
+    if (lastActivityAt === undefined) return false
+    const idle = isIdle(
+      {
+        lastActivityAt,
+        onScreen: options.isOnScreen(contents, tab),
+        awaited: options.isAwaited(contents, tab),
+        busy: isBusyNow(contents, tab),
+      },
+      checkAt,
+      ttl,
+    )
+
+    return idle && !hasProtectedOrRecentDescendant(contents, tab, checkAt, ttl)
+  }
+
+  async function closeOne(args: {
+    contents: TContents
+    tab: TTab
+    runEpoch: number
+    sweepSignal: AbortSignal
+    at: number | undefined
+    ttl: number
+  }): Promise<boolean> {
+    const { contents, tab, runEpoch, sweepSignal, at, ttl } = args
+
+    if (pendingCloses.has(contents)) return false
+    const lease = createIdleCloseLease(
+      `idle-close-${String(++closeSeq)}`,
+      () =>
+        !stopped &&
+        epoch === runEpoch &&
+        !sweepSignal.aborted &&
+        isEligibleToReap(contents, tab, at ?? clock(), ttl),
+    )
+
+    if (!lease.canClose()) return false
+    const promise = options.close(contents, tab, lease).catch(() => false)
+
+    pendingCloses.set(contents, { lease, promise })
+    try {
+      const didClose = await promise
+
+      if (didClose) {
+        activity.delete(contents)
+        inFlight.delete(contents)
+      }
+
+      return didClose
+    } finally {
+      lease.revoke()
+      if (pendingCloses.get(contents)?.lease === lease) pendingCloses.delete(contents)
+    }
+  }
+
+  async function sweep(at?: number): Promise<number> {
+    if (stopped) return 0
+    const ttl = getTtlMs()
+
+    if (ttl <= 0) return 0
+    const runEpoch = epoch
+    const sweepController = new AbortController()
+
+    activeSweepControllers.add(sweepController)
+    try {
+      const snapshot = [...options.entries()].filter(([contents]) => !pendingCloses.has(contents))
+      const results = await Promise.all(
+        snapshot.map(([contents, tab]) =>
+          closeOne({ contents, tab, runEpoch, sweepSignal: sweepController.signal, at, ttl }),
+        ),
+      )
+
+      return results.filter(Boolean).length
+    } finally {
+      activeSweepControllers.delete(sweepController)
+      if (activity.size === 0) clearTimer()
+    }
+  }
+
+  return {
+    touch,
+    forget,
+    hasPendingClose,
+    cancelPendingClose,
+    awaitPendingClose,
+    beginActivity,
+    withActivity,
+    isInFlight,
+    lastActivityOf: (contents) => activity.get(contents),
+    sweep,
+    start,
+    resume: start,
+    stop,
+    isRunning: () => timer !== null,
+    isStopped: () => stopped,
+  }
+}

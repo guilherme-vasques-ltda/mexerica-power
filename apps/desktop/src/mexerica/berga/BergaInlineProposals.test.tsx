@@ -28,6 +28,7 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
 })
 
 let proposals: BergaProposal[] = []
+let loopProposals: Record<string, unknown>[] = []
 let failIds = new Set<string>()
 const answered: { id: string; accept: boolean }[] = []
 const successToasts: { title: string; action?: { label: string; onClick: () => void } }[] = []
@@ -54,13 +55,22 @@ Object.assign(dom, {
       if (op.kind === 'tower') {
         return Promise.resolve({
           ok: true,
-          value: { items: [], nextCursor: null, requests: [], bots: [], proposals, asOf: '' },
+          value: {
+            items: [],
+            nextCursor: null,
+            requests: [],
+            bots: [],
+            proposals,
+            loopProposals,
+            asOf: '',
+          },
         })
       }
       if (op.kind === 'answer') {
         if (failIds.has(op.id)) return Promise.reject(new Error('boom'))
         answered.push({ id: op.id, accept: op.accept })
         proposals = proposals.filter((item) => item.id !== op.id)
+        loopProposals = loopProposals.filter((item) => item.id !== op.id)
 
         return Promise.resolve({ ok: true, value: { sessionId: `bot-${op.id}` } })
       }
@@ -86,6 +96,7 @@ beforeEach(() => {
   errorToasts.length = 0
   failIds = new Set()
   proposals = []
+  loopProposals = []
   dom.document.body.innerHTML = ''
 })
 
@@ -288,4 +299,52 @@ test('supports Not now, Dismiss all, and partial failure in Create all', async (
     { id: 'p4', accept: false },
   ])
   await view2.unmount()
+})
+
+test('renders loop_control proposals separately and never includes them in Create all Bots', async () => {
+  proposals = [
+    {
+      id: 'b1',
+      kind: 'bot',
+      name: 'Gentileza',
+      role: 'Atendimento',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:00Z',
+    },
+  ]
+  loopProposals = [
+    {
+      id: 'l1',
+      kind: 'loop_control',
+      operation: 'pause',
+      loopId: '507f1f77bcf86cd799439011',
+      name: 'PR semanal',
+      role: '',
+      summary: {
+        reason: 'PR semanal',
+        status: 'active',
+        checks: 2,
+        maxChecks: 8,
+        nextCheckAt: '2026-12-19T01:00:00Z',
+        deadlineAt: '2026-12-26T00:00:00Z',
+      },
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:01Z',
+    },
+  ]
+
+  const view = await render('berga-1')
+  const text = view.host.textContent ?? ''
+
+  assert.match(text, /Berga suggests creating a new Bot/)
+  assert.doesNotMatch(text, /Create all/)
+  assert.match(text, /Berga suggests changing a loop/)
+  assert.match(text, /Pause this loop: PR semanal/)
+  assert.match(text, /Loop check 2 of 8/)
+
+  await view.clickAria('Pause: PR semanal')
+  assert.deepEqual(answered, [{ id: 'l1', accept: true }])
+  assert.equal(successToasts.length, 1)
+  assert.equal(successToasts[0].title, 'Loop updated')
+  await view.unmount()
 })

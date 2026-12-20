@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { app, BrowserWindow, session } from 'electron'
 
 import { guardBrowserDownloads } from './browser-downloads.ts'
-import { CHANGELOG_PAGE_PREFIX } from './changelog-feed.ts'
+import { isChangelogPage } from './changelog-feed.ts'
 import { saveAgentDownload } from './local-runtime/agent-downloads.ts'
 import { opensHiddenPopups } from './local-runtime/browser-tabs.ts'
 import { openExternal } from './open-external.ts'
@@ -93,9 +94,7 @@ export function initWebviewGuard() {
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event, webPreferences, params) => {
       const allowed =
-        params.partition === 'persist:browser'
-          ? isHttp(params.src)
-          : params.src.startsWith(CHANGELOG_PAGE_PREFIX)
+        params.partition === 'persist:browser' ? isHttp(params.src) : isChangelogPage(params.src)
 
       if (!allowed) {
         event.preventDefault()
@@ -122,7 +121,7 @@ export function initWebviewGuard() {
     if (contents.getType() !== 'webview' && !browser) return
     const guardNavigation = (event: Electron.Event, url: string) => {
       if (extensionHost && isExtensionPage(url)) return
-      if (browser ? isHttp(url) : url.startsWith(CHANGELOG_PAGE_PREFIX)) return
+      if (browser ? isHttp(url) : isChangelogPage(url)) return
       event.preventDefault()
       if (!browser) openExternally(url)
     }

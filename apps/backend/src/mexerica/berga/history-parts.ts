@@ -13,6 +13,7 @@ const MAX_ITEMS = 12
 const ACTING_TOOLS = new Set([
   'berga_delegate',
   'berga_propose_bot',
+  'berga_propose_loop_action',
   'berga_stop',
   'request_user_decision',
 ])
