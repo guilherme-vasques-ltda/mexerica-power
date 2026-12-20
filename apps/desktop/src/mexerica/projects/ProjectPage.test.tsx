@@ -47,6 +47,8 @@ Object.assign(dom, {
       calls.push(op)
       if (op.kind === 'capabilities') return { ok: true, value: capabilities }
       if (op.kind === 'list') return { ok: true, value: { projects: listed } }
+      if (op.kind === 'update' && op.expectedRevision !== (listed[0]?.revision ?? 0))
+        return { ok: false, status: 409, message: 'The project changed elsewhere' }
 
       return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
     },
@@ -286,4 +288,75 @@ test('the management list has its own address, apart from a project page', () =>
   assert.equal(isProjectListPage('settings'), true)
   for (const other of [undefined, '', 'settings/new', 'settings/p1', 'p1'])
     assert.equal(isProjectListPage(other), false)
+})
+
+test('a repository is turned off for Bots and stays linked, only where the server keeps the choice', async () => {
+  await render(saved)
+  assert.equal(body.querySelector('[aria-label="Use acme/loja with Bots"]'), null)
+  await act(async () => root.unmount())
+  queryClient.clear()
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render(saved)
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLElement
+
+  assert.equal(toggle.getAttribute('aria-checked'), 'true')
+  await act(async () => toggle.click())
+  assert.match(body.textContent ?? '', /does not block files or accounts/)
+  await click('Save')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'update' && op.project.repos),
+    [[{ fullName: 'acme/loja', branch: 'main', useWithBots: false }]],
+  )
+})
+
+test('someone who reads only sees the choice without changing it', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render({ ...saved, canEdit: false, repos: [{ ...saved.repos[0]!, useWithBots: false }] })
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLButtonElement
+
+  assert.equal(toggle.getAttribute('aria-checked'), 'false')
+  assert.equal(toggle.disabled, true)
+})
+
+test('a list refreshed while the page is open never lends its revision to the old draft', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render(saved)
+  listed = [{ ...saved, revision: 5, repos: [{ ...saved.repos[0]!, useWithBots: false }] }]
+  await act(async () => queryClient.invalidateQueries())
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  await type('input', 'Loja 2')
+  await click('Save')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'update' && op.expectedRevision),
+    [4],
+  )
+  assert.deepEqual(messages, [
+    'Someone else changed this project. Open it again to see the changes before saving.',
+  ])
+  assert.equal(left(), false)
+})
+
+test('a saved project lists its sections on top only where the server has more than the form', async () => {
+  await render(saved)
+  assert.equal(body.querySelector('nav[aria-label="Project sections"]'), null)
+  await act(async () => root.unmount())
+  queryClient.clear()
+  capabilities = { projects: 1, projectManagement: 1, projectFolders: 1 }
+  await render(saved)
+  const nav = body.querySelector('nav[aria-label="Project sections"]')
+
+  assert.deepEqual(
+    [...(nav?.querySelectorAll('button') ?? [])].map((item) => item.textContent),
+    ['General', 'Repositories', 'Folders'],
+  )
+  assert.ok(body.querySelector('#project-section-general'))
+  assert.ok(body.querySelector('#project-section-repositories'))
+  assert.ok(body.querySelector('section#project-section-folders'))
+})
+
+test('a new project has no sections yet', async () => {
+  capabilities = { projects: 1, projectManagement: 1, projectFolders: 1 }
+  await render()
+  assert.equal(body.querySelector('nav[aria-label="Project sections"]'), null)
+  assert.equal(body.querySelector('section#project-section-folders'), null)
 })

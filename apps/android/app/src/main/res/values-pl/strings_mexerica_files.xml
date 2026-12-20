@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Pliki</string>
+    <string name="mexerica_files_open">Pliki i multimedia</string>
+    <string name="mexerica_files_takes_up">Zajmuje %1$s</string>
+    <string name="mexerica_files_usage">Użyto %1$d%% · %2$s z %3$s · wolne: %4$s</string>
+    <string name="mexerica_files_usage_near">Prawie brak miejsca. Usuń pliki lub opróżnij kosz, aby je zwolnić.</string>
+    <string name="mexerica_files_usage_full">Brak miejsca. Bot nie może zachować nowych plików, dopóki ich nie zwolnisz.</string>
+    <string name="mexerica_files_usage_zero">Brak miejsca na pliki na tym koncie. Bot nie może zachować nowych plików.</string>
+    <string name="mexerica_files_biggest">Zajmuje najwięcej miejsca</string>
+    <string name="mexerica_files_folder_received">Otrzymano</string>
+    <string name="mexerica_files_folder_generated">Wygenerowano</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Rozmowy</string>
+    <string name="mexerica_files_folder_backups">Kopie zapasowe</string>
+    <string name="mexerica_files_folder_exports">Eksport</string>
+    <string name="mexerica_files_trash">Kosz</string>
+    <string name="mexerica_files_trash_note">Pliki w koszu nadal zajmują miejsce. Przywróć je lub usuń na dobre.</string>
+    <string name="mexerica_files_empty_trash">Opróżnij kosz</string>
+    <string name="mexerica_files_empty_trash_title">Opróżnić kosz?</string>
+    <string name="mexerica_files_delete_many_title">Usunąć te pliki na dobre?</string>
+    <string name="mexerica_files_delete_many_body">Tego nie można cofnąć. %1$s (%2$s) zostanie trwale usunięty i nie będzie można go odzyskać.</string>
+    <string name="mexerica_files_delete_one_title">Usunąć „%1$s” na dobre?</string>
+    <string name="mexerica_files_delete_one_body">Tego nie można cofnąć. Plik zostanie trwale usunięty i nie będzie można go odzyskać.</string>
+    <string name="mexerica_files_delete_for_good">Usuń na dobre</string>
+    <string name="mexerica_files_cancel">Anuluj</string>
+    <string name="mexerica_files_move_to_trash">Przenieś do kosza</string>
+    <string name="mexerica_files_restore">Przywróć</string>
+    <string name="mexerica_files_download">Pobierz</string>
+    <string name="mexerica_files_deletion_title">Bot prosi o trwałe usunięcie plików</string>
+    <string name="mexerica_files_deletion_lost">Co zostanie utracone: %1$s, %2$s. Tego nie można cofnąć.</string>
+    <string name="mexerica_files_and_more">i %1$d więcej</string>
+    <string name="mexerica_files_already_confirmed">Już potwierdziłeś. Usuwanie zostało zatrzymane przed zakończeniem.</string>
+    <string name="mexerica_files_decline">Odmów</string>
+    <string name="mexerica_files_confirm">Potwierdź</string>
+    <string name="mexerica_files_finish_deleting">Zakończ usuwanie</string>
+    <string name="mexerica_files_trash_empty">Kosz jest pusty</string>
+    <string name="mexerica_files_folder_empty">Nic w tym folderze</string>
+    <string name="mexerica_files_failed_load">Nie udało się wczytać plików</string>
+    <string name="mexerica_files_failed_change">Nie można zmienić pliku</string>
+    <string name="mexerica_files_failed_download">Nie można pobrać pliku</string>
+    <string name="mexerica_files_saved">Plik został zapisany</string>
+    <string name="mexerica_files_not_available">Niedostępne</string>
+    <string name="mexerica_files_purge_on">Usunięto na dobre w dniu %1$s</string>
+    <string name="mexerica_files_bucket_note">Jeśli te pliki znajdują się w Twoim własnym zasobniku, starsze wersje i pozostawione tam kopie pozostają u właściciela tego zasobnika.</string>
+    <string name="mexerica_files_back">Powrót</string>
+    <string name="mexerica_files_retry">Spróbuj ponownie</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 plik</item>
+        <item quantity="few">%1$d pliki</item>
+        <item quantity="many">%1$d plików</item>
+        <item quantity="other">%1$d pliku</item>
+    </plurals>
+</resources>

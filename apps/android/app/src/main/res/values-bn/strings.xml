@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">সাইন ইন করুন বা অ্যাকাউন্ট তৈরি করুন।</string>
+    <string name="sign_in">সাইন ইন করুন</string>
+    <string name="signing_in">সাইন ইন হচ্ছে…</string>
+    <string name="sign_out">সাইন আউট করুন</string>
+    <string name="account">হিসাব</string>
+    <string name="profile_close_account">অ্যাকাউন্ট বন্ধ করুন</string>
+    <string name="done">সম্পন্ন</string>
+    <string name="cancel">বাতিল করুন</string>
+    <string name="try_again">আবার চেষ্টা করুন</string>
+    <string name="search_plans">পরিকল্পনা খুঁজুন</string>
+    <string name="filter_chats">কাজ ফিল্টার করুন</string>
+    <string name="filter_plans">পরিকল্পনা ফিল্টার করুন</string>
+    <string name="team_chats">টিম কাজ</string>
+    <string name="show_dismissed">বাদ দেওয়াগুলো দেখান</string>
+    <string name="ask_nuphos">Nuphos-কে যা খুশি জিজ্ঞাসা করুন…</string>
+    <string name="queue_message">বার্তা সারিতে রাখুন…</string>
+    <string name="send">পাঠান</string>
+    <string name="stop">থামো</string>
+    <string name="no_chats">এখনো কোনো কাজ নেই</string>
+    <string name="no_chats_body">শুরু করা কাজ এখানে দেখায়। শুরু করতে + ট্যাপ করুন।</string>
+    <string name="couldnt_load_chats">কাজ লোড করা যায়নি</string>
+    <string name="couldnt_load_plans">পরিকল্পনা লোড করা যায়নি</string>
+    <string name="couldnt_load_teams">টিম লোড করা যায়নি</string>
+    <string name="loading_chats">কাজ লোড হচ্ছে…</string>
+    <string name="page_agent">কাজ</string>
+    <string name="page_triggers">ট্রিগার</string>
+    <string name="switch_page">পৃষ্ঠা বদলান</string>
+    <string name="approve">অনুমোদন করুন</string>
+    <string name="approve_once">একবার অনুমোদন করুন</string>
+    <string name="deny">অস্বীকার করুন</string>
+    <string name="auto_mode">অটো মোড</string>
+    <string name="bypass_permissions">সম্পূর্ণ অ্যাক্সেস</string>
+    <string name="shell_desktop_trackpad">পয়েন্টারের জন্য টানুন। ক্লিকে ট্যাপ করুন; স্ক্রলে দুই আঙুল।</string>
+    <string name="reply_failed_tools">এই মডেল টুল গ্রহণ করে না. অন্য মডেল চয়ন করুন.</string>
+    <string name="reply_failed_offline">বটের কম্পিউটার বন্ধ বা কানেক্ট করা নেই।</string>
+    <string name="reply_failed_auth">Bot-এর কী বা প্রদানকারী প্রত্যাখ্যাত হয়েছে।</string>
+    <string name="reply_failed_usage">ব্যবহারের সীমা শেষ।</string>
+    <string name="reply_failed_timeout">Bot উত্তর দিতে দেরি করেছে।</string>
+    <string name="reply_failed_opencode_config">এই কম্পিউটারে Mexerica পুরোনো। অ্যাপ আপডেট করুন।</string>
+    <string name="reply_failed_no_model">কোনো মডেল বাছা হয়নি। এই Bot-এর জন্য AI যুক্ত বা মডেল বাছুন।</string>
+    <string name="reply_failed_unknown">Bot উত্তর দিতে পারেনি।</string>
+</resources>

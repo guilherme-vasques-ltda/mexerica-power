@@ -18,7 +18,12 @@ const WAKING_CHANNEL_TOOLS = new Set(['channel_read', 'channel_post', 'message_r
  * Tools that ALWAYS require an explicit human approval card — never bypassed by Full Access,
  * never allowed unattended, and never cached via `allow_always`.
  */
-export const ALWAYS_ASK_TOOLS: ReadonlySet<string> = new Set(['meeting_join'])
+export const ALWAYS_ASK_TOOLS: ReadonlySet<string> = new Set([
+  'meeting_join',
+  // Mexerica: publishing or scheduling a post on the person's social networks (MEP-1289).
+  'otto_publish_now',
+  'otto_schedule',
+])
 
 export function isAlwaysAskTool(toolName: string | null | undefined): boolean {
   return (

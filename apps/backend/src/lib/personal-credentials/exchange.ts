@@ -84,7 +84,13 @@ export async function exchangeGrant(
     const client = getDefaultClientCredentials()
 
     if (!client || !redirectUri) throw notConfigured(provider)
-    tokens = await exchangeCodeForTokens(client.clientId, client.clientSecret, code, redirectUri)
+    tokens = await exchangeCodeForTokens(
+      client.clientId,
+      client.clientSecret,
+      code,
+      redirectUri,
+      pending.encryptedCodeVerifier ? open(provider, pending.encryptedCodeVerifier) : undefined,
+    )
     const viewer = await getViewer(tokens.accessToken)
 
     identity = {

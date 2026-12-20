@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Dyktowanie (mikrofon)</string>
+    <string name="mexerica_voice_block_dictation_help">Mówisz, naciskając przycisk mikrofonu, a tekst pojawia się w oknie wiadomości.</string>
+    <string name="mexerica_voice_tag_included">Uwzględnione</string>
+    <string name="mexerica_voice_tag_paid">Płatne dostawcy za pomocą klucza</string>
+    <string name="mexerica_voice_tag_needs_connecting">Wymaga połączenia</string>
+    <string name="mexerica_voice_block_read_title">Bot głos (czytaj na głos)</string>
+    <string name="mexerica_voice_block_read_help">Przycisk słuchania pod każdą odpowiedzią: Bot czyta, co napisał.</string>
+    <string name="mexerica_voice_phone_voice">Głos tego telefonu</string>
+    <string name="mexerica_voice_tag_free">Bezpłatny</string>
+    <string name="mexerica_voice_block_live_title">Rozmowa na żywo</string>
+    <string name="mexerica_voice_tag_costs_more">kosztuje więcej</string>
+    <string name="mexerica_voice_block_live_help">Połączenie z Bot: mówisz, a on natychmiast odbiera na głos.</string>
+    <string name="mexerica_voice_block_live_unavailable">Rozmowa na żywo nie jest obecnie dostępna na tym serwerze.</string>
+    <string name="mexerica_voice_block_transcription_title">Transkrypcja audio i wideo</string>
+    <string name="mexerica_voice_block_transcription_help">Twój Bots może zamieniać odbierane wiadomości audio i wideo na tekst.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">Transkrypcja plików audio i wideo nie jest dostępna na tym serwerze.</string>
+    <string name="mexerica_voice_block_tools_title">Narzędzia audio dla Bots</string>
+    <string name="mexerica_voice_tag_soon">Już wkrótce</string>
+    <string name="mexerica_voice_block_tools_help">Wkrótce Twój Bots będzie mógł tworzyć dźwięk, np. narrację i głosy, za pomocą usługi, którą połączysz.</string>
+    <string name="mexerica_voice_block_tools_empty">Nie ma jeszcze nic do skonfigurowania. Nic tutaj nie jest używane ani rozliczane.</string>
+    <string name="mexerica_voice_accounts_title">Połączone konta</string>
+    <string name="mexerica_voice_accounts_help">Jeden klucz na dostawcę obsługuje wszystko, co robi ten dostawca. Jest przechowywany w postaci zaszyfrowanej i nigdy więcej nie jest pokazywany.</string>
+    <string name="mexerica_voice_used_for">Używany do: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">Nic na tym serwerze jeszcze z niego nie korzysta.</string>
+    <string name="mexerica_voice_use_dictation">Dyktando</string>
+    <string name="mexerica_voice_use_bot_voice">Bot głos</string>
+</resources>

@@ -162,7 +162,7 @@ class CatalogGridTest {
             .findAll(File(res, "$dir/mexerica_catalog_grid_strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
         val english = strings("values")
         val locales = res.listFiles()!!.map { it.name }.filter { it.startsWith("values-") && File(res, "$it/mexerica_catalog_strings.xml").exists() }
-        assertEquals(9, locales.size)
+        assertEquals(21, locales.size)
         for (locale in locales) {
             val translated = strings(locale)
             assertEquals(locale, english.keys - "mexerica_catalog_grid_plugins", translated.keys)

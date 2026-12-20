@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:39ee113820cb09ed9eb5768cf749ca4454a40fffd2292beb14ae24bff32e8d1d"
+          "version": "repo-file-v1:sha256:cb286a3988f81cf9d1527e3fb5819ac84dd968ffe98fcf7785bc633097d7ab5f"
         }
       ]
     },
@@ -164,7 +164,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -596,7 +596,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:61c30042eae8e704c85ac06c5addaf7788eea833e2814ff1222f9cb33ba392e7"
+          "version": "repo-file-v1:sha256:57b4f3c759871ef51d77db9d14ac5199110c3519565050ad7609e27a7343d37e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -754,11 +754,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:858491b598605e847a149748ddf52928c4b6e94fcb10064a4143f6093ee40322"
+          "version": "repo-file-v1:sha256:f880d5678e0688eae5ace775f17f4230670c1507ce7fa49a02c636b30e743310"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:0b8c1117d05d5504815f828ff11e4c0a0499e1cc77d5aa5d925f06721a72ccbb"
+          "version": "repo-file-v1:sha256:2d59dd871fbf015308d1d5b5c6c52bdaba95751015d7f26740b36432008bf901"
         }
       ]
     },
@@ -866,7 +866,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:39ee113820cb09ed9eb5768cf749ca4454a40fffd2292beb14ae24bff32e8d1d"
+          "version": "repo-file-v1:sha256:cb286a3988f81cf9d1527e3fb5819ac84dd968ffe98fcf7785bc633097d7ab5f"
         }
       ]
     }

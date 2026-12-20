@@ -1,5 +1,7 @@
 import type { GoogleCalendarWindowApi } from '../agendas/window-api'
+import type { CalendlyWindowApi } from '../calendly/window-api'
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
+import type { OttoWindowApi } from '../otto/window-api'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -47,4 +49,6 @@ export type CatalogWindowApi = {
   atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
 } & OfficialMcpWindowApi &
-  GoogleCalendarWindowApi
+  GoogleCalendarWindowApi &
+  OttoWindowApi &
+  CalendlyWindowApi

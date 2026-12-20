@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Chrome 版 Mexerica"
+  },
+  "extDescription": {
+    "message": "在任意網頁旁聊天、標註畫面元素，並在你的控制下讓 Mexerica 在獨立的背景分頁中幫忙。"
+  },
+  "actionTitle": {
+    "message": "開啟 Mexerica 側邊欄"
+  }
+}

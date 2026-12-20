@@ -23,6 +23,7 @@ import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
+import { mexericaProjectDeliverablesEnabled } from './config/mexerica-deliverables'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
@@ -48,9 +49,11 @@ import { mexericaXBotConfig } from './config/mexerica-x-bot'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
+import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
+import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -106,6 +109,7 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
+  mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
@@ -124,7 +128,9 @@ export const config = {
   mexericaGmailReview: mexericaGmailReviewConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
+  mexericaCalendly: mexericaCalendlyConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
+  mexericaLinear: mexericaLinearConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
   mexericaChatMaps: mexericaChatMapsConfig(),
   mexericaMetering: mexericaMeteringConfig(),

@@ -60,7 +60,12 @@ export function ConnectorsPage() {
   }
 
   return (
-    <ConnectorsPageLayout subpage={subpage} onHome={goHome} onManage={header?.manage}>
+    <ConnectorsPageLayout
+      subpage={subpage}
+      parent={detail ? undefined : header?.parent}
+      onHome={goHome}
+      onManage={header?.manage}
+    >
       <ConnectorHeaderContext.Provider value={setHeader}>
         <Suspense
           fallback={
@@ -88,11 +93,14 @@ export function ConnectorsPage() {
 /** The page around the catalog: its header on the list, the trail back on a subpage. */
 export function ConnectorsPageLayout({
   subpage,
+  parent,
   onHome,
   onManage,
   children,
 }: {
   subpage: string | null
+  /** The page the subpage was opened from, shown between Connectors and it. */
+  parent?: { title: string; back: () => void }
   onHome: () => void
   onManage?: () => void
   children: ReactNode
@@ -101,7 +109,14 @@ export function ConnectorsPageLayout({
     <div className="min-h-0 flex-1 overflow-y-auto">
       <main className="plugins-page">
         {subpage ? (
-          <PageCrumbs home={t('Connectors')} trail={[{ label: subpage }]} onHome={onHome} />
+          <PageCrumbs
+            home={t('Connectors')}
+            trail={[
+              ...(parent ? [{ label: parent.title, go: parent.back }] : []),
+              { label: subpage },
+            ]}
+            onHome={onHome}
+          />
         ) : (
           <header className="flex items-start justify-between gap-4">
             <div>

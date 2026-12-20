@@ -11,9 +11,10 @@ import { LoadFailed } from '../../views/settings/shared'
 
 import { openProjectPage } from './project-page'
 import { matchingProjects } from './project-search'
+import { usedWithBots } from './repo-entry'
 import { useManagedProjects } from './queries'
 
-import type { ProjectVisibility, ServerProject } from './contract'
+import type { ProjectRepo, ProjectVisibility, ServerProject } from './contract'
 
 /** What each team's search held, so coming back from a project finds the list as it was left. */
 const searches = new Map<string, string>()
@@ -25,11 +26,17 @@ function visibilityLabel(visibility: ProjectVisibility) {
   return t('Everyone in the team')
 }
 
-function reposLabel(repos: string[]) {
-  if (repos.length === 0) return t('No repositories')
-  if (repos.length === 1) return repos[0]
+function reposLabel(repos: ProjectRepo[]) {
+  const names = repos.map((repo) => repo.fullName)
+  const off = repos.filter((repo) => !usedWithBots(repo)).length
+  const listed =
+    names.length === 1
+      ? (names[0] ?? '')
+      : t('{count} repositories: {names}', { count: names.length, names: names.join(', ') })
 
-  return t('{count} repositories: {names}', { count: repos.length, names: repos.join(', ') })
+  if (names.length === 0) return t('No repositories')
+
+  return off ? `${t('{count} off for Bots', { count: off })} · ${listed}` : listed
 }
 
 /** The list of projects to manage: search, open one, or start a new one. */
@@ -121,7 +128,6 @@ export function ProjectManagement({
 }
 
 function ProjectRow({ project, onOpen }: { project: ServerProject; onOpen: () => void }) {
-  const repos = project.repos.map((repo) => repo.fullName)
   const changed = project.updatedAt ? chatTime(project.updatedAt) : undefined
   const Who = project.visibility === 'team' ? Users : Lock
 
@@ -141,7 +147,9 @@ function ProjectRow({ project, onOpen }: { project: ServerProject; onOpen: () =>
             </span>
           )}
         </span>
-        <span className="block truncate text-[12px] text-secondary">{reposLabel(repos)}</span>
+        <span className="block truncate text-[12px] text-secondary">
+          {reposLabel(project.repos)}
+        </span>
       </span>
       <span className="hidden w-44 shrink-0 items-center gap-1.5 text-[12px] text-secondary sm:flex">
         <Who className="size-3.5" aria-hidden />

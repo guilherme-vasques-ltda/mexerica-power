@@ -3,7 +3,8 @@ import XCTest
 /// "Connect my storage" and "Upload file" in a Bot's files (MEP-1270), from fixtures with made-up data: the Files sheet
 /// offers the upload where the person can write, "Connect my storage" opens a page (not a sheet) with the form, and a
 /// connected bucket shows its service's logo, its bucket and only the end of its key, with Change and Disconnect. Each service is a
-/// card with its logo and who it is good for; the chosen one shows three steps and the guide, which opens in Safari.
+/// card with its logo and who it is good for; the chosen one shows three steps and the guide, which opens in Safari, and
+/// where each value is in the service's panel stays closed under "Where do I find this?" until the person opens it.
 final class MyStorageUITests: XCTestCase {
     private static let team = "64b5f1c2e4b0a1d2c3e4f5a6"
     private static let services: [[String: Any]] = [
@@ -38,8 +39,10 @@ final class MyStorageUITests: XCTestCase {
         XCTAssertTrue(item("mexerica-my-storage-service-r2", in: app).waitForExistence(timeout: 10), "The page lists no services")
         XCTAssertFalse(item("mexerica-my-storage-service-s3", in: app).exists, "The generic S3 entry is shown")
         XCTAssertTrue(app.navigationBars.buttons.firstMatch.exists, "The page has no Back: it is not a pushed page")
-        XCTAssertTrue(app.staticTexts["Ainda não tem conta? Escolha um serviço e siga o guia. Você paga direto ao serviço."].exists,
-                      "The page does not say what to do without an account")
+        let intro = item("mexerica-my-storage-intro", in: app)
+        XCTAssertTrue(intro.exists, "The page has no introduction")
+        XCTAssertTrue(intro.label.contains("Os arquivos novos dos seus Bots vão para um espaço de armazenamento seu.")
+                      && intro.label.contains("Você paga direto ao serviço."), "The introduction is not the short one: \(intro.label)")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Preço baixo por GB")).firstMatch.exists,
                       "A card does not say who the service is good for")
         shot("my-storage-cards-\(style)")
@@ -48,7 +51,11 @@ final class MyStorageUITests: XCTestCase {
         mamute.tap()
         XCTAssertTrue(mamute.isSelected, "The chosen card is not marked as chosen")
         XCTAssertTrue(app.staticTexts["Como conectar o Mamute Cloud"].waitForExistence(timeout: 5), "The steps have no title")
-        for step in 1...3 { XCTAssertTrue(item("mexerica-my-storage-step-\(step)", in: app).exists, "Step \(step) is missing") }
+        for step in 1...3 {
+            let row = item("mexerica-my-storage-step-\(step)", in: app)
+            for _ in 0..<4 where !row.exists { app.swipeUp() }
+            XCTAssertTrue(row.exists, "Step \(step) is missing")
+        }
         XCTAssertFalse(item("mexerica-my-storage-step-4", in: app).exists, "There are more than three steps")
         let guide = item("mexerica-my-storage-guide", in: app)
         reach(guide, in: app)
@@ -57,6 +64,14 @@ final class MyStorageUITests: XCTestCase {
         let bucket = app.textFields.firstMatch
         reach(bucket, in: app)
         XCTAssertEqual(bucket.placeholderValue, "Exemplo: team-files", "The bucket has no example")
+        let help = app.staticTexts["No painel da Mamute Cloud, abra Object Storage e copie o nome do espaço (“bucket”)."]
+        XCTAssertFalse(help.exists, "Where to find the bucket is open before the person asks")
+        let whereToFind = app.buttons["Onde acho isso?"].firstMatch
+        reach(whereToFind, in: app)
+        whereToFind.tap()
+        XCTAssertTrue(help.waitForExistence(timeout: 5), "Where to find the bucket does not open")
+        shot("my-storage-where-\(style)")
+        whereToFind.tap()
         bucket.tap()
         bucket.typeText("fotos-da-familia\n")
         let save = item("mexerica-my-storage-save", in: app)

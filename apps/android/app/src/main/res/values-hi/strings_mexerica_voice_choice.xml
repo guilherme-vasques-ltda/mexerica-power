@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">मॉडल</string>
+    <string name="mexerica_voice_voice">आवाज</string>
+    <string name="mexerica_voice_preview">एक पूर्वावलोकन सुनें</string>
+    <string name="mexerica_voice_preview_stop">पूर्वावलोकन बंद करो</string>
+    <string name="mexerica_voice_preview_text">नमस्ते! यह वह आवाज है जो आपके उत्तर पढ़ेगी।</string>
+    <string name="mexerica_voice_choice_failed">आवाज सहेजी नहीं जा सकी</string>
+    <string name="mexerica_voice_choices_failed">आवाजें लोड नहीं हो सकीं</string>
+    <string name="mexerica_voice_choices_retry">पुनः प्रयास करें</string>
+    <string name="mexerica_voice_preview_failed">पूर्वावलोकन नहीं चलाया जा सका</string>
+</resources>

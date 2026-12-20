@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">Адміністратор</string>
+    <string name="team_role_editor">редактор</string>
+    <string name="team_role_viewer">Переглядач</string>
+    <string name="team_role_summary_administrator">Усе, що може робити редактор, а також учасники, інтеграція та налаштування команди.</string>
+    <string name="team_role_summary_editor">Редагує спільну роботу команди та використовує її облікові дані, але не може підключати інтеграції чи керувати учасниками.</string>
+    <string name="team_role_summary_viewer">Бачить роботу команди, спілкується з Bots і виконує запити до бази даних лише для читання, але не може редагувати спільну роботу чи використовувати облікові дані хмари, Kubernetes або Git.</string>
+    <string name="team_role_can">може</string>
+    <string name="team_role_cannot">не можу</string>
+    <string name="team_capability_view_team">Перегляньте членів команди, дошки, інформаційні панелі та підключені облікові записи</string>
+    <string name="team_capability_chat">Спілкуйтеся з Bots і працюйте над завданнями</string>
+    <string name="team_capability_query_databases">Виконуйте запити лише для читання до баз даних команди</string>
+    <string name="team_capability_use_credentials">Використовуйте хмару команди, Kubernetes та облікові дані Git</string>
+    <string name="team_capability_edit_shared_work">Створюйте та редагуйте дошки, проекти, діаграми архітектури та командні інформаційні панелі</string>
+    <string name="team_capability_change_databases">Створюйте, затверджуйте та запускайте зміни бази даних</string>
+    <string name="team_capability_change_monitors">Додавайте, змінюйте та призупиняйте монітори безвідмовної роботи</string>
+    <string name="team_capability_write_team_knowledge">Напишіть навички, інструкції та спогади команди</string>
+    <string name="team_capability_create_triggers">Створюйте тригери, які починають працювати за розкладом або подією</string>
+    <string name="team_capability_rename_team">Перейменуйте команду та змініть її зображення</string>
+    <string name="team_capability_connect_integrations">Підключіть або видаліть хмарні облікові записи, кластери, бази даних та інші інтеграції</string>
+    <string name="team_capability_manage_members">Запрошуйте людей, змінюйте ролі та видаляйте учасників</string>
+    <string name="team_capability_manage_team_settings">Керуйте серверами webhooks, MCP, інструментами ШІ та дозволеними доменами електронної пошти</string>
+    <string name="team_role_change_confirm">Змінити %1$s на %2$s? %3$s</string>
+</resources>

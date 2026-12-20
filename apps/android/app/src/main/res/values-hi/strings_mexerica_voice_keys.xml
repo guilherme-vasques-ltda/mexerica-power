@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">आपकी आवाज कुंजियाँ</string>
+    <string name="mexerica_voice_keys_help">लाइव कॉल और प्रदाता की आवाज़ें आपकी अपनी कुंजी का उपयोग करती हैं, जिसका बिल प्रदाता आपको देता है। कुंजी की जाँच की जाती है, फिर उसे सर्वर पर एन्क्रिप्ट करके संग्रहीत किया जाता है; यह दोबारा कभी नहीं दिखाया जाता है, और कभी भी आपके Bots या चैट तक नहीं पहुंचता है।</string>
+    <string name="mexerica_voice_key_none">कोई कुंजी नहीं</string>
+    <string name="mexerica_voice_key_ending">%1$s में समाप्त होने वाली कुंजी</string>
+    <string name="mexerica_voice_key_broken">%1$s में समाप्त होने वाली कुंजी ने काम करना बंद कर दिया</string>
+    <string name="mexerica_voice_key_paste">एक कुंजी चिपकाएँ</string>
+    <string name="mexerica_voice_key_replace">कुंजी बदलें</string>
+    <string name="mexerica_voice_key_save">सहेजें</string>
+    <string name="mexerica_voice_key_test">परीक्षण</string>
+    <string name="mexerica_voice_key_remove">हटाओ</string>
+    <string name="mexerica_voice_key_invalid">प्रदाता ने इस कुंजी को स्वीकार नहीं किया.</string>
+    <string name="mexerica_voice_key_malformed">यह एक्सेस कुंजी की तरह नहीं दिखती.</string>
+    <string name="mexerica_voice_key_limited">बहुत सारी कुंजी जांचें. बाद में पुन: प्रयास।</string>
+    <string name="mexerica_voice_key_unreachable">ध्वनि प्रदाता तक नहीं पहुंच सका. पुनः प्रयास करें।</string>
+    <string name="mexerica_voice_key_testing">परीक्षण...</string>
+    <string name="mexerica_voice_key_works">यह कुंजी काम करती है.</string>
+    <string name="mexerica_voice_key_test_failed">कुंजी का परीक्षण नहीं किया जा सका. पुनः प्रयास करें।</string>
+    <string name="mexerica_voice_key_get_openai">OpenAI कुंजी प्राप्त करें</string>
+    <string name="mexerica_voice_key_get_google">एक Google कुंजी प्राप्त करें</string>
+    <string name="mexerica_voice_key_get_xai">ग्रोक (xAI) कुंजी प्राप्त करें</string>
+</resources>

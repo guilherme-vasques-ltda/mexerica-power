@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Mexerica پلگ انز کا استعمال</string>
+    <string name="mexerica_tool_using_connected_app">منسلک ایپ کا استعمال کرنا</string>
+    <string name="mexerica_tool_reading_file">فائل پڑھنا</string>
+    <string name="mexerica_tool_editing_file">فائل میں ترمیم کرنا</string>
+    <string name="mexerica_tool_running_command">کمانڈ چلانا</string>
+    <string name="mexerica_tool_searching_files">فائلوں کی تلاش</string>
+    <string name="mexerica_tool_opening_page">ویب صفحہ کھولنا</string>
+    <string name="mexerica_tool_searching_web">ویب پر تلاش کر رہا ہے</string>
+    <string name="mexerica_tool_running_subtask">ذیلی کام چلانا</string>
+    <string name="mexerica_tool_updating_todos">کرنے کی فہرست کو اپ ڈیٹ کرنا</string>
+    <string name="mexerica_tool_using_tool">ایک آلے کا استعمال کرتے ہوئے</string>
+</resources>

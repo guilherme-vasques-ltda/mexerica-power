@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_toolbar_runtimes">ইঞ্জিন এবং কম্পিউটার</string>
+    <string name="home_toolbar_switch_team">দল পরিবর্তন করুন</string>
+    <string name="home_toolbar_choose_team">টিম বাছুন</string>
+    <string name="home_toolbar_create">তৈরি করুন</string>
+    <string name="home_toolbar_new_bot">নতুন Bot</string>
+    <string name="home_toolbar_new_task">নতুন টাস্ক</string>
+    <string name="home_toolbar_account">হিসাব</string>
+    <string name="home_toolbar_close_workspace">বন্ধ</string>
+    <string name="home_toolbar_add_computer">কম্পিউটার যোগ করুন</string>
+</resources>

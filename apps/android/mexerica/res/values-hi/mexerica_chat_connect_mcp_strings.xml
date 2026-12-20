@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">आपका अपना कनेक्टर (MCP)</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">टीम एडमिन सेटिंग्स में MCP सर्वर जोड़ते हैं।</string>
+    <string name="mexerica_chat_connect_mcp_add">स्वयं का कनेक्टर जोड़ें</string>
+    <string name="mexerica_chat_connect_mcp_blocked">इस सर्वर को चैट से Bots के लिए सक्षम नहीं किया जा सकता है।</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">इस सर्वर की सभी गतिविधियाँ, जिनमें नई गतिविधियाँ भी शामिल हैं</string>
+    <string name="mexerica_chat_connect_mcp_new">नया MCP सर्वर</string>
+    <string name="mexerica_chat_connect_mcp_name">नाम</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">हेडर</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">प्रत्येक अनुरोध के साथ भेजा गया, उदा. प्राधिकरण: वाहक &lt;key&gt;। मान एन्क्रिप्टेड रूप में संग्रहीत किए जाते हैं और दोबारा कभी नहीं दिखाए जाते।</string>
+    <string name="mexerica_chat_connect_mcp_header_name">शीर्षलेख नाम</string>
+    <string name="mexerica_chat_connect_mcp_header_value">शीर्ष लेख मान</string>
+    <string name="mexerica_chat_connect_mcp_add_header">शीर्षलेख जोड़ें</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">हेडर हटाएँ</string>
+    <string name="mexerica_chat_connect_mcp_save">सहेजें</string>
+    <string name="mexerica_chat_connect_mcp_missing">MCP सर्वर को एक नाम और मान्य URL दें।</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">MCP सर्वर सहेजा नहीं जा सका</string>
+</resources>

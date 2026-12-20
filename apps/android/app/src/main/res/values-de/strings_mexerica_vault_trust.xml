@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Auf diesem Gerät nicht bestätigt</string>
+    <string name="vault_confirm">Bestätigen</string>
+    <string name="vault_confirm_title">Bestätige %1$s</string>
+    <string name="vault_confirm_body">Öffne den Tresor auf %1$s und prüfe diesen Code:\n\n%2$s\n\nNur bestätigen, wenn beide übereinstimmen.</string>
+    <string name="vault_confirm_match">Du passen zusammen</string>
+    <string name="vault_remove_elsewhere">Deine anderen Geräte vertrauen ihm nicht mehr, wenn sie den Tresor öffnen. Wenn es verloren gegangen oder gestohlen wurde, beende auch seine Sitzungen.</string>
+    <string name="vault_removed_session_ended">%1$s hat den Tresor verlassen und seine Sitzung wurde beendet.</string>
+    <string name="vault_removed_session_kept">%1$s hat den Tresor verlassen, seine Sitzung wurde jedoch nicht beendet. Wenn es verloren gegangen oder gestohlen wurde, beende die Sitzung auf angemeldeten Geräten.</string>
+    <string name="vault_removed_this_device">Dieses Gerät hat den Tresor verlassen. Du bist immer noch in diesem Konto angemeldet.</string>
+    <string name="vault_error_approver_required">Führe dies auf einem bereits freigegebenen Gerät aus.</string>
+    <string name="vault_error_proof_failed">Dieses Gerät konnte nicht bestätigt werden.</string>
+    <string name="vault_error_proof_limit">Zu viele Versuche. Versuche es in einigen Minuten.</string>
+    <string name="vault_error_last_enrolled">Dies ist das letzte Gerät im Tresor; es bleibt.</string>
+    <string name="vault_error_session_required">Melde dich auf diesem Gerät an.</string>
+</resources>

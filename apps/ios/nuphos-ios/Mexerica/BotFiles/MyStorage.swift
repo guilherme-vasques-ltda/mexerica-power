@@ -41,7 +41,7 @@ nonisolated enum StorageService: String, CaseIterable, Sendable {
         }
     }
 
-    /// The help under the address, or under the region for Amazon S3.
+    /// Where to find the address, or the region for Amazon S3.
     var placeHelp: String {
         switch self {
         case .r2: String(localized: "In R2, open the bucket and then Settings. Copy the S3 API address without the bucket name at the end. It looks like https://<account-id>.r2.cloudflarestorage.com.")
@@ -84,21 +84,21 @@ nonisolated enum StorageService: String, CaseIterable, Sendable {
     /// The three steps that get a bucket and its keys ready in the service's panel.
     var steps: [String] {
         switch self {
-        case .r2: [String(localized: "Create a bucket in R2 Object Storage."),
-                   String(localized: "Create an API token with Object Read & Write for that bucket only."),
-                   String(localized: "Copy the bucket name, the S3 address and the two keys here.")]
-        case .aws: [String(localized: "Create a bucket in S3 and note its region."),
-                    String(localized: "In IAM, create a user that can use only that bucket, and an access key for it."),
-                    String(localized: "Copy the bucket name, the region and the two keys here.")]
-        case .b2: [String(localized: "Create a private bucket in B2 Cloud Storage."),
-                   String(localized: "In Application Keys, create a key with Read and Write for that bucket only."),
-                   String(localized: "Copy the bucket name, the Endpoint and the two keys here.")]
-        case .bunny: [String(localized: "Create a storage zone with S3 compatibility turned on."),
+        case .r2: [String(localized: "Create a bucket in R2."),
+                   String(localized: "Create an API key that can only read and write that bucket."),
+                   String(localized: "Paste its name, its address and the two keys below.")]
+        case .aws: [String(localized: "Create a bucket in S3."),
+                    String(localized: "In IAM, create a user for that bucket only, with an access key."),
+                    String(localized: "Paste its name, its region and the two keys below.")]
+        case .b2: [String(localized: "Create a private bucket in B2."),
+                   String(localized: "Create an application key for that bucket only."),
+                   String(localized: "Paste its name, its address and the two keys below.")]
+        case .bunny: [String(localized: "Create a storage zone with S3 turned on."),
                       String(localized: "In the zone, open Access to see its password."),
-                      String(localized: "Copy the zone name, the S3 address of its region and the password here.")]
-        case .mamute: [String(localized: "Create a bucket in Object Storage."),
+                      String(localized: "Paste the zone name, its address and the password below.")]
+        case .mamute: [String(localized: "Create a bucket in Mamute Cloud."),
                        String(localized: "Create an access key for that bucket."),
-                       String(localized: "Copy the bucket name, the S3 address of its region and the two keys here.")]
+                       String(localized: "Paste its name, its address and the two keys below.")]
         }
     }
 

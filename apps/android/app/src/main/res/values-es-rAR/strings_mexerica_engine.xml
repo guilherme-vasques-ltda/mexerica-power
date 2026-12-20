@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Motor integrado — incluido y probado</string>
+    <string name="mexerica_external_opencode">OpenCode — instalado en este equipo</string>
+    <string name="mexerica_legacy_opencode">OpenCode — configuración anterior</string>
+    <string name="mexerica_external_pi">Pi — instalado en este equipo</string>
+    <string name="mexerica_engine_builtin_name">IA incluida</string>
+</resources>

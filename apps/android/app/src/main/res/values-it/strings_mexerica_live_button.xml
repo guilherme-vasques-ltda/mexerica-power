@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">Voce dal vivo</string>
+    <string name="mexerica_live_voice_off">La voce dal vivo non è disponibile su questo server.</string>
+    <string name="mexerica_live_voice_needs_key">Per parlare dal vivo, salva una chiave OpenAI o Google in Impostazioni &gt; Voce.</string>
+</resources>
