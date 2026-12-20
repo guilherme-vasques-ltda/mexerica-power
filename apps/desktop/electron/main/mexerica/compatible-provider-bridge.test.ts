@@ -103,6 +103,68 @@ test('compatible providers accept HTTPS and loopback HTTP only, without credenti
   }
 })
 
+test('only the official Responses bridge can count the approved input with its live key', async (t) => {
+  const baseUrl = 'https://api.openai.com/v1'
+  const route = '/responses/input_tokens'
+  let key: string | null = 'sk-local-count-fixture'
+  const connection = { baseUrl, models: ['fixture'], key: async () => key }
+  const official = await startCompatibleProviderBridge({
+    ...connection,
+    protocol: 'openai-responses',
+  })
+  const legacy = await startCompatibleProviderBridge({ ...connection, protocol: 'openai-chat' })
+  const localFetch = fetch
+  let calls = 0
+  const body = {
+    model: 'fixture',
+    input: [{ role: 'user', content: 'Only this request.' }],
+    tools: [{ type: 'function', name: 'demo' }],
+    parallel_tool_calls: false,
+    truncation: 'disabled',
+  }
+  const expected = { object: 'response.input_tokens', input_tokens: 123 }
+
+  t.after(() => {
+    official.close()
+    legacy.close()
+  })
+  t.mock.method(globalThis, 'fetch', (url: Parameters<typeof fetch>[0], options?: RequestInit) => {
+    calls++
+    assert.equal(url, baseUrl + route)
+    assert.equal(options?.redirect, 'manual')
+    assert.equal(new Headers(options.headers).get('authorization'), `Bearer ${key}`)
+    assert.ok(typeof options.body === 'string')
+    assert.deepEqual(JSON.parse(options.body), body)
+
+    return Promise.resolve(Response.json(expected))
+  })
+  const ticket = official.localSession()
+  const post = (payload: unknown = body, auth = ticket, origin = official.origin) =>
+    localFetch(origin + route, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${auth}` },
+      body: JSON.stringify(payload),
+    })
+
+  assert.equal((await post(body, 'not-a-session')).status, 401)
+  assert.equal((await post(body, legacy.localSession(), legacy.origin)).status, 404)
+  for (const patch of [
+    { model: 'wrong' },
+    { conversation: 'conv_fixture' },
+    { previous_response_id: 'resp_fixture' },
+    { max_output_tokens: 10 },
+    { input: [{ type: 'item_reference', id: 'msg_fixture' }] },
+    { input: [{ role: 'user', content: [{ type: 'input_video', video_url: 'demo' }] }] },
+    { tools: [{ type: 'web_search' }] },
+  ])
+    assert.equal((await post({ ...body, ...patch })).status, 400)
+  assert.equal(calls, 0)
+  assert.deepEqual(await (await post()).json(), expected)
+  key = null
+  assert.equal((await post()).status, 403)
+  assert.equal(calls, 1)
+})
+
 for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
   test(`${protocol}: scopes requests and streams without following redirects`, async (t) => {
     const server = async (listener: Parameters<typeof createServer>[1]) => {

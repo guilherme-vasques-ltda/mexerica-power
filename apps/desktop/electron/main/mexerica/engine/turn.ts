@@ -10,6 +10,7 @@ import { expectedSettings } from './policy.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { ManagedGrant } from './managed.ts'
+import type { ResponsesHistory } from './responses-history.ts'
 
 export type EngineTool = {
   name: string
@@ -44,13 +45,14 @@ type Launch = {
   protocol: ProviderProtocol
   model: string
   history?: unknown[]
+  responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
   claimToolCall?: (callId: string) => boolean
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
 }
 
-type Reply = { history: unknown[]; tokens: number }
+type Reply = { history: unknown[]; tokens: number; checkpoint?: unknown; operations?: unknown[] }
 type WorkerEvent =
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
@@ -144,6 +146,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             message.tokens < 0
           )
             return fail()
+          if (protocol === 'openai-responses' && !Array.isArray(message.operations)) return fail()
           stage = 'closed'
           resolve(message)
           break
@@ -204,6 +207,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             prompt: turn.prompt,
             systemPrompt: turn.systemPrompt,
             history: launch.history,
+            responses: launch.responses,
           })
 
           return
