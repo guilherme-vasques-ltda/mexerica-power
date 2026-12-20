@@ -79,6 +79,12 @@ export function LivePaused({ live }: { live: HudLive }) {
   const { pause, origin } = live.view
 
   if (!pause) return null
+  const media =
+    live.view.media.length === 1
+      ? live.view.media[0]?.kind === 'mic'
+        ? 'The microphone is paused. Nothing is being sent.'
+        : 'The screen is paused. Nothing is being sent.'
+      : 'Microphone and screen are paused. Nothing is being sent.'
   // Going on needs the permission Settings has now. When that changed, the way on is there.
   const changed = live.resume === 'settings' && pause.actions.includes('continue')
   const actions = pause.actions.map((action) =>
@@ -91,7 +97,7 @@ export function LivePaused({ live }: { live: HudLive }) {
         <Title>{pause.title}</Title>
         <p>{pause.line}</p>
         <p data-live-paused-media className="font-semibold text-status-warning">
-          {sky('Microphone and screen are paused. Nothing is being sent.')}
+          {sky(media)}
         </p>
         <p>
           {sky(

@@ -86,8 +86,12 @@ const PAUSE_ECHOES = new Set<string>(Object.values(LIVE_PAUSE_ERRORS))
  * A start a pause stopped answers with that pause's error. While the pause notice shows, or once
  * the stream runs again, that error says nothing new, so only the pause notice speaks.
  */
-function echoesPause(code: LiveError, view: LiveView): boolean {
-  if (view.pause) return code === (LIVE_PAUSE_ERRORS[view.pause.reason] ?? 'live_policy_denied')
+function echoesPause(code: LiveError, view: LiveView, config: LiveConfig | null): boolean {
+  if (view.pause)
+    return (
+      code === (LIVE_PAUSE_ERRORS[view.pause.reason] ?? 'live_policy_denied') ||
+      (view.pause.reason === 'provider_disconnected' && code === `${config?.provider}_disconnected`)
+    )
 
   return PAUSE_ECHOES.has(code) && (view.phase === 'listening' || view.phase === 'speaking')
 }
@@ -96,7 +100,7 @@ function errorOf(refused: Refused, view: LiveView): HudLive['error'] {
   if (!refused) return null
   const code = liveErrorFor(refused.config, refused.error)
 
-  if (echoesPause(code, view)) return null
+  if (echoesPause(code, view, refused.config)) return null
   const copy = LIVE_ERROR_COPY[code]
 
   return {

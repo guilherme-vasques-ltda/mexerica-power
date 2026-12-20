@@ -46,7 +46,6 @@ export const LIVE_PT_BR = {
   'Live now': 'Ao vivo',
   Listening: 'Ouvindo',
   Speaking: 'Falando',
-  'Connecting to {provider}…': 'Conectando ao {provider}…',
   'Nothing is being sent yet.': 'Nada está sendo enviado ainda.',
   'Microphone live': 'Microfone ao vivo',
   'Microphone off air': 'Microfone fora do ar',
@@ -118,9 +117,6 @@ export const LIVE_PT_BR = {
   'OpenAI Realtime disconnected': 'A OpenAI desconectou',
   'Live stopped. The microphone and the screen are not being sent.':
     'O Live parou. O microfone e a tela não estão sendo enviados.',
-  'macOS did not allow the microphone': 'O macOS não liberou o microfone',
-  'Allow the microphone for Mexerica in System Settings › Privacy & Security.':
-    'Libere o microfone para o Mexerica em Ajustes do Sistema › Privacidade e Segurança.',
   'The screen is not available for Live': 'A tela não está disponível para o Live',
   'Check the Screen Recording permission for Mexerica in System Settings › Privacy & Security.':
     'Confira a permissão de Gravação de Tela do Mexerica em Ajustes do Sistema › Privacidade e Segurança.',
