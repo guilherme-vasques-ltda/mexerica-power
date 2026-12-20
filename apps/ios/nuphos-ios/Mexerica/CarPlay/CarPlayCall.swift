@@ -6,6 +6,8 @@ import Observation
 /// screen, so it goes on while the iPhone is locked and ends when the car's voice screen closes.
 @MainActor
 final class CarPlayCall {
+    enum Exit { case hangUp, disconnected, screenUnavailable }
+
     private let account: CarPlayAccount
     private let row: CarPlayRow
     private let attempt: CarPlayAttempt
@@ -29,10 +31,13 @@ final class CarPlayCall {
     }
 
     /// The person closed the voice screen, or the car went away: nothing more is shown.
-    func end(screenUnavailable: Bool = false) {
+    func end(_ exit: Exit = .hangUp) {
         guard !over else { return }
-        if screenUnavailable { attempt.finish(.failed(.screenUnavailable)) }
-        else { attempt.finish(.local, at: .local) }
+        switch exit {
+        case .hangUp: attempt.finish(.local, at: .local)
+        case .disconnected: attempt.finish(.disconnected, at: .local)
+        case .screenUnavailable: attempt.finish(.failed(.screenUnavailable))
+        }
         over = true
         opening?.cancel()
         live?.hangUp()

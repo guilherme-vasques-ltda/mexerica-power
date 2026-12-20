@@ -86,6 +86,38 @@ nonisolated enum CarPlayGate {
     }
 }
 
+nonisolated struct CarPlayAudioRoute<Port: Equatable & Sendable>: Equatable, Sendable {
+    enum Readiness { case ready, wait, unavailable }
+    enum Action { case keep, resume, route, format, configuration }
+
+    let inputs: [Port]
+    let outputs: [Port]
+
+    func waitForOutputBeforeSelection(car: Port, inputOffered: Bool) -> Bool {
+        !inputOffered && !outputs.contains(car)
+    }
+
+    func shouldPreferInput(car: Port, inputOffered: Bool) -> Bool {
+        inputOffered && !inputs.contains(car)
+    }
+
+    func canStart(car: Port, requiresCarInput: Bool) -> Bool {
+        outputs.contains(car) && (requiresCarInput ? inputs.contains(car) : !inputs.isEmpty)
+    }
+
+    static func readiness(matches: Bool, beforeDeadline: Bool) -> Readiness {
+        if matches { return .ready }
+        return beforeDeadline ? .wait : .unavailable
+    }
+
+    func action(on current: Self, engineRunning: Bool, sameInputFormat: Bool, mayResume: Bool, voiceQueued: Bool) -> Action {
+        if current != self { return .route }
+        if !sameInputFormat { return .format }
+        if engineRunning { return .keep }
+        return mayResume && !voiceQueued ? .resume : .configuration
+    }
+}
+
 /// The five states of the car's voice screen. The phone's call has six: an approval that waits is
 /// shown as the Bot at work, and the call's own voice says that something waits.
 nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {

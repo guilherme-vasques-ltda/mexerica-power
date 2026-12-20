@@ -26,7 +26,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
-        hangUp()
+        hangUp(.disconnected)
         interface = nil
     }
 
@@ -130,8 +130,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             guard CarPlayGate.mayOpenAudio(presented: presented, connected: self.interface === interface,
                                            sameCall: self.call === call && self.voice === voice) else {
                 if self.call === call {
-                    call.end(screenUnavailable: presented != true)
-                    hangUp()
+                    hangUp(presented == true ? .hangUp : .screenUnavailable)
                 }
                 return
             }
@@ -166,8 +165,8 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         _ = try? await interface.presentTemplate(CPAlertTemplate(titleVariants: [failure.words], actions: [ok]), animated: true)
     }
 
-    private func hangUp() {
-        call?.end()
+    private func hangUp(_ exit: CarPlayCall.Exit = .hangUp) {
+        call?.end(exit)
         call = nil
         voice = nil
     }

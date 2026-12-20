@@ -1,4 +1,13 @@
 import Foundation
+import Observation
+
+private nonisolated final class ReportChanges: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    var value: Int { lock.withLock { count } }
+    func changed() { lock.withLock { count += 1 } }
+}
 
 @main
 @MainActor
@@ -6,13 +15,22 @@ enum CarPlayDiagnosticsTests {
     static func main() async {
         precondition(CarPlayDiagnostics.report == nil)
         let blocked = CarPlayDiagnostics.begin()
+        let finishedChanges = ReportChanges()
+        withObservationTracking { _ = CarPlayDiagnostics.report } onChange: { finishedChanges.changed() }
         blocked.advance(.permission)
+        blocked.frame(.captured)
+        precondition(CarPlayDiagnostics.report == nil && finishedChanges.value == 0)
         blocked.finish(.failed(.permissionNotGranted))
+        precondition(finishedChanges.value == 1)
         precondition(CarPlayDiagnostics.report?.contains("stage=permission\nend=permissionNotGranted") == true)
 
+        let startedChanges = ReportChanges()
+        withObservationTracking { _ = CarPlayDiagnostics.report } onChange: { startedChanges.changed() }
+        let stale = CarPlayDiagnostics.begin()
+        precondition(CarPlayDiagnostics.report == nil && startedChanges.value == 1)
         let call = CarPlayDiagnostics.begin()
-        blocked.finish(.server(.provider))
-        precondition(CarPlayDiagnostics.report?.contains("stage=preflight\nend=pending") == true)
+        stale.finish(.server(.provider))
+        precondition(CarPlayDiagnostics.report == nil)
         call.advance(.post)
         call.advance(.socket)
         call.advance(.ready)
@@ -60,6 +78,10 @@ enum CarPlayDiagnosticsTests {
         precondition(CarPlayDiagnostics.report?.contains("private text") == false)
         precondition(CarPlayDiagnostics.report?.contains("micCaptured=0 micSent=0 audioReceived=0 audioPlayed=0") == true)
         precondition(CarPlayDiagnostics.report?.contains("micSignal=0") == true)
+        let disconnected = CarPlayDiagnostics.begin()
+        disconnected.advance(.live)
+        disconnected.finish(.disconnected, at: .local)
+        precondition(CarPlayDiagnostics.report?.contains("stage=local\nend=disconnected") == true)
 
         print("CarPlay diagnostics tests passed")
     }

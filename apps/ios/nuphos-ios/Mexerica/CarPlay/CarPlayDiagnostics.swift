@@ -1,15 +1,25 @@
 import Foundation
 
 #if ((os(iOS) && canImport(CarPlay)) || CARPLAY_DIAGNOSTICS_TEST) && !NUPHOS_SHARE_EXTENSION
-@MainActor
-enum CarPlayDiagnostics {
-    private static var latest: CarPlayAttempt?
+import Observation
 
-    static var report: String? { latest?.report }
+@MainActor @Observable
+final class CarPlayDiagnostics {
+    private static let shared = CarPlayDiagnostics()
+    @ObservationIgnored private var latest: CarPlayAttempt?
+    private var completedReport: String?
+
+    private init() {}
+
+    static var report: String? { shared.completedReport }
 
     static func begin() -> CarPlayAttempt {
-        let attempt = CarPlayAttempt()
-        latest = attempt
+        let attempt = CarPlayAttempt { attempt in
+            guard shared.latest === attempt else { return }
+            shared.completedReport = attempt.completedReport
+        }
+        shared.latest = attempt
+        shared.completedReport = nil
         return attempt
     }
 }
@@ -23,7 +33,7 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
     enum Failure: String {
         case signedOut, unavailable, notSetUp, noComputer, consent, screenUnavailable
         case permissionNotGranted, permissionDenied, transport, timeout, provider, protocolMismatch, refused
-        case audioSetup, interrupted, routeChanged, routeUnavailable, configurationChanged
+        case audioSetup, interrupted, routeChanged, routeUnavailable, configurationChanged, audioFormatChanged
     }
 
     enum ServerReason: String {
@@ -33,13 +43,14 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
     }
 
     enum End {
-        case local
+        case local, disconnected
         case failed(Failure)
         case server(ServerReason)
 
         var code: String {
             switch self {
             case .local: "local"
+            case .disconnected: "disconnected"
             case .failed(let reason): reason.rawValue
             case .server(let reason): reason.rawValue
             }
@@ -75,6 +86,9 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
 
     private let lock = NSLock()
     private var snapshot = Snapshot()
+    private let publish: @MainActor (CarPlayAttempt) -> Void
+
+    init(publish: @escaping @MainActor (CarPlayAttempt) -> Void) { self.publish = publish }
 
     func advance(_ stage: Stage) {
         lock.withLock {
@@ -85,15 +99,18 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
         }
     }
 
+    @MainActor
     func finish(_ end: End, at stage: Stage? = nil) {
-        lock.withLock {
-            guard snapshot.end == nil else { return }
+        let changed = lock.withLock {
+            guard snapshot.end == nil else { return false }
             if let stage, stage != snapshot.stage {
                 snapshot.previousStage = snapshot.stage
                 snapshot.stage = stage
             }
             snapshot.end = end
+            return true
         }
+        if changed { publish(self) }
     }
 
     func path(_ path: Path) {
@@ -125,9 +142,10 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
         }
     }
 
-    var report: String {
+    fileprivate var completedReport: String? {
         let sample = lock.withLock { snapshot }
-        var lines = ["carplay/v1", "stage=\(sample.stage.rawValue)", "end=\(sample.end?.code ?? "pending")"]
+        guard let end = sample.end else { return nil }
+        var lines = ["carplay/v1", "stage=\(sample.stage.rawValue)", "end=\(end.code)"]
         if let previous = sample.previousStage { lines.append("previousStage=\(previous.rawValue)") }
         lines.append("devicePath=\(sample.path?.rawValue ?? "unknown")")
         if let route = sample.route { lines.append("input=\(route.input) output=\(route.output)") }

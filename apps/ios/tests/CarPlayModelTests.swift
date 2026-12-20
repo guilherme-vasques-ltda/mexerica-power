@@ -60,6 +60,37 @@ enum CarPlayModelTests {
         check(!CarPlayGate.mayOpenAudio(presented: true, connected: false, sameCall: true), "the car went away meanwhile: no call")
         check(!CarPlayGate.mayOpenAudio(presented: true, connected: true, sameCall: false), "the call was closed or replaced meanwhile: no call")
 
+        let phoneRoute = CarPlayAudioRoute(inputs: ["phone"], outputs: ["phone"])
+        let pendingCar = CarPlayAudioRoute(inputs: ["phone"], outputs: ["car"])
+        let carRoute = CarPlayAudioRoute(inputs: ["car"], outputs: ["car"])
+        let noInput = CarPlayAudioRoute(inputs: [], outputs: ["car"])
+        check(phoneRoute.waitForOutputBeforeSelection(car: "car", inputOffered: false), "wait for car output before reading options again")
+        check(!phoneRoute.waitForOutputBeforeSelection(car: "car", inputOffered: true), "an offered car input can be preferred right away")
+        check(pendingCar.shouldPreferInput(car: "car", inputOffered: true), "prefer the offered car mic when not selected")
+        check(!carRoute.shouldPreferInput(car: "car", inputOffered: true), "do not reselect an active car mic")
+        check(!phoneRoute.canStart(car: "car", requiresCarInput: false), "never open audio on the phone route")
+        check(!noInput.canStart(car: "car", requiresCarInput: false), "wait for an actual input")
+        check(!pendingCar.canStart(car: "car", requiresCarInput: true), "wait until the preferred input becomes active")
+        check(pendingCar.canStart(car: "car", requiresCarInput: false), "keep the system input if the car does not offer one")
+        check(carRoute.canStart(car: "car", requiresCarInput: true), "start after both directions settled")
+        check(CarPlayAudioRoute<String>.readiness(matches: false, beforeDeadline: true) == .wait, "a pending preference still has time to settle")
+        check(CarPlayAudioRoute<String>.readiness(matches: false, beforeDeadline: false) == .unavailable, "an unsettled route never starts after the deadline")
+        check(CarPlayAudioRoute<String>.readiness(matches: true, beforeDeadline: true) == .ready, "a settled route has no delay")
+        check(carRoute.action(on: carRoute, engineRunning: true, sameInputFormat: true, mayResume: true, voiceQueued: false) == .keep,
+              "an unchanged notification does not end the call")
+        check(carRoute.action(on: phoneRoute, engineRunning: false, sameInputFormat: true, mayResume: true, voiceQueued: false) == .route,
+              "loss of the car output ends the call instead of restarting")
+        check(carRoute.action(on: pendingCar, engineRunning: true, sameInputFormat: true, mayResume: true, voiceQueued: false) == .route,
+              "changing the input does not reopen the tap")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: true, mayResume: true, voiceQueued: false) == .resume,
+              "resume once on the same stable route and format with no voice queued")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: true, mayResume: false, voiceQueued: false) == .configuration,
+              "an interrupted or already restarted session does not restart")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: true, mayResume: true, voiceQueued: true) == .configuration,
+              "queued voice is not replayed")
+        check(carRoute.action(on: carRoute, engineRunning: false, sameInputFormat: false, mayResume: true, voiceQueued: false) == .format,
+              "a new format never reuses the converter")
+
         // Berga is called only on version 1, in an offer read for this call.
         let asked = Date()
         check(CarPlayGate.bergaOffered(1, readAt: asked.addingTimeInterval(0.2), asked: asked), "offered now: called")

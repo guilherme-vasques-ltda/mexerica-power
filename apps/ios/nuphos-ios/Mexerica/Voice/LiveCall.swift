@@ -376,6 +376,7 @@ final class LiveCall: Identifiable {
             switch failure {
             case .interruption: attempt.finish(.failed(.interrupted), at: .interruption)
             case .configuration: attempt.finish(.failed(.configurationChanged), at: .route)
+            case .format: attempt.finish(.failed(.audioFormatChanged), at: .route)
             case .route: attempt.finish(.failed(.routeChanged), at: .route)
             case .routeUnavailable: attempt.finish(.failed(.routeUnavailable), at: .route)
             case nil: attempt.finish(.failed(.audioSetup))
