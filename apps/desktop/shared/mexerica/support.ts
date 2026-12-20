@@ -38,7 +38,8 @@ export const supportRedactionReady = (capabilities: SupportCapabilities | undefi
 export const supportEditReady = (capabilities: SupportCapabilities | undefined) =>
   (capabilities?.supportTickets ?? 0) >= SUPPORT_EDIT_VERSION
 
-const HIDDEN =
+/** The placeholders the server's masking writes in a report's text. */
+export const HIDDEN =
   /\[(?:•••|REDACTED:[^\]]+|link with sign-in|e-mail|CPF|CNPJ|card number|IP address|phone|hidden)\]/gu
 
 /** How many placeholders the masking left in a report's text. */

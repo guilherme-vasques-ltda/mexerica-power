@@ -1,5 +1,10 @@
 import { useState } from 'react'
 
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+
 import {
   appName,
   hasFix,
@@ -10,11 +15,6 @@ import {
   supportReady,
   supportRedactionReady,
 } from '../../../shared/mexerica/support'
-import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
-
 import { ScreenshotPicker } from './ScreenshotPicker'
 import { screenshotBudget } from './screenshots'
 import { CardHeading, MaskedText, SupportReportFields } from './SupportReportParts'
@@ -150,20 +150,13 @@ export function SupportReportCard({
 
     setBusy(true)
     try {
-      const result =
-        decision === 'dismiss'
-          ? await window.api.mexericaSupportDecide(report.id, decision)
-          : changedEdits
-            ? await window.api.mexericaSupportDecide(
-                report.id,
-                decision,
-                marked.length > 0 ? marked : undefined,
-                changedEdits,
-              )
-            : marked.length > 0
-              ? await window.api.mexericaSupportDecide(report.id, decision, marked)
-              : await window.api.mexericaSupportDecide(report.id, decision)
+      const images = marked.length > 0 ? marked : undefined
+      let result: SupportReport
 
+      if (changedEdits)
+        result = await window.api.mexericaSupportDecide(report.id, decision, images, changedEdits)
+      else if (images) result = await window.api.mexericaSupportDecide(report.id, decision, images)
+      else result = await window.api.mexericaSupportDecide(report.id, decision)
       queryClient.setQueryData(reportKey(report.id), result)
       if (decision === 'send') setEditing(false)
     } catch (err) {

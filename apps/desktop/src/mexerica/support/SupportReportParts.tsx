@@ -1,12 +1,11 @@
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
+import { HIDDEN } from '../../../shared/mexerica/support'
+
 import type { SupportEdits } from '../../../shared/mexerica/support'
 
-const HIDDEN =
-  /\[(?:•••|REDACTED:[^\]]+|link with sign-in|e-mail|CPF|CNPJ|card number|IP address|phone|hidden)\]/gu
-const HIDDEN_PART =
-  /^\[(?:•••|REDACTED:[^\]]+|link with sign-in|e-mail|CPF|CNPJ|card number|IP address|phone|hidden)\]$/u
+const SPLIT = new RegExp(`(${HIDDEN.source})`, 'u')
 
 /** The card's title and what it promises about what leaves. */
 export function CardHeading({ cleaned }: { cleaned: boolean }) {
@@ -32,8 +31,8 @@ export function CardHeading({ cleaned }: { cleaned: boolean }) {
 export function MaskedText({ text }: { text: string }) {
   return (
     <>
-      {text.split(new RegExp(`(${HIDDEN.source})`, 'gu')).map((part, index) =>
-        HIDDEN_PART.test(part) ? (
+      {text.split(SPLIT).map((part, index) =>
+        index % 2 === 1 ? (
           <span
             key={index}
             className="rounded bg-surface-sunken px-1 py-0.5 text-[12px] text-secondary"
