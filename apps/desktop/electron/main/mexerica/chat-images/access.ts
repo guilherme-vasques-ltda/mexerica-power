@@ -1,4 +1,4 @@
-import { AtlasHttpError, callJson } from '../../../agent/http.ts'
+import * as http from '../../../agent/http.ts'
 
 import type { ChatImageScope } from '../../../../shared/mexerica/chat-images.ts'
 import type { SignedIn } from '../../../account-request.ts'
@@ -9,7 +9,7 @@ export type ChatImageAccess = 'allowed' | 'denied' | 'unreachable'
 export async function chatImageAccess(
   account: SignedIn,
   { teamId, sessionId }: ChatImageScope,
-  read = callJson<Pick<Conversation, 'isOwner' | 'readOnly' | 'sessionId' | 'teamId'> | null>,
+  read = http.callJson<Pick<Conversation, 'isOwner' | 'readOnly' | 'sessionId' | 'teamId'> | null>,
 ): Promise<ChatImageAccess> {
   try {
     const query = new URLSearchParams({ teamId, messages: 'omit', tail: '1', runtimeState: 'omit' })
@@ -31,7 +31,7 @@ export async function chatImageAccess(
   } catch (error) {
     if (account.signal.aborted) return 'denied'
     if (
-      error instanceof AtlasHttpError &&
+      error instanceof http.AtlasHttpError &&
       error.status < 500 &&
       error.status !== 408 &&
       error.status !== 429
