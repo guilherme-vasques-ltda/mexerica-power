@@ -253,10 +253,20 @@ export async function projectDeliverablesToolModule(
 
             if (commenting && !deps.commentsEnabled())
               return toolError('Comments are not available on this server.')
+            const caller = commenting ? await deps.role(current.userId, current.teamId) : null
+
+            if (commenting && !caller)
+              return toolError("This conversation cannot reach its project's deliverables.")
 
             return toolResult(
-              commenting
-                ? await runComments(parsed.data, deps, actor, now.project._id, current.sessionId)
+              commenting && caller
+                ? await runComments(
+                    parsed.data,
+                    deps,
+                    { teamId: current.teamId, userId: current.userId, role: caller },
+                    now.project._id,
+                    current.sessionId,
+                  )
                 : await run(
                     parsed.data,
                     deps.deliverables,

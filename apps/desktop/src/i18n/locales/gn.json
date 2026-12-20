@@ -7026,7 +7026,7 @@
   "Review the evidence before applying a change. Dismissed suggestions stay hidden for the same evidence.": "Ehechamína umi pruéva rejapo mboyve peteĩ kámbio. Umi sugerencia oñemboykéva opyta kañyhápe umi prueba ojoajúva rehe.",
   "Review the excerpt below. Point out mistakes and explain what you would change.": "Ehechamína pe extracto oĩva koʼápe. Ehechauka mbaʼépa rejavy ha emyesakã mbaʼépa rekambiáta.",
   "Review the instructions and choose an authorized destination before confirming.": "Ehechamína umi instrucción ha eiporavo peteĩ destino autorizado emoañete mboyve.",
-  "Review the open comments ({count}) on the deliverable \"{title}\" in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "Ehecha umi ñe’ẽ ojepe’áva ({count}) tembiapokue \"{title}\" rehegua, proyecto Tembiapokue-kuéra rendápe. Emoambue moñe’ẽrã térã embohovái peteĩteĩme, ha upéi emoñe’ẽ oñembopahaha.",
+  "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "Ehecha umi ñe’ẽ ojepe’áva ({count}) tembiapokue {id} rehegua, proyecto Tembiapokue-kuéra rendápe. Emoambue moñe’ẽrã térã embohovái peteĩteĩme, ha upéi emoñe’ẽ oñembopahaha.",
   "Review the open pull requests in our main repo.": "Ehechamína umi mba’ejerure ojeipysóva abierta ore repo principal-pe.",
   "Review the plan": "Ehechamína pe plan",
   "Review the text before adding it to your draft.": "Ehechamína pe téxto remoĩ mboyve nde borrador-pe.",

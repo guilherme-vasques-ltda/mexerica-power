@@ -22,23 +22,11 @@ export const BOT_COMMENTS = { replies: 5, chars: 30_000 } as const
 function forTheBot(items: CommentView[]) {
   let used = 0
 
-  return items
-    .map((comment) => {
-      const omitted = Math.max(0, comment.replies.length - BOT_COMMENTS.replies)
+  return items.filter((comment, index) => {
+    used += commentChars(comment)
 
-      return omitted === 0
-        ? comment
-        : {
-            ...comment,
-            replies: comment.replies.slice(-BOT_COMMENTS.replies),
-            repliesOmitted: omitted,
-          }
-    })
-    .filter((comment, index) => {
-      used += commentChars(comment)
-
-      return index === 0 || used <= BOT_COMMENTS.chars
-    })
+    return index === 0 || used <= BOT_COMMENTS.chars
+  })
 }
 
 function commentAsData(comment: CommentView) {
@@ -70,7 +58,10 @@ export async function runComments(
   if (!data.id || !DELIVERABLE_ID.test(data.id))
     throw new AppError(400, 'validation_error', 'A deliverable or comment id')
   if (data.action === 'comments') {
-    const { items, next } = await listComments(deps, actor, projectId, data.id, { status: 'open' })
+    const { items, next } = await listComments(deps, actor, projectId, data.id, {
+      status: 'open',
+      replies: BOT_COMMENTS.replies,
+    })
     const shown = forTheBot(items)
     const more = next !== null || shown.length < items.length
 

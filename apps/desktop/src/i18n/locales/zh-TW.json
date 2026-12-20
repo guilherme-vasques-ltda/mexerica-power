@@ -7026,7 +7026,7 @@
   "Review the evidence before applying a change. Dismissed suggestions stay hidden for the same evidence.": "套用變更前，請先查看相關依據。關閉建議後，只要依據不變，這則建議就不會再次出現。",
   "Review the excerpt below. Point out mistakes and explain what you would change.": "請審閱以下摘錄，指出錯誤並解釋修改建議。",
   "Review the instructions and choose an authorized destination before confirming.": "Review the instructions and choose an authorized destination before confirming.",
-  "Review the open comments ({count}) on the deliverable \"{title}\" in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "請查看專案交付物區域中交付物「{title}」的未解決留言（{count}）。修改內文或逐則回覆，然後標記為已解決。",
+  "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "請查看專案交付物區域中交付物 {id} 的未解決留言（{count}）。修改內文或逐則回覆，然後標記為已解決。",
   "Review the open pull requests in our main repo.": "審查主要儲存庫中尚未關閉的提取要求。",
   "Review the plan": "Review the plan",
   "Review the text before adding it to your draft.": "加入草稿前請檢查文字。",

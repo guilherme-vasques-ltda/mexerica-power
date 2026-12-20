@@ -45,7 +45,7 @@ function SendToBot({ teamId, item, open }: { teamId: string; item: Deliverable; 
   const send = () => {
     if (sending) return
     setSending(true)
-    sendCommentsToBot(teamId, sessionId, item.title, open)
+    sendCommentsToBot(teamId, sessionId, item.id, open)
       .then(
         () => toast.success(t('Open comments sent to the Bot.')),
         (error: unknown) => toast.apiError(t('Could not send the comments. Try again.'), error),

@@ -7026,7 +7026,7 @@
   "Review the evidence before applying a change. Dismissed suggestions stay hidden for the same evidence.": "একটি পরিবর্তন প্রয়োগ করার আগে প্রমাণ পর্যালোচনা করুন. খারিজ করা পরামর্শ একই প্রমাণের জন্য লুকানো থাকে।",
   "Review the excerpt below. Point out mistakes and explain what you would change.": "নীচের অংশ পর্যালোচনা করুন. ভুলগুলি চিহ্নিত করুন এবং আপনি কী পরিবর্তন করবেন তা ব্যাখ্যা করুন।",
   "Review the instructions and choose an authorized destination before confirming.": "নির্দেশাবলী পর্যালোচনা করুন এবং নিশ্চিত করার আগে একটি অনুমোদিত গন্তব্য চয়ন করুন।",
-  "Review the open comments ({count}) on the deliverable \"{title}\" in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "প্রজেক্টের ডেলিভারেবল অংশে \"{title}\" ডেলিভারেবলের খোলা মন্তব্যগুলো ({count}) দেখুন। লেখা বদলান বা প্রতিটির উত্তর দিন, তারপর সেটিকে সমাধান হয়েছে বলে চিহ্নিত করুন।",
+  "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "প্রজেক্টের ডেলিভারেবল অংশে {id} ডেলিভারেবলের খোলা মন্তব্যগুলো ({count}) দেখুন। লেখা বদলান বা প্রতিটির উত্তর দিন, তারপর সেটিকে সমাধান হয়েছে বলে চিহ্নিত করুন।",
   "Review the open pull requests in our main repo.": "আমাদের প্রধান রেপোতে খোলা টানার অনুরোধগুলি পর্যালোচনা করুন।",
   "Review the plan": "পরিকল্পনা পর্যালোচনা করুন",
   "Review the text before adding it to your draft.": "আপনার ড্রাফ্টে যোগ করার আগে পাঠ্যটি পর্যালোচনা করুন।",

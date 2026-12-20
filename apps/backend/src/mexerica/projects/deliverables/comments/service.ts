@@ -28,7 +28,7 @@ import type {
   DeliverableCommentDoc,
   ListComments,
 } from './schema'
-import type { CommentStore } from './store'
+import type { CommentStore, ListedComment } from './store'
 
 export type CommentDeps = {
   projects: ProjectStore
@@ -62,7 +62,7 @@ export const readText = (deliverable: Pick<DeliverableDoc, 'content'>) =>
   foldText(markdownText(deliverable.content))
 
 /** A comment as it is answered; `detached` when its passage is no longer in the text. */
-export function commentView(doc: DeliverableCommentDoc, text: FoldedText) {
+export function commentView(doc: ListedComment, text: FoldedText) {
   return {
     id: doc._id,
     deliverableId: doc.deliverableId,
@@ -77,6 +77,9 @@ export function commentView(doc: DeliverableCommentDoc, text: FoldedText) {
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
     detached: locateIn(text, doc.anchor) === null,
+    ...(doc.replyCount && doc.replyCount > doc.replies.length
+      ? { repliesOmitted: doc.replyCount - doc.replies.length }
+      : {}),
   }
 }
 
@@ -87,7 +90,7 @@ export async function listComments(
   actor: ProjectActor,
   projectId: string,
   deliverableId: string,
-  query: ListComments = {},
+  query: ListComments & { replies?: number } = {},
 ) {
   const { deliverable, canComment } = await target(deps, actor, projectId, deliverableId)
   const rows = await deps.comments.list(actor.teamId, projectId, deliverableId, {

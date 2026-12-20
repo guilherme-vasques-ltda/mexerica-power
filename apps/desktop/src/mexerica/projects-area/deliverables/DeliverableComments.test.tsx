@@ -376,10 +376,10 @@ test('Send to Bot asks the source conversation as the composer does', async () =
     await settle(() => started.length === 1, 'the message')
     assert.equal(started[0]?.sessionId, 's-1')
     assert.equal(started[0]?.locale, dom.navigator.language)
-    assert.match(
-      started[0]?.messages[0]?.parts?.[0]?.text ?? '',
-      /^Revise os comentários abertos \(1\) no entregável "Plano da vitrine"/,
-    )
+    const sent = started[0]?.messages[0]?.parts?.[0]?.text ?? ''
+
+    assert.ok(sent.startsWith(`Revise os comentários abertos (1) no entregável ${deliverableId},`))
+    assert.doesNotMatch(sent, /Plano da vitrine/)
     assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
   } finally {
     await view.close()

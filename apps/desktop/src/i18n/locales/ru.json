@@ -7026,7 +7026,7 @@
   "Review the evidence before applying a change. Dismissed suggestions stay hidden for the same evidence.": "Прежде чем применять изменение, просмотрите доказательства. Отклоненные предложения остаются скрытыми по тем же доказательствам.",
   "Review the excerpt below. Point out mistakes and explain what you would change.": "Просмотрите отрывок ниже. Укажите на ошибки и объясните, что бы вы изменили.",
   "Review the instructions and choose an authorized destination before confirming.": "Прочтите инструкции и выберите авторизованный пункт назначения перед подтверждением.",
-  "Review the open comments ({count}) on the deliverable \"{title}\" in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "Просмотри открытые комментарии ({count}) к результату «{title}» в разделе «Результаты» проекта. Исправь текст или ответь на каждый, затем отметь его как решённый.",
+  "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "Просмотри открытые комментарии ({count}) к результату {id} в разделе «Результаты» проекта. Исправь текст или ответь на каждый, затем отметь его как решённый.",
   "Review the open pull requests in our main repo.": "Просмотрите открытые запросы на включение в нашем основном репозитории.",
   "Review the plan": "Просмотрите план",
   "Review the text before adding it to your draft.": "Просмотрите текст, прежде чем добавлять его в черновик.",

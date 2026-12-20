@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 
+import type { ClientSession } from 'mongodb'
+
 import { COMMENT_LIMITS } from './schema'
 
 import type { CommentReply, CommentStatus, DeliverableCommentDoc } from './schema'
@@ -7,14 +9,17 @@ import type { CommentReply, CommentStatus, DeliverableCommentDoc } from './schem
 export const deliverableComments = () =>
   db().collection<DeliverableCommentDoc>('mexerica_deliverable_comments')
 
+/** With `replies`, only that many newest replies come back, and `replyCount` holds them all. */
+export type ListedComment = DeliverableCommentDoc & { replyCount?: number }
+
 export type CommentStore = {
   /** The comments past number `after`, in order, at most `limit`. */
   list(
     teamId: string,
     projectId: string,
     deliverableId: string,
-    query: { status?: CommentStatus; after?: number; limit: number },
-  ): Promise<DeliverableCommentDoc[]>
+    query: { status?: CommentStatus; after?: number; limit: number; replies?: number },
+  ): Promise<ListedComment[]>
   get(teamId: string, projectId: string, id: string): Promise<DeliverableCommentDoc | null>
   count(teamId: string, projectId: string, deliverableId: string): Promise<number>
   insert(doc: DeliverableCommentDoc): Promise<void>
@@ -60,17 +65,31 @@ function ready() {
 }
 
 export const mongoCommentStore: CommentStore = {
-  list: (teamId, projectId, deliverableId, { status, after, limit }) =>
+  list: (teamId, projectId, deliverableId, { status, after, limit, replies }) =>
     deliverableComments()
-      .find({
-        teamId,
-        projectId,
-        deliverableId,
-        ...(status ? { status } : {}),
-        ...(after === undefined ? {} : { number: { $gt: after } }),
-      })
-      .sort({ number: 1 })
-      .limit(limit)
+      .aggregate<ListedComment>([
+        {
+          $match: {
+            teamId,
+            projectId,
+            deliverableId,
+            ...(status ? { status } : {}),
+            ...(after === undefined ? {} : { number: { $gt: after } }),
+          },
+        },
+        { $sort: { number: 1 } },
+        { $limit: limit },
+        ...(replies === undefined
+          ? []
+          : [
+              {
+                $set: {
+                  replyCount: { $size: '$replies' },
+                  replies: { $slice: ['$replies', -replies] },
+                },
+              },
+            ]),
+      ])
       .toArray(),
   get: (teamId, projectId, id) => deliverableComments().findOne({ _id: id, teamId, projectId }),
   count: (teamId, projectId, deliverableId) =>
@@ -105,16 +124,21 @@ export const mongoCommentStore: CommentStore = {
     ),
 }
 
-/** A deleted deliverable takes its comments with it. */
+/** A deleted deliverable takes its comments with it, in the same transaction when given one. */
 export async function removeDeliverableComments(
   teamId: string,
   projectId: string,
   deliverableId: string,
+  session?: ClientSession,
 ) {
-  await deliverableComments().deleteMany({ teamId, projectId, deliverableId })
+  await deliverableComments().deleteMany({ teamId, projectId, deliverableId }, { session })
 }
 
 /** A deleted project takes every comment of its deliverables with it. */
-export async function removeProjectComments(teamId: string, projectId: string) {
-  await deliverableComments().deleteMany({ teamId, projectId })
+export async function removeProjectComments(
+  teamId: string,
+  projectId: string,
+  session?: ClientSession,
+) {
+  await deliverableComments().deleteMany({ teamId, projectId }, { session })
 }

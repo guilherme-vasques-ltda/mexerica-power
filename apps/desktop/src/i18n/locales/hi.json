@@ -7026,7 +7026,7 @@
   "Review the evidence before applying a change. Dismissed suggestions stay hidden for the same evidence.": "परिवर्तन लागू करने से पहले साक्ष्य की समीक्षा करें। खारिज किए गए सुझाव उन्हीं साक्ष्यों के लिए छिपे रहते हैं।",
   "Review the excerpt below. Point out mistakes and explain what you would change.": "नीचे दिए गए अंश की समीक्षा करें. गलतियाँ बताएं और बताएं कि आप क्या बदलाव करेंगे।",
   "Review the instructions and choose an authorized destination before confirming.": "निर्देशों की समीक्षा करें और पुष्टि करने से पहले एक अधिकृत गंतव्य चुनें।",
-  "Review the open comments ({count}) on the deliverable \"{title}\" in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "प्रोजेक्ट के डिलीवरेबल क्षेत्र में डिलीवरेबल \"{title}\" की खुली टिप्पणियाँ ({count}) देखें। पाठ बदलें या हर टिप्पणी का जवाब दें, फिर उसे सुलझी के रूप में चिह्नित करें।",
+  "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "प्रोजेक्ट के डिलीवरेबल क्षेत्र में डिलीवरेबल {id} की खुली टिप्पणियाँ ({count}) देखें। पाठ बदलें या हर टिप्पणी का जवाब दें, फिर उसे सुलझी के रूप में चिह्नित करें।",
   "Review the open pull requests in our main repo.": "हमारे मुख्य रेपो में खुले पुल अनुरोधों की समीक्षा करें।",
   "Review the plan": "योजना की समीक्षा करें",
   "Review the text before adding it to your draft.": "अपने ड्राफ्ट में जोड़ने से पहले पाठ की समीक्षा करें।",

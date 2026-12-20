@@ -14,10 +14,10 @@ import { PROJECTS_TEAM_DATA } from '@/mexerica/team-data/projects-data'
 import { deleteProject } from '../../service'
 import { mongoProjectStore, projects } from '../../store'
 import { createDeliverableRoutes } from '../routes'
-import { deliverables } from '../store'
+import { deliverables, mongoDeliverableStore } from '../store'
 
 import { COMMENT_LIMITS } from './schema'
-import { deliverableComments } from './store'
+import { deliverableComments, mongoCommentStore } from './store'
 
 import type { ProjectDoc } from '../../schema'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -370,6 +370,46 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     )
     expect(await deliverableComments().countDocuments({ projectId: loja._id })).toBe(0)
     expect(await deliverableComments().countDocuments({ projectId: other._id })).toBe(1)
+  })
+
+  test('a deletion that loses the race to an edit keeps the comments; one that wins takes them', async () => {
+    const h = harness()
+    const loja = await made()
+
+    for (let round = 0; round < 8; round += 1) {
+      const doc = await deliverable(h, loja._id)
+
+      await comment(h, `/${loja._id}/${doc.id}`)
+      const [, removed] = await Promise.all([
+        mongoDeliverableStore.update(team, loja._id, doc.id, 1, { title: `Novo ${round}` }, at),
+        mongoDeliverableStore.remove(team, loja._id, doc.id, 1),
+      ])
+      const left = await deliverableComments().countDocuments({ deliverableId: doc.id })
+
+      expect(await deliverables().countDocuments({ _id: doc.id })).toBe(removed ? 0 : 1)
+      expect(left).toBe(removed ? 0 : 1)
+    }
+  })
+
+  test('a listing can bring only the newest replies, with the total, straight from the query', async () => {
+    const h = harness()
+    const loja = await made()
+    const doc = await deliverable(h, loja._id)
+    const path = `/${loja._id}/${doc.id}`
+    const first = await comment(h, path)
+
+    for (const body of ['um', 'dois', 'três']) {
+      const res = await h.call('POST', `${path}/comments/${first.id}/replies`, { body })
+
+      expect(res.status).toBe(200)
+    }
+    const [cut] = await mongoCommentStore.list(team, loja._id, doc.id, { limit: 5, replies: 2 })
+    const [whole] = await mongoCommentStore.list(team, loja._id, doc.id, { limit: 5 })
+
+    expect(cut?.replies.map((reply) => reply.body)).toEqual(['dois', 'três'])
+    expect(cut?.replyCount).toBe(3)
+    expect(whole?.replies).toHaveLength(3)
+    expect(whole?.replyCount).toBeUndefined()
   })
 
   test('erasing a person drops the comments in their private projects and their name from the rest', async () => {

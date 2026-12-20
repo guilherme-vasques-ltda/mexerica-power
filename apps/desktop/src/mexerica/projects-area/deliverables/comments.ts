@@ -243,32 +243,19 @@ export async function setCommentStatus(
   )
 }
 
-/** The title as one short plain line: no quotes or line breaks that could end the quoted name. */
-export const plainTitle = (title: string) => {
-  const plain = title
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}"'`«»‹›“”„‟‘’‚‛]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  return Array.from(new Intl.Segmenter().segment(plain), (part) => part.segment)
-    .slice(0, 80)
-    .join('')
-    .trim()
-}
-
-/** The short request the conversation's Bot receives: where the comments are, not their text,
- *  which the Bot reads from the deliverables tool as data. */
-export const commentsRequest = (title: string, open: number) =>
+/** The short request the conversation's Bot receives: the deliverable's id and the count, never
+ *  a title or comment text, which the Bot reads from the deliverables tool as data. */
+export const commentsRequest = (deliverableId: string, open: number) =>
   t(
-    'Review the open comments ({count}) on the deliverable "{title}" in the project\'s Deliverables area. Edit the text or reply to each one, then mark it resolved.',
-    { count: String(open), title: plainTitle(title) },
+    "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.",
+    { count: String(open), id: deliverableId },
   )
 
 /** Sends the request as the person's own message in the conversation, as the chat does. */
 export async function sendCommentsToBot(
   teamId: string,
   sessionId: string,
-  title: string,
+  deliverableId: string,
   open: number,
 ): Promise<void> {
   const api =
@@ -287,7 +274,7 @@ export async function sendCommentsToBot(
       {
         id: crypto.randomUUID(),
         role: 'user',
-        parts: [{ type: 'text', text: commentsRequest(title, open) }],
+        parts: [{ type: 'text', text: commentsRequest(deliverableId, open) }],
       },
     ],
   })

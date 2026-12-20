@@ -7026,7 +7026,7 @@
   "Review the evidence before applying a change. Dismissed suggestions stay hidden for the same evidence.": "Rivedere le prove prima di applicare una modifica. I suggerimenti respinti rimangono nascosti per le stesse prove.",
   "Review the excerpt below. Point out mistakes and explain what you would change.": "Rivedere l'estratto di seguito. Sottolinea gli errori e spiega cosa cambieresti.",
   "Review the instructions and choose an authorized destination before confirming.": "Rivedi le istruzioni e scegli una destinazione autorizzata prima di confermare.",
-  "Review the open comments ({count}) on the deliverable \"{title}\" in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "Rivedi i commenti aperti ({count}) sull’elaborato \"{title}\" nell’area Elaborati del progetto. Modifica il testo o rispondi a ciascuno, poi segnalo come risolto.",
+  "Review the open comments ({count}) on the deliverable {id} in the project's Deliverables area. Edit the text or reply to each one, then mark it resolved.": "Rivedi i commenti aperti ({count}) sull’elaborato {id} nell’area Elaborati del progetto. Modifica il testo o rispondi a ciascuno, poi segnalo come risolto.",
   "Review the open pull requests in our main repo.": "Esamina le richieste pull aperte nel nostro repository principale.",
   "Review the plan": "Rivedi il piano",
   "Review the text before adding it to your draft.": "Rivedi il testo prima di aggiungerlo alla bozza.",

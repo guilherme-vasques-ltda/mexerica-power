@@ -106,7 +106,7 @@ function memoryComments(rows: DeliverableCommentDoc[]): CommentStore {
     mine(teamId, projectId).find((row) => row._id === id)
 
   return {
-    list: (teamId, projectId, deliverableId, { status, after = 0, limit }) =>
+    list: (teamId, projectId, deliverableId, { status, after = 0, limit, replies }) =>
       Promise.resolve(
         mine(teamId, projectId)
           .filter(
@@ -115,7 +115,12 @@ function memoryComments(rows: DeliverableCommentDoc[]): CommentStore {
               (!status || row.status === status) &&
               row.number > after,
           )
-          .slice(0, limit),
+          .slice(0, limit)
+          .map((row) =>
+            replies === undefined
+              ? row
+              : { ...row, replyCount: row.replies.length, replies: row.replies.slice(-replies) },
+          ),
       ),
     get: (teamId, projectId, id) => Promise.resolve(one(teamId, projectId, id) ?? null),
     count: (teamId, projectId, deliverableId) =>
@@ -181,6 +186,7 @@ type Setup = {
   projects?: ProjectDoc[]
   rows?: DeliverableDoc[]
   role?: NuphosTeamRole | null
+  roles?: Record<string, NuphosTeamRole | null>
   audience?: 'private' | 'shared-user' | 'team' | null
   linked?: boolean
   enabled?: boolean
@@ -222,7 +228,14 @@ function deps(
       ),
     linked: () => Promise.resolve(setup.linked ?? false),
     audience: () => Promise.resolve(setup.audience === undefined ? 'private' : setup.audience),
-    role: () => Promise.resolve(setup.role === undefined ? 'EDITOR' : setup.role),
+    role: (userId) =>
+      Promise.resolve(
+        setup.roles && userId in setup.roles
+          ? (setup.roles[userId] ?? null)
+          : setup.role === undefined
+            ? 'EDITOR'
+            : setup.role,
+      ),
     deliverables: {
       projects: store,
       store: memoryDeliverables(rows),
@@ -543,6 +556,47 @@ describe('what the tool does', () => {
       (await call(other, { action: 'resolve', id: COMMENT, content: 'ok' })).result.isError,
     ).toBe(true)
     expect(other.notes[0]?.status).toBe('open')
+  })
+
+  test('in a shared conversation, the person who asks decides: a viewer cannot resolve', async () => {
+    const roles = { ana: 'EDITOR' as const, bia: 'VIEWER' as const }
+    const setup = deps({
+      roles,
+      audience: 'team',
+      rows: [seed(PROJECT, 'texto')],
+      comments: [note()],
+    })
+    const bia = { ...ctx, userId: 'bia' } as PreviewToolContext
+    const listed = await call(setup, { action: 'comments', id: setup.rows[0]?._id }, bia)
+
+    expect(listed.result.isError).toBeUndefined()
+    const refused = await call(setup, { action: 'resolve', id: COMMENT, content: 'Feito.' }, bia)
+
+    expect(refused.result.isError).toBe(true)
+    expect(setup.notes[0]).toMatchObject({ status: 'open', replies: [], resolvedBy: null })
+    const gone = deps({
+      roles: { ana: 'EDITOR', bia: null },
+      audience: 'team',
+      rows: [seed(PROJECT, 'texto')],
+      comments: [note()],
+    })
+
+    expect(
+      (await call(gone, { action: 'resolve', id: COMMENT, content: 'ok' }, bia)).result.isError,
+    ).toBe(true)
+    expect(gone.notes[0]?.status).toBe('open')
+    const cleo = { ...ctx, userId: 'cleo' } as PreviewToolContext
+    const editor = deps({
+      roles: { ana: 'EDITOR', cleo: 'EDITOR' },
+      audience: 'team',
+      rows: [seed(PROJECT, 'texto')],
+      comments: [note()],
+    })
+    const done = await call(editor, { action: 'resolve', id: COMMENT, content: 'Feito.' }, cleo)
+
+    expect(done.result.isError).toBeUndefined()
+    expect(editor.notes[0]).toMatchObject({ status: 'resolved', resolvedBy: 'cleo' })
+    expect(editor.notes[0]?.replies[0]?.author).toMatchObject({ by: 'bot', userId: 'cleo' })
   })
 
   test('creates as a Bot for the conversation owner, then updates; a stale revision is refused', async () => {
