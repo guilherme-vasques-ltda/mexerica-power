@@ -46,11 +46,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:22a1c37f25cc1879f29b484c6cef2e84fdaff9591d9a73b319d57f57e4128ab7"
+          "version": "repo-file-v1:sha256:48f40f29bb6edda8ade5f5ab666a864e36b9b67617f506c40d1073f3a582068b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
-          "version": "repo-file-v1:sha256:3abaa56a15d0c1da5f5604f38a73247ba6829e0a369a34da5d6ff15d31773c65"
+          "version": "repo-file-v1:sha256:b50d295c53c71acd2fe4dc2edcb406dadc9038706d0ca9a9f45b7ab29172a13c"
         }
       ]
     },
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:302e6081813926f0c21b1b2e53b00ea1a1b2c012f39d65a61b9aa28d3d64be59"
+          "version": "repo-file-v1:sha256:9d161086f1a444e73d21d54bb92e5c796d972c5d108cdc57f8d76095b81a9e96"
         }
       ]
     },
@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
+          "version": "repo-file-v1:sha256:87c33e25a19a17456521eede54d0f7660020b33f4de49bab2405509c064a745d"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
+          "version": "repo-file-v1:sha256:87c33e25a19a17456521eede54d0f7660020b33f4de49bab2405509c064a745d"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",

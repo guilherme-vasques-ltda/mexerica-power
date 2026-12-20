@@ -12,6 +12,7 @@ import { linkSearch, loadLinks } from './resource-links'
 import { agentConversations } from './shared'
 
 import type { ConversationLifecycleState } from '@/mexerica/conversation-lifecycle/contract'
+import type { TaskCompletionListing } from '@/mexerica/task-completion/list'
 import type { AgentConversation } from './shared'
 import type { WithId } from 'mongodb'
 
@@ -47,16 +48,7 @@ export async function getConversations(
     // Omitted = archived and unarchived both list (existing consumers keep
     // seeing everything); 'exclude' powers the sidebar, 'only' the archive.
     archived?: ConversationsArchivedFilter
-    /**
-     * A trigger's run history: its runs, not the threads they start, which carry its stamp too.
-     * Omitted means the other side of the same coin: Chats, which excludes every trigger-stamped
-     * conversation — a run belongs to its Trigger, not to the chat list. An empty array is a Watch
-     * group with no partitions yet, and matches nothing instead of the unfiltered list.
-     *
-     * Conversations from before the stamp existed carry no `metadata.trigger`, so they stay in
-     * Chats. There is nothing to attribute them to, and hiding them would strand them in a Runs
-     * list they can never reach.
-     */
+    /** Trigger runs, not their threads. Omitted lists Chats; an empty group matches nothing. */
     triggerIds?: string[]
     parentSessionId?: string // Only threads nested under this conversation: its sub-agents.
     /** The Inbox: only conversations waiting on a decision, trigger runs included. */
@@ -69,8 +61,8 @@ export async function getConversations(
     channels?: boolean
     /** Only Bots: agent conversations with a face, wherever they fall in the history. */
     bots?: boolean
-    /** Mexerica (MEP-1385): active, settled or snoozed for the viewer; absent keeps the old list. */
     lifecycle?: ConversationLifecycleState
+    taskCompletion?: TaskCompletionListing
   },
 ): Promise<{
   conversations: AgentConversation[]
@@ -125,11 +117,15 @@ export async function getConversations(
     query[archivedForMe] = { $exists: false }
   }
   const search = options.search?.trim()
+  const lifecycle =
+    !search && !options.pendingDecision && options.sort !== 'archived'
+      ? options.lifecycle
+      : undefined
 
   // Search looks through every conversation, settled and snoozed included (MEP-1385).
-  if (options.lifecycle && !search)
+  if (lifecycle)
     (query.$and as unknown[]).push(
-      lifecycleFilterQuery(options.lifecycle, viewerUserId, new Date()),
+      lifecycleFilterQuery(lifecycle, viewerUserId, new Date(), Boolean(options.taskCompletion)),
     )
   if (search) query.$or = await linkSearch(options.teamId, search)
   // A row's parents are listed whether or not they wait on anything: a question
@@ -145,9 +141,12 @@ export async function getConversations(
     )
 
   const cursor = options.cursor ? decodeCursor(options.cursor) : undefined
+  const personal = lifecycle ? options.taskCompletion : undefined
   const page = (filter: Record<string, unknown>, field: string) => {
     const match = cursor ? after(filter, field, cursor) : filter
 
+    if (personal)
+      return personal.findLifecyclePage(match, field, limit + 1, lifecycle, viewerUserId)
     if (options.sort !== 'archived')
       return agentConversations()
         .find(match)
@@ -196,9 +195,12 @@ export async function getConversations(
   const last = conversations[conversations.length - 1]
   const lastTime = last && sortedBy(last)
   const nextCursor = hasMore && last && lastTime ? encodeCursor(lastTime, last._id) : null
-  const parents = options.withParents
+  const ancestors = options.withParents
     ? await listedParents(viewerUserId, scope, filters, conversations)
     : []
+  const parents = personal
+    ? await personal.keepInLifecycle(ancestors, lifecycle, viewerUserId)
+    : ancestors
 
   await loadLinks([...conversations, ...parents])
 

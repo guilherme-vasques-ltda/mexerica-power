@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:e1d9d33f4b899cfcb641b2a266eda5c7106eacbda7ea6b51d34a479f4b0a2a32"
+          "version": "repo-file-v1:sha256:d7f81b5c679cdb07dcecc354becc41e21944becc89fba074d63ccb36337cb6f7"
         }
       ]
     },
@@ -214,7 +214,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+          "version": "repo-file-v1:sha256:623adf40e63114f03b541754fdc9312f6fbe9556cd01fe9cb1cf3a3ac281b6d2"
         },
         {
           "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
@@ -334,7 +334,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+          "version": "repo-file-v1:sha256:623adf40e63114f03b541754fdc9312f6fbe9556cd01fe9cb1cf3a3ac281b6d2"
         },
         {
           "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
@@ -450,7 +450,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
-          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
+          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg2NWVkMjk4MDA1ZTNhNTI3ODI0MzQzNWQwYjZjODFhODllYTdkN2E5YmNmMmI5OTFkYzVmNjc3YjIxM2VkOSJ9"
         }
       ]
     },
@@ -522,7 +522,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
-          "version": "repo-file-v1:sha256:19ac4663a7e9ec2884b7382238ef241bafac4a1037edb2efe1fe03332f990b4b"
+          "version": "repo-file-v1:sha256:75c517bf69ea6bf552420ce5555ad075ec7d4c98946a7ecbbc58d21dd7c812d7"
         }
       ]
     },
@@ -550,7 +550,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
+          "version": "repo-file-v1:sha256:d44ed3706f6a4f3866ca0c486e37d6c9025dbbfa652313e34427ec76c5667575"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
@@ -632,11 +632,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
-          "version": "repo-file-v1:sha256:2fa5ef789a8ee9f89aa6c61c8bee416ac09d14b03461cd13cb6139d410b817d0"
+          "version": "repo-file-v1:sha256:18bba19f437df57a91256a34878a0bd5671d9e5b9c469570d450c822666b505f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
-          "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
+          "version": "repo-file-v1:sha256:dcdd1eb14fe4abb4d4446996ff5eeaf1f93f66fbe216e2368705ccdb721031cd"
         }
       ]
     },
@@ -750,7 +750,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:1dab0cce180722292e0a0c19e3ed01ec536d6d7fb575680f7423a50265e14b4e"
+          "version": "repo-file-v1:sha256:f437405e78061dbbcc922d1cfd2633c6759fb4d6f76b7211fe611d2422690b9f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:cf4ce3e4c326a90fad8c9d3264c85792187ef34dfccb382c886948cdd920c089"
+          "version": "repo-file-v1:sha256:2a8fa57939be217ada81f85374cd97846a0d79567986aff154205ac75f23198c"
         }
       ]
     },
@@ -804,7 +804,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
+          "version": "repo-file-v1:sha256:d44ed3706f6a4f3866ca0c486e37d6c9025dbbfa652313e34427ec76c5667575"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
@@ -914,7 +914,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:e1d9d33f4b899cfcb641b2a266eda5c7106eacbda7ea6b51d34a479f4b0a2a32"
+          "version": "repo-file-v1:sha256:d7f81b5c679cdb07dcecc354becc41e21944becc89fba074d63ccb36337cb6f7"
         }
       ]
     },

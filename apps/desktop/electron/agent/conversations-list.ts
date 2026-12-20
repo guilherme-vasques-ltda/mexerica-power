@@ -20,6 +20,7 @@ export type ListConversationsOptions = {
   archived?: ConversationsArchivedFilter
   /** Per-viewer lifecycle filter (MEP-1385); omitted keeps every unarchived conversation. */
   lifecycle?: ConversationsLifecycleFilter
+  taskCompletion?: boolean
   sort?: ConversationsSort
   /** The Inbox: only conversations waiting on the owner's decision, trigger runs included. */
   pendingDecision?: boolean
@@ -45,6 +46,7 @@ export async function listConversations(
   if (options?.search) params.set('search', options.search)
   if (options?.archived) params.set('archived', options.archived)
   if (options?.lifecycle) params.set('lifecycle', options.lifecycle)
+  if (options?.lifecycle && options.taskCompletion === true) params.set('taskCompletion', 'true')
   if (options?.sort) params.set('sort', options.sort)
   if (options?.pendingDecision) params.set('pendingDecision', 'true')
   if (options?.includeOnboarding) params.set('includeOnboarding', 'true')

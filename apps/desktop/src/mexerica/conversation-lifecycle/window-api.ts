@@ -1,4 +1,8 @@
 import type {
+  TaskCompletionReply,
+  TaskCompletionRequest,
+} from '../../../shared/mexerica/task-completion.ts'
+import type {
   ConversationLifecycleChange,
   ConversationLifecycleResponse,
   ConversationLifecycleStatus,
@@ -14,5 +18,7 @@ export type ConversationLifecycleWindowApi = {
   agentGetConversationLifecycle(
     sessionId: string,
     teamId?: string,
+    taskCompletion?: boolean,
   ): Promise<ConversationLifecycleStatus>
+  mexericaTaskCompletion(request: TaskCompletionRequest): Promise<TaskCompletionReply>
 }

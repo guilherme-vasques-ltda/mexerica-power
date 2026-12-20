@@ -5,6 +5,8 @@ import {
   useConversationLifecycleEnabled,
 } from '../conversation-lifecycle/preference'
 
+import { TaskCompletionPreference } from './TaskCompletionPreference'
+
 /** Appearance group: whether conversations and tasks offer Done for now, Snooze and their filters. */
 export function ConversationLifecyclePreference() {
   const shown = useConversationLifecycleEnabled()
@@ -19,6 +21,7 @@ export function ConversationLifecyclePreference() {
         <span className="text-[13px] text-main">{description}</span>
         <Switch label={description} checked={shown} onChange={setConversationLifecycleEnabled} />
       </div>
+      <TaskCompletionPreference />
     </fieldset>
   )
 }

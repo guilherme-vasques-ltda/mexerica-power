@@ -267,6 +267,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           Object.assign(session, nextContext)
           void update.given()
           session.turnKey = args.turnKey
+          session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
           session.activeTurn = activeTurn
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)

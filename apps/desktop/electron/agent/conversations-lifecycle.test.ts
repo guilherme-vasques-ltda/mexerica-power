@@ -94,3 +94,22 @@ test('the conversation list sends lifecycle only when asked, beside archived and
   assert.equal(filtered.searchParams.get('sort'), 'activity')
   assert.equal(filtered.searchParams.get('cursor'), 'next')
 })
+
+test('automatic completion only changes an opted-in list or status read', async () => {
+  await listConversations('team-a', { lifecycle: 'active' })
+  await listConversations('team-a', { lifecycle: 'active', taskCompletion: true })
+  await listConversations('team-a', { taskCompletion: true })
+  await getConversationLifecycle('task/1', 'team a', true)
+  await getConversationLifecycle('task/1', undefined, true)
+
+  assert.deepEqual(
+    calls.map(({ path }) => path),
+    [
+      '/agent/conversations?teamId=team-a&lifecycle=active',
+      '/agent/conversations?teamId=team-a&lifecycle=active&taskCompletion=true',
+      '/agent/conversations?teamId=team-a',
+      '/agent/conversations/task%2F1/lifecycle?teamId=team%20a&taskCompletion=true',
+      '/agent/conversations/task%2F1/lifecycle?taskCompletion=true',
+    ],
+  )
+})

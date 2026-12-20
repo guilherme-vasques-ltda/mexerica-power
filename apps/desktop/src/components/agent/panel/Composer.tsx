@@ -9,8 +9,10 @@ import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
+import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
+import { useModelRetirementNotice } from '../../../mexerica/model-retirement/useModelRetirementNotice'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
@@ -85,6 +87,8 @@ export function Composer({
   mentionScope,
   placeholder,
   promptSuggestion,
+  promptSuggestionId,
+  nextPrompt,
   recall,
   agentMenu,
   workspaceControl,
@@ -137,6 +141,8 @@ export function Composer({
   mentionScope?: Parameters<typeof useComposerMentions>[2]
   placeholder?: string
   promptSuggestion?: string | null
+  promptSuggestionId?: string
+  nextPrompt?: import('../../../../shared/mexerica/next-prompt').NextPromptCapability
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
@@ -167,7 +173,8 @@ export function Composer({
     streaming,
     autoFocus,
     focusKey: draftKey,
-    promptSuggestion,
+    promptSuggestion: pendingSeed || aboveStatus || outbox?.isOffline ? null : promptSuggestion,
+    promptSuggestionId,
     placeholder,
   })
   const { filePaths, isEmpty } = state
@@ -179,8 +186,10 @@ export function Composer({
     submit: () => actions.submit(),
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
+  const picker = modelSession ? modelControl : newConversationModelControl
+  const retirement = useModelRetirementNotice(readOnly ? undefined : picker)
   const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
     modelControl.saving ||
     outbox?.isOffline === true
 
@@ -227,20 +236,25 @@ export function Composer({
     recall,
   })
   const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
-  const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || !hasPayload || readOnly
+  const canCompleteSuggestion =
+    state.canCompleteSuggestion &&
+    (hero || (!sendBlocked && citations.length === 0 && !actions.hasSecretDraft))
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
+        {retirement.notice}
         {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
             {...{ outbox, actions, filePaths, control: runtimeControl }}
             isEmpty={isEmpty && citations.length === 0}
-            waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
+            waitBlocked={
+              modelControl.saving || Boolean(runtimeSendBlock ?? retirement.reason) || streaming
+            }
           />
         )}
         <ComposerOverlays
@@ -271,6 +285,16 @@ export function Composer({
               onReplaceImage={state.replaceImageAttachment}
             />
           )}
+          {!readOnly && !hero && (
+            <NextPromptBar
+              offer={canCompleteSuggestion ? state.nextPrompt : null}
+              capability={nextPrompt}
+              session={modelSession}
+              idle={!streaming && !state.hasEditorContent && filePaths.length === 0}
+              editorRef={state.ref}
+              onAct={actions.actOnNextPrompt}
+            />
+          )}
           <ComposerCard
             editor={
               readOnly ? (
@@ -285,8 +309,10 @@ export function Composer({
                   hero={hero}
                   streaming={streaming}
                   hasEditorContent={state.hasEditorContent}
-                  canCompleteSuggestion={state.canCompleteSuggestion}
-                  displayedPlaceholder={state.displayedPlaceholder}
+                  canCompleteSuggestion={canCompleteSuggestion && !state.nextPrompt}
+                  displayedPlaceholder={
+                    (canCompleteSuggestion && state.nextPrompt?.text) || state.displayedPlaceholder
+                  }
                   placeholderRef={state.placeholderRef}
                   editorRef={state.ref}
                   {...editorEvents(state, mentions, slash, actions)}
@@ -352,7 +378,9 @@ export function Composer({
                 {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
-                sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
+                sendBlockedReason={
+                  agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason ?? retirement.reason
+                }
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
                 onSendNow={actions.submitNow}

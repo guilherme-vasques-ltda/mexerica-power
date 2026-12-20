@@ -16,6 +16,7 @@ export type FakeCollection = {
     sort: () => ReturnType<FakeCollection['find']>
     limit: () => ReturnType<FakeCollection['find']>
     toArray: () => Promise<Doc[]>
+    batchSize: () => AsyncIterable<Doc>
   }
   failNext?: boolean
 }
@@ -52,7 +53,7 @@ function matches(doc: Doc, filter: Doc = {}): boolean {
       if (op.$ne !== undefined) return actual !== op.$ne
     }
 
-    return actual === value
+    return Array.isArray(actual) ? actual.includes(value) : actual === value
   })
 }
 
@@ -151,6 +152,10 @@ export function fakeCollection(initial: Doc[] = []): FakeCollection {
         sort: () => cursor,
         limit: () => cursor,
         toArray: async () => rows,
+        batchSize: () =>
+          (async function* () {
+            yield* rows
+          })(),
       }
 
       return cursor

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 
 import type { UserMfa, UserMfaPending } from '@/lib/identity/mfa'
 import type { SignupSource } from '@/lib/identity/signup-source'
+import type { TaskCompletionSetting } from '@/mexerica/task-completion/account'
 import type {
   NuphosTeam,
   NuphosTeamRole,
@@ -22,6 +23,7 @@ export type NuphosUserDoc = {
   language: string
   aiConsent?: { version: string; accepted: boolean; updatedAt: Date }
   legalConsent?: StoredLegalConsent
+  taskCompletion?: TaskCompletionSetting
   passwordHash?: string
   sessionsInvalidBefore?: number
   profileEdited?: boolean
