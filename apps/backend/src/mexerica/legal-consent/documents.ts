@@ -3,10 +3,7 @@ import { LEGAL_PRIVACY_VERSION, LEGAL_TERMS_VERSION } from './store'
 
 import type { LegalDocId } from './store'
 
-export type LegalDocumentSection = {
-  heading?: string
-  paragraphs: string[]
-}
+export type LegalDocumentSection = { heading?: string; paragraphs: string[] }
 
 export type LegalDocumentPayload = {
   doc: LegalDocId
@@ -149,13 +146,8 @@ function extractTagBlocks(html: string): { tag: string; text: string }[] {
   return blocks
 }
 
-function isUpdatedMeta(
-  updatedLabel: string | null,
-  sectionsCount: number,
-  currentHeading: string | undefined,
-  text: string,
-): boolean {
-  return !updatedLabel && sectionsCount === 0 && !currentHeading && UPDATED_RE.test(text)
+function isUpdatedMeta(text: string, seen: boolean, heading: string | undefined): boolean {
+  return !seen && !heading && UPDATED_RE.test(text)
 }
 
 export function parseLegalHtml(
@@ -177,7 +169,7 @@ export function parseLegalHtml(
     } else if (tag === 'h2' || tag === 'h3') {
       if (current.heading || current.paragraphs.length > 0) sections.push(current)
       current = { heading: text, paragraphs: [] }
-    } else if (isUpdatedMeta(updatedLabel, sections.length, current.heading, text)) {
+    } else if (isUpdatedMeta(text, Boolean(updatedLabel) || sections.length > 0, current.heading)) {
       updatedLabel = text
     } else {
       current.paragraphs.push(tag === 'li' ? `• ${text}` : text)
@@ -238,18 +230,17 @@ async function readBoundedHtml(body: ReadableStream<Uint8Array>): Promise<string
   let html = ''
 
   try {
-    while (true) {
-      const { done, value } = await reader.read()
-
-      if (done) return html + decoder.decode()
-      bytes += value.byteLength
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      bytes += chunk.value.byteLength
       if (bytes > MAX_BYTES) {
         await reader.cancel()
 
         return null
       }
-      html += decoder.decode(value, { stream: true })
+      html += decoder.decode(chunk.value, { stream: true })
     }
+
+    return html + decoder.decode()
   } finally {
     reader.releaseLock()
   }
@@ -276,9 +267,7 @@ export async function fetchLegalDocument(
     if (html) {
       const payload = parseLegalHtml(html, doc, bucket, url)
 
-      if (!payload.unavailable) {
-        cache.set(key, { expiresAt: now + CACHE_TTL_MS, payload })
-      }
+      if (!payload.unavailable) cache.set(key, { expiresAt: now + CACHE_TTL_MS, payload })
 
       return payload
     }

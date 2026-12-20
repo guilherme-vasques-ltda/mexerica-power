@@ -73,7 +73,7 @@ describe('legal-consent store helpers', () => {
       legalConsentSupported((name) => (name === 'x-mexerica-legal-consent' ? '1' : undefined)),
     ).toBe(true)
     expect(legalConsentSupported(() => LEGAL_CONSENT_VERSION)).toBe(false)
-    expect(legalConsentSupported(() => undefined)).toBe(false)
+    expect(legalConsentSupported((name) => (name === 'other' ? '1' : undefined))).toBe(false)
   })
 })
 
@@ -163,6 +163,7 @@ describe('legal-consent documents', () => {
     const signals: (AbortSignal | null | undefined)[] = []
     const fetcher = ((_: string, init: RequestInit) => {
       signals.push(init.signal)
+
       return Promise.resolve(
         signals.length === 1
           ? new Response(null, { status: 302, headers: { location: '/privacy' } })
