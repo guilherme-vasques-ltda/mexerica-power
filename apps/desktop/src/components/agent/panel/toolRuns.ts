@@ -21,7 +21,7 @@ export type PartSegment =
 // Tool calls that render as their own card (chart, artifact, plan, permission grant)
 // carry content the user came for, so they never hide inside a run. So does a
 // user decision: a Connect card for an integration, a question card otherwise.
-const CARD_TOOL_NAMES = new Set([
+export const CARD_TOOL_NAMES = new Set([
   'render_chart',
   'render_ui',
   'render_artifact',
