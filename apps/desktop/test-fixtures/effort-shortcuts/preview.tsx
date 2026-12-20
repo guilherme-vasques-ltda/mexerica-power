@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of the shortcuts sheet with the effort shortcuts switch and toast, in pt-BR:
-// ?theme=light|dark, ?style=classic and ?switch=off.
+// ?theme=light|dark, ?style=classic, ?os=mac and ?switch=off.
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 

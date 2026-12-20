@@ -6,6 +6,13 @@ const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const classic = params.get('style') === 'classic'
 
+if (params.get('os') === 'mac') {
+  const userAgent = navigator.userAgent
+
+  Object.defineProperty(navigator, 'userAgent', { get: () => `${userAgent} Macintosh` })
+  Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' })
+}
+
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
 localStorage.setItem('nuphos.theme', theme)
