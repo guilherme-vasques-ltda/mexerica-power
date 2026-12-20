@@ -83,6 +83,7 @@ const openCodeGoUsageSchema = z
  *  `windows` of `hermes usage --json`; DeepSeek Harness nests OpenCode Go's windows
  *  and Pi nests the body of the subscription it is signed in to, under `usage`. */
 export const localUsageSchema = subscriptionUsageSchema.extend({
+  usageUnavailable: z.literal('unsupported-credential').optional().catch(undefined),
   provider: z.string().max(60).optional(),
   plan: z.string().max(60).nullable().optional(),
   windows: z

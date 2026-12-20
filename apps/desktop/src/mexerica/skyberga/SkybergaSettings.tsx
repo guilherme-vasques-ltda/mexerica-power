@@ -9,7 +9,6 @@ import { sky } from './copy.ts'
 import { settingsDestination } from './desktop-bridge.ts'
 import { reuseField } from './jev-view.ts'
 import { JevSource } from './JevSource'
-import { OwnJevSettings } from './OwnJevSettings'
 import { InstalledSettings } from './installed-settings.ts'
 import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
 import { EngineCard } from './EngineCard'
@@ -128,6 +127,9 @@ function Shortcuts({
     </SettingsCard>
   )
 }
+
+/** The installed Desktop calls each provider with the person's own key: no Mexerica Cloud yet. */
+const DESKTOP_SOURCES = ['byok', 'gemini', 'openai', 'openrouter'] as const
 
 type SettingsProps = {
   bridge: SkybergaSettingsBridge
@@ -250,26 +252,17 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
             title={sky('Quick decisions (Jev)')}
             footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
           >
-            {installed ? (
-              <OwnJevSettings
-                ready={settings.keySaved}
-                consent={settings.decision.consent}
-                disabled={off}
-                manage={() => askKey('byok')}
-                allow={(consent) => save({ consent })}
-              />
-            ) : (
-              <JevSource
-                settings={settings}
-                disabled={off}
-                onSource={(source) => save({ source })}
-                onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
-                onConsent={(consent) => save({ consent })}
-                onAskKey={askKey}
-                onReuse={(source, on) => save({ [reuseField(source)]: on })}
-                onTest={(source) => testWithConsent(bridge, settings, source)}
-              />
-            )}
+            <JevSource
+              settings={settings}
+              sources={installed ? DESKTOP_SOURCES : undefined}
+              disabled={off}
+              onSource={(source) => save({ source })}
+              onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
+              onConsent={(consent) => save({ consent })}
+              onAskKey={askKey}
+              onReuse={(source, on) => save({ [reuseField(source)]: on })}
+              onTest={(source) => testWithConsent(bridge, settings, source)}
+            />
           </SettingsCard>
         </>
       )}

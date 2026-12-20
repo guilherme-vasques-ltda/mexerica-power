@@ -92,6 +92,15 @@ describe('cloud machine resume', () => {
     })
   })
 
+  test('a machine being deleted does not start again', async () => {
+    const { deps, calls } = lifecycleFixture()
+
+    await expect(resumeCloudMachine(deps, machine({ endingAt: NOW }), NOW)).rejects.toMatchObject({
+      code: 'box_ending',
+    })
+    expect(calls.some((call) => call.startsWith('resume:'))).toBe(false)
+  })
+
   test('an expired machine is ended instead of resumed', async () => {
     const { deps, calls, machines } = lifecycleFixture()
     const expired = machine({ expiresAt: NOW })

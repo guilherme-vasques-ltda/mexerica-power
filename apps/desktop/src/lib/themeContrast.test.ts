@@ -146,6 +146,8 @@ for (const [theme, tokens] of [
       '--color-error',
       '--color-warning',
       '--color-status-attention',
+      '--color-diff-added',
+      '--color-diff-removed',
       '--color-slack-text',
     ]
 
@@ -163,6 +165,8 @@ for (const [theme, tokens] of [
       '--color-error',
       '--color-warning',
       '--color-status-attention',
+      '--color-diff-added',
+      '--color-diff-removed',
     ]
 
     for (const name of foregrounds) {

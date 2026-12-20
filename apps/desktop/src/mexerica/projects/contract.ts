@@ -8,7 +8,6 @@ import { repoEntries, repoEntry } from './repo-entry.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
-
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
 
 export type ServerProject = {
@@ -60,7 +59,8 @@ export type ProjectNote = NoteDraft & {
 export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
 
 export type ProjectResponse =
-  { ok: true; value: unknown } | { ok: false; status: number; message: string }
+  | { ok: true; value: unknown }
+  | { ok: false; status: number; message: string; code?: string; files?: string[] }
 
 export type ProjectHttpRequest = {
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'

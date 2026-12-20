@@ -7,6 +7,7 @@ import Foundation
         await aCachedHomeReceivesVerifiedSharingOwner()
         await newIdentityWaitsForPushCleanup()
         await aLateConsentCannotGrantAnotherAccount()
+        await legalConsentDoesNotFollowTheAccountSwitch()
         await anOlderNoticeFromTheBackendStillLetsTheUserAgree()
         await aLateRefreshCannotOverwriteAnotherAccount()
         await expiredSelectionKeepsOtherAccounts()
@@ -143,6 +144,34 @@ import Foundation
         precondition(!session.aiConsentAccepted)
         precondition(session.user?.id == "u-bob")
         AccountAPI.consentReply = nil
+    }
+
+    private static func legalConsentDoesNotFollowTheAccountSwitch() async {
+        Keychain.items = [:]
+        NuphosAPI.me = { token in NuphosUser(id: "u-\(token)", email: "", name: "", username: "", avatarURL: "") }
+        let session = AuthSession()
+        await signIn(session, as: "alice")
+        let alice = session.savedAccounts.active!.id
+        session.addAccount()
+        await signIn(session, as: "bob")
+        let bob = session.savedAccounts.active!.id
+        let acceptedDoc: [String: Any] = ["requiredVersion": "v1", "version": "v1", "accepted": true]
+        let accepted = try! JSONSerialization.data(withJSONObject: [
+            "version": "v1", "terms": acceptedDoc, "privacy": acceptedDoc, "allAccepted": true
+        ])
+        AccountAPI.legalConsentReply = { token in
+            if token == "bob" { throw URLError(.notConnectedToInternet) }
+            return accepted
+        }
+        defer { AccountAPI.legalConsentReply = nil }
+
+        await session.selectAccount(alice)
+        precondition(session.legalConsentLoaded && session.legalConsentAccepted)
+        await session.selectAccount(bob)
+        precondition(session.user?.id == "u-bob")
+        precondition(session.legalConsentStatus == nil)
+        precondition(!session.legalConsentLoaded && !session.legalConsentAccepted)
+        precondition(session.legalConsentError != nil)
     }
 
     /// A backend older than this build asks about the notice it knows. Answering

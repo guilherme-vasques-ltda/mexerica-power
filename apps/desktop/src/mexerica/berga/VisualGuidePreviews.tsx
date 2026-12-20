@@ -3,6 +3,7 @@ import { Check, Laptop, Plug, Server, Shield, Users } from 'lucide-react'
 
 import { t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
+import { mexeriquinhaArt } from '../mexeriquinhas'
 
 import type { TourTargetId } from './UiSpotlight'
 
@@ -20,7 +21,7 @@ function InboxPreview() {
     <div className="rounded-xl border border-line-control bg-surface-muted p-3">
       <div className="flex items-start gap-2.5">
         <MexeriquinhaImage
-          art="gentileza"
+          art={mexeriquinhaArt('gentileza', 'gentileza')}
           state="livre"
           size={32}
           className="size-8 shrink-0 object-contain"
@@ -49,9 +50,24 @@ function InboxPreview() {
 
 function BotsPreview() {
   const rows = [
-    { art: 'berga', name: 'Berga', desc: t('CEO of your team'), pinned: true },
-    { art: 'gentileza', name: 'Gentileza', desc: t('Customer care and replies'), pinned: false },
-    { art: 'agendrica', name: 'Agendrica', desc: t('Schedule and reminders'), pinned: false },
+    {
+      art: mexeriquinhaArt('berga', 'berga'),
+      name: 'Berga',
+      desc: t('CEO of your team'),
+      pinned: true,
+    },
+    {
+      art: mexeriquinhaArt('gentileza', 'gentileza'),
+      name: 'Gentileza',
+      desc: t('Customer care and replies'),
+      pinned: false,
+    },
+    {
+      art: mexeriquinhaArt('agendrica', 'agendrica'),
+      name: 'Agendrica',
+      desc: t('Schedule and reminders'),
+      pinned: false,
+    },
   ]
 
   return (

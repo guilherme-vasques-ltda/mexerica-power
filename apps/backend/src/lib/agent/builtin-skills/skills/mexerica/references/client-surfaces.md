@@ -1,5 +1,8 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Terms and Privacy (Desktop, iOS and Android)
+After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
+
 ## Desktop (macOS, Windows, Linux)
 The full workspace app. Runs both the UI and your local computer host for Bots.
 

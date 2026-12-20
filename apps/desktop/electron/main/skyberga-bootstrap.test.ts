@@ -18,7 +18,7 @@ import { resolveSkybergaPreloadApi } from '../../src/mexerica/skyberga/preload-a
 import * as entry from './mexerica/skyberga/entry.ts'
 import { HOST_IPC } from './mexerica/skyberga/host-wire.ts'
 import { HUD_URL } from './mexerica/skyberga/hud-window.ts'
-import { SETTINGS_IPC } from './mexerica/skyberga/settings-wire.ts'
+import { isSettingsState, SETTINGS_IPC } from './mexerica/skyberga/settings-wire.ts'
 
 test('main bootstrap binds one authenticated pane, opens a private passive HUD on start and tears down IPC', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'skyberga-main-'))
@@ -289,8 +289,22 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.deepEqual(await stale, { ok: false, error: 'policy_denied' })
     assert.equal(panels, 0)
     assert.equal(guards, 0)
-    assert.equal(await update({ source: 'openrouter', consent: true }), null)
-    await update({ source: 'byok', consent: true })
+    const selected = await update({
+      source: 'openrouter',
+      openrouterModel: 'google/gemini-decision-2',
+      consent: true,
+    })
+
+    assert.ok(isSettingsState(selected))
+    assert.deepEqual(selected.decision, {
+      source: 'openrouter',
+      model: 'google/gemini-decision-2',
+      consent: false,
+      availability: 'available',
+    })
+    assert.equal(await update({ consent: true }), null)
+    await update({ source: 'byok' })
+    await update({ consent: true })
     const result = (await start()) as {
       ok: boolean
       snapshot: { sessionId: string; generation: number; mode: string }
