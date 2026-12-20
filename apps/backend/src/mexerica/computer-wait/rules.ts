@@ -5,7 +5,7 @@ import type { ComputerWaitDelivery } from './dispatch'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 export async function computerWaitDeliveryFor(
-  supportsComputerWait: boolean,
+  supportsComputerWait: boolean | undefined,
   authorize: () => Promise<ComputerWaitDelivery>,
 ) {
   if (!supportsComputerWait)
