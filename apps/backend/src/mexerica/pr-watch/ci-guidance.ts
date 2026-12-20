@@ -1,18 +1,19 @@
 const PROVIDERS = [
   {
-    pattern: /boat/i,
+    pattern: /\bboat\b/i,
     label: 'Boat',
     memory: 'Boat adds "Out of memory on Boat" to the job when it runs out of memory',
   },
   {
-    pattern: /instabox/i,
+    pattern: /\binstabox\b/i,
     label: 'InstaBox',
-    memory: 'on InstaBox, exit code 137 or oomKilled means it ran out of memory',
+    memory:
+      'on InstaBox, oomKilled means it ran out of memory (exit code 137 alone may be another kill)',
   },
   {
-    pattern: /nomac/i,
+    pattern: /\bnomac\b/i,
     label: 'NoMac',
-    memory: 'on NoMac, a job killed with exit code 137 ran out of memory',
+    memory: 'on NoMac, exit code 137 may mean it ran out of memory',
   },
 ]
 
@@ -27,7 +28,7 @@ export function ciGuidance(summary: string): string {
 
   return [
     `Failing checks run on ${found.map((provider) => provider.label).join(', ')}.`,
-    'Use the GitHub skill: `gh run view --log-failed` for the log, `gh run rerun --failed` to re-run only the failed jobs.',
-    `Out of memory: ${found.map((provider) => provider.memory).join('; ')}; if so, re-run once, then ask for a larger runner.`,
+    'Use the GitHub skill: `gh run view --log-failed` for the log; `gh run rerun --failed` re-runs only the failed jobs when your GitHub access allows it, otherwise tell the person which job to re-run.',
+    `Out of memory: ${found.map((provider) => provider.memory).join('; ')}; if so, re-run once, then suggest a larger runner.`,
   ].join(' ')
 }

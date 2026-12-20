@@ -18,6 +18,7 @@ for (const [label, name, expected] of table)
     for (const word of expected) expect(text.toLowerCase()).toContain(word.toLowerCase())
     expect(text).toContain('gh run view --log-failed')
     expect(text).toContain('gh run rerun --failed')
+    expect(text).toContain('tell the person which job to re-run')
   })
 
 test('lists each provider once when several jobs failed', () => {
@@ -28,6 +29,7 @@ test('lists each provider once when several jobs failed', () => {
 
 test('stays silent without a provider check', () => {
   expect(ciGuidance(summary('Backend, Lint (ubuntu-latest)'))).toBe('')
+  expect(ciGuidance(summary('Sailboat unit tests, nomacro lint'))).toBe('')
   expect(ciGuidance('GitHub CI finished on aaaaaaa: passed.')).toBe('')
   expect(ciGuidance('')).toBe('')
 })
