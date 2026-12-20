@@ -210,6 +210,43 @@ describe('the account limit', () => {
     expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
   })
 
+  test('once its machine has a record, a reservation stops counting as running', async () => {
+    const stored = storedAccount({ maxRunning: 2, createsPerDay: 10 })
+    const machines: CloudMachine[] = []
+    const limit = limitWith({
+      accounts: stored.accounts,
+      reserve: stored.reserve,
+      machines: async () => machines,
+    })
+
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    machines.push(onAccount('a', { createdAt: NOW }))
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+  })
+
+  test('a machine recorded before a reservation does not cover it', async () => {
+    const earlier = new Date(NOW.getTime() - 60_000)
+    const limit = limitWith({
+      accounts: async () => [account({ usage: usage({ pending: [NOW] }) })],
+      machines: async () => [onAccount('a', { createdAt: earlier })],
+    })
+
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+  })
+
+  test('without a dollar cap the price does not matter: an unknown price passes; with a cap it asks', async () => {
+    const capped = {
+      accounts: async () => [account({ limits: { ...account().limits, usdPerDay: 10 } })],
+    }
+
+    expect(await limitWith()(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limitWith({ spent: 0 })(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limitWith({ ...capped, spent: 0 })(ctx, 'fake', 'create', { size: 'small' })).toBe(
+      false,
+    )
+  })
+
   test('what the day already committed counts against the dollar cap before the provider reports it', async () => {
     const stored = storedAccount({
       maxRunning: 10,

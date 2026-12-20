@@ -64,6 +64,7 @@ const STEP_UP: [RegExp, RegExp][] = [
   // Connecting or changing a credential, including starting its OAuth flow.
   // `test` only tries a connection and binds nothing.
   [/^(POST|PUT|PATCH)$/, new RegExp(`^/teams/[^/]+/(${CONNECTORS})(/(?!test/?$)[^/]+)?/?$`)],
+  [/^DELETE$/, /^\/teams\/[^/]+\/box-accounts\/[^/]+\/?$/],
   [/^POST$/, /^\/teams\/[^/]+\/connector-oauth\/[^/]+\/complete\/?$/],
   [/^POST$/, /^\/personal-credentials\/[^/]+\/(start|complete)\/?$/],
   [/^PUT$/, /^\/personal-credentials\/gmail-accounts\/[^/]+\/bots\/[^/]+\/?$/],

@@ -235,8 +235,10 @@ describe.skipIf(!mongoEnabled)('cloud machine accounts with MongoDB', () => {
   })
 })
 
-test('connecting or changing an account asks for a recent sign-in; reading does not', () => {
+test('connecting, changing or removing an account asks for a recent sign-in; reading does not', () => {
   expect(isStepUpRoute('POST', '/teams/t1/box-accounts')).toBe(true)
   expect(isStepUpRoute('PATCH', '/teams/t1/box-accounts/0b4c')).toBe(true)
+  expect(isStepUpRoute('DELETE', '/teams/t1/box-accounts/0b4c')).toBe(true)
+  expect(isStepUpRoute('DELETE', '/teams/t1/box-accounts')).toBe(false)
   expect(isStepUpRoute('GET', '/teams/t1/box-accounts')).toBe(false)
 })
