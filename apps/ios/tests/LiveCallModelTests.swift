@@ -307,6 +307,16 @@ enum LiveCallModelTests {
               == ["model": "gpt-live-1.1", "voice": "cedar", "language": "pt-BR"], "the preview carries the model picked in Settings")
         check(LiveCallModel.previewBody(model: nil, voice: "cedar", language: "en") == ["voice": "cedar", "language": "en"],
               "a preview without a model still works on the older contract")
+        check(LiveCallModel.previewBody(model: "gpt-live-1.2", voice: "marin", language: "pt-BR", tone: "calm", pace: "slow")
+              == ["model": "gpt-live-1.2", "voice": "marin", "language": "pt-BR", "tone": "calm", "pace": "slow"],
+              "a Bot's live preview carries the tone and pace it would call with")
+        // A call with the person's own Bot asks for its saved live area; any other call stays as before (MEP-1450).
+        let ownBot = LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: "gpt-live-1.2", voice: "marin", language: "pt-BR",
+                                            silenceSeconds: nil, useBotSettings: true)
+        check(ownBot["useBotSettings"] as? Bool == true && ownBot["provider"] as? String == "openai" && ownBot["sessionId"] as? String == "b1",
+              "the own Bot's call names its settings and still carries the provider")
+        check(LiveCallModel.callBody(sessionId: "b1", provider: "openai", model: nil, voice: nil, language: "en", silenceSeconds: nil)["useBotSettings"] == nil,
+              "without the flag, as in the car, the body does not change")
 
         // Refusals: by code only.
         let refused = LiveCallRefusal.parse(Data(#"{"error":{"code":"voice_model_unavailable","message":"sk-secret leaked"}}"#.utf8), status: 409)

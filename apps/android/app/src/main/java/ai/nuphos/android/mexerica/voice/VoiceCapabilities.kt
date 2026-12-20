@@ -28,6 +28,8 @@ data class VoiceCapabilities(
     val relay: Relay? = null,
     /** The Voice screen in blocks; false from a server before it or one that turned it off, which keeps the earlier screen. */
     val settingsV2: Boolean = false,
+    /** Each Bot's voice in areas; null on servers before it, which keep the earlier behavior. */
+    val botVoiceAreas: BotVoiceAreasOffer? = null,
 ) {
     /** The blocks of the Voice screen a provider's key serves on this server, in screen order. */
     fun uses(provider: String): List<VoiceUse> = listOfNotNull(
@@ -69,7 +71,7 @@ data class VoiceCapabilities(
 
     /** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
     fun forOrigin(origin: String): VoiceCapabilities = if (originIsSafe(origin)) this
-        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), speechVoices = emptyList(), insecureServer = true, relay = null)
+        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), speechVoices = emptyList(), insecureServer = true, relay = null, botVoiceAreas = null)
 
     companion object {
         private val LOOPBACK = setOf("localhost", "127.0.0.1", "::1")
@@ -129,6 +131,7 @@ data class VoiceCapabilities(
                 silenceSeconds = silence,
                 relay = Relay.parse(voice["relay"] as? JsonObject),
                 settingsV2 = (voice["settingsV2"] as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true,
+                botVoiceAreas = BotVoiceAreasOffer.parse(voice),
             )
         }
 

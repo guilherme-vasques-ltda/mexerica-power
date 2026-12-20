@@ -682,7 +682,7 @@ private fun ChatRowView(
                 }
             }
             closing?.let { BotStickerView(it.sticker) }
-            if (!row.streaming && text.isNotBlank()) ReadAloudButton(row.id, text)
+            if (!row.streaming && text.isNotBlank()) ReadAloudButton(row.id, text, ai.nuphos.android.mexerica.voice.BotVoiceTarget.of(session))
         }
         is ChatRow.Downloads -> {
             val agents = LocalAgentStore.current

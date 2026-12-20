@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">এই সার্ভারের কিছুই এখনও এটি ব্যবহার করে না।</string>
     <string name="mexerica_voice_use_dictation">ডিকটেশন</string>
     <string name="mexerica_voice_use_bot_voice">Bot ভয়েস</string>
+    <string name="mexerica_voice_area_speech_title">কণ্ঠ ও লেখা</string>
+    <string name="mexerica_voice_area_files_title">ট্রান্সক্রিপশন ও অনুবাদ</string>
+    <string name="mexerica_voice_add_provider">একটি প্রদানকারী যোগ করুন</string>
+    <string name="mexerica_voice_advanced">উন্নত</string>
+    <string name="mexerica_voice_advanced_settings">উন্নত সেটিংস</string>
 </resources>

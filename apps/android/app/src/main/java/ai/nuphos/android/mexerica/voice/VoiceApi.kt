@@ -42,8 +42,9 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     }
 
     /** Null on a server without voice (404) or where it is off; throws only on real failures. */
-    suspend fun capabilities(): VoiceCapabilities? = withContext(Dispatchers.IO) {
-        client.newCall(Http.authorizedGet("$origin/mexerica-voice/capabilities", token)).execute().use { response ->
+    suspend fun capabilities(teamId: String? = null): VoiceCapabilities? = withContext(Dispatchers.IO) {
+        val team = teamId?.let { "?" + BotVoiceAreasApi.team(it) }.orEmpty()
+        client.newCall(Http.authorizedGet("$origin/mexerica-voice/capabilities$team", token)).execute().use { response ->
             when {
                 response.code == 404 || response.code == 403 -> null
                 !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
@@ -130,6 +131,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             call.model?.let { put("model", it) }
             call.voice?.let { put("voice", it) }
             call.silenceSeconds?.let { put("silenceSeconds", it) }
+            if (call.useBotSettings) put("useBotSettings", true)
         }.toString()
         return RelayTicket.parse(send("POST", "relay/calls${teamQuery(call.teamId)}", body, expect = 200)) ?: throw IOException("unexpected live call answer")
     }
@@ -176,11 +178,35 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         LiveCallOptions.parse(send("GET", "realtime/${liveProvider(provider)}/options")) ?: throw IOException("unexpected live options answer")
 
     /** A short sample of a live voice spoken by the picked model, billed to the person's key. Kept in memory only. */
-    suspend fun livePreview(provider: String, model: String?, voice: String, language: String): ByteArray {
+    suspend fun livePreview(provider: String, model: String?, voice: String, language: String, tone: String? = null, pace: String? = null): ByteArray {
+        val json = buildJsonObject {
+            model?.let { put("model", it) }; put("voice", voice); put("language", language)
+            tone?.let { put("tone", it) }; pace?.let { put("pace", it) }
+        }.toString()
+        return audio("$origin/mexerica-voice/realtime/${liveProvider(provider)}/preview", json, MAX_PREVIEW_BYTES)
+    }
+
+    /**
+     * The owner's Bot reads [text] with the voice saved in its read-aloud area; the server takes no other choice
+     * here. Billed to the owner's own key, sent once.
+     */
+    suspend fun botSpeech(botId: String, teamId: String, text: String): ByteArray {
+        val json = buildJsonObject { put("botId", BotVoiceAreasApi.bot(botId)); put("text", text) }.toString()
+        return audio("$origin/mexerica-voice/speech?${BotVoiceAreasApi.team(teamId)}", json, maxSpeechBytes)
+    }
+
+    /** A fixed short sentence in [language] read with [choice] without saving it, on the person's own key. */
+    suspend fun speechPreview(choice: ReadChoice.Cloud, language: String): ByteArray {
+        val chosen = BotVoiceCodec.json(ReadAloudValue(true, choice))["choice"]!!
+        val json = buildJsonObject { put("choice", chosen); put("language", language) }.toString()
+        return audio("$origin/mexerica-voice/speech/preview", json, MAX_PREVIEW_BYTES)
+    }
+
+    /** Audio asked for once: no retry, cancelling the wait cancels the request, and only an audio answer counts. */
+    private suspend fun audio(url: String, json: String, max: Long): ByteArray {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
-        val json = buildJsonObject { model?.let { put("model", it) }; put("voice", voice); put("language", language) }.toString()
         val request = Request.Builder()
-            .url("$origin/mexerica-voice/realtime/${liveProvider(provider)}/preview")
+            .url(url)
             .post(oneShot(json))
             .header("Authorization", "Bearer $token")
             .header("x-atlas-client", Http.clientHeader())
@@ -196,7 +222,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                         response.use {
                             if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()), it.code)
                             if (it.body.contentType()?.type != "audio") throw IOException("voice: answer is not audio")
-                            it.body.bytesUpTo(MAX_PREVIEW_BYTES)
+                            it.body.bytesUpTo(max)
                         }
                     }
                     audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }

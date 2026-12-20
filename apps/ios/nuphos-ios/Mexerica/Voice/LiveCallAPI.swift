@@ -14,8 +14,10 @@ enum LiveCallAPI {
     }
 
     /// A short sample of `voice` (MP3, or WAV when a model is given), kept in memory only.
-    static func preview(provider: String, model: String?, voice: String, language: String, token: String) async throws -> Data {
-        let body = try JSONSerialization.data(withJSONObject: LiveCallModel.previewBody(model: model, voice: voice, language: language))
+    static func preview(provider: String, model: String?, voice: String, language: String, token: String,
+                        tone: String? = nil, pace: String? = nil) async throws -> Data {
+        let body = try JSONSerialization.data(withJSONObject: LiveCallModel.previewBody(model: model, voice: voice, language: language,
+                                                                                        tone: tone, pace: pace))
         return try await checked("POST", "mexerica-voice/realtime/\(provider)/preview", token: token, body: body, timeout: 60, audio: true)
     }
 

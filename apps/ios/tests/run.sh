@@ -46,6 +46,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/su
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
+# Bot voices: the offer, each area's value, views, saves, batches of the Bots shown and undo (MEP-1450).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BotVoiceAreas.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+  tests/BotVoiceAreasTests.swift -o "$test_dir/bot-voice-areas-tests"
+"$test_dir/bot-voice-areas-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/VoiceToTextChoice.swift tests/VoiceToTextChoiceTests.swift -o "$test_dir/voice-to-text-choice-tests"
 "$test_dir/read-aloud-text-tests"

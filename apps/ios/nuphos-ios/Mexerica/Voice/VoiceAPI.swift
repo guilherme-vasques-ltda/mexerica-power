@@ -94,8 +94,10 @@ enum VoiceAPI {
     }
 
     static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                                expect: Int? = nil, audio: Bool = false, contentType: String = "application/json") async throws -> Data {
-        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio, contentType: contentType)
+                                expect: Int? = nil, audio: Bool = false, contentType: String = "application/json",
+                                query: [URLQueryItem] = []) async throws -> Data {
+        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio, contentType: contentType,
+                                            query: query)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String, status: status)
@@ -106,10 +108,12 @@ enum VoiceAPI {
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                     audio: Bool = false, contentType: String = "application/json") async throws -> (Data, Int) {
+                     audio: Bool = false, contentType: String = "application/json", query: [URLQueryItem] = []) async throws -> (Data, Int) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
-        var request = URLRequest(url: origin.appending(path: path))
+        var url = origin.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData

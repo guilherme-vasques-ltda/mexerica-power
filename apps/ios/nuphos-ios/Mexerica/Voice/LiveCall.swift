@@ -2,6 +2,12 @@ import AVFoundation
 import Foundation
 import Observation
 
+/// What a call with the person's own Bot sends from its live area: the model and voice it saved, if any.
+struct BotLiveCall: Equatable {
+    let model: String?
+    let voice: String?
+}
+
 /// One live call with the Bot of an open chat, carried by our server's relay (MEP-198). The app only talks to
 /// our server: the provider, its key and the call's instructions stay there. Audio and what is said are never
 /// written down or logged.
@@ -26,6 +32,8 @@ final class LiveCall: Identifiable {
     private let silenceSeconds: Int?
     /// Whether the choice to let the Bot join is read before the call opens, until it is read or answered.
     private var readsBot: Bool
+    /// The person's own Bot calls with its saved live voice and silence; a refusal ends the call, never retried with other picks.
+    private let botSettings: BotLiveCall?
     private let audio: LiveCallAudio
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
@@ -34,8 +42,9 @@ final class LiveCall: Identifiable {
     private let clock = ContinuousClock.now
 
     init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false,
-         fromCar: Bool = false) {
+         fromCar: Bool = false, botSettings: BotLiveCall? = nil) {
         audio = LiveCallAudio(fromCar: fromCar)
+        self.botSettings = fromCar ? nil : botSettings
         self.readsBot = readsBot
         self.chat = chat
         self.token = token
@@ -137,10 +146,14 @@ final class LiveCall: Identifiable {
                     return
                 }
             }
-            do {
-                callId = try await openCall(model: saved.model, voice: saved.voice)
-            } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {
-                callId = try await openCall(model: nil, voice: nil)
+            if let botSettings {
+                callId = try await openCall(model: botSettings.model ?? saved.model, voice: botSettings.voice ?? saved.voice)
+            } else {
+                do {
+                    callId = try await openCall(model: saved.model, voice: saved.voice)
+                } catch let refusal as LiveCallRefusal where ["voice_model_unavailable", "voice_voice_unavailable"].contains(refusal.code) {
+                    callId = try await openCall(model: nil, voice: nil)
+                }
             }
         } catch {
             if LiveCallModel.asksForGeminiTerms(error) { needsTerms = true } else { fail(error) }
@@ -167,7 +180,8 @@ final class LiveCall: Identifiable {
 
     private func openCall(model: String?, voice: String?) async throws -> String {
         let body = LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
-                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds)
+                                          language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
+                                          useBotSettings: botSettings != nil)
         return try await LiveCallAPI.openCall(teamId: chat.teamId, body: body, token: token)
     }
 

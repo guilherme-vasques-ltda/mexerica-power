@@ -38,9 +38,10 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     }
 
     /// Reads `text` aloud, or stops it when it is the one reading. A `preview` reads with that provider,
-    /// model and voice instead of the saved ones, without saving them.
+    /// model and voice instead of the saved ones, without saving them. A `bot` route reads with the voice saved
+    /// for the person's own Bot: a failure is shown, never read on by another voice.
     func toggle(id: String, text: String, session: AuthSession, preview: (provider: String, choice: SpeechChoice)? = nil,
-                onError: @escaping (String) -> Void) {
+                bot: BotReadRoute? = nil, onError: @escaping (String) -> Void) {
         if readingID == id { stop(); return }
         let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         // Nothing to hear leaves whatever is playing alone.
@@ -51,7 +52,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         let userID = session.user?.id
         let offer = VoiceOffer.shared
         let consent = session.aiConsentAccepted
-        let voice = preview?.provider ?? ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities(for: token, consent: consent),
+        let voice = bot.map { $0.reader } ?? preview?.provider ?? ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities(for: token, consent: consent),
                                         keys: offer.keys(for: token, consent: consent))
         readingID = id
         watch(session, token: token, userID: userID, id: id)
@@ -67,7 +68,12 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
                     try Task.checkCancellation()
                     guard session.token == token else { throw CancellationError() }
                     if reader == ReadAloudText.device {
-                        await speak(part)
+                        await speak(part, voice: bot?.deviceVoice)
+                    } else if case .bot(let botId, let teamId) = bot {
+                        guard let token else { throw CancellationError() }
+                        let audio = try await BotVoiceAPI.speech(botId: botId, text: part, teamId: teamId, token: token)
+                        try Task.checkCancellation()
+                        try await play(audio)
                     } else {
                         guard let token else { throw CancellationError() }
                         let audio: Data
@@ -87,7 +93,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
             } catch is CancellationError {
             } catch {
                 // Stop during synthesis cancels the request, which URLSession reports as its own error.
-                if !Task.isCancelled { onError(error.localizedDescription) }
+                if !Task.isCancelled { onError(bot == nil ? error.localizedDescription : BotVoiceAPI.message(for: error)) }
             }
         }
     }
@@ -117,9 +123,9 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         deactivate()
     }
 
-    private func speak(_ text: String) async {
+    private func speak(_ text: String, voice: String? = nil) async {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
+        utterance.voice = voice.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
         _ = await withCheckedContinuation { continuation in
             finished = (ObjectIdentifier(utterance), utterance, continuation)
             synthesizer.speak(utterance)
@@ -170,11 +176,30 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     }
 }
 
+/// How a reply of the person's own Bot is read once the server offers Bot voices: this iPhone's voice, or the
+/// provider voice saved for the Bot, read by the server with the person's key.
+enum BotReadRoute: Equatable {
+    case device(voice: String?)
+    case bot(id: String, teamId: String)
+
+    var reader: String {
+        if case .device = self { return ReadAloudText.device }
+        return "bot"
+    }
+
+    var deviceVoice: String? {
+        if case .device(let voice) = self { return voice }
+        return nil
+    }
+}
+
 /// "Listen" under a Bot's finished reply, shown only while the server offers voice.
 struct ReadAloudButton: View {
     @Environment(AuthSession.self) private var session
     let id: String
     let text: String
+    /// The reply's Bot when the person owns it; nil reads with the person's own choice, as before.
+    var bot: (id: String, teamId: String)? = nil
     @State private var failure: String?
     private var reader: ReadAloud { .shared }
 
@@ -184,7 +209,7 @@ struct ReadAloudButton: View {
                !ReadAloudText.speakable(text).isEmpty {
                 let reading = reader.readingID == id
                 Button {
-                    reader.toggle(id: id, text: text, session: session) { failure = $0 }
+                    tap()
                 } label: {
                     Image(systemName: reading ? "stop.fill" : "speaker.wave.2")
                         .font(.footnote)
@@ -200,6 +225,38 @@ struct ReadAloudButton: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(failure ?? "")
+        }
+    }
+
+    /// Without Bot voices on the server, or for a Bot of someone else, the person's own choice reads as before.
+    /// With them, the Bot's read aloud decides: off says so, and a voice that fails is never replaced.
+    private func tap() {
+        guard let bot, reader.readingID != id else {
+            reader.toggle(id: id, text: text, session: session) { failure = $0 }
+            return
+        }
+        let token = session.token
+        Task {
+            switch await BotVoiceAreasStore.shared.load(token: token, teamId: bot.teamId, consent: session.aiConsentAccepted) {
+            case .absent:
+                reader.toggle(id: id, text: text, session: session) { failure = $0 }
+            case .unknown:
+                failure = BotVoiceWords.refusal("unreachable")
+            case .offered:
+                guard let token, session.token == token else { return }
+                let view: BotVoiceView
+                do { view = try await BotVoiceAPI.view(.readAloud, botId: bot.id, teamId: bot.teamId, token: token) } catch {
+                    failure = BotVoiceAPI.message(for: error)
+                    return
+                }
+                guard session.token == token, case .readAloud(let read) = view.value else { return }
+                guard read.enabled else { failure = BotVoiceWords.refusal("bot_voice_off"); return }
+                switch read.choice {
+                case nil: reader.toggle(id: id, text: text, session: session) { failure = $0 }
+                case .device(let voice)?: reader.toggle(id: id, text: text, session: session, bot: .device(voice: voice)) { failure = $0 }
+                case .cloud?: reader.toggle(id: id, text: text, session: session, bot: .bot(id: bot.id, teamId: bot.teamId)) { failure = $0 }
+                }
+            }
         }
     }
 }
