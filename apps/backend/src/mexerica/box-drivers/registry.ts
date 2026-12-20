@@ -1,8 +1,9 @@
 // Which driver runs each provider's machines. instabox and k8s keep their own path and never get
 // one here, so a provider listed below can never fall into an instabox code path.
-import type { BoxDriver, BoxDriverAction, BoxProviderSummary } from './types'
+import { declaredActions } from './actions'
 
-const ACTIONS: BoxDriverAction[] = ['pause', 'resume', 'snapshot', 'restore', 'resize', 'extend']
+import type { BoxDriver, BoxProviderSummary } from './types'
+
 const OWN_PATH = new Set(['instabox', 'k8s'])
 
 export type BoxDriverRegistry = {
@@ -24,7 +25,7 @@ export function boxDriverRegistry(drivers: BoxDriver[]): BoxDriverRegistry {
     boxProviders: () =>
       [...byProvider.values()].map((driver) => ({
         id: driver.provider,
-        actions: ACTIONS.filter((action) => driver[action]),
+        actions: declaredActions(driver),
         ephemeral: driver.ephemeral,
         macos: driver.macos,
         desktop: driver.desktop,

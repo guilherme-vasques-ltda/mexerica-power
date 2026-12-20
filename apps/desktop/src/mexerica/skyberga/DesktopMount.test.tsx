@@ -73,7 +73,11 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
     invoke: async (channel: string, ...args: unknown[]) => {
       invoked.push([channel, ...args])
       if (channel === HOST_IPC) return 'conversation'
-      if (channel === SETTINGS_IPC.load) return DEFAULT_SETTINGS
+      if (channel === SETTINGS_IPC.load)
+        return {
+          ...DEFAULT_SETTINGS,
+          decision: { source: 'byok', consent: false, availability: 'missing_key' },
+        }
       if (channel === SKYBERGA_IPC.getSnapshot) return skybergaFixtures.idle
 
       return null
@@ -87,8 +91,27 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   const settings = await mount(DesktopSettings)
 
   assert.equal(settings.querySelector('h1')?.textContent, 'Skyberga')
-  assert.match(settings.textContent, /Add the TypeSafe key/)
-  assert.doesNotMatch(settings.textContent, /Jev source|OpenRouter/)
+  const sources = [...settings.querySelectorAll('[data-jev-source]')].map((option) =>
+    option.getAttribute('data-jev-source'),
+  )
+
+  assert.deepEqual(sources, ['byok', 'gemini', 'openai', 'openrouter'], 'no Mexerica Cloud here')
+  assert.equal(
+    settings
+      .querySelector('[data-jev-recommended]')
+      ?.closest('[data-jev-source]')
+      ?.getAttribute('data-jev-source'),
+    'byok',
+  )
+  assert.equal(settings.querySelectorAll('[data-jev-recommended]').length, 1)
+  assert.ok(settings.querySelector('[aria-label="Add the TypeSafe key"]'))
+  assert.equal(
+    settings
+      .querySelector('[role="switch"][aria-label="Send screen labels to Jev"]')
+      ?.hasAttribute('disabled'),
+    true,
+    'no permission before the chosen provider has a key',
+  )
   const hud = await mount(DesktopHud)
 
   assert.ok(hud.querySelector('[data-skyberga-hud] [data-state="idle"]'))

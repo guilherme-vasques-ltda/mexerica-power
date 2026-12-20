@@ -22,7 +22,14 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
 // The agent's Box tools reach only Boxes on the team's own instabox accounts,
 // and a Box an agent creates is selected for its conversation.
 const teamId = '65f000000000000000000001'
-const ctx = { userId: 'actor', teamId, sessionId: 'session', locale: 'en' }
+const ctx = {
+  userId: 'actor',
+  teamId,
+  sessionId: 'session',
+  locale: 'en',
+  turnOrigin: 'user' as 'user' | 'trigger',
+  turnHuman: true,
+}
 const accountId = new ObjectId().toHexString()
 let accounts: { id: ObjectId; label: string }[] = []
 let role: 'ADMINISTRATOR' | 'MEMBER' = 'ADMINISTRATOR'
@@ -141,7 +148,7 @@ afterEach(() => {
   Object.assign(deviceAccessDeps, savedDeps)
 })
 
-const handlers = () => boxToolModule(ctx, { publish: async () => {} }).handlers(ctx)
+const handlers = () => answering('approved')
 
 test('a disabled deployment refuses team Box creation and start before storage or provider calls', async () => {
   const savedUrl = config.agent.publicBackendUrl
@@ -260,4 +267,30 @@ test('a conversation that selected instabox accounts reaches only those', async 
   selection = [accountId]
   await handlers().update_box!({ label: 'Stop', deviceId: 'team-box', action: 'stop' })
   expect(calls).toEqual([['pause', 'team-box']])
+})
+
+const asked: string[] = []
+const card = (answer: 'approved' | 'rejected') => (_: unknown, r: { action: string }) =>
+  Promise.resolve(answer).finally(() => asked.push(r.action))
+const answering = (answer: 'approved' | 'rejected', c: typeof ctx = ctx) =>
+  boxToolModule(c, { publish: async () => {} }, { card: card(answer) }).handlers(c)
+const deleteAndCreate = async (run: ReturnType<typeof answering>) => [
+  (await run.update_box!({ label: 'Delete', deviceId: 'team-box', action: 'delete' })).isError,
+  (await run.create_box!({ label: 'Create' })).isError,
+]
+
+test('deleting a Box or creating one waits for a yes on the card; a no reaches no machine', async () => {
+  asked.length = 0
+  expect(await deleteAndCreate(answering('rejected'))).toEqual([true, true])
+  expect(asked).toEqual(['delete', 'create'])
+  expect(calls).toEqual([])
+})
+
+test('a turn nobody is watching neither deletes nor creates a Box', async () => {
+  for (const c of [
+    { ...ctx, turnOrigin: 'trigger' as const },
+    { ...ctx, turnHuman: false },
+  ])
+    expect(await deleteAndCreate(answering('approved', c))).toEqual([true, true])
+  expect(calls).toEqual([])
 })
