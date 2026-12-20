@@ -6,5 +6,5 @@ export default defineConfig({
   plugins: [react()],
   css: { postcss: process.cwd() },
   publicDir: `${process.cwd()}/public`,
-  server: { host: '127.0.0.1', port: 52399, strictPort: true, fs: { allow: ['../..'] } },
+  server: { host: '127.0.0.1', port: 52401, strictPort: true, fs: { allow: ['../..'] } },
 })
