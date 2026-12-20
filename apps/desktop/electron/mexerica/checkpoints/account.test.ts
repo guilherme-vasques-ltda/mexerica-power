@@ -33,6 +33,7 @@ test('leaving an account ends its rounds and erases its copies; start erases the
       cancel: () => void log.push('cancel'),
       erase: (owner) => Promise.resolve(void log.push(`erase ${owner}`)),
       eraseOthers: (keep) => Promise.resolve(void log.push(`others ${String(keep)}`)),
+      arrive: (owner) => void log.push(`arrive ${owner}`),
     },
   )
   const u1 = ownerRef('https://api.example.test', 'u1')
@@ -42,4 +43,6 @@ test('leaving an account ends its rounds and erases its copies; start erases the
   assert.deepEqual(log, [`others ${u1}`])
   listener?.(ctx(null, 3), ctx('u1', 2))
   assert.deepEqual(log, [`others ${u1}`, 'cancel', `erase ${u1}`])
+  listener?.(ctx('u1', 4), ctx(null, 3))
+  assert.deepEqual(log, [`others ${u1}`, 'cancel', `erase ${u1}`, `arrive ${u1}`])
 })

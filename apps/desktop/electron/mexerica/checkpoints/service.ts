@@ -158,11 +158,8 @@ export function checkpointService(deps: ServiceDeps) {
     start() {
       const stop = followCheckpointAccounts(deps.session, {
         cancel: () => tracker.cancelAll(),
-        erase: async (owner) => {
-          await Promise.allSettled(tracker.settling)
-          if (await exists(ownerDir(owner)))
-            await deps.pool.run(owner, 'erase', [base, ownerDir(owner)])
-        },
+        erase: (owner) => deps.pool.seal(ownerDir(owner), 'erase', [base, ownerDir(owner)]),
+        arrive: (owner) => deps.pool.reopen(ownerDir(owner)),
         eraseOthers: async (keep) => {
           if (await exists(base)) await deps.pool.run('owners', 'eraseOthers', [base, keep])
         },

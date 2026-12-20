@@ -45,6 +45,31 @@ test('one folder runs one step at a time, in order; other folders do not wait', 
   assert.deepEqual(order, ['b', 'a-slow', 'a-fast'])
 })
 
+test('sealing an account waits for its queued steps, runs last and refuses new ones', async (t) => {
+  const copies = pool(t)
+  const owner = path.join(path.sep, 'copies', 'owner')
+  const vault = path.join(owner, 'folder')
+  const order: string[] = []
+  const track = (p: Promise<string>) => p.then((label) => void order.push(label))
+  const queued = Promise.all([
+    track(copies.run(vault, 'op', ['begin', 60])),
+    track(copies.run(vault, 'op', ['end', 1])),
+  ])
+  const erased = track(copies.seal(owner, 'op', ['erase', 1]))
+
+  await assert.rejects(copies.run(vault, 'op', ['late begin', 1]), /Copies are off/)
+  await assert.rejects(copies.run(owner, 'op', ['late', 1]), /Copies are off/)
+  assert.equal(
+    await copies.run(path.join(path.sep, 'copies', 'other'), 'op', ['other', 1]),
+    'other',
+  )
+  copies.reopen(owner)
+  const back = track(copies.run(vault, 'op', ['back', 1]))
+
+  await Promise.all([queued, erased, back])
+  assert.deepEqual(order, ['begin', 'end', 'erase', 'back'])
+})
+
 test('a failed step does not stop the folder queue', async (t) => {
   const copies = pool(t)
 

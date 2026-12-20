@@ -1,11 +1,14 @@
 // The one worker that makes the copies (MEP-1305), and a queue per folder: `begin`, `end` and the
 // sweep of one folder never run at the same time. A worker that cannot start turns copies off
 // for the session instead of making them on the main process.
+import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 
 import type { WorkerReply, WorkerRequest } from './worker.ts'
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void }
+
+const within = (prefix: string, key: string) => key === prefix || key.startsWith(prefix + path.sep)
 
 export class CheckpointPool {
   private worker: Worker | undefined
@@ -13,6 +16,7 @@ export class CheckpointPool {
   private next = 1
   private readonly pending = new Map<number, Pending>()
   private readonly queues = new Map<string, Promise<unknown>>()
+  private readonly sealed = new Set<string>()
   private readonly url: URL
 
   constructor(url: URL) {
@@ -80,8 +84,42 @@ export class CheckpointPool {
 
   /** Runs `op` after whatever this folder already waits on; a failure does not stop the queue. */
   run<T>(key: string, op: string, args: unknown[], signal?: AbortSignal): Promise<T> {
-    const previous = this.queues.get(key) ?? Promise.resolve()
-    const task = previous.catch(() => {}).then(() => this.call<T>(op, args, signal))
+    if ([...this.sealed].some((prefix) => within(prefix, key)))
+      return Promise.reject(new Error('Copies are off'))
+    const waits = [...this.queues].filter(([queued]) => queued === key || within(queued, key))
+
+    return this.enqueue(key, waits, op, args, signal)
+  }
+
+  /**
+   * Runs `op` once every queue under `prefix` is done, as an account's last step: from now on
+   * those queues refuse new work, until `reopen`.
+   */
+  seal<T>(prefix: string, op: string, args: unknown[]): Promise<T> {
+    this.sealed.add(prefix)
+
+    return this.enqueue(
+      prefix,
+      [...this.queues].filter(([queued]) => within(prefix, queued)),
+      op,
+      args,
+    )
+  }
+
+  /** New work under `prefix` is taken again, after the step that sealed it. */
+  reopen(prefix: string) {
+    this.sealed.delete(prefix)
+  }
+
+  private enqueue<T>(
+    key: string,
+    waits: [string, Promise<unknown>][],
+    op: string,
+    args: unknown[],
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const previous = Promise.all(waits.map(([, queue]) => queue.catch(() => {})))
+    const task = previous.then(() => this.call<T>(op, args, signal))
     const settled = task.catch(() => {})
 
     this.queues.set(key, settled)

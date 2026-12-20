@@ -1,12 +1,12 @@
 // Shared by the checkpoint tests: a real temporary folder and its vault.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
 import type { Folder } from './types.ts'
 
 export function sandbox() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-checkpoints-'))
+  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'mexerica-checkpoints-')))
   const root = path.join(dir, 'project')
   const base = path.join(dir, 'data', 'mexerica', 'checkpoints')
   const vault = path.join(base, 'a'.repeat(32), 'b'.repeat(32))

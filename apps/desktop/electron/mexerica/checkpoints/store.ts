@@ -9,6 +9,8 @@ import path from 'node:path'
 
 import { hashPattern } from '../../project-workspaces/paths.ts'
 
+import type { Stats } from 'node:fs'
+
 const NOFOLLOW = constants.O_NOFOLLOW ?? 0
 const CHUNK = 256 * 1024
 
@@ -32,8 +34,16 @@ const exists = (file: string) =>
     () => false,
   )
 
+/** Asked once the file is open and again once it is read: is it still the file the scan saw? */
+export type Guard = (opened: Stats) => Promise<boolean>
+
 /** Copies one regular file of `size` at most into the vault, unless its content is there already. */
-export async function copyIn(vault: string, file: string, maxBytes: number): Promise<Copied> {
+export async function copyIn(
+  vault: string,
+  file: string,
+  maxBytes: number,
+  guard: Guard = () => Promise.resolve(true),
+): Promise<Copied> {
   let source: Awaited<ReturnType<typeof open>>
 
   try {
@@ -52,6 +62,7 @@ export async function copyIn(vault: string, file: string, maxBytes: number): Pro
     if (!info.isFile()) return { skip: 'link_or_special' }
     if (info.nlink > 1) return { skip: 'hardlink' }
     if (info.size > maxBytes) return { skip: 'too_big' }
+    if (!(await guard(info))) return { skip: 'link_or_special' }
     await privateDir(tmpDir)
     const target = await open(tmp, 'wx', 0o600)
     const hash = createHash('sha256')
@@ -73,6 +84,7 @@ export async function copyIn(vault: string, file: string, maxBytes: number): Pro
     } finally {
       await target.close()
     }
+    if (!(await guard(await source.stat()))) return { skip: 'link_or_special' }
     const digest = hash.digest('hex')
     const blob = blobPath(vault, digest)
 

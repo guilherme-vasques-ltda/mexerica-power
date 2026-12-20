@@ -7,9 +7,11 @@ import path from 'node:path'
 
 import { compare, statSame } from './diff.ts'
 import { LIMITS } from './limits.ts'
+import { rootNode, sameAsScanned, sameNode } from './same-file.ts'
 import { copyIn, hasBlob, privateDir } from './store.ts'
 import { walk } from './walk.ts'
 
+import type { Guard } from './store.ts'
 import type {
   CheckpointRecord,
   Folder,
@@ -88,7 +90,12 @@ type Copier = {
   totalUsed: number
 }
 
-async function keep(copier: Copier, abs: string, entry: IndexEntry): Promise<IndexEntry> {
+async function keep(
+  copier: Copier,
+  abs: string,
+  entry: IndexEntry,
+  guard: Guard,
+): Promise<IndexEntry> {
   const { limits } = copier
 
   if (entry.nlink > 1) return { ...entry, skip: 'hardlink' }
@@ -100,7 +107,7 @@ async function keep(copier: Copier, abs: string, entry: IndexEntry): Promise<Ind
   )
     return { ...entry, skip: 'no_room' }
   try {
-    const copied = await copyIn(copier.vault, abs, limits.fileBytes)
+    const copied = await copyIn(copier.vault, abs, limits.fileBytes, guard)
 
     if ('skip' in copied) return { ...entry, skip: copied.skip }
     copier.folderUsed += copied.written
@@ -120,7 +127,10 @@ async function scanAndKeep(
   signal?: AbortSignal,
 ) {
   const limits = deps.limits ?? LIMITS
+  const rootSeen = await rootNode(folder.root)
   const scan = await walk(folder.root, avoid, limits)
+
+  if (!sameNode(rootSeen, await rootNode(folder.root))) throw new Error('Folder moved')
   const previous = await loadIndex(folder.vault)
   const copier: Copier = {
     vault: folder.vault,
@@ -143,7 +153,13 @@ async function scanAndKeep(
     else if (signal?.aborted) {
       incomplete = true
       index[rel] = entry
-    } else index[rel] = await keep(copier, path.join(folder.root, ...rel.split('/')), entry)
+    } else
+      index[rel] = await keep(
+        copier,
+        path.join(folder.root, ...rel.split('/')),
+        entry,
+        sameAsScanned(folder.root, rootSeen, scan.entries, rel),
+      )
   }
   budget.totalUsed = copier.totalUsed
 

@@ -69,7 +69,7 @@ export const turnCheckpoints = checkpointService({
       : Promise.resolve(),
 })
 
-turnCheckpoints.start()
+if (TURN_UNDO_ENABLED) turnCheckpoints.start()
 
 /** A conversation folder this app sends with a turn (`agent/chat.ts`). */
 export function rememberConversationFolder(folder: string | undefined) {

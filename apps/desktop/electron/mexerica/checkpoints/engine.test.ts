@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { linkSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { linkSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -173,6 +174,82 @@ test('overlapped rounds skip every file they changed', async (t) => {
   )
 
   assert.equal(record?.files[0]?.skip, 'overlapped')
+})
+
+/** Swaps `rel` for a link to `target` once the scan is done, right before the first copy. */
+function swapOnce(box: ReturnType<typeof sandbox>, rel: string, target: string) {
+  let swapped = false
+
+  return {
+    free: () => {
+      if (!swapped) {
+        swapped = true
+        const abs = path.join(box.root, rel)
+
+        renameSync(abs, `${abs}-moved`)
+        symlinkSync(target, abs, 'dir')
+      }
+
+      return Promise.resolve(Number.MAX_SAFE_INTEGER)
+    },
+  }
+}
+
+const sha = (text: string) => createHash('sha256').update(text).digest('hex')
+
+test('a folder swapped for a link mid-path after the scan: nothing outside is copied', async (t) => {
+  const box = sandbox()
+
+  t.after(box.done)
+  box.write('sub/a.txt', 'inside')
+  const outside = path.dirname(box.write('../outside/a.txt', 'outside'))
+  const begun = await begin(box.folder, [box.base], { totalUsed: 0 }, open(), {
+    ...swapOnce(box, 'sub', outside),
+  })
+
+  assert.equal(begun.index['sub/a.txt']?.hash, undefined)
+  assert.equal(begun.index['sub/a.txt']?.skip, 'link_or_special')
+  assert.equal(await hasBlob(box.vault, sha('outside')), false)
+  assert.equal(await hasBlob(box.vault, sha('inside')), false)
+})
+
+test('the same swap during the scan after a round copies nothing outside either', async (t) => {
+  const box = sandbox()
+
+  t.after(box.done)
+  box.write('sub/deep/a.txt', 'inside')
+  const outside = path.dirname(box.write('../outside/deep/a.txt', 'outside'))
+  const budget = { totalUsed: 0 }
+  const begun = await begin(box.folder, [box.base], budget, open(), plenty)
+
+  box.write('sub/deep/a.txt', 'changed')
+  const record = await end(
+    box.folder,
+    [box.base],
+    budget,
+    { begun, turn, flags: [] },
+    swapOnce(box, 'sub', path.dirname(outside)),
+  )
+
+  assert.equal(record?.files[0]?.after, null)
+  assert.equal(record?.files[0]?.skip, 'link_or_special')
+  assert.equal(await hasBlob(box.vault, sha('outside')), false)
+})
+
+test('a root swapped for a link after it was accepted keeps no copy', async (t) => {
+  const box = sandbox()
+
+  t.after(box.done)
+  box.write('a.txt', 'inside')
+  const outside = path.dirname(box.write('../outside/a.txt', 'outside'))
+
+  renameSync(box.root, `${box.root}-moved`)
+  symlinkSync(outside, box.root, 'dir')
+  await assert.rejects(
+    begin(box.folder, [box.base], { totalUsed: 0 }, open(), plenty),
+    /Folder moved/,
+  )
+  assert.equal(await hasBlob(box.vault, sha('outside')), false)
 })
 
 test('erase never removes anything outside the copies', async (t) => {
