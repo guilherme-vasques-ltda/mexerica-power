@@ -730,3 +730,22 @@ test('the new decision copy has every app language', () => {
       assert.ok(table[key as keyof typeof table]?.trim(), `${language}: ${key}`)
   assert.equal(Object.keys(DECISION_PROVIDERS_LOCALES).length, 20)
 })
+
+test('a key Mexerica already holds does not lock the permission it waits for', async () => {
+  for (const source of DIRECT) {
+    const { one } = await mount(chosen(source, { [`${source}MexericaKeyAvailable`]: true }, false))
+
+    assert.equal(
+      one('[role="switch"][aria-label="Send screen labels to Jev"]')?.hasAttribute('disabled'),
+      false,
+      source,
+    )
+  }
+  const { one } = await mount(chosen('gemini', {}, false))
+
+  assert.equal(
+    one('[role="switch"][aria-label="Send screen labels to Jev"]')?.hasAttribute('disabled'),
+    true,
+    'no key at all keeps it locked',
+  )
+})

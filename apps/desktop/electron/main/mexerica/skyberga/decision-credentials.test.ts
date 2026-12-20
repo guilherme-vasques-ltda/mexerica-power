@@ -159,8 +159,17 @@ test('OpenRouter preferences survive a restart and switching sources without cha
   )
   const before = prefs.consentRevision()
 
-  assert.equal(prefs.update(account, { openrouterModel }).decision.model, openrouterModel)
+  const switched = prefs.update(account, { openrouterModel }).decision
+
+  assert.equal(switched.model, openrouterModel)
+  assert.equal(switched.consent, false, 'another OpenRouter model is another receiver')
   assert.ok(prefs.consentRevision() > before)
+  assert.equal(prefs.update(account, { consent: true }).decision.consent, true)
+  assert.equal(
+    prefs.update(account, { openrouterModel }).decision.consent,
+    true,
+    'the same model keeps the permission',
+  )
   assert.equal(preferences(dir).load(account).decision.model, openrouterModel)
   assert.equal(prefs.update(account, { source: 'gemini' }).decision.model, undefined)
   assert.equal(

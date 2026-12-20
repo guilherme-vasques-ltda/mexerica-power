@@ -234,7 +234,10 @@ export function JevSource({
       <JevConsent
         source={source}
         consent={consent}
-        disabled={disabled || (missingKey && !consent)}
+        // A key Mexerica already holds is asked for only after the permission: it does not lock it.
+        disabled={
+          disabled || (missingKey && !consent && !(view.kind === 'none' && view.offer === 'reuse'))
+        }
         onChange={onConsent}
       />
     </>
