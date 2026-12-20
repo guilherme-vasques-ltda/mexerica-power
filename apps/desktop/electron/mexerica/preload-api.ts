@@ -14,6 +14,7 @@ import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
+import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -54,6 +55,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
     ...equivalentModelPreloadApi,
+    ...autoCompactionPreloadApi,
     ...approvalDefaultPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>

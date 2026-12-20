@@ -13,6 +13,7 @@ import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
 import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
+import { clockChannels } from './clock-format'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
@@ -21,6 +22,7 @@ import { readConnectionPolicies, writeConnectionPolicy } from './connection-poli
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
+import { autoCompactionChannels } from './auto-compaction'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -67,8 +69,10 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...clockChannels,
   ...approvalDefaultChannels,
   ...equivalentModelChannels,
+  ...autoCompactionChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,

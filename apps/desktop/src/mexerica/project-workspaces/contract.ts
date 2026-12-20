@@ -42,6 +42,7 @@ export type WorkspaceSetRecord = {
   runtimeId: string
   members: WorktreeRecord[]
   createdAt: number
+  closedAt?: number
 }
 
 export type WorktreeStatus = {

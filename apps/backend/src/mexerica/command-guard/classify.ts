@@ -4,7 +4,14 @@
 // confirmed is unknown, and is read as the worst place it could be.
 import { scriptsOf } from './interpreters'
 import { launchedScripts, programs, promptScripts } from './launchers'
-import { UNKNOWN_FOLDER, absolutePath, folderOf } from './paths'
+import { changesInBulk, mutatesCredentials, redirectsToCredentials } from './mutations'
+import {
+  CREDENTIAL_TARGET,
+  UNKNOWN_FOLDER,
+  absolutePath,
+  credentialTarget,
+  folderOf,
+} from './paths'
 import { SHOWN_COMMAND_CHARS, TOO_LONG } from './refusals'
 import { RULES, dropsDatabase, forkBomb, redirectsToDisk } from './rules'
 import { unreadable } from './shell-expansions'
@@ -17,9 +24,11 @@ import type { ShellCommand } from './shell-words'
 
 /** `refusal`: what the agent is told when the call is refused without a card. */
 export type CommandVerdict =
-  { catastrophic: false } | { catastrophic: true; reason: string; refusal?: string }
+  | { catastrophic: false; risk?: 'reflect'; refusal?: string }
+  | { catastrophic: true; risk?: never; reason: string; refusal?: string }
 
 const SAFE: CommandVerdict = { catastrophic: false }
+const REFLECT: CommandVerdict = { catastrophic: false, risk: 'reflect' }
 const MAX_DEPTH = 4
 /** A line that may leave the shell in more folders than this is not followed. */
 const MAX_FOLDERS = 32
@@ -52,7 +61,9 @@ function commandVerdict(command: ShellCommand, context: RuleContext, depth: numb
   const disk = redirectsToDisk(command.words)
 
   if (disk) return verdict(disk)
+  if (redirectsToCredentials(command.words, context.cwd)) return verdict(CREDENTIAL_TARGET)
   const deferred = promptScripts(command.words).map((script) => ({ script, cwd: context.cwd }))
+  let result = SAFE
 
   for (const { at, words, cwd } of programs(command.words, context.cwd)) {
     if (unreadable(program(words[at] ?? '')))
@@ -62,6 +73,8 @@ function commandVerdict(command: ShellCommand, context: RuleContext, depth: numb
 
       if (reason) return verdict(reason)
     }
+    if (mutatesCredentials(words, at, cwd)) return verdict(CREDENTIAL_TARGET)
+    if (changesInBulk(words, at)) result = REFLECT
     const run = scriptsOf({ ...command, words }, at)
 
     if ('unreadable' in run) return verdict(run.unreadable)
@@ -72,9 +85,10 @@ function commandVerdict(command: ShellCommand, context: RuleContext, depth: numb
     const inner = lineVerdict(script, [cwd], depth + 1)
 
     if (inner.catastrophic) return inner
+    if (inner.risk === 'reflect') result = REFLECT
   }
 
-  return SAFE
+  return result
 }
 
 /**
@@ -92,6 +106,7 @@ function readingVerdict(
   const seen = new Set(folders)
   let left = folders
   let feeding: string[] = []
+  let result = SAFE
 
   for (const command of commands) {
     const here = command.narrows ? left : [...seen]
@@ -106,6 +121,7 @@ function readingVerdict(
       const found = commandVerdict(command, context, depth)
 
       if (found.catastrophic) return found
+      if (found.risk === 'reflect') result = REFLECT
     }
     left = [...new Set(here.map((cwd) => movedTo(command.words, cwd)))]
     for (const cwd of left) seen.add(cwd)
@@ -116,27 +132,31 @@ function readingVerdict(
     const found = lineVerdict(inner, [...seen], depth + 1)
 
     if (found.catastrophic) return found
+    if (found.risk === 'reflect') result = REFLECT
   }
 
-  return SAFE
+  return result
 }
 
 function lineVerdict(raw: string, folders: string[], depth: number): CommandVerdict {
   if (forkBomb(raw)) return verdict('starts processes until the computer stops')
+  let result = SAFE
+
   for (const { escapes, comments } of READINGS) {
     const found = readingVerdict(raw, folders, depth, escapes, comments)
 
     if (found.catastrophic) return found
+    if (found.risk === 'reflect') result = REFLECT
   }
 
-  return SAFE
+  return result
 }
 
 /** A command line, read from the folder it runs in: unknown when nobody confirmed it. */
 export function classifyCommand(raw: string, cwd?: string | null): CommandVerdict {
   const found = lineVerdict(raw, [cwd ?? UNKNOWN_FOLDER], 0)
 
-  return found.catastrophic && raw.length > SHOWN_COMMAND_CHARS
+  return (found.catastrophic || found.risk) && raw.length > SHOWN_COMMAND_CHARS
     ? { ...found, refusal: TOO_LONG(raw.length) }
     : found
 }
@@ -214,6 +234,12 @@ export function classifyToolCall(
     return fields.action === 'write' && typeof fields.data === 'string'
       ? terminalWrite(fields.data)
       : SAFE
+  if (
+    name === 'local_download' &&
+    typeof fields.path === 'string' &&
+    credentialTarget([fields.path], UNKNOWN_FOLDER)
+  )
+    return verdict(CREDENTIAL_TARGET)
   if (name === 'update_box' && fields.action === 'delete')
     return verdict('deletes a computer and its disk')
 

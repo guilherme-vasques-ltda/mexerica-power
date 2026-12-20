@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">স্নুজ</string>
     <string name="chats_question_dismiss">খারিজ</string>
     <string name="chats_question_snooze_hour">1 ঘন্টা</string>
-    <string name="chats_question_snooze_tomorrow">আগামীকাল, 9:00</string>
-    <string name="chats_question_snooze_monday">আগামী সোমবার, 9:00</string>
+    <string name="chats_question_snooze_tomorrow">আগামীকাল, %1$s</string>
+    <string name="chats_question_snooze_monday">আগামী সোমবার, %1$s</string>
     <string name="chats_question_dismiss_reason">কারণ (ঐচ্ছিক)</string>
     <string name="chats_empty_bot_body">এখানেই আপনি এবং %1$s জিনিসগুলি সম্পন্ন করেন। আপনি কী বিষয়ে সাহায্য চান সে সম্পর্কে কথা বলুন এবং আপনি কীভাবে একসাথে কাজ করেন তা গঠন করুন।</string>
     <string name="chats_empty_bot_start">আপনি %1$s কে বলে শুরু করতে পারেন আপনি কি করতে চান।</string>
