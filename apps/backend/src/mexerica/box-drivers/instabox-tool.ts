@@ -77,7 +77,12 @@ export async function updateInstaboxBox(
       case 'resize': {
         const size = await deps.instaboxSize(vcpus, box)
 
-        await ask({ detail: `${String(size.vcpus)} vCPU`, spend: { vcpus: size.vcpus } })
+        const vcpusMore = Math.max(0, size.vcpus - (box.vcpus ?? 0))
+
+        await ask({
+          detail: `${String(size.vcpus)} vCPU`,
+          spend: { vcpus: vcpusMore, ...(box.accountId ? { accountId: box.accountId } : {}) },
+        })
         await shutDownMachine(conn, sandboxId)
         await resizeMachine(conn, sandboxId, size)
 

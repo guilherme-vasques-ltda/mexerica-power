@@ -7,7 +7,7 @@ import { fakeBoxDriver } from '../box-drivers/testing'
 import { accountLimit } from './limit'
 
 import type { AccountLimitDeps } from './limit'
-import type { BoxAccount } from './store'
+import type { BoxAccount, BoxAccountUsage } from './store'
 import type { CloudMachine } from '../box-drivers/machines'
 
 const ctx = { teamId: 'team1' }
@@ -25,13 +25,24 @@ const account = (over: Partial<BoxAccount> = {}): BoxAccount => ({
 const onAccount = (id: string, over: Partial<CloudMachine> = {}) =>
   machine({ _id: id, machineId: id, accountId: 'acc1', ...over })
 
-function limitWith(over: Partial<AccountLimitDeps> & { spent?: number } = {}) {
+const TODAY = NOW.toISOString().slice(0, 10)
+const usage = (over: Partial<BoxAccountUsage> = {}): BoxAccountUsage => ({
+  day: TODAY,
+  creates: 0,
+  pending: [],
+  rev: 1,
+  ...over,
+})
+
+function limitWith(over: Partial<AccountLimitDeps> & { spent?: number; price?: number } = {}) {
   const fake = fakeBoxDriver('fake').driver
+  const { spent, price, ...deps } = over
   const driver = {
     ...fake,
     account: {
       verifyKey: async () => {},
-      ...(over.spent === undefined ? {} : { spentTodayUsd: async () => over.spent ?? 0 }),
+      ...(spent === undefined ? {} : { spentTodayUsd: async () => spent }),
+      ...(price === undefined ? {} : { priceUsdPerHour: async () => price }),
     },
   }
 
@@ -40,9 +51,26 @@ function limitWith(over: Partial<AccountLimitDeps> & { spent?: number } = {}) {
     machines: async () => [],
     drivers: boxDriverRegistry([driver]),
     instaboxFits: async () => false,
+    reserve: async () => true,
     now: () => NOW,
-    ...over,
+    ...deps,
   })
+}
+
+/** One account kept as the database would: a reservation passes only on the usage it read. */
+function storedAccount(limits: Partial<BoxAccount['limits']> = {}) {
+  let stored = account({ limits: { ...account().limits, ...limits } })
+
+  return {
+    accounts: async () => [stored],
+    reserve: async (read: BoxAccount, next: BoxAccountUsage) => {
+      if (read.usage?.rev !== stored.usage?.rev) return false
+      stored = { ...stored, usage: next }
+
+      return true
+    },
+    usage: () => stored.usage,
+  }
 }
 
 describe('the account limit', () => {
@@ -58,11 +86,7 @@ describe('the account limit', () => {
       machines: async () => [onAccount('a'), onAccount('b')],
     })
     const today = limitWith({
-      machines: async () => [
-        onAccount('a', { endingAt: NOW }),
-        onAccount('b', { endingAt: NOW }),
-        onAccount('c', { endingAt: NOW }),
-      ],
+      accounts: async () => [account({ usage: usage({ creates: 3 }) })],
     })
 
     expect(await running(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
@@ -74,11 +98,15 @@ describe('the account limit', () => {
   test('machines of yesterday, of another account or provider do not count', async () => {
     const yesterday = new Date(NOW.getTime() - 25 * 3_600_000)
     const limit = limitWith({
+      accounts: async () => [
+        account({ usage: usage({ day: '2000-01-01', creates: 3, pending: [yesterday] }) }),
+      ],
       machines: async () => [
         onAccount('a', { endingAt: NOW, createdAt: yesterday }),
         onAccount('b', { endingAt: NOW, createdAt: yesterday }),
         onAccount('c', { endingAt: NOW, createdAt: yesterday }),
         onAccount('d', { accountId: 'other' }),
+        onAccount('f', { endingAt: NOW }),
         onAccount('e', { provider: 'else' }),
       ],
     })
@@ -122,6 +150,7 @@ describe('the account limit', () => {
   test('a dollar cap passes only while the provider says the account spent less', async () => {
     const capped = {
       accounts: async () => [account({ limits: { ...account().limits, usdPerDay: 10 } })],
+      price: 0.5,
     }
 
     expect(await limitWith({ ...capped, spent: 4 })(ctx, 'fake', 'create', { size: 'small' })).toBe(
@@ -131,6 +160,62 @@ describe('the account limit', () => {
       await limitWith({ ...capped, spent: 10 })(ctx, 'fake', 'create', { size: 'small' }),
     ).toBe(false)
     expect(await limitWith(capped)(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+  })
+
+  test('a new machine weighs its own cost against the dollar cap; no price, the card', async () => {
+    const capped = {
+      accounts: async () => [account({ limits: { ...account().limits, usdPerDay: 10 } })],
+    }
+    const create = (over: { spent?: number; price?: number }) =>
+      limitWith({ ...capped, ...over })(ctx, 'fake', 'create', { size: 'small' })
+
+    expect(await create({ spent: 9, price: 0.5 })).toBe(false)
+    expect(await create({ spent: 6, price: 0.5 })).toBe(true)
+    expect(await create({ spent: 0 })).toBe(false)
+  })
+
+  test('resize and extend stay within the dollar cap; a cost that cannot be projected asks', async () => {
+    const capped = {
+      accounts: async () => [account({ limits: { ...account().limits, usdPerDay: 10 } })],
+    }
+    const over = limitWith({ ...capped, spent: 9, price: 1 })
+    const within = limitWith({ ...capped, spent: 1, price: 1 })
+
+    expect(await over(ctx, 'fake', 'resize', { size: 'medium' })).toBe(false)
+    expect(await within(ctx, 'fake', 'resize', { size: 'medium' })).toBe(true)
+    expect(await over(ctx, 'fake', 'extend', { size: 'small', hours: 2 })).toBe(false)
+    expect(await within(ctx, 'fake', 'extend', { size: 'small', hours: 2 })).toBe(true)
+    expect(await within(ctx, 'fake', 'extend', { hours: 2 })).toBe(false)
+  })
+
+  test('the day’s creations stay counted after their machines end', async () => {
+    const stored = storedAccount({ maxRunning: 10, createsPerDay: 2 })
+    const limit = limitWith({ accounts: stored.accounts, reserve: stored.reserve })
+
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(true)
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+    expect(stored.usage()).toMatchObject({ day: TODAY, creates: 2 })
+  })
+
+  test('creations at the same time cannot both pass, and one being ordered counts as running', async () => {
+    const stored = storedAccount({ maxRunning: 1, createsPerDay: 10 })
+    const limit = limitWith({ accounts: stored.accounts, reserve: stored.reserve })
+    const both = await Promise.all([
+      limit(ctx, 'fake', 'create', { size: 'small' }),
+      limit(ctx, 'fake', 'create', { size: 'small' }),
+    ])
+
+    expect(both.filter(Boolean)).toHaveLength(1)
+    expect(await limit(ctx, 'fake', 'create', { size: 'small' })).toBe(false)
+  })
+
+  test('instabox on the team’s own account always asks: its use cannot be measured here', async () => {
+    const limit = limitWith({ instaboxFits: async () => true })
+
+    expect(await limit(ctx, 'instabox', 'create', { vcpus: 2 })).toBe(true)
+    expect(await limit(ctx, 'instabox', 'create', { vcpus: 2, accountId: 'team-acc' })).toBe(false)
+    expect(await limit(ctx, 'instabox', 'resize', { vcpus: 2, accountId: 'team-acc' })).toBe(false)
   })
 
   test('instabox follows the team’s vCPU limit; no size known, or a read that fails, asks', async () => {

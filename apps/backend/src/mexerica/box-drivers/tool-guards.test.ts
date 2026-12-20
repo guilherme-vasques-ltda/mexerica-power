@@ -51,6 +51,9 @@ describe('Box tool guards', () => {
 
     await expect(createDriverBox(person, 'fake', deps)).rejects.toThrow('cannot be created')
     await expect(createDriverBox(automation, 'fake', deps)).rejects.toThrow('a person started')
+    await expect(
+      createDriverBox(person, 'fake', { ...deps, role: async () => 'EDITOR' }),
+    ).rejects.toThrow('Only a team administrator')
     expect(await driver.state({ machineId: 'fake-1' })).toBe('gone')
   })
 
@@ -110,6 +113,7 @@ describe('Box tool guards', () => {
         machines: () => machines.listTeam('team1'),
         drivers: deps.lifecycle.drivers,
         instaboxFits: async () => false,
+        reserve: async () => true,
         now: () => NOW,
       }),
       card: async (_ctx, request) => {

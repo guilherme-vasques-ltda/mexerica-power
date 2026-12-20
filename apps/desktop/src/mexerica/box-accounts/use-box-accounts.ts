@@ -5,6 +5,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { withStepUp } from '../../lib/stepUp'
 
 import { boxAccountErrorText } from './copy'
 
@@ -12,6 +13,14 @@ import type { BoxAccountBind, BoxAccountChange } from '../../../shared/mexerica/
 
 export const boxAccountsKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'box-accounts'] as const
+
+/** Connecting, changing and removing an account may ask for a fresh code first, then run again. */
+export const boxAccountWrites = withStepUp({
+  bind: (teamId: string, bind: BoxAccountBind) => window.api.mexericaBoxAccountBind(teamId, bind),
+  change: (teamId: string, id: string, change: BoxAccountChange) =>
+    window.api.mexericaBoxAccountChange(teamId, id, change),
+  remove: (teamId: string, id: string) => window.api.mexericaBoxAccountRemove(teamId, id),
+})
 
 const refresh = (teamId: string) =>
   queryClient.invalidateQueries({ queryKey: boxAccountsKey(teamId) })
@@ -41,7 +50,7 @@ export function useBoxAccounts(teamId: string) {
 export function useBindBoxAccount(teamId: string) {
   return useMutation(
     {
-      mutationFn: (bind: BoxAccountBind) => window.api.mexericaBoxAccountBind(teamId, bind),
+      mutationFn: (bind: BoxAccountBind) => boxAccountWrites.bind(teamId, bind),
       onSuccess: (account) => toast.success(t('{name} connected', { name: account.label })),
       onError: failed(t('Could not connect the account')),
       onSettled: () => refresh(teamId),
@@ -54,7 +63,7 @@ export function useChangeBoxAccount(teamId: string) {
   return useMutation(
     {
       mutationFn: ({ id, change }: { id: string; change: BoxAccountChange }) =>
-        window.api.mexericaBoxAccountChange(teamId, id, change),
+        boxAccountWrites.change(teamId, id, change),
       onError: failed(t('Could not save')),
       onSettled: () => refresh(teamId),
     },
@@ -66,7 +75,7 @@ export function useRemoveBoxAccount(teamId: string) {
   return useMutation(
     {
       mutationFn: (account: { id: string; label: string }) =>
-        window.api.mexericaBoxAccountRemove(teamId, account.id),
+        boxAccountWrites.remove(teamId, account.id),
       onSuccess: (_done, account) => toast.success(t('{name} removed', { name: account.label })),
       onError: failed(t('Could not remove')),
       onSettled: () => refresh(teamId),

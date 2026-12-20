@@ -175,3 +175,29 @@ test('a key the provider stopped taking asks for a new one', async () => {
   assert.ok(view.text().includes('The provider stopped taking this key.'))
   await view.unmount()
 })
+
+test('a change refused for want of a fresh code asks for one and runs again', async () => {
+  const { onStepUp } = await import('../../lib/stepUp')
+  const { boxAccountWrites } = await import('./use-box-accounts')
+  const reauth = new Error(
+    `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Enter a code', code: 'reauth_required', details: { method: 'mfa' } })}`,
+  )
+  let asked = 0
+  let tries = 0
+
+  setUpDom()
+  windowApi.mexericaBoxAccountRemove = async (...args: unknown[]) => {
+    tries += 1
+    if (tries === 1) throw reauth
+    calls.push({ name: 'remove', args })
+  }
+  onStepUp(async () => {
+    asked += 1
+
+    return true
+  })
+  await boxAccountWrites.remove('team1', 'acc1')
+  onStepUp(null)
+  assert.equal(asked, 1)
+  assert.equal(tries, 2)
+})

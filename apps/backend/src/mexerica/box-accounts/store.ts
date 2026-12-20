@@ -24,6 +24,13 @@ export type BoxAccountLimits = {
   usdPerDay?: number
 }
 
+/**
+ * What the account ordered without a card: creations this UTC day, which a machine's end never
+ * gives back, and the ones still being ordered. `rev` changes on every reservation, so two
+ * reservations made at once cannot both pass.
+ */
+export type BoxAccountUsage = { day: string; creates: number; pending: Date[]; rev: number }
+
 export type BoxAccount = {
   _id: string
   teamId: string
@@ -32,6 +39,7 @@ export type BoxAccount = {
   limits: BoxAccountLimits
   /** Set when the provider refused the key; a new key clears it. */
   keyRejectedAt?: Date
+  usage?: BoxAccountUsage
   createdBy: string
   createdAt: Date
   updatedAt: Date
@@ -39,7 +47,10 @@ export type BoxAccount = {
 
 type BoxAccountRow = BoxAccount & { secret: EncryptedSecret }
 
-const SEALER = sealers.instabox
+/** Which sealer keeps the key and in which field, so the master key's rotation moves it too. */
+export const BOX_ACCOUNT_SEALED = { sealer: 'instabox', fields: ['secret'] } as const
+
+const SEALER = sealers[BOX_ACCOUNT_SEALED.sealer]
 const KIND = 'box-account-key'
 
 export const boxAccountsCollection = (): Collection<BoxAccountRow> =>
@@ -124,6 +135,17 @@ export async function markBoxAccountKeyRejected(account: Owner, now: Date) {
     { _id: account._id, teamId: account.teamId, keyRejectedAt: { $exists: false } },
     { $set: { keyRejectedAt: now } },
   )
+}
+
+/** Takes `next` only while nobody reserved since `account` was read; false when someone did. */
+export async function reserveBoxUsage(account: BoxAccount, next: BoxAccountUsage) {
+  const rev = account.usage ? account.usage.rev : { $exists: false }
+  const { matchedCount } = await boxAccountsCollection().updateOne(
+    { _id: account._id, teamId: account.teamId, 'usage.rev': rev },
+    { $set: { usage: next } },
+  )
+
+  return matchedCount === 1
 }
 
 export async function removeBoxAccount(teamId: string, id: string): Promise<void> {

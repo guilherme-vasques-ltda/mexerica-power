@@ -34,6 +34,8 @@ export type BoxToolDeps = {
   /** The team's accounts with a provider, as the Bot may see them: never their key. */
   boxAccounts: (teamId: string, provider: string) => Promise<BoxAccountView[]>
   card: BoxCard
+  /** The caller's role in the team; only an administrator orders a machine. */
+  role: (userId: string, teamId: string) => Promise<string | null>
   now: () => Date
 }
 

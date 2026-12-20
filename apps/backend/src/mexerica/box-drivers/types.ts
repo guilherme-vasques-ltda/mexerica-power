@@ -44,6 +44,8 @@ export type BoxAccountSupport = {
   costNotice?: 'auto_recharge'
   /** What the account spent today in dollars, where the provider says; the account may cap it. */
   spentTodayUsd?: (accountId: string) => Promise<number>
+  /** What a machine of `size` costs an hour in dollars, so a dollar cap can weigh it first. */
+  priceUsdPerHour?: (size: string) => Promise<number | undefined>
 }
 
 export type BoxDriver = {

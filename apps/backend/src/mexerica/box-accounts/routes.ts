@@ -49,14 +49,14 @@ type Drivers = Pick<BoxDriverRegistry, 'boxDriver' | 'boxProviders'>
 
 export type BoxAccountRouteDeps = {
   drivers?: Drivers
-  /** The account's machines that have not ended. */
+  /** The account's machines, also the ones still ending: until gone they may bill and need the key. */
   machinesOn?: (teamId: string, accountId: string) => Promise<string[]>
   now?: () => Date
 }
 
-const runningOn = async (teamId: string, accountId: string) =>
+export const machinesOnAccount = async (teamId: string, accountId: string) =>
   (await mongoCloudMachineStore().listTeam(teamId))
-    .filter((row) => row.accountId === accountId && !row.endingAt)
+    .filter((row) => row.accountId === accountId)
     .map((row) => row.deviceId ?? row.machineId)
 
 function supported(provider: string, drivers: Drivers) {
@@ -88,7 +88,7 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
   const routes = new Hono<{ Variables: TeamAuthVariables }>()
   const drivers = () => deps.drivers ?? BOX_DRIVERS
   const now = () => deps.now?.() ?? new Date()
-  const machinesOn = deps.machinesOn ?? runningOn
+  const machinesOn = deps.machinesOn ?? machinesOnAccount
 
   async function requireAccount(teamId: string, accountId: string): Promise<BoxAccount> {
     const account = await findBoxAccount(teamId, accountId)

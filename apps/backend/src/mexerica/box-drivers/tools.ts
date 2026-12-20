@@ -5,7 +5,7 @@
 // whatever orders or grows a machine first passes the account's limit.
 import { z } from 'zod'
 
-import { requireDeviceAccess } from '@/lib/agent/devices/box-access'
+import { deviceAccessDeps, requireDeviceAccess } from '@/lib/agent/devices/box-access'
 import { boxConnection } from '@/lib/agent/devices/box-instabox-account'
 import { QUICK_TIMEOUT_MS } from '@/lib/agent/devices/box-instabox-client'
 import { boxSize } from '@/lib/agent/devices/box-instabox-limit'
@@ -217,6 +217,8 @@ export async function createDriverBox(
   accountId?: string,
 ): Promise<never> {
   requireBoxDriver(deps, provider)
+  if (withPerson(ctx) && (await deps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
+    throw new Error('Only a team administrator can create a computer.')
   const accounts = withPerson(ctx) ? await deps.boxAccounts(ctx.teamId, provider) : []
   const account = accountId
     ? accounts.find((a) => a.id === accountId)
@@ -264,6 +266,7 @@ export function defaultBoxToolDeps(): BoxToolDeps {
     boxAccounts: async (teamId, provider) =>
       (await listBoxAccounts(teamId, provider)).map(boxAccountView),
     card: askBoxCard,
+    role: deviceAccessDeps.role,
     now: () => new Date(),
   }
 }

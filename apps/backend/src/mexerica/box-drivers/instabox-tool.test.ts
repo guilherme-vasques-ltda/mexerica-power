@@ -40,6 +40,7 @@ function setup(state = 'stopped', answer: CardOutcome = 'approved', limit = true
 
       return answer
     },
+    role: async () => 'ADMINISTRATOR',
     now: () => NOW,
   }
   const originBox = async (level: 'manage' | 'owner') => {
