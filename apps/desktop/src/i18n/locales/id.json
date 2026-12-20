@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "Pesan Anda tidak terkirim. Kirim lagi.",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "Pesan Anda tidak terkirim. Anda dapat menunggu hingga 24 jam: pesan dikirim otomatis saat komputer kembali online.",
   "Your message was not sent: {reason}": "Pesan Anda tidak terkirim: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "Nama Anda di jalur folder, kata sandi di tautan, dan kunci dihapus secara otomatis.",
   "Your other computers": "Komputer Anda yang lain",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "Perangkat Anda yang lain baru dapat membaca catatan ini setelah Anda membandingkan kodenya. Pastikan kode yang sama muncul di brankas perangkat itu.",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "Perangkat Anda yang lain berhenti memercayainya saat membuka Brankas. Jika hilang atau dicuri, akhiri juga sesinya.",

@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "메시지를 보내지 못했습니다. 다시 보내세요.",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "메시지를 보내지 못했습니다. 최대 24시간 기다릴 수 있으며, 컴퓨터가 다시 온라인이 되면 자동으로 전송됩니다.",
   "Your message was not sent: {reason}": "메시지를 보내지 못했습니다: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "폴더 경로에 있는 이름, 링크 안의 비밀번호와 키는 자동으로 삭제됩니다.",
   "Your other computers": "다른 컴퓨터",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "다른 기기는 코드를 비교한 뒤에만 이 메모를 읽을 수 있습니다. 그 기기의 보관함에 같은 코드가 보이는지 확인하세요.",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "다른 기기는 보관함을 열 때 이 기기를 더 이상 신뢰하지 않습니다. 분실하거나 도난당했다면 해당 세션도 종료하세요.",

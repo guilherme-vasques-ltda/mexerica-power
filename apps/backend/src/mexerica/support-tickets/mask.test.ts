@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { REDACTION_CASES, caseLeaks } from '../../../../../packages/redaction/src/cases.ts'
+
 import { maskReportText } from './mask'
 
 const KEY = 'Zx9Qw7Lm3Np5Rt8Vb2Kd6Hj4Fg1Sa0Ty'
@@ -25,4 +27,11 @@ describe('maskReportText', () => {
 
     expect(maskReportText(text)).toBe(text)
   })
+
+  test.each(REDACTION_CASES.map((c) => [c.name, c] as const))(
+    'hides the shared case %s',
+    (_name, c) => {
+      expect(caseLeaks(c, maskReportText(c.input))).toEqual([])
+    },
+  )
 })

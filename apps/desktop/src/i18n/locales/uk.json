@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "Ваше повідомлення не було відправлено. Надішліть знову.",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "Ваше повідомлення не було відправлено. Ви можете чекати до 24 годин: воно надсилається автоматично, коли комп’ютер знову підключається до мережі.",
   "Your message was not sent: {reason}": "Ваше повідомлення не надіслано: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "Ваше ім'я в шляхах до папок, паролі в посиланнях і ключі видаляються автоматично.",
   "Your other computers": "Ваші інші комп’ютери",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "Інші ваші пристрої читають ці примітки лише після того, як ви порівняєте їх код. Переконайтеся, що той самий код відображається на цьому пристрої, у його сховищі.",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "Ваші інші пристрої перестають довіряти йому, коли відкривають Сховище. Якщо його було втрачено або вкрадено, також завершіть його сесії.",

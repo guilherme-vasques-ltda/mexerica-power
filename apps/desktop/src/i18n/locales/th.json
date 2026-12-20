@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "ข้อความของคุณไม่ได้ถูกส่ง ส่งอีกครั้ง",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "ข้อความของคุณยังไม่ถูกส่ง คุณรอได้สูงสุด 24 ชั่วโมง โดยข้อความจะถูกส่งอัตโนมัติเมื่อคอมพิวเตอร์กลับมาออนไลน์",
   "Your message was not sent: {reason}": "ข้อความของคุณไม่ได้ถูกส่ง: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "ชื่อของคุณในพาธโฟลเดอร์ รหัสผ่านในลิงก์ และคีย์จะถูกลบออกโดยอัตโนมัติ",
   "Your other computers": "คอมพิวเตอร์เครื่องอื่นของคุณ",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "อุปกรณ์อื่นของคุณจะอ่านบันทึกเหล่านี้ได้หลังจากที่คุณเทียบรหัสแล้วเท่านั้น ตรวจสอบว่ารหัสเดียวกันแสดงอยู่ในตู้นิรภัยของอุปกรณ์นั้น",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "อุปกรณ์อื่นของคุณจะเลิกเชื่อถือเครื่องนี้เมื่อเปิดตู้นิรภัย หากเครื่องหายหรือถูกขโมย ให้ปิดเซสชันของเครื่องด้วย",

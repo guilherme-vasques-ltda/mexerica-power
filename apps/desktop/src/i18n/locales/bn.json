@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "আপনার বার্তা পাঠানো হয়নি. আবার পাঠান।",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "আপনার বার্তা পাঠানো হয়নি. আপনি 24 ঘন্টা পর্যন্ত অপেক্ষা করতে পারেন: কম্পিউটার অনলাইনে ফিরে এলে এটি স্বয়ংক্রিয়ভাবে পাঠানো হয়।",
   "Your message was not sent: {reason}": "আপনার বার্তা পাঠানো হয়নি: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "ফোল্ডারের পাথে আপনার নাম, লিংকের পাসওয়ার্ড এবং কী স্বয়ংক্রিয়ভাবে সরিয়ে দেওয়া হয়।",
   "Your other computers": "আপনার অন্যান্য কম্পিউটার",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "আপনি তাদের কোড তুলনা করার পরেই আপনার অন্যান্য ডিভাইসগুলি এই নোটগুলি পড়ে৷ দেখুন যে একই কোডটি সেই ডিভাইসে তার ভল্টে দেখায়।",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "আপনার অন্যান্য ডিভাইসগুলি ভল্ট খুললে এটিকে বিশ্বাস করা বন্ধ করে দেয়। যদি এটি হারিয়ে বা চুরি হয়ে থাকে, তবে এটি সাইন আউট করুন।",

@@ -7,6 +7,8 @@ import { config } from '@/config'
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import { captureException } from '@/lib/posthog'
 
+import { REDACTION_CASES, caseLeaks } from '../../../../packages/redaction/src/cases.ts'
+
 const sent: unknown[] = []
 const apiKey = config.posthog.apiKey
 const spy = spyOn(PostHog.prototype, 'captureException').mockImplementation((error) => {
@@ -138,3 +140,29 @@ test('a cyclic cause chain reaches PostHog bounded', () => {
   expect(chain).toHaveLength(6)
   for (const error of chain) expect(error.message).not.toContain(keys.legacy)
 })
+
+// The shared table (packages/redaction/src/cases.ts) through the real capture path: the error's
+// message, stack and cause, and the properties sent beside it.
+for (const c of REDACTION_CASES) {
+  test(`${c.name} never reaches PostHog`, () => {
+    const error = new Error(c.input, { cause: new Error(c.input) })
+
+    error.stack = `Error: ${c.input}\n    at handler (index.js:1:1)`
+    captureException(error, {
+      source: 'http.request',
+      properties: { detail: c.input, nested: { list: [c.input] } },
+    })
+
+    const sentError = lastSent()
+    const properties = spy.mock.calls.at(-1)?.[2] as Record<string, unknown>
+    const texts = [
+      sentError.message,
+      sentError.stack ?? '',
+      (sentError.cause as Error).message,
+      String(properties.detail),
+      String(properties.nested),
+    ]
+
+    for (const text of texts) expect(caseLeaks(c, text)).toEqual([])
+  })
+}

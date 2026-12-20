@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "Sua mensagem não foi enviada. Envie de novo.",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "Sua mensagem não foi enviada. Você pode aguardar até 24 horas: ela é enviada automaticamente quando o computador voltar a ficar online.",
   "Your message was not sent: {reason}": "Sua mensagem não foi enviada: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "Seu nome nos caminhos de pasta, senhas em links e chaves são retirados automaticamente.",
   "Your other computers": "Seus outros computadores",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "Seus outros dispositivos só leem estas notas depois que você confere o código deles. Veja se o mesmo código aparece no Cofre daquele dispositivo.",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "Seus outros aparelhos deixam de confiar nele quando abrirem o Cofre. Se ele foi perdido ou roubado, tire também a conta dele.",

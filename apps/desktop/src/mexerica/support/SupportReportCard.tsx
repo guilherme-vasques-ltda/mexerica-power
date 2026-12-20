@@ -11,6 +11,7 @@ import {
   supportCardReportId,
   supportImagesReady,
   supportReady,
+  supportRedactionReady,
 } from '../../../shared/mexerica/support'
 import { ScreenshotPicker } from './ScreenshotPicker'
 import { screenshotBudget } from './screenshots'
@@ -64,14 +65,44 @@ function outcome(report: SupportReport, client: string | null): string | null {
 /** The card a report part draws, once the server announces reports and returns this one. */
 export function SupportReportToolPart({ part }: { part: { input?: unknown } }) {
   const id = supportCardReportId(part.input)
-  const ready = supportReady(useSupportCapabilities())
+  const capabilities = useSupportCapabilities()
+  const ready = supportReady(capabilities)
   const report = useSupportReport(id ?? '', ready && id !== null).data
   const facts = useSupportFacts()
-  const images = supportImagesReady(useSupportCapabilities())
 
   if (!id || !ready || !report) return null
 
-  return <SupportReportCard report={report} facts={facts} images={images} />
+  return (
+    <SupportReportCard
+      report={report}
+      facts={facts}
+      images={supportImagesReady(capabilities)}
+      cleaned={supportRedactionReady(capabilities)}
+    />
+  )
+}
+
+/** The card's title and what it promises about what leaves. */
+function CardHeading({ cleaned }: { cleaned: boolean }) {
+  return (
+    <div>
+      <h3 className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
+        {t('Send to the Mexerica team|support report')}
+      </h3>
+      <p className="text-[12.5px] text-secondary">
+        {t(
+          'This is exactly what will be sent. Secrets and personal data were hidden.|support report',
+        )}
+      </p>
+      {cleaned && (
+        <p className="text-[12.5px] text-secondary">
+          {t(
+            'Your name in folder paths, passwords in links and keys are removed automatically.|support report',
+          )}
+        </p>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -82,11 +113,14 @@ export function SupportReportCard({
   report,
   facts,
   images = false,
+  cleaned,
 }: {
   report: SupportReport
   facts: SupportFacts | undefined
   /** Whether the server takes screenshots with a send. */
   images?: boolean
+  /** Whether the server removed personal folder names, sign-ins in links and keys. */
+  cleaned: boolean
 }) {
   const [busy, setBusy] = useState(false)
   const [shots, setShots] = useState<Screenshot[]>([])
@@ -121,16 +155,7 @@ export function SupportReportCard({
 
   return (
     <div className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div>
-        <h3 className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
-          {t('Send to the Mexerica team|support report')}
-        </h3>
-        <p className="text-[12.5px] text-secondary">
-          {t(
-            'This is exactly what will be sent. Secrets and personal data were hidden.|support report',
-          )}
-        </p>
-      </div>
+      <CardHeading cleaned={cleaned} />
       <div className="rounded-lg border border-main px-3 py-2.5">
         <div className="text-[11.5px] text-tertiary">
           {report.kind === 'feature' ? t('Request|support report') : t('Defect|support report')}

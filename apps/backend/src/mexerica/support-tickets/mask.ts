@@ -1,7 +1,8 @@
 // What a report hides before the person even sees its card: secrets the server's own scanner finds,
 // and the obvious personal data (e-mail addresses, phone numbers, network addresses, Brazilian
-// tax ids, card numbers and credentials inside links). It errs on the side of hiding.
-import { redactSecretsSync } from '@/lib/secrets/scan'
+// tax ids, card numbers and credentials inside links), then the rules every error report shares
+// (personal folder names, headers, sensitive link parameters). It errs on the side of hiding.
+import { redactReportText } from '@/mexerica/redaction'
 
 const RULES: { pattern: RegExp; label: string }[] = [
   {
@@ -24,7 +25,7 @@ const RULES: { pattern: RegExp; label: string }[] = [
 
 /** The text with secrets and obvious personal data replaced by labels. */
 export function maskReportText(text: string): string {
-  let masked = redactSecretsSync(text)
+  let masked = redactReportText(text)
 
   for (const { pattern, label } of RULES) masked = masked.replace(pattern, label)
 

@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "आपका संदेश नहीं भेजा गया. इसे दोबारा भेजें.",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "आपका संदेश नहीं भेजा गया. आप 24 घंटे तक प्रतीक्षा कर सकते हैं: जब कंप्यूटर वापस ऑनलाइन आता है तो यह स्वचालित रूप से भेजा जाता है।",
   "Your message was not sent: {reason}": "आपका संदेश नहीं भेजा गया: {reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "फ़ोल्डर पाथ में आपका नाम, लिंक में पासवर्ड और कुंजियाँ अपने आप हटा दी जाती हैं।",
   "Your other computers": "आपके अन्य कंप्यूटर",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "आपके अन्य डिवाइस इन नोट्स को तभी पढ़ते हैं जब आप उनके कोड की तुलना करते हैं। जांचें कि वही कोड उस डिवाइस पर, उसके वॉल्ट में दिखाई देता है।",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "जब आपके अन्य उपकरण वॉल्ट खोलते हैं तो वे उस पर भरोसा करना बंद कर देते हैं। यदि यह खो गया है या चोरी हो गया है, तो इस पर भी हस्ताक्षर करें।",

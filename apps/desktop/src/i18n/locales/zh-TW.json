@@ -9976,6 +9976,7 @@
   "Your message was not sent. Send it again.": "你的訊息未傳送，請重新傳送。",
   "Your message was not sent. You can wait up to 24 hours: it is sent automatically when the computer comes back online.": "你的訊息未傳送。你可以等待最多 24 小時：電腦重新上線後會自動傳送。",
   "Your message was not sent: {reason}": "你的訊息未傳送：{reason}",
+  "Your name in folder paths, passwords in links and keys are removed automatically.|support report": "資料夾路徑中的你的名字、連結中的密碼和金鑰會被自動移除。",
   "Your other computers": "您的其他電腦",
   "Your other devices read these notes only after you compare their code. Check that the same code shows on that device, in its vault.": "你的其他裝置只有在你核對它們的代碼後才能讀取這些筆記。請確認那台裝置的保險庫中顯示相同的代碼。",
   "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.": "你的其他裝置開啟保險庫時將不再信任它。如果它遺失或被竊，也請結束它的工作階段。",

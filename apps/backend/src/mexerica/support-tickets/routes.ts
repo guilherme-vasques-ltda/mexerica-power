@@ -23,9 +23,10 @@ import type { AuthVariables } from '@/lib/identity/request-variables'
 
 /**
  * The card version this server draws; an app draws the card only from version 1 up. Version 2
- * takes screenshots with a send and returns where a sent report stands.
+ * takes screenshots with a send and returns where a sent report stands. Version 3 cleans the
+ * report with the rules every error report shares (packages/redaction).
  */
-export const SUPPORT_TICKETS_VERSION = 2
+export const SUPPORT_TICKETS_VERSION = 3
 
 export type SupportRouteDeps = {
   store: SupportReportStore

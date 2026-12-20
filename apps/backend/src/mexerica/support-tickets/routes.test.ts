@@ -86,7 +86,7 @@ function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
 describe('capabilities', () => {
   test('announced only where the server takes reports', async () => {
     expect(await (await setup().root.request('/mexerica-support/capabilities')).json()).toEqual({
-      supportTickets: 2,
+      supportTickets: 3,
     })
     const off = setup({ available: () => false })
 

@@ -2,7 +2,7 @@ import { PostHog } from 'posthog-node'
 
 import { config } from '@/config'
 import { describeUnknown, logError, sanitizeProperties } from '@/lib/observability'
-import { redactSecretsSync } from '@/lib/secrets/scan'
+import { redactDeep, redactReportText } from '@/mexerica/redaction'
 
 import type { ObservabilityProperties } from '@/lib/observability'
 import type { Context } from 'hono'
@@ -44,18 +44,18 @@ const MAX_CAUSE_DEPTH = 5
 /**
  * PostHog builds `$exception_list` from the error's own message, stack and
  * cause chain, none of which pass through `sanitizeProperties`. Hand it a copy
- * whose text went through the same redaction as every structured log line, so
- * a credential an upstream tool echoes into an error message stays out of
- * Error Tracking. The name is redacted too, so ordinary type names stay as they
+ * whose text went through the same redaction as every structured log line, and
+ * the shared report rules (personal folders, sign-ins in links), so a credential
+ * an upstream tool echoes into an error message stays out of Error Tracking. The name is redacted too, so ordinary type names stay as they
  * are and issues still group by type.
  */
 export function redactedException(error: unknown, depth = 0): Error {
-  if (!(error instanceof Error)) return new Error(redactSecretsSync(describeUnknown(error)))
+  if (!(error instanceof Error)) return new Error(redactReportText(describeUnknown(error)))
 
-  const copy = new Error(redactSecretsSync(error.message))
+  const copy = new Error(redactReportText(error.message))
 
-  copy.name = redactSecretsSync(error.name)
-  copy.stack = typeof error.stack === 'string' ? redactSecretsSync(error.stack) : undefined
+  copy.name = redactReportText(error.name)
+  copy.stack = typeof error.stack === 'string' ? redactReportText(error.stack) : undefined
   if (error.cause != null && depth < MAX_CAUSE_DEPTH) {
     copy.cause = redactedException(error.cause, depth + 1)
   }
@@ -73,18 +73,22 @@ export function captureException(error: unknown, options: CaptureExceptionOption
     const userId = options.distinctId ?? contextValue(options.context, 'userId')
     const teamId = contextValue(options.context, 'teamId')
 
-    posthog.captureException(redactedException(error), userId ?? 'atlas-backend', {
-      source: options.source,
-      ...(options.context
-        ? {
-            method: options.context.req.method,
-            path: options.context.req.path,
-          }
-        : {}),
-      ...(requestId ? { request_id: requestId } : {}),
-      ...(teamId ? { team_id: teamId } : {}),
-      ...sanitizeProperties(options.properties),
-    })
+    posthog.captureException(
+      redactedException(error),
+      userId ?? 'atlas-backend',
+      redactDeep({
+        source: options.source,
+        ...(options.context
+          ? {
+              method: options.context.req.method,
+              path: options.context.req.path,
+            }
+          : {}),
+        ...(requestId ? { request_id: requestId } : {}),
+        ...(teamId ? { team_id: teamId } : {}),
+        ...sanitizeProperties(options.properties),
+      }),
+    )
   } catch (posthogError) {
     logError('posthog.capture_exception_failed', posthogError, { source: options.source })
   }
