@@ -159,7 +159,7 @@ final class BotVoicesUITests: XCTestCase {
 
         confirm.tap()
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
-        notice.buttons["Allow backup"].tap()
+        tapAction("Allow backup", in: notice)
         let sent = try XCTUnwrap(patches(requests, count: 1, bot: "bot-mine-b").first?["body"] as? [String: Any], "Allowed, the backup is saved")
         XCTAssertNil(sent["value"], "Only the backup changes, never the Bot's main voice")
         XCTAssertEqual(sent["ifRevision"] as? String, "rev-b1")
@@ -176,7 +176,7 @@ final class BotVoicesUITests: XCTestCase {
         XCTAssertTrue(alertSays(ask, "OpenAI"), "The notice names the destination")
         XCTAssertTrue(alertSays(ask, "Ana"), "The notice names the Bots")
         shot("bot-voices-backup-restore")
-        ask.buttons["Keep it off"].tap()
+        tapAction("Keep it off", in: ask)
         XCTAssertTrue(text(app, "The earlier backup stays off. You can turn it on again under Backup voice.").waitForExistence(timeout: 5),
                       "Kept off, the screen says how to turn it on later")
         XCTAssertEqual(patches(requests, count: 3).count, 2, "Keeping it off sends nothing more")
@@ -186,7 +186,7 @@ final class BotVoicesUITests: XCTestCase {
         let (app, requests) = try turnOffAndUndo()
         let ask = app.alerts["Turn the earlier backup on again?"]
         XCTAssertTrue(ask.waitForExistence(timeout: 5))
-        ask.buttons["Allow backup"].tap()
+        tapAction("Allow backup", in: ask)
         let sent = patches(requests, count: 3)
         let restored = try XCTUnwrap(sent.count == 3 ? sent.last?["body"] as? [String: Any] : nil, "Allowed, the earlier backup is saved again")
         XCTAssertNil(restored["value"], "Only the backup changes")
@@ -230,6 +230,13 @@ final class BotVoicesUITests: XCTestCase {
                                 "readAloud": ["primary": ["google", "openai"], "secondary": ["google", "openai"]]]
         }
         return voice
+    }
+
+    private func tapAction(_ label: String, in alert: XCUIElement) {
+        let action = alert.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        XCTAssertTrue(action.isHittable)
+        action.tap()
     }
 
     private func alertSays(_ alert: XCUIElement, _ words: String) -> Bool {
