@@ -120,10 +120,12 @@ function unquoteGitPath(value: string) {
 }
 
 function diffHeaderPath(line: string) {
-  const raw = unquoteGitPath(line.slice(4))
-  const stripped = raw.startsWith('a/') || raw.startsWith('b/') ? raw.slice(2) : raw
+  const value = line.slice(4).replace(/\t$/, '')
 
-  return stripped === 'dev/null' || stripped === '/dev/null' ? null : stripped
+  if (value === '/dev/null') return null
+  const raw = unquoteGitPath(value)
+
+  return raw.startsWith('a/') || raw.startsWith('b/') ? raw.slice(2) : raw
 }
 
 export function parsePatches(output: string) {
@@ -139,7 +141,7 @@ export function parsePatches(output: string) {
 
     for (const line of headers) {
       if (!line.startsWith('+++ ')) continue
-      const candidate = diffHeaderPath(line.trimEnd())
+      const candidate = diffHeaderPath(line.replace(/\r$/, ''))
 
       if (candidate) {
         filePath = candidate
@@ -149,7 +151,7 @@ export function parsePatches(output: string) {
     if (!filePath) {
       for (const line of headers) {
         if (!line.startsWith('--- ')) continue
-        const candidate = diffHeaderPath(line.trimEnd())
+        const candidate = diffHeaderPath(line.replace(/\r$/, ''))
 
         if (candidate) {
           filePath = candidate

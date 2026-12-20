@@ -57,40 +57,69 @@ function lineCount(patch: string) {
   return patch.endsWith('\n') ? lines.length - 1 : lines.length
 }
 
-export async function readUntracked(root: string, file: string) {
-  const resolved = path.join(root, ...file.split('/'))
+// Each parent must be a real folder, so no link or junction leads outside the worktree.
+async function lstatInside(root: string, parts: string[]) {
+  let current = root
+
+  for (const [index, part] of parts.entries()) {
+    current = path.join(current, part)
+    const stat = await lstat(current, { bigint: true }).catch((error: unknown) => {
+      if (missingFile(error)) return null
+      throw error
+    })
+
+    if (!stat || index === parts.length - 1) return stat
+    if (stat.isSymbolicLink() || !stat.isDirectory()) return 'special' as const
+  }
+
+  return null
+}
+
+const specialEntry = (file: string): ChangedFileView => ({
+  path: file,
+  status: 'added',
+  additions: 0,
+  deletions: 0,
+  omitted: 'special',
+})
+
+async function readInside(root: string, file: string) {
+  const parts = file.split('/')
+  const resolved = path.join(root, ...parts)
 
   if (!isInside(root, resolved) || resolved === root) throw new Error('Unexpected Git status path')
-  let stat
+  const before = await lstatInside(root, parts)
 
-  try {
-    stat = await lstat(resolved)
-  } catch (error) {
-    if (missingFile(error)) return null
-    throw error
-  }
-  if (!stat.isFile())
-    return {
-      path: file,
-      status: 'added' as const,
-      additions: 0,
-      deletions: 0,
-      omitted: 'special' as const,
-    }
+  if (before === null) return null
+  if (before === 'special' || !before.isFile()) return 'special' as const
   const handle = await open(resolved, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
-  let buffer: Buffer
-  let bytesRead = 0
 
   try {
-    const opened = await handle.stat()
+    const opened = await handle.stat({ bigint: true })
+    const buffer = Buffer.alloc(Math.min(Number(opened.size), MAX_UNTRACKED_FILE_BYTES))
+    const bytesRead = buffer.length ? (await handle.read(buffer, 0, buffer.length, 0)).bytesRead : 0
+    const after = await lstatInside(root, parts)
+    const same = (stat: typeof after) =>
+      stat !== null &&
+      stat !== 'special' &&
+      stat.isFile() &&
+      stat.dev === opened.dev &&
+      stat.ino === opened.ino
 
-    if (!opened.isFile() || opened.ino !== stat.ino) throw new Error('Unexpected Git status path')
-    buffer = Buffer.alloc(Math.min(opened.size, MAX_UNTRACKED_FILE_BYTES))
-    if (buffer.length > 0) bytesRead = (await handle.read(buffer, 0, buffer.length, 0)).bytesRead
+    if (!opened.isFile() || !same(before) || !same(after)) return 'special' as const
+
+    return { content: buffer.subarray(0, bytesRead), size: Number(opened.size) }
   } finally {
     await handle.close()
   }
-  const content = buffer.subarray(0, bytesRead)
+}
+
+export async function readUntracked(root: string, file: string) {
+  const read = await readInside(root, file)
+
+  if (read === null) return null
+  if (read === 'special') return specialEntry(file)
+  const { content } = read
   const generated = isGenerated(file)
   const binary = content.subarray(0, 8000).includes(0)
 
@@ -116,7 +145,7 @@ export async function readUntracked(root: string, file: string) {
 
     return entry
   }
-  if (stat.size > bytesRead || lines.length > MAX_PATCH_LINES) {
+  if (read.size > content.length || lines.length > MAX_PATCH_LINES) {
     entry.omitted = 'tooLarge'
 
     return entry

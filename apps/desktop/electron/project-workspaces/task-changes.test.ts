@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { readUntracked } from './task-changes-files.ts'
 import { MAX_FILES, taskChanges } from './task-changes.ts'
 
 import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
@@ -362,5 +363,54 @@ test(
 
     assert.ok(star?.patch?.includes('+two'))
     assert.ok(result.files.find((file) => file.path === 'old.txt')?.patch?.includes('+changed'))
+  },
+)
+
+test(
+  'does not read through a parent folder replaced by a link',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const { temp, worktreeRoot, record } = await fixture(t)
+    const outside = path.join(temp, 'outside')
+
+    await mkdir(outside)
+    await writeFile(path.join(outside, 'file.txt'), 'outside secret\n')
+    await symlink(outside, path.join(worktreeRoot, 'linked'))
+    const entry = await readUntracked(worktreeRoot, 'linked/file.txt')
+
+    assert.equal(entry?.omitted, 'special')
+    assert.equal(entry?.patch, undefined)
+    const result = await taskChanges(record, { ignoreWhitespace: false })
+
+    assert.equal(result.state, 'ready')
+    if (result.state !== 'ready') return
+    assert.ok(!JSON.stringify(result).includes('outside secret'))
+  },
+)
+
+test(
+  'keeps patches for names with trailing spaces and a real dev/null file',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const { root, worktreeRoot, record } = await fixture(t)
+
+    await mkdir(path.join(root, 'dev'))
+    await writeFile(path.join(root, 'trail.txt '), 'one\n')
+    await writeFile(path.join(root, 'dev', 'null'), 'one\n')
+    git(root, 'add', '.')
+    git(root, 'commit', '-m', 'odd names')
+    git(root, 'branch', '-f', 'odd-base', 'HEAD~1')
+    git(worktreeRoot, 'merge', '--ff-only', 'main')
+    await writeFile(path.join(worktreeRoot, 'trail.txt '), 'two\n')
+    await writeFile(path.join(worktreeRoot, 'dev', 'null'), 'two\n')
+    const result = await taskChanges(
+      { ...record, baseBranch: 'odd-base' },
+      { ignoreWhitespace: false },
+    )
+
+    assert.equal(result.state, 'ready')
+    if (result.state !== 'ready') return
+    for (const name of ['trail.txt ', 'dev/null'])
+      assert.ok(result.files.find((file) => file.path === name)?.patch?.includes('+two'), name)
   },
 )
