@@ -185,6 +185,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     expiresWithin: '2 minutes',
   },
   {
+    collection: 'mexerica_webhook_deliveries',
+    holds: 'Recent delivery IDs of signed incoming webhooks, to refuse a repeated event',
+    exported: false,
+    why: 'Replay protection state',
+    expiresWithin: '2 days',
+  },
+  {
     collection: 'mexerica_connection_policies',
     holds: 'Which Bot may use which connection, and for what',
     exported: false,
