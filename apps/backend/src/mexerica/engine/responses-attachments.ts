@@ -94,6 +94,8 @@ export function relayResponsesAttachments<T>(
 
 export const responsesAttachmentTurn = () => Boolean(relay.getStore())
 
+export const withoutResponsesAttachments = <T>(start: () => T): T => relay.exit(start)
+
 export function takeResponsesAttachmentMeta(provider: string | undefined) {
   const active = relay.getStore()
 
