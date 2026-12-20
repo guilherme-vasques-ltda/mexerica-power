@@ -5,6 +5,8 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { EngineHost } from '../../../electron/main/mexerica/engine/host.ts'
+import { verifiedProgram } from '../../../electron/main/mexerica/engine/profile.ts'
+import { runTurn } from '../../../electron/main/mexerica/engine/turn.ts'
 
 const baseUrl = 'https://api.openai.com/v1'
 const key = 'sk-synthetic-test-value'
@@ -180,6 +182,105 @@ function setup(t, file, upstream, run = async () => 'No projects', model = catal
 }
 
 export function responsesSessions(file) {
+  test('image rejection triggers one safe retry without replacing the original history', async (t) => {
+    const home = mkdtempSync(path.join(tmpdir(), 'engine-image-'))
+    const bytes = verifiedProgram(file)
+    const history = [
+      {
+        role: 'user',
+        content: ['YQ==', 'Yg==', 'Yw=='].map((data) => ({
+          type: 'image',
+          data,
+          mimeType: 'image/png',
+        })),
+        timestamp: 1,
+      },
+    ]
+    const sent = []
+    const recorded = []
+    const clean = structuredClone(history)
+    let scenario = 'retry'
+    let authorizations = 0
+
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      assert.equal(url, `${baseUrl}/responses`)
+      const body = JSON.parse(options.body)
+
+      sent.push(body)
+      if ((scenario === 'retry' && sent.length === 2) || scenario === 'vision')
+        return sse(message('after_image', ['Resposta de teste.']))
+
+      return Response.json(
+        {
+          error: {
+            type: 'invalid_request_error',
+            code: 'invalid_image',
+            message: 'redacted-fixture',
+          },
+        },
+        { status: scenario === 'uncertain' ? 500 : 400 },
+      )
+    })
+    const turn = (previous, responsesInput) =>
+      runTurn(
+        {
+          home,
+          bytes,
+          protocol: 'openai-responses',
+          model: catalogModel,
+          history: previous,
+          responses: { key: 'fixture-key' },
+          responsesInput,
+          tools: [],
+          signal: new AbortController().signal,
+          check: () => {},
+          key: async () => key,
+        },
+        baseUrl,
+        {
+          prompt: 'Continue.',
+          text: () => {},
+          onModelCall: (call) => recorded.push(call),
+        },
+      )
+    const images = (body) =>
+      body.input
+        .flatMap(({ content }) => (Array.isArray(content) ? content : []))
+        .filter(({ type }) => type === 'input_image')
+
+    const reply = await turn(history)
+    assert.equal(sent.length, 2)
+    assert.equal(images(sent[0]).length, 3)
+    assert.equal(images(sent[1]).length, 0)
+    assert.match(JSON.stringify(sent[1]), /Image kept in the conversation/u)
+    assert.deepEqual(reply.history[0], clean[0])
+    assert.deepEqual(history, clean)
+    assert.equal(recorded.length, 1)
+    assert.equal(recorded[0].totalTokens, 15)
+
+    scenario = 'vision'
+    await turn(reply.history)
+    assert.deepEqual(images(sent[2]), images(sent[0]))
+    scenario = 'always reject'
+    await assert.rejects(turn(history), /complete/)
+    assert.equal(sent.length, 5)
+    scenario = 'uncertain'
+    await assert.rejects(turn(history), /complete/)
+    assert.equal(sent.length, 6)
+    scenario = 'mixed'
+    await assert.rejects(
+      turn(history, (body) => {
+        authorizations++
+        body.input.at(-1).content.push({ type: 'input_file', file_data: 'synthetic' })
+      }),
+      /complete/,
+    )
+    assert.equal(sent.length, 7)
+    assert.equal(authorizations, 1)
+    assert.ok(sent[6].input.at(-1).content.some(({ type }) => type === 'input_file'))
+  })
+
   test(
     'OpenAI Responses counts before compaction, keeps the visible decision and scopes reuse',
     { timeout: 30000 },

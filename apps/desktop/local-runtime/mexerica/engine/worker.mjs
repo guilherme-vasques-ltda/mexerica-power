@@ -129,6 +129,7 @@ async function turn({ model, protocol, origin, tools }) {
   )
     throw new Error('Invalid tools')
   let ticket, contextBudget, usage
+  let firstRequest = true
   const transport = official ? responses : anthropic ? messages : chat
   const route = official ? '/responses' : anthropic ? '/messages' : '/chat/completions'
   const catalog = official && Object.hasOwn(OPENAI_MODELS, model) ? OPENAI_MODELS[model] : undefined
@@ -139,8 +140,23 @@ async function turn({ model, protocol, origin, tools }) {
     if (anthropic && url.pathname === '/v1/messages') url.pathname = '/messages'
     if (url.pathname !== route) throw new Error('Invalid route')
 
-    usage?.start()
-    const response = await fetch(url, { ...options, redirect: 'error' })
+    const canRetry = official && firstRequest
+    firstRequest = false
+    const sendRequest = (body) => {
+      usage?.start()
+
+      return fetch(url, { ...options, body, redirect: 'error' })
+    }
+    let response = await sendRequest(options.body)
+
+    if (canRetry && response.headers.get('x-mexerica-image-rejected') === '1') {
+      const retry = await contextBudget.retryWithoutImages(options.signal)
+
+      if (retry) {
+        await response.body?.cancel()
+        response = await sendRequest(JSON.stringify(retry))
+      }
+    }
 
     usage?.dispatched(
       response.headers.get('x-model-call-id'),
@@ -174,7 +190,7 @@ async function turn({ model, protocol, origin, tools }) {
         name: model,
         api: protocol === 'openai-chat' ? 'openai-completions' : protocol,
         provider: official ? 'openai' : 'mexerica-engine',
-        input: ['text'],
+        input: official ? ['text', 'image'] : ['text'],
         baseUrl: origin,
         reasoning: catalog?.reasoning ?? false,
         ...(official && { thinkingLevelMap: { off: null } }),
@@ -249,6 +265,7 @@ async function turn({ model, protocol, origin, tools }) {
       window: selected.contextWindow,
       output: selected.maxTokens,
       count,
+      supportsImages: catalog?.input.includes('image'),
     })
     usage = responsesUsage(undefined, (call) => send({ kind: 'modelCallUsage', call }))
   }

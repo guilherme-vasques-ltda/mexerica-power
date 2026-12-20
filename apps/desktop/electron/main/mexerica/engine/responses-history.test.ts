@@ -28,7 +28,6 @@ test('Responses history and cache affinity only resume for the same authorized s
     { account: 'fixture-account-b' },
     { revision: 'replacement-key' },
     { conversation: 'other-conversation' },
-    { model: 'model-b' },
     { baseUrl: 'https://different.invalid' },
     { systemPrompt: 'Permissions changed.' },
     { tools: [{ name: 'demo', description: 'Demo', parameters: {} }] },
@@ -41,6 +40,25 @@ test('Responses history and cache affinity only resume for the same authorized s
     assert.deepEqual(other.messages, [])
     assert.equal(other.checkpoint, undefined)
   }
+})
+
+test('model-only changes preserve the original prints, not the old checkpoint or cache key', () => {
+  const transcript = [
+    { role: 'user', content: [{ type: 'image', data: 'Zml4dHVyZQ==', mimeType: 'image/png' }] },
+  ]
+  const first = {
+    ...responsesHistory(request),
+    messages: transcript,
+    checkpoint: { opaque: 'first' },
+  }
+  const text = responsesHistory({ ...request, model: 'text-only' }, first)
+  const vision = responsesHistory(request, text)
+
+  for (const history of [text, vision]) {
+    assert.equal(history.messages, transcript)
+    assert.equal(history.checkpoint, undefined)
+  }
+  assert.equal(new Set([first.key, text.key, vision.key]).size, 3)
 })
 
 test('turn accounting sums each Responses operation without treating missing fields as zero', () => {
