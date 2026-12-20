@@ -45,8 +45,7 @@ export function nextPromptDetail(
         generalAccessOf(conversation) !== 'none' ||
         Boolean(conversation.participantIds?.some((id) => id !== conversation.userId)),
       suggestionId: promptSuggestion
-        ? (conversation.claudeCodePreviewContext?.promptSuggestionId ??
-          String(conversation.activitySeq ?? 0))
+        ? (conversation.claudeCodePreviewContext?.promptSuggestionId ?? null)
         : null,
     },
   }

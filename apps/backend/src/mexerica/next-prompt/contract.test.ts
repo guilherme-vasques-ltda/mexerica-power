@@ -22,7 +22,6 @@ function task(overrides: Partial<AgentConversation> = {}): AgentConversation {
     lastActiveAt: new Date(0),
     generalAccess: 'none',
     participantIds: ['guest'],
-    activitySeq: 3,
     claudeCodePreviewContext: { promptSuggestion: 'Review the answer' },
     ...overrides,
   }
@@ -62,7 +61,13 @@ function route(
 }
 
 test('two people see the same suggestion only while eligible; only the owner may stop generating it', async () => {
-  const conversation = task()
+  const suggestionId = '2b92c578-1176-47de-b1ed-d9bb098dc2ef'
+  const conversation = task({
+    claudeCodePreviewContext: {
+      promptSuggestion: 'Review the answer',
+      promptSuggestionId: suggestionId,
+    },
+  })
   const owner = nextPromptDetail(conversation, 'owner', true, false)
   const guest = nextPromptDetail(conversation, 'guest', true, false)
 
@@ -70,13 +75,16 @@ test('two people see the same suggestion only while eligible; only the owner may
     version: 1,
     generationEnabled: true,
     shared: true,
-    suggestionId: '3',
+    suggestionId,
   } as const
 
   expect(owner.nextPrompt).toEqual({ ...expected, canManageGeneration: true })
   expect(guest.nextPrompt).toEqual({ ...expected, canManageGeneration: false })
   expect(guest.promptSuggestion).toBe(owner.promptSuggestion)
-  expect(nextPromptDetail(conversation, 'guest', false, false).promptSuggestion).toBeNull()
+  const readOnly = nextPromptDetail(conversation, 'guest', false, false)
+
+  expect(readOnly.promptSuggestion).toBeNull()
+  expect(readOnly.nextPrompt?.suggestionId).toBeNull()
   expect(nextPromptDetail(conversation, 'owner', true, true).promptSuggestion).toBeNull()
 
   const denied = route('guest', conversation)
@@ -128,8 +136,14 @@ test('unsupported, inaccessible, mismatched and malformed mutations never silent
 
 test('the detail still carries the old promptSuggestion field and applies the UTF-16 bound', () => {
   const oldClient = (detail: { promptSuggestion: string | null }) => detail.promptSuggestion
+  const legacy = task({ activitySeq: 3 })
+  const owner = nextPromptDetail(legacy, 'owner', true, false)
+  const guest = nextPromptDetail(legacy, 'guest', true, false)
 
-  expect(oldClient(nextPromptDetail(task(), 'owner', true, false))).toBe('Review the answer')
+  expect(oldClient(owner)).toBe('Review the answer')
+  expect(oldClient(guest)).toBe('Review the answer')
+  expect(owner.nextPrompt?.suggestionId).toBeNull()
+  expect(guest.nextPrompt?.suggestionId).toBeNull()
   expect(nextPromptText('😀'.repeat(1000))).toHaveLength(2000)
   expect(nextPromptText('😀'.repeat(1001))).toBeNull()
   expect(nextPromptText(' \t\n ')).toBeNull()
