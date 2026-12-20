@@ -40,4 +40,5 @@
     <string name="reply_failed_opencode_config">Mexerica บนคอมพิวเตอร์เครื่องนี้เก่าเกินไปสำหรับบอทนี้ โปรดอัปเดตแอป</string>
     <string name="reply_failed_no_model">ยังไม่ได้เลือกโมเดล เชื่อมต่อ AI หรือเลือกโมเดลสำหรับบอทนี้ แล้วส่งข้อความอีกครั้ง</string>
     <string name="reply_failed_unknown">บอทไม่สามารถตอบได้</string>
+    <string name="reply_failed_chat_model_incompatible">โมเดลนี้ไม่รองรับการสนทนา โปรดเลือกโมเดลอื่น</string>
 </resources>

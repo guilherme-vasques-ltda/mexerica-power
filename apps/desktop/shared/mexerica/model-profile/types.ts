@@ -137,6 +137,7 @@ export type ModelUsage = Readonly<{
 export type ModelProfile = Readonly<{
   schemaVersion: typeof MODEL_PROFILE_SCHEMA_VERSION
   identity: ModelIdentity
+  canonicalModel?: string
   revision: string
   displayName: string
   reviewedAt: string

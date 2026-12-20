@@ -96,6 +96,19 @@ In Bots, Session groups and the folded Bot sub-tasks list, compact counters show
 ## Effort shortcuts (Desktop)
 In an open conversation, lower or raise the AI effort by one step without opening model settings: `Ctrl+Shift+,` and `Ctrl+Shift+.` on macOS, `Alt+Shift+,` and `Alt+Shift+.` on Windows and Linux. A short notice shows the new level; at the lowest or highest level, it says the effort is already at that level. The shortcuts are on by default and can be turned off with the **Effort shortcuts** switch at the bottom of the keyboard shortcuts sheet (`⌘/` on macOS, `Ctrl+/` elsewhere). While the switch is off, the two effort rows are hidden from the sheet.
 
+### Sending with a physical keyboard
+
+By default, **Enter** sends your message and **Shift+Enter** starts a new line. If you often write several lines, turn on **Enter starts a new line**. It is saved on each device separately:
+
+- **Desktop app:** **Settings → Appearance**.
+- **iPhone and iPad:** your profile, in the **Physical keyboard** section.
+- **Android:** your profile, in **Appearance**.
+- **Chrome extension:** the extension's **Options**, below notifications.
+
+With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad, or **Ctrl+Enter** on Windows, Linux, or Android to send. The shortcut doesn't skip the queue. During a reply in the desktop app, choose **Send now** in the send menu if you want the Bot to receive the message right away. On a phone or tablet you can do this from an eligible message already in the queue.
+
+The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
+
 ## Inbox ("Needs your reply")
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.

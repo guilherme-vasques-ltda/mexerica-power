@@ -3,6 +3,8 @@ package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.camera.CameraShot
+import ai.nuphos.android.mexerica.compose.ComposerSendKeyMode
+import ai.nuphos.android.mexerica.compose.ComposerSendKeyPreference
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
 import ai.nuphos.android.mexerica.nextprompt.NextPromptControls
 import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
@@ -262,7 +264,9 @@ fun ChatComposer(
     val effectiveDraftingEnabled = draftingEnabled && shareReady && (draft == null || incomingShares.isBound(draft.key.accountId))
     // A turn is ahead of what is typed: one is running, or the send would wait in the queue.
     val turnAhead = effectiveDraftingEnabled && (isStreaming || runtimeTurnActive || sendQueues)
-    val prompt = ComposerPrompt.current(turnAhead, sendsDuringTurn)
+    val sendKeyMode = ComposerSendKeyPreference.shared(context).mode
+    val sendsDuringCurrentTurn = sendsDuringTurn && !(canSteer && sendKeyMode.queueOnly)
+    val prompt = ComposerPrompt.current(turnAhead, sendsDuringCurrentTurn)
     var savingSend by remember { mutableStateOf(false) }
     val latestSendAllowed by rememberUpdatedState(effectiveDraftingEnabled && canSubmit)
     val latestDraftingEnabled by rememberUpdatedState(effectiveDraftingEnabled)
@@ -623,7 +627,7 @@ fun ChatComposer(
                 if (!(if (request == null) latestSendAllowed else latestDraftingEnabled) || latestSendKey != key || incomingShares.state.value != null ||
                     (key != null && (!incomingShares.isBound(key.accountId) || store.selectedTeam?.id != key.teamId)) ||
                     fieldState.text.toString() != submittedText || attachments.map { it.id } != submittedFiles.map { it.id }) return@launch
-                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(), submittedFiles)
+                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(), submittedFiles, request == null && sendKeyMode.queueOnly)
                 accepted = request?.send?.invoke(submission) ?: latestOnSend(submission)
                 if (accepted) {
                     if (key != null) incomingShares.sent(key, submittedFiles) else incomingShares.handoff(submittedFiles)
@@ -716,7 +720,7 @@ fun ChatComposer(
     }
     // What the corner does with a draft; Stop keeps its own button beside it, as on iOS.
     val sendAction = ComposerAction.current(isStreaming = turnAhead, hasPayload = hasPayload,
-        canSteer = canSteer && canSubmit, sendsDuringTurn = sendsDuringTurn, canStop = false)
+        canSteer = canSteer && canSubmit && !sendKeyMode.queueOnly, sendsDuringTurn = sendsDuringCurrentTurn, canStop = false)
     val fieldLabel = if (prompt == ComposerPrompt.Ask) placeholder ?: stringResource(prompt.label) else stringResource(prompt.label)
     val muted = LocalMuted.current
     val dark = LocalDarkTheme.current
@@ -914,19 +918,20 @@ fun ChatComposer(
                         .then(if (expanded) Modifier.heightIn(max = 192.dp) else Modifier)
                         .padding(vertical = if (expanded) 4.dp else 8.dp)
                         .focusRequester(fieldFocus)
-                        // A hardware Return sends and Shift-Return breaks the line, as on iOS (ComposerReturn.swift:13-15);
-                        // the on-screen keyboard keeps its own Return.
                         .onPreviewKeyEvent { event ->
-                            val hardware = event.nativeKeyEvent.device?.isVirtual == false
+                            val native = event.nativeKeyEvent
+                            val hardware = native.device?.isVirtual == false
                             if (hardware && event.type == KeyEventType.KeyDown &&
-                                event.nativeKeyEvent.repeatCount == 0 && event.nativeKeyEvent.hasNoModifiers() &&
+                                native.repeatCount == 0 && native.hasNoModifiers() &&
                                 (event.key == Key.Tab || event.key == Key.Escape) &&
                                 liveOffer()?.let { actOnNextPrompt(it, insert = event.key == Key.Tab) } == true
                             ) return@onPreviewKeyEvent true
-                            if (!composerReturnSends(event.key, event.isShiftPressed, hardware, fieldState.composition != null)) false
+                            if (!composerReturnSends(event.key, event.isShiftPressed, hardware,
+                                    fieldState.composition != null || voice.pendingText != null,
+                                    sendKeyMode, native.isCtrlPressed, native.isAltPressed, native.isMetaPressed)) false
                             else {
                                 // A held Return sends once, not once per key repeat.
-                                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) send()
+                                if (event.type == KeyEventType.KeyDown && native.repeatCount == 0) send()
                                 true
                             }
                         }
@@ -1116,8 +1121,10 @@ fun ChatComposer(
  * outside an IME composition (iOS ComposerReturn.swift:13-15). Shift-Return and the on-screen
  * keyboard's Return still break the line.
  */
-internal fun composerReturnSends(key: Key, shift: Boolean, hardware: Boolean, composing: Boolean): Boolean =
-    (key == Key.Enter || key == Key.NumPadEnter) && hardware && !shift && !composing
+internal fun composerReturnSends(key: Key, shift: Boolean, hardware: Boolean, composing: Boolean,
+                                 mode: ComposerSendKeyMode = ComposerSendKeyMode.EnterToSend,
+                                 ctrl: Boolean = false, alt: Boolean = false, meta: Boolean = false): Boolean =
+    mode.sends(key == Key.Enter || key == Key.NumPadEnter, shift, hardware, composing, ctrl, alt, meta)
 
 /** iOS `mentionRow` (ChatComposerBar.swift:363-378): the icon, then the title in `.subheadline`, 16 by 8 in. */
 @Composable

@@ -120,6 +120,8 @@ struct ProfileSheet: View {
 
                 ConversationSwipeSettingsSection()
 
+                ComposerSendKeySettingsSection()
+
                 #if !NUPHOS_SHARE_EXTENSION
                 LegalConsentAccountSection()
                 #endif

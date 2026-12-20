@@ -547,7 +547,7 @@ final class ChatSession {
         guard !trimmed.isEmpty || !attachments.isEmpty, !readOnly else { return }
         guard canSubmit else { return }
         promptSuggestion = nil
-        if steersOnSend {
+        if steersOnSend && !submission.queueOnly {
             guard attachments.isEmpty else { error = String(localized: "Send attachments after this turn; steering currently accepts text."); return }
             steeringPending = true
             Task { await steer(submission, text: trimmed) }
@@ -1404,6 +1404,7 @@ final class ChatSession {
                         // The stream is gone, not failed: the server holds what the run did, so the turn ends
                         // quietly and the transcript is read, as for a run that completed.
                         if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
+                        if code == "chat_model_incompatible" { return .failed(MexericaReplyFailure.Reason.chat_model_incompatible.text) }
                         lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The runtime hit an error.")
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the

@@ -5,6 +5,8 @@ import { useCallback, useEffect } from 'react'
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
+import { keyboardSendMode } from '../../../mexerica/composer-send/mode.ts'
+import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference.ts'
 import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/next-prompt/offer'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
@@ -143,7 +145,7 @@ export function useComposerActions(
     clearDraft,
   })
   const submit = (mode?: ComposerSendMode) => {
-    Promise.resolve(rawSubmit(mode)).catch(() => {})
+    Promise.resolve(rawSubmit(mode ?? keyboardSendMode(readComposerSendKeyMode()))).catch(() => {})
   }
 
   async function selectFile() {
@@ -210,21 +212,23 @@ export function useComposerActions(
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
     handleComposerKeyDown(e, state, {
       readOnly,
+      sendBlocked,
       recallsOnKeyDown: recalls.onKeyDown,
       insertText,
       submit,
       onNextPrompt: (insert) =>
         state.nextPrompt ? actOnNextPrompt(state.nextPrompt, insert) : false,
-      onQuickSendKeyDown: (event) =>
+      onQuickSendKeyDown: (event, queueOnly) =>
         handleQuickSendKeyDown(event, {
           composing: state.composingRef.current,
           readOnly,
           sendBlocked,
           hasPayload: !(state.isEmpty && state.filePaths.length === 0),
           canSendNow,
+          allowSendNowShortcut: !queueOnly,
           hasNextPending,
           onSendNow: () => submit('steer'),
-          onSendAndNext: () => runSendAndNext(() => rawSubmit()),
+          onSendAndNext: () => runSendAndNext(() => rawSubmit(queueOnly ? 'queue' : undefined)),
         }),
       onSendFirstQueued,
     })
@@ -339,7 +343,8 @@ export function useComposerActions(
   return {
     submit,
     submitNow: () => submit('steer'),
-    submitAndNext: () => runSendAndNext(() => rawSubmit()),
+    submitAndNext: () =>
+      runSendAndNext(() => rawSubmit(keyboardSendMode(readComposerSendKeyMode()))),
     submitOffline,
     secretDialog: secretGuard.dialog,
     secretChips: secretGuard.chips,
