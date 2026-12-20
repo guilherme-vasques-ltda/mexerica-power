@@ -174,7 +174,7 @@ async function findPriorCreated<T>(
 
   await resolveLinearOperation(prior.record)
 
-  return { item, reused: Boolean(item) }
+  return { item, reused: Boolean(item) && !prior.sameArgs }
 }
 
 const uncertainOperation = () =>
@@ -367,7 +367,6 @@ export async function createIssueTool(
       }
       if (!issue && run.resumed) {
         issue = (await findCurrent()) ?? undefined
-        reused = Boolean(issue)
       }
       if (issue) await savePartial({ issue })
       if (!issue) {
@@ -454,7 +453,6 @@ export async function createLabelTool(
       }
       if (!label && run.resumed) {
         label = (await findCurrent()) ?? undefined
-        reused = Boolean(label)
       }
       if (label) await savePartial({ label })
       if (!label) {
@@ -547,7 +545,6 @@ export async function projectUpdateTool(
       }
       if (!update && run.resumed) {
         update = (await findCurrent()) ?? undefined
-        reused = Boolean(update)
       }
       if (update) await savePartial({ update })
       if (!update) {
@@ -615,7 +612,6 @@ export async function commentTool(
       }
       if (!comment && run.resumed) {
         comment = (await findCurrent()) ?? undefined
-        reused = Boolean(comment)
       }
       if (comment) await savePartial({ comment })
       if (!comment) {
@@ -1036,7 +1032,6 @@ export async function relateIssuesTool(
       }
       if (!relation && run.resumed) {
         relation = (await findCurrent()) ?? undefined
-        reused = Boolean(relation)
       }
       if (relation) await savePartial({ relation })
       if (!relation) {

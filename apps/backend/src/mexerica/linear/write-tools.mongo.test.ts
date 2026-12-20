@@ -1138,6 +1138,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
     expect(ops.map((op) => op.state)).toEqual(['resolved', 'done', 'done'])
   })
 
+  test('returns the uncertain comment unflagged when the same body is sent again', async () => {
+    const options: FakeOptions = { failCommentCreateResponse: 'store' }
+    const fake = fakeFetch(options)
+    const account = ownerAccount()
+    const lookup = uncertainLookup(fake, 'LinearCommentById')
+    const handlers = (
+      await linearToolModuleFor(ctx(), deps(fake, account, { fetch: lookup.fetchImpl }))
+    ).handlers(ctx())
+    const first = await handlers[LINEAR_TOOLS.comment]!({ issue: 'MEX-123', body: 'Corpo A' })
+
+    expect(first.isError).toBe(true)
+    options.failCommentCreateResponse = undefined
+    lookup.stop()
+    const again = await handlers[LINEAR_TOOLS.comment]!({ issue: 'MEX-123', body: 'Corpo A' })
+    const content = again.structuredContent as {
+      comment: { body: string }
+      alreadyCreated?: boolean
+      warning?: string
+    }
+
+    expect(again.isError).toBeUndefined()
+    expect(content.comment.body).toBe('Corpo A')
+    expect(content.alreadyCreated).toBeUndefined()
+    expect(content.warning).toBeUndefined()
+    expect(fake.calls.filter((call) => call.query.includes('commentCreate'))).toHaveLength(1)
+  })
+
   test('does not reuse an uncertain project update for a different body', async () => {
     const options: FakeOptions = { failProjectUpdateCreateResponse: 'store' }
     const fake = fakeFetch(options)
