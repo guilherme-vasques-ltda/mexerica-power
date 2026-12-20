@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_title">Głos</string>
-    <string name="mexerica_voice_privacy">Porozmawiaj ze swoim Bots i usłysz jego odpowiedzi. Podczas połączenia dźwięk jest przesyłany bezpośrednio z tego urządzenia do dostawcy usług głosowych; dyktando i czytaj na głos za pomocą klucza, przechodząc przez ten serwer, który nic nie przechowuje. Mexerica nigdy nie przechowuje dźwięku; tylko tekst dołącza do rozmowy.</string>
+    <string name="mexerica_voice_privacy">Podczas rozmów na żywo z Botem dźwięk między urządzeniem a dostawcą usługi głosowej przechodzi przez ten serwer. Gdy używasz własnego klucza, serwer wysyła dostawcy nagranie dyktanda lub tekst do odczytania.</string>
     <string name="mexerica_voice_call_answers">Podczas połączenia odpowiedzi wypowiadane przez Bot są przesyłane do dostawcy usług głosowych Twojego klucza. Mogą zacytować rozmowę, pliki i wyniki narzędzi.</string>
     <string name="mexerica_voice_limits">Połączenia kończą się po %1$d min lub po %2$d s ciszy.</string>
 </resources>

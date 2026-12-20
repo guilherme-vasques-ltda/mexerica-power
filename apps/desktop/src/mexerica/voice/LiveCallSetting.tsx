@@ -196,9 +196,7 @@ export function LiveCallSetting({
           />
           <SettingsRow
             label={t('Voice')}
-            description={t(
-              'The preview is a short sentence in this voice, billed to your key and never stored.',
-            )}
+            description={t('The preview is a short sentence in this voice, billed to your key.')}
             control={
               <div className="flex items-center gap-1">
                 <button

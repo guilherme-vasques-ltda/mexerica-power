@@ -39,9 +39,19 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Settings > Voice > Live: the provider, model and voice of calls with the Bot, saved per account. */
+/**
+ * Settings > Voice > Live: the provider, model and voice of calls with the Bot, saved per account.
+ * [details] holds the silence, model and voice choices, so the Voice screen in areas can keep them closed;
+ * the provider, its alerts and the cost stay outside.
+ */
 @Composable
-internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: String?, titled: Boolean = true) {
+internal fun LiveCallSettings(
+    api: VoiceApi,
+    offer: VoiceCapabilities,
+    userId: String?,
+    titled: Boolean = true,
+    details: @Composable (choices: @Composable () -> Unit) -> Unit = { it() },
+) {
     val relay = offer.relay ?: return
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -81,7 +91,6 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
     }
     if (provider == LiveCallOptions.GOOGLE && relay.geminiTerms != null) GeminiTermsStatus(api, readTerms) { readTerms = it }
     if (provider == LiveCallOptions.GOOGLE && GeminiBot.known(relay.geminiBot)) GeminiBotCard(api)
-    SilencePicker(relay, offer.silenceSeconds, userId)
     val savedKey = LiveCallChoice.optionsLoad(provider, VoiceOffer.keys)
     var options by remember(provider, savedKey) { mutableStateOf<LiveCallOptions?>(null) }
     var problem by remember(provider, savedKey) { mutableStateOf<LiveCallProblem?>(null) }
@@ -93,27 +102,39 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; problem = LiveCallProblem.of(it) }
     }
     val loaded = options
+    var previewProblem by remember(provider) { mutableStateOf<LiveCallProblem?>(null) }
+    // What failed stays in sight, even with the details closed.
     problem?.let {
         Text(stringResource(problemText(it)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.try_again)) }
     }
-    if (loaded == null) {
-        if (problem == null) Text(stringResource(R.string.mexerica_live_loading), style = MaterialTheme.typography.bodySmall)
-        return
+    details {
+        SilencePicker(relay, offer.silenceSeconds, userId)
+        if (loaded == null) {
+            if (problem == null) Text(stringResource(R.string.mexerica_live_loading), style = MaterialTheme.typography.bodySmall)
+        } else LiveCallChoices(api, provider, loaded, userId, language) { previewProblem = it }
     }
+    previewProblem?.let { Text(stringResource(problemText(it)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    if (loaded != null) Text(stringResource(R.string.mexerica_live_cost), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun LiveCallChoices(api: VoiceApi, provider: String, loaded: LiveCallOptions, userId: String?, language: String, onProblem: (LiveCallProblem?) -> Unit) {
+    val context = LocalContext.current
     var model by remember(provider, loaded) { mutableStateOf(loaded.model(LiveCallChoice.saved(context, userId, LiveCallChoice.modelKey(provider)))) }
     var voice by remember(provider, loaded) { mutableStateOf(loaded.voice(LiveCallChoice.saved(context, userId, LiveCallChoice.voiceKey(provider)))) }
+    val scope = rememberCoroutineScope()
+    var previewing by remember(provider) { mutableStateOf<Job?>(null) }
+    DisposableEffect(provider) { onDispose { previewing?.cancel() } }
     Choice(stringResource(R.string.mexerica_live_model), model, loaded.models, "mexerica-live-model") {
+        previewing?.cancel()
         model = it
         LiveCallChoice.save(context, userId, LiveCallChoice.modelKey(provider), it)
     }
-    val scope = rememberCoroutineScope()
-    var previewing by remember { mutableStateOf<Job?>(null) }
-    var previewProblem by remember(provider) { mutableStateOf<LiveCallProblem?>(null) }
-    DisposableEffect(Unit) { onDispose { previewing?.cancel() } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             Choice(stringResource(R.string.mexerica_live_voice), voice, loaded.voices, "mexerica-live-voice") {
+                previewing?.cancel()
                 voice = it
                 LiveCallChoice.save(context, userId, LiveCallChoice.voiceKey(provider), it)
             }
@@ -122,7 +143,7 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
         OutlinedButton(modifier = Modifier.testTag("mexerica-live-preview"), onClick = {
             previewing?.cancel()
             if (playing) { previewing = null; return@OutlinedButton }
-            previewProblem = null
+            onProblem(null)
             val picked = voice
             val pickedModel = model
             previewing = scope.launch {
@@ -131,13 +152,11 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
                 try {
                     playFromMemory(api.livePreview(provider, pickedModel, picked, language))
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-                    previewProblem = LiveCallProblem.of(e)
+                    onProblem(LiveCallProblem.of(e))
                 } finally { previewing = null; LivePreviewTurn.ended(mine) }
             }
         }) { Text(stringResource(if (playing) R.string.mexerica_live_preview_stop else R.string.mexerica_live_preview)) }
     }
-    previewProblem?.let { Text(stringResource(problemText(it)), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-    Text(stringResource(R.string.mexerica_live_cost), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -157,7 +176,7 @@ private fun Choice(label: String, value: String, values: List<String>, tag: Stri
 }
 
 /** Plays a short clip held in memory; it is never written to disk. */
-private suspend fun playFromMemory(audio: ByteArray) {
+internal suspend fun playFromMemory(audio: ByteArray) {
     val media = MediaPlayer()
     try {
         suspendCancellableCoroutine { done ->
