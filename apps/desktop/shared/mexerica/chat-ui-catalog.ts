@@ -6,6 +6,7 @@ import type { ChatUiCatalogId } from '@mexerica/chat-ui'
  * A block joins the list in the same change that ships its renderer.
  */
 export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = [
+  'callout@1',
   'info-card@1',
   'link-preview@1',
   'map@1',
