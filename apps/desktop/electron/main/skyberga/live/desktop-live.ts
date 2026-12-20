@@ -223,7 +223,6 @@ export function registerDesktopLive(
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       streamId = randomUUID()
       claimed = false
-      if (snapshot.config?.videoEnabled) void screen.ask()
     }
     phase = snapshot.broadcast.state
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')

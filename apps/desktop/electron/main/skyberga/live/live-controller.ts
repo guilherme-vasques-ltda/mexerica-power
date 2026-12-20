@@ -98,7 +98,8 @@ export function createLiveController(options: LiveOptions) {
     )
       return
     if (stream) suspend('window_lost')
-    if (pause === 'mic_muted') pause = 'window_lost'
+    // A new generation may differ in what it allows, so it never resumes by itself.
+    if (pause === 'mic_muted' || pause === 'screen_permission') pause = 'window_lost'
     if (scope?.sessionId !== next?.sessionId) {
       config = null
       pause = null
@@ -150,13 +151,17 @@ export function createLiveController(options: LiveOptions) {
     publish()
   }
 
-  async function start(grant: SkybergaGrant, selected: LiveConfig): Promise<LiveCommandReply> {
+  async function start(
+    grant: SkybergaGrant,
+    selected: LiveConfig,
+    keepMuted = false,
+  ): Promise<LiveCommandReply> {
     if (stream) return fail('live_policy_denied')
     if (options.consent && !options.consent(selected)) return fail('live_consent_revoked')
     if (meter.reached()) return fail('live_cost_cap')
     config = selected
     pause = null
-    muted = false
+    muted = keepMuted && muted
     connecting = true
     framesSent = 0
     lastBargeInMs = 0
@@ -200,6 +205,7 @@ export function createLiveController(options: LiveOptions) {
           framesSent++
           publish()
         },
+        muted: () => muted,
         tool: async (call) => {
           if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
           if (active.tools) return refused('busy')
@@ -240,12 +246,15 @@ export function createLiveController(options: LiveOptions) {
   return {
     sync,
     recheck: () => stream && config && check(stream, config),
-    /** Goes on by itself only after this pause, with the config and session it had. */
+    /** Goes on by itself only after this pause, with the config, session and mute it had. */
     resume(reason: LivePauseReason) {
       const grant = options.grant()
 
       if (pause !== reason || !config || stream || !grant || !sameScope(scope, grant)) return
-      void start(grant, config)
+      if (options.consent && !options.consent(config)) pause = 'consent_revoked'
+      else if (meter.reached()) pause = 'cost_cap'
+      else return void start(grant, config, true)
+      publish()
     },
     suspend,
     interrupt,

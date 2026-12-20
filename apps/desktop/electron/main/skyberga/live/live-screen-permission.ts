@@ -16,18 +16,21 @@ export function createScreenPermission(options: {
   const failedFrames = options.failedFrames ?? FAILED_FRAMES
   let missing = false
   let failures = 0
+  let sent = 0
   let asking: Promise<void> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
 
   function ask() {
+    const since = sent
+
     asking ??= options
       .probe()
       .catch(() => false)
       .then((allowed) => {
-        const wasMissing = missing
-
+        // A frame that went out while macOS was asked shows the grant is there.
+        if (!allowed && sent !== since) return
         missing = !allowed
-        if (wasMissing && allowed && timer) options.granted()
+        if (allowed && timer) options.granted()
       })
       .finally(() => {
         asking = undefined
@@ -47,12 +50,15 @@ export function createScreenPermission(options: {
       void ask()
     },
     frameSent() {
+      sent++
       failures = 0
       missing = false
     },
     /** While Live is paused for the grant, ask again until it is given. */
     wait(on: boolean) {
       if (!on) {
+        // Once the pause is over (resumed, ended or replaced), a new Live finds out again.
+        if (timer) missing = false
         clearInterval(timer)
         timer = undefined
 

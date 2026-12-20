@@ -50,6 +50,7 @@ type Options = {
   interrupt: () => void
   pause: (reason: LivePauseReason) => void
   frameSent: () => void
+  muted: () => boolean
   caption: (speaker: Speaker, text: string) => void
   now: () => number
 }
@@ -136,7 +137,7 @@ export async function connectMedia(
   media.clearVideo = () => video.clear()
 
   return () => {
-    media.audio?.mute(false)
+    media.audio?.mute(options.muted())
     if (signal.aborted || !options.current()) return
     media.timer = setInterval(() => {
       if (options.check() && config.videoEnabled)
