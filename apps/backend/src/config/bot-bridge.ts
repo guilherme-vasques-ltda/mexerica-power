@@ -48,6 +48,10 @@ export function grokBridgeScopes(
   }
 }
 
+/** Dots (ChatGPT) is on by default; `MEXERICA_BOT_BRIDGE_DOTS=false` switches it off. */
+export function offBridgeProviders(dots?: string): 'dots'[] {
+  return dots === 'false' ? ['dots'] : []
+}
 /** The private connector address is on unless `MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS=false`. */
 export const privateAddressOn = (value?: string) => value !== 'false'
 
@@ -59,6 +63,7 @@ export function botBridgeConfig(core: PilotCore) {
       optional('MEXERICA_GROK_BRIDGE_ALLOWLIST'),
       optional('MEXERICA_GROK_BRIDGE_DISABLED_TEAMS'),
     ),
+    offProviders: offBridgeProviders(optional('MEXERICA_BOT_BRIDGE_DOTS')),
     privateAddress: privateAddressOn(optional('MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS')),
   }
 }
