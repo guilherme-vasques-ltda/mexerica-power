@@ -6,9 +6,12 @@ import { queryKeys } from '../../lib/query/keys.ts'
 import { formatEventTime } from '../../views/triggers/calendar/model.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
 
+import { ottoTitle } from './calendarOtto.ts'
+
 import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
 import type { GoogleOccurrence } from './calendarGoogle.ts'
 import type { LoopOccurrence } from './calendarLoops.ts'
+import type { OttoOccurrence } from './calendarOtto.ts'
 import type { ReminderOccurrence, TaskOccurrence } from './calendarPersonal.ts'
 
 export const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
@@ -46,13 +49,19 @@ export type CalendarOccurrence = {
  * person's one-time reminders or the due date of one of their personal tasks.
  */
 export type CalendarEvent =
-  CalendarOccurrence | LoopOccurrence | ReminderOccurrence | TaskOccurrence | GoogleOccurrence
+  | CalendarOccurrence
+  | LoopOccurrence
+  | ReminderOccurrence
+  | TaskOccurrence
+  | GoogleOccurrence
+  | OttoOccurrence
 
 export const isAutomationEvent = (row: CalendarEvent): row is CalendarOccurrence => 'trigger' in row
 export const isLoopEvent = (row: CalendarEvent): row is LoopOccurrence => 'loop' in row
 export const isReminderEvent = (row: CalendarEvent): row is ReminderOccurrence => 'reminder' in row
 export const isTaskEvent = (row: CalendarEvent): row is TaskOccurrence => 'task' in row
 export const isGoogleEvent = (row: CalendarEvent): row is GoogleOccurrence => 'google' in row
+export const isOttoEvent = (row: CalendarEvent): row is OttoOccurrence => 'otto' in row
 export const isAllDay = (row: CalendarEvent) =>
   (isTaskEvent(row) || isGoogleEvent(row)) && row.allDay
 
@@ -61,6 +70,7 @@ export function eventName(row: CalendarEvent): string {
   if (isLoopEvent(row)) return row.loop.reason
   if (isReminderEvent(row)) return row.reminder.text
   if (isGoogleEvent(row)) return row.google.title
+  if (isOttoEvent(row)) return ottoTitle(row.otto)
 
   return row.task.title
 }
@@ -188,6 +198,7 @@ export function eventKindLabel(row: CalendarEvent): string {
   if (isLoopEvent(row)) return loopCheckLabel(row)
   if (isReminderEvent(row)) return t('Reminder')
   if (isGoogleEvent(row)) return row.google.calendarName
+  if (isOttoEvent(row)) return t('Scheduled post')
 
   return t('My tasks')
 }

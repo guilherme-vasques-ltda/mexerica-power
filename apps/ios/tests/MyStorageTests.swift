@@ -306,8 +306,8 @@ struct MyStorageTests {
             let locales = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
             return ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant"].allSatisfy { locales[$0] != nil }
         }
-        for key in ["How to connect %@", "How to get the keys", "Access key", "Secret key", "Example: %@",
-                    "Don't have an account yet? Pick a service and follow its guide. You pay the service directly."] {
+        for key in ["How to connect %@", "How to get the keys", "Access key", "Secret key", "Example: %@", "Where do I find this?",
+                    "Your Bots' new files go to a storage space of yours. Mexerica tests it before saving.", "You pay the service directly."] {
             check(translated(key), "\"\(key)\" is translated in every language")
         }
         let slugs: [StorageService: String] = [.r2: "r2", .aws: "aws-s3", .b2: "backblaze-b2", .bunny: "bunny", .mamute: "mamute"]
@@ -315,6 +315,8 @@ struct MyStorageTests {
             check(service.steps.count == 3, "\(service) has three steps")
             check(Set(service.steps).count == 3 && !service.summary.isEmpty, "\(service) has its own steps and summary")
             for text in [service.summary] + service.steps { check(translated(text), "\"\(text)\" is translated in every language") }
+            check(service.steps.allSatisfy { !$0.contains("(") && $0.count <= 70 }, "\(service)'s steps are short, with nothing in parentheses")
+            for help in [service.bucketHelp, service.placeHelp, service.keysHelp] { check(translated(help), "\"\(help)\" is translated in every language") }
             let slug = slugs[service]!
             check(service.guide(language: "pt-BR").absoluteString == "https://docs.mexerica.app/pt-br/storage/\(slug)", "\(service) guide in Portuguese")
             check(service.guide(language: "pt").absoluteString == "https://docs.mexerica.app/pt-br/storage/\(slug)", "\(service) guide for pt")
