@@ -30,7 +30,7 @@ export type LinearCapabilities = {
   oauth: boolean
   workspace: boolean
   grants: boolean
-  tools: false
+  tools: boolean
   projectLinks: false
   links: false
 }

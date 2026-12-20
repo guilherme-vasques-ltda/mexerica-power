@@ -1,4 +1,4 @@
-import { CalendarHeart, Pencil, Plus, Repeat, StickyNote, Users } from 'lucide-react'
+import { CalendarHeart, Pencil, Plus, Repeat, SearchCheck, StickyNote, Users } from 'lucide-react'
 
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
@@ -27,6 +27,8 @@ export function PersonDetail({
   history,
   busy,
   onEdit,
+  onEnrich,
+  enriching,
   onChange,
 }: {
   person: Person
@@ -40,6 +42,8 @@ export function PersonDetail({
   history: boolean
   busy: boolean
   onEdit: () => void
+  onEnrich?: () => void
+  enriching?: boolean
   /** Saves these fields over the person's current ones. */
   onChange: (patch: Partial<PersonFields>) => Promise<boolean>
 }) {
@@ -84,10 +88,18 @@ export function PersonDetail({
             {person.contact && <span className="[overflow-wrap:anywhere]">{person.contact}</span>}
           </div>
         </div>
-        <Button variant="secondary" size="sm" onClick={onEdit}>
-          <Pencil className="size-3.5" aria-hidden />
-          {t('Edit here')}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {onEnrich && (
+            <Button variant="secondary" size="sm" disabled={enriching} onClick={onEnrich}>
+              <SearchCheck className="size-3.5" aria-hidden />
+              {t('Complete details')}
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={onEdit}>
+            <Pencil className="size-3.5" aria-hidden />
+            {t('Edit here')}
+          </Button>
+        </div>
       </header>
       {(history || Boolean(person.log?.length)) && (
         <PersonHistory

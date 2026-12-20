@@ -11,4 +11,13 @@
     <string name="mexerica_tool_running_subtask">Запуск подзадачи</string>
     <string name="mexerica_tool_updating_todos">Обновление списка дел</string>
     <string name="mexerica_tool_using_tool">Использование инструмента</string>
+    <string name="mexerica_tool_linear_accounts">Показать аккаунты Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Искать задачи Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Прочитать задачу Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Прочитать комментарии Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Показать мои задачи Linear</string>
+    <string name="mexerica_tool_linear_team_context">Прочитать команду Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Показать проекты Linear</string>
+    <string name="mexerica_tool_linear_get_project">Прочитать проект Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Показать циклы Linear</string>
 </resources>

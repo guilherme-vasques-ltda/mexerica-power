@@ -5,6 +5,7 @@
 // ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice).
 // ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 // ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
+// ?dictate=off (dictation in other apps turned off; on by default).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { block, costMonth, costPrices } from './cost-data'
@@ -73,6 +74,10 @@ const voice = {
         },
       }
     : {}),
+}
+const dictationState = {
+  enabled: params.get('dictate') !== 'off',
+  shortcut: 'CommandOrControl+Alt+Shift+D',
 }
 const known: Record<string, (...args: unknown[]) => unknown> = {
   apiUrlSync: () => 'https://voz.exemplo.test',
@@ -161,6 +166,12 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     limitMinutes: 600,
     exceeded: false,
   }),
+  globalDictationGetState: () => dictationState,
+  globalDictationConfigure: (patch: unknown) => {
+    Object.assign(dictationState, patch)
+
+    return { ok: true, state: dictationState }
+  },
   mexericaBotToolsOffer: () => ({ translation: true }),
   mexericaBotTools: () => ({ transcription: true, translation: false }),
   mexericaLiveCallOptions: (provider: unknown) => ({
@@ -181,7 +192,7 @@ const api = new Proxy(known, {
 
 Object.assign(window, { api })
 await import('../../src/index.css')
-if (!params.get('panel')) {
+if (params.get('style') === 'classic') {
   await import('../../src/mexerica/theme/classic.css')
   document.documentElement.setAttribute('data-mexerica-style', 'classic')
 }

@@ -187,3 +187,24 @@ test('drops delivery when signed-in account changes during transcription', async
 
   assert.equal(loadComposerDraft('t1:a'), null)
 })
+
+test('a recorder that throws on stop still turns the microphone off', async () => {
+  const original = FakeMediaRecorder.prototype.stop
+
+  await startDictationSession({
+    target: { ownerKey: 'a', draftKey: 't1:a', label: 'A', teamId: 't1' },
+    canSubscribe: true,
+    transcribe: async () => ({ text: 'never', language: 'en' }),
+  })
+  assert.equal(getDictationSessionSnapshot().phase, 'recording')
+  FakeMediaRecorder.prototype.stop = () => {
+    throw new Error('gone')
+  }
+  try {
+    stopDictationSession({ send: true })
+  } finally {
+    FakeMediaRecorder.prototype.stop = original
+  }
+  assert.equal(stoppedTracks, 1)
+  assert.equal(getDictationSessionSnapshot().phase, 'idle')
+})
