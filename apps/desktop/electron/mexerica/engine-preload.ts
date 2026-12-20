@@ -1,5 +1,16 @@
 import { ipcRenderer } from 'electron'
 
+import type { GoogleAccessApi } from '../../shared/mexerica/google-access.ts'
+
+const googleAccess: GoogleAccessApi = {
+  googleAccessRead: (teamId, connectionId) =>
+    ipcRenderer.invoke('agent:googleAccessRead', teamId, connectionId),
+  googleAccessDeclare: (teamId, connectionId, declaration) =>
+    ipcRenderer.invoke('agent:googleAccessDeclare', teamId, connectionId, declaration),
+  googleAccessRevoke: (teamId, connectionId, request) =>
+    ipcRenderer.invoke('agent:googleAccessRevoke', teamId, connectionId, request),
+}
+
 export const enginePreload = {
   engineEnabled: () => ipcRenderer.invoke('agent:engineEnabled'),
   mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
@@ -23,4 +34,5 @@ export const enginePreload = {
   engineModels: (instance: string, action: unknown) =>
     ipcRenderer.invoke('agent:engineModels', instance, action),
   engineChange: (input: unknown) => ipcRenderer.invoke('agent:engineChange', input),
+  ...googleAccess,
 }
