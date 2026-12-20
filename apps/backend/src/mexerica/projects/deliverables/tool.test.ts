@@ -195,6 +195,7 @@ type Setup = {
   roles?: Record<string, NuphosTeamRole | null>
   audience?: 'private' | 'shared-user' | 'team' | null
   linked?: boolean
+  bots?: Record<string, string>
   enabled?: boolean
 }
 
@@ -233,6 +234,7 @@ function deps(
             },
       ),
     linked: () => Promise.resolve(setup.linked ?? false),
+    bot: (sessionId) => Promise.resolve(setup.bots?.[sessionId] ?? sessionId),
     audience: () => Promise.resolve(setup.audience === undefined ? 'private' : setup.audience),
     role: (userId) =>
       Promise.resolve(
@@ -656,6 +658,25 @@ describe('what the tool does', () => {
       by: 'bot',
       userId: 'ana',
       botId: 'task-1',
+      sessionId: 'task-1',
+    })
+  })
+
+  test('a Task under a Bot records the Bot’s id beside its own conversation', async () => {
+    const setup = deps({
+      conversation: { avatar: undefined, sessionId: 'task-1' },
+      bots: { 'task-1': 'bot-1' },
+    })
+
+    await call(
+      setup,
+      { action: 'create', kind: 'plan', title: 'Plano' },
+      { ...ctx, sessionId: 'task-1' },
+    )
+    expect(setup.rows[0]?.source).toEqual({
+      by: 'bot',
+      userId: 'ana',
+      botId: 'bot-1',
       sessionId: 'task-1',
     })
   })

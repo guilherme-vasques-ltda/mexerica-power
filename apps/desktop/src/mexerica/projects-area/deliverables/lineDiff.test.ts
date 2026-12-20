@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { lineDiff } from './lineDiff.ts'
+import { lineDiff, readableLine } from './lineDiff.ts'
 
 test('a line comparison keeps what stayed and marks what went and what came', () => {
   assert.deepEqual(lineDiff('a\nb\nc', 'a\nx\nc'), ['  a', '- b', '+ x', '  c'])
@@ -18,4 +18,14 @@ test('past the budget it still shows every line, removed then added', () => {
   assert.equal(lines.length, 6000)
   assert.equal(lines[0], '- a0')
   assert.equal(lines[3000], '+ b0')
+})
+
+test('a line reads as text: no heading marks, bullets as dots, no bold stars or code ticks', () => {
+  assert.deepEqual(readableLine('## Etapas'), { plain: 'Etapas', heading: true })
+  assert.deepEqual(readableLine('  - um **forte**'), { plain: '  • um forte', heading: false })
+  assert.deepEqual(readableLine('* rodar `bun test`'), {
+    plain: '• rodar bun test',
+    heading: false,
+  })
+  assert.deepEqual(readableLine('#hashtag'), { plain: '#hashtag', heading: false })
 })

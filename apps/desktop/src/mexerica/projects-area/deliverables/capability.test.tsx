@@ -285,6 +285,16 @@ test('a deliverables address opens a page only with valid ids', () => {
   assert.equal(deliverablesPageOf('..%2F..%2Fx/deliverables'), null)
   assert.equal(deliverablesPageOf(`${projectId}/deliverables/../../etc`), null)
   assert.equal(deliverablesPageOf(`${projectId}/deliverables/not-an-id`), null)
+  const trash = { projectId, view: 'trash' }
+
+  assert.deepEqual(deliverablesPageOf(`${projectId}/deliverables/trash`), trash)
+  assert.deepEqual(deliverablesPageOf(`${projectId}/deliverables/${deliverableId}/history`), {
+    projectId,
+    deliverableId,
+    view: 'history',
+  })
+  assert.equal(deliverablesPageOf(`${projectId}/deliverables/${deliverableId}/trash`), null)
+  assert.equal(deliverablesPageOf(`${projectId}/deliverables/trash/history`), null)
   assert.equal(deliverablesPageOf(`${projectId}/${groupId}`), null)
   assert.equal(deliverablesPageOf(undefined), null)
 })

@@ -3,7 +3,6 @@ import { RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
-import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { toast } from '../../../components/ui/toast'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
@@ -12,6 +11,7 @@ import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
 
 import { isDeliverableFull, isDeliverableForbidden } from './client'
+import { DeliverableSubpage } from './DeliverableSubpage'
 import { listTrash, purgeTrashed, restoreTrashed } from './history'
 import { authorName, commentDateLabel, KIND_ICONS, kindLabel } from './labels'
 import { openDeliverablesPage } from './navigation'
@@ -19,8 +19,7 @@ import { deliverableKeys, refreshDeliverables, useDeliverableHistoryEnabled } fr
 
 import type { TrashedDeliverable } from './history'
 
-/** The project trash (MEP-1307): what was deleted waits 30 days, then goes for good. Only shown
- *  where the server keeps one. */
+/** The way to the project trash (MEP-1307), only where the server keeps one. */
 export function DeliverableTrashButton({
   teamId,
   projectId,
@@ -29,32 +28,23 @@ export function DeliverableTrashButton({
   projectId: string
 }) {
   const enabled = useDeliverableHistoryEnabled(teamId)
-  const [open, setOpen] = useState(false)
 
   if (!enabled) return null
 
   return (
-    <>
-      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-        <Trash2 className="size-3.5" aria-hidden />
-        {t('Trash')}
-      </Button>
-      {open && (
-        <DeliverableTrash teamId={teamId} projectId={projectId} onClose={() => setOpen(false)} />
-      )}
-    </>
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={() => openDeliverablesPage(teamId, projectId, undefined, 'trash')}
+    >
+      <Trash2 className="size-3.5" aria-hidden />
+      {t('Trash')}
+    </Button>
   )
 }
 
-function DeliverableTrash({
-  teamId,
-  projectId,
-  onClose,
-}: {
-  teamId: string
-  projectId: string
-  onClose: () => void
-}) {
+/** The project trash as its own page: what was deleted waits 30 days, then goes for good. */
+export function DeliverableTrashPage({ teamId, projectId }: { teamId: string; projectId: string }) {
   const userId = useCurrentUser()?.id ?? ''
   const members = useTeamMembers(teamId)
   const [purging, setPurging] = useState<TrashedDeliverable | null>(null)
@@ -103,8 +93,8 @@ function DeliverableTrash({
   const rows = trash.data ?? []
 
   return (
-    <Modal open onClose={busy ? undefined : onClose} title={t('Trash')} width={640}>
-      <div className="space-y-3 p-4 text-sm text-main">
+    <DeliverableSubpage teamId={teamId} projectId={projectId} label={t('Trash')}>
+      <div className="space-y-3 text-sm text-main">
         <p className="text-[12.5px] text-secondary">
           {t(
             'Deleted deliverables wait here for 30 days with their comments and versions, then are deleted for good.',
@@ -172,6 +162,6 @@ function DeliverableTrash({
           setPurging(null)
         }}
       />
-    </Modal>
+    </DeliverableSubpage>
   )
 }

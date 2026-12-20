@@ -271,13 +271,7 @@ export function DeliverablePage({
             onEdit={startEdit}
             onRemove={() => remove.mutate(item)}
             onOpenConversation={onOpenConversation}
-            summaryAction={
-              <DeliverableActions
-                teamId={teamId}
-                item={item}
-                onOpenConversation={onOpenConversation}
-              />
-            }
+            summaryAction={<DeliverableActions teamId={teamId} item={item} />}
           />
           <DeliverableText teamId={teamId} item={item} comments={commentsEnabled} />
         </>

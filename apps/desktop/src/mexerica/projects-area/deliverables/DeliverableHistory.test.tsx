@@ -29,6 +29,7 @@ const ops: DeliverablesOperation[] = []
 const messages: string[] = []
 const note = (text: string) => messages.push(text)
 const conversations: string[] = []
+const opened: string[] = []
 let history = true
 let canManage = true
 
@@ -79,6 +80,8 @@ Object.assign(dom, {
 
       ops.push(op)
       switch (op.kind) {
+        case 'deliverable':
+          return { ok: true, value: { item: item() } }
         case 'deliverableVersions':
           return { ok: true, value: { items: [3, 2, 1].map((n) => version(n)) } }
         case 'deliverableVersion':
@@ -108,17 +111,26 @@ mock.module('../../../components/ui/toast', () => ({
   toast: { success: note, error: note, apiError: note },
 }))
 mock.module('./DeliverySummary', () => ({ DeliverableSummaryAction: () => null }))
-mock.module('../../../components/Modal', () => ({
-  Modal: (props: { open: boolean; title: string; children: ReactNode }) =>
-    props.open
-      ? createElement('div', { role: 'dialog', 'aria-label': props.title }, props.children)
-      : null,
+mock.module('../../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => opened.push(href),
+}))
+mock.module('./DeliverableSubpage', () => ({
+  DeliverableSubpage: (props: { item?: { title: string }; label: string; children: ReactNode }) =>
+    createElement(
+      'main',
+      null,
+      createElement(
+        'nav',
+        null,
+        ['Entregáveis', props.item?.title, props.label].filter(Boolean).join(' › '),
+      ),
+      props.children,
+    ),
 }))
 mock.module('../../../components/ConfirmDialog', () => ({
   ConfirmDialog: (props: {
     open: boolean
     title: string
-    description: string
     confirmLabel: string
     onConfirm: () => void
   }) =>
@@ -127,7 +139,6 @@ mock.module('../../../components/ConfirmDialog', () => ({
           'div',
           { role: 'alertdialog' },
           createElement('p', null, props.title),
-          createElement('p', null, props.description),
           createElement('button', { onClick: props.onConfirm }, `ok:${props.confirmLabel}`),
         )
       : null,
@@ -135,8 +146,8 @@ mock.module('../../../components/ConfirmDialog', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
-const { DeliverableActions } = await import('./DeliverableHistory')
-const { DeliverableTrashButton } = await import('./DeliverableTrash')
+const { DeliverableActions, DeliverableHistoryPage } = await import('./DeliverableHistory')
+const { DeliverableTrashButton, DeliverableTrashPage } = await import('./DeliverableTrash')
 
 const text = (view: { container: Element }) => view.container.textContent ?? ''
 const find = (view: { container: Element }, label: string) =>
@@ -158,28 +169,39 @@ async function settle(check: () => boolean, what: string) {
   }
   throw new Error(`Timed out waiting for ${what}`)
 }
-async function mount(node: ReturnType<typeof createElement>) {
+const historyPage = () =>
+  createElement(DeliverableHistoryPage, {
+    teamId: team,
+    projectId,
+    deliverableId,
+    onOpenConversation: (id: string) => conversations.push(id),
+  })
+const trashPage = () => createElement(DeliverableTrashPage, { teamId: team, projectId })
+const buttons = () =>
+  createElement(
+    'div',
+    null,
+    createElement(DeliverableActions, { teamId: team, item: item() }),
+    createElement(DeliverableTrashButton, { teamId: team, projectId }),
+  )
+
+async function within(
+  node: ReturnType<typeof createElement>,
+  check: (view: { container: Element }) => Promise<void>,
+) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(async () => root.render(node))
-
-  return {
-    container,
-    close: async () => {
-      await act(async () => root.unmount())
-      container.remove()
-    },
+  try {
+    await act(async () => root.render(node))
+    await check({ container })
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
   }
 }
-const actions = () =>
-  createElement(DeliverableActions, {
-    teamId: team,
-    item: item(),
-    onOpenConversation: (id: string) => conversations.push(id),
-  })
 
 afterEach(() => {
   queryClient.clear()
@@ -188,16 +210,21 @@ afterEach(() => {
   ops.length = 0
   messages.length = 0
   conversations.length = 0
+  opened.length = 0
 })
 
-test('the history lists who saved each version, compares one with the current text and restores it on top', async () => {
-  const view = await mount(actions())
-
-  try {
-    await settle(() => Boolean(find(view, 'Histórico de versões')), 'the history button')
-    await act(async () => button(view, 'Histórico de versões').click())
+test('the history page lists who saved each version, compares one with the current text and restores it on top', () =>
+  within(historyPage(), async (view) => {
     await settle(() => text(view).includes('O que mudou da versão 2'), 'the comparison')
-    for (const seen of [/Versão atual · v3/, /Bia/, /Bot/, /- dois/, /\+ dois novo/, /- Plano/])
+    for (const seen of [
+      /Entregáveis › Plano novo › Histórico de versões/,
+      /Versão atual · v3/,
+      /Bia/,
+      /Bot/,
+      /Linha removidadois(?! novo)/,
+      /Linha adicionadadois novo/,
+      /Linha removidaPlano/,
+    ])
       assert.match(text(view), seen)
     await act(async () => button(view, 'Abrir conversa').click())
     assert.deepEqual(conversations, ['s-9'])
@@ -215,42 +242,13 @@ test('the history lists who saved each version, compares one with the current te
         expectedRevision: 3,
       },
     )
-  } finally {
-    await view.close()
-  }
-})
+    assert.match(opened.at(-1) ?? '', new RegExp(`/deliverables/${deliverableId}$`))
+  }))
 
-test('someone who cannot change it compares but never restores; an older server shows no history', async () => {
-  canManage = false
-  const view = await mount(actions())
-
-  try {
-    await settle(() => Boolean(find(view, 'Histórico de versões')), 'the history button')
-    await act(async () => button(view, 'Histórico de versões').click())
-    await settle(() => text(view).includes('O que mudou da versão 2'), 'the comparison')
-    assert.equal(find(view, 'Restaurar versão'), undefined)
-  } finally {
-    await view.close()
-  }
-  queryClient.clear()
-  history = false
-  const old = await mount(actions())
-
-  try {
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
-    assert.equal(find(old, 'Histórico de versões'), undefined)
-  } finally {
-    await old.close()
-  }
-})
-
-test('the trash lists who deleted what and when it goes, restores it and deletes it for good after a confirmation', async () => {
-  const view = await mount(createElement(DeliverableTrashButton, { teamId: team, projectId }))
-
-  try {
-    await settle(() => Boolean(find(view, 'Lixeira')), 'the trash button')
-    await act(async () => button(view, 'Lixeira').click())
+test('the trash page lists who deleted what and when it goes, restores it and deletes it for good after a confirmation', () =>
+  within(trashPage(), async (view) => {
     await settle(() => text(view).includes('Rascunho apagado'), 'the trash')
+    assert.match(text(view), /Entregáveis › Lixeira/)
     assert.match(text(view), /Apagado por Bia/)
     assert.match(text(view), /Será apagado de vez em/)
     await act(async () => button(view, 'Restaurar').click())
@@ -269,32 +267,33 @@ test('the trash lists who deleted what and when it goes, restores it and deletes
         { kind: 'purgeTrashedDeliverable', projectId, deliverableId },
       ],
     )
-  } finally {
-    await view.close()
-  }
+  }))
+
+test('the history and trash buttons open their pages, and an older server shows neither', async () => {
+  await within(buttons(), async (view) => {
+    await settle(() => Boolean(find(view, 'Lixeira')), 'the buttons')
+    await act(async () => button(view, 'Histórico de versões').click())
+    await act(async () => button(view, 'Lixeira').click())
+    assert.match(opened[0] ?? '', new RegExp(`/deliverables/${deliverableId}/history$`))
+    assert.match(opened[1] ?? '', new RegExp(`/projects/${projectId}/deliverables/trash$`))
+  })
+  queryClient.clear()
+  history = false
+  await within(buttons(), async (view) => {
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
+    assert.equal(view.container.textContent, '')
+  })
 })
 
-test('the trash offers nothing to someone who cannot change the deliverable, and an older server has none', async () => {
+test('someone who cannot change the deliverable compares and sees the trash but never restores or deletes', async () => {
   canManage = false
-  const view = await mount(createElement(DeliverableTrashButton, { teamId: team, projectId }))
-
-  try {
-    await settle(() => Boolean(find(view, 'Lixeira')), 'the trash button')
-    await act(async () => button(view, 'Lixeira').click())
+  await within(historyPage(), async (view) => {
+    await settle(() => text(view).includes('O que mudou da versão 2'), 'the comparison')
+    assert.equal(find(view, 'Restaurar versão'), undefined)
+  })
+  await within(trashPage(), async (view) => {
     await settle(() => text(view).includes('Rascunho apagado'), 'the trash')
     assert.equal(find(view, 'Restaurar'), undefined)
     assert.equal(find(view, 'Apagar para sempre'), undefined)
-  } finally {
-    await view.close()
-  }
-  queryClient.clear()
-  history = false
-  const old = await mount(createElement(DeliverableTrashButton, { teamId: team, projectId }))
-
-  try {
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
-    assert.equal(old.container.textContent, '')
-  } finally {
-    await old.close()
-  }
+  })
 })

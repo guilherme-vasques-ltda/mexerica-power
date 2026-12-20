@@ -15,8 +15,10 @@ import { PluginsPage } from './plugins/PluginsPage'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
+import { DeliverableHistoryPage } from './projects-area/deliverables/DeliverableHistory'
 import { DeliverablePage } from './projects-area/deliverables/DeliverablePage'
 import { DeliverablesPage } from './projects-area/deliverables/DeliverablesPage'
+import { DeliverableTrashPage } from './projects-area/deliverables/DeliverableTrash'
 import { deliverablesPageOf } from './projects-area/deliverables/navigation'
 import { ProjectsPage } from './projects-area/ProjectsPage'
 import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
@@ -87,6 +89,24 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
     )
   const deliverablesPage = active === 'team.projects' ? deliverablesPageOf(ctx.filter) : null
 
+  if (deliverablesPage?.view === 'trash')
+    return (
+      <DeliverableTrashPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:trash`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+      />
+    )
+  if (deliverablesPage?.deliverableId && deliverablesPage.view === 'history')
+    return (
+      <DeliverableHistoryPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:${deliverablesPage.deliverableId}:history`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+        deliverableId={deliverablesPage.deliverableId}
+        onOpenConversation={ctx.onOpenConversation}
+      />
+    )
   if (deliverablesPage?.deliverableId)
     return (
       <DeliverablePage

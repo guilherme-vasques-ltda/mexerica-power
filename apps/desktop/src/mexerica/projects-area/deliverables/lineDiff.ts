@@ -58,3 +58,14 @@ export function lineDiff(before: string, after: string): string[] {
 
   return [...head, ...middle, ...tail]
 }
+
+/** A line of Markdown as a person reads it: no heading marks, bullets as dots, no bold stars. */
+export function readableLine(text: string) {
+  const heading = /^#{1,6}\s+/u.exec(text)
+  const plain = (heading ? text.slice(heading[0].length) : text)
+    .replace(/^(\s*)[-*+]\s+/u, '$1• ')
+    .replaceAll(/\*\*(.+?)\*\*/gu, '$1')
+    .replaceAll(/`([^`]+)`/gu, '$1')
+
+  return { plain, heading: Boolean(heading) }
+}
