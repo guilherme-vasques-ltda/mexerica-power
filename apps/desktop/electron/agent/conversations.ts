@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files calls (MEP-1353) add their lines. */
-import { agentAccount, AtlasHttpError, callJson, teamQuery } from './http.ts'
+import { AtlasHttpError, callJson, teamQuery } from './http.ts'
 import { importInChunks } from './transcript-import.ts'
 import { storedMessageCountFromDetails } from './transcript-window.ts'
 
@@ -208,7 +208,7 @@ export async function deleteConversation(
   teamId?: string,
   account?: SignedIn,
 ): Promise<void> {
-  const active = account ?? (await agentAccount())
+  const active = account ?? (await (await import('./http.ts')).agentAccount())
 
   await callJson<{ ok: boolean }>(
     'DELETE',
