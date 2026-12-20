@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The attachment consent dialog and the coverage card, with fictitious files:
-// ?theme=light|dark and ?view=dialog|mixed|coverage.
+// ?theme=light|dark and ?view=dialog|mixed|coverage|claude|google.
 import { createRoot } from 'react-dom/client'
 
 import type { Coverage } from '../../src/mexerica/responses-attachments/contract'
@@ -19,8 +19,9 @@ Object.assign(window, {
   },
 })
 
+const view = params.get('view')
 const limits = { count: 4, bytes: 25_000_000, audioMs: 1_200_000 }
-const offer: Offer = {
+const openai: Offer = {
   limits,
   picked: [
     {
@@ -49,9 +50,39 @@ const offer: Offer = {
     },
   ],
   skipped:
-    params.get('view') === 'mixed'
+    view === 'mixed'
       ? [{ path: '/ficticio/planilha.xlsx', name: 'planilha.xlsx', issue: 'unsupported' }]
       : [],
+}
+const [pdf] = openai.picked
+const original: Record<string, { offer: Offer; provider: string; model: string }> = {
+  claude: {
+    provider: 'Anthropic',
+    model: 'Claude de exemplo',
+    offer: {
+      limits: { count: 1, bytes: 24_000_000, audioMs: 0, pages: 100 },
+      picked: [pdf],
+      skipped: [],
+      destination: { provider: 'anthropic', model: 'claude-exemplo', payer: 'connected-account' },
+    },
+  },
+  google: {
+    provider: 'Google',
+    model: 'Gemini de exemplo',
+    offer: {
+      limits: { count: 1, bytes: 14_000_000, audioMs: 0, pages: 1000 },
+      picked: [pdf],
+      skipped: [
+        { path: '/ficticio/reuniao-de-teste.wav', name: 'reuniao-de-teste.wav', issue: 'pdf_only' },
+      ],
+      destination: { provider: 'google', model: 'gemini-exemplo', payer: 'connected-account' },
+    },
+  },
+}
+const shown = (view && original[view]) || {
+  offer: openai,
+  provider: 'OpenAI',
+  model: 'Modelo de exemplo',
 }
 const coverage: Coverage[] = [
   {
@@ -84,15 +115,15 @@ if (root)
   createRoot(root).render(
     <ThemeProvider>
       <main className="min-h-screen bg-appBg p-8 text-primary">
-        {params.get('view') === 'coverage' ? (
+        {view === 'coverage' ? (
           <div className="mx-auto max-w-[640px] rounded-[14px] surface-raised px-3 py-2.5">
             <AttachmentCoverage coverage={coverage} names={names} />
           </div>
         ) : (
           <AttachmentConsentDialog
-            offer={offer}
-            provider="OpenAI"
-            model="Modelo de exemplo"
+            offer={shown.offer}
+            provider={shown.provider}
+            model={shown.model}
             onCancel={noop}
             onWithoutReading={noop}
             onConfirm={() => Promise.resolve()}

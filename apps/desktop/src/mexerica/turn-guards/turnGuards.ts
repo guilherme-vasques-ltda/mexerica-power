@@ -6,6 +6,7 @@ export const TURN_GUARD_FRAME = 'atlas-turn-guard'
 
 export type TurnGuardState = {
   repeat?: { count: number; toolCallId: string }
+  organizeSteps?: true
   /** When the running tool went quiet (epoch ms); unset while it reports. */
   quietSince?: number
 }
@@ -36,6 +37,8 @@ export function handleTurnGuardFrame(streamId: string, sse: Record<string, unkno
     typeof sse.toolCallId === 'string'
   )
     publish(streamId, { ...current, repeat: { count: sse.count, toolCallId: sse.toolCallId } })
+  else if (sse.guard === 'organize-steps' && !current.organizeSteps)
+    publish(streamId, { ...current, organizeSteps: true })
   else if (sse.guard === 'quiet' && typeof sse.quiet === 'boolean') {
     const { quietSince: _, ...rest } = current
 

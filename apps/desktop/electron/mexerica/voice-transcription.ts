@@ -23,6 +23,7 @@ import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number }
+const GROK_MAX_RECORDING_BYTES = 25 * 1024 * 1024
 
 /** Whole seconds, at least one, or nothing for a length the window did not measure. */
 const takeSeconds = (value: unknown) =>
@@ -41,9 +42,15 @@ export async function transcribeWithProvider(
   prompt?: string,
   reserve?: unknown,
   stop?: AbortSignal,
+  language?: unknown,
 ): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
+  if (provider === 'xai' && file.bytes.byteLength > GROK_MAX_RECORDING_BYTES)
+    throw buildAtlasError(VOICE_ERRORS.recording_too_large, 'recording_too_large')
   const seconds = takeSeconds(file.seconds)
   const revision = dictationReserveProvider(provider) && reserveRevision(reserve)
+  const hints =
+    (provider === 'google' || provider === 'xai' || provider === 'meta') &&
+    typeof language === 'string'
 
   return dictate(
     account,
@@ -52,6 +59,11 @@ export async function transcribeWithProvider(
       provider,
       ...(seconds && { seconds }),
       ...(revision && { reserveVersion: '1', reserveRevision: revision }),
+      ...(hints && { hintsVersion: '1' }),
+      ...(hints &&
+        (language === 'pt-BR' || language === 'pt-PT') && {
+          languageHint: language,
+        }),
     },
     file,
     prompt,
@@ -70,6 +82,7 @@ export async function transcribeOnServer(
   teamId: string,
   file: Recording,
   prompt?: string,
+  stop?: AbortSignal,
 ): Promise<{ text: string; language: string | null; reserveUsed?: true }> {
   return dictate(
     account,
@@ -78,6 +91,7 @@ export async function transcribeOnServer(
     file,
     prompt,
     false,
+    stop,
   )
 }
 
@@ -108,6 +122,9 @@ async function dictate(
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const museVersion =
     fields.provider === 'meta' ? await requireMuseDictationVersion(current) : undefined
+
+  stop?.throwIfAborted()
+  stillCurrent(current)
   const form = new FormData()
 
   for (const [key, value] of Object.entries(fields)) form.append(key, value)
@@ -138,11 +155,14 @@ async function dictate(
     })
   } catch {
     stillCurrent(current)
+    stop?.throwIfAborted()
     throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
   }
   stillCurrent(current)
   const answer = await readJsonUpTo(res)
 
+  stillCurrent(current)
+  stop?.throwIfAborted()
   if (!res.ok) {
     const error = (answer as { error?: { code?: unknown; message?: unknown } } | null)?.error
     const code = typeof error?.code === 'string' ? error.code : undefined

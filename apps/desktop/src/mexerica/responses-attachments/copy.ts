@@ -1,6 +1,7 @@
 import { t } from '../../i18n'
 
-import type { InspectIssue, PrepareIssue } from './contract.ts'
+import type { SkipIssue } from './consent-flow.ts'
+import type { Destination, PrepareIssue } from './contract.ts'
 import type { RangeIssue, TotalIssue } from './selection.ts'
 
 /** Every text of the attachment confirmation, read in the app language at call time. */
@@ -29,11 +30,45 @@ export const consentCopy = () => ({
   failed: t('Could not prepare the attachments'),
 })
 
+export const providerName = (provider: Destination['provider']) =>
+  provider === 'anthropic' ? 'Anthropic' : 'Google'
+
+/** The selected Claude or Google connection: who receives the PDF and whose account pays. */
+export const destinationCopy = (destination: Destination) => {
+  const provider = providerName(destination.provider)
+
+  return {
+    provider,
+    providerLabel: t('Provider'),
+    modelLabel: t('Model'),
+    payerLabel: t('Billed to'),
+    payer: t('The account on your {provider} connection', { provider }),
+    coverage: t(
+      'The AI receives the whole PDF and may not read all of it. The reply says which parts it used.',
+    ),
+    citations:
+      destination.provider === 'anthropic'
+        ? t('Claude cites passages from the PDF as sources. Mexerica does not check them.')
+        : t('Google may cite page numbers. Mexerica does not check them.'),
+  }
+}
+
+export const connectionTestCopy = () => ({
+  declined: t('Connection test canceled'),
+  declinedDetail: t('Your message is still here. Send again to attach the file the usual way.'),
+  failed: t('This connection did not pass the PDF test'),
+  failedDetail: t(
+    'Your PDF was not sent. Send again to attach the file the usual way, or choose another model.',
+  ),
+})
+
 export function rangeIssueText(
   issue: RangeIssue,
-  detail: { pages?: number; length?: string; minutes?: number },
+  detail: { pages?: number; length?: string; minutes?: number; maxPages?: number },
 ) {
   if (issue === 'pages') return consentCopy().wholePdf(detail.pages ?? 1)
+  if (issue === 'page_limit')
+    return t('This connection reads PDFs of up to {count} pages.', { count: detail.maxPages ?? 1 })
   if (issue === 'clip')
     return t('Choose up to {minutes} minutes of this recording.', { minutes: detail.minutes ?? 20 })
 
@@ -41,6 +76,8 @@ export function rangeIssueText(
 }
 
 export function totalIssueText(issue: TotalIssue, detail: { count: number; size: string }) {
+  if (issue === 'count' && detail.count === 1) return t('Choose only one PDF to send.')
+
   return issue === 'count'
     ? t('Choose up to {count} attachments.', { count: detail.count })
     : t('The attachments add up to more than {size}. Remove one or choose a shorter clip.', {
@@ -48,7 +85,8 @@ export function totalIssueText(issue: TotalIssue, detail: { count: number; size:
       })
 }
 
-export function inspectIssueText(issue: InspectIssue) {
+export function inspectIssueText(issue: SkipIssue) {
+  if (issue === 'pdf_only') return t('This connection reads only PDF files.')
   if (issue === 'limit') return t('This file is too large to read.')
   if (issue === 'unavailable') return t('Could not open this file.')
 

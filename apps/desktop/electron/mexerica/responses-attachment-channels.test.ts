@@ -26,6 +26,25 @@ test('the preload and main negotiate support before inspecting and staging a pic
   const stage = t.mock.fn(async () => receipt)
   const instanceId = `engine-${randomUUID()}`
   const model = 'gpt-6.3-astra'
+  const originalModel = 'claude-opus-5-5'
+  const selection = { teamId: 'team', chatId: 'conversation' }
+  const destination = {
+    provider: 'anthropic',
+    model: originalModel,
+    payer: 'connected-account',
+  } as const
+  const documentOffer = {
+    version: 2,
+    limits: { count: 1, bytes: 24_000_000, audioMs: 0, pages: 100 },
+    mimeTypes: ['application/pdf'],
+    destination,
+  }
+  let proved = false
+  const proof = t.mock.fn(async () => {
+    proved = true
+
+    return 'ok'
+  })
 
   t.after(() => rm(root, { recursive: true, force: true }))
   pdf.addPage()
@@ -44,10 +63,25 @@ test('the preload and main negotiate support before inspecting and staging a pic
   })
   t.mock.module('../main/local-runtime/index.ts', {
     namedExports: {
+      originalPdfTarget: async (_id: string, team: string, chat: string) => ({
+        instanceId,
+        team,
+        chat,
+        conversation: 'session',
+        sessionEpoch: 'epoch',
+        bindingRevision: 'revision',
+        check: () => {},
+      }),
       embeddedEngine: {
         installResponsesAttachments: install,
         attachmentIngress: {
-          capability: async () => ({ count: 4, bytes: 25_000_000, audioMs: 1_200_000 }),
+          prove: proof,
+          capability: async (_id: string, selected: string, context?: object) =>
+            selected === originalModel
+              ? proved && context
+                ? documentOffer
+                : null
+              : { version: 1, count: 4, bytes: 25_000_000, audioMs: 1_200_000 },
           stage,
         },
       },
@@ -112,6 +146,38 @@ test('the preload and main negotiate support before inspecting and staging a pic
   }
 
   assert.deepEqual(await api.mexericaPrepareResponsesAttachments(request), receipt)
+  assert.equal(stage.mock.callCount(), 1)
+  assert.equal(
+    await api.mexericaResponsesAttachmentsCapability(instanceId, originalModel, selection),
+    null,
+  )
+  const trial = { ...selection, instanceId, model: originalModel }
+
+  offer = {}
+  assert.deepEqual(await api.mexericaProveOriginalPdf(trial), { status: 'route' })
+  assert.equal(proof.mock.callCount(), 0)
+  offer = { mexericaResponsesAttachments: 1 }
+  assert.deepEqual(await api.mexericaProveOriginalPdf(trial), { status: 'ok' })
+  assert.equal(await api.mexericaResponsesAttachmentsCapability(instanceId, originalModel), null)
+  assert.deepEqual(
+    await api.mexericaResponsesAttachmentsCapability(instanceId, originalModel, selection),
+    documentOffer,
+  )
+  assert.deepEqual(
+    await api.mexericaPrepareResponsesAttachments({ ...request, model: originalModel }),
+    {
+      ok: false,
+      issue: 'unsupported',
+    },
+  )
+  assert.deepEqual(
+    await api.mexericaPrepareResponsesAttachments({
+      ...request,
+      model: originalModel,
+      capabilityVersion: 2,
+    }),
+    receipt,
+  )
   event = { sender, senderFrame: { url: frame.url } } as IpcMainInvokeEvent
   assert.deepEqual(await api.mexericaPrepareResponsesAttachments(request), {
     ok: false,
@@ -129,5 +195,5 @@ test('the preload and main negotiate support before inspecting and staging a pic
     ok: false,
     issue: 'unavailable',
   })
-  assert.equal(stage.mock.callCount(), 1)
+  assert.equal(stage.mock.callCount(), 2)
 })
