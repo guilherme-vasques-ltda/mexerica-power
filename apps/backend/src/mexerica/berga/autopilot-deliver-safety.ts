@@ -235,7 +235,7 @@ export async function inspectDeliverySafety(
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This task has newer activity.')
 
-  const risky = await autoDeliveryRefusal(gate, scope.userId, proposal.sessionId, messages, mode)
+  const risky = await autoDeliveryRefusal(gate, scope, proposal.sessionId, messages, mode)
 
   return risky ?? { ok: true, links }
 }

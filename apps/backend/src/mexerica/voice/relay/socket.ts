@@ -41,6 +41,7 @@ import type { RelayDeps } from './relay-deps'
 import type { Upstream, UpstreamListener } from './upstream/types'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
+import type { ServerWebSocket } from 'bun'
 import type { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 
@@ -237,12 +238,13 @@ export function mountRelayRoutes(
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {
+        const raw = ws.raw as ServerWebSocket<unknown>
+
         call = new RelayCall({
           socket: {
-            send: (data) => {
-              ws.send(data as string | Uint8Array<ArrayBuffer>)
-            },
+            send: (data) => raw.send(data) !== 0,
             close: (code, reason) => {
+              operator?.close()
               ws.close(code, reason)
             },
             bufferedAmount: () =>
@@ -252,15 +254,15 @@ export function mountRelayRoutes(
           maxCallSeconds: settings.maxCallSeconds,
           connect,
           failed: (error) => endReasonOf(error, check),
-          onEnd: (summary) => {
+          onEnd: (summary, audio) => {
             over = true
             releaseSignIn()
             releaseLive()
-            operator?.close()
             void drive.end()
             slots.release(ticket.id)
             relay.log({
               ...summary,
+              ...audio,
               callId: ticket.id,
               provider: ticket.provider,
               model: ticket.model,

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">예비 (선택)</string>
+    <string name="mexerica_voice_reserve_help">기본 제공업체가 아무것도 보내기 전에 실패하면 선택한 다른 제공업체가 요청을 처리할 수 있습니다. 켜기 전까지 꺼져 있습니다.</string>
+    <string name="mexerica_voice_reserve_off">예비 꺼짐</string>
+    <string name="mexerica_voice_reserve_on">예비 켜짐: %2$s이(가) 보내기 전에 실패하면 %1$s이(가) 대신합니다.</string>
+    <string name="mexerica_voice_reserve_inactive">%1$s 예비 일시중지됨: 기본 음성 또는 안내가 바뀌었습니다. 사용하려면 다시 승인하세요.</string>
+    <string name="mexerica_voice_reserve_none">예비를 사용하려면 다른 제공업체 계정을 연결하세요.</string>
+    <string name="mexerica_voice_reserve_setup">예비 설정</string>
+    <string name="mexerica_voice_reserve_change">예비 변경</string>
+    <string name="mexerica_voice_reserve_again">다시 승인</string>
+    <string name="mexerica_voice_reserve_turn_off">예비 끄기</string>
+    <string name="mexerica_voice_reserve_destination">예비 제공업체</string>
+    <string name="mexerica_voice_reserve_activate">예비 켜기</string>
+    <string name="mexerica_voice_reserve_save_first">예비를 설정하기 전에 기본 음성을 저장하세요.</string>
+    <string name="mexerica_voice_reserve_all_help">저장된 기본 음성이 %1$s인 Bot에만 적용됩니다. 나머지는 개별적으로 실패하고 그대로 유지됩니다.</string>
+    <string name="mexerica_voice_reserve_undo_note">이전 예비는 저절로 돌아오지 않습니다. 원하면 설정하고 다시 승인하세요.</string>
+    <string name="mexerica_voice_reserve_notice_title">예비를 켤까요?</string>
+    <string name="mexerica_voice_reserve_notice_primary">기본 제공업체: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">실패 시 데이터를 받는 곳: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">보내는 내용: 읽고 있는 답장의 텍스트.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">보내는 내용: 마이크 녹음과, 사용하는 경우 받아쓰기 용어 힌트.</string>
+    <string name="mexerica_voice_reserve_notice_cost">사용료가 내 %1$s 키로 청구될 수 있습니다.</string>
+    <string name="mexerica_voice_reserve_notice_when">첫 시도에서 데이터가 전송되지 않았음을 확인할 수 있을 때만 전환됩니다. 각 제공업체는 자체 규칙에 따라 데이터를 보관합니다.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bot: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">승인하고 켜기</string>
+    <string name="mexerica_voice_reserve_problem_invalid">이 예비는 기본 음성과 맞지 않습니다. 다시 선택하세요.</string>
+    <string name="mexerica_voice_reserve_problem_notice">안내를 다시 승인해야 합니다.</string>
+    <string name="mexerica_voice_reserve_used_read">예비가 읽음 (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">예비가 받아쓰기함 (%1$s).</string>
+</resources>

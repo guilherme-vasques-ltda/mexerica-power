@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:7b519d6c4fadd5de4c0bbda4e31fa45a3b433886496940cc109366f578f9a77e"
+          "version": "repo-file-v1:sha256:24e0476f3b23ef7fdf3029975a99b3bc0e5c7cb1c3b0f82bdc14bef1ccffd1e6"
         },
         {
           "resource": "repo://.github/workflows/ci.yml",
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
+          "version": "repo-file-v1:sha256:57acb8076cfa66a0504cd272e02e0b9b9516eedad5af4446f29b79a97b1738b4"
         }
       ]
     },

@@ -71,7 +71,7 @@ export function EntityList({
 }: {
   teamId: string
   refs: EntityRef[]
-  onOpen: OpenEntity
+  onOpen?: OpenEntity
 }) {
   const results = useQueries({ queries: refs.map((ref) => entityRefQuery(teamId, ref)) })
   const resolved: (ResolvedEntityRef | undefined)[] = results.map(

@@ -12,7 +12,7 @@ export function metadataOf(provider: OfficialMcpProvider) {
       authorization_endpoint: provider.authorize,
       token_endpoint: provider.token,
       registration_endpoint: provider.register,
-      revocation_endpoint: provider.revoke,
+      ...(provider.revoke ? { revocation_endpoint: provider.revoke } : {}),
       code_challenge_methods_supported: ['S256'],
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code', 'refresh_token'],
@@ -63,9 +63,17 @@ export function fakeProvider(provider: OfficialMcpProvider) {
         201,
       )
     }
-    if (url === provider.token) {
-      const form = new URLSearchParams(body)
+    const form = new URLSearchParams(typeof body === 'string' ? body : '')
 
+    if (url === provider.revoke && form.has('token')) {
+      const token = form.get('token') ?? ''
+
+      state.revoked.push(token)
+      live.delete(token)
+
+      return new Response(null, { status: 200 })
+    }
+    if (url === provider.token) {
       if (form.get('resource') !== provider.resource) return json({ error: 'invalid_target' }, 400)
       if (form.get('grant_type') === 'authorization_code') {
         const code = codes.get(form.get('code') ?? '')
@@ -92,14 +100,6 @@ export function fakeProvider(provider: OfficialMcpProvider) {
       if (scope === undefined) return json({ error: 'invalid_grant' }, 400)
 
       return issue(scope)
-    }
-    if (url === provider.revoke) {
-      const token = new URLSearchParams(body).get('token') ?? ''
-
-      state.revoked.push(token)
-      live.delete(token)
-
-      return new Response(null, { status: 200 })
     }
     if (url === provider.resource) {
       state.bearers.push(new Headers(init.headers).get('authorization') ?? '')

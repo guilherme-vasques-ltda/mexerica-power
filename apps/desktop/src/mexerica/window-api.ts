@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
@@ -116,18 +119,23 @@ export type MexericaWindowApi = SealedWindowApi &
   } & GmailReviewWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  CheckpointsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  AutoCompactionWindowApi &
+  ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
+  mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void
+  onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
@@ -251,6 +259,7 @@ type MexericaBridge = AiBridge & {
     prompt?: string,
     reserveRevision?: string,
     requestId?: string,
+    language?: string,
   ): Promise<{ text: string; language: string | null; reserveUsed?: true }>
   /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
   mexericaTranscribeOnServer(
@@ -258,6 +267,7 @@ type MexericaBridge = AiBridge & {
     teamId: string,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
+    requestId?: string,
   ): Promise<{ text: string; language: string | null }>
   /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
   mexericaTranscribeAsNuphos(

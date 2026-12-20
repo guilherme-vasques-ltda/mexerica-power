@@ -85,6 +85,8 @@ final class ChannelSession {
 
     var posts: [ChannelPost] { stored + ChannelPost.stillSending(stored: stored, sending: sending) }
 
+    func matchesSignIn(_ token: String) -> Bool { self.token == token }
+
     // MARK: - Reading
 
     /// Why the open chat is read again: the poll's tick, a change the server pushed, or its

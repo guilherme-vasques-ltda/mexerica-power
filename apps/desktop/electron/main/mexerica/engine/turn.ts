@@ -272,6 +272,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
     models: [launch.model],
     key: launch.key,
     responsesInput: launch.responsesInput,
+    onModelCall: turn?.onModelCall,
   })
 
   try {

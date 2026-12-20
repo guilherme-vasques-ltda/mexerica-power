@@ -33,9 +33,7 @@ function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; comp
           compact ? 'mt-1 max-w-prose text-[13px] text-secondary' : 'mt-1 text-[13px] text-tertiary'
         }
       >
-        {compact
-          ? t('Connected services receive the audio or text they use and may charge your account.')
-          : t('Mexerica never stores the audio; only the text joins the conversation.')}{' '}
+        {t('Connected services receive the audio or text they use and may charge your account.')}{' '}
         <button
           type="button"
           className="text-secondary underline hover:text-main"
@@ -49,7 +47,7 @@ function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; comp
         <div className="mt-3 space-y-2 text-[12px] text-tertiary">
           <p>
             {t(
-              'Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.',
+              'In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.',
             )}
           </p>
           <p>
@@ -69,7 +67,7 @@ function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; comp
           </p>
           <p>
             {t(
-              'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
+              'When you dictate with your own key, this server sends the recording to the provider, who may charge you.',
             )}
           </p>
           <p>

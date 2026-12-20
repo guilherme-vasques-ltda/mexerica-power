@@ -111,7 +111,7 @@ export async function closeConnection(
           () => openGrant(grant, connectionContext(closing)),
           fetchImpl,
         )
-      : true
+      : false
 
   await officialMcpConnections().deleteOne({ _id: closing._id })
 

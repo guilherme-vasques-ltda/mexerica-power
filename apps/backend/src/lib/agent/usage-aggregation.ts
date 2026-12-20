@@ -1,3 +1,5 @@
+import { nativeModelCallRoutes } from './token-usage-db'
+
 import type { ModelCallCostRollup } from './token-usage-db'
 
 // A single model call writes several records (step_total + input + output +
@@ -30,7 +32,7 @@ export const KIND_TOKEN_SUMS = {
 } as const
 
 const step = { $eq: ['$kind', 'step_total'] }
-const native = { $in: ['$modelCall.route', ['google-generate-content', 'xai-responses']] }
+const native = { $in: ['$modelCall.route', nativeModelCallRoutes] }
 const nativeStep = { $and: [step, native] }
 const nativeCost = { $ifNull: ['$modelCall.cost.usd', '$providerCostUsd'] }
 const pricedNativeStep = { $and: [nativeStep, { $isNumber: nativeCost }] }

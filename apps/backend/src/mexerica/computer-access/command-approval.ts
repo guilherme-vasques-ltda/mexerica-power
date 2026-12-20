@@ -10,15 +10,25 @@ import { randomUUID } from 'node:crypto'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
+import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
-import { SHOWN_COMMAND_CHARS, TOO_LONG, guardToolCall } from '@/mexerica/command-guard/guard'
-
-import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
+import {
+  SHOWN_COMMAND_CHARS,
+  TOO_LONG,
+  guardToolCall,
+  recordGuardBlock,
+} from '@/mexerica/command-guard/guard'
+import {
+  cleanJustification,
+  commandReflection,
+  tryCommandReflection,
+} from '@/mexerica/command-guard/reflection'
 
 import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
 
-import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
+import type { LocalExecDevice } from '@/lib/agent/tools-skilled/local-tools'
+import type { ReflectionAttempt, ReflectionTurn } from '@/mexerica/command-guard/reflection'
 
 /** Agents that send a permission request for each Mexerica tool call. Any other, or none known, is asked here. */
 const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'antigravity'])
@@ -33,23 +43,13 @@ export type CommandApproval = (
   protectedCard?: boolean,
   /** A destructive command: asked for even with Full Access. */
   catastrophic?: boolean,
+  reflect?: ReflectionAttempt,
 ) => Promise<string | null>
-
-const MAX_JUSTIFICATION_CHARS = 200
-
-function cleanJustification(raw: string | undefined): string {
-  if (typeof raw !== 'string') return ''
-
-  return raw
-    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim()
-    .slice(0, MAX_JUSTIFICATION_CHARS)
-}
 
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
   ask: typeof askChatCardOutcome
+  reflect?: typeof commandReflection
   /**
    * When the running turn answers its owner's own chat with this Bot: null otherwise, and
    * the schedule's name when a scheduled Trigger's post in that chat woke it.
@@ -113,15 +113,13 @@ export async function runInOwnerBotChat(
 
 export const defaultCommandApprovalDeps: CommandApprovalDeps = {
   bypass: getSessionBypass,
+  reflect: commandReflection,
   ask: (ctx, card) =>
     askChatCardOutcome(ctx, card, { ...defaultAccessCardDeps, timeoutMs: COMMAND_CARD_WAIT_MS }),
   ownerBotChat: (conversationId, ownerUserId) => runInOwnerBotChat(conversationId, ownerUserId),
 }
 
-/**
- * How long a command card waits. The agent's MCP client gives up on a tool call after 60 s
- * (the MCP SDK's default request timeout, which OpenCode keeps), so the card answers first.
- */
+/** The card answers before the MCP client's 60 s request timeout. */
 export const COMMAND_CARD_WAIT_MS = 45_000
 
 export { SHOWN_COMMAND_CHARS, TOO_LONG }
@@ -157,7 +155,7 @@ export const UNATTENDED_REFUSAL =
  * Resolves null when the call may run, else the refusal the agent is told.
  */
 export function commandApproval(
-  turn: LocalExecTurn & { turnKey?: string },
+  turn: ReflectionTurn,
   agentRuntime: string | undefined,
   deps: CommandApprovalDeps = defaultCommandApprovalDeps,
 ): CommandApproval | undefined {
@@ -165,16 +163,25 @@ export function commandApproval(
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
   const turnKey = turn.turnKey ?? randomUUID()
 
-  return async (device, action, justification, protectedCard, catastrophic) => {
+  return async (device, action, justification, protectedCard, catastrophic, reflect) => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
+    const bypass =
+      !alwaysAsk && !catastrophic && (await deps.bypass(turn.sessionId, owner).catch(() => false))
 
-    if (
-      !alwaysAsk &&
-      !catastrophic &&
-      (await deps.bypass(turn.sessionId, owner).catch(() => false))
-    )
-      return null
+    if (bypass && !reflect) return null
     if (action.length > SHOWN_COMMAND_CHARS) return TOO_LONG(action.length)
+    if (bypass && reflect?.canRetry) {
+      const result = await tryCommandReflection(
+        turn,
+        device,
+        action,
+        justification,
+        reflect,
+        deps.reflect,
+      )
+
+      if (result !== undefined) return result
+    }
     // An automatic turn is asked only in its owner's Bot chat, and the card is the owner's
     // to answer; anywhere else nobody can answer it, so it is refused at once.
     const attended = turn.origin === 'user'
@@ -257,25 +264,33 @@ export function gateComputerTools(
           execute: async (input: Input, options: unknown) => {
             const guard = guardToolCall(name, input)
 
-            if (guard.catastrophic && guard.refusal) return { error: guard.refusal }
+            recordGuardBlock(guard, 'computer_tool')
+            if (guard.refusal) return { error: guard.refusal }
             const action = describe(input)
             const device = devices.find(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
-            const justification = name === 'local_exec' ? text(input.justification) : undefined
-            const refusal =
-              action !== null && device
-                ? await approve(
-                    device,
-                    action,
-                    justification,
-                    name === 'vault_get',
-                    guard.catastrophic,
-                  )
-                : null
 
-            return refusal ? { error: refusal } : inner.execute(input, options)
+            if (action === null || !device) return inner.execute(input, options)
+            const justification = name === 'local_exec' ? text(input.justification) : undefined
+            const reflection: ReflectionAttempt | undefined = guard.risk
+              ? { canRetry: name === 'local_exec', submitted: text(input.reviewReceipt) }
+              : undefined
+            const refusal = await approve(
+              device,
+              action,
+              justification,
+              name === 'vault_get',
+              guard.catastrophic,
+              ...(reflection ? [reflection] : []),
+            )
+
+            const reviewReceipt = reflection?.offered
+
+            if (refusal) return { error: refusal, ...(reviewReceipt && { reviewReceipt }) }
+
+            return inner.execute(input, options)
           },
         },
       ]
