@@ -2,7 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the custom-agent wiring adds its lines */
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { app, BrowserWindow, powerMonitor, shell } from 'electron'
+import * as electron from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
 import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
@@ -27,6 +27,10 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
+import { visionCards } from '../mexerica/vision/cards.ts'
+import { chatImageAccess } from '../mexerica/chat-images/access.ts'
+import { createChatImageService } from '../mexerica/chat-images/service.ts'
+import { createChatImageStore } from '../mexerica/chat-images/store.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
@@ -40,6 +44,7 @@ import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
 import { nativeObservations } from '../mexerica/engine/native-observations.ts'
+import { providerChecks } from '../mexerica/engine/provider-checks.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
@@ -78,6 +83,8 @@ import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
 import type { ImageConnections } from '../mexerica/image-connections.ts'
+
+const { app, BrowserWindow, powerMonitor, shell } = electron
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -116,26 +123,48 @@ export const localProviderCredentials = {
 }
 const providers = localProviders(dataDir, providerKeys, () => controller)
 
+function imageSession() {
+  const { userId, token, signal, epoch, api } = authSession.context()
+  const state = controller.state()
+
+  if (
+    !engineActive(signal) ||
+    !token ||
+    !userId ||
+    userId !== state.userId ||
+    state.connection === 'revoked'
+  )
+    return null
+
+  return { userId, token, signal, epoch, api }
+}
+
 export const vision = createVisionService({
   connections: imageConnections,
   root: dataDir(),
   keys: providerKeys,
-  session: () => {
-    const { userId, token, signal, epoch, api } = authSession.context()
-    const state = controller.state()
-
-    if (
-      !engineActive(signal) ||
-      !token ||
-      !userId ||
-      userId !== state.userId ||
-      state.connection === 'revoked'
-    )
-      return null
-
-    return { userId, signal, epoch, api }
-  },
+  session: imageSession,
 })
+export const chatImages = createChatImageService({
+  session: imageSession,
+  cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
+  authorize: chatImageAccess,
+  discover: (input, signal) => providerChecks('discover', input, signal),
+  store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), {
+    available: () =>
+      electron.safeStorage.isEncryptionAvailable() &&
+      !(
+        process.platform === 'linux' &&
+        electron.safeStorage.getSelectedStorageBackend() === 'basic_text'
+      ),
+    seal: (value) => electron.safeStorage.encryptString(value),
+    open: (value) => electron.safeStorage.decryptString(value),
+  }),
+})
+imageConnections.changed = () => {
+  vision.refresh()
+  chatImages.refresh()
+}
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
@@ -144,6 +173,7 @@ export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
 function broadcastState(): void {
   skybergaConnectionChanged()
   vision.refresh()
+  chatImages.refresh()
   const state = getLocalRuntimeState()
 
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('localRuntime:state', state)
@@ -478,6 +508,7 @@ export function stopLocalRuntime(): Promise<void> {
   closeEngine()
   mexericaAi.close()
   vision.close()
+  chatImages.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()
   stopEngineUpdates()
