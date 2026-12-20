@@ -64,11 +64,10 @@ enum BotVoiceAPI {
 
     /// The person's own Bot reading one part of a reply with the voice saved for it; the body carries no other choice.
     /// `reserveRevision`: the read aloud revision whose backup is in force, which lets the server use it once (MEP-1449).
-    static func speech(botId: String, text: String, teamId: String, token: String, reserveRevision: String? = nil) async throws
+    static func speech(botId: String, text: String, teamId: String, token: String, ifRevision: String, reserveRevision: String? = nil) async throws
         -> (audio: Data, reserveUsed: Bool) {
-        var fields: [String: Any] = ["botId": botId, "text": text]
-        fields.merge(VoiceReserve.jsonMarks(revision: reserveRevision, inForce: reserveRevision != nil)) { _, new in new }
-        let body = try JSONSerialization.data(withJSONObject: fields)
+        let body = try JSONSerialization.data(withJSONObject: BotVoiceChange.speech(botId: botId, text: text, ifRevision: ifRevision,
+                                                                                    reserveRevision: reserveRevision))
         let answer = try await VoiceAPI.checkedAnswer("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true,
                                                       query: team(teamId))
         return (answer.data, answer.reserveUsed)

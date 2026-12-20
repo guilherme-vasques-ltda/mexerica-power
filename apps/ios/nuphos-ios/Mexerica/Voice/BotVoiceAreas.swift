@@ -433,6 +433,14 @@ struct BotVoiceAreasOffer: Equatable, Sendable {
 
 /// The bodies the new routes take, and how a change to several Bots is split.
 enum BotVoiceChange {
+    /// One part of a Bot's read aloud. Every part of a reading carries the read aloud revision read once before it,
+    /// so a change made elsewhere meanwhile is refused by the server instead of read with other settings.
+    static func speech(botId: String, text: String, ifRevision: String, reserveRevision: String?) -> [String: Any] {
+        var fields: [String: Any] = ["botId": botId, "text": text, "ifRevision": ifRevision]
+        fields.merge(VoiceReserve.jsonMarks(revision: reserveRevision, inForce: reserveRevision != nil)) { _, new in new }
+        return fields
+    }
+
     /// `Change<A>`: `value: null` removes the Bot's own setting for the area.
     /// With `keepValue`, only the read aloud backup changes (MEP-1449); a kept backup is left out and stays as saved.
     static func body(value: BotVoiceValue?, ifRevision: String, keepValue: Bool = false,

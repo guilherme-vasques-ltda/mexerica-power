@@ -72,9 +72,11 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
                     guard session.token == token else { throw CancellationError() }
                     if reader == ReadAloudText.device {
                         await speak(part, voice: bot?.deviceVoice)
-                    } else if case .bot(let botId, let teamId, let backup) = bot {
+                    } else if case .bot(let botId, let teamId, let revision, let backup) = bot {
                         guard let token else { throw CancellationError() }
-                        let answer = try await BotVoiceAPI.speech(botId: botId, text: part, teamId: teamId, token: token, reserveRevision: backup?.revision)
+                        // A refusal, a changed revision (409) included, ends the reading: it is never sent again.
+                        let answer = try await BotVoiceAPI.speech(botId: botId, text: part, teamId: teamId, token: token, ifRevision: revision,
+                                                                  reserveRevision: backup?.revision)
                         try Task.checkCancellation()
                         if answer.reserveUsed, let backup { reserveNote = (id, backup.provider) }
                         try await play(answer.audio)
@@ -190,8 +192,9 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
 /// provider voice saved for the Bot, read by the server with the person's key.
 enum BotReadRoute: Equatable {
     case device(voice: String?)
-    /// `backup`: the Bot's read aloud revision whose backup is in force, and its provider (MEP-1449).
-    case bot(id: String, teamId: String, backup: BotReadBackup? = nil)
+    /// `revision`: the Bot's read aloud revision read before the reading, sent with each of its parts.
+    /// `backup`: the backup in force for that revision, and its provider (MEP-1449).
+    case bot(id: String, teamId: String, revision: String, backup: BotReadBackup? = nil)
 
     var reader: String {
         if case .device = self { return ReadAloudText.device }
@@ -286,7 +289,7 @@ struct ReadAloudButton: View {
                         saved.inForce(primary: provider, offer: reserve, area: .readAloud)
                             ? BotReadBackup(revision: view.revision, provider: saved.reserve.destination) : nil
                     }
-                    reader.toggle(id: id, text: text, session: session, bot: .bot(id: bot.id, teamId: bot.teamId, backup: backup)) { failure = $0 }
+                    reader.toggle(id: id, text: text, session: session, bot: .bot(id: bot.id, teamId: bot.teamId, revision: view.revision, backup: backup)) { failure = $0 }
                 }
             }
         }

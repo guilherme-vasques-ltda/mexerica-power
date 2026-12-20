@@ -136,6 +136,15 @@ enum BotVoiceAreasTests {
                   == #"{"ifRevision":"r2","value":{"choice":{"model":"gpt-live-1.2","provider":"openai","voice":"marin"},"enabled":true}}"#,
                   "undo puts back what was there, at the new revision")
         }
+
+        // Every part of a Bot's read aloud names the revision read before the reading, with or without a backup.
+        check(wire(BotVoiceChange.speech(botId: "BOT", text: "One.", ifRevision: "r7", reserveRevision: nil))
+              == #"{"botId":"BOT","ifRevision":"r7","text":"One."}"#, "a part without a backup still names the revision")
+        check(wire(BotVoiceChange.speech(botId: "BOT", text: "Two.", ifRevision: "r7", reserveRevision: "r7"))
+              == #"{"botId":"BOT","ifRevision":"r7","reserveRevision":"r7","reserveVersion":1,"text":"Two."}"#,
+              "a part with a backup names the same revision and both backup marks")
+        let parts = ["One.", "Two.", "Three."].map { BotVoiceChange.speech(botId: "BOT", text: $0, ifRevision: "r7", reserveRevision: nil)["ifRevision"] as? String }
+        check(parts == ["r7", "r7", "r7"], "the revision stays the same for the whole reading")
     }
 
     static func batches() {
