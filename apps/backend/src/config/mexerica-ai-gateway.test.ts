@@ -15,6 +15,7 @@ const keys = [
   'MEXERICA_AI_GATEWAY_DAILY_TOKENS',
   'MEXERICA_AI_GATEWAY_DAILY_USD',
   'MEXERICA_AI_GATEWAY_L2_PRUNE',
+  'MEXERICA_AI_GATEWAY_STABLE_PREFIX',
   'MEXERICA_AI_GATEWAY_HOSTED_TOOLS',
   'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS',
   'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD',
@@ -198,4 +199,13 @@ test('enables pruning only by explicit deployment configuration', () => {
   expect(mexericaAiGatewayConfig()).toHaveProperty('l2Prune', true)
   process.env.MEXERICA_AI_GATEWAY_L2_PRUNE = 'false'
   expect(mexericaAiGatewayConfig()).toHaveProperty('l2Prune', false)
+})
+
+test('enables stable prefix only by explicit deployment configuration', () => {
+  delete process.env.MEXERICA_AI_GATEWAY_STABLE_PREFIX
+  expect(mexericaAiGatewayConfig()).toHaveProperty('stablePrefix', false)
+  process.env.MEXERICA_AI_GATEWAY_STABLE_PREFIX = 'true'
+  expect(mexericaAiGatewayConfig()).toHaveProperty('stablePrefix', true)
+  process.env.MEXERICA_AI_GATEWAY_STABLE_PREFIX = 'false'
+  expect(mexericaAiGatewayConfig()).toHaveProperty('stablePrefix', false)
 })

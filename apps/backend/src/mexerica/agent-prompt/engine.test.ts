@@ -84,6 +84,7 @@ describe('an Engine conversation with the core prompt on', () => {
     expect(core.startsWith('Mexerica is a workspace')).toBe(true)
     expect(text).toBe(`${MARKER}${core}\n\n${block}`)
     expect(text).toContain('Your actions here are the only ones you have.')
+    expect(core.slice(core.indexOf('# Truth'))).toContain('exact requested format')
     expect(block.indexOf('<nuphos_bot_role>')).toBeGreaterThan(
       block.indexOf('<nuphos_bot_identity>'),
     )
