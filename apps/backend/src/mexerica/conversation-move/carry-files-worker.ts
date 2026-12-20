@@ -226,7 +226,7 @@ export async function runConversationFileImport(moveId: string): Promise<void> {
     failed === 0 ? 'done' : delivered === 0 ? 'failed' : 'partial'
 
   if (!(await finish(moveId, lease, files, status))) return
-  if (status === 'done' || status === 'partial') await stampMovedFiles(record)
+  if (delivered > 0) await stampMovedFiles(record)
 }
 
 export async function sweepConversationFileImports(): Promise<void> {

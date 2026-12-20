@@ -9,6 +9,7 @@ import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runt
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
 import {
+  abandonConversationFileMove,
   beginConversationFileImport,
   conversationFileMoveView,
   kickConversationFileImport,
@@ -154,6 +155,9 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       via: 'runtime_move',
       client: requestClient((name) => c.req.header(name)),
     },
+  }).catch(async (error: unknown) => {
+    if (staged) await abandonConversationFileMove(staged.moveId)
+    throw error
   })
   const files = staged ? await beginConversationFileImport(staged.moveId) : undefined
   const by = { actorUserId: userId, via: 'conversation_move' as const }

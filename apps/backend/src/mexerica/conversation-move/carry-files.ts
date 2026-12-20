@@ -180,6 +180,13 @@ export async function stageConversationMoveFiles(input: {
   }
 }
 
+/** A staged move whose conversation never moved: its copies are not imported anywhere. */
+export async function abandonConversationFileMove(moveId: string): Promise<void> {
+  await conversationFileMoves()
+    .updateOne({ _id: moveId, status: 'staging' }, { $set: { status: 'failed' } })
+    .catch(() => {})
+}
+
 export async function beginConversationFileImport(
   moveId: string,
 ): Promise<ConversationFileMoveSummary> {
