@@ -142,6 +142,8 @@ export function mexericaAiGatewayConfig() {
     estimate: price,
     /** Whether to shorten eligible old client tool results in large outbound requests. */
     l2Prune: bool('MEXERICA_AI_GATEWAY_L2_PRUNE', false),
+    /** Whether to move volatile blocks out of the system prompt for KV-cache prefix stability. */
+    stablePrefix: bool('MEXERICA_AI_GATEWAY_STABLE_PREFIX', false),
     /**
      * Whether a request may carry a tool the provider runs inside it (search and the like). Off by
      * default: such a tool can spend beyond the request's own tokens, so it is refused unless the

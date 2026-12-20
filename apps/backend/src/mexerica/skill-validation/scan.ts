@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto'
 import { MAX_SKILL_UPLOAD_BYTES } from '@/lib/agent/skill-store/service/types'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 
+import { checkSkillReadiness } from './readiness'
+
+import type { SkillReadinessWarning } from './readiness'
+
 export const SKILL_SCAN_POLICY = 2
 export const SKILL_SCAN_LIMITS = { files: 1_000, bytes: 25_000_000 }
 const SCAN_MS = 2_000
@@ -13,13 +17,19 @@ export type ScanFailure =
   | { outcome: 'incomplete'; reason: 'unreadable' | 'limit' }
 
 type ScanDecision = { outcome: 'pass' } | ScanFailure
-export type SkillScan = ScanDecision & { policy: number; digest: string | null }
+export type SkillScan = ScanDecision & {
+  policy: number
+  digest: string | null
+  warnings: SkillReadinessWarning[]
+}
 type ScanOptions = {
   secret?: typeof findEmbeddedSecret
   now?: () => number
   deadline?: number
   allowMissingEntry?: boolean
   sourcePath?: string
+  /** Target skill folder name for readiness checks when it differs from `sourcePath`. */
+  readinessName?: string
 }
 
 export function isSafeSkillPath(path: string): boolean {
@@ -130,13 +140,19 @@ async function inspectSkill(
     deadline,
     allowMissingEntry,
     sourcePath,
+    readinessName,
   }: ScanOptions & { now: () => number; deadline: number },
   signal: AbortSignal,
 ): Promise<SkillScan> {
-  const result = (decision: ScanDecision, digest: string | null = null): SkillScan => ({
+  const result = (
+    decision: ScanDecision,
+    digest: string | null = null,
+    warnings: SkillReadinessWarning[] = [],
+  ): SkillScan => ({
     ...decision,
     policy: SKILL_SCAN_POLICY,
     digest,
+    warnings,
   })
 
   if (exceedsSkillScanLimits([...files.values()].map((file) => file.byteLength)))
@@ -193,7 +209,13 @@ async function inspectSkill(
   if (now() > deadline) return result({ outcome: 'incomplete', reason: 'limit' }, digest)
   if (incomplete) return unreadable()
 
-  return result(review ?? { outcome: 'pass' }, digest)
+  if (review) return result(review, digest)
+
+  return result(
+    { outcome: 'pass' },
+    digest,
+    checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),
+  )
 }
 
 async function detectSecret(

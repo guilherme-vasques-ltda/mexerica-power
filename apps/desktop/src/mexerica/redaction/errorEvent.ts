@@ -1,16 +1,18 @@
-// The window's error reports, cleaned by the rules the server shares (packages/redaction) before
-// posthog-js sends them: exceptions and renderer_error events, every property but the project key.
+// The window's error reports and pageviews, cleaned by the rules the server shares
+// (packages/redaction) before posthog-js sends them: every property but the project key. A
+// pageview never carries a page title, which can be a conversation, document or sheet name.
 import { redactDeep } from '../../../../../packages/redaction/src/redact.ts'
 
 import type { CaptureResult } from 'posthog-js'
 
-const ERROR_EVENTS = new Set(['$exception', 'renderer_error'])
+const CLEANED_EVENTS = new Set(['$exception', 'renderer_error', '$pageview'])
 
 export function redactErrorEvent(event: CaptureResult | null): CaptureResult | null {
-  if (!event || !ERROR_EVENTS.has(event.event)) return event
-  const { token, ...rest }: Record<string, unknown> = event.properties
+  if (!event || !CLEANED_EVENTS.has(event.event)) return event
+  const { token, ...props }: Record<string, unknown> = event.properties
 
-  event.properties = { ...redactDeep(rest), ...(token === undefined ? {} : { token }) }
+  if (event.event === '$pageview') delete props.title
+  event.properties = { ...redactDeep(props), ...(token === undefined ? {} : { token }) }
 
   return event
 }
