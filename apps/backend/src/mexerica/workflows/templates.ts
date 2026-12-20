@@ -1,0 +1,47 @@
+// Workflows (MEP-1389): the starter templates the app offers when someone creates a workflow.
+// The app localizes titles from the template id and stage key; the English titles are fallbacks.
+import type { StageKind } from './policy'
+
+export type WorkflowTemplateStage = {
+  key: string
+  title: string
+  kind: StageKind
+  timeoutMinutes: number
+}
+
+export type WorkflowTemplate = {
+  id: string
+  title: string
+  stages: WorkflowTemplateStage[]
+}
+
+export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
+  {
+    id: 'triage-fix-approve-pr',
+    title: 'Triage, fix and approve a PR',
+    stages: [
+      { key: 'triage', title: 'Triage', kind: 'agent_step', timeoutMinutes: 60 },
+      { key: 'fix', title: 'Fix', kind: 'agent_step', timeoutMinutes: 120 },
+      { key: 'approve', title: 'Approve', kind: 'human_approval', timeoutMinutes: 1440 },
+      { key: 'announce', title: 'Announce', kind: 'notify', timeoutMinutes: 5 },
+    ],
+  },
+  {
+    id: 'incident-triage',
+    title: 'Triage an incident',
+    stages: [
+      { key: 'triage', title: 'Triage', kind: 'agent_step', timeoutMinutes: 30 },
+      { key: 'approve', title: 'Approve', kind: 'human_approval', timeoutMinutes: 720 },
+      { key: 'update', title: 'Update', kind: 'notify', timeoutMinutes: 5 },
+    ],
+  },
+  {
+    id: 'review-and-publish',
+    title: 'Review and publish',
+    stages: [
+      { key: 'review', title: 'Review', kind: 'agent_step', timeoutMinutes: 60 },
+      { key: 'approve', title: 'Approve', kind: 'human_approval', timeoutMinutes: 1440 },
+      { key: 'publish', title: 'Publish', kind: 'notify', timeoutMinutes: 5 },
+    ],
+  },
+]

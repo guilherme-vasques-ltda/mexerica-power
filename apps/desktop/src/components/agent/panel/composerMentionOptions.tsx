@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Laptop, LifeBuoy } from 'lucide-react'
+import { Cpu, Laptop, LifeBuoy } from 'lucide-react'
 import { useId } from 'react'
 
 import { t } from '../../../i18n'
@@ -30,6 +30,7 @@ const SECTION_TITLES: Record<MentionOption['kind'], string> = {
   device: t('Computers'),
   session: t('Bots and tasks'),
   dev: t('Mexerica team|support report'),
+  model: t('Models'),
 }
 
 function MentionOptionRow({
@@ -85,6 +86,14 @@ function MentionOptionRow({
           detail={t('Report a problem|support report')}
         />
       )
+    case 'model':
+      return (
+        <Row
+          icon={<Cpu size={16} className="shrink-0 text-tertiary" />}
+          label={option.model.label}
+          detail={option.model.provider}
+        />
+      )
   }
 }
 
@@ -109,7 +118,7 @@ export function MentionPicker({
 }) {
   const headingId = useId()
   // Each kind is contiguous; `index` stays the option's place in the whole list.
-  const sections = (['member', 'device', 'session', 'dev'] as const)
+  const sections = (['member', 'device', 'session', 'model', 'dev'] as const)
     .map((kind) => ({
       kind,
       rows: options.flatMap((option, index) => (option.kind === kind ? [{ option, index }] : [])),

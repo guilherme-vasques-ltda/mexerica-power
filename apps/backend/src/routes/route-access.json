@@ -662,6 +662,7 @@
   "GET /teams/:teamId/cloudflare-accounts/:accountId/zones/:zoneId/dns-records": "member",
   "GET /teams/:teamId/clusters": "member",
   "GET /teams/:teamId/connection-names/:service": "member",
+  "GET /teams/:teamId/mexerica/github-account-rules": "member",
   "GET /teams/:teamId/connectors": "member",
   "GET /teams/:teamId/cost-dashboards": "member",
   "GET /teams/:teamId/cost-dashboards/:dashboardId": "member",
@@ -1379,6 +1380,7 @@
   "PUT /teams/:teamId/mcp-connection-icons/:serverId": "admin",
   "PUT /teams/:teamId/meetings/recall-account": "admin",
   "PUT /teams/:teamId/mexerica-chat-previews/settings": "admin",
+  "PUT /teams/:teamId/mexerica/github-account-rules": "member",
   "PUT /teams/:teamId/mexerica-home/sections": "member",
   "PUT /teams/:teamId/mexerica-skill-approval/policy": "admin",
   "PUT /teams/:teamId/mexerica-skill-links/mode": "member",
@@ -1625,5 +1627,15 @@
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/linear/graphql": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/write": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/read": "user",
-  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user"
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user",
+  "GET /teams/:teamId/mexerica-projects/:projectId/workflows": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/workflows/workflow-templates": "member",
+  "PATCH /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId": "member",
+  "DELETE /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId/runs": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/decide": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/pause": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/resume": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel": "member"
 }

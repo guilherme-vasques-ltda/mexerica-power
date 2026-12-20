@@ -2,8 +2,10 @@
 // Wire-level types for the OpenAB ACP client and the session-creation
 // options it forwards to the runtime's inner claude-agent-acp session.
 import { runsBehindAcpShim } from './runtime-provider'
+import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
 
 import type { ProjectMemoryGrant } from './private-task'
+import type { TurnUndoContext } from '@/mexerica/turn-undo/meta'
 import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
 import type { OpenAbProvider } from './runtime-provider'
@@ -205,6 +207,7 @@ export type PromptSessionContext = {
   executionId?: string
   /** Mexerica: registers the active turn's watchdog while `session/prompt` runs. */
   onWatchdog?: (watchdog: TurnWatchdog) => () => void
+  turn?: Partial<TurnUndoContext>
 }
 
 // Re-presents the turn's session context on every prompt. OpenAB stores it for
@@ -218,6 +221,7 @@ export function promptMeta(
     ...(context
       ? {
           ...(context.executionId ? { 'ai.mexerica/executionId': context.executionId } : {}),
+          ...turnUndoMeta(context.turn),
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
           ...(context.computerWaitDelivery
             ? {

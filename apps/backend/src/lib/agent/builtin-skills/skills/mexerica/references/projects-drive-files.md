@@ -11,6 +11,7 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Visibility:** `team` (everyone in the team), `private` (owner only), or `members` (selected members).
 - **Shared project memory:** up to **24 notes** (max 800 chars each) and **24 decisions** (max 500 chars each), searchable with hybrid search. Plaintext credentials are rejected automatically. In a task's turn, only notes written by someone who can edit the project or by someone taking part in the task enter.
 - **Private project notes ("Only me"):** end-to-end encrypted with **`A256GCM`** using your **Vault** key — the server never reads or indexes them. Requires this computer to be enrolled in your Vault.
+- **Workflows:** each project can hold workflows made of agent steps, human approvals, gate checks and notices. A workflow runs only inside the conversation it belongs to, and its project page shows workflows, open runs and runs that ended in the last 7 days. Pause, resume or cancel runs there, or approve a waiting step. By default up to **2 runs of one workflow** run at once, and a workflow can have at most **20 open runs** waiting at once. The server owner can switch Workflows off for the whole server; the workflow screen arrives with an app update. See **Automations, Automation Calendar, Triggers & Loops** for the stage kinds and permissions.
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
 
@@ -38,6 +39,9 @@ What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review*
 
 ### Saving and sending changes for review
 A Task with a worktree shows a **Send for review** button when it has local changes or commits ahead of its base branch (it reads **Send changes** once a review is already open). The button opens a small dialog with a summary of the changes and three steps: **Saving** commits the changes on this computer, **Sending** pushes the branch to GitHub, and **Opening review** creates the Pull Request (or reuses the open one). You can stop between steps with **Cancel**: whatever was already saved stays on this computer and the dialog says where it stopped. The step that saves changes refuses files that look like secrets (such as `.env` files or keys) and lists them so you can add them to `.gitignore`. The button is on by default; turn it off under **Manage worktree** → **Save and send button**.
+
+## Mobile simulator (Desktop)
+Open a project conversation on this computer, open the conversation menu and choose **Mobile simulator** to see your app next to the chat while the Bot edits the code. On a Mac with Xcode you can use an iPhone simulator; on Mac, Windows or Linux with Android Studio you can use an Android emulator. Pick a device and choose **Turn on** to see its screen. **Open in Simulator** opens the iPhone simulator app on the Mac. Live view and touch controls arrive in a next version. To hide the option, open **Settings → Appearance** and turn off the **Mobile simulator** switch.
 
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.

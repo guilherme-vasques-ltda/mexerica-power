@@ -20,6 +20,7 @@ import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
@@ -27,6 +28,7 @@ import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
+import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
@@ -83,9 +85,11 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
+  ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
   ...CONVERSATION_FILE_MOVES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
+  ...CLOUD_MACHINES_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
