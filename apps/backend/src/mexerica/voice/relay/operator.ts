@@ -170,11 +170,12 @@ export class LiveOperator {
       action: this.tasks.get(task ?? ''),
     })
       .then((ask) => this.options.router(ask))
-      .catch(() => undefined)
+      .catch(() => false as const)
       .finally(() => this.working--)
+
     if (this.done || utterance.revision !== this.ledger.revision) return
     if (proposal) await this.act(proposal, utterance, task)
-    else if (proposal === undefined && task !== null && task === this.latestTask) {
+    else if (proposal === false && task !== null && task === this.latestTask) {
       if (
         this.ledger.ownWords(utterance) &&
         !heldBack(utterance, this.options, this.cardSet !== '')
