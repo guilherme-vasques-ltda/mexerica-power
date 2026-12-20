@@ -1,6 +1,8 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
+import { clearAutomaticMembers, recordTaskRunAttention } from '@/mexerica/task-completion/attention'
+import { recoverAutoArchiveForAttention } from '@/mexerica/task-completion/restore'
 
 import { hasAnyLifecycle } from './lifecycle'
 
@@ -24,14 +26,19 @@ export async function wakeConversationLifecycle(
       { sessionId },
       {
         projection: {
+          archivedAt: 1,
           memberSettledAt: 1,
           memberSnoozedUntil: 1,
           memberSnoozeWoke: 1,
+          taskCompletion: 1,
         },
       },
     )
 
+    if (conversation?.archivedAt) await recoverAutoArchiveForAttention(sessionId, now)
     if (!conversation || !hasAnyLifecycle(conversation as MemberLifecycleFields)) return
+    if (conversation.taskCompletion)
+      await clearAutomaticMembers(conversation, conversation.taskCompletion)
     const snoozed = (conversation as MemberLifecycleFields).memberSnoozedUntil ?? {}
     const woke = Object.keys(snoozed)
     const set = Object.fromEntries(
@@ -53,6 +60,7 @@ export async function wakeConversationLifecycle(
 type Runnable = {
   sessionId: string
   frames: readonly string[]
+  createdAt?: number
   abortController: { signal: { aborted: boolean } }
   awaitingAuthorization?: boolean
   awaitingDecision?: string
@@ -68,6 +76,8 @@ export function wakeConversationForRun(run: Runnable): void {
       awaitingDecision: run.awaitingDecision,
     })
 
+    if (run.createdAt !== undefined)
+      void recordTaskRunAttention(run.sessionId, run.createdAt, outcome?.kind !== 'finished')
     if (outcome?.kind === 'failed') void wakeConversationLifecycle(run.sessionId, 'failed')
     else if (outcome?.kind === 'approval') void wakeConversationLifecycle(run.sessionId, 'approval')
   } catch (err) {

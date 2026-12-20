@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+
+import { afterEach, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { WorkflowRun, WorkflowStage } from './model'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+dom.localStorage.setItem('nuphos.locale', 'pt-BR')
+
+const stages: WorkflowStage[] = [
+  { key: 'work', title: 'Trabalho', kind: 'agent_step', timeoutMinutes: 60, instructions: 'Work' },
+  { key: 'approve', title: 'Aprovar', kind: 'human_approval', timeoutMinutes: 60, prompt: 'Ok?' },
+  { key: 'announce', title: 'Anunciar', kind: 'notify', timeoutMinutes: 5, message: 'Done' },
+]
+
+const { createRoot } = await import('react-dom/client')
+const { StageLine } = await import('./StageLine')
+const { stageStates } = await import('./stage-state')
+
+const roots: { root: ReturnType<typeof createRoot>; container: HTMLElement }[] = []
+
+async function mount(status: WorkflowRun['status'], stageIndex: number) {
+  const container = dom.document.createElement('div') as unknown as HTMLElement
+
+  dom.document.body.append(container as never)
+  const root = createRoot(container)
+
+  await act(async () =>
+    root.render(createElement(StageLine, { stages, run: { status, stageIndex } })),
+  )
+  roots.push({ root, container })
+
+  return container
+}
+
+afterEach(async () => {
+  for (const { root, container } of roots.splice(0)) {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})
+
+test('stage states follow the run status and current stage', () => {
+  assert.deepEqual(stageStates(stages, { status: 'running', stageIndex: 1 }), [
+    'done',
+    'current',
+    'pending',
+  ])
+  assert.deepEqual(stageStates(stages, { status: 'waiting_approval', stageIndex: 1 }), [
+    'done',
+    'waiting',
+    'pending',
+  ])
+  assert.deepEqual(stageStates(stages, { status: 'paused', stageIndex: 1 }), [
+    'done',
+    'current',
+    'pending',
+  ])
+  assert.deepEqual(stageStates(stages, { status: 'failed', stageIndex: 1 }), [
+    'done',
+    'failed',
+    'pending',
+  ])
+  assert.deepEqual(stageStates(stages, { status: 'completed', stageIndex: 2 }), [
+    'done',
+    'done',
+    'done',
+  ])
+  assert.deepEqual(stageStates(stages, { status: 'cancelled', stageIndex: 1 }), [
+    'done',
+    'pending',
+    'pending',
+  ])
+})
+
+test('a stage waiting for a person says so in words and marks aria-current', async () => {
+  const container = await mount('waiting_approval', 1)
+  const items = [...container.querySelectorAll('li')]
+
+  assert.equal(container.querySelector('ol')?.getAttribute('aria-label'), 'Etapas')
+  assert.equal(items.length, 3)
+  assert.equal(items[0]?.getAttribute('data-stage-state'), 'done')
+  assert.equal(items[0]?.textContent, 'TrabalhoConcluído')
+  assert.equal(items[1]?.getAttribute('data-stage-state'), 'waiting')
+  assert.equal(items[1]?.getAttribute('aria-current'), 'step')
+  assert.equal(items[1]?.textContent, 'AprovarAguardando aprovação')
+  assert.match(items[1]?.querySelector('svg')?.getAttribute('class') ?? '', /text-status-attention/)
+  assert.equal(items[2]?.getAttribute('data-stage-state'), 'pending')
+  assert.equal(items[2]?.textContent, 'AnunciarAinda não')
+})
+
+test('a failed or running stage is visible without relying on color alone', async () => {
+  const failed = await mount('failed', 0)
+
+  assert.equal(failed.querySelectorAll('li')[0]?.getAttribute('data-stage-state'), 'failed')
+  assert.equal(failed.querySelectorAll('li')[0]?.getAttribute('aria-current'), null)
+  assert.match(failed.querySelectorAll('li')[0]?.textContent ?? '', /Falhou/)
+  assert.match(
+    failed.querySelectorAll('li')[0]?.querySelector('svg')?.getAttribute('class') ?? '',
+    /text-status-danger/,
+  )
+  const running = await mount('running', 0)
+
+  assert.equal(running.querySelectorAll('li')[0]?.getAttribute('data-stage-state'), 'current')
+  assert.equal(running.querySelectorAll('li')[0]?.getAttribute('aria-current'), 'step')
+  assert.match(running.querySelectorAll('li')[0]?.textContent ?? '', /Em andamento/)
+  assert.match(
+    running.querySelectorAll('li')[0]?.querySelector('svg')?.getAttribute('class') ?? '',
+    /animate-spin/,
+  )
+})

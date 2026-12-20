@@ -24,8 +24,14 @@ import { returnTime } from '../../views/inbox/snooze'
 import { SnoozeItems, SnoozeMenu } from '../../views/inbox/SnoozeMenu'
 
 import { useConversationLifecycleEnabled } from './preference'
-import { useConversationLifecycleActions, useConversationArchiveGate } from './queries'
+import {
+  useConversationLifecycleActions,
+  useConversationArchiveGate,
+  useConversationLifecycleStatus,
+} from './queries'
 import { SnoozeUntilDialog } from './SnoozeUntilDialog'
+import { TaskCompletionNote } from './TaskCompletionNote'
+import { useTaskCompletionAction, useTaskCompletionPreference } from './taskCompletion'
 
 import type { ConversationLifecycle, ConversationLifecycleChange } from './contract'
 
@@ -47,7 +53,7 @@ function useLifecycleState(initial: ConversationLifecycle, teamId: string) {
     return next
   }
 
-  return { current, update, pending }
+  return { current, setCurrent, update, pending }
 }
 
 /** The first button: back to active when concluded or snoozed, else Done for now. */
@@ -73,13 +79,28 @@ export function TaskLifecycleButtons({
   canArchive?: boolean
 }) {
   const enabled = useConversationLifecycleEnabled()
-  const { current, update, pending } = useLifecycleState(lifecycle, teamId)
+  const preference = useTaskCompletionPreference().data
+  const automatic = preference?.supported ? preference : null
+  const detail = useConversationLifecycleStatus(teamId, automatic ? sessionId : undefined, true)
+  const { current, setCurrent, update, pending } = useLifecycleState(
+    (automatic && detail.data?.lifecycle) || lifecycle,
+    teamId,
+  )
+  const completion = useTaskCompletionAction(teamId)
   const gate = useConversationArchiveGate(teamId)
   const settled = Boolean(current.settledAt)
   const snoozed = Boolean(current.snoozedUntil)
+  const completedAt = automatic ? current.automaticCompletion?.completedAt : null
+  const runCompletion = async (action: Parameters<typeof completion.run>[1]) => {
+    const next = await completion.run(sessionId, action)
+
+    if (next) setCurrent(next)
+  }
 
   if (!enabled) return null
-  const primary = primaryAction(settled, snoozed)
+  const primary = completedAt
+    ? { label: t('Undo completion'), icon: RotateCcw, change: null }
+    : primaryAction(settled, snoozed)
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-lifecycle-actions>
@@ -87,8 +108,12 @@ export function TaskLifecycleButtons({
         type="button"
         variant="secondary"
         size="sm"
-        disabled={pending}
-        onClick={() => void update(sessionId, primary.change)}
+        disabled={pending || completion.pending}
+        onClick={() =>
+          void (completedAt
+            ? runCompletion({ automaticCompletion: 'undo', completedAt })
+            : primary.change && update(sessionId, primary.change))
+        }
       >
         <primary.icon aria-hidden className="size-3.5" />
         {primary.label}
@@ -117,6 +142,14 @@ export function TaskLifecycleButtons({
           <Archive aria-hidden className="size-3.5" />
           {t('Archive Task')}
         </Button>
+      )}
+      {automatic && (
+        <TaskCompletionNote
+          lifecycle={current}
+          enabled={automatic.enabled}
+          pending={completion.pending}
+          onAction={(action) => void runCompletion(action)}
+        />
       )}
       {gate.dialog}
     </div>

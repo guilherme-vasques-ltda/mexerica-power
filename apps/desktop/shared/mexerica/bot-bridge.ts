@@ -48,6 +48,8 @@ export type BridgeCapabilities = {
   privateAddress: BridgeProviderId[]
   /** The server stores when a Bot that comes by on its own checks in; false on older servers. */
   schedule: boolean
+  /** Per-request progress on Grok and Muse; absent on older servers. */
+  delivery?: 1
 }
 export type { CheckInHours }
 
@@ -78,6 +80,13 @@ export type BridgeLink = {
     paused?: boolean
     /** A message sent here that Grok has not fetched yet. */
     waiting?: boolean
+    /** Latest unexpired request for the active grant, on Grok and Muse only. */
+    delivery?: {
+      requestId: string
+      noticeAcceptedAt?: string
+      fetchedAt?: string
+      answeredAt?: string
+    }
   }[]
 }
 export type BellView =

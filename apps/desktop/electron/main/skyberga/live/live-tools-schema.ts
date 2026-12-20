@@ -199,6 +199,8 @@ export const toolInstructions =
   'Then wait for its result before saying anything about the outcome. ' +
   'Say it worked only when the result has ok: true. When ok is false, tell the user plainly ' +
   'why, from the reason: actions_disabled means acting is turned off in Skyberga settings; ' +
+  'apps_off means "Open and use apps" is turned off in Computer settings, so ask the user to ' +
+  'turn it on there to let you act; ' +
   'show_mode means this session only shows, so ask the user to switch it to Act; ' +
   'protected_app means that app or field is protected; person_busy means the user is using ' +
   'the mouse or keyboard; cancelled means the user declined or stopped it; ' +

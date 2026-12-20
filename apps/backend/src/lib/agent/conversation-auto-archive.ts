@@ -1,17 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { retryArchivedHomes, retryArchivedTaskTriggers } from '@/lib/agent/archive-cleanup'
-import {
-  archiveUpdate,
-  isBotChat,
-  restoreArchivedConversation,
-  withdrawQuestionsAbout,
-} from '@/lib/agent/db/archive'
+import { isBotChat, restoreArchivedConversation } from '@/lib/agent/db/archive'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { reclaimSessionHomes } from '@/lib/claude-code-preview/runtime-session-home'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 import { NOT_BERGA } from '@/mexerica/berga/marker'
+import { recoverProtectedAutoArchives, safelyArchiveIdle } from '@/mexerica/task-completion/archive'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { Filter } from 'mongodb'
@@ -45,28 +41,16 @@ export async function archiveIdleConversations(now = new Date()): Promise<number
   const filter = idleConversationFilter(now, idleDays)
   // A Bot's chat is part of its Bot and only ever moves with it (see `botUnit`).
   const bots = (await botChats(filter)).map(({ chat }) => chat.sessionId)
-  const result = await agentConversations().updateMany(
-    { ...filter, sessionId: { $nin: bots } },
-    archiveUpdate(now, { source: 'auto_archive' }),
-  )
+  const archived = await safelyArchiveIdle({ ...filter, sessionId: { $nin: bots } }, now)
 
-  if (result.modifiedCount > 0) {
-    const archived = await agentConversations()
-      .find({ archivedAt: now }, { projection: { sessionId: 1, userId: 1 } })
-      .toArray()
-
-    for (const userId of new Set(archived.map((one) => one.userId)))
-      await withdrawQuestionsAbout(
-        userId,
-        archived.filter((one) => one.userId === userId).map((one) => one.sessionId),
-      )
+  if (archived > 0) {
     logEvent('info', 'agent.conversation_auto_archive.swept', {
-      archived: result.modifiedCount,
+      archived,
       idle_days: idleDays,
     })
   }
 
-  return result.modifiedCount
+  return archived
 }
 
 /**
@@ -149,6 +133,9 @@ export async function sweepOnOneReplica(): Promise<boolean> {
     return false
   await archiveIdleConversations().catch((err: unknown) => {
     logError('agent.conversation_auto_archive.failed', err)
+  })
+  await recoverProtectedAutoArchives({}).catch((err: unknown) => {
+    logError('agent.conversation_auto_archive.recovery_failed', err)
   })
   await retryArchivedTaskTriggers().catch((err: unknown) => {
     logError('agent.archive_trigger_cleanup.failed', err)

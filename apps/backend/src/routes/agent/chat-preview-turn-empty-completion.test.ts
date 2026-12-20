@@ -7,7 +7,7 @@
 // constants ↔ run-pump-helpers cycle initializes in production order.
 import '@/routes/agent'
 
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
 import type { UIMessage } from 'ai'
@@ -29,6 +29,7 @@ const seen = {
 }
 let promptStopReason = 'end_turn'
 let promptResult = () => Promise.resolve({ stopReason: promptStopReason })
+const openPromptSuggestion = mock(async () => {})
 let promptBehavior: (args: {
   onTextDelta: (delta: string) => void
   onAgentUpdate?: (update: PreviewAgentUpdate) => void
@@ -42,7 +43,7 @@ useChatPreviewPrepare({
       message: 'first prompt',
       freshSessionMessage: () => 'first prompt',
       carried: [],
-      openPromptSuggestion: () => Promise.resolve(),
+      openPromptSuggestion,
       clearActiveTurn: () => Promise.resolve(),
     }),
   carriedUserMessages: () => [],
@@ -102,6 +103,7 @@ beforeEach(() => {
   seen.cancels = []
   seen.finishes = []
   seen.interruptions = []
+  openPromptSuggestion.mockClear()
   promptStopReason = 'end_turn'
   promptResult = () => Promise.resolve({ stopReason: promptStopReason })
   promptBehavior = () => {}
@@ -121,7 +123,7 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     }
     await runClaudeCodePreviewChatTurn(turnArgs('stream-empty-1'))
 
-    expect(seen.cancels).toEqual([])
+    expect([seen.cancels, openPromptSuggestion.mock.calls]).toEqual([[], []])
   })
 
   test('does not cancel after a healthy completion', async () => {
@@ -144,7 +146,7 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     }
     await runClaudeCodePreviewChatTurn(turnArgs('stream-empty-2'))
 
-    expect(seen.cancels).toEqual([])
+    expect([seen.cancels, openPromptSuggestion.mock.calls]).toEqual([[], [[]]])
   })
 
   test('uses the runtime cancellation response as the turn boundary', async () => {
@@ -180,7 +182,7 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     expect(await turn).toBe('cancelled')
 
     expect(seen.finishes).toHaveLength(1)
-    expect(seen.interruptions).toEqual([])
+    expect([seen.interruptions, openPromptSuggestion.mock.calls]).toEqual([[], []])
     expect(args.run.done).toBe(true)
     expect(args.run.frames.join('')).toContain('atlas-turn-complete')
   })

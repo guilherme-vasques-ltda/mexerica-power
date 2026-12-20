@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { linkProviderId } from '../../../shared/mexerica/bot-bridge.ts'
+
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+
+type Delivery = NonNullable<BridgeLink['conversations'][number]['delivery']>
 
 /** Where the Grok connection of one conversation stands, in the words the person sees. */
 export type BridgeState =
@@ -9,6 +13,9 @@ export type BridgeState =
   | { kind: 'waiting' }
   | { kind: 'rung'; at: string }
   | { kind: 'missed' }
+  | { kind: 'noticed'; at: string }
+  | { kind: 'fetched'; at: string }
+  | { kind: 'answered'; at: string }
   | { kind: 'seen'; at: string }
   | { kind: 'unknown' }
 
@@ -42,6 +49,53 @@ export function nextBotName(taken: readonly string[], base = 'Grok') {
   return `${base} ${String(n)}`
 }
 
+const isDate = (value: unknown): value is string =>
+  typeof value === 'string' && !Number.isNaN(Date.parse(value))
+
+function readDelivery(value: unknown): Delivery | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const { requestId, noticeAcceptedAt, fetchedAt, answeredAt } = value as Record<string, unknown>
+
+  if (typeof requestId !== 'string' || !requestId) return undefined
+
+  return {
+    requestId,
+    ...(isDate(noticeAcceptedAt) && { noticeAcceptedAt }),
+    ...(isDate(fetchedAt) && { fetchedAt }),
+    ...(isDate(answeredAt) && { answeredAt }),
+  }
+}
+
+/**
+ * Keeps a request's progress only when the server announces it (`delivery: 1`) and only for Grok
+ * and Muse; anything else falls back to what an older server says.
+ */
+export function withDelivery(links: BridgeLink[], offer: 1 | undefined): BridgeLink[] {
+  return links.map((link) => {
+    const provider = linkProviderId(link)
+    const keep = offer === 1 && (provider === 'grok' || provider === 'muse')
+
+    return {
+      ...link,
+      conversations: link.conversations.map(({ delivery, ...grant }) => {
+        const read = keep ? readDelivery(delivery) : undefined
+
+        return read ? { ...grant, delivery: read } : grant
+      }),
+    }
+  })
+}
+
+/** The furthest step a date proves; with no date, nothing past "sent". */
+function deliveryState(delivery: Delivery, missed: boolean): BridgeState {
+  if (delivery.answeredAt) return { kind: 'answered', at: delivery.answeredAt }
+  if (delivery.fetchedAt) return { kind: 'fetched', at: delivery.fetchedAt }
+  if (missed) return { kind: 'missed' }
+  if (delivery.noticeAcceptedAt) return { kind: 'noticed', at: delivery.noticeAcceptedAt }
+
+  return { kind: 'waiting' }
+}
+
 export function bridgeState(link: BridgeLink, channel: string, now: number): BridgeState {
   const grant = link.conversations.find((item) => item.channel === channel)
 
@@ -51,7 +105,9 @@ export function bridgeState(link: BridgeLink, channel: string, now: number): Bri
   if (link.seenAt === undefined) return { kind: 'unknown' }
   if (link.seenAt === null) return { kind: 'setup' }
   const bell = link.bell?.configured ? link.bell : undefined
+  const missed = Boolean(grant?.waiting && (bell?.state === 'missed' || bell?.failed))
 
+  if (grant?.delivery) return deliveryState(grant.delivery, missed)
   if (grant?.waiting && (bell?.state === 'missed' || bell?.failed)) return { kind: 'missed' }
   if (grant?.waiting && bell?.state === 'rung' && bell.notifiedAt)
     return { kind: 'rung', at: bell.notifiedAt }

@@ -29,6 +29,18 @@ export type ConversationOwner = Pick<NuphosUser, 'id' | 'name' | 'email' | 'avat
   removed?: true
 }
 
+export function serializeConversationActiveRun(
+  run: { streamId: string; startedAt: string | null } | null | undefined,
+) {
+  if (!run) return null
+  const startedAtMs = run.startedAt ? Number(run.startedAt) : Number.NaN
+
+  return {
+    streamId: run.streamId,
+    startedAt: Number.isFinite(startedAtMs) ? new Date(startedAtMs).toISOString() : run.startedAt,
+  }
+}
+
 type SlackThreadLink = {
   workspaceId: string
   channelId: string
