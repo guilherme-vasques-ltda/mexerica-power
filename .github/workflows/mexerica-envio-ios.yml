@@ -64,7 +64,7 @@ jobs:
           set -euo pipefail
           sha="${COMMIT:-$GITHUB_SHA}"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
-          git rev-list --first-parent "$GITHUB_SHA" | grep -qx "$sha" || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
+          git rev-list --first-parent "$GITHUB_SHA" | grep -Fx "$sha" > /dev/null || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
           git checkout --quiet --detach "$sha"
           version=$(jq -r .version apps/ios/package.json)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }
