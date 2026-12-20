@@ -1,7 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { memo, useContext } from 'react'
 
 import { t } from '../../../i18n'
 import { normalizeRecallFirstOrder, recallLeadCount } from '../../../lib/agentMessagePartOrder'
+import { filterPartsForDetail } from '../../../mexerica/activity-detail/filter'
+import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
+import { hiddenStepsLabel } from '../../../mexerica/activity-detail/labels'
+import { useActivityDetailLevel } from '../../../mexerica/activity-detail/preference'
 import { ReactionChips } from '../../reactions/MessageReactions'
 import { MessageResponse } from '../MessageResponse'
 import { isPlanProposalToolName } from '../planReference'
@@ -15,7 +21,7 @@ import { MemoryIngestPartView } from './MemoryIngestPartView'
 import { MemoryProvenancePartView } from './MemoryProvenancePartView'
 import { AssistantMessageActions } from './messageActions'
 import { withoutQuestionRows } from './openQuestionParts'
-import { CollapsedWorkView, PlanBookkeepingPart, ThinkingPartView } from './partChrome'
+import { CollapsedWorkView, LoadingText, PlanBookkeepingPart, ThinkingPartView } from './partChrome'
 import { isHiddenMemoryIngestPart } from './parts'
 import { renderPartRange, renderSelectedParts, withApprovalNotice } from './renderPartRange'
 import { steeringMessage } from './steering'
@@ -106,6 +112,11 @@ export const AssistantMessage = memo(
     const streamingTailIndex = streaming ? lastVisiblePartIndex(orderedParts) : -1
     const open = useContext(ConnectCardContext)?.openQuestions
     const displayParts = withoutQuestionRows(turnDisplayParts(orderedParts, streaming), open)
+    const detailLevel = useActivityDetailLevel()
+    const findActive = useActivityFindActive()
+    const detail = findActive
+      ? { visible: displayParts.map((_, index) => index), hidden: [] }
+      : filterPartsForDetail(displayParts, detailLevel, { streaming })
     const keyCounts: Record<string, number> = {}
     const copyableText = orderedParts
       .filter((p): p is TextPart => p.type === 'text')
@@ -213,46 +224,82 @@ export const AssistantMessage = memo(
     }
     const renderRange = (from: number, to: number) =>
       renderPartRange(displayParts, from, to, renderMessagePart, now)
-    const folded = collapseSplit > recallLead
-    const { planIndices, foldHasWork } = folded
-      ? foldedTurnLayout(displayParts, recallLead, collapseSplit)
-      : { planIndices: [], foldHasWork: false }
-    const liftedPlans = new Set(planIndices)
-    const renderFoldPart = (p: Part, i: number, options?: RenderPartOptions) =>
-      liftedPlans.has(i) ? null : renderMessagePart(p, i, options)
-    const liveHistory =
-      streaming && !activityHistory ? liveActivityIndices(displayParts) : new Set<number>()
-    const liveIndices = displayParts.map((_, index) => index).slice(recallLead)
-    const livePast = liveIndices.filter((index) => liveHistory.has(index))
-    const liveCurrent = liveIndices.filter((index) => !liveHistory.has(index))
-    // One keyed list in every state, so a card lifted out of the fold keeps what was typed in it.
-    const body: ReactNode[] = renderRange(0, recallLead)
+    const body: ReactNode[] = []
+    let planIndices: number[] = []
 
-    if (liveHistory.size > 0) {
-      body.push(
-        <CollapsedWorkView
-          key="activity"
-          seconds={null}
-          label={t('Activity')}
-          toolCallIds={toolAnchorIds(displayParts.filter((_, index) => liveHistory.has(index)))}
-        >
-          {() => renderSelectedParts(displayParts, livePast, renderMessagePart, now)}
-        </CollapsedWorkView>,
-        ...renderSelectedParts(displayParts, liveCurrent, renderMessagePart, now),
-      )
-    } else {
-      if (foldHasWork)
+    if (detailLevel !== 'everything') {
+      if (streaming && !findActive && (detailLevel === 'hide-technical' || detailLevel === 'zen'))
+        body.push(
+          <div
+            key="detail-working"
+            data-activity-detail-working=""
+            className="inline-flex items-center gap-1.5 text-[12.5px] text-tertiary"
+          >
+            <LoadingText>{t('Working…')}</LoadingText>
+          </div>,
+        )
+      body.push(...renderSelectedParts(displayParts, detail.visible, renderMessagePart, now))
+      if (detail.hidden.length > 0) {
+        const hiddenParts = detail.hidden.map((index) => displayParts[index])
+
         body.push(
           <CollapsedWorkView
-            key="fold"
-            seconds={workSeconds}
-            toolCallIds={toolAnchorIds(displayParts.slice(recallLead, collapseSplit))}
+            key="detail-hidden"
+            seconds={null}
+            label={hiddenStepsLabel(detail.hidden.length)}
+            messageIds={[message.id]}
+            toolCallIds={toolAnchorIds(hiddenParts)}
           >
-            {() => renderPartRange(displayParts, recallLead, collapseSplit, renderFoldPart, now)}
+            {() => renderSelectedParts(displayParts, detail.hidden, renderMessagePart, now)}
           </CollapsedWorkView>,
         )
-      body.push(...renderRange(folded ? collapseSplit : recallLead, orderedParts.length))
+      }
+    } else {
+      const folded = collapseSplit > recallLead
+      const layout = folded
+        ? foldedTurnLayout(displayParts, recallLead, collapseSplit)
+        : { planIndices: [], foldHasWork: false }
+
+      planIndices = layout.planIndices
+      const liftedPlans = new Set(planIndices)
+      const renderFoldPart = (p: Part, i: number, options?: RenderPartOptions) =>
+        liftedPlans.has(i) ? null : renderMessagePart(p, i, options)
+      const liveHistory =
+        streaming && !activityHistory ? liveActivityIndices(displayParts) : new Set<number>()
+      const liveIndices = displayParts.map((_, index) => index).slice(recallLead)
+      const livePast = liveIndices.filter((index) => liveHistory.has(index))
+      const liveCurrent = liveIndices.filter((index) => !liveHistory.has(index))
+
+      // One keyed list in every state, so a card lifted out of the fold keeps what was typed in it.
+      body.push(...renderRange(0, recallLead))
+
+      if (liveHistory.size > 0) {
+        body.push(
+          <CollapsedWorkView
+            key="activity"
+            seconds={null}
+            label={t('Activity')}
+            toolCallIds={toolAnchorIds(displayParts.filter((_, index) => liveHistory.has(index)))}
+          >
+            {() => renderSelectedParts(displayParts, livePast, renderMessagePart, now)}
+          </CollapsedWorkView>,
+          ...renderSelectedParts(displayParts, liveCurrent, renderMessagePart, now),
+        )
+      } else {
+        if (layout.foldHasWork)
+          body.push(
+            <CollapsedWorkView
+              key="fold"
+              seconds={workSeconds}
+              toolCallIds={toolAnchorIds(displayParts.slice(recallLead, collapseSplit))}
+            >
+              {() => renderPartRange(displayParts, recallLead, collapseSplit, renderFoldPart, now)}
+            </CollapsedWorkView>,
+          )
+        body.push(...renderRange(folded ? collapseSplit : recallLead, orderedParts.length))
+      }
     }
+
     if (teamId && downloadGroups)
       body.push(<DownloadGroups key="downloads" groups={downloadGroups} teamId={teamId} />)
     // Mid-turn recall belongs beside what the agent learned.

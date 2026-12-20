@@ -8,6 +8,7 @@ import { useBrief } from '../berga/useBrief'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 
+import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 
@@ -72,6 +73,7 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <ContentMinimapPreference />
+        <ActivityDetailPreference />
       </div>
       {teamId && berga && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>
