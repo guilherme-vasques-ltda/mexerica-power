@@ -42,7 +42,6 @@ import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
-import { webSearchToolModule } from '@/mexerica/websearch/tools'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
 import { channelsOf } from '../preview-prompt-channels'
@@ -237,7 +236,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(loopToolModule()),
   () => Promise.resolve(supportReportToolModule()),
-  (ctx) => Promise.resolve(webSearchToolModule(ctx)),
+  (ctx) => import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
 ]
 
 /**
