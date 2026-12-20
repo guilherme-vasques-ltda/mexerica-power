@@ -3,12 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { engineChat } from '@/mexerica/engine/chat'
 import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
-import {
-  BOT_COMMENTS,
-  DELIVERABLES_TOOL,
-  TOOL_TEXT_CEILING,
-  projectDeliverablesToolModule,
-} from './tool'
+import { DELIVERABLES_TOOL, TOOL_TEXT_CEILING, projectDeliverablesToolModule } from './tool'
 
 import type { ProjectDoc } from '../schema'
 import type { ProjectStore } from '../store'
@@ -16,6 +11,8 @@ import type { DeliverableCommentDoc } from './comments/schema'
 import type { CommentStore } from './comments/store'
 import type { DeliverableDoc } from './schema'
 import type { DeliverableStore } from './store'
+import { BOT_COMMENTS } from './tool-comments'
+
 import type { ToolDeps } from './tool'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -508,7 +505,7 @@ describe('what the tool does', () => {
     expect(data.comments[0]?.repliesOmitted).toBe(3)
     expect(BOT_COMMENTS).toEqual({ replies: 5, chars: 30_000 })
     expect(data.comments.length).toBeLessThan(many.length)
-    expect(data.comments.length).toBe(7)
+    expect(data.comments).toHaveLength(7)
     expect(data.more).toBe(true)
     expect(data.notice).toMatch(/list again/u)
     expect(text.length).toBeLessThan(BOT_COMMENTS.chars * 2)
