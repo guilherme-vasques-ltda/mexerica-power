@@ -1,13 +1,15 @@
 import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { agent } from '@/routes/agent/router'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
+import { Hono } from 'hono'
 
 import { ConversationLifecycleInputError, lifecycleOf, planLifecycleUpdate } from './lifecycle'
 import { activeAutomationsForConversation, setConversationLifecycle } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { Context } from 'hono'
+
+/** The team a request acts in, verified by the agent router's team scope. */
+export type ResolveLifecycleTeam = (c: Context, bodyTeamId: unknown) => Promise<string | undefined>
 
 /** Same rule as archiving: the owner, or a participant in a Task for themselves. */
 function canChangeLifecycle(conversation: AgentConversation, userId: string): boolean {
@@ -18,11 +20,12 @@ function canChangeLifecycle(conversation: AgentConversation, userId: string): bo
 
 async function lifecycleConversation(
   c: Context,
+  resolveTeam: ResolveLifecycleTeam,
   teamIdCandidate: unknown,
 ): Promise<{ conversation: AgentConversation; userId: string }> {
   const userId = c.get('userId') as string
   const sessionId = c.req.param('sessionId') ?? ''
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamIdCandidate))
+  const teamId = await resolveTeam(c, teamIdCandidate)
   const conversation = await getReadableConversation(sessionId, userId, teamId)
 
   if (!conversation || !canChangeLifecycle(conversation, userId))
@@ -31,33 +34,39 @@ async function lifecycleConversation(
   return { conversation, userId }
 }
 
-agent.get('/conversations/:sessionId/lifecycle', async (c) => {
-  const { conversation, userId } = await lifecycleConversation(c, undefined)
-  const activeAutomations = await activeAutomationsForConversation(conversation.sessionId)
+export function createConversationLifecycleRoutes(resolveTeam: ResolveLifecycleTeam) {
+  const routes = new Hono()
 
-  return c.json({
-    lifecycle: lifecycleOf(conversation, userId),
-    activeAutomations,
+  routes.get('/conversations/:sessionId/lifecycle', async (c) => {
+    const { conversation, userId } = await lifecycleConversation(c, resolveTeam, undefined)
+    const activeAutomations = await activeAutomationsForConversation(conversation.sessionId)
+
+    return c.json({
+      lifecycle: lifecycleOf(conversation, userId),
+      activeAutomations,
+    })
   })
-})
 
-agent.put('/conversations/:sessionId/lifecycle', async (c) => {
-  const raw: unknown = await c.req.json().catch(() => null)
-  const now = new Date()
-  let planned
+  routes.put('/conversations/:sessionId/lifecycle', async (c) => {
+    const raw: unknown = await c.req.json().catch(() => null)
+    const now = new Date()
+    let planned
 
-  try {
-    planned = planLifecycleUpdate(raw, now)
-  } catch (err) {
-    if (err instanceof ConversationLifecycleInputError)
-      throw new AppError(400, 'invalid_request', err.message)
-    throw err
-  }
-  const body = raw as { teamId?: unknown }
-  const { conversation, userId } = await lifecycleConversation(c, body.teamId)
-  const lifecycle = await setConversationLifecycle(conversation.sessionId, userId, planned, now)
+    try {
+      planned = planLifecycleUpdate(raw, now)
+    } catch (err) {
+      if (err instanceof ConversationLifecycleInputError)
+        throw new AppError(400, 'invalid_request', err.message)
+      throw err
+    }
+    const body = raw as { teamId?: unknown }
+    const { conversation, userId } = await lifecycleConversation(c, resolveTeam, body.teamId)
+    const lifecycle = await setConversationLifecycle(conversation.sessionId, userId, planned, now)
 
-  if (!lifecycle) throw new AppError(404, 'not_found', 'Conversation not found')
+    if (!lifecycle) throw new AppError(404, 'not_found', 'Conversation not found')
 
-  return c.json({ lifecycle })
-})
+    return c.json({ lifecycle })
+  })
+
+  return routes
+}

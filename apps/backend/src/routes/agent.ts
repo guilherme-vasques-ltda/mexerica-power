@@ -28,7 +28,6 @@ import './agent/routes-auto-mode'
 import './agent/routes-devices'
 import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
-import '@/mexerica/conversation-lifecycle/routes'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
@@ -38,6 +37,7 @@ import { createGmailReviewRoutes } from '@/mexerica/gmail-review-routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { createConversationLifecycleRoutes } from '@/mexerica/conversation-lifecycle/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
@@ -49,6 +49,7 @@ import { conversationParticipantsRoutes } from './agent/routes-conversation-part
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
 import { createDeviceShareRoutes } from './agent/routes-devices-share'
 import { sessionConfigRoutes } from './agent/routes-session-config'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 
 agent.route('/', conversationParticipantsRoutes)
 agent.route('/', sessionConfigRoutes)
@@ -64,6 +65,12 @@ agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createChatUiRoutes())
+agent.route(
+  '/',
+  createConversationLifecycleRoutes((c, teamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
+  ),
+)
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
 agent.route('/', createGmailReviewRoutes())
