@@ -2,7 +2,8 @@
 // vite --config vite.grok-bridge-preview.config.mjs; ?theme=dark, ?lang=en,
 // ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired,
 // and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
-// ?style=classic for the Classic style.
+// Capy and Devin: capy-key | capy-refused | capy-pick | devin-key (the dialog), capy-page | capy-failed
+// (the page) | capy-chat (the chat); ?style=classic for the Classic style.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -55,8 +56,48 @@ const link: BridgeLink = {
   ],
 }
 
+const agent = /^(capy|devin)-/u.test(state)
+const agentLink: BridgeLink = {
+  ...link,
+  name: 'Mexerica Powers',
+  account: 'Capy',
+  provider: 'Capy',
+  providerId: 'capy',
+  wake: 'api',
+  bell: undefined,
+  agent: {
+    reading: state === 'capy-chat',
+    ...(state === 'capy-failed' ? { failed: 'unauthorized' as const } : {}),
+  },
+  conversations: [{ channel, kind: 'direct' as const, waiting: false }],
+}
+const captains = [
+  {
+    id: 'jam_1',
+    name: 'Mexerica Powers',
+    description: 'Cuida do app Mexerica: Desktop, iPhone e servidor.',
+  },
+  { id: 'jam_2', name: 'Docs', description: 'Mantém o docs.mexerica.app em dia.' },
+  { id: 'jam_3', name: 'Site', description: 'Landing pages e SEO do mexerica.app.' },
+]
+const bridge = async (_team: string, op: { kind: string }) => {
+  if (state === 'capy-refused') throw new Error('Chave recusada.')
+  if (op.kind === 'agent-status')
+    return [
+      { provider: 'capy', connected: state === 'capy-pick' },
+      { provider: 'devin', connected: false },
+    ]
+  if (op.kind === 'agent-remotes') return captains
+
+  throw new Error('preview')
+}
+
 Object.assign(window, {
-  api: { apiUrlSync: () => 'https://api.exemplo.test', mexericaOpenBotSetup: async () => {} },
+  api: {
+    apiUrlSync: () => 'https://api.exemplo.test',
+    mexericaOpenBotSetup: async () => {},
+    mexericaBotBridge: bridge,
+  },
 })
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -72,7 +113,7 @@ if (state === 'setup') keepFreshCredential(channel, 'x'.repeat(43))
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      <Preview channel={channel} link={link} state={view} />
+      <Preview channel={channel} link={agent ? agentLink : link} state={view} />
     </ToastProvider>
   </QueryClientProvider>,
 )

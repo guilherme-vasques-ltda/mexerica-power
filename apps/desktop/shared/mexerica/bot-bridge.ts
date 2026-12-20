@@ -15,9 +15,26 @@ export type BridgeProviderId = keyof typeof bridgeProviders
 export const isBridgeProvider = (value: unknown): value is BridgeProviderId =>
   value === 'grok' || value === 'muse'
 
+/** Agents Mexerica reaches through their official API with the person's own key. */
+export const agentProviders = {
+  capy: { label: 'Capy' },
+  devin: { label: 'Devin' },
+} as const
+export type AgentProviderId = keyof typeof agentProviders
+export const isAgentProvider = (value: unknown): value is AgentProviderId =>
+  value === 'capy' || value === 'devin'
+export type AgentRemote = { id: string; name: string; description?: string }
+export type AgentView = {
+  /** Mexerica is reading the answers right now (for a while after each message). */
+  reading: boolean
+  failed?: 'unauthorized' | 'unavailable' | 'rejected'
+}
+
 /** What the server says it accepts; an older server answers nothing and offers only Grok. */
 export type BridgeCapabilities = {
   providers: { id: BridgeProviderId; wake: 'bell' | 'poll' }[]
+  /** Agents reached by API; absent on older servers. */
+  agents: AgentProviderId[]
 }
 
 export type BridgeLink = {
@@ -28,8 +45,8 @@ export type BridgeLink = {
   provider: string
   activation: 'manual'
   /** Absent on older servers: the link is a Grok link. */
-  providerId?: BridgeProviderId
-  wake?: 'bell' | 'poll'
+  providerId?: BridgeProviderId | AgentProviderId
+  wake?: 'bell' | 'poll' | 'api'
   /** When the Grok connector last reached the server; null before it ever did, absent on older servers. */
   seenAt?: string | null
   expiresAt?: string
@@ -37,6 +54,8 @@ export type BridgeLink = {
   renews?: boolean
   /** Grok only: the routine that wakes Grok when a message waits; absent on older servers. */
   bell?: BellView
+  /** Capy and Devin only: where reading the answers stands. */
+  agent?: AgentView
   conversations: {
     channel: string
     kind: 'direct' | 'room'
@@ -69,6 +88,11 @@ export type BridgeOp =
   | { kind: 'bell'; id: string; url: string; key: string }
   | { kind: 'bell-switch'; id: string; on: boolean }
   | { kind: 'bell-test'; id: string }
+  | { kind: 'agent-status' }
+  | { kind: 'agent-connect'; provider: AgentProviderId; key: string; org?: string }
+  | { kind: 'agent-remotes'; provider: AgentProviderId }
+  | { kind: 'agent-open'; provider: AgentProviderId; remote: string; name: string }
+  | { kind: 'agent-disconnect'; provider: AgentProviderId }
 
 export type WindowBotBridgeApi = {
   mexericaBotBridge?: (teamId: string, op: BridgeOp) => Promise<unknown>
@@ -101,6 +125,11 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
       throw new Error('Invalid Bot bridge text')
 
     return value.trim()
+  }
+  const agent = (value: unknown) => {
+    if (!isAgentProvider(value)) throw new Error('Invalid Bot provider')
+
+    return value
   }
   let body: BridgeOp
 
@@ -160,6 +189,36 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
     case 'bell-test':
       body = { kind: op.kind, id: id(op.id) }
       break
+    case 'agent-status':
+      body = { kind: 'agent-status' }
+      break
+    case 'agent-connect':
+      if (
+        op.org !== undefined &&
+        (typeof op.org !== 'string' || !/^org-[\w-]{2,80}$/u.test(op.org))
+      )
+        throw new Error('Invalid organization')
+      body = {
+        kind: op.kind,
+        provider: agent(op.provider),
+        key: text(op.key, 600),
+        ...(op.org === undefined ? {} : { org: op.org }),
+      }
+      break
+    case 'agent-remotes':
+    case 'agent-disconnect':
+      body = { kind: op.kind, provider: agent(op.provider) }
+      break
+    case 'agent-open':
+      if (typeof op.remote !== 'string' || !/^[\w.:-]{1,100}$/u.test(op.remote))
+        throw new Error('Invalid agent')
+      body = {
+        kind: op.kind,
+        provider: agent(op.provider),
+        remote: op.remote,
+        name: text(op.name, 80),
+      }
+      break
     default:
       throw new Error('Unknown Bot bridge operation')
   }
@@ -201,8 +260,13 @@ export function chooseExternalDestination(
 }
 
 /** The link's provider: links from older servers are Grok links. */
-export const linkProviderId = (link: Pick<BridgeLink, 'providerId'>): BridgeProviderId =>
-  link.providerId ?? 'grok'
+export const linkProviderId = (
+  link: Pick<BridgeLink, 'providerId'>,
+): BridgeProviderId | AgentProviderId => link.providerId ?? 'grok'
+
+/** A chat with a Capy Captain or with Devin, reached by their API. */
+export const isAgentLink = (link: Pick<BridgeLink, 'providerId'>) =>
+  isAgentProvider(link.providerId)
 
 /** Reads the server's answer to `capabilities`; anything else means an older server. */
 export function readCapabilities(value: unknown): BridgeCapabilities {
@@ -214,5 +278,10 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
         )
       : []
 
-  return { providers: providers.length ? providers : [{ id: 'grok', wake: 'bell' }] }
+  const agents =
+    value && typeof value === 'object' && Array.isArray((value as BridgeCapabilities).agents)
+      ? [...new Set((value as BridgeCapabilities).agents.filter(isAgentProvider))]
+      : []
+
+  return { providers: providers.length ? providers : [{ id: 'grok', wake: 'bell' }], agents }
 }
