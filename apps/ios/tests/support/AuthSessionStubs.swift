@@ -48,10 +48,18 @@ enum AccountAPI {
     nonisolated(unsafe) static var mfaChallenge: String?
 
     nonisolated(unsafe) static var consentReply: ((String) async throws -> Consent)?
+    nonisolated(unsafe) static var legalConsentReply: ((String) async throws -> Data)?
     /// The body of the last `PUT ai-consent`.
     nonisolated(unsafe) static var sentConsent: [String: Any]?
 
     static func request<T: Decodable>(_ path: String, method: String = "GET", token: String? = nil, body: [String: Any]? = nil, upload: Data? = nil) async throws -> T {
+        if path == "legal-consent" {
+            if let legalConsentReply {
+                let data = try await legalConsentReply(token ?? "")
+                return try JSONDecoder().decode(T.self, from: data)
+            }
+            throw NuphosAPI.Failure.http(404, message: nil, serverCode: nil)
+        }
         if path == "ai-consent", method == "PUT" { sentConsent = body }
         if path == "ai-consent", let consentReply { return try await consentReply(token ?? "") as! T }
         if path == "email/verify-code", let mfaChallenge { throw NuphosAPI.Failure.mfaRequired(token: mfaChallenge) }

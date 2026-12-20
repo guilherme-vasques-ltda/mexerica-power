@@ -35,6 +35,22 @@
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
 
+## Destructive commands always ask, even with Full Access
+Some commands can wipe out work in one step: deleting a whole disk, the home folder or a system folder, erasing a drive, overwriting a repository's history on the remote, deleting a repository, a database, a cloud project or a cluster's resources, and deleting a Box. When a Bot tries one of these, Mexerica shows an approval card in the conversation **even when Full Access is on**. The card has no "always allow" option: each one needs its own yes. In an automatic turn (a schedule or a channel message) with nobody there to answer, the command is not run and the Bot says so. Ordinary commands, such as cleaning a project's build folder or a normal `git push`, keep running without a card under Full Access.
+
+Where this applies:
+- **Bots that ask before each action (Claude Code, Antigravity):** every command and action, including the Bot's own terminal.
+- **Other Bots (for example Codex):** commands and actions that go through Mexerica's tools (running a command or typing in the shared terminal on a computer, and deleting a Box). Commands those Bots run in their own built-in terminal are not checked yet; keep Full Access off for them when the computer holds work you cannot lose.
+
+How the check reads a command:
+- **Each command is read whole, on its own.** In the shared terminal, a Bot sends each command complete in one go. A piece that leaves a command unfinished for a later message (an open quote or a trailing backslash, for example), or that uses editing keys such as arrows, backspace or tab, is not run, and the Bot is told to send the command whole. To stop a running command, the Bot uses the terminal's stop action.
+- **An unknown folder counts as the riskiest one.** The check does not assume which folder a command runs in unless the same command moved there itself. So a relative path that could mean the whole disk, the home folder or a system folder (such as `*`, `..` or `etc`) shows a card, while a plainly named project folder such as `build` or `node_modules` does not.
+- **When it cannot tell, it asks.** If a risky command (such as a recursive delete or erasing a drive) points to a target it cannot read before running, runs a program whose name is only known when it runs, or hands text to another program to run (directly, through helpers such as `sudo`, `xargs`, `find` or `watch`, or as input sent to a shell), the card appears instead of guessing.
+- **Reading and searching never ask.** Printing text, searching, commit messages, help pages, dry runs and read-only queries do not show a card, even when they mention a risky word.
+- **A command too long to show in full is not run.** Split it into shorter commands; each one is shown whole on its card.
+- **The contents of a script file are not checked.** Running a script you already have does not show a card for what is inside it; keep Full Access off when a Bot runs scripts you have not read on a computer that holds work you cannot lose.
+- **Refusals stay private.** When a command is refused, the message and the logs say why in general words and do not repeat the command.
+
 ## Vault (`Settings → Vault`)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
 - **Crypto:** per-device **X25519** keys (private key stays in OS keychain), **HPKE (RFC 9180)** key wrapping, **AES-256-GCM** payloads (max **64 KiB**/item). Item **names are not encrypted** (`[A-Za-z0-9][A-Za-z0-9._-]{0,127}`). Bots see `[vault:NAME]` in outputs instead of raw values.

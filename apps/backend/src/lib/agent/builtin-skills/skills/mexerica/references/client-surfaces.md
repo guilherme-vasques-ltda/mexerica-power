@@ -1,5 +1,8 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Terms and Privacy (Desktop, iOS and Android)
+After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
+
 ## Help and About
 On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open your account and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
 
