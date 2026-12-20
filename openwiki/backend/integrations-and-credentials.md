@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/backend/src/lib/byos/redact-url.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+  - id: openwiki-source-6c15b1b3b2663b55a96fdf44
+    resource: repo://apps/backend/src/lib/claude-code-preview/hidden-skills.ts
   - id: openwiki-source-a518731495b4908999c18ca6
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
@@ -39,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
   - id: openwiki-source-7e661c1db209c28ae5124d23
     resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.ts
+  - id: openwiki-source-cb5a099c7a5b3762d422ef41
+    resource: repo://apps/backend/src/mexerica/direct-connector-write-routes.ts
   - id: openwiki-source-26d083b2bc8198a6b36da55a
     resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
   - id: openwiki-source-676fdc29f47cc24745c5b57a
@@ -55,6 +59,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/grants.ts
   - id: openwiki-source-a9bdd0d167f64b8ab7139382
     resource: repo://apps/backend/src/mexerica/linear/limits.ts
+  - id: openwiki-source-368ff05b97678fa541bc919b
+    resource: repo://apps/backend/src/mexerica/linear/native-resources.ts
   - id: openwiki-source-450e720f5c2359e237ffa0c4
     resource: repo://apps/backend/src/mexerica/linear/queries.ts
   - id: openwiki-source-7493c64084d5a1f3efaaf6fb
@@ -63,6 +69,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/status.ts
   - id: openwiki-source-20a46841d3d15e9bded8d108
     resource: repo://apps/backend/src/mexerica/linear/tools.ts
+  - id: openwiki-source-16ee4828e4a2b8144cb9e28e
+    resource: repo://apps/backend/src/mexerica/linear/write-guards.ts
+  - id: openwiki-source-23533a6a16e78ce9ea793a78
+    resource: repo://apps/backend/src/mexerica/linear/write-tools.ts
   - id: openwiki-source-2e541e56921d9ff43f3d6ca3
     resource: repo://apps/backend/src/mexerica/mail-result.test.ts
   - id: openwiki-source-9d19dc22b9a3b7261b093e16
@@ -203,22 +213,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
-  - id: openwiki-source-20a46841d3d15e9bded8d108
-    resource: repo://apps/backend/src/mexerica/linear/tools.ts
-  - id: openwiki-source-450e720f5c2359e237ffa0c4
-    resource: repo://apps/backend/src/mexerica/linear/queries.ts
-  - id: openwiki-source-a9bdd0d167f64b8ab7139382
-    resource: repo://apps/backend/src/mexerica/linear/limits.ts
-  - id: openwiki-source-23533a6a16e78ce9ea793a78
-    resource: repo://apps/backend/src/mexerica/linear/write-tools.ts
-  - id: openwiki-source-16ee4828e4a2b8144cb9e28e
-    resource: repo://apps/backend/src/mexerica/linear/write-guards.ts
-  - id: openwiki-source-cb5a099c7a5b3762d422ef41
-    resource: repo://apps/backend/src/mexerica/direct-connector-write-routes.ts
-  - id: openwiki-source-6c15b1b3b2663b55a96fdf44
-    resource: repo://apps/backend/src/lib/claude-code-preview/hidden-skills.ts
-  - id: openwiki-source-368ff05b97678fa541bc919b
-    resource: repo://apps/backend/src/mexerica/linear/native-resources.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
