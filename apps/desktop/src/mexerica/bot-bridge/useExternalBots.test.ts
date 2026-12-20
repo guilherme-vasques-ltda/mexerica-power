@@ -5,6 +5,8 @@ import {
   bridgeRequest,
   chooseExternalDestination,
   externalMention,
+  linkProviderId,
+  readCapabilities,
 } from '../../../shared/mexerica/bot-bridge.ts'
 
 const team = 'a'.repeat(24)
@@ -48,4 +50,41 @@ test('IPC builds only a fixed authenticated route and operation', () => {
   })
   assert.throws(() => bridgeRequest(team, { ...ask, channel: '../x' }))
   assert.throws(() => bridgeRequest(team, { kind: 'raw', url: 'https://invalid.example' }))
+})
+
+test('provider contract: older servers mean Grok; unknown providers are not offered', () => {
+  assert.deepEqual(readCapabilities(undefined), { providers: [{ id: 'grok', wake: 'bell' }] })
+  assert.deepEqual(
+    readCapabilities({
+      providers: [
+        { id: 'grok', wake: 'bell' },
+        { id: 'muse', wake: 'poll' },
+        { id: 'capy', wake: 'api' },
+        { id: 'muse', wake: 'bell' },
+      ],
+    }),
+    {
+      providers: [
+        { id: 'grok', wake: 'bell' },
+        { id: 'muse', wake: 'poll' },
+      ],
+    },
+  )
+  assert.equal(linkProviderId({}), 'grok')
+  assert.equal(linkProviderId({ providerId: 'muse' }), 'muse')
+  assert.deepEqual(bridgeRequest(team, { kind: 'capabilities', extra: 1 }).body, {
+    kind: 'capabilities',
+  })
+  assert.deepEqual(
+    bridgeRequest(team, { kind: 'invite', name: 'Muse', account: 'Muse', provider: 'muse' }).body,
+    { kind: 'invite', name: 'Muse', account: 'Muse', provider: 'muse' },
+  )
+  assert.deepEqual(bridgeRequest(team, { kind: 'invite', name: 'Grok', account: 'Grok' }).body, {
+    kind: 'invite',
+    name: 'Grok',
+    account: 'Grok',
+  })
+  assert.throws(() =>
+    bridgeRequest(team, { kind: 'invite', name: 'x', account: 'x', provider: 'capy' }),
+  )
 })

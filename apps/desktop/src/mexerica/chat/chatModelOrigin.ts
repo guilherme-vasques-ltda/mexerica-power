@@ -60,3 +60,8 @@ export function chatModelOrigin(provider: string, value: string, customHost?: st
 
   return path.length === 2 && path[1] ? (origins.get(path[0]) ?? null) : null
 }
+
+/** The provider the Vercel AI Gateway card lists its models under. */
+export function isVercelAiGateway(provider: string) {
+  return aggregators.get(provider.toLowerCase()) === 'vercel-ai-gateway'
+}
