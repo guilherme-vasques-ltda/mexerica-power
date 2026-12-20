@@ -293,7 +293,9 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
       : []
 
   const privateAddress =
-    value && typeof value === 'object' && Array.isArray((value as BridgeCapabilities).privateAddress)
+    value &&
+    typeof value === 'object' &&
+    Array.isArray((value as BridgeCapabilities).privateAddress)
       ? [...new Set((value as BridgeCapabilities).privateAddress.filter(isBridgeProvider))].filter(
           (id) => providers.some((item) => item.id === id),
         )
