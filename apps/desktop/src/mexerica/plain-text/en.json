@@ -370,7 +370,11 @@
   "{name}’s Vault token": "{name}’s Vault access code",
   "{vendor} API key": "{vendor} access key",
   "· {provider} runtime · {label}": "· {provider} AI · {label}",
-  "A conversation started by nuphos_ask with a webhook_id sends that webhook a POST request when it finishes a reply, fails, needs input, or it or one of its Tasks reports back, so your own systems can follow up without polling.": "A conversation started through the Mexerica API with a webhook_id sends that webhook a POST request when it finishes a reply, fails, needs input, or it or one of its Tasks reports back, so your own systems can follow up without polling.",
+  "A conversation started by nuphos_ask with a webhook_id sends that webhook a POST request when it finishes a reply, fails, needs input, or it or one of its Tasks reports back, so your own systems can follow up without polling.": "When a conversation started through the Mexerica API names one of these webhooks, Mexerica notifies its address each time the conversation finishes a reply, fails, needs input or one of its Tasks reports back, so your systems can follow up without asking again and again.",
   "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission in Account → AI data sharing. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents.": "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in the Mexerica app for iPhone or Android, in Account → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents.",
-  "Enter a tag like tag:nuphos before enabling private network access": "Enter a tag like tag:mexerica before enabling private network access"
+  "Enter a tag like tag:nuphos before enabling private network access": "Enter a tag like tag:mexerica before enabling private network access",
+  "Nuphos sends a POST with a JSON body to this URL when a chosen event happens.": "Mexerica notifies this address when one of the events you choose happens.",
+  "Headers": "Extra information (headers)",
+  "Sent with every request, e.g. Authorization: Bearer <key>. Values are stored encrypted and never shown again.": "Optional. Sent with every notice, e.g. Authorization: Bearer <key>. Each notice is a POST request with a JSON body. Values are stored encrypted and never shown again.",
+  "Local exec": "This computer"
 }
