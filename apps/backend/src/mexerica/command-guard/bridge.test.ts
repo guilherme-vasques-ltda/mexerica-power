@@ -182,6 +182,26 @@ test('Full Access lets an ordinary command through without a card', async () => 
   expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
 })
 
+test.each(['rm ./fixtures/*.tmp', 'rm ~/.ssh/fixtures/sample.txt'])(
+  'a runtime that may stop after a refusal receives the existing one-time card: %s',
+  async (command) => {
+    const waits: string[] = []
+    const { outcome, frames } = await ask(
+      {
+        toolCallId: 'fixture-command',
+        title: 'run_command',
+        name: 'run_command',
+        rawInput: { CommandLine: command, Cwd: '/home/tester/project' },
+      },
+      fullAccess(waits),
+    )
+
+    expect(waits).toEqual(['fixture-command'])
+    expect(approvalOptions(frames)).toEqual(options.slice(1))
+    expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+  },
+)
+
 test('an automatic turn with nobody to ask refuses a destructive command', async () => {
   const { outcome, tools } = await ask(
     { toolCallId: 'native-4', title: 'rm -rf /', rawInput: { command: 'rm -rf /' } },

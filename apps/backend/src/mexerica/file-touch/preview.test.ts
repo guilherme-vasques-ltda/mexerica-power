@@ -174,6 +174,10 @@ test('fallback carries no owner-direct authority and is consumed only when the n
     reader.record({ mode: 'read', path: 'sample.ts' })
     writer.record({ mode: 'write', path: 'sample.ts' })
     reader.stop()
+    expect(
+      prepareFileTouchTurn(session, { ...args, compaction: {} }, activeTurn, false, revoke),
+    ).toBeUndefined()
+    expect(revoke).not.toHaveBeenCalled()
     const denied = prepareFileTouchTurn(session, args, activeTurn, false, revoke)
 
     expect(await denied?.lead()).toBeUndefined()

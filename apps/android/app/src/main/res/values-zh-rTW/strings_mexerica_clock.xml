@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">時間格式</string>
+    <string name="mexerica_clock_system">系統</string>
+    <string name="mexerica_clock_12h">12 小時制</string>
+    <string name="mexerica_clock_24h">24 小時制</string>
+    <string name="mexerica_clock_option">%1$s（%2$s）</string>
+    <string name="mexerica_clock_help">只改變時間的顯示方式。時區和已排定的時間維持不變。</string>
+</resources>

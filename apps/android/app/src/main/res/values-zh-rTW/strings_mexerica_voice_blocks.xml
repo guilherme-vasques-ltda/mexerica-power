@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">此伺服器暫未使用。</string>
     <string name="mexerica_voice_use_dictation">聽寫</string>
     <string name="mexerica_voice_use_bot_voice">Bot 的聲音</string>
+    <string name="mexerica_voice_area_speech_title">語音與文字</string>
+    <string name="mexerica_voice_area_files_title">轉寫與翻譯</string>
+    <string name="mexerica_voice_add_provider">新增供應商</string>
+    <string name="mexerica_voice_advanced">進階</string>
+    <string name="mexerica_voice_advanced_settings">進階設定</string>
 </resources>

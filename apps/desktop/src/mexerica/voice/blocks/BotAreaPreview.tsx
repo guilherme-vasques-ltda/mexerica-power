@@ -243,9 +243,7 @@ export function useBotAreaPreview({ kind, choice }: Preview, portrait: ReactNode
           <p className="text-[12px] leading-snug text-secondary">
             {local
               ? t('The preview uses a voice installed on this computer.')
-              : t(
-                  'The preview is a short sentence in this voice, billed to your key and never stored.',
-                )}
+              : t('The preview is a short sentence in this voice, billed to your key.')}
           </p>
         </div>
       </div>

@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">آواز</string>
     <string name="mexerica_voice_preview">ایک پیش نظارہ سنیں</string>
     <string name="mexerica_voice_preview_stop">پیش نظارہ بند کریں</string>
-    <string name="mexerica_voice_preview_text">ہائے! یہ وہ آواز ہے جو آپ کو جوابات پڑھے گی۔</string>
+    <string name="mexerica_voice_preview_text">سلام، میں Mexerica ہوں! میں آپ کا دن منظم کرنے اور آپ کے خیالات کو عملی شکل دینے میں مدد کے لیے حاضر ہوں۔</string>
     <string name="mexerica_voice_choice_failed">آواز محفوظ نہیں ہو سکی</string>
     <string name="mexerica_voice_choices_failed">آوازیں لوڈ نہیں ہو سکیں</string>
     <string name="mexerica_voice_choices_retry">دوبارہ کوشش کریں</string>

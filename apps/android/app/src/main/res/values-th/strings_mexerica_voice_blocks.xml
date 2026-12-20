@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">ยังไม่มีส่วนใดในเซิร์ฟเวอร์นี้ใช้คีย์นี้</string>
     <string name="mexerica_voice_use_dictation">การพิมพ์ด้วยเสียง</string>
     <string name="mexerica_voice_use_bot_voice">เสียงของ Bot</string>
+    <string name="mexerica_voice_area_speech_title">เสียงพูดและข้อความ</string>
+    <string name="mexerica_voice_area_files_title">ถอดความและแปล</string>
+    <string name="mexerica_voice_add_provider">เพิ่มผู้ให้บริการ</string>
+    <string name="mexerica_voice_advanced">ขั้นสูง</string>
+    <string name="mexerica_voice_advanced_settings">การตั้งค่าขั้นสูง</string>
 </resources>

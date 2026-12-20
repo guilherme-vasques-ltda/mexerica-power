@@ -102,6 +102,11 @@ class Page extends EventEmitter {
   })
   getURL = () => this.url
   getTitle = () => ''
+  audioMuted = false
+  isAudioMuted = () => this.audioMuted
+  setAudioMuted = (muted: boolean) => {
+    this.audioMuted = muted
+  }
   isLoading = () => this.loading
   executeJavaScript = () => this.script
   getBackgroundThrottling = () => this.throttled
@@ -907,6 +912,12 @@ test('agent tabs attach tracker blocking once on browserSession without affectin
     },
   )
   assert.deepEqual(response, {})
+})
+
+test('tracking a Bot tab keeps it muted if the guest did not apply its audio preference', async () => {
+  const { page } = await opened('browser-audio-fallback')
+
+  assert.equal(page.audioMuted, true)
 })
 
 test('tracker blocking activates on web-contents-created before loadURL and isolates same-URL user tabs (MEP-909)', async () => {

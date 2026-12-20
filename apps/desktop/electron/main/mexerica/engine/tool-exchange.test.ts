@@ -164,6 +164,38 @@ test('only an unsent call can run after interruption, and uncertain work is reco
   assert.equal(calls, 1)
 })
 
+test('an outstanding decision cannot be reused and fresh authorization is required after it', async () => {
+  let calls = 0
+  let current = true
+  const { ledger, options } = fixture(async (call) => {
+    calls++
+
+    return answer(call, 'returned')
+  })
+  let resolveDecision: () => void = () => undefined
+  const decision = new Promise<void>((resolve) => {
+    resolveDecision = resolve
+  })
+  const turn = ledger.open({
+    ...options,
+    authorize: () => current,
+    async approval(call) {
+      await decision
+
+      return options.approval(call)
+    },
+  })
+  const call = turn.prepare('external-1', 'lookup', { label: 'first' })
+  const first = turn.dispatch(call)
+
+  await assert.rejects(turn.dispatch(call))
+  assert.equal(calls, 0)
+  current = false
+  resolveDecision()
+  await assert.rejects(first)
+  assert.equal(calls, 0)
+})
+
 test('result schema, mode, and revisions are checked and refusals have no value', async () => {
   let calls = 0
   const { ledger, options } = fixture(async (call) => {

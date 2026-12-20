@@ -105,7 +105,10 @@ type Parent = Pick<
   '_id' | 'sessionId' | 'resourceLinkRevision' | 'linkedResources'
 >
 
-export async function loadLinks(parents: Parent[]) {
+export async function loadLinks(
+  parents: Parent[],
+  options?: { signal?: AbortSignal; maxLinks?: number },
+) {
   const byId = new Map<string, Parent>()
   const seen = new Map<string, Set<string>>()
 
@@ -120,23 +123,36 @@ export async function loadLinks(parents: Parent[]) {
   if (!byId.size) return
   const ids = Array.from(byId.values(), (p) => p._id!)
   const links = resourceLinks()
-    .find({ conversationId: { $in: ids } })
+    .find({ conversationId: { $in: ids } }, { signal: options?.signal })
     .sort({ _id: 1 })
+  const maxLinks = options?.maxLinks
+  let scanned = 0
 
   for await (const { conversationId, resource } of links) {
+    if (maxLinks !== undefined && ++scanned > maxLinks) throw new Error('Resource read limit')
     const parent = byId.get(conversationId.toHexString())
 
     const keys = seen.get(conversationId.toHexString())
 
     if (!parent || !keys || keys.has(resource.key)) continue
+    if (maxLinks !== undefined && (parent.linkedResources?.length ?? 0) >= maxLinks)
+      throw new Error('Resource read limit')
     keys.add(resource.key)
     parent.linkedResources ??= []
     parent.linkedResources.push(resource)
   }
 }
 
-export async function withLinks<T extends Parent | null>(conversation: T): Promise<T> {
-  if (conversation?.resourceLinkRevision) await loadLinks([conversation])
+export async function withLinks<T extends Parent | null>(
+  conversation: T,
+  options?: { signal?: AbortSignal; maxLinks?: number },
+): Promise<T> {
+  if (
+    options?.maxLinks !== undefined &&
+    (conversation?.linkedResources?.length ?? 0) > options.maxLinks
+  )
+    throw new Error('Resource read limit')
+  if (conversation?.resourceLinkRevision) await loadLinks([conversation], options)
 
   return conversation
 }

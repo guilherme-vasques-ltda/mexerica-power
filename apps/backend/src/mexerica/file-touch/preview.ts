@@ -119,11 +119,17 @@ export async function steerFileNotice(
 
 export function prepareFileTouchTurn(
   session: TeamSession,
-  { userId: actorId, turnKey, signal }: Pick<PromptTurnArgs, 'userId' | 'turnKey' | 'signal'>,
+  {
+    userId: actorId,
+    turnKey,
+    signal,
+    compaction,
+  }: Pick<PromptTurnArgs, 'userId' | 'turnKey' | 'signal' | 'compaction'>,
   activeTurn: NonNullable<TeamSession['activeTurn']>,
   fresh: boolean,
   revoke = revokeTypedTurn,
 ) {
+  if (compaction) return
   const active = () => session.activeTurn === activeTurn && !activeTurn.cancelled && !signal.aborted
   const runtimeId = session.endpoint.runtimeId
   const root = workspaceRoot(session.runtime?.workingDirectory)
@@ -181,13 +187,16 @@ export function prepareFileTouchTurn(
         () => Boolean(supportsSteer && turnKey && active()),
       )
     },
-    observe(update: PreviewAgentUpdate) {
-      if (update.kind === 'runtime-state') {
-        supportsSteer =
-          update.snapshot.schemaVersion === 2 && update.snapshot.actions?.steer === true
-        if (supportsSteer) handle?.ready()
+    forwardUpdates(next: (update: PreviewAgentUpdate) => void) {
+      return (update: PreviewAgentUpdate) => {
+        if (update.kind === 'runtime-state') {
+          supportsSteer =
+            update.snapshot.schemaVersion === 2 && update.snapshot.actions?.steer === true
+          if (supportsSteer) handle?.ready()
+        }
+        if (active()) observe(update)
+        next(update)
       }
-      if (active()) observe(update)
     },
     stop() {
       observe.finish()

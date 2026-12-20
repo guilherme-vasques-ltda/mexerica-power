@@ -9,6 +9,7 @@ import { appDialogHtml } from '../app-dialog-html.ts'
 import { authSession } from '../auth-session.ts'
 
 import type { AppDialogOptions } from '../app-dialog-html.ts'
+import type { NativeTest } from './model-check.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 import type { TestContext } from 'node:test'
 
@@ -96,8 +97,11 @@ async function setup(t: TestContext) {
   assert.ok(address && typeof address !== 'string')
   const baseUrl = `http://localhost:${String(address.port)}/v1`
   const input = { action: 'tools', protocol: 'openai-chat', apiKey, baseUrl, model }
-  const run = (value: unknown = input, senderFrame: unknown = sender.mainFrame) =>
-    modelCheck({ sender, senderFrame } as unknown as IpcMainInvokeEvent, value)
+  const run = (
+    value: unknown = input,
+    senderFrame: unknown = sender.mainFrame,
+    native?: NativeTest,
+  ) => modelCheck({ sender, senderFrame } as unknown as IpcMainInvokeEvent, value, native)
 
   return { run, sender, input, requests }
 }
@@ -155,6 +159,43 @@ test('a concurrent request cannot share the same confirmation', async (t) => {
   assert.deepEqual(await first, { status: 'ok' })
   assert.equal(sender.prompts.length, 1)
   assert.deepEqual(requests, ['POST /v1/chat/completions keyed'])
+})
+
+test('a conversation test uses a fresh main-process confirmation, never the supplied key or URL', async (t) => {
+  const { run, sender, requests, input } = await setup(t)
+  const native = {
+    action: 'native-tools',
+    instanceId: 'engine-test',
+    teamId: 'team',
+    chatId: 'chat',
+    model: input.model,
+  }
+  let approved = 0
+  const testNative: NativeTest = async (request) => {
+    const { confirm, check, signal, ...scope } = request
+
+    assert.deepEqual(scope, {
+      instanceId: native.instanceId,
+      teamId: native.teamId,
+      chatId: native.chatId,
+      model: native.model,
+    })
+    assert.equal(signal.aborted, false)
+    if (!(await confirm(scope.model, 'example.invalid'))) return 'cancelled'
+    check()
+    approved++
+
+    return 'ok'
+  }
+  const forged = { ...input, ...native, confirmed: true }
+
+  assert.deepEqual(await run(forged, sender.mainFrame, testNative), cancelled)
+  sender.response = 1
+  assert.deepEqual(await run(forged, sender.mainFrame, testNative), { status: 'ok' })
+  assert.equal(approved, 1)
+  assert.equal(requests.length, 0)
+  assert.equal(sender.prompts.length, 2)
+  assert.ok(sender.prompts.every((prompt) => !JSON.stringify(prompt).includes(input.apiKey)))
 })
 
 test('only the signed-in main frame of the app can start a check', async (t) => {

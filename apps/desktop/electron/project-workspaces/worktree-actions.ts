@@ -63,6 +63,13 @@ export async function worktreeAction(
   return store.serialize(initial.repositoryId, async () => {
     const record = store.get(id)
 
+    if (
+      action === 'close' &&
+      (store.registry.read().sets ?? []).some(
+        (set) => !set.closedAt && set.members.includes(record.id),
+      )
+    )
+      throw new Error('Workspace set members cannot be detached individually')
     if (action === 'delete-branch') return deleteIntegratedBranch(store, record, authorize, guard)
     const status = await store.readStatus(record)
     const source = record.worktreeRoot
