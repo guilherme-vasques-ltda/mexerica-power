@@ -16,6 +16,15 @@ describe('redactReportText', () => {
     expect(caseLeaks(c, redactReportText(c.input))).toEqual([])
   })
 
+  test.each(REDACTION_CASES.map((c) => [c.name, c] as const))(
+    '%s: cleaning it again changes nothing',
+    (_name, c) => {
+      const once = redactReportText(c.input)
+
+      expect(redactReportText(once)).toBe(once)
+    },
+  )
+
   test.each(UNCHANGED_TEXTS)('keeps %p', (text) => {
     expect(redactReportText(text)).toBe(text)
   })

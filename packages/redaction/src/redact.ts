@@ -6,8 +6,8 @@
 // Bias: over-redact. A lost word costs a little readability; a leaked credential cannot be
 // taken back. Every pattern is bounded so a long hostile input stays linear.
 
-export const REDACTED = '[redacted]'
-export const HOME_USER = '[user]'
+export const REDACTED = '[•••]'
+export const HOME_USER = REDACTED
 export const TOO_DEEP = '[too deep]'
 export const CIRCULAR = '[circular]'
 
@@ -47,7 +47,7 @@ const QUERY_PARAM = new RegExp(
 
 const ASSIGNMENT_WORD = String.raw`(?:passw(?:or)?d|passphrase|pwd|secret|token(?!s)|api[_-]?key|access[_-]?key|private[_-]?key|credential(?!s))`
 const ASSIGNMENT = new RegExp(
-  String.raw`\b([\w.-]{0,40}?${ASSIGNMENT_WORD}[\w-]{0,20}\\?["']?[ \t]{0,8}[:=][ \t]{0,8}\\?["']?)(?!\[redacted\])[^\s"'&,;}\\]{1,8192}`,
+  String.raw`\b([\w.-]{0,40}?${ASSIGNMENT_WORD}[\w-]{0,20}\\?["']?[ \t]{0,8}[:=][ \t]{0,8}\\?["']?)(?!\[•••\])[^\s"'&,;}\\]{1,8192}`,
   'gi',
 )
 

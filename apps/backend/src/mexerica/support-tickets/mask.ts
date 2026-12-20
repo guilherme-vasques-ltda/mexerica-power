@@ -31,3 +31,15 @@ export function maskReportText(text: string): string {
 
   return masked
 }
+
+/** A stored report's texts under today's rules: one proposed before them leaves clean too. */
+export function maskReport<T extends { title: string; description: string; steps?: string }>(
+  report: T,
+): T {
+  return {
+    ...report,
+    title: maskReportText(report.title),
+    description: maskReportText(report.description),
+    ...(report.steps ? { steps: maskReportText(report.steps) } : {}),
+  }
+}

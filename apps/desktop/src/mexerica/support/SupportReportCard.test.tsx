@@ -210,15 +210,17 @@ test('a server that cleans reports with the shared rules says what it removed', 
 
   assert.match(
     card.text(),
-    /Your name in folder paths, passwords in links and keys are removed automatically\./,
+    /This is exactly what will be sent\. Your name in folders, passwords in links and keys were already removed\./,
   )
+  assert.equal(card.text().includes('Secrets and personal data were hidden'), false)
 })
 
 test('an older server makes no promise about folders and links', async () => {
   capabilities = { supportTickets: 2 }
   const card = await render()
 
-  assert.equal(card.text().includes('Your name in folder paths'), false)
+  assert.match(card.text(), /Secrets and personal data were hidden\./)
+  assert.equal(card.text().includes('Your name in folders'), false)
 })
 
 test('only the screenshots the person marks go with the send', async () => {

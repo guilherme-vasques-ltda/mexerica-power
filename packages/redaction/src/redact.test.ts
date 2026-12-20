@@ -96,7 +96,7 @@ describe('redactDeep', () => {
   test('cleans the keys too', () => {
     const out = redactDeep({ '/Users/ana/x.txt': 1 })
 
-    assert.deepEqual(Object.keys(out), ['/Users/[user]/x.txt'])
+    assert.deepEqual(Object.keys(out), ['/Users/[•••]/x.txt'])
   })
 
   test('cleans an Error, its stack, its cause and its own fields', () => {
@@ -144,8 +144,8 @@ describe('redactDeep', () => {
     const out = redactDeep(loop) as Record<string, unknown>
 
     assert.equal(out.self, '[circular]')
-    assert.deepEqual(out.shared, { path: '/home/[user]/a' })
-    assert.deepEqual(out.again, { path: '/home/[user]/a' })
+    assert.deepEqual(out.shared, { path: '/home/[•••]/a' })
+    assert.deepEqual(out.again, { path: '/home/[•••]/a' })
     assert.doesNotThrow(() => redactDeep(error))
   })
 

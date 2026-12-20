@@ -3,11 +3,15 @@
 // it leaves from.
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
-import { redactText } from '../../../../../packages/redaction/src/redact.ts'
+import { REDACTED, redactText } from '../../../../../packages/redaction/src/redact.ts'
 
 export { redactDeep, redactText } from '../../../../../packages/redaction/src/redact.ts'
 
+// The scanner leaves its own placeholder alone; ours rides as one through it, so cleaning a
+// text that was already cleaned changes nothing.
+const KEPT = '[REDACTED:kept]'
+
 /** Secrets, personal folder names, sign-ins in links, sensitive parameters and headers hidden. */
 export function redactReportText(text: string): string {
-  return redactText(redactSecretsSync(text))
+  return redactText(redactSecretsSync(text.replaceAll(REDACTED, KEPT)).replaceAll(KEPT, REDACTED))
 }

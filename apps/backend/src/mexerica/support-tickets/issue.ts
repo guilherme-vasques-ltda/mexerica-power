@@ -2,6 +2,8 @@
 // approved in the card, the app facts and the report's id, never who sent it.
 import { logEvent } from '@/lib/observability'
 
+import { maskReport } from './mask'
+
 import type { IssueLink, SupportReport } from './store'
 
 const LINEAR_GRAPHQL = 'https://api.linear.app/graphql'
@@ -14,7 +16,8 @@ const CREATE = `mutation ($input: IssueCreateInput!) {
 const KIND_LABEL = { bug: 'Defect', feature: 'Request' } as const
 
 /** The issue as the team reads it. */
-export function issueBody(report: SupportReport): { title: string; description: string } {
+export function issueBody(stored: SupportReport): { title: string; description: string } {
+  const report = maskReport(stored)
   const facts = [
     report.client ? `- App: ${report.client}` : null,
     report.platform ? `- Platform: ${report.platform}` : null,

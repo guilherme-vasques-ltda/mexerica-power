@@ -12,6 +12,7 @@ import { logEvent } from '@/lib/observability'
 
 import { MAX_REPORT_IMAGES, reportImage } from './image'
 import { linearIssueCreator } from './issue'
+import { maskReport } from './mask'
 import { requireSignedInPerson } from './session'
 import { mongoSupportReportStore } from './store'
 import { REPORT_MAX_BYTES } from './tools'
@@ -155,10 +156,23 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
       )
     }
     const id = report._id.toHexString()
+    const { title, description, steps } = maskReport(report)
 
     await deps.store.saveImages(report, kept, now)
     const sent = await deps.store
-      .decide(id, userId, 'new', { ...facts, ...(kept.length ? { images: kept.length } : {}) }, now)
+      .decide(
+        id,
+        userId,
+        'new',
+        {
+          ...facts,
+          title,
+          description,
+          ...(steps ? { steps } : {}),
+          ...(kept.length ? { images: kept.length } : {}),
+        },
+        now,
+      )
       .catch(async (error: unknown) => {
         await deps.store.dropImages(id).catch(() => {})
         throw error

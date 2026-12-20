@@ -57,7 +57,14 @@ export type NewReport = Omit<
   '_id' | 'status' | 'createdAt' | 'expiresAt' | 'purgeAt'
 >
 
-export type SentFacts = { client?: string; platform?: string; images?: number }
+export type SentFacts = {
+  client?: string
+  platform?: string
+  images?: number
+  title?: string
+  description?: string
+  steps?: string
+}
 
 export type QuotaResult = { ok: true } | { ok: false; reason: 'interval' | 'day'; retryAt: Date }
 

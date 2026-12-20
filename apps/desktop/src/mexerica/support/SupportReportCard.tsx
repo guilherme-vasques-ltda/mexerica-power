@@ -90,17 +90,14 @@ function CardHeading({ cleaned }: { cleaned: boolean }) {
         {t('Send to the Mexerica team|support report')}
       </h3>
       <p className="text-[12.5px] text-secondary">
-        {t(
-          'This is exactly what will be sent. Secrets and personal data were hidden.|support report',
-        )}
+        {cleaned
+          ? t(
+              'This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report',
+            )
+          : t(
+              'This is exactly what will be sent. Secrets and personal data were hidden.|support report',
+            )}
       </p>
-      {cleaned && (
-        <p className="text-[12.5px] text-secondary">
-          {t(
-            'Your name in folder paths, passwords in links and keys are removed automatically.|support report',
-          )}
-        </p>
-      )}
     </div>
   )
 }

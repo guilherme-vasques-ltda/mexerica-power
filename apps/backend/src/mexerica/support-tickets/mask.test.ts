@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { REDACTION_CASES, caseLeaks } from '../../../../../packages/redaction/src/cases.ts'
 
-import { maskReportText } from './mask'
+import { maskReport, maskReportText } from './mask'
 
 const KEY = 'Zx9Qw7Lm3Np5Rt8Vb2Kd6Hj4Fg1Sa0Ty'
 
@@ -34,4 +34,31 @@ describe('maskReportText', () => {
       expect(caseLeaks(c, maskReportText(c.input))).toEqual([])
     },
   )
+
+  test.each(REDACTION_CASES.map((c) => [c.name, c] as const))(
+    'cleaning the shared case %s again changes nothing',
+    (_name, c) => {
+      const once = maskReportText(c.input)
+
+      expect(maskReportText(once)).toBe(once)
+    },
+  )
+})
+
+describe('maskReport', () => {
+  test('cleans the title, the description and the steps, and keeps the rest', () => {
+    const report = {
+      id: 'r1',
+      title: 'Crash in /Users/maria/app',
+      description: 'Authorization: Bearer abcdefgh12345678',
+      steps: 'open /home/maria/x',
+    }
+
+    expect(maskReport(report)).toEqual({
+      id: 'r1',
+      title: 'Crash in /Users/[•••]/app',
+      description: 'Authorization: [•••]',
+      steps: 'open /home/[•••]/x',
+    })
+  })
 })
