@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:304619e84e29cd869c4b43f0b6ffb9f60f81b43f31ad5dc840b3580b30f4b8f0"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:304619e84e29cd869c4b43f0b6ffb9f60f81b43f31ad5dc840b3580b30f4b8f0"
         },
         {
           "resource": "repo://scripts/check-layer-imports.mjs",
@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:304619e84e29cd869c4b43f0b6ffb9f60f81b43f31ad5dc840b3580b30f4b8f0"
         },
         {
           "resource": "repo://scripts/check-path-case.mjs",
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:304619e84e29cd869c4b43f0b6ffb9f60f81b43f31ad5dc840b3580b30f4b8f0"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",
