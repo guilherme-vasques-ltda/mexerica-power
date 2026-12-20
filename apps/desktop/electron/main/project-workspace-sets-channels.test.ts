@@ -245,3 +245,31 @@ test('set-action confirms once, lists each member and maintains each member', as
   assert.deepEqual(maintainCalls.sort(), set.members.map((member) => member.id).sort())
   assert.equal(store.getSet(set.id).closedAt !== undefined, true)
 })
+
+test('sets lists plain sets and repositories returns an empty list when unauthorized', async () => {
+  reset()
+  const { ipc } = event()
+  const id = randomUUID()
+  const sessionId = randomUUID()
+  const listed = setRecord(id, sessionId)
+
+  currentStore = {
+    listSets: () => [listed],
+    findProject: (folder: string) => Promise.resolve(folder === '/authorized' ? { id } : null),
+    projectRepositories: () => Promise.resolve([{ name: 'alpha', branch: 'main' }]),
+  }
+  const sets = (await channels['project-workspaces:sets'](ipc, 'team', null)) as {
+    members: object[]
+  }[]
+
+  assert.equal(sets.length, 1)
+  assert.equal(Object.hasOwn(sets[0].members[0], 'identity'), false)
+  assert.deepEqual(
+    await channels['project-workspaces:repositories'](ipc, 'team', { path: '/other' }),
+    [],
+  )
+  assert.deepEqual(
+    await channels['project-workspaces:repositories'](ipc, 'team', { path: '/authorized' }),
+    [{ name: 'alpha', branch: 'main' }],
+  )
+})

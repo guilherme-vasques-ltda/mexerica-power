@@ -139,7 +139,7 @@ export type WorkspaceRequests = {
     }
     result: WorkspaceSetRecord
   }
-  'project-workspaces:sets': { input: Record<string, never>; result: WorkspaceSetRecord[] }
+  'project-workspaces:sets': { input: null; result: WorkspaceSetRecord[] }
   'project-workspaces:set-status': { input: { id: string }; result: WorkspaceSetStatus }
   'project-workspaces:set-action': {
     input: { id: string; action: 'complete' | 'discard' }
