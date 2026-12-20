@@ -84,11 +84,30 @@ export function quotaTone(quota: RuntimeQuota | undefined): QuotaTone {
   return worst ? quotaWindowTone(worst) : 'ok'
 }
 
+/** Where Claude itself shows plan usage, for a sign-in the computer does not read it with. */
+export const CLAUDE_USAGE_URL = 'https://claude.ai/settings/usage'
+
+/** Claude Code on a long-lived access code or an API key: Claude does not report plan usage. */
+export const claudeUsageUnsupported = (quota: RuntimeQuota | undefined) =>
+  quota?.provider === 'claude-code' && quota.usageUnavailable === 'unsupported-credential'
+
+/** The server's own English reasons for a usage it could not read, as the person reads them. */
+function serverReason(quota: RuntimeQuota): string | undefined {
+  if (quota.reason === 'No usage windows reported')
+    return claudeUsageUnsupported(quota)
+      ? t('Claude doesn’t report plan usage for a long-lived access code or an API key.')
+      : t('Not reported')
+  if (quota.reason === 'Unrecognized usage response') return t('Not reported')
+  if (quota.reason === 'Sign in required') return t('Sign in required')
+
+  return undefined
+}
+
 /** With no figure to show, the agent's own reason is the whole answer. */
 export function quotaNote(quota: RuntimeQuota | undefined): string | null {
   if (!quota || quota.available) return null
 
-  return quota.reason ?? null
+  return serverReason(quota) ?? quota.reason ?? null
 }
 
 /** The usage probe found no sign-in on the agent (the Agents page shows it as the
@@ -146,10 +165,28 @@ export function formatResetsIn(
   return time && t('resets in {time}', { time })
 }
 
+/** A window's name as the person reads it: the server's English parts ("5-hour", "Weekly")
+ *  in the app's language, a model's name ("Opus") as it is. Logic keeps reading `label`. */
+export function quotaWindowLabel(window: RuntimeQuotaWindow): string {
+  const words: Record<string, string> = {
+    Weekly: t('Weekly'),
+    Monthly: t('Monthly'),
+    Daily: t('Daily'),
+  }
+
+  return labelParts(window)
+    .map((part) => {
+      const hours = isHourPart(part) ? part.split('-')[0] : undefined
+
+      return hours ? t('{hours}-hour', { hours }) : (words[part] ?? part)
+    })
+    .join(' · ')
+}
+
 export function quotaWindowLine(window: RuntimeQuotaWindow, now: Date): string {
   const reset = formatResetsIn(window.resetsAt, now)
   const left = t('{name}: {percent}% left', {
-    name: window.label,
+    name: quotaWindowLabel(window),
     percent: quotaLeftPercent(window),
   })
 
@@ -171,5 +208,9 @@ export function quotaDetailLines(
  */
 export const vaultUsage = (quota: RuntimeQuota | undefined, onVault: boolean) =>
   onVault && quota && !quota.available
-    ? { ...quota, reason: t('Not reported for Vault tokens') }
+    ? {
+        ...quota,
+        reason: t('Not reported for Vault tokens'),
+        usageUnavailable: 'unsupported-credential' as const,
+      }
     : quota

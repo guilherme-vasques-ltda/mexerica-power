@@ -13,6 +13,7 @@ import { JsonStore } from '../project-workspaces/store.ts'
 
 import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
 import { CLONE_GENERIC_ERROR, runRepoClone } from './project-clone/repo-operation.ts'
+import { LOCAL_GENERIC_ERROR, runLocalStart } from './project-start/operations.ts'
 import {
   defaultProjectFolder,
   deviceRef,
@@ -194,6 +195,23 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
         }
       } catch {
         return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
+      }
+    case 'startFromScratch':
+    case 'localRepos':
+    case 'publishLocal':
+      try {
+        const account = await agentAccount()
+
+        return await runLocalStart(teamId, op, {
+          account,
+          listRoute: (id) => projectRequest(id, { kind: 'list' }).path,
+          parseProject,
+          fetchProjects: (route) => callJson('GET', route, undefined, 15_000, account),
+          localFolder: (target) => localFolder(teamId, target),
+          look: (target) => look(teamId, target),
+        })
+      } catch {
+        return { ok: false, status: 400, message: LOCAL_GENERIC_ERROR }
       }
   }
 }

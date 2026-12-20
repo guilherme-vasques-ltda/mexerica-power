@@ -24,11 +24,13 @@ import {
   items,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
+import { historyAnswer } from './entregaveis-history'
 
 const now = '2026-12-19T18:30:00.000Z'
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 const screen = params.get('screen') ?? 'list'
+const subpage = params.get('page')
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
@@ -67,6 +69,7 @@ const api = {
           sealedProjectNotes: 0,
           deliverables: screen === 'noserver' ? 0 : 1,
           deliverableComments: params.has('nocomments') ? 0 : 1,
+          deliverableHistory: params.has('nohistory') ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -150,6 +153,9 @@ const api = {
     const commented = commentAnswer(op, screen)
 
     if (commented) return commented
+    const history = historyAnswer(op, screen)
+
+    if (history) return history
     if (op.kind === 'createDeliverable') {
       const created: Deliverable = {
         id: '29999999-9999-4999-8999-999999999999',
@@ -194,6 +200,10 @@ const { DeliverablesPage } =
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
+const { DeliverableHistoryPage } =
+  await import('../../src/mexerica/projects-area/deliverables/DeliverableHistory')
+const { DeliverableTrashPage } =
+  await import('../../src/mexerica/projects-area/deliverables/DeliverableTrash')
 
 await import('@fontsource-variable/nunito')
 await import('../../src/index.css')
@@ -219,6 +229,8 @@ const LIST = [
   'saved',
   'readfail',
   'big',
+  'trash',
+  'trashempty',
 ]
 
 if (screen === 'group' || screen === 'groupempty')
@@ -236,7 +248,16 @@ export function Demo() {
         style={{ height: 'calc(100vh - 1rem)' }}
         className="m-2 flex flex-1 flex-col overflow-hidden rounded-2xl border border-main bg-main"
       >
-        {screen === 'task' ? (
+        {subpage === 'history' ? (
+          <DeliverableHistoryPage
+            teamId={TEAM}
+            projectId={PROJECT_ID}
+            deliverableId={DETAIL[screen] ?? PLAN_ID}
+            onOpenConversation={() => undefined}
+          />
+        ) : subpage === 'trash' ? (
+          <DeliverableTrashPage teamId={TEAM} projectId={PROJECT_ID} />
+        ) : screen === 'task' ? (
           <ProjectsPage
             teamId={TEAM}
             filter={`${PROJECT_ID}/${GROUP_ID}`}

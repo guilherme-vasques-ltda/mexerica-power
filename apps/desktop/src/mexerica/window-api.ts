@@ -5,6 +5,7 @@ import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-scree
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
+import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { PersonalAreasWindowApi } from './areas/window-api'
@@ -50,6 +51,7 @@ import type {
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
+import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
@@ -101,6 +103,7 @@ export type MexericaWindowApi = SealedWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
+  LegalConsentWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(
@@ -109,6 +112,7 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ResourceMonitorApi &
   PersonalAreasWindowApi &
   CheckpointsWindowApi &
   SkillLinksWindowApi &

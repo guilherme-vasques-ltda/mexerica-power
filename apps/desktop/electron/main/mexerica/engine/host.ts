@@ -28,6 +28,7 @@ type Options = Sources & {
   root: string
   file: string
   identity: () => Identity | null
+  monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
 }
@@ -38,7 +39,6 @@ export class EngineHost {
   private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
   private epoch = 0
-
   constructor(options: Options) {
     this.options = options
   }
@@ -232,7 +232,6 @@ export class EngineHost {
     turn.grant?.signal.throwIfAborted()
     const ready = await this.ready(id, turn)
     const { account, home, bytes, connection, binding, check, session, tools } = ready
-
     const slot = turn.revision ? turn.conversation : ''
 
     if (session.active.has(slot)) throw unavailable()
@@ -271,6 +270,7 @@ export class EngineHost {
           home,
           bytes,
           signal,
+          monitorAccount: this.options.monitorAccount?.(),
           key,
           tools: allowedTools,
           ...history.launch,

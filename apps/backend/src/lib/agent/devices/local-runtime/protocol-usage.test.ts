@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { fetchRuntimeQuota } from '@/lib/claude-code-preview/runtime-quota'
 import { normalizeAntigravityUsage } from '@/lib/claude-code-preview/runtime-quota-antigravity'
 
 import { localRuntimeStatusSchema } from './protocol'
@@ -17,6 +18,47 @@ test('a computer reports usage the quota normalizer can read', () => {
   })
 
   expect(parsed.agents['claude-code']?.usage).toEqual(usage)
+})
+
+test('an unsupported Claude credential survives presence validation but reports no usage', async () => {
+  const fetchedAt = '2026-12-20T11:00:00.000Z'
+  const parsed = localRuntimeStatusSchema.parse({
+    agents: {
+      'claude-code': {
+        cli: { installed: true, loggedIn: true },
+        usage: { usageUnavailable: 'unsupported-credential', unexpected: 'test-only' },
+        usageAt: fetchedAt,
+      },
+    },
+  })
+  const report = parsed.agents['claude-code']
+
+  expect(report?.usage).toEqual({ usageUnavailable: 'unsupported-credential' })
+
+  const instance = {
+    id: 'local-test',
+    kind: 'local',
+    provider: 'claude-code',
+    local: { usage: report?.usage, usageAt: report?.usageAt, signedIn: true },
+  } as RuntimeInstance
+
+  expect(await fetchRuntimeQuota(instance, {})).toEqual({
+    runtimeId: 'local-test',
+    provider: 'claude-code',
+    fetchedAt,
+    available: false,
+    reason: 'No usage windows reported',
+    usageUnavailable: 'unsupported-credential',
+    windows: [],
+  })
+
+  // An older reader strips the new key; the remaining empty usage stays unavailable.
+  expect(
+    await fetchRuntimeQuota({ ...instance, local: { ...instance.local!, usage: {} } }, {}),
+  ).toMatchObject({ available: false, windows: [] })
+  expect(
+    await fetchRuntimeQuota({ ...instance, local: { ...instance.local!, usage } }, {}),
+  ).toMatchObject({ available: true, windows: [{ id: 'five_hour' }, { id: 'seven_day' }] })
 })
 
 test('a Codex reading keeps whether credits still pay, never the balance', () => {
