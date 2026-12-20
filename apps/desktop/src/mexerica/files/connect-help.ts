@@ -21,9 +21,9 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
   r2: () => ({
     blurb: t('No fee when your files are downloaded. Good for many files that are opened often.'),
     steps: [
-      t('Create a bucket in R2 Object Storage.'),
-      t('Create an API token with Object Read & Write for that bucket only.'),
-      t('Copy the bucket name, the S3 address and the two keys here.'),
+      t('Create a bucket in R2.'),
+      t('Create an API key that can only read and write that bucket.'),
+      t('Paste its name, its address and the two keys below.'),
     ],
     bucket: t("In the Cloudflare dashboard, open R2 Object Storage and copy the bucket's name."),
     place: t(
@@ -36,9 +36,9 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
   aws: () => ({
     blurb: t('The most used. Good if your company already uses Amazon.'),
     steps: [
-      t('Create a bucket in S3 and note its region.'),
-      t('In IAM, create a user that can use only that bucket, and an access key for it.'),
-      t('Copy the bucket name, the region and the two keys here.'),
+      t('Create a bucket in S3.'),
+      t('In IAM, create a user for that bucket only, with an access key.'),
+      t('Paste its name, its region and the two keys below.'),
     ],
     bucket: t("In the AWS console, open S3 and copy the bucket's name."),
     place: t('Shown next to the bucket in the S3 list, like us-east-1 or sa-east-1 (São Paulo).'),
@@ -49,9 +49,9 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
   b2: () => ({
     blurb: t('Low price per GB. Good for backups and large files.'),
     steps: [
-      t('Create a private bucket in B2 Cloud Storage.'),
-      t('In Application Keys, create a key with Read and Write for that bucket only.'),
-      t('Copy the bucket name, the Endpoint and the two keys here.'),
+      t('Create a private bucket in B2.'),
+      t('Create an application key for that bucket only.'),
+      t('Paste its name, its address and the two keys below.'),
     ],
     bucket: t("In Backblaze, open B2 Cloud Storage, then Buckets, and copy the bucket's name."),
     place: t(
@@ -64,9 +64,9 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
   bunny: () => ({
     blurb: t('Simple and cheap, with servers around the world.'),
     steps: [
-      t('Create a storage zone with S3 compatibility turned on.'),
+      t('Create a storage zone with S3 turned on.'),
       t('In the zone, open Access to see its password.'),
-      t('Copy the zone name, the S3 address of its region and the password here.'),
+      t('Paste the zone name, its address and the password below.'),
     ],
     bucket: t(
       "Your storage zone's name. The zone must have been created with S3 compatibility turned on.",
@@ -84,9 +84,9 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
   mamute: () => ({
     blurb: t('Cheap delivery of files anywhere, on AWS infrastructure.'),
     steps: [
-      t('Create a bucket in Object Storage.'),
+      t('Create a bucket in Mamute Cloud.'),
       t('Create an access key for that bucket.'),
-      t('Copy the bucket name, the S3 address of its region and the two keys here.'),
+      t('Paste its name, its address and the two keys below.'),
     ],
     bucket: t("In the Mamute Cloud panel, open Object Storage and copy the bucket's name."),
     place: t('The S3 address of your region, like https://s3-us-east-1.mamutecloud.com.'),
@@ -124,4 +124,13 @@ export function problemText(field: ConnectField, service: ServiceId, label: stri
     case 'secretAccessKey':
       return t('Copy the whole secret key, without spaces.')
   }
+}
+
+/** An example access key per service, for the empty field. */
+export const KEY_EXAMPLES: Record<ServiceId, string> = {
+  r2: 'a1b2c3…',
+  aws: 'AKIA…',
+  b2: '004a1b2c…',
+  bunny: 'team-files',
+  mamute: 'MAMU…',
 }

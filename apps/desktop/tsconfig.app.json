@@ -39,6 +39,7 @@
     "test-fixtures/removed-person/*.tsx",
     "test-fixtures/personal-save/*.tsx",
     "test-fixtures/personal-save/*.ts",
+    "test-fixtures/otto-chat/*.tsx",
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
     "test-fixtures/skills/*.tsx",

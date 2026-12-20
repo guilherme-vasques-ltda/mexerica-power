@@ -128,7 +128,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/prompt.ts",
-          "version": "repo-file-v1:sha256:3527565424a091b27a070ab3180246c07ae56123adf9db8d84232744cba53ffd"
+          "version": "repo-file-v1:sha256:c2b157d9d0e3aaed65beaf8b744b1f2cfb8779bcb4db975a6a472129bcbdaa5f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/notes.ts",
