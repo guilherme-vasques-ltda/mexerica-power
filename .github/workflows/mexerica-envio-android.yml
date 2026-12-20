@@ -1,0 +1,202 @@
+name: Mexerica envio Android
+
+# Builds the signed Play bundle (AAB) of the Mexerica Android app and, only when
+# asked and approved, uploads it to the Play internal testing track.
+# - Dispatch-only, from main of this repository. No pull_request trigger, so no
+#   fork can reach the secrets.
+# - "montar" builds without signing secrets; "assinar" signs without running
+#   Gradle; both read secrets of the "android-assinatura" environment.
+# - "enviar" runs only with enviar=true and waits for a required reviewer of the
+#   "android-interno" environment, which holds the Play service account. It never
+#   touches the production track.
+# - enviar=false is the rehearsal: build and sign, nothing leaves GitHub.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full SHA of a first-parent commit of main to build (empty = the dispatched main head)
+        type: string
+        required: false
+      enviar:
+        description: Upload to the Play internal testing track after approval (off = rehearsal, nothing is sent)
+        type: boolean
+        default: false
+      notas:
+        description: Release notes shown to internal testers (pt-BR)
+        type: string
+        required: false
+
+concurrency:
+  group: mexerica-envio-android
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  montar:
+    name: Build the unsigned AAB
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: android-assinatura
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.fonte.outputs.sha }}
+      version_name: ${{ steps.versao.outputs.version_name }}
+      version_code: ${{ steps.versao.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick the source commit on main
+        id: fonte
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          sha="${COMMIT:-$GITHUB_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
+          git rev-list --first-parent "$GITHUB_SHA" | grep -qx "$sha" || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
+          git checkout --quiet --detach "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - name: Install the Android platform
+        run: |
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "platform-tools" > /dev/null
+      - name: Build
+        working-directory: apps/android
+        env:
+          MEXERICA_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.MEXERICA_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: bash mexerica/loja/montar-aab.sh --so-montar
+      - name: Read the version
+        id: versao
+        working-directory: apps/android/app/build/mexerica-loja
+        run: |
+          set -euo pipefail
+          name=$(sed -n 's/^VERSION_NAME=\([0-9][0-9.]*\)$/\1/p' versao.env)
+          code=$(sed -n 's/^VERSION_CODE=\([0-9][0-9]*\)$/\1/p' versao.env)
+          [ -n "$name" ] && [ -n "$code" ] || { echo '::error::Missing version'; exit 1; }
+          { echo "version_name=$name"; echo "version_code=$code"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: android-sem-assinatura-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/android/app/build/mexerica-loja/*.aab
+            apps/android/app/build/mexerica-loja/mapping.txt
+            apps/android/app/build/mexerica-loja/versao.env
+          if-no-files-found: error
+          retention-days: 3
+
+  assinar:
+    name: Sign the AAB
+    needs: montar
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-assinatura
+    permissions:
+      contents: read
+    steps:
+      # Only the signing script and the version file are checked out; no Gradle or project code runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.montar.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            apps/android/mexerica/loja
+            apps/android/package.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: android-sem-assinatura-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/android/app/build/mexerica-loja
+      - name: Sign and verify
+        working-directory: apps/android
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_UPLOAD_CERT_SHA256: ${{ secrets.ANDROID_UPLOAD_CERT_SHA256 }}
+          MEXERICA_ANDROID_VERSION_CODE: ${{ needs.montar.outputs.version_code }}
+        run: bash mexerica/loja/montar-aab.sh --so-assinar
+      - name: Summary
+        working-directory: apps/android/app/build/mexerica-loja
+        env:
+          SOURCE_SHA: ${{ needs.montar.outputs.sha }}
+          VERSION_NAME: ${{ needs.montar.outputs.version_name }}
+          VERSION_CODE: ${{ needs.montar.outputs.version_code }}
+          ENVIAR: ${{ inputs.enviar }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Android $VERSION_NAME ($VERSION_CODE)"
+            echo
+            echo "- Commit: \`$SOURCE_SHA\`"
+            if [ "$ENVIAR" = true ]; then echo '- Next: upload to the Play internal track after approval'; else echo '- Rehearsal: nothing is sent'; fi
+            echo
+            echo '\`\`\`'
+            cat SHA256SUMS.txt
+            echo '\`\`\`'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: android-assinado-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/android/app/build/mexerica-loja/*.aab
+            apps/android/app/build/mexerica-loja/mapping.txt
+            apps/android/app/build/mexerica-loja/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  enviar:
+    name: Upload to the Play internal track
+    needs: [montar, assinar]
+    if: inputs.enviar && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: android-interno
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.montar.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/mexerica/enviar-play.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: android-assinado-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/android
+      - name: Check the signed files
+        working-directory: ${{ runner.temp }}/android
+        run: sha256sum --check --strict SHA256SUMS.txt
+      - name: Upload
+        env:
+          MEXERICA_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.MEXERICA_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION_NAME: ${{ needs.montar.outputs.version_name }}
+          VERSION_CODE: ${{ needs.montar.outputs.version_code }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          set -euo pipefail
+          aab="$RUNNER_TEMP/android/mexerica-android-$VERSION_NAME-$VERSION_CODE.aab"
+          node scripts/mexerica/enviar-play.mjs --enviar "$aab" --version-code "$VERSION_CODE" \
+            --notas "${NOTAS:-Mexerica $VERSION_NAME}"
