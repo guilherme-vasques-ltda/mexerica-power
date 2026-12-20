@@ -16,7 +16,9 @@ import { replyImageGroupId } from '../../mexerica/chat/imageLinkTarget'
 import { Callout } from '../../mexerica/chat-ui/Callout'
 import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
 import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
+import { parseSourceCitationHref } from '../../mexerica/chat-ui/remarkSourceCitations'
 import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
+import { SourceCitationButton } from '../../mexerica/chat-ui/Sources'
 import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
 import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
 import { createUiBlockRenderer } from '../../mexerica/chat-ui/uiBlockRenderer'
@@ -202,6 +204,9 @@ function createComponents(
     ),
     a: ({ children, href }) => {
       const link = href
+      const sourceId = parseSourceCitationHref(link)
+
+      if (sourceId !== null) return <SourceCitationButton id={sourceId} />
 
       if (link && renderLink) {
         const custom = renderLink(link, children)

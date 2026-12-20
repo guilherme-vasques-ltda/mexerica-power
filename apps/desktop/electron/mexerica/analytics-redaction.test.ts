@@ -8,6 +8,7 @@ import { REDACTION_CASES, caseProblems } from '../../../../packages/redaction/sr
 import type * as Analytics from '../analytics.ts'
 
 const sent: { error: Error; properties: Record<string, unknown> }[] = []
+const events: { event: string; properties?: Record<string, unknown> }[] = []
 let analytics: typeof Analytics
 
 before(async () => {
@@ -21,6 +22,9 @@ before(async () => {
         }
         captureException(error: Error, _distinctId: string, properties: Record<string, unknown>) {
           sent.push({ error, properties })
+        }
+        capture(message: { event: string; properties?: Record<string, unknown> }) {
+          events.push(message)
         }
       },
     },
@@ -53,5 +57,21 @@ for (const c of REDACTION_CASES) {
       assert.deepEqual(caseProblems(c, text), [])
     }
     assert.ok(error.message === c.input, 'the caller keeps its own error')
+  })
+}
+
+for (const c of REDACTION_CASES) {
+  test(`${c.name} never reaches PostHog in a main-process event's details`, () => {
+    events.length = 0
+    analytics.captureMain('main_op', { ok: false, error: c.input, nested: { list: [c.input] } })
+
+    assert.equal(events.length, 1)
+    const properties = events[0].properties ?? {}
+    const nested = properties.nested as { list: string[] }
+
+    for (const text of [String(properties.error), nested.list[0]]) {
+      assert.deepEqual(caseProblems(c, text), [])
+    }
+    assert.equal(properties.ok, false)
   })
 }

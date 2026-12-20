@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { invalidateDerived } from '@/mexerica/memory-control/removal'
 import { allows, lockedPreferences } from '@/mexerica/memory-control/settings'
 
 import { buildCjkSearchText } from '../search-text'
@@ -186,6 +187,18 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
         )
 
         if (!retired.matchedCount) return changed
+        if (input.teamId) {
+          await invalidateDerived(
+            {
+              userId: actor,
+              teamId: input.teamId,
+              scope: input.scope,
+              memoryId: target._id.toHexString(),
+            },
+            session,
+            false,
+          )
+        }
       }
       if (match) return { ok: true, memoryId: _id.toHexString(), existing: true }
       const textSearch = buildCjkSearchText([input.text, input.title, ...(input.keywords ?? [])])

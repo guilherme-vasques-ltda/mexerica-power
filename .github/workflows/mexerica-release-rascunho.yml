@@ -1,10 +1,12 @@
 name: Mexerica release draft
 
-# Creates the GitHub release of a version that is already published, with the
-# app's own version as tag and title (desktop-vX.Y.Z, "Mexerica Desktop X.Y.Z").
-# It only ever creates a draft: no tag is pushed, nothing is attached and the
-# release stays unpublished until a maintainer publishes it by hand. Dispatch-
-# only and only from main, so the reviewed copy of this file and of the script
+# For each app version: builds the notes from the pull requests merged since the
+# previous release, opens or updates its GitHub release as a draft (tag
+# <app>-vX.Y.Z, title "Mexerica <App> X.Y.Z") and, for the Desktop, opens or
+# updates the pull request with the new entry of the docs changelog page.
+# Publishing stays a manual step once the version is live: this workflow never
+# pushes a tag, never attaches a file and never publishes a release. Dispatch-
+# only and only from main, so the reviewed copy of this file and of the scripts
 # is what runs. The inherited release-*.yml workflows stay untouched and run only
 # in the upstream repository.
 
@@ -12,12 +14,12 @@ on:
   workflow_dispatch:
     inputs:
       component:
-        description: App whose version was published
+        description: App whose version is being released
         type: choice
         options: [desktop, ios, android, cli]
         required: true
       version:
-        description: Published version, X.Y.Z
+        description: Version, X.Y.Z
         type: string
         required: true
       source_sha:
@@ -25,9 +27,13 @@ on:
         type: string
         required: true
       previous_sha:
-        description: Full SHA of the previous release of the same app, for the change list (optional)
+        description: Full SHA of the previous release (blank uses the newest older <app>-v tag)
         type: string
         required: false
+      docs_pr:
+        description: Open or update the docs changelog pull request (Desktop only)
+        type: boolean
+        default: true
 
 concurrency:
   group: mexerica-release-draft
@@ -37,7 +43,7 @@ permissions: {}
 
 jobs:
   draft:
-    name: Create the release draft
+    name: Open or update the release draft
     if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -53,7 +59,7 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      - name: Build tag, title and notes
+      - name: Build tag, title, notes and changelog entry
         env:
           COMPONENT: ${{ inputs.component }}
           VERSION: ${{ inputs.version }}
@@ -62,7 +68,9 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/mexerica/github-release.mjs "$COMPONENT" "$VERSION" "$SOURCE_SHA" "$PREVIOUS_SHA" > "$RUNNER_TEMP/release.json"
-      - name: Create the draft, failing if the tag or a release already exists
+          mkdir -p "$RUNNER_TEMP/changelog"
+          jq -er .changelog "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/changelog/entry.mdx"
+      - name: Open or update the draft, never a published release
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ inputs.source_sha }}
@@ -71,16 +79,123 @@ jobs:
           tag=$(jq -er .tag "$RUNNER_TEMP/release.json")
           title=$(jq -er .title "$RUNNER_TEMP/release.json")
           jq -er .notes "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/notes.md"
-          export tag title
-          if gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref' | grep -qx "refs/tags/$tag"; then
-            echo "::error::Tag $tag already exists"
+          export tag
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == $ENV.tag) | "\(.id) \(.draft)"')
+          if [[ $(wc -l <<<"$found") -gt 1 ]]; then
+            echo "::error::More than one release uses $tag"
             exit 1
           fi
-          if gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,name \
-            --jq '.[] | select(.tagName == $ENV.tag or .name == $ENV.title) | .tagName' | grep -q .; then
-            echo "::error::A release or draft for $tag already exists"
+          read -r id draft <<<"$found" || true
+          if [[ -n $found && $draft != true ]]; then
+            echo "::error::$tag is already published; edit it by hand"
             exit 1
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE_SHA" \
-            --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
-          echo "Draft **$title** created for tag \`$tag\` at \`$SOURCE_SHA\`. Publish it by hand when ready." >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n $found ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f name="$title" \
+              -f target_commitish="$SOURCE_SHA" -F body=@"$RUNNER_TEMP/notes.md" --silent
+            echo "Draft **$title** updated at \`$SOURCE_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            if gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref' | grep -qx "refs/tags/$tag"; then
+              echo "::error::Tag $tag already exists without a release"
+              exit 1
+            fi
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$SOURCE_SHA" \
+              --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+            echo "Draft **$title** created at \`$SOURCE_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Publish it by hand once the version is live." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: changelog-entry
+          path: ${{ runner.temp }}/changelog/entry.mdx
+          retention-days: 1
+          if-no-files-found: error
+
+  docs:
+    name: Open or update the docs changelog pull request
+    needs: draft
+    if: inputs.component == 'desktop' && inputs.docs_pr && vars.MEXERICA_DOCS_APP_CLIENT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The docs app key lives only in this environment.
+    environment: mexerica-docs-changelog
+    permissions:
+      contents: read
+    env:
+      DOCS_REPO: ${{ github.repository_owner }}/docs
+      PAGE: pt-br/changelog.mdx
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: changelog-entry
+          path: ${{ runner.temp }}/changelog
+      # Installed only on the docs repository; the token can write its contents
+      # and pull requests and nothing else.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.MEXERICA_DOCS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MEXERICA_DOCS_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Read the changelog page from the docs branch
+        id: page
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          branch="novidades/desktop-v$VERSION"
+          base=$(gh api "repos/$DOCS_REPO/git/ref/heads/main" --jq .object.sha)
+          if ! gh api "repos/$DOCS_REPO/git/ref/heads/$branch" --silent 2>/dev/null; then
+            gh api -X POST "repos/$DOCS_REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$base" --silent
+          fi
+          gh api "repos/$DOCS_REPO/contents/$PAGE?ref=$branch" > "$RUNNER_TEMP/page.json"
+          jq -er .content "$RUNNER_TEMP/page.json" | base64 -d > "$RUNNER_TEMP/page.mdx"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -er .sha "$RUNNER_TEMP/page.json")" >> "$GITHUB_OUTPUT"
+      - name: Write the entry into the page
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/page.mdx" "$RUNNER_TEMP/before.mdx"
+          node scripts/mexerica/docs-changelog.mjs "$RUNNER_TEMP/page.mdx" "$RUNNER_TEMP/changelog/entry.mdx"
+      - name: Commit the page and open the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ inputs.version }}
+          BRANCH: ${{ steps.page.outputs.branch }}
+          FILE_SHA: ${{ steps.page.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if cmp -s "$RUNNER_TEMP/before.mdx" "$RUNNER_TEMP/page.mdx"; then
+            echo "The page already has this entry."
+          else
+            jq -n --arg message "docs: Novidades da Desktop $VERSION" --arg branch "$BRANCH" --arg sha "$FILE_SHA" \
+              --rawfile content "$RUNNER_TEMP/page.mdx" \
+              '{message: $message, branch: $branch, sha: $sha, content: ($content | @base64)}' |
+              gh api -X PUT "repos/$DOCS_REPO/contents/$PAGE" --input - --silent
+          fi
+          if [[ -z $(gh pr list --repo "$DOCS_REPO" --head "$BRANCH" --state open --json number --jq '.[].number') ]]; then
+            cat > "$RUNNER_TEMP/body.md" <<EOF
+          Entrada da Desktop $VERSION na página de Novidades, gerada a partir das notas da release.
+
+          Antes de mesclar:
+          - Revise o texto em pt-BR.
+          - Traduza a entrada para os outros idiomas do docs (o mesmo bloco \`<Update>\` em cada \`<idioma>/changelog.mdx\`).
+          - Mescle quando a versão estiver no ar.
+          EOF
+            gh pr create --repo "$DOCS_REPO" --base main --head "$BRANCH" \
+              --title "docs: Novidades da Desktop $VERSION" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          echo "Docs pull request ready on \`$BRANCH\`." >> "$GITHUB_STEP_SUMMARY"

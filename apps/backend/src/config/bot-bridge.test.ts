@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { grokBridgeScopes } from './bot-bridge'
+import { grokBridgeScopes, privateAddressOn } from './bot-bridge'
 
 const scope = { teamId: 'a'.repeat(24), userId: 'b'.repeat(24) }
 const other = { teamId: 'c'.repeat(24), userId: 'd'.repeat(24) }
@@ -41,4 +41,10 @@ test('a populated allowlist keeps the restricted pilot behavior', () => {
     { ...prod, nodeEnv: 'test' },
   ])
     expect(() => grokBridgeScopes(core, 'true', entry(scope))).toThrow('environment')
+})
+
+test('the private address is on unless it is switched off', () => {
+  expect(privateAddressOn()).toBe(true)
+  expect(privateAddressOn('true')).toBe(true)
+  expect(privateAddressOn('false')).toBe(false)
 })

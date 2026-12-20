@@ -1,15 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the fixed runtime program stays in one file */
 // Fixed program shared by the cloud job and Desktop's local file stream.
 // Request data is JSON, never interpolated into executable code or a shell.
 // A file is printed as base64 in JSON, so this stays well inside the 1 MiB of output a runtime job may print.
 export const RUNTIME_FILE_LIMIT = 750 * 1024
 export const RUNTIME_FILE_OUTPUT_MAX = 1024 * 1024
+export const MANIFEST_MAX_FILES = 500
+export const MANIFEST_MAX_FILE_BYTES = 25 * 1024 * 1024
+export const MANIFEST_MAX_TOTAL_BYTES = 200 * 1024 * 1024
+export const MANIFEST_MAX_PATH = 1024
+export const MANIFEST_MAX_DEPTH = 32
 export const RUNTIME_FILE_PROGRAM = String.raw`
 const fs = await import('node:fs/promises');
 const path = await import('node:path');
 const constants = (await import('node:fs')).constants;
 const limit = ${RUNTIME_FILE_LIMIT};
 let handle;
+let manifest = false;
 try {
   const input = process.argv[2]
     ? JSON.parse(await fs.readFile(path.join(process.argv[2], 'params.json'), 'utf8'))
@@ -20,7 +27,8 @@ try {
         process.stdin.on('end', () => resolve(text));
         process.stdin.on('error', reject);
       }));
-  if (typeof input.path !== 'string' || input.path.length > 4096 || input.path.includes('\0')) throw Error('invalid_path');
+  manifest = input.action === 'manifest';
+  if (!manifest && (typeof input.path !== 'string' || input.path.length > 4096 || input.path.includes('\0'))) throw Error('invalid_path');
   const workspace = input.workspace;
   if (typeof workspace !== 'string' || !path.isAbsolute(workspace)) throw Error('invalid_path');
   // A saved secret lives outside the workspace, so a runtime with no such directory
@@ -33,7 +41,7 @@ try {
   // Accept both the adapter's virtual /workspace path and the real local path.
   const virtual = '/workspace';
   if (input.secret === true && (!path.isAbsolute(input.path) || input.path.split(/[\/\\]/).some(part => part === '.' || part === '..'))) throw Error('forbidden_path');
-  let requested = input.path === virtual ? root : input.path.startsWith(virtual + '/') ? path.join(root, input.path.slice(virtual.length + 1)) : path.resolve(root, input.path);
+  let requested = input.action === 'manifest' ? root : input.path === virtual ? root : input.path.startsWith(virtual + '/') ? path.join(root, input.path.slice(virtual.length + 1)) : path.resolve(root, input.path);
   const within = (dir, candidate) => {
     const relative = path.relative(dir, candidate);
     return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative) ? relative : null;
@@ -57,6 +65,106 @@ try {
     const relative = within(dir, candidate);
     return relative !== null && !relative.split(path.sep).some(part => part.startsWith('.'));
   });
+  if (input.action === 'manifest') {
+    if (typeof input.sessionId !== 'string' || !/^[a-zA-Z0-9-]{1,100}$/.test(input.sessionId)) throw Error('invalid_path');
+    const crypto = await import('node:crypto');
+    const skipName = name => name.startsWith('.') || /^mexerica-secret-/i.test(name) || /^\.mexerica-import-/.test(name);
+    const files = [];
+    let bytes = 0;
+    let skipped = 0;
+    let overLimit;
+    const hashFile = async (filePath, expectedSize) => {
+      let opened;
+      try {
+        opened = await fs.open(filePath, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
+        const before = await opened.stat();
+        if (!before.isFile()) throw Error('forbidden_path');
+        if (before.size !== expectedSize) throw Error('file_changed');
+        const hash = crypto.createHash('sha256');
+        const buffer = Buffer.alloc(64 * 1024);
+        let read = 0;
+        for (;;) {
+          const { bytesRead } = await opened.read(buffer, 0, buffer.length, read);
+          if (!bytesRead) break;
+          read += bytesRead;
+          if (read > expectedSize) throw Error('file_changed');
+          hash.update(buffer.subarray(0, bytesRead));
+        }
+        const after = await opened.stat();
+        if (read !== expectedSize || after.size !== expectedSize) throw Error('file_changed');
+        return hash.digest('hex');
+      } finally { await opened?.close().catch(() => {}); }
+    };
+    const walk = async (area, dir, prefix, depth) => {
+      let directory;
+      try { directory = await fs.opendir(dir); } catch (error) {
+        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return;
+        throw error;
+      }
+      const entries = [];
+      try { for await (const entry of directory) entries.push(entry); } finally { await directory.close().catch(() => {}); }
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of entries) {
+        if (overLimit) return;
+        if (skipName(entry.name)) { skipped++; continue; }
+        const rel = prefix ? prefix + '/' + entry.name : entry.name;
+        if (depth + 1 > ${MANIFEST_MAX_DEPTH} || rel.length > ${MANIFEST_MAX_PATH}) { overLimit = 'path'; return; }
+        const full = path.join(dir, entry.name);
+        if (entry.isSymbolicLink()) { skipped++; continue; }
+        if (entry.isDirectory()) {
+          const current = await fs.lstat(full).catch(() => null);
+          if (!current || current.isSymbolicLink() || !current.isDirectory()) { skipped++; continue; }
+          await walk(area, full, rel, depth + 1);
+          if (overLimit) return;
+          continue;
+        }
+        if (!entry.isFile()) { skipped++; continue; }
+        if (files.length >= ${MANIFEST_MAX_FILES}) { overLimit = 'files'; return; }
+        const stat = await fs.lstat(full).catch(() => null);
+        if (!stat || stat.isSymbolicLink() || !stat.isFile()) { skipped++; continue; }
+        if (stat.size > ${MANIFEST_MAX_FILE_BYTES}) { overLimit = 'file_size'; return; }
+        if (bytes + stat.size > ${MANIFEST_MAX_TOTAL_BYTES}) { overLimit = 'total'; return; }
+        files.push({ area, path: rel, size: stat.size, sha256: await hashFile(full, stat.size) });
+        bytes += stat.size;
+      }
+    };
+    if (homes.length) await walk('home', homes[0], '', 0);
+    if (!overLimit) {
+      const imported = path.join(root, 'imported');
+      const importedStat = await fs.lstat(imported).catch(() => null);
+      if (importedStat?.isDirectory() && !importedStat.isSymbolicLink()) {
+        const session = path.join(imported, input.sessionId);
+        const sessionStat = await fs.lstat(session).catch(() => null);
+        if (sessionStat?.isDirectory() && !sessionStat.isSymbolicLink()) await walk('imported', session, '', 0);
+      }
+    }
+    let result;
+    if (overLimit) {
+      result = { files: [], count: files.length, bytes, skipped, overLimit };
+    } else {
+      files.sort((a, b) => a.area === b.area ? a.path.localeCompare(b.path) : a.area === 'home' ? -1 : 1);
+      result = { files, count: files.length, bytes, skipped };
+    }
+    await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));
+    process.exit(0);
+  }
+  if (input.area !== undefined) {
+    if (input.area !== 'home' || (input.action !== 'stat' && input.action !== 'upload')) throw Error('invalid_path');
+    if (typeof input.sessionId !== 'string' || !/^[a-zA-Z0-9-]{1,100}$/.test(input.sessionId)) throw Error('invalid_path');
+    if (typeof input.path !== 'string' || !input.path || input.path.includes('\0') || input.path.includes('\\') || input.path.startsWith('/')) throw Error('invalid_path');
+    const parts = input.path.split('/');
+    if (parts.some(part => !part || part === '.' || part === '..' || part.startsWith('.') || /^mexerica-secret-/i.test(part))) throw Error('invalid_path');
+    if (input.secret === true || !homes.length) throw Error('forbidden_path');
+    requested = path.join(homes[0], ...parts);
+    if (!inHome(requested)) throw Error('forbidden_path');
+    let probe = homes[0];
+    for (const part of parts) {
+      probe = path.join(probe, part);
+      const entry = await fs.lstat(probe).catch(() => null);
+      if (!entry) break;
+      if (entry.isSymbolicLink()) throw Error('forbidden_path');
+    }
+  }
   // A value the secure input card saved: a cloud runtime keeps those under /tmp
   // (attachment-job.mjs), outside the workspace. Only a read that asks for one reaches
   // it. /tmp is a link on macOS, so the directory it resolves to counts as well.
@@ -186,7 +294,9 @@ try {
   }
 } catch (error) {
   const code = error.code === 'ENOENT' ? 'file_not_found' : error.code === 'EACCES' || error.code === 'ELOOP' ? 'forbidden_path' : error.message;
-  const allowed = ['invalid_path', 'forbidden_path', 'not_a_file', 'not_a_directory', 'file_too_large', 'file_not_found'];
+  const allowed = manifest
+    ? ['invalid_path', 'forbidden_path', 'not_a_file', 'not_a_directory', 'file_too_large', 'file_not_found', 'file_changed']
+    : ['invalid_path', 'forbidden_path', 'not_a_file', 'not_a_directory', 'file_too_large', 'file_not_found'];
   process.stdout.write(JSON.stringify({ error: allowed.includes(code) ? code : 'file_read_failed' }));
 } finally { await handle?.close(); }
 `

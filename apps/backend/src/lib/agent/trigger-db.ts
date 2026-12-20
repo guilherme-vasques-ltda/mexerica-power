@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
@@ -16,6 +16,7 @@ export type {
   TriggerSourceContext,
   TriggerType,
 } from './trigger-db-types'
+export type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
 export { TRIGGER_TYPES } from './trigger-db-types'
 
 const COLLECTION = 'agent_triggers'
@@ -105,23 +106,4 @@ export async function setupTriggerIndexes(): Promise<void> {
 
 export function generateWebhookSecret(): string {
   return randomBytes(32).toString('hex')
-}
-
-// Constant-time comparison of the bearer-style header the caller sends in
-// `X-Webhook-Secret` against the trigger's stored secret. We dropped HMAC body
-// signing because the senders we actually need to accept (Grafana, Linear,
-// Vercel, ad-hoc curl) don't sign bodies natively. Security model: secret is
-// 256 bits of entropy + TLS in transit + constant-time compare to avoid
-// length / byte-by-byte timing oracles.
-export function verifyWebhookSecret(provided: string, expected: string): boolean {
-  try {
-    const a = Buffer.from(provided)
-    const b = Buffer.from(expected)
-
-    if (a.length !== b.length) return false
-
-    return timingSafeEqual(a, b)
-  } catch {
-    return false
-  }
 }

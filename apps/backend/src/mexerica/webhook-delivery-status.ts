@@ -172,3 +172,20 @@ export async function recordWebhookDelivery(
     if (timer !== undefined) clearTimeout(timer)
   }
 }
+
+/** A body sent as JSON (or as an AWS SNS message) that does not parse. */
+export function isInvalidJsonBody(
+  rawBody: Uint8Array,
+  contentType: string,
+  snsMessageType?: string,
+): boolean {
+  if (rawBody.byteLength === 0) return false
+  if (!contentType.toLowerCase().includes('application/json') && !snsMessageType) return false
+  try {
+    JSON.parse(new TextDecoder().decode(rawBody))
+
+    return false
+  } catch {
+    return true
+  }
+}

@@ -1,9 +1,10 @@
-import type { AdminWindowApi } from '../admin/window-api'
 import type {
   SupportCapabilities,
+  SupportEdits,
   SupportFacts,
   SupportReport,
 } from '../../../shared/mexerica/support'
+import type { AdminWindowApi } from '../admin/window-api'
 
 /** The report card's calls (MEP-991), with Management's, where the reports are followed. */
 export type SupportWindowApi = AdminWindowApi & {
@@ -15,5 +16,6 @@ export type SupportWindowApi = AdminWindowApi & {
     id: string,
     decision: 'send' | 'dismiss',
     images?: string[],
+    edits?: SupportEdits,
   ): Promise<SupportReport>
 }

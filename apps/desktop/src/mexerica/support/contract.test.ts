@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parseTickets } from '../admin/contract.ts'
-
 import {
   hasFix,
+  hiddenCount,
   isJpeg,
   isSupportReportCardPart,
   parseSupportCapabilities,
   parseSupportReport,
   supportCardReportId,
+  supportEditReady,
   supportImagesReady,
   supportRedactionReady,
   supportReady,
 } from '../../../shared/mexerica/support.ts'
+import { parseTickets } from '../admin/contract.ts'
+
 import { offersDevMention } from './dev-mention.ts'
 
 const ID = '6b140ad20bb2753991bd2a6e'
@@ -96,6 +98,20 @@ test('the notice about removed personal data comes only from a server of version
   assert.equal(supportRedactionReady(parseSupportCapabilities({ supportTickets: 2 })), false)
   assert.equal(supportRedactionReady(parseSupportCapabilities({ supportTickets: 3 })), true)
   assert.equal(supportRedactionReady(undefined), false)
+})
+
+test('editable reports come only from a server of version 4 up', () => {
+  assert.equal(supportEditReady(parseSupportCapabilities({ supportTickets: 3 })), false)
+  assert.equal(supportEditReady(parseSupportCapabilities({ supportTickets: 4 })), true)
+  assert.equal(supportEditReady(undefined), false)
+})
+
+test('hiddenCount counts every placeholder the masking writes', () => {
+  const text =
+    'mail [e-mail], key [REDACTED:api-key], home [•••], [CPF], [CNPJ], [card number], [IP address], [phone], [hidden], [link with sign-in], again [e-mail]'
+
+  assert.equal(hiddenCount(text), 11)
+  assert.equal(hiddenCount('nothing hidden here, not [e-mail or [REDACTED:x'), 0)
 })
 
 test('a sent report reads where it stands; anything strange is left out', () => {

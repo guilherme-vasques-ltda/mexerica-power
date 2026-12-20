@@ -2,6 +2,8 @@
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
+import type { EncryptedSecret } from '@/lib/byos/secrets'
+import type { WebhookAuthMode } from '@/mexerica/webhook-inbound/types'
 import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-precheck'
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
@@ -94,6 +96,8 @@ export type AgentTrigger = {
   /** Mexerica (MEP-902): latest result of the HTTP precheck. */
   precheckState?: TriggerPrecheckState
   webhookSecret?: string
+  webhookSigningSecret?: EncryptedSecret | string
+  webhookAuthMode?: WebhookAuthMode
   composio?: ComposioTriggerBinding
   /**
    * The existing conversation every fire is delivered into. It must belong to
