@@ -554,8 +554,6 @@ fun HomeScreen(
         store.unreadTaskCount(readingSessionId = selectedSessionId)
     }
     val inboxCount = inbox?.waiting?.size ?: 0
-    val profileLabel = stringResource(R.string.home_toolbar_account)
-    val switchTeamLabel = stringResource(R.string.home_toolbar_switch_team)
     // The Bots and Tasks lists sit on the surface, as on iOS.
     val canvas = if (current == HomePage.Chats || current == HomePage.Agent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background
     Scaffold(
@@ -563,7 +561,7 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { ai.nuphos.android.mexerica.home.BotSectionsSnackbar(mexericaHome) },
         bottomBar = {
-            ai.nuphos.android.mexerica.home.MexericaHomeBar(mexericaHome, current, user, inbox?.waiting?.size ?: 0,
+            ai.nuphos.android.mexerica.home.MexericaHomeBar(mexericaHome, current, user, inboxCount,
                 onSelect = { mexericaHome.searchOpen = false; selectPage(it) }, onAccount = { toolbarFocus.clearFocus(); mexericaHome.accountOpen = true })
         },
         topBar = {

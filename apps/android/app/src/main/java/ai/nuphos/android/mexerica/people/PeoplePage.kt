@@ -343,11 +343,13 @@ private fun PersonDetailPage(
         title = person.name,
         onBack = onBack,
         actions = {
-            IconButton(onClick = onEdit, enabled = !busy) {
-                Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.mexerica_edit))
-            }
-            IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
-                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.mexerica_delete), tint = MaterialTheme.colorScheme.error)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onEdit, enabled = !busy) {
+                    Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.mexerica_edit))
+                }
+                IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
+                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.mexerica_delete), tint = MaterialTheme.colorScheme.error)
+                }
             }
         },
     ) {

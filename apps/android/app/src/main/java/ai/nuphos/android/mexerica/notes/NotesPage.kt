@@ -353,17 +353,19 @@ private fun NoteEditorPage(
         title = stringResource(if (existing == null) R.string.mexerica_notes_new else R.string.mexerica_notes_edit),
         onBack = onBack,
         actions = {
-            if (onDelete != null) {
-                IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
-                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.mexerica_delete), tint = MaterialTheme.colorScheme.error)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onDelete != null) {
+                    IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
+                        Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.mexerica_delete), tint = MaterialTheme.colorScheme.error)
+                    }
                 }
-            }
-            TextButton(
-                onClick = { onSave(title, body, category, pinned) },
-                enabled = !busy && (title.isNotBlank() || body.isNotBlank()),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.mexerica_save))
+                TextButton(
+                    onClick = { onSave(title, body, category, pinned) },
+                    enabled = !busy && (title.isNotBlank() || body.isNotBlank()),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.mexerica_save))
+                }
             }
         },
     ) {
