@@ -1,10 +1,15 @@
+import { z } from 'zod'
+
 import { recheckLinkedResources } from '@/lib/agent/resource-recheck'
 import { resourceConversation, unlinkSessionResource } from '@/lib/agent/session-resources'
 import { sessionResources } from '@/lib/agent/session-thread-resources'
 import { AppError } from '@/lib/errors'
+import { setPrWatchEnabled } from '@/mexerica/pr-watch/store'
 
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+
+const watchBody = z.object({ enabled: z.boolean() }).strict()
 
 agent.get('/conversations/:sessionId/resources', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
@@ -37,4 +42,21 @@ agent.delete('/conversations/:sessionId/resources/:resourceId', async (c) => {
       c.req.param('resourceId'),
     ),
   )
+})
+
+agent.patch('/conversations/:sessionId/resources/:resourceId/watch', async (c) => {
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!teamId) throw new AppError(400, 'team_required', 'A team is required')
+  const body = watchBody.safeParse(await c.req.json().catch(() => null))
+
+  if (!body.success) throw new AppError(400, 'invalid_request', 'enabled must be a boolean')
+
+  return c.json({
+    resource: await setPrWatchEnabled(
+      { userId: c.get('userId'), teamId, sessionId: c.req.param('sessionId') },
+      c.req.param('resourceId'),
+      body.data.enabled,
+    ),
+  })
 })

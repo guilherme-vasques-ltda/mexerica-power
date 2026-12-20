@@ -14,6 +14,14 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
 
+### Pull request review watch
+When a conversation links a GitHub pull request, the review watch is on by default and follows its checks and review until everything passes.
+- Only the main conversation is woken by check results; sub-tasks and nested conversations follow the work without being woken on their own.
+- When checks fail, changes are requested or the branch has conflicts, the Bot may try to fix them automatically, up to **3 automatic fix attempts**.
+- After the third automatic fix still fails, the watch pauses and sends a phone notice to the owner. Open the pull request and take a look.
+- When all checks pass, the owner gets a **Ready to approve** phone notice.
+- Each linked pull request has its own watch switch to turn it off or on again. Unlinking the pull request also stops the watch.
+
 ### Deliverables (*Entregáveis*)
 What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review**, **Walkthrough** (*Guia do que mudou*) and **File/Page** (a link; files themselves stay in Drive). Each one has a status (**To do**, **Doing**, **Done**), a folder (up to 3 levels), Markdown text, its author (a person, or a Bot with the conversation it came from) and dates. On by default; the server administrator can turn it off.
 - **Opening the deliverables page:** open the project's page (Projects → the project, or Settings → Team → Projects) and choose **Deliverables** (*Entregáveis*). With the Projects area on, a group's page also has **Deliverables**, which opens the project's list narrowed to the conversations in that group; choose **View all** to see the whole project. The page groups the deliverables by folder and filters them by type and status. **New deliverable** creates one on a page of its own; opening a row shows its text and, for the author, the project's owner or a team administrator, lets them change its status, edit it or delete it. Deleting and leaving with unsaved changes ask for confirmation on the page, and deleting cannot be undone. If someone else changed the deliverable while you were editing, a warning offers **Copy my text** (so nothing you wrote is lost) and **Load new version**; saving stays off until the new version is loaded. Each deliverable also links to its File/Page address and to the conversation it came from. People who can only read see **Read only**, without edit, status or delete controls. A server with the feature off says that deliverables are not available yet.
