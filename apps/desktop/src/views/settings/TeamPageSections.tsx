@@ -138,11 +138,18 @@ export function SkillsSection({
 }: PageProps & { initialFilter?: string }) {
   const [filter, setFilter] = useState(initialFilter)
   const [count, setCount] = useState(0)
+  const [approvalOpen, setApprovalOpen] = useState(false)
 
   if (!teamId) return <NoTeam />
 
   return (
-    <SettingsPageFrame title={t('Skills')} filter={filter} onFilterChange={setFilter} count={count}>
+    <SettingsPageFrame
+      title={t('Skills')}
+      searchable={!approvalOpen}
+      filter={filter}
+      onFilterChange={setFilter}
+      count={approvalOpen ? undefined : count}
+    >
       <TeamSkillsView
         teamId={teamId}
         currentUserId={currentUserId}
@@ -150,6 +157,7 @@ export function SkillsSection({
         filter={filter}
         onCount={setCount}
         onOpenAgentChat={onOpenAgentChat}
+        onApprovalOpenChange={setApprovalOpen}
       />
     </SettingsPageFrame>
   )

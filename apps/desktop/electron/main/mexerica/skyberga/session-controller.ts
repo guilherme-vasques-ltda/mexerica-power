@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1745] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1746] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -110,7 +110,6 @@ export type DriverResult =
       verification: 'verified' | 'unknown' | 'mismatch'
       evidence: ActionEvidence & Pick<ActionResult, 'via'>
     }
-
 export type SessionDependencies = {
   show?: (
     intent: ActionIntent,
@@ -120,6 +119,7 @@ export type SessionDependencies = {
   enabled: () => boolean
   blockingReason: () => PauseReason | null
   actionGate: (intent: ActionIntent) => CuaGateResult
+  onActionDispatched?: (intent: ActionIntent) => void
   captureGate: (grant: SkybergaGrant) => CaptureAdmission
   resolve?: (
     intent: ActionIntent,
@@ -1611,6 +1611,7 @@ export class SkybergaSessionController {
       )
         return false
       job.dispatched = true
+      this.deps.onActionDispatched?.(observed.intent)
 
       return true
     })

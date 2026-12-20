@@ -72,7 +72,7 @@ export type GateActor = string | { userId: string; sessionId?: string; agentCall
 
 export type GateEvaluationContext = {
   ownerUserId: string
-  source: 'trigger' | 'loop'
+  source: 'trigger' | 'loop' | 'workflow'
   sourceId: string
   /** Optional overrides for tests. */
   execGatesEnabled?: boolean

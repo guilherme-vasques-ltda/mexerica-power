@@ -139,6 +139,7 @@ export function useConversationProject({
       onNew={startIsolated}
       onTerminal={openWorktreeTerminal}
       onChanges={openWorktreeChanges}
+      suggestedMessage={opened?.title}
     />
   )
   const canIsolate =

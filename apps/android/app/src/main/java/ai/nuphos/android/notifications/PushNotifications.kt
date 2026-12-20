@@ -18,8 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -33,12 +31,13 @@ internal const val PUSH_REGISTRATION_BUNDLE_ID = "ai.nuphos.android"
 
 /** Binding survives process death, but is usable only with the same saved login credential. */
 class PushNotifications(private val app: NuphosApplication) : Application.ActivityLifecycleCallbacks {
-    private val prefs = app.getSharedPreferences("push_binding", Application.MODE_PRIVATE)
+    private val prefs = app.getSharedPreferences(ai.nuphos.android.mexerica.notifications.MexericaPushPreferences.FILE, Application.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val bindingLock = Any()
     @Volatile private var login: Pair<String, String>? = null
     @Volatile private var registration: Pair<String, String>? = null
+    @Volatile private var registeredNotifyOnCompletion: Boolean? = null
     @Volatile private var started = 0
     @Volatile private var reading: LocalNotificationTarget? = null
     @Volatile private var unregistering: Job? = null
@@ -70,6 +69,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
             login = null
             reading = null
             registration = null
+            registeredNotifyOnCompletion = null
             prefs.edit().remove("account").remove("login_hash").remove("consent_granted").commit()
         }
         app.localNotifications.clear(clearPending)
@@ -108,10 +108,17 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
             FirebaseMessaging.getInstance().token.addOnSuccessListener { refreshed(it) }
     }
 
+    /** The account sheet's switch changed: register again so the server filters this phone. */
+    fun notifyOnCompletionChanged() {
+        synchronized(bindingLock) { registration = null }
+        requestToken()
+    }
+
     fun refreshed(fcmToken: String) {
         val expected = login ?: return
         if (FirebaseApp.getApps(app).isEmpty()) return
-        if (registration == (expected.first to fcmToken)) return
+        val notifyOnCompletion = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences.notifyOnCompletion(prefs)
+        if (registration == (expected.first to fcmToken) && registeredNotifyOnCompletion == notifyOnCompletion) return
         val project = FirebaseApp.getInstance().options.projectId ?: return
         scope.launch {
             mutex.withLock {
@@ -121,20 +128,26 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
                         val device = prefs.getString("device_id", null) ?: UUID.randomUUID().toString().also {
                             prefs.edit().putString("device_id", it).commit()
                         }
-                        val json = buildJsonObject {
-                            put("platform", "android"); put("environment", "production")
-                            put("bundleId", PUSH_REGISTRATION_BUNDLE_ID); put("projectId", project)
-                            put("deviceId", device); put("token", fcmToken)
-                        }
+                        val json = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences.registrationJson(
+                            project, device, fcmToken, notifyOnCompletion,
+                        )
                         val request = Http.authorizedGet("${ai.nuphos.android.BuildConfig.PUSH_BASE_URL}/push/devices", expected.second)
                             .newBuilder().put(json.toString().toRequestBody(Http.jsonMedia)).build()
-                        Http.client.newCall(request).execute().use { it.isSuccessful }
+                        Http.client.newCall(request).execute().use { response ->
+                            if (!response.isSuccessful) return@use false
+                            val supported = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences
+                                .parseSupportsNotifyOnCompletion(response.body?.string())
+                            ai.nuphos.android.mexerica.notifications.MexericaPushPreferences
+                                .saveSupportsNotifyOnCompletion(prefs, supported)
+                            true
+                        }
                     }.getOrDefault(false)
                     if (ok) {
                         val accepted = synchronized(bindingLock) {
                             if (login != expected || !ai.nuphos.android.session.AiAccess.allows(expected.second)) false
                             else {
                                 registration = expected.first to fcmToken
+                                registeredNotifyOnCompletion = notifyOnCompletion
                                 prefs.edit().putString("account", expected.first)
                                     .putString("login_hash", fingerprint(expected.second)).putBoolean("consent_granted", true).commit()
                                 true

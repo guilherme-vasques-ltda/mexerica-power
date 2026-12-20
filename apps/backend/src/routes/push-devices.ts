@@ -59,6 +59,7 @@ const registrationSchema = z.preprocess(
       bundleId: z.string().trim().max(200).optional(),
       liveActivityStartToken: apnsToken.optional(),
       computerAlerts: z.boolean().optional(),
+      notifyOnCompletion: z.boolean().optional(),
       appIcon: z.enum(APP_ICONS).optional(),
     }),
     z.object({
@@ -68,6 +69,7 @@ const registrationSchema = z.preprocess(
       environment: z.literal('production'),
       bundleId: z.enum(ANDROID_APPLICATION_IDS),
       projectId: z.string().regex(/^[a-z][a-z0-9-]{4,62}$/),
+      notifyOnCompletion: z.boolean().optional(),
     }),
   ]),
 )
@@ -90,7 +92,7 @@ export function createPushDeviceRoutes(store: PushDeviceStore) {
         : {}),
     })
 
-    return c.json({ ok: true })
+    return c.json({ ok: true, supports: { notifyOnCompletion: true } })
   })
 
   routes.delete(

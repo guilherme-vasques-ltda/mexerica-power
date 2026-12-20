@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
@@ -57,4 +58,34 @@ test('a Trigger Nuphos paused says why on its card', async () => {
 
 test('a Trigger a person paused says how to resume it', async () => {
   assert.equal(await render(trigger), 'Paused. Turn it on to resume its runs.')
+})
+
+test('a webhook Trigger shows its last delivery diagnostic when present', async () => {
+  const webhookTrigger: AgentTrigger = {
+    ...trigger,
+    triggerType: 'webhook',
+    cronExpression: undefined,
+    enabled: true,
+    lastWebhookDelivery: {
+      status: 'filtered',
+      reason: 'field_missing',
+      filterPath: 'event.type',
+      at: '2026-12-16T12:00:00Z',
+    },
+  }
+
+  const text = await render(webhookTrigger)
+
+  assert.ok(text?.includes('Last webhook: Filtered: missing field (event.type)'), text ?? '')
+})
+
+test('a webhook Trigger without a recorded delivery degrades gracefully', async () => {
+  const webhookTrigger: AgentTrigger = {
+    ...trigger,
+    triggerType: 'webhook',
+    cronExpression: undefined,
+    enabled: true,
+  }
+
+  assert.equal(await render(webhookTrigger), "Waiting for the other service's notice")
 })
