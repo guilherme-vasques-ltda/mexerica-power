@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { appLink } from '../../../../backend/src/mexerica/app-link.ts'
+import {
+  MAX_PROMPT_LINK_PROMPT_CHARS,
+  MAX_PROMPT_LINK_TITLE_CHARS,
+} from '../../../shared/mexerica/prompt-link.ts'
+import { appLink } from '../brand.ts'
 
-export const MAX_PROMPT_LINK_PROMPT_CHARS = 16 * 1024
-export const MAX_PROMPT_LINK_TITLE_CHARS = 200
+export { MAX_PROMPT_LINK_PROMPT_CHARS, MAX_PROMPT_LINK_TITLE_CHARS }
 
 export type PromptLinkInput = {
   prompt: string

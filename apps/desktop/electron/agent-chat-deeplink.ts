@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { publicProtocol } from '../../backend/src/mexerica/app-link.ts'
-import { stripInvisibleChars } from '../../backend/src/mexerica/invisible-chars.ts'
+import { stripInvisibleChars } from '../../../packages/redaction/src/invisible-chars.ts'
 import {
   MAX_PROMPT_LINK_PROMPT_CHARS,
   MAX_PROMPT_LINK_TITLE_CHARS,
-} from '../src/mexerica/prompt-link/buildPromptLink.ts'
-import { isRepoName } from '../src/mexerica/projects/contract.ts'
+} from '../shared/mexerica/prompt-link.ts'
+import { isRepoName } from '../shared/mexerica/repo-name.ts'
 
 import path from 'node:path'
 
