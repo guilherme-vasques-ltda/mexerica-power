@@ -9,8 +9,7 @@ import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRout
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
-import { QuoteJumpContext, useScopedQuoteJump } from '../../../mexerica/chat-quote/jumpToMessage'
-import { QuotePopover } from '../../../mexerica/chat-quote/QuotePopover'
+import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
@@ -130,14 +129,6 @@ export function Conversation({
   useConversationRead(tab.sessionId, visible)
   useChatSwitchShown(tab.sessionId, 'task', visible)
   useTranscriptPageKeys(ref, lockScrollToHistory, handleUserScrollIntent)
-  const jumpToQuoted = useScopedQuoteJump({
-    scrollRootRef: ref,
-    onBeforeJump: lockScrollToHistory,
-    hasEarlier,
-    loadingEarlier: tab.loadingEarlier,
-    onLoadEarlier,
-    revision: tab.messages.length,
-  })
 
   useEffect(() => {
     if (!hasRunningTool) return
@@ -190,7 +181,11 @@ export function Conversation({
         // Room at the end for the bars floating above the composer, so the last message stays whole.
         style={{ paddingBottom: `calc(1rem + ${String(room)}px)` }}
       >
-        <QuoteJumpContext.Provider value={jumpToQuoted}>
+        <ConversationQuoteScope
+          root={ref}
+          onBeforeJump={lockScrollToHistory}
+          {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
+        >
           <ChatColumn sidebar={sidebar}>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
             <ConversationMessageList
@@ -243,13 +238,8 @@ export function Conversation({
               />
             )}
           </ChatColumn>
-        </QuoteJumpContext.Provider>
+        </ConversationQuoteScope>
       </div>
-      <QuotePopover
-        rootRef={ref}
-        active={visible && !tab.readOnly && Boolean(onQuote)}
-        onQuote={onQuote}
-      />
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
       <JumpToLatestButton
         unseen={jump.unseen}
