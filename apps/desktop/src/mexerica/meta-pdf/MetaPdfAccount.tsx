@@ -128,7 +128,7 @@ export function MetaPdfAccount({
             )}
           </ModalEmpty>
         </ModalBody>
-        <ModalFooter>
+        <ModalFooter status={<Status busy={busy} issue={issue} />}>
           <Button size="sm" onClick={onCancel}>
             {t('Close')}
           </Button>

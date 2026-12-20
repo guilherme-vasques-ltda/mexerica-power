@@ -340,6 +340,21 @@ for (const [name, failure] of Object.entries(lost)) {
   })
 }
 
+test('losing access after a test keeps the possible charge visible', async () => {
+  proof = null
+  tested = async () => {
+    view = { status: 'unavailable' }
+
+    return { ok: false, issue: 'delivery_unknown' }
+  }
+  await show()
+  await click('Test connection')
+  assert.match(text(), /Not available on this computer/u)
+  assert.match(text(), /The test may have reached Meta and made a charge/u)
+  assert.doesNotMatch(text(), /Nothing was sent/u)
+  assert.equal(calls.test?.length, 1)
+})
+
 test('a test refused at its confirmation says nothing was sent', async () => {
   proof = null
   tested = async () => ({ ok: false, issue: 'consent_required' })
