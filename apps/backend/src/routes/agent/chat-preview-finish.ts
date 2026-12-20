@@ -21,6 +21,7 @@ import {
 } from '@/mexerica/local-turn-disconnect'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
+import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
 import { traceAgentChatError } from './trace'
@@ -88,7 +89,11 @@ export async function finishPreviewTurn(args: {
       ).catch(() => parts),
     },
   ]
-  const transcriptMessages = uiMessagesToTranscript([...args.messages, ...tail])
+  const transcriptMessages = await withRunTurnKey(
+    run,
+    { sessionId, userId },
+    uiMessagesToTranscript([...args.messages, ...tail]),
+  )
 
   try {
     const stored = await appendTranscriptMessages({

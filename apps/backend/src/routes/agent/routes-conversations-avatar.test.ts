@@ -230,7 +230,7 @@ test('advertises support for role avatars', async () => {
     equivalentFallbackModels: 1,
     teamDefaultModel: 1,
     botResourceMonitor: 1,
-    turnUndo: 1,
+    turnUndo: 2,
   })
 })
 

@@ -55,18 +55,18 @@ describe('turnUndoMeta', () => {
   })
 
   test('the capability follows the key', () => {
-    expect(turnUndoCapabilities()).toEqual({ turnUndo: 1 })
-    expect(mexericaBotCapabilities()).toMatchObject({ turnUndo: 1 })
+    expect(turnUndoCapabilities()).toEqual({ turnUndo: 2 })
+    expect(mexericaBotCapabilities()).toMatchObject({ turnUndo: 2 })
   })
 })
 
 describe('turnUndoContext', () => {
-  test('the conversation owner is the round owner, and the request is its key', () => {
+  test('the conversation owner is the round owner, and the run’s own key is its key', () => {
     expect(
       turnUndoContext({
         teamId: 'team-1',
         conversationId: 'conversation-1',
-        turnKey: 'request-1',
+        undoKey: 'request-1',
         userId: 'sender',
         conversationOwnerUserId: 'user-1',
       }),

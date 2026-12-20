@@ -5,8 +5,6 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { TURN_UNDO_ENABLED } from '../../../../shared/mexerica/turn-undo'
 import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 
-import { bindTurnReplies } from './replyKeys'
-
 import type {
   CheckpointsReply,
   CheckpointsRequest,
@@ -33,12 +31,11 @@ export async function askCheckpoints<R extends CheckpointsRequest>(
   }
 }
 
-/** Reads the rounds again, for every card of the conversation at once, and binds their replies. */
+/** Reads the rounds again, for every card of the conversation at once. */
 export async function refreshTurns(sessionId: string) {
   const list = await askCheckpoints({ kind: 'list', sessionId })
   const read = Array.isArray(list) ? list : EMPTY
 
-  bindTurnReplies(sessionId, read)
   turns.set(sessionId, read)
   for (const listener of listeners) listener()
 }

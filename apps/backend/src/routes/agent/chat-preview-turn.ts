@@ -41,6 +41,7 @@ import {
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { runTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -183,6 +184,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationOwnerUserId: userId,
       turnKey: requestId,
       turnOrigin: args.origin,
+      undoKey: runTurnKey(run),
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,

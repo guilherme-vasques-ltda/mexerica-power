@@ -5,6 +5,9 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { UNDO_REASONS } from '../../../../shared/mexerica/turn-undo-screen'
 
 import type {
@@ -12,6 +15,7 @@ import type {
   UndoItem,
   UndoTurn,
 } from '../../../../shared/mexerica/turn-undo-screen'
+import type { AgentPersistedMessage } from '../../../api'
 import type { Message, Tab } from '../../../components/agent/panel/model'
 import type { Root } from 'react-dom/client'
 
@@ -65,16 +69,16 @@ const { closeUndoPage, openUndoPage } = await import('./undoPage')
 const skipCopy = await import('./skipCopy')
 const { blockText, reasonText } = skipCopy
 const { FileVersionsBlock } = await import('../../security/FileVersionsBlock')
-const { noteTurnReply } = await import('./replyKeys')
-const { refreshTurns } = await import('./useCheckpoints')
-const { handleMexericaFrame } = await import('../streamFrames')
+const { fromPersistedMessages } = await import('../../../components/agent/panel/persistence')
 
-/** A turn ending on a stream, as the panel reads it for the tabs it has. */
-const turnEnds = (tabs: Partial<Tab>[], streamId: string, turnKey: string) =>
-  handleMexericaFrame({ tabsRef: { current: tabs as Tab[] } }, streamId, {
-    type: 'atlas-turn-complete',
-    turnKey,
-  })
+// The stored reply the server sends (shared/mexerica/turn-undo-reply.fixture.json).
+const fixture = JSON.parse(
+  readFileSync(
+    path.join(import.meta.dir, '../../../../shared/mexerica/turn-undo-reply.fixture.json'),
+    'utf8',
+  ),
+) as { reply: AgentPersistedMessage }
+const keyOf = (turnKey: string) => ({ type: 'data-mexerica-turn', data: { turnKey } })
 
 const turn = (over: Partial<UndoTurn> = {}): UndoTurn => ({
   checkpointId: 'c1',
@@ -91,19 +95,13 @@ const turn = (over: Partial<UndoTurn> = {}): UndoTurn => ({
 
 const messages = [
   { id: 'u1', role: 'user', createdAt: 100_000, parts: [] },
-  { id: 'a1', role: 'assistant', createdAt: 101_000, parts: [] },
+  { id: 'a1', role: 'assistant', createdAt: 101_000, parts: [keyOf('k1')] },
   { id: 'u2', role: 'user', createdAt: 102_000, parts: [] },
-  { id: 'a2', role: 'assistant', createdAt: 103_000, parts: [] },
+  { id: 'a2', role: 'assistant', createdAt: 103_000, parts: [keyOf('k2')] },
 ] as unknown as Message[]
 let session = 0
-const makeTab = (): Tab => {
-  const sessionId = `s${++session}`
-
-  noteTurnReply(sessionId, 'k1', 'a1')
-  noteTurnReply(sessionId, 'k2', 'a2')
-
-  return { sessionId, title: 'Plan', messages } as unknown as Tab
-}
+const makeTab = (list = messages): Tab =>
+  ({ sessionId: `s${++session}`, title: 'Plan', messages: list }) as unknown as Tab
 
 let root: Root | null = null
 let host: HTMLDivElement | null = null
@@ -229,61 +227,67 @@ test('the round of a follow-up stays on its own reply, and the link shows for tw
   assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c2'])
 })
 
-test('a round whose turn this computer did not see end has no card, only the link', async () => {
-  turns = [turn({ turnKey: 'unseen' })]
-  const tab = makeTab()
-  const el = await render(
-    <>
-      <ChangesCard tab={tab} message={messages[1]!} />
-      <UndoGate tab={tab} list={<p>transcript</p>} />
-    </>,
-  )
-
-  assert.equal(el.querySelectorAll('section').length, 0)
-  assert.match(el.textContent ?? '', /Changes in this conversation/)
-})
-
-test('turn ends sent again on a reply’s stream leave its Undo with its own round', async () => {
-  turns = [turn(), turn({ checkpointId: 'c2', turnKey: 'k2', startedAt: 102_005 })]
-  const tab = { sessionId: 'resent', title: 'Plan', messages } as unknown as Tab
-  const on = (streamId: string) => [{ sessionId: tab.sessionId, streamId }]
-
-  turnEnds(on('a1'), 'a1', 'k1')
-  turnEnds(on('a2'), 'a2', 'k2')
-  await act(async () => refreshTurns(tab.sessionId))
-  turnEnds(on('a2'), 'a2', 'k1')
-  turnEnds(on('a2'), 'a2', 'k2')
-  await act(async () => refreshTurns(tab.sessionId))
-  const el = await render(
-    <>
-      <ChangesCard tab={tab} message={messages[1]!} />
-      <ChangesCard tab={tab} message={messages[3]!} />
-      <UndoGate tab={tab} list={<p>transcript</p>} />
-    </>,
-  )
-
-  assert.equal(el.querySelectorAll('section').length, 2)
-  await act(async () => buttons('Undo')[1]?.click())
-  await tick()
-  assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c2'])
-})
-
-test('a turn’s end on another conversation’s stream, or in a read-only tab, gives no card', async () => {
+test('a reply with no stored key, as an older server sends it, has no card, only the link', async () => {
   turns = [turn()]
-  const tab = { sessionId: 'here', title: 'Plan', messages } as unknown as Tab
-
-  turnEnds([{ sessionId: 'elsewhere', streamId: 'a1' }], 'a1', 'k1')
-  turnEnds([{ sessionId: 'here', streamId: 'other' }], 'a1', 'k1')
-  turnEnds([{ sessionId: 'here', streamId: 'a1', readOnly: true }], 'a1', 'k1')
+  const tab = makeTab(messages.map((message) => ({ ...message, parts: [] })))
   const el = await render(
     <>
-      <ChangesCard tab={tab} message={messages[1]!} />
+      <ChangesCard tab={tab} message={tab.messages[1]!} />
       <UndoGate tab={tab} list={<p>transcript</p>} />
     </>,
   )
 
   assert.equal(el.querySelectorAll('section').length, 0)
   assert.match(el.textContent ?? '', /Changes in this conversation/)
+})
+
+test('the stored reply the server sends keeps its key, and its card undoes that round', async () => {
+  const [reply] = fromPersistedMessages([fixture.reply])
+  const turnKey = (fixture.reply.parts[1] as { data: { turnKey: string } }).data.turnKey
+
+  turns = [turn({ checkpointId: 'c9', turnKey }), turn()]
+  const tab = makeTab([messages[0]!, reply!])
+
+  await render(
+    <>
+      <ChangesCard tab={tab} message={reply!} />
+      <UndoGate tab={tab} list={<p>transcript</p>} />
+    </>,
+  )
+
+  assert.deepEqual(reply?.parts.at(-1), fixture.reply.parts[1])
+  await act(async () => button('Undo')?.click())
+  await tick()
+  assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c9'])
+})
+
+test('a key copied onto another reply leaves both without a card', async () => {
+  turns = [turn()]
+  const copied = [
+    messages[0]!,
+    messages[1]!,
+    messages[2]!,
+    { ...messages[3]!, parts: [keyOf('k1')] },
+  ]
+  const tab = makeTab(copied as Message[])
+  const el = await render(
+    <>
+      <ChangesCard tab={tab} message={tab.messages[1]!} />
+      <ChangesCard tab={tab} message={tab.messages[3]!} />
+      <UndoGate tab={tab} list={<p>transcript</p>} />
+    </>,
+  )
+
+  assert.equal(el.querySelectorAll('section').length, 0)
+  assert.match(el.textContent ?? '', /Changes in this conversation/)
+})
+
+test('a read-only tab gives no card', async () => {
+  turns = [turn()]
+  const tab = { ...makeTab(), readOnly: true } as Tab
+  const el = await render(<ChangesCard tab={tab} message={messages[1]!} />)
+
+  assert.equal(el.querySelectorAll('section').length, 0)
 })
 
 test('a failed undo keeps the list with the reason and Try again', async () => {
