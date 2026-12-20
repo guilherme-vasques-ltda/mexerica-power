@@ -4,9 +4,15 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import {
+  JEV_MODELS,
+  OPENROUTER_DECISION_MODELS,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { ownDecision, ownDecisionPatch } from './byok-settings.ts'
 import { createDecisionCredentials } from './decision-credentials.ts'
 import { preferences } from './preferences.ts'
 import { reuseFor, withSessionConsent } from './settings-wire.ts'
+import type { SkybergaSettingsPatch } from './settings-wire.ts'
 
 const reuse = { source: 'gemini', consent: true, reuseMexericaKey: true } as const
 
@@ -174,6 +180,34 @@ test('session consent cannot cross OpenRouter models', () => {
   assert.equal(withSessionConsent(saved, saved).consent, true)
   assert.equal(withSessionConsent(saved, { ...saved, model: 'typesafe/jev-1.14' }).consent, false)
   assert.equal(withSessionConsent(saved, { ...saved, consent: false }).consent, false)
+})
+
+test('installed preferences reload the dedicated provider and model without inheriting another grant', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'skyberga-installed-'))
+  const account = 'fixture'
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const prefs = preferences(dir)
+  const model = OPENROUTER_DECISION_MODELS[1]
+  const selected = () => ownDecision(prefs.load(account), true)
+  const update = (patch: SkybergaSettingsPatch) =>
+    prefs.update(account, ownDecisionPatch(patch, selected))
+  const reload = () => ownDecision(preferences(dir).load(account), true)
+
+  assert.equal(reload().source, 'byok')
+  update({ consent: true })
+  assert.equal(reload().consent, true)
+  for (const source of ['openrouter', 'gemini', 'openai'] as const) {
+    update({ source, openrouterModel: model })
+    assert.deepEqual(reload(), {
+      source,
+      model: source === 'openrouter' ? model : JEV_MODELS[source],
+      consent: false,
+      availability: 'available',
+    })
+    update({ consent: true })
+    assert.equal(reload().consent, true)
+  }
 })
 
 test('the Connect your AI key is offered only from a first-party saved provider, and read after a recheck', async () => {
