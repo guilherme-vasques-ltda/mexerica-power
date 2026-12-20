@@ -9,7 +9,7 @@ import {
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
 import { watchedCi } from '@/mexerica/pr-watch/apply'
-
+import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
 import { getConversationBySessionId } from './db'
 import { commitPullKeys } from './github-commit-pulls'
 import { bindOpenedPull, canPush, pullHead } from './github-pull-autobind'
@@ -54,7 +54,6 @@ const payloadSchema = z.object({
   check_suite: z
     .object({ pull_requests: z.array(pr), status: z.string(), conclusion: z.string().nullable() })
     .optional(),
-  // Commit status events carry the commit, not its PRs.
   sha: z
     .string()
     .regex(/^[0-9a-f]{40}$/)
@@ -85,7 +84,6 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
   let numbers: number[] = []
   let actor: { login: string; repository: string } | undefined
   const summary = `GitHub ${event}.${action}.`
-  // A CI event only wakes once the head's CI as a whole has settled.
   let ci = false
 
   if (
@@ -132,10 +130,7 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
   }))
 }
 
-/**
- * A finished commit status (pending is churn), ours included since a tag's health
- * follows it; `githubResourceEvents` keeps ours from waking a session.
- */
+/** A finished commit status, including our own events for tag health. */
 export function githubStatusCommit(event: string, payload: unknown) {
   if (event !== 'status') return null
   const parsed = payloadSchema.safeParse(payload)
@@ -178,12 +173,10 @@ export function githubPullState(event: string, payload: unknown) {
   }
 }
 
-/** The fields a PR's open, close or draft change sets on every tag linking it. */
 function pullStateSet(pullState: NonNullable<ReturnType<typeof githubPullState>>) {
   return {
     state: pullState.state,
     draft: pullState.draft,
-    // Nothing blocks a merged or closed PR; an open one keeps its health until re-read.
     ...(pullState.state === 'open' ? {} : { health: null }),
     ...(pullState.mergedAt ? { mergedAt: pullState.mergedAt } : {}),
   }
@@ -213,9 +206,9 @@ export type ResourceTurn = ResourceTurnMeta & {
   resourceId: string
   messageId: string
   summary: string
+  mergedAt?: string
 }
 
-// Refreshes PR tags and settled CI once per event so wakeups can reuse them.
 async function refreshHealth(event: string, payload: unknown) {
   const commit = githubStatusCommit(event, payload) ?? githubUnattachedSuiteCommit(event, payload)
   const commitPulls = commit ? await commitPullKeys(commit) : []
@@ -234,6 +227,7 @@ export async function routeResourceWebhook(
 ) {
   await wakeLinkedSessions(event, payload, deliveryId, options)
   await autoBindOpenedPull(event, payload)
+  await settleLinkedTasks(githubPullState(event, payload), deliveryId, options)
 }
 
 async function wakeLinkedSessions(
@@ -280,7 +274,13 @@ async function wakeLinkedSessions(
       const wakeCi = ci ? await watchedCi(conversation, resource, ci) : undefined
 
       if (wakeCi === null) continue
-      const meta = { deliveryId, ci: wakeCi, summary: routed.summary, decision }
+      const meta = {
+        deliveryId,
+        ci: wakeCi,
+        summary: routed.summary,
+        decision,
+        mergedAt: pullState?.mergedAt,
+      }
 
       await enqueueGuardedResourceTurn(conversation, resource, meta, enqueueResourceTurn)
     }

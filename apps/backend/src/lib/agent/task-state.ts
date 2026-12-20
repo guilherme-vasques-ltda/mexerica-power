@@ -1,8 +1,10 @@
 import type { ArchiveCleanupState } from './archive-cleanup'
 import type { CreatedTriggersState } from './created-triggers-state'
 import type { ConversationInputRequests } from './db/pending-decision'
+import type { TaskCompletionFields } from '@/mexerica/task-completion/policy'
 
 export type ConversationTaskState = ConversationInputRequests &
+  TaskCompletionFields &
   ArchiveCleanupState &
   CreatedTriggersState & {
     delegation?: { requestId: string; promptHash: string; ready?: boolean }

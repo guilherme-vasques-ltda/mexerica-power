@@ -62,7 +62,8 @@ extension NuphosAPI {
         bots: Bool = false,
         pendingDecision: Bool = false,
         includeOnboarding: Bool = false,
-        archived: Bool = false
+        archived: Bool = false,
+        taskLifecycle: MexericaTaskLifecycleFilter? = nil
     ) async throws -> AgentConversationsPage {
         var query = [
             URLQueryItem(name: "teamId", value: teamId),
@@ -81,6 +82,11 @@ extension NuphosAPI {
         // Only conversations with an open question, each with every parent above it.
         if pendingDecision { query.append(URLQueryItem(name: "pendingDecision", value: "true")) }
         if includeOnboarding { query.append(URLQueryItem(name: "includeOnboarding", value: "true")) }
+        if let taskLifecycle, !archived, !pendingDecision,
+           try await MexericaTaskCompletionAPI.preference(token: token).supported {
+            query.append(URLQueryItem(name: "lifecycle", value: taskLifecycle.rawValue))
+            query.append(URLQueryItem(name: "taskCompletion", value: "true"))
+        }
         let observedAt = ProcessInfo.processInfo.systemUptime
         let page: AgentConversationsPage = try await get("agent/conversations", query: query, token: token, timeout: 20)
         for row in page.rows {

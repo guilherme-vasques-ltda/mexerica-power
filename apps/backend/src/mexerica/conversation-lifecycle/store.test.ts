@@ -26,6 +26,8 @@ beforeEach(() => {
   conversations = fakeCollection([
     {
       sessionId: 'shared',
+      userId: 'alice',
+      participantIds: ['bob'],
       memberSettledAt: { alice: new Date('2026-12-19T00:00:00Z') },
       memberSnoozedUntil: { bob: new Date('2027-01-01T00:00:00Z') },
       memberSnoozeWoke: { bob: { reason: 'question', at: new Date('2026-12-18T00:00:00Z') } },
@@ -191,6 +193,9 @@ describe('list query parameters', () => {
     })
     expect(lifecycleFilterQuery('settled', 'alice', at)).toEqual({
       'memberSettledAt.alice': { $exists: true },
+    })
+    expect(lifecycleFilterQuery('settled', 'alice', at, true)).toEqual({
+      $or: [{ 'memberSettledAt.alice': { $exists: true } }, { 'taskCompletion.members': 'alice' }],
     })
     expect(lifecycleFilterQuery('snoozed', 'alice', at)).toEqual({
       'memberSnoozedUntil.alice': { $gt: at },

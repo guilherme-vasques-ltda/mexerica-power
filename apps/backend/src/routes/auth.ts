@@ -11,7 +11,6 @@ import { signInWithGoogleCode } from '@/lib/identity'
 import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
 import { MAX_AVATAR_UPLOAD_BYTES, removeAvatar, uploadAvatar } from '@/lib/identity/avatar-upload'
 import { setPasswordWithEmailCode, signInFromRequest } from '@/lib/identity/password'
-import { updateProfile } from '@/lib/identity/profile'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { startSession } from '@/lib/identity/start-session'
 import {
@@ -26,6 +25,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+import { patchOwnProfile, readTaskCompletionPreference } from '@/mexerica/task-completion/profile'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authMfa } from '@/routes/auth-mfa'
@@ -44,10 +44,14 @@ auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
 
-auth.get('/me', requireAuth, (c) => {
+auth.get('/me', requireAuth, async (c) => {
   const cliToken = c.get('cliToken')
+  const preferences =
+    c.req.query('taskCompletion') === 'true'
+      ? await readTaskCompletionPreference(c.get('userId'))
+      : {}
 
-  return c.json({ ...c.get('user'), ...(cliToken ? { cliToken } : {}) })
+  return c.json({ ...c.get('user'), ...preferences, ...(cliToken ? { cliToken } : {}) })
 })
 
 auth.get('/account-deletion', requireAuth, async (c) =>
@@ -59,7 +63,7 @@ auth.post('/account-deletion', requireAuth, async (c) =>
 )
 
 auth.patch('/me', requireAuth, async (c) =>
-  c.json(await updateProfile(c.get('userId'), await c.req.json())),
+  c.json(await patchOwnProfile(c.get('userId'), await c.req.json())),
 )
 
 export const avatarBodyLimit = bodyLimit({

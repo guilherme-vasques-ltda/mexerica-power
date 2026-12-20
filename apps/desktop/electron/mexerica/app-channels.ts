@@ -51,6 +51,7 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
+import { taskCompletionChannels } from './task-completion'
 
 import type {
   ConnectionNameTarget,
@@ -78,6 +79,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...taskCompletionChannels,
   ...searchChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
