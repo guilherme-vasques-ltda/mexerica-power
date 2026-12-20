@@ -3872,7 +3872,6 @@
   "Grok refused the last notice. Check the routine’s key, or that it is not paused.": "Grok ने आखिरी सूचना अस्वीकार कर दी। रूटीन की कुंजी जाँचें, या देखें कि वह रोकी (pause) तो नहीं गई।",
   "Grok routine saved.": "Grok रूटीन सेव हो गया।",
   "Grok said no, or is not answering?": "Grok ने मना किया, या जवाब नहीं दे रहा?",
-  "Grok was notified and answers here.": "Grok को सूचना दी गई और वह यहाँ जवाब देता है।",
   "Grok was notified. The answer comes back to this chat.": "Grok को सूचना दी गई। जवाब इसी चैट में वापस आएगा।",
   "Group": "समूह",
   "Group IDs": "समूह कोड",

@@ -3872,7 +3872,6 @@
   "Grok refused the last notice. Check the routine’s key, or that it is not paused.": "Grok відхилив останнє сповіщення. Перевірте ключ рутини або чи не призупинена вона.",
   "Grok routine saved.": "Рутину Grok збережено.",
   "Grok said no, or is not answering?": "Grok відмовив чи не відповідає?",
-  "Grok was notified and answers here.": "Grok повідомлено, і він відповідає тут.",
   "Grok was notified. The answer comes back to this chat.": "Grok повідомлено. Відповідь прийде в цей чат.",
   "Group": "Група",
   "Group IDs": "Ідентифікатори груп",

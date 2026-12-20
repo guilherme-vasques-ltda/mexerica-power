@@ -3872,7 +3872,6 @@
   "Grok refused the last notice. Check the routine’s key, or that it is not paused.": "Grok이 마지막 알림을 거절했습니다. 루틴의 키를 확인하거나 일시 중지되지 않았는지 보세요.",
   "Grok routine saved.": "Grok 루틴이 저장되었습니다.",
   "Grok said no, or is not answering?": "Grok이 거절했거나 응답하지 않나요?",
-  "Grok was notified and answers here.": "Grok에게 알렸고, 여기에 답합니다.",
   "Grok was notified. The answer comes back to this chat.": "Grok에게 알렸습니다. 답변은 이 채팅으로 돌아옵니다.",
   "Group": "그룹",
   "Group IDs": "그룹 ID",

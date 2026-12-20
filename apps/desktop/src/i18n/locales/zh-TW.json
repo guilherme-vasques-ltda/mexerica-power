@@ -3872,7 +3872,6 @@
   "Grok refused the last notice. Check the routine’s key, or that it is not paused.": "Grok 拒絕了上一次通知。請檢查例行程序的金鑰，或確認它沒有暫停。",
   "Grok routine saved.": "Grok 例行程序已儲存。",
   "Grok said no, or is not answering?": "Grok 拒絕了，還是沒有回應？",
-  "Grok was notified and answers here.": "已通知 Grok，它會在這裡回覆。",
   "Grok was notified. The answer comes back to this chat.": "已通知 Grok。回覆會返回到這個對話。",
   "Group": "群組",
   "Group IDs": "群組 ID",

@@ -3,6 +3,7 @@ import { locale, t } from '../../i18n/index.ts'
 
 import { ago } from './connectionState.ts'
 
+import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 import type { BridgeState } from './connectionState'
 
 /**
@@ -28,4 +29,18 @@ export function deliveryText(
     case 'answered':
       return t('Reply from {service} saved {time}', { service, time: ago(state.at, now, locale) })
   }
+}
+
+/**
+ * The line under the composer for Grok. A saved routine is not proof that a notice went out or
+ * that a reply will come, so it only says where the reply lands; the state above carries the
+ * proven step.
+ */
+export function grokHint(bot: Pick<BridgeLink, 'bell'>, state?: BridgeState) {
+  if (state?.kind === 'missed')
+    return t('Grok did not answer the notice. Ask there: “check my messages on Mexerica”.')
+  if (bot.bell?.configured && bot.bell.on)
+    return t('The answer comes back to this chat. Each message waits up to 30 minutes for Grok.')
+
+  return t('Grok reads it when you ask there: tell Grok “check my messages on Mexerica”')
 }

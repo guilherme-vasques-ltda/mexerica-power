@@ -3872,7 +3872,6 @@
   "Grok refused the last notice. Check the routine’s key, or that it is not paused.": "Grok ปฏิเสธการแจ้งเตือนครั้งล่าสุด ตรวจสอบคีย์ของรูทีน หรือดูว่ารูทีนไม่ได้ถูกหยุดชั่วคราว",
   "Grok routine saved.": "บันทึกรูทีนของ Grok แล้ว",
   "Grok said no, or is not answering?": "Grok ปฏิเสธหรือไม่ตอบ?",
-  "Grok was notified and answers here.": "แจ้ง Grok แล้ว และ Grok จะตอบที่นี่",
   "Grok was notified. The answer comes back to this chat.": "แจ้ง Grok แล้ว คำตอบจะกลับมาในแชตนี้",
   "Group": "กลุ่ม",
   "Group IDs": "ID กลุ่ม",

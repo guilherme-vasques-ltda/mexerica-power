@@ -3872,7 +3872,6 @@
   "Grok refused the last notice. Check the routine’s key, or that it is not paused.": "Grok hat die letzte Benachrichtigung abgelehnt. Prüfe den Schlüssel der Routine oder ob sie pausiert ist.",
   "Grok routine saved.": "Grok-Routine gespeichert.",
   "Grok said no, or is not answering?": "Hat Grok abgelehnt oder antwortet es nicht?",
-  "Grok was notified and answers here.": "Grok wurde benachrichtigt und antwortet hier.",
   "Grok was notified. The answer comes back to this chat.": "Grok wurde benachrichtigt. Die Antwort kommt in diesen Chat zurück.",
   "Group": "Gruppe",
   "Group IDs": "Gruppen-IDs",

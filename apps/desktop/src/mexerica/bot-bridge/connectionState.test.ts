@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities.ts'
 
 import { ago, bridgeState, connectorUrl, nextBotName, withDelivery } from './connectionState.ts'
-import { deliveryText } from './deliveryText.ts'
+import { deliveryText, grokHint } from './deliveryText.ts'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge.ts'
 
@@ -206,4 +206,31 @@ test('the words never claim a visit, a reading or a reply that no date proves', 
     deliveryText({ kind: 'answered', at }, now, 'Grok'),
     'Reply from Grok saved 2 min. ago',
   )
+})
+
+test('the hint under the composer claims no notice or reply that nothing confirms', () => {
+  const routine = {
+    configured: true as const,
+    on: true,
+    host: 'grok.com',
+    notifiedAt: '2026-12-19T11:59:00Z',
+    state: 'rung' as const,
+  }
+  const neutral =
+    'The answer comes back to this chat. Each message waits up to 30 minutes for Grok.'
+  const configured = link({ seenAt: '2026-12-19T11:58:00Z', bell: routine }, true)
+
+  assert.equal(grokHint(configured, bridgeState(configured, channel, now)), neutral)
+  assert.equal(grokHint(configured, { kind: 'waiting' }), neutral)
+  assert.equal(grokHint(configured, { kind: 'noticed', at: routine.notifiedAt }), neutral)
+  assert.doesNotMatch(grokHint(configured), /notified|answers here/u)
+  assert.equal(
+    grokHint(configured, { kind: 'missed' }),
+    'Grok did not answer the notice. Ask there: “check my messages on Mexerica”.',
+  )
+  for (const bell of [undefined, { configured: false as const }, { ...routine, on: false }])
+    assert.equal(
+      grokHint({ bell }),
+      'Grok reads it when you ask there: tell Grok “check my messages on Mexerica”',
+    )
 })
