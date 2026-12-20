@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { crc32 } from 'node:zlib'
 
 import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
@@ -44,6 +45,39 @@ const smallJpeg = Buffer.from(
   'base64',
 )
 const image = new File([smallJpeg], 'private.jpg', { type: 'image/jpeg' })
+
+function pngChunk(type: string, data: Uint8Array) {
+  const chunk = new Uint8Array(12 + data.length)
+  const view = new DataView(chunk.buffer)
+
+  view.setUint32(0, data.length)
+  chunk.set(Buffer.from(type, 'latin1'), 4)
+  chunk.set(data, 8)
+  view.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)))
+
+  return chunk
+}
+
+function realPng(name: string, width: number, height: number, metadataBytes = 0) {
+  const header = new Uint8Array(13)
+  const view = new DataView(header.buffer)
+
+  view.setUint32(0, width)
+  view.setUint32(4, height)
+  header.set([8, 2, 0, 0, 0], 8)
+  const parts = [
+    Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('tEXt', new Uint8Array(metadataBytes).fill(0x41)),
+    pngChunk('IDAT', Uint8Array.from([0x78, 0x9c, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01])),
+    pngChunk('IEND', new Uint8Array()),
+  ]
+  const file = new File(parts, name, { type: 'image/png' })
+
+  sizes.set(file, { width, height })
+
+  return file
+}
 
 function picture(name: string, width: number, height: number, bytes: number) {
   const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg'
@@ -459,10 +493,9 @@ test('a storage failure keeps reduction on', () => {
 })
 
 test('turning reduction off keeps the original tall screenshot and sends its bytes', async () => {
-  const long = picture('long.png', 1080, 8000, 1 * MB)
+  const long = realPng('long.png', 1080, 8000, 1 * MB)
   const reply = await show()
 
-  sizes.set(long, { width: 1080, height: 8000 })
   await attach(long)
   assert.deepEqual(canvases, [[212, 1568]])
   assert.equal(reduceSwitch().getAttribute('aria-checked'), 'true')
@@ -478,6 +511,7 @@ test('turning reduction off keeps the original tall screenshot and sends its byt
 
   assert.equal(request.mime, 'image/png')
   assert.deepEqual(request.image, new Uint8Array(await long.arrayBuffer()))
+  assert.ok(cleanVisionImage(request.image, request.mime))
   await reply({ ok: true, text: 'Sharp answer' })
   assert.equal(body.querySelector('textarea')?.value, 'Sharp answer')
   assert.deepEqual(errors, [])

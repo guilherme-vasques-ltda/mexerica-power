@@ -19,7 +19,7 @@ function refusal(error: unknown) {
       return t('Could not reduce this image to 5 MB. Choose a smaller one.')
     case 'too-large-original':
       return t(
-        'This image is larger than 5\u00A0MB. Turn on “Reduce large images” or choose a smaller image.',
+        'This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.',
       )
     case 'unreadable':
       return t('Could not read this image. Choose another PNG, JPEG or WebP file.')
@@ -144,8 +144,8 @@ export function ImagePicker({
           </div>
           <div className="text-xs text-tertiary">
             {reduce
-              ? t('PNG, JPEG or WebP up to 25\u00A0MB. Large ones are reduced automatically.')
-              : t('PNG, JPEG or WebP up to 5\u00A0MB, sent at original size.')}
+              ? t('PNG, JPEG or WebP up to 25 MB. Large ones are reduced automatically.')
+              : t('PNG, JPEG or WebP up to 5 MB, sent at original size.')}
           </div>
         </div>
         <Button
@@ -161,7 +161,7 @@ export function ImagePicker({
         <div className="min-w-0">
           <p className="text-[13px] text-main">{t('Reduce large images')}</p>
           <p className="text-xs text-tertiary">
-            {t('Turn off to send long screenshots at their original size, up to 5\u00A0MB.')}
+            {t('Turn off to send long screenshots at their original size, up to 5 MB.')}
           </p>
         </div>
         <Switch
