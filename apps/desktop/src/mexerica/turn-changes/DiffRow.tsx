@@ -98,7 +98,7 @@ export function DiffRow({
         'flex font-mono text-[11.5px] leading-5 [tab-size:4]',
         side === 'unified' ? 'min-w-max whitespace-pre' : 'min-w-0 whitespace-pre-wrap break-all',
         tone,
-        selected && 'ring-1 ring-inset ring-line-focus',
+        selected && 'shadow-[inset_3px_0_0_rgb(var(--color-action-primary))]',
         interactive &&
           'cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus',
         className,
