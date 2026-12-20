@@ -9240,6 +9240,7 @@
   "This message was not sent. You can prepare a draft and send it again yourself.": "Це повідомлення не було надіслано. Ви можете самостійно підготувати чернетку та надіслати її повторно.",
   "This model cannot use tools on this connection. Nothing was sent.": "Ця модель не може використовувати інструменти через це підключення. Нічого не надіслано.",
   "This model does not accept tools. Choose another model.": "Ця модель не приймає інструменти. Виберіть іншу модель.",
+  "This model does not support chat. Choose another model.": "Ця модель не підтримує розмови в чаті. Виберіть іншу модель.",
   "This model has no effort levels.": "Ця модель не має рівнів зусиль.",
   "This model is no longer available. Pick another one.": "Ця модель більше не доступна. Виберіть інший.",
   "This model or voice is not offered. Pick another one.": "Ця модель або голос не пропонуються. Виберіть інший.",
