@@ -42,7 +42,15 @@ async function fixture(
   }
   await writeFile(path.join(root, 'readme.txt'), 'base\n')
   git(root, 'add', '.')
-  git(root, 'commit', '-m', 'base')
+  git(
+    root,
+    ...(options.localIdentity === false
+      ? ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid']
+      : []),
+    'commit',
+    '-m',
+    'base',
+  )
   if (options.origin !== null)
     git(root, 'remote', 'add', 'origin', options.origin ?? 'https://github.com/acme/app.git')
   execFileSync('git', ['init', '--bare', bare], { stdio: 'ignore' })
@@ -189,6 +197,71 @@ test('blocks secret files and resets the index without saving them', async (t) =
   assert.equal(git(record.worktreeRoot, 'diff', '--cached', '--name-only'), '')
   assert.equal(await readFile(path.join(record.workspacePath, '.env'), 'utf8'), 'SECRET_VALUE=1\n')
   assert.equal(git(record.worktreeRoot, 'log', '--format=%s'), 'base')
+})
+
+test('refuses repositories with unsafe Git settings before writing', async (t) => {
+  const keys = [
+    'hook.pre-commit.command',
+    'core.askPass',
+    'http.proxy',
+    'http.https://github.com/o/r.git.sslVerify',
+    'url.x.insteadOf',
+  ] as const
+
+  for (const key of keys) {
+    await t.test(key, async (subtest) => {
+      const { temp, store, record } = await fixture(subtest)
+      const marker = path.join(temp, 'marker')
+      const script = path.join(temp, 'marker-script.sh')
+
+      await writeFile(script, `#!/bin/sh\ntouch '${marker}'\n`)
+      await chmod(script, 0o755)
+      const values: Record<(typeof keys)[number], string> = {
+        'hook.pre-commit.command': script,
+        'core.askPass': script,
+        'http.proxy': 'http://127.0.0.1:9',
+        'http.https://github.com/o/r.git.sslVerify': 'false',
+        'url.x.insteadOf': 'https://example.invalid/',
+      }
+
+      git(record.worktreeRoot, 'config', key, values[key])
+      await writeFile(path.join(record.workspacePath, 'feature.txt'), 'hello\n')
+      await assert.rejects(
+        () => publishStep(context(store), { id: record.id, step: 'commit', message: 'Blocked' }),
+        (error: unknown) => {
+          assert.ok(error instanceof GithubGitError)
+          assert.equal(error.kind, 'unsafe-config')
+
+          return true
+        },
+      )
+      await assert.rejects(() => readFile(marker, 'utf8'))
+      assert.equal(git(record.worktreeRoot, 'status', '--porcelain'), '?? feature.txt')
+      assert.equal(git(record.worktreeRoot, 'log', '--format=%s'), 'base')
+    })
+  }
+})
+
+test('refuses to push when an earlier commit contains a secret file', async (t) => {
+  const { bare, store, record } = await fixture(t)
+
+  await writeFile(path.join(record.workspacePath, '.env'), 'SECRET_VALUE=1\n')
+  git(record.worktreeRoot, 'add', '.env')
+  git(record.worktreeRoot, 'commit', '-m', 'Add env')
+  await writeFile(path.join(record.workspacePath, 'later.txt'), 'later\n')
+  git(record.worktreeRoot, 'add', 'later.txt')
+  git(record.worktreeRoot, 'commit', '-m', 'Later')
+  await assert.rejects(
+    () => publishStep(context(store, { bare }), { id: record.id, step: 'push' }),
+    (error: unknown) => {
+      assert.ok(error instanceof GithubGitError)
+      assert.equal(error.kind, 'secret-files')
+      assert.deepEqual(error.files, ['.env'])
+
+      return true
+    },
+  )
+  assert.equal(git(bare, 'for-each-ref'), '')
 })
 
 test('cancelling before push preserves the commit saved by the previous step', async (t) => {

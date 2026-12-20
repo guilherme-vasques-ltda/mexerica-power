@@ -39,19 +39,19 @@ test('shows the button only when there are changes or commits ahead, and opens t
   )
 })
 
-test('shows Send changes and the existing review link once a review is open', async () => {
-  const url = 'https://github.com/acme/app/pull/1'
-
+test('shows Send changes and the existing review button once a review is open', async () => {
   await renderUi(
-    <PublishButton record={{ ...record, pullUrl: url }} status={status} teamId="team" />,
+    <PublishButton
+      record={{ ...record, pullUrl: 'https://github.com/acme/app/pull/1' }}
+      status={status}
+      teamId="team"
+    />,
     async ({ body, click }) => {
       assert.match(body.textContent ?? '', /Send changes/)
       await click('Send changes')
-      const link = [...body.querySelectorAll('a')].find(
-        (item) => item.textContent === 'Open review',
+      assert.ok(
+        [...body.querySelectorAll('button')].some((button) => button.textContent === 'Open review'),
       )
-
-      assert.equal(link?.getAttribute('href'), url)
     },
   )
 })

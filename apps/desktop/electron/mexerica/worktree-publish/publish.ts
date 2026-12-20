@@ -10,7 +10,6 @@ import { blockedSecretPaths } from '../github-git/secrets.ts'
 
 import { commitIdentity, needsSignoff } from './commit-identity.ts'
 
-import type { WorktreeRecord } from '../../../src/mexerica/project-workspaces/contract.ts'
 import type { SignedIn } from '../../account-request.ts'
 import type { StoredWorktree } from '../../project-workspaces/registry.ts'
 import type { Worktrees } from '../../project-workspaces/worktrees.ts'
@@ -68,7 +67,7 @@ async function checkReady(ctx: PublishContext, record: StoredWorktree) {
   ctx.guard()
 }
 
-async function originUrl(ctx: PublishContext, record: WorktreeRecord) {
+async function originUrl(ctx: PublishContext, record: StoredWorktree) {
   const project = await ctx.store.project(record.projectId)
   const root = project.git?.root
 
@@ -140,7 +139,7 @@ async function commit(
 
 async function push(
   ctx: PublishContext,
-  record: WorktreeRecord,
+  record: StoredWorktree,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
   const remote = await originUrl(ctx, record)
@@ -151,6 +150,20 @@ async function push(
   await inspectGit(record.worktreeRoot, 'check-ref-format', '--branch', record.branch).catch(() => {
     throw new GithubGitError('rejected', 'Invalid branch name')
   })
+  const history = (
+    await localGit(
+      record.worktreeRoot,
+      ['log', '--name-only', '--format=', `refs/heads/${record.baseBranch}..HEAD`],
+      { signal },
+    )
+  )
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const blockedHistory = [...new Set(blockedSecretPaths(history))]
+
+  if (blockedHistory.length)
+    throw new GithubGitError('secret-files', 'Some files look like secrets', blockedHistory)
   const url = ctx.remoteUrl ?? githubHttpsUrl(remote.owner, remote.repo)
 
   await networkGit(
@@ -169,7 +182,7 @@ async function push(
 }
 
 async function pullTitle(
-  record: WorktreeRecord,
+  record: StoredWorktree,
   message: string | undefined,
   signal?: AbortSignal,
 ) {
@@ -188,7 +201,7 @@ async function pullTitle(
   return line.slice(0, 256)
 }
 
-async function pullBody(record: WorktreeRecord, signal?: AbortSignal) {
+async function pullBody(record: StoredWorktree, signal?: AbortSignal) {
   const log = (
     await localGit(
       record.worktreeRoot,
@@ -203,7 +216,7 @@ async function pullBody(record: WorktreeRecord, signal?: AbortSignal) {
 
 async function review(
   ctx: PublishContext,
-  record: WorktreeRecord,
+  record: StoredWorktree,
   message: string | undefined,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
