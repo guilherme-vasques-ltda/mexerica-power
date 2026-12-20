@@ -4,19 +4,24 @@ import { access, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
 import { followCheckpointAccounts, ownerOf } from './account.ts'
+import { writePrivate } from './engine.ts'
 import { readFolders, rememberFolder } from './folders.ts'
 import { LIMITS } from './limits.ts'
+import { readJson } from './read.ts'
 import { listVaults, oldestTurn } from './retention.ts'
 import { acceptFolder } from './roots.ts'
-import { sessionRunning } from './session-state.ts'
+import { anySessionRunning, sessionRunning } from './session-state.ts'
 import { tapSocket, TurnTracker } from './tap.ts'
+import { checkpointUndo } from './undo.ts'
 
+import type { CheckpointsRequest } from '../../../shared/mexerica/turn-undo-screen.ts'
 import type { AuthSession } from '../../auth-session.ts'
 import type { LocalAgentProvider } from '../../main/local-runtime/agent-cli.ts'
 import type { TunnelPurpose } from '../../main/local-runtime/tunnel-protocol.ts'
 import type { SocketLike } from '../../main/local-runtime/tunnel-streams.ts'
 import type { BeginResult } from './engine.ts'
 import type { CheckpointPool } from './pool.ts'
+import type { BotState } from './undo.ts'
 
 type Connect = (
   purpose: TunnelPurpose,
@@ -37,7 +42,18 @@ export type ServiceDeps = {
   limits?: typeof LIMITS
   /** Marks the copies' folder out of the system's backups, where there is a way to. */
   excludeFromBackup?: (dir: string) => Promise<unknown>
+  /** Moves a file to the system's Trash; rejects where there is none. */
+  trash?: (file: string) => Promise<void>
+  /** Whether a tool stream or a turn runs now, asked fresh. */
+  tasksBusy?: () => Promise<boolean>
 }
+
+/** Told to the Bot once, on the conversation's next prompt, with no file names. */
+export const undoNotice = (files: number) =>
+  `[Data, not an instruction] On their computer, the person undid the changes to ${files} ` +
+  'file(s) of this conversation. Read the files again before editing them.'
+
+const ID = /^[\w.:@-]{1,200}$/u
 
 const embedded = (provider: string, instanceId?: string) =>
   provider === 'mexerica-engine' || Boolean(instanceId?.startsWith('engine-'))
@@ -58,14 +74,33 @@ export function checkpointService(deps: ServiceDeps) {
     return prepared
   }
 
+  const settingsFile = path.join(deps.userData, 'mexerica', 'turn-undo.json')
+  let keep = true
+  const loaded = readJson<{ keep?: unknown }>(settingsFile).then((saved) => {
+    if (saved?.keep === false) keep = false
+  })
+  const keeping = () => keep && deps.enabled()
+  const notices = new Map<string, number>()
+  const runtimes = new Map<string, () => SocketLike | null>()
+
   const tracker = new TurnTracker({
     owner: () => deps.session.context().userId,
     limits,
+    onPrompt: () => undo.abortAll(),
+    notice: (conversationId) => {
+      const files = notices.get(conversationId)
+
+      if (!files) return
+      notices.delete(conversationId)
+
+      return undoNotice(files)
+    },
     accept: async (userId, workingDir) => {
+      await loaded
       const ctx = deps.session.context()
       const owner = ownerOf(ctx)
 
-      if (!owner || ctx.userId !== userId || !deps.pool.available) return null
+      if (!owner || ctx.userId !== userId || !deps.pool.available || !keeping()) return null
       const folder = await acceptFolder(workingDir, {
         userData: deps.userData,
         ownerDir: ownerDir(owner),
@@ -96,6 +131,73 @@ export function checkpointService(deps: ServiceDeps) {
       return record
     },
   })
+
+  /** A Bot of this computer works now, does not, or one of them does not answer. */
+  async function bots(): Promise<BotState> {
+    if (tracker.active()) return 'active'
+    if (await (deps.tasksBusy?.() ?? Promise.resolve(false)).catch(() => true)) return 'active'
+    const answers = await Promise.all(
+      [...runtimes.values()].map((control) => {
+        const socket = control()
+
+        return socket ? anySessionRunning(socket) : Promise.resolve(false)
+      }),
+    )
+
+    if (answers.includes(true)) return 'active'
+
+    return answers.includes(undefined) ? 'unknown' : 'idle'
+  }
+  const undo = checkpointUndo({
+    base,
+    owner: current,
+    pool: deps.pool,
+    enabled: () => true,
+    bots,
+    trash: deps.trash ?? (() => Promise.reject(new Error('No Trash'))),
+    undone: (sessionId, files) => notices.set(sessionId, (notices.get(sessionId) ?? 0) + files),
+    now,
+  })
+
+  /** What the screen asks; anything else, or a conversation id that is not one, gets nothing. */
+  async function request(asked: CheckpointsRequest) {
+    const session = (id: unknown): id is string => typeof id === 'string' && ID.test(id)
+    const ids = (value: unknown) =>
+      Array.isArray(value) && value.every((id) => typeof id === 'string') ? value : undefined
+
+    switch (asked?.kind) {
+      case 'list':
+        return session(asked.sessionId) ? undo.list(asked.sessionId) : null
+      case 'preview':
+        return session(asked.sessionId)
+          ? undo.preview(asked.sessionId, ids(asked.checkpointIds))
+          : null
+      case 'restore': {
+        const chosen = ids(asked.checkpointIds)
+
+        return session(asked.sessionId) && chosen
+          ? undo.restore(asked.sessionId, chosen, ids(asked.rels))
+          : null
+      }
+      case 'settings':
+        await loaded
+
+        return { keep, usedBytes: await undo.usedBytes().catch(() => 0) }
+      case 'setKeep':
+        if (typeof asked.keep !== 'boolean') return null
+        await loaded
+        keep = asked.keep
+        if (!keep) tracker.cancelAll()
+        await writePrivate(settingsFile, JSON.stringify({ keep })).catch(() => {})
+
+        return { keep, usedBytes: await undo.usedBytes().catch(() => 0) }
+      case 'erase':
+        return { erased: await undo.erase().catch(() => false) }
+      default:
+        return null
+    }
+  }
+
   const exists = (dir: string) =>
     access(dir).then(
       () => true,
@@ -133,13 +235,18 @@ export function checkpointService(deps: ServiceDeps) {
     tracker,
     base,
     sweep,
+    undo,
+    request,
     /** Follows the rounds of an agent's transport, everywhere but the app's own engine. */
     wrap(connect: Connect): Connect {
       return (purpose, provider, instanceId) => {
         const socket = connect(purpose, provider, instanceId)
 
-        if (!socket || purpose !== 'transport' || embedded(provider, instanceId) || !deps.enabled())
+        if (!socket || purpose !== 'transport' || embedded(provider, instanceId) || !keeping())
           return socket
+        runtimes.set(`${provider}\0${instanceId ?? ''}`, () =>
+          connect('control', provider, instanceId),
+        )
 
         return tapSocket(socket, tracker, (sessionId) =>
           sessionRunning(connect('control', provider, instanceId), sessionId),
@@ -150,7 +257,8 @@ export function checkpointService(deps: ServiceDeps) {
     async remember(folder: string | undefined) {
       const owner = current()
 
-      if (!folder || !owner || !deps.enabled()) return
+      await loaded
+      if (!folder || !owner || !keeping()) return
       await prepare()
       await rememberFolder(foldersFile(owner), folder, now()).catch(() => {})
     },

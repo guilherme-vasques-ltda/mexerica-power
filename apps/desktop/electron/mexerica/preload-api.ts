@@ -7,6 +7,7 @@ import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
+import { checkpointsPreloadApi } from './checkpoints-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
@@ -314,6 +315,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
+    ...checkpointsPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

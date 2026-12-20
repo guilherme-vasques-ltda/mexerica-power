@@ -11,6 +11,7 @@ import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
+import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
 import { clockChannels } from './clock-format'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
@@ -123,6 +124,7 @@ export const mexericaAppChannels = {
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
+  ...checkpointChannels,
   ...responsesAttachmentChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
