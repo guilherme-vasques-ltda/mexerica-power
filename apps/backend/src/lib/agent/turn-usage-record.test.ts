@@ -24,6 +24,22 @@ const usageCollection = {
 
     return Promise.resolve({ insertedCount: rows.length })
   },
+  bulkWrite: (
+    operations: {
+      updateOne: {
+        filter: { recordId: string }
+        update: { $setOnInsert: AgentTokenUsageRecord }
+        upsert: boolean
+      }
+    }[],
+  ) => {
+    if (insertError) throw insertError
+    for (const { updateOne } of operations)
+      if (updateOne.upsert && !inserted.some((row) => row.recordId === updateOne.filter.recordId))
+        inserted.push(updateOne.update.$setOnInsert)
+
+    return Promise.resolve()
+  },
   aggregate: () => ({ toArray: () => Promise.resolve(summaryRows) }),
 }
 const conversationCollection = {
@@ -254,6 +270,102 @@ test('the Desktop Responses turn_usage reaches the usage record without double-c
   expect(byKind.get('output')).toEqual({ outputTokens: 500 })
   expect(byKind.get('thinking')).toEqual({ reasoningTokens: 50 })
   expect(byKind.get('step_total')?.totalTokens).toBe(10_500)
+})
+
+const midnight = Date.UTC(2027, 0, 1)
+const firstCall = {
+  id: '00000000-0000-4000-8000-000000000001',
+  route: 'openai-responses',
+  modelId: 'gpt-6.3-astra',
+  dispatchedAt: midnight - 1,
+  outcome: 'completed',
+  inputTokens: 4000,
+  outputTokens: 200,
+  cacheReadTokens: 2700,
+  cacheWriteTokens: 0,
+  reasoningTokens: 20,
+}
+
+test('new Desktop and server use each POST once, rather than adding the legacy turn to it', async () => {
+  const second = {
+    ...firstCall,
+    id: '00000000-0000-4000-8000-000000000002',
+    dispatchedAt: midnight,
+    outcome: 'incomplete',
+    inputTokens: 6000,
+    cacheReadTokens: null,
+  }
+  const usage = { ...turnUsage([firstCall, second]), modelCalls: [firstCall, firstCall, second] }
+  const writes: Promise<void>[] = []
+  const deliver = (value: unknown) =>
+    deliverOpenAbSessionUpdate({
+      cancelledSessions: new Set(),
+      params: {
+        sessionId: turn.sessionId,
+        update: { sessionUpdate: 'turn_usage', usage: value, stopReason: 'error' },
+      },
+      pending: [
+        {
+          onAgentUpdate(update) {
+            if (update.kind === 'turn-usage')
+              writes.push(writeRuntimeTurnUsage({ ...turn, provider: 'openai', ...update }))
+          },
+        },
+      ],
+      notify: () => undefined,
+    })
+
+  deliver(usage)
+  deliver({ modelCalls: [{ ...firstCall, inputTokens: 9999 }, second] })
+  expect(writes).toHaveLength(2)
+  await Promise.all(writes)
+
+  expect(inserted).toHaveLength(8)
+  const calls = inserted.filter(({ kind }) => kind === 'step_total')
+
+  expect(
+    calls.map(({ modelCall, modelId, finishReason }) => ({ modelCall, modelId, finishReason })),
+  ).toEqual(
+    [firstCall, second].map(({ id, route, dispatchedAt, modelId, outcome }) => ({
+      modelCall: { id, route, dispatchedAt: new Date(dispatchedAt) },
+      modelId,
+      finishReason: outcome,
+    })),
+  )
+  expect(calls[0]?.tokens).toEqual({
+    inputTokens: 4000,
+    outputTokens: 200,
+    totalTokens: 4200,
+    cachedInputTokens: 2700,
+    cacheWriteTokens: 0,
+    reasoningTokens: 20,
+  })
+  expect(calls[1]?.tokens.cachedInputTokens).toBeUndefined()
+  expect(calls.every(({ providerCostUsd }) => providerCostUsd === undefined)).toBe(true)
+})
+
+test('an unsupported route can still use the legacy turn; an unmeasured POST adds no tokens', async () => {
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: { ...turn.usage, modelCalls: [{ ...firstCall, route: 'unknown-future-route' }] },
+  })
+  await writeRuntimeTurnUsage({
+    ...turn,
+    usage: {
+      modelCalls: [
+        { ...firstCall, modelId: 'invalid model with spaces' },
+        {
+          id: '00000000-0000-4000-8000-000000000002',
+          modelId: 'gpt-6.3-astra',
+          route: 'openai-responses',
+          dispatchedAt: midnight,
+          outcome: 'failed',
+        },
+      ],
+    },
+  })
+  expect(inserted).toHaveLength(3)
+  expect(inserted.every((row) => row.modelCall === undefined)).toBe(true)
 })
 
 // gemini-cli's ACP usage (acpSession.ts): `inputTokens` is the whole prompt, cache reads

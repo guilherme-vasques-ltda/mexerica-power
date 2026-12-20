@@ -31,6 +31,8 @@ Signing in to Claude Code is not the same as connecting to the Anthropic API. Wh
 
 **Conversation usage (Desktop):** after a reply, the small ring at the right of the message box shows how much of the conversation space is used. Click it, or focus it and press Enter (touch works too), to open the detail; Esc closes it. It shows the share used, how much is left, **Total used**, and, only when the AI provider reports them, **Read for the first time** (new text the AI read in the last reply), **Reread from the conversation** (earlier text it read again at a lower cost), **Saved for the next reply** (text kept to be reused in the next reply) and **Written in the last reply** (what the AI wrote). When the provider reports only some of these, a short note says it does not report the others; a provider or an older server that reports none shows only the total. Desktop only for now (iOS, Android and CLI do not show the ring).
 
+With a direct OpenAI API key in Desktop, the server records the usage OpenAI reports for each request separately, including when a later request in the same reply fails. It does not count the same request again, count a check of how much space the request would use, or guess usage the provider did not report. This changes neither who pays nor the cost of earlier replies. Older apps and servers still use the total for the reply.
+
 ## Computers (`Settings → Computers & AI`)
 
 ### Moving a Conversation With Its Files (Desktop)
