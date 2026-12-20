@@ -334,6 +334,8 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 - **Detalhe técnico recolhido:** nas telas de ajustes, modelo, nome de variável, regra de segurança e explicação longa ficam atrás de "Saiba mais" (`<details>`), nunca em caixa de aviso aberta.
 - **Analisar imagem (Visão):** no seletor de imagem do diálogo (`mexerica/vision/ImagePicker.tsx`), a linha do interruptor `Switch` "Reduzir imagens grandes" (`mexerica.vision.reduceImages`, ligada por padrão) usa título de 13 px `text.main` e dica de 12 px `text.tertiary`; desligada, envia o original em tamanho original até 5 MB e recusa acima disso com uma frase traduzida explicando o que fazer.
 
+- **Teste de ferramentas na conversa (Desktop):** separado dos testes da chave, só começa após confirmação. O diálogo mostra o modelo, o destino, a possibilidade de cobrança e que mensagens e arquivos não serão enviados. Cancelar recebe o foco inicial. A ação de exemplo nunca é executada. Para uma ação real, o diálogo mostra o nome em linguagem simples e, quando houver, o texto da ação, com Negar em foco. Perder a sessão ou trocar de conta cancela a confirmação. Aceitar o teste nunca autoriza uma ação.
+
 ### 5.11 Modo privacidade para compartilhamento de tela (Broadcast Mode)
 
 `mexerica/broadcast-mode/*` (Desktop por ora; iOS, Android, extensão e CLI não têm compartilhamento de tela local). Mascara visualmente e-mails, IPs, chaves/tokens e valores monetários via CSS Custom Highlight API (`::highlight(broadcast)`) usando só tokens semânticos (`text.tertiary` no preenchimento da máscara, `text.primary` no cursor de campos), sem alterar o texto real, o rascunho nem o que é copiado ou enviado.

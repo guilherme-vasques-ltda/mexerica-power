@@ -11,8 +11,9 @@ import type { AppDialogOptions } from './app-dialog-html.ts'
 export function showAppDialog(
   parent: BrowserWindow | null,
   options: AppDialogOptions,
+  signal?: AbortSignal,
 ): Promise<boolean> {
-  if (parent?.isDestroyed()) return Promise.resolve(false)
+  if (parent?.isDestroyed() || signal?.aborted) return Promise.resolve(false)
 
   return new Promise((resolve) => {
     const win = new BrowserWindow({
@@ -39,12 +40,14 @@ export function showAppDialog(
       if (settled) return
       settled = true
       parent?.removeListener('closed', cancel)
+      signal?.removeEventListener('abort', cancel)
       resolve(confirmed)
       if (!win.isDestroyed()) win.destroy()
     }
     const cancel = () => finish(false)
 
     parent?.once('closed', cancel)
+    signal?.addEventListener('abort', cancel, { once: true })
     win.once('closed', cancel)
     win.webContents.once('render-process-gone', cancel)
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

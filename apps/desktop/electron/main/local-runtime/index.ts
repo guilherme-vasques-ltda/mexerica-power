@@ -16,6 +16,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
@@ -31,12 +32,14 @@ import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announce
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
+import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { engineKeyStore } from '../mexerica/engine/windows-store.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
+import { nativeObservations } from '../mexerica/engine/native-observations.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
@@ -69,6 +72,7 @@ import { turnCheckpoints } from '../../mexerica/checkpoints/electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
+import type { NativeTest } from '../../mexerica/model-check.ts'
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
@@ -274,6 +278,7 @@ function engineIdentity() {
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 const modelList = () => modelListEnabled(authSession.context().signal)
+const observations = nativeObservations()
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
 const legacyCards =
@@ -296,6 +301,10 @@ export const embeddedEngine: EngineHost | undefined =
         monitorAccount: () => authSession.context().signal,
         modelList,
         nativeProviders: {
+          observe: observations.observe,
+          record: (...args) => observations.record(...args),
+          authorize: (_scope, _definition, _key, tool) => originalChatTool(tool),
+          approval: approveNativeTool,
           card: (id) => {
             const off = engineCardsOff(authSession.context().signal)
 
@@ -332,7 +341,28 @@ export const googleAccess = createGoogleAccess({
 })
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
 
+export const testNativeTool: NativeTest = async (input) => {
+  const { instanceId, teamId, chatId, model, check } = input
+  const target = await transport?.nativeTestTarget(instanceId, teamId, chatId, model)
+
+  if (!target || !embeddedEngine) return 'route'
+
+  return embeddedEngine.nativeToolTest({
+    ...input,
+    team: teamId,
+    chat: chatId,
+    conversation: target.conversation,
+    sessionEpoch: target.sessionEpoch,
+    bindingRevision: target.bindingRevision,
+    check: () => {
+      check()
+      target.check()
+    },
+  })
+}
+
 function closeEngine() {
+  observations.clear()
   engineCatalog?.reset()
   transport?.close()
   embeddedEngine?.close()

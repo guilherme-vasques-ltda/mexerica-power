@@ -1,14 +1,9 @@
 import { isDeepStrictEqual } from 'node:util'
 
-import {
-  publishedProfile,
-  resolveCapability,
-  validateProof,
-} from '../../../../shared/mexerica/model-profile/index.ts'
-
 import { unavailable } from './bindings.ts'
 import { GEMINI_NATIVE_REVISION } from './gemini-native-access.ts'
 import { createGeminiNativeTurn } from './gemini-native.ts'
+import { authorizedObservation, nativeScope } from './native-observations.ts'
 import {
   createGrokResponses,
   GROK_RESPONSES_REVISION,
@@ -24,10 +19,11 @@ import type {
 import type { Profile } from '../../../../src/mexerica/engine/contract'
 import type { createGoogleAccess } from '../google-access.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
+import type { nativeObservations } from './native-observations.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
-type Context = Readonly<{
+export type NativeScope = Readonly<{
   owner: string
   device: string
   server: string
@@ -36,6 +32,7 @@ type Context = Readonly<{
   instanceId: string
   bindingRevision: string
   conversation: string
+  sessionEpoch?: string
   adapterRevision: string
 }>
 
@@ -48,13 +45,20 @@ export type NativeProviderSource = Readonly<{
   ) =>
     | Pick<Profile, 'instanceId' | 'card' | 'kind' | 'primary' | 'imported' | 'sourceInstanceId'>
     | undefined
-  observe?: (context: Context, identity: ModelIdentity) => Access | undefined
-  authorize?: (context: Context, ...tool: Parameters<NativeToolAdapter['authorizeTool']>) => unknown
+  observe?: (context: NativeScope, identity: ModelIdentity) => Access | undefined
+  authorize?: (
+    context: NativeScope,
+    definition: Parameters<NativeToolAdapter['authorizeTool']>[0],
+    key: Parameters<NativeToolAdapter['authorizeTool']>[1],
+    original: EngineTool | undefined,
+  ) => unknown
   approval?: (
-    context: Context,
+    context: NativeScope,
     call: Parameters<NonNullable<NativeToolAdapter['approval']>>[0],
+    signal?: AbortSignal,
   ) => ReturnType<NonNullable<NativeToolAdapter['approval']>>
   googleAuthority?: ReturnType<typeof createGoogleAccess>['authority']
+  record?: ReturnType<typeof nativeObservations>['record']
 }>
 
 type Input = Readonly<{
@@ -67,7 +71,10 @@ type Input = Readonly<{
   check: () => void
 }>
 
-function provider(source: NativeProviderSource, { id, connection }: Input) {
+export function nativeProvider(
+  source: NativeProviderSource,
+  { id, connection }: Pick<Input, 'id' | 'connection'>,
+) {
   if (connection.protocol !== 'openai-chat') return
   const card = source.card(id)
 
@@ -80,48 +87,16 @@ function provider(source: NativeProviderSource, { id, connection }: Input) {
   )
     return
   if (card.card === 'xai' && isDirectGrokResponses(connection.baseUrl))
-    return { provider: 'xai', channel: 'responses', revision: GROK_RESPONSES_REVISION }
+    return { provider: 'xai', channel: 'responses', revision: GROK_RESPONSES_REVISION } as const
   if (
     card.card === 'google' &&
     connection.baseUrl === 'https://generativelanguage.googleapis.com/v1beta/openai'
   )
-    return { provider: 'google', channel: 'generate-content', revision: GEMINI_NATIVE_REVISION }
-}
-
-function authorizedObservation(
-  source: NativeProviderSource,
-  context: Context,
-  identity: ModelIdentity,
-) {
-  const access = source.observe?.(context, identity)
-  const profile = publishedProfile(identity)
-
-  if (!access || !profile) return
-  const { scope, delivery, observation } = access
-  const now = new Date().toISOString()
-
-  if (
-    scope.person !== context.owner ||
-    scope.team !== context.team ||
-    scope.target.kind !== 'device' ||
-    scope.target.reference !== context.device ||
-    scope.binding !== context.instanceId ||
-    scope.bindingRevision !== context.bindingRevision ||
-    scope.credentialRevision !== context.bindingRevision ||
-    !scope.termsRevision.trim() ||
-    delivery.adapter !== context.adapterRevision ||
-    delivery.session !== context.conversation ||
-    observation?.access?.type !== 'api-key' ||
-    !observation.proofs?.some((candidate) => {
-      const proof = validateProof(candidate, { identity, scope, delivery, now })
-
-      return proof.valid && proof.kind !== 'legacy-text-chat' && proof.outcome === 'supported'
-    })
-  )
-    return
-  const result = resolveCapability({ ...access, identity, now, profile })
-
-  if (result.status === 'yes') return access
+    return {
+      provider: 'google',
+      channel: 'generate-content',
+      revision: GEMINI_NATIVE_REVISION,
+    } as const
 }
 
 function nativeTools(tools: readonly EngineTool[]): NativeToolAdapter['tools'] {
@@ -150,7 +125,7 @@ function nativeTools(tools: readonly EngineTool[]): NativeToolAdapter['tools'] {
 }
 
 export async function nativeProviderAdapter(source: NativeProviderSource, input: Input) {
-  const route = provider(source, input)
+  const route = nativeProvider(source, input)
 
   if (!route) return
   const {
@@ -160,20 +135,12 @@ export async function nativeProviderAdapter(source: NativeProviderSource, input:
     identity: local,
     connection: { model },
   } = input
-  const { team, chat } = turn.access
-  const context = Object.freeze({
-    ...local,
-    team,
-    chat,
-    instanceId: id,
-    bindingRevision: revision,
-    conversation: turn.conversation,
-    adapterRevision: route.revision,
-  })
+  const { team } = turn.access
+  const context = nativeScope(local, turn, turn.access, revision, route.revision)
   const stillCurrent = () => {
     input.check()
     turn.access.token()
-    if (!provider(source, input)) throw unavailable()
+    if (!nativeProvider(source, input)) throw unavailable()
   }
   const identity = Object.freeze({ provider: route.provider, channel: route.channel, model })
   let authority: Pick<Access, 'scope' | 'delivery'> | undefined
@@ -196,7 +163,14 @@ export async function nativeProviderAdapter(source: NativeProviderSource, input:
   const authorizeTool: NativeToolAdapter['authorizeTool'] = (definition, key) => {
     stillCurrent()
 
-    return source.authorize?.(context, definition, key) === true
+    return (
+      source.authorize?.(
+        context,
+        definition,
+        key,
+        input.tools.find(({ name }) => name === definition.name),
+      ) === true
+    )
   }
 
   if (
@@ -209,7 +183,7 @@ export async function nativeProviderAdapter(source: NativeProviderSource, input:
   const approval: NativeToolAdapter['approval'] = (call) => {
     stillCurrent()
 
-    return source.approval?.(context, call)
+    return source.approval?.(context, call, turn.signal)
   }
 
   if (route.provider === 'xai') {

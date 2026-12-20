@@ -28,15 +28,21 @@ unchanged. To turn the guard off without editing preferences, set
 `MEXERICA_ENGINE_CHAT_MODEL_GUARD=0` in the Desktop or embedded Linux host
 process environment and restart that host; unset it to restore the guard.
 
-The native Grok Responses and Gemini GenerateContent adapters are wired into
-Desktop chat but are not enabled in production without a trusted source of live
-operation observations and tool approvals. Only a locally created direct card
-can be selected. Discovery and the compatible tool test do not prove native
-operation on the current binding. For private Gemini requests the Google
-declaration is also required; it authorizes the project but does not prove an
-operation. Existing conversations on the compatible path stay there. The native
-path does not yet restore conversation history, or retry a POST or tool through
-the compatible worker after starting a turn.
+Desktop can select the native Grok Responses and Gemini GenerateContent
+adapters for a locally created direct card in an attached conversation. The
+main process asks before sending one synthetic prompt that may be charged. It
+checks the returned text and exact sample call without executing it. The proof
+expires after 30 minutes and is bound to the current account, device, team,
+conversation epoch, model, credential and adapter revision. Discovery and the
+compatible tool test are not substitutes. Private Gemini requests also require
+the current project declaration.
+
+In normal use, the original conversation tool authorization still applies and
+each native dispatch has a separate decision. The Desktop retains bounded,
+validated text history in memory for consecutive turns under the same scope;
+it does not carry old tool calls or outputs to a new turn. No provider POST or
+tool call is retried or sent through the compatible worker after a native turn
+starts. The proof and local transcript are not persisted across app restarts.
 
 Each direct provider can have several numbered connections. Existing direct
 profiles appear as connection 1 without changing their stored credentials or

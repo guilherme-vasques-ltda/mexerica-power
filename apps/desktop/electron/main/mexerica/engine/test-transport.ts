@@ -41,7 +41,7 @@ export function message(sessionId: string, text: string, meta: Fields) {
 }
 
 export async function connect(
-  transport: ReturnType<typeof engineTransport>,
+  transport: Pick<ReturnType<typeof engineTransport>, 'open'>,
   instance: string,
   purpose: 'transport' | 'control' = 'transport',
 ) {

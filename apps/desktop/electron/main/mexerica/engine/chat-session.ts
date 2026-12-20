@@ -24,6 +24,35 @@ export function startSession(id: string, scope: string): Session {
   return { id, scope, epoch: randomUUID(), revision: 0 }
 }
 
+export function idleNativeSession(
+  sessions: ReadonlyMap<string, Session>,
+  scope: string,
+  model: string,
+) {
+  const matches = [...sessions.values()].filter(
+    (session) => session.scope === scope && session.model === model && session.owner,
+  )
+  const session = matches.at(0)
+
+  if (!session || matches.length !== 1 || session.active) return
+  const { revision, owner } = session
+
+  return {
+    conversation: session.id,
+    sessionEpoch: session.epoch,
+    check: () => {
+      if (
+        sessions.get(session.id) !== session ||
+        session.owner !== owner ||
+        session.model !== model ||
+        session.revision !== revision ||
+        session.active
+      )
+        throw unavailable()
+    },
+  }
+}
+
 export function snapshot(session: Session) {
   const busy = Boolean(session.active)
 

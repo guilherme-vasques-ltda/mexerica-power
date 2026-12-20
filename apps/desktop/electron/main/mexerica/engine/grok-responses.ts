@@ -207,7 +207,18 @@ export function createGrokResponses({
         const body = JSON.stringify({
           model,
           instructions: request.systemPrompt,
-          input,
+          input: [
+            ...(request.history?.map(({ role, text }) =>
+              role === 'user'
+                ? { role, content: [{ type: 'input_text', text }] }
+                : {
+                    role,
+                    type: 'message',
+                    content: [{ type: 'output_text', text, annotations: [] }],
+                  },
+            ) ?? []),
+            ...input,
+          ],
           ...(functions.length ? { tools: functions } : {}),
           store: false,
           include: ['reasoning.encrypted_content'],
