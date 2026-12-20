@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 335] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
 import {
+  isExecutionMode,
   isGuardEvent,
   isLiveConfig,
   isSkybergaGrant,
@@ -29,7 +31,10 @@ import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { permitsLive } from './live-preferences.ts'
-import { surfacePause } from './live-surface.ts'
+import { sightPause } from './live-surface.ts'
+import { createScreenPermission } from './live-screen-permission.ts'
+import { screenHost } from '../../local-runtime/mac-screen.ts'
+import { screenPermission } from '../../local-runtime/screen-permission-probe.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 export function registerDesktopLive(
@@ -39,7 +44,7 @@ export function registerDesktopLive(
   credentialDialog: OpenCredentialDialog,
   enabled = true,
 ) {
-  const { runtime, driver, controller, capture, screenAllowed, liveInput } = core
+  const { runtime, driver, controller, capture, screenAllowed, appsAllowed, liveInput } = core
 
   if (!enabled)
     return {
@@ -57,11 +62,18 @@ export function registerDesktopLive(
   let claimed = false
   let streamId = randomUUID()
   // Live follows the window in front: each frame and each tool reads it again through the gate.
+  // Seeing needs the screen switch only; acting still asks the apps switch at each action.
   const allowed = (grant: SkybergaGrant) => {
-    const access = runtime.checkCapture(grant)
+    const access = runtime.checkSight(grant)
 
     return access.kind === 'allowed' ? access.surface : null
   }
+  const hostBinary = screenHost(core.root)
+  const screen = createScreenPermission({
+    probe: () =>
+      process.platform === 'darwin' ? screenPermission(hostBinary, false) : Promise.resolve(true),
+    granted: () => live.resume('screen_permission'),
+  })
   const provider = createLiveProvider({
     key: (account) => core.keychain.get(account),
     cloud: async (config, signal) => {
@@ -108,6 +120,7 @@ export function registerDesktopLive(
       return {
         grant: current,
         allowAct: core.values().allowAct,
+        appsOff: isExecutionMode(current.mode) && !appsAllowed(),
         target: windowSelector(metadata, 'live-selector'),
       }
     },
@@ -146,13 +159,13 @@ export function registerDesktopLive(
 
       if (health?.secureInput) return 'secure_input'
       if (!health?.tapActive) return 'window_lost'
-      if (
-        config.videoEnabled &&
-        electron.systemPreferences?.getMediaAccessStatus('screen') === 'denied'
-      )
-        return 'window_lost'
 
-      return surfacePause(runtime.checkCapture(grant), !!driver.surface()?.focused)
+      return sightPause({
+        access: runtime.checkSight(grant),
+        focused: !!driver.surface()?.focused,
+        blocked: runtime.sightBlocked(grant),
+        screenMissing: config.videoEnabled && screen.missing(),
+      })
     },
     connect: provider,
     openAudio: async (signal, events) => {
@@ -170,10 +183,21 @@ export function registerDesktopLive(
       const target = allowed(grant)
       const metadata = target && driver.metadata(target)
 
-      if (!target || !metadata) throw new LiveFault('live_screen_unavailable')
+      // Between windows, or with no window Live may see in front, the picture just waits.
+      if (!target || !metadata) {
+        // macOS hides every window from an app without Screen Recording: that counts as a failure.
+        if (!target && !signal.aborted && !driver.surface()) screen.frameFailed()
+
+        return null
+      }
       const data = await capture(target, metadata.windowFrame, signal, () => !!allowed(grant))
 
-      if (!data) throw new LiveFault('live_screen_unavailable')
+      if (!data) {
+        if (!signal.aborted) screen.frameFailed()
+
+        return null
+      }
+      screen.frameSent()
       try {
         const image = electron.nativeImage.createFromBuffer(
           Buffer.from(data.buffer, data.byteOffset, data.byteLength),
@@ -210,6 +234,7 @@ export function registerDesktopLive(
       claimed = false
     }
     phase = snapshot.broadcast.state
+    screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
   })
   const offSession = controller.subscribe((snapshot) => {
     if (snapshot.state === 'paused_human')
@@ -257,6 +282,13 @@ export function registerDesktopLive(
       )
     },
     (sender) => (core.values().enabled ? settingsFrame(sender) : undefined),
+    // Loaded on use: it brings the macOS permission prompts this file does not need otherwise.
+    async () => {
+      if (live.snapshot()?.broadcast.pausedReason !== 'screen_permission') return
+      const { askMacPermission } = await import('../../mac-permissions.ts')
+
+      await askMacPermission('screen', hostBinary)
+    },
   )
 
   return {
@@ -290,6 +322,7 @@ export function registerDesktopLive(
     dispose() {
       liveInput.event = undefined
       offIndicator()
+      screen.wait(false)
       offPhase()
       offSession()
       pointer.dispose()

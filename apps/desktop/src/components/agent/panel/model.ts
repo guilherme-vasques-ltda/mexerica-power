@@ -101,6 +101,7 @@ export type Tab = {
   timelineEvents?: import('../../../api/agent-types').AgentTimelineEvent[]
   /** The runtime's guess at the next prompt; Tab accepts it. */
   promptSuggestion?: string | null
+  nextPrompt?: import('../../../../shared/mexerica/next-prompt').NextPromptCapability
   /** Answered questions still waiting for the agent, refreshed with every detail read. */
   answeredInChat?: import('../../../api/agent-types').AgentConversation['answeredInChat']
   approvalCards?: import('../../../api/agent-types').AgentConversation['approvalCards']

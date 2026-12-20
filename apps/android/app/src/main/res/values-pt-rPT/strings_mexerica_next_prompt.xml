@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">Usar</string>
+    <string name="mexerica_next_prompt_dismiss">Dispensar</string>
+    <string name="mexerica_next_prompt_options">Opções da sugestão</string>
+    <string name="mexerica_next_prompt_show_here">Mostrar neste dispositivo</string>
+    <string name="mexerica_next_prompt_generate_here">Gerar nesta Tarefa</string>
+    <string name="mexerica_next_prompt_hide_hint">Ocultar aplica-se só a si, neste dispositivo. Não muda o que os outros veem nem reduz a utilização da IA.</string>
+    <string name="mexerica_next_prompt_off_hint">Desligar a geração interrompe as novas sugestões para todos nesta Tarefa.</string>
+    <string name="mexerica_next_prompt_off">As sugestões de próxima mensagem estão desligadas nesta Tarefa.</string>
+    <string name="mexerica_next_prompt_turn_on">Ativar</string>
+    <string name="mexerica_next_prompt_saving">A guardar…</string>
+    <string name="mexerica_next_prompt_dismissed">Sugestão dispensada.</string>
+    <string name="mexerica_next_prompt_hidden">Sugestões ocultas neste dispositivo. Pode voltar a mostrá-las nas Definições.</string>
+    <string name="mexerica_next_prompt_turned_on">Sugestões ligadas nesta Tarefa.</string>
+    <string name="mexerica_next_prompt_turned_off">Sugestões desligadas nesta Tarefa.</string>
+    <string name="mexerica_next_prompt_failed">Não foi possível alterar as sugestões desta Tarefa. Tente novamente.</string>
+    <string name="mexerica_next_prompt_setting">Mostrar a próxima mensagem sugerida nas Tarefas neste dispositivo.</string>
+</resources>
