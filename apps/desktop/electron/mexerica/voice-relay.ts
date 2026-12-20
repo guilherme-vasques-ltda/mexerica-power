@@ -125,10 +125,12 @@ function callRequestOf(value: unknown): RelayCallRequest {
     throw buildAtlasError('Voice is not available on this server', 'not_found')
   const silenceSeconds = SILENCE_CHOICES.find((choice) => choice === fields.silenceSeconds)
   const language = text(fields.language, 35)
+  const teamId = text(fields.teamId, 200)
 
   return {
     sessionId,
-    teamId: text(fields.teamId, 200),
+    teamId,
+    ...(teamId && fields.useBotSettings === true && { useBotSettings: true as const }),
     provider,
     model: text(fields.model, 100),
     voice: text(fields.voice, 100),

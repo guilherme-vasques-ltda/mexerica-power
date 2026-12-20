@@ -1,8 +1,9 @@
 import { agentConversations } from '@/lib/agent/db'
 
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
+import { MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS } from './usage-aggregation'
 
-import type { AgentTokenUsageSummary } from './token-usage-db'
+import type { AgentTokenUsageSummary, ModelCallCostRollup } from './token-usage-db'
 import type { Document } from 'mongodb'
 
 // A single model call writes several rows (step_total + input + output +
@@ -14,6 +15,8 @@ const KIND_FOR_TOKEN_FIELD = {
   inputTokens: 'input',
   cachedInputTokens: 'input',
   cacheWriteTokens: 'input',
+  newInputTokens: 'input',
+  toolInputTokens: 'input',
   outputTokens: 'output',
   reasoningTokens: 'thinking',
   totalTokens: 'step_total',
@@ -42,11 +45,12 @@ type TokenUsageSummaryTotalsAggregation = TokenAggregationRow & {
   lastRecordedAt?: Date
 }
 
-type TokenUsageProviderAggregation = TokenAggregationRow & {
-  provider: string
-  modelId: string
-  recordCount: number
-}
+type TokenUsageProviderAggregation = ModelCallCostRollup &
+  TokenAggregationRow & {
+    provider: string
+    modelId: string
+    recordCount: number
+  }
 
 export type TokenUsageSummaryAggregation = {
   totals: TokenUsageSummaryTotalsAggregation[]
@@ -93,6 +97,7 @@ function providerProjection(): Document {
     provider: '$_id.provider',
     modelId: '$_id.modelId',
     recordCount: 1,
+    ...MODEL_CALL_COST_FIELDS,
   }
 
   for (const field of TOKEN_FIELDS) {
@@ -127,6 +132,7 @@ export function tokenUsageSummaryPipeline(sessionId: string, userId: string): Do
               _id: { provider: '$provider', modelId: '$modelId' },
               recordCount: { $sum: 1 },
               ...providerTokenAccumulators(),
+              ...MODEL_CALL_COST_SUMS,
             },
           },
           { $project: providerProjection() },
@@ -164,6 +170,12 @@ export function tokenUsageSummaryFromAggregation(
         provider: provider.provider,
         modelId: provider.modelId,
         recordCount: provider.recordCount,
+        ...(provider.nativeCallCount && {
+          nativeCallCount: provider.nativeCallCount,
+          pricedNativeCallCount: provider.pricedNativeCallCount,
+          nativeCostUsd: provider.nativeCostUsd,
+          otherCallCount: provider.otherCallCount,
+        }),
         ...tokenFields(provider),
       }),
     ),

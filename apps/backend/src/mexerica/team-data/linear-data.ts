@@ -27,9 +27,9 @@ export const LINEAR_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_linear_item_links',
     holds:
-      'Links between Linear issues and pull requests or conversations, the attachment ids our tools created, and the completed or partial tool operations kept briefly to retry them safely',
+      'Links between Linear issues and pull requests or conversations, attachment ids, short-lived tool operation results, and linked Task confirmations (source account and issue IDs, destination IDs, a request fingerprint, and delivery and move outcomes)',
     exported: false,
-    why: 'Links and short-lived tool operation results tied to Linear accounts are erased with them',
+    why: 'The record is tied to personal Linear access and is not portable; Tasks follow the normal export and deletion rules',
     eraseTeam: (teamId: string) => eraseLinearLinks({ teamId }),
     eraseAccount: (userId: string) => eraseLinearLinks({ userId }),
   },

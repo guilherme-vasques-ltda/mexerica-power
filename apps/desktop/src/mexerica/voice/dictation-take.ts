@@ -8,6 +8,7 @@ import {
   voiceToTextProvider,
 } from './voice-to-text.ts'
 
+import type { VoiceReserve } from '../../../shared/mexerica/voice/voice-reserve.ts'
 import type { VoiceCapabilities } from './contract.ts'
 import type { DictationKey, SpeechToText } from './dictation-offer.ts'
 
@@ -44,7 +45,14 @@ export type TakeDeps<R = unknown> = {
     provider: SpeechToText,
     file: Recording,
     prompt?: string,
+    reserveRevision?: string,
   ) => Promise<R>
+  reserve?: (
+    userId: string,
+    offer: VoiceReserve,
+    primary: SpeechToText,
+  ) => Promise<{ revision: string; provider: string } | undefined>
+  reserveUsed?: (provider: string) => void
   server: (account: string, teamId: string, file: Recording, prompt?: string) => Promise<R>
   /** The take as the WAV Muse reads (mono, 16-bit, 24 kHz), made on this computer. */
   toWav: (file: Recording) => Promise<Recording>
@@ -133,7 +141,28 @@ export async function sendTake<R>(
 
       return await deps.provider(as, provider, wav, prompt)
     }
-    if (provider) return await deps.provider(as, provider, file, prompt)
+    if (provider) {
+      const reserve =
+        voice?.reserve?.dictation && (await deps.reserve?.(at, voice.reserve, provider))
+
+      gate()
+      if (at !== deps.userId() || deps.account(at) !== as)
+        throw new Error('The account changed while the take was sent')
+      const result = await deps.provider(as, provider, file, prompt, reserve?.revision)
+
+      if (
+        reserve &&
+        !discarded() &&
+        at === deps.userId() &&
+        result &&
+        typeof result === 'object' &&
+        'reserveUsed' in result &&
+        result.reserveUsed === true
+      )
+        deps.reserveUsed?.(reserve.provider)
+
+      return result
+    }
     if (!teamId) throw coded('voice_personal_key')
 
     return await deps.server(as, teamId, file, prompt)

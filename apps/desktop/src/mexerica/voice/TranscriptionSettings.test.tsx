@@ -148,7 +148,7 @@ test('Deepgram picked shows its own retention and asks for its key until one wor
   let html = block()
 
   assert.ok(html.includes('Deepgram keeps the audio only while it transcribes it'), html)
-  assert.ok(html.includes('Save your Deepgram key in Connected accounts'), html)
+  assert.ok(html.includes('Save your Deepgram key under Add connection'), html)
   assert.ok(!html.includes('Mamute keeps the audio'), html)
 
   queryClient.setQueryData(at('keys'), [

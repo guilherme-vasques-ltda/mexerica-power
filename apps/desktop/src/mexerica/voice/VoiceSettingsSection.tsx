@@ -13,8 +13,8 @@ import { SettingsCard, SettingsRow } from './SettingsCard'
 import { TranscriptionSettings } from './TranscriptionSettings'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { liveVoiceState, saveVoiceEngine, savedVoiceEngine, shownVoiceEngine } from './voice-engine'
-import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
+import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
 import { VoiceToTextSetting } from './VoiceToTextSetting'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
@@ -22,14 +22,20 @@ import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 /** The title, one line on privacy, and the rest behind "Learn more". */
-function VoiceIntro({ voice }: { voice: VoiceCapabilities }) {
+function VoiceIntro({ voice, compact = false }: { voice: VoiceCapabilities; compact?: boolean }) {
   const [open, setOpen] = useState(false)
 
   return (
     <div className="mb-2">
-      <h1 className="text-[20px] font-semibold text-main">{t('Voice')}</h1>
-      <p className="mt-1 text-[13px] text-tertiary">
-        {t('Mexerica never stores the audio; only the text joins the conversation.')}{' '}
+      {!compact && <h1 className="text-[20px] font-semibold text-main">{t('Voice')}</h1>}
+      <p
+        className={
+          compact ? 'mt-1 max-w-prose text-[13px] text-secondary' : 'mt-1 text-[13px] text-tertiary'
+        }
+      >
+        {compact
+          ? t('Connected services receive the audio or text they use and may charge your account.')
+          : t('Mexerica never stores the audio; only the text joins the conversation.')}{' '}
         <button
           type="button"
           className="text-secondary underline hover:text-main"
@@ -132,16 +138,19 @@ function LiveVoiceRow({
 }
 
 export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamId?: string }) {
-  const voice = useVoiceCapabilities(userId)
+  const voice = useVoiceCapabilities(userId, teamId)
   const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
   const [picked, setPicked] = useState(() => savedVoiceEngine(userId))
-  const removable = (
+  const removableKeys = keysOnlyToRemove(voice, saved.keys)
+  const removableOffline = !voice?.keys.length && saved.offline
+  const removable = (removableKeys.length > 0 || removableOffline) && (
     <SavedVoiceKeys
       userId={userId}
-      keys={keysOnlyToRemove(voice, saved.keys)}
-      offline={!voice?.keys.length && saved.offline}
+      keys={removableKeys}
+      offline={removableOffline}
       onRetry={saved.retry}
+      hideKeySuffix={voice?.settingsV2}
     />
   )
 
@@ -152,7 +161,7 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
         teamId={teamId}
         voice={voice}
         keys={keys}
-        intro={<VoiceIntro voice={voice} />}
+        intro={<VoiceIntro voice={voice} compact />}
         removable={removable}
       />
     )
@@ -219,6 +228,7 @@ export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamI
             providers={voice.tts}
             choices={voice.speechVoices}
             keys={keys}
+            voice={voice}
           />
         )}
       </SettingsCard>
