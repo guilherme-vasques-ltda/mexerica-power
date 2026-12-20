@@ -56,7 +56,7 @@ export function validateRange(range: AttachmentRange) {
     throw attachmentError('limit')
 }
 
-async function readBytes(source: AttachmentSource, signal: AbortSignal) {
+export async function readBytes(source: AttachmentSource, signal: AbortSignal) {
   signal.throwIfAborted()
   const unavailable = () => {
     signal.throwIfAborted()
