@@ -71,10 +71,10 @@ POST /teams/$TEAM/personal-credentials/github/write
 Pass `installationId` (and optionally `"identity": "personal"` or `"team"`) for a team GitHub App installation, or omit `installationId` for a personal GitHub credential so the server enforces provenance deterministically on every turn.
 
 Without a team installation (`personal`): when `list_credentials` lists a selected `personal` / `github` entry, raw personal GitHub bearer tokens are never persisted in the runtime (`403 provenance_stamp_required`). Call the server-side proxies instead:
-- **Reads:** `POST /teams/$TEAM/personal-credentials/github/read` with `{"path":"/repos/OWNER/REPO"}` (plus `"connectionId"` when multiple personal accounts are connected).
+- **Reads:** `POST /teams/$TEAM/personal-credentials/github/read` with `{"path":"/repos/OWNER/REPO"}` (plus `"connectionId"` when multiple personal accounts are connected and no account rules choose one).
 - **Writes (issues/PRs/comments/reviews):** `POST /teams/$TEAM/personal-credentials/github/write`.
 
-Several GitHub accounts: `list_credentials` shows each account with its `connectionId`. When more than one is connected and the request does not say which, ask the user; never pick one yourself. Pass the chosen id as `"connectionId"` in the proxy request body. A 409 `personal_credential_account_required` lists the choices.
+Several GitHub accounts: `list_credentials` shows each account with its `connectionId`. When the member set GitHub account rules (a default account plus exceptions by owner or exact repository), omit `connectionId`: the server picks the account for that owner/repository on every call. Name `connectionId` only to override the rules. When more than one account is connected, the request names none and no rule chooses one, ask the user; never pick one yourself. Pass the chosen id as `"connectionId"` in the proxy request body. A 409 `personal_credential_account_required` lists the choices. Tokens are still never persisted in the runtime.
 
 `gh` is pre-installed in the runtime; the script retains a fallback for outdated images.
 

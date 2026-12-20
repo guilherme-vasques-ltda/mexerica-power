@@ -1,14 +1,25 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
-import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
+import type {
+  AgentChannelPost,
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+} from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
 import type { AgentProvider } from '../types/runtime.ts'
 
-export type { AgentMessageMention, AgentMessageReply, ChannelMention } from './mention-types.ts'
+export type {
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+  ChannelMention,
+} from './mention-types.ts'
 export type { AgentInputRequest, AgentMessageReaction }
 
 /** Someone on a conversation: its owner, or a teammate who joined it. */
@@ -118,6 +129,8 @@ export type AgentConversation = AgentDecisionCardState & {
   lastActiveAt: string
   /** Owner-set archive marker; conversation stays intact and listable. */
   archivedAt?: string
+  /** Per-viewer lifecycle (MEP-1385); absent from an older server, which is the feature announcement. */
+  lifecycle?: ConversationLifecycle
   /** The conversation that opened this one as a thread; the sidebar nests it there. */
   parentSessionId?: string
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
@@ -249,6 +262,8 @@ export type AgentMessageMetadata = {
   unattested?: true
   /** Teammates it @mentions, as the server resolved them. */
   mentions?: AgentMessageMention[]
+  /** Mexerica: the model the person asked for this request's subtasks (MEP-1380). */
+  modelHint?: AgentMessageModelHint
   /** A channel's wake notice: the newest post it brought. */
   channelPost?: AgentChannelPost
   /** Triggers a Bot was set up with, created paused. */

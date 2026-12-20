@@ -29,6 +29,7 @@ import * as linearInstall from './linear-install'
 import { runtimeDesktops } from './runtime-desktop'
 import { runtimeTerminals } from './runtime-terminal'
 import { localTerminals } from './local-terminal'
+import { stopTerminalBrowser } from './mexerica/terminal-browser.ts'
 import { registerAppProtocolHandler, registerAppScheme } from './main/app-protocol'
 import { startChangelogPolling } from './main/changelog'
 import { routeFetchThroughChromium } from './main/chromium-fetch'
@@ -88,6 +89,7 @@ import {
   mobileSimulatorChannels,
   stopMobileSimulator,
 } from './main/mexerica/mobile-simulator/channels.ts'
+import { resourceMonitorChannels } from './main/mexerica/resource-monitor/channels'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { installTray } from './main/mexerica/tray.ts'
@@ -284,6 +286,7 @@ teardownOnQuit(app, () => {
   k8s.stopAllPortForwards()
   terminal.closeAllSshSessions()
   localTerminals.closeAll()
+  stopTerminalBrowser()
   runtimeTerminals.closeAll()
   runtimeDesktops.closeAll()
   // Closes exec sessions and triggers deletion of any node-shell pods.
@@ -365,6 +368,7 @@ const channels = {
   ...mexericaChannels,
   ...mexericaAgentChannels,
   ...localDiagnosticsChannels,
+  ...resourceMonitorChannels,
   ...localTerminalChannels,
   ...projectWorkspaceChannels,
   ...mobileSimulatorChannels,

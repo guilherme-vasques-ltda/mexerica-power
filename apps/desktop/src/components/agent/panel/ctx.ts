@@ -216,6 +216,7 @@ export type PanelCtx = {
     completeWait?: (accepted: boolean) => void,
     replyTo?: AgentMessageReply,
     onSendFailed?: () => void,
+    modelHint?: import('../../../api/agent-types').AgentMessageModelHint,
   ) => Promise<void>
   /** True once a message, queued entry or dispatch owns the draft. */
   sendInActive: (
@@ -229,6 +230,7 @@ export type PanelCtx = {
     completeWait?: (accepted: boolean) => void,
     replyTo?: AgentMessageReply,
     onSendFailed?: () => void,
+    modelHint?: import('../../../api/agent-types').AgentMessageModelHint,
   ) => boolean | Promise<boolean>
   steerQueued: (tabId: string, queuedId: string) => Promise<void>
   decideAuthorization: (toolCallId: string, decision: AuthorizationDecisionAction) => void

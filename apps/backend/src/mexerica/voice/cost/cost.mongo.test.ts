@@ -136,6 +136,40 @@ describe.skipIf(!mongoEnabled)('voice cost with MongoDB', () => {
     expect(await store.read(person)).toBeNull()
   })
 
+  test('speech groups keep complete measurements separate from legacy and incomplete uses', async () => {
+    const speech: Partial<UsageEvent> = {
+      service: 'voice-speech',
+      provider: 'google',
+      model: 'gemini-3.8-flash-tts',
+      at: new Date('2026-12-31T23:59:59Z'),
+    }
+
+    await usageEvents().insertMany([
+      event(10, { ...speech, units: { chars: 20, inputTokens: 7, outputTokens: 25 } }),
+      event(11, { ...speech, units: { chars: 15 } }),
+      event(12, { ...speech, units: { chars: 10, inputTokens: 99 } }),
+      event(13, {
+        ...speech,
+        status: 'failed',
+        units: { chars: 10, inputTokens: 1, outputTokens: 1 },
+      }),
+      event(14, {
+        ...speech,
+        at: new Date('2027-01-01T00:00:00Z'),
+        units: { chars: 10, inputTokens: 4, outputTokens: 8 },
+      }),
+    ])
+
+    expect((await monthUsage(person, NOW)).find((row) => row.provider === 'google')).toMatchObject({
+      amount: 45,
+      uses: 3,
+      speechTokens: { input: 7, output: 25, uses: 1 },
+    })
+    expect((await monthUsage(person, new Date('2027-01-01T00:00:00Z')))[0]).toMatchObject({
+      speechTokens: { input: 4, output: 8, uses: 1 },
+    })
+  })
+
   test('a cap saved while the account is being deleted does not outlive it', async () => {
     const store = mongoCostCapStore((userId) => Promise.resolve(userId === leaving))
 

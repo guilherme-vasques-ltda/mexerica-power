@@ -4,7 +4,9 @@ import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
+import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { LocalRuntimeState } from '../api/device-types'
+import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -15,6 +17,7 @@ import type {
   SettingProposal,
 } from './chat-settings/contract'
 import type { ChatPreviewsWindowApi } from './chat-ui/window-api'
+import type { ConversationLifecycleWindowApi } from './conversation-lifecycle/window-api'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type { CatalogWindowApi } from './composio/window-bridge'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
@@ -106,11 +109,14 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ResourceMonitorApi &
   PersonalAreasWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
+  ConversationLifecycleWindowApi &
+  EquivalentModelsWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 
@@ -166,6 +172,9 @@ type MexericaBridge = AiBridge & {
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  /** The raw answer of the GitHub account rules route; parsed in github-account-rules/contract. */
+  atlasGithubAccountRules(teamId: string): Promise<unknown>
+  atlasWriteGithubAccountRules(teamId: string, input: unknown): Promise<unknown>
   /** The raw answer of the team's default model route; null when the server has none. */
   mexericaTeamDefaultModel(teamId: string): Promise<unknown>
   mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>

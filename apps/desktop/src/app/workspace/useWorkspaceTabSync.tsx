@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -10,6 +11,7 @@ import {
   planExecTeardown,
   planSshTeardown,
 } from '../../lib/terminalTabTeardown'
+import { useTerminalLinks } from '../../mexerica/terminal-links/useTerminalLinks.ts'
 
 import { openDockTerminal } from './openDockTerminal'
 import { syncDesktopTabs } from './syncDesktopTabs'
@@ -24,6 +26,8 @@ type Args = WorkspaceProps & WorkspaceShellStateResult & WorkspaceActiveTabResul
 export function useWorkspaceTabSync(a: Args) {
   const { tabs, activeTabId, closedSshTabsRef, workspaceStore, workspaceActions } = a
   const { closeTab, updateTab, updateActiveTab } = workspaceActions
+
+  useTerminalLinks(workspaceStore, workspaceActions)
 
   useEffect(() => observeTerminalProcesses(workspaceStore), [workspaceStore])
 

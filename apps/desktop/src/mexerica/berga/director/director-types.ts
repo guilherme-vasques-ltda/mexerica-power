@@ -70,6 +70,7 @@ export const DIRECTOR_LIMITS = {
   wakeMessage: 500,
   lessons: 30,
   lessonText: 2000,
+  lessonEvidence: 500,
 } as const
 export const DIRECTOR_COMPACTION_STEPS = [30, 50, 70, 85] as const
 
@@ -144,6 +145,9 @@ export type DirectorLogEntry = {
 export const DIRECTOR_LESSON_SCOPES = ['task', 'project', 'general'] as const
 export type DirectorLessonScope = (typeof DIRECTOR_LESSON_SCOPES)[number]
 
+export const DIRECTOR_LESSON_CONFIDENCES = ['high', 'medium', 'low'] as const
+export type DirectorLessonConfidence = (typeof DIRECTOR_LESSON_CONFIDENCES)[number]
+
 export type DirectorLesson = {
   id: string
   scope: DirectorLessonScope
@@ -151,6 +155,9 @@ export type DirectorLesson = {
   projectId?: string
   words: string
   meaning: string
+  evidence?: string
+  confidence?: DirectorLessonConfidence
+  confounded?: boolean
   createdAt: string
   updatedAt: string
   via: 'window' | 'chat'
@@ -162,6 +169,18 @@ export type DirectorLessonInput = {
   projectId?: string
   words: string
   meaning: string
+  evidence?: string
+  confidence?: DirectorLessonConfidence
+  confounded?: boolean
+}
+
+export type DirectorLessonPatch = Omit<
+  Partial<DirectorLessonInput>,
+  'evidence' | 'confidence' | 'confounded'
+> & {
+  evidence?: string | null
+  confidence?: DirectorLessonConfidence | null
+  confounded?: boolean | null
 }
 
 export type DirectorOperation =
@@ -172,7 +191,7 @@ export type DirectorOperation =
   | { kind: 'directorLog' }
   | { kind: 'directorLessons' }
   | { kind: 'directorAddLesson'; lesson: DirectorLessonInput }
-  | { kind: 'directorEditLesson'; id: string; lesson: Partial<DirectorLessonInput> }
+  | { kind: 'directorEditLesson'; id: string; lesson: DirectorLessonPatch }
   | { kind: 'directorRemoveLesson'; id: string }
 
 /** The brief's Director summary: up to five Tasks the last wake looked at. */

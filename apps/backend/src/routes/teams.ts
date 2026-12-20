@@ -13,6 +13,7 @@ import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usa
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import { createFallbackSettingsRoutes } from '@/mexerica/ai-fallback/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
@@ -40,6 +41,7 @@ import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
 import { createSkillApprovalRoutes } from '@/mexerica/skill-approval/routes'
 import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
+import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
@@ -260,6 +262,10 @@ teamScoped.post(
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)
 teamScoped.route('/runtime-fallbacks', runtimeFallbackRoutes)
+teamScoped.route(
+  '/equivalent-models',
+  createFallbackSettingsRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/instructions', instructionsRoutes)
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
@@ -320,6 +326,7 @@ teamScoped.route('/composio', composioRoutes)
 teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
 teamScoped.route('/connection-names', teamConnectionNameRoutes)
+teamScoped.route('/mexerica/github-account-rules', githubAccountRulesRoutes)
 teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
 teamScoped.route(
   '/mcp-connection-icons',
