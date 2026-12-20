@@ -183,20 +183,21 @@ flowchart LR
 
 ## Código no repositório
 
-| Caminho                                                      | Licença                                                    | O que é                                                                  |
-| ------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`apps/backend`](apps/backend/README.md)                     | Apache-2.0                                                 | API em Bun/Hono: contas, equipes, sessões, runtime, integrações          |
-| [`apps/desktop`](apps/desktop/README.md)                     | Apache-2.0                                                 | Aplicativo Electron/React para Mac, Windows e Linux                      |
-| [`apps/runtime`](apps/runtime/README.md)                     | Apache-2.0 (OpenAB: MIT)                                   | Imagens de runtime dos agentes e adaptadores ACP                         |
-| [`apps/ios`](apps/ios/README.md)                             | Apache-2.0                                                 | Aplicativo SwiftUI para iPhone e iPad                                    |
-| [`apps/android`](apps/android/README.md)                     | Apache-2.0                                                 | Aplicativo Android em Jetpack Compose                                    |
-| [`apps/cli`](apps/cli/README.md)                             | Apache-2.0                                                 | Cliente de terminal em Rust                                              |
-| [`apps/extension`](apps/extension/README.md)                 | Apache-2.0                                                 | Extensão Mexerica para Chrome                                            |
-| [`apps/whatsapp-bridge`](apps/whatsapp-bridge/README.md)     | **GPL-3.0-only** ([LICENSE](apps/whatsapp-bridge/LICENSE)) | Ponte do WhatsApp Web em processo separado, ligada por socket Unix local |
-| [`packages/design-tokens`](packages/design-tokens/README.md) | Apache-2.0                                                 | Tokens de design compartilhados pelas superfícies                        |
-| [`packages/mexeriquinhas`](packages/mexeriquinhas/README.md) | Apache-2.0                                                 | Catálogo de papéis e arte 3D dos avatares dos Bots                       |
-| `packages/personal-areas`                                    | Apache-2.0                                                 | Tipos compartilhados de Minhas tarefas, Pessoas e Notas                  |
-| [`packages/skyberga`](packages/skyberga/README.md)           | Apache-2.0                                                 | Contratos compartilhados do Skyberga entre backend, Electron e HUD       |
+| Caminho                                                        | Licença                                                    | O que é                                                                  |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`apps/backend`](apps/backend/README.md)                       | Apache-2.0                                                 | API em Bun/Hono: contas, equipes, sessões, runtime, integrações          |
+| [`apps/desktop`](apps/desktop/README.md)                       | Apache-2.0                                                 | Aplicativo Electron/React para Mac, Windows e Linux                      |
+| [`apps/runtime`](apps/runtime/README.md)                       | Apache-2.0 (OpenAB: MIT)                                   | Imagens de runtime dos agentes e adaptadores ACP                         |
+| [`apps/ios`](apps/ios/README.md)                               | Apache-2.0                                                 | Aplicativo SwiftUI para iPhone e iPad                                    |
+| [`apps/android`](apps/android/README.md)                       | Apache-2.0                                                 | Aplicativo Android em Jetpack Compose                                    |
+| [`apps/cli`](apps/cli/README.md)                               | Apache-2.0                                                 | Cliente de terminal em Rust                                              |
+| [`apps/extension`](apps/extension/README.md)                   | Apache-2.0                                                 | Extensão Mexerica para Chrome                                            |
+| [`apps/whatsapp-bridge`](apps/whatsapp-bridge/README.md)       | **GPL-3.0-only** ([LICENSE](apps/whatsapp-bridge/LICENSE)) | Ponte do WhatsApp Web em processo separado, ligada por socket Unix local |
+| [`packages/comment-anchor`](packages/comment-anchor/README.md) | Apache-2.0                                                 | Âncora dos comentários dos entregáveis, a mesma no Desktop e no servidor |
+| [`packages/design-tokens`](packages/design-tokens/README.md)   | Apache-2.0                                                 | Tokens de design compartilhados pelas superfícies                        |
+| [`packages/mexeriquinhas`](packages/mexeriquinhas/README.md)   | Apache-2.0                                                 | Catálogo de papéis e arte 3D dos avatares dos Bots                       |
+| `packages/personal-areas`                                      | Apache-2.0                                                 | Tipos compartilhados de Minhas tarefas, Pessoas e Notas                  |
+| [`packages/skyberga`](packages/skyberga/README.md)             | Apache-2.0                                                 | Contratos compartilhados do Skyberga entre backend, Electron e HUD       |
 
 `apps/whatsapp-bridge` é um programa separado sob **GPL-3.0-only**
 ([`apps/whatsapp-bridge/LICENSE`](apps/whatsapp-bridge/LICENSE)), não
