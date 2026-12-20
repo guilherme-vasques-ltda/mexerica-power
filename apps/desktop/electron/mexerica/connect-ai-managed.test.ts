@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
+import { keyConflictAt } from '../../src/mexerica/connect-ai/checks.ts'
 import { authSession } from '../auth-session.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
@@ -23,7 +24,7 @@ mock.module('../main/local-runtime/index.ts', {
 mock.module('../main/mexerica/engine/announcement.ts', {
   namedExports: { refreshBorrowed: assert.fail },
 })
-mock.module('./model-check.ts', { namedExports: { modelCheck: assert.fail } })
+mock.module('./model-check.ts', { namedExports: { modelCheck: assert.fail, keyConflictAt } })
 
 const { connectAiChannels } = await import('./connect-ai.ts')
 const { acceptEngineOffer } = await import('../main/mexerica/engine/activation.ts')
@@ -88,4 +89,19 @@ test('the managed offer returns all supported models in order only to the curren
     authSession.use(origin, null, null)
     await new Promise<void>((closed) => server.close(() => closed()))
   }
+})
+
+test('proving a key from another company refuses it before any request', async (t) => {
+  const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+  const prove = connectAiChannels['agent:mexericaConnectAiProveKey']
+  const result = await prove(
+    undefined,
+    'https://generativelanguage.googleapis.com/v1beta/openai',
+    'openai-chat',
+    ' sk-ant-SYNTHETIC-MARKER-123\n',
+  )
+
+  assert.deepEqual(result, { failure: { reason: 'key', request: '' } })
+  assert.doesNotMatch(JSON.stringify(result), /SYNTHETIC-MARKER/u)
+  assert.equal(fetches.mock.callCount(), 0)
 })

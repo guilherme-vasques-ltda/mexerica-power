@@ -1,5 +1,6 @@
 import type { CompatibleProtocol } from '../compatible-provider-types'
 
+export { keyConflictAt } from './apiKeyIssuer.ts'
 export { validModel } from './catalog.ts'
 
 export type ConnectionChecksApi = {

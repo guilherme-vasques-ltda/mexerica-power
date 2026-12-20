@@ -9,6 +9,7 @@ import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
 import { queryKeys } from '../../lib/query/keys'
 import { addDays, dayKey } from '../../views/triggers/calendar/model'
 import { loopsQuery } from '../loops/queries'
+import { ottoKey, useOtto } from '../otto/use-otto'
 
 import {
   byStart,
@@ -16,11 +17,13 @@ import {
   isAutomationEvent,
   isGoogleEvent,
   isLoopEvent,
+  isOttoEvent,
   isReminderEvent,
   isTaskEvent,
 } from './calendarData'
 import { googleFilterSources, googleOccurrences, googleSourceKey } from './calendarGoogle'
 import { loopOccurrences, loopSourceId, loopSourceItems } from './calendarLoops'
+import { OTTO_SOURCE, ottoOccurrences } from './calendarOtto'
 import {
   PERSONAL_SOURCE,
   reminderOccurrences,
@@ -44,6 +47,7 @@ function layerOf(row: CalendarEvent): CalendarLayer {
   if (isLoopEvent(row)) return 'loops'
   if (isReminderEvent(row)) return 'reminders'
   if (isGoogleEvent(row)) return 'google'
+  if (isOttoEvent(row)) return 'posts'
 
   return 'tasks'
 }
@@ -68,6 +72,21 @@ function usePersonalItems(teamId: string, userId: string) {
   }).data
 
   return { reminders, tasks }
+}
+
+/** The posts scheduled in Otto, when the person connected an account; none otherwise. */
+function useOttoPosts(teamId: string) {
+  const otto = useOtto(teamId).data
+  const connected = Boolean(otto?.available && otto.accounts.length > 0)
+  const posts = useQuery({
+    queryKey: [...ottoKey(teamId), 'scheduled'],
+    queryFn: () => window.api.mexericaOttoScheduled(teamId),
+    enabled: connected,
+    refetchInterval: 5 * 60_000,
+    retry: false,
+  }).data
+
+  return { connected, posts: useMemo(() => (connected ? (posts ?? []) : []), [connected, posts]) }
 }
 
 export function useCalendarEvents({
@@ -108,6 +127,7 @@ export function useCalendarEvents({
     [personal.tasks],
   )
   const google = useGoogleCalendarLayer(teamId, days)
+  const otto = useOttoPosts(teamId)
   const { sources, sourceOf, colorOf } = useMemo(() => {
     const own = calendarSources(
       [...triggers, ...loopSourceItems(loops), ...reminderSourceItems(reminders)],
@@ -129,14 +149,16 @@ export function useCalendarEvents({
         ),
         ...taskOccurrences(tasks, start, end, colorOf({ id: PERSONAL_SOURCE })),
         ...googleOccurrences(google.events, start, end),
+        ...ottoOccurrences(otto.posts, start, end, colorOf({ id: OTTO_SOURCE })),
       ].sort(byStart),
-    [triggers, loops, reminders, tasks, google.events, now, colorOf],
+    [triggers, loops, reminders, tasks, google.events, otto.posts, now, colorOf],
   )
   const shown = useCallback(
     (row: CalendarEvent) => {
       if (hiddenLayers.has(layerOf(row))) return false
       if (isTaskEvent(row)) return !hidden.has(PERSONAL_SOURCE)
       if (isGoogleEvent(row)) return !hidden.has(googleSourceKey(row.google))
+      if (isOttoEvent(row)) return true
       if (isAutomationEvent(row)) return !hidden.has(sourceOf(row.trigger))
       const id = isLoopEvent(row) ? loopSourceId(row.loop) : reminderSourceId(row.reminder)
 
@@ -178,6 +200,7 @@ export function useCalendarEvents({
     },
     Boolean(personal.tasks) && { layer: 'tasks', title: t('My tasks'), count: tasks.length },
     google.available && { layer: 'google', title: t('Calendars'), count: google.events.length },
+    otto.connected && { layer: 'posts', title: t('Scheduled posts'), count: otto.posts.length },
   ]
   const layers = offered.filter((option): option is LayerOption => Boolean(option))
 

@@ -29,16 +29,13 @@ function ServiceLogo({ id }: { id: string }) {
 export /** What to do in the service's panel, in three steps, and the full guide for getting the keys. */
 function ServiceSteps({ service, steps }: { service: StorageService; steps: readonly string[] }) {
   return (
-    <section
-      className="space-y-2.5 rounded-lg border border-line-control px-3 py-3"
-      data-testid="storage-steps"
-    >
+    <section className="space-y-2.5" data-testid="storage-steps">
       <p className="text-[13px] font-medium text-main">
         {t('How to connect {service}', { service: service.label })}
       </p>
       <ol className="space-y-2">
         {steps.map((step, index) => (
-          <li key={step} className="flex gap-2.5 text-[12.5px] text-secondary">
+          <li key={step} className="flex gap-2.5 text-[13px] text-secondary">
             <span
               aria-hidden="true"
               className="flex size-5 shrink-0 items-center justify-center rounded-full bg-state-selected text-[11px] font-semibold text-primary"
@@ -112,5 +109,17 @@ export function ServicePicker({
         </Radio.Root>
       ))}
     </RadioGroup>
+  )
+}
+
+/** Where the value is in the service's panel: closed until the person asks. */
+export function WhereToFind({ children }: { children: string }) {
+  return (
+    <details className="group text-[12px] text-tertiary">
+      <summary className="w-fit cursor-pointer list-none rounded text-secondary underline underline-offset-2 outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus [&::-webkit-details-marker]:hidden">
+        {t('Where do I find this?')}
+      </summary>
+      <p className="mt-1.5 leading-relaxed">{children}</p>
+    </details>
   )
 }

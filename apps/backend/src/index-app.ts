@@ -13,6 +13,7 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { startBellSweep } from '@/mexerica/bot-bridge/bell'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
@@ -270,12 +271,14 @@ app.notFound(notFoundHandler)
 app.onError(errorHandler)
 
 let stopComputerWaitSweep: (() => void) | undefined
+let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
+  stopBellSweep = startBellSweep(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()
@@ -293,6 +296,7 @@ export async function startMexericaJobs(): Promise<void> {
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
+  stopBellSweep?.()
   stopLoopSweeper()
   stopIdleCompactionSweeper()
   await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])

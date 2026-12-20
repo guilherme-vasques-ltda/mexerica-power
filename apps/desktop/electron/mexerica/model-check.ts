@@ -1,6 +1,6 @@
 import { BrowserWindow } from 'electron'
 
-import { validModel } from '../../src/mexerica/connect-ai/checks.ts'
+import { keyConflictAt, validModel } from '../../src/mexerica/connect-ai/checks.ts'
 import { showAppDialog } from '../app-dialog.ts'
 import { authSession } from '../auth-session.ts'
 import { t } from '../main/i18n.ts'
@@ -12,6 +12,8 @@ import { proveTool } from '../main/mexerica/engine/tool-proof.ts'
 
 import type { CheckInput, CheckResult } from '../../src/mexerica/connect-ai/checks.ts'
 import type { IpcMainInvokeEvent } from 'electron'
+
+export { keyConflictAt }
 
 const pending = new WeakSet<Electron.WebContents>()
 const cancelled: CheckResult = { status: 'cancelled' }
@@ -61,6 +63,7 @@ export async function modelCheck(event: IpcMainInvokeEvent, value: unknown): Pro
     const input = parse(value)
 
     if (!input) return { status: 'api' }
+    if (keyConflictAt(input.baseUrl, input.apiKey)) return { status: 'key' }
     const lifetime = AbortSignal.any([signal, closed.signal])
 
     if (input.action !== 'tools') {

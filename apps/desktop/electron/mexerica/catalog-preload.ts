@@ -89,6 +89,18 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:googleCalendarRenameFeed', teamId, feedId, name),
   mexericaGoogleCalendarRemoveFeed: (teamId: string, feedId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarRemoveFeed', teamId, feedId),
+  mexericaOttoList: (teamId: string) => ipcRenderer.invoke('mexerica:ottoList', teamId),
+  mexericaOttoConnect: (teamId: string, key: string, name?: string) =>
+    ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name),
+  mexericaOttoRename: (teamId: string, id: string, name: string) =>
+    ipcRenderer.invoke('mexerica:ottoRename', teamId, id, name),
+  mexericaOttoRefresh: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:ottoRefresh', teamId, id),
+  mexericaOttoSetBot: (teamId: string, id: string, botId: string, allowed: boolean) =>
+    ipcRenderer.invoke('mexerica:ottoSetBot', teamId, id, botId, allowed),
+  mexericaOttoDisconnect: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:ottoDisconnect', teamId, id),
+  mexericaOttoScheduled: (teamId: string) => ipcRenderer.invoke('mexerica:ottoScheduled', teamId),
   mexericaCalendlyList: (teamId: string) => ipcRenderer.invoke('mexerica:calendlyList', teamId),
   mexericaCalendlyConnect: (teamId: string, key: string) =>
     ipcRenderer.invoke('mexerica:calendlyConnect', teamId, key),

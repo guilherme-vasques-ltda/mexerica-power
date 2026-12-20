@@ -6,21 +6,15 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { Field, LoadFailed, SectionHeader } from '../../views/settings/shared'
+import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { connectDraft, connectProblems, serviceGuide } from './connect'
-import { problemText, serviceHelp } from './connect-help'
-import { ServiceLogo, ServicePicker, ServiceSteps } from './ServicePicker'
+import { KEY_EXAMPLES, problemText, serviceHelp } from './connect-help'
+import { ServiceLogo, ServicePicker, ServiceSteps, WhereToFind } from './ServicePicker'
 import { useConnectChange, useConnectPage } from './use-storage-place'
 
-import type {
-  ConnectedBucket,
-  ConnectField,
-  ConnectInput,
-  ServiceId,
-  StorageService,
-} from './connect'
+import type { ConnectedBucket, ConnectField, ConnectInput, StorageService } from './connect'
 
 /** The bucket in use: which one, the end of its key, and whether it must be connected again. */
 function ConnectedCard({
@@ -74,14 +68,6 @@ const FIELDS: { key: ConnectField; label: () => string; secret?: true }[] = [
   { key: 'secretAccessKey', label: () => t('Secret access key'), secret: true },
 ]
 
-const KEY_EXAMPLES: Record<ServiceId, string> = {
-  r2: 'a1b2c3…',
-  aws: 'AKIA…',
-  b2: '004a1b2c…',
-  bunny: 'team-files',
-  mamute: 'MAMU…',
-}
-
 /** The service picker, the fields that service needs with where to find each, and the test. */
 function ConnectForm({
   services,
@@ -110,7 +96,10 @@ function ConnectForm({
     region: help.place,
     endpoint: help.place,
     accessKeyId: help.keys,
-    secretAccessKey: changing ? t('Enter the secret key again to save the change.') : '',
+    secretAccessKey: '',
+  }
+  const notes: Partial<Record<ConnectField, string>> = {
+    secretAccessKey: changing ? t('Enter the secret key again to save the change.') : undefined,
   }
   const examples: Record<ConnectField, string> = {
     bucket: 'team-files',
@@ -150,16 +139,12 @@ function ConnectForm({
   }
 
   return (
-    <form className="space-y-5" onSubmit={submit} data-testid="storage-connect-form">
+    <form className="space-y-6" onSubmit={submit} data-testid="storage-connect-form">
       <div>
         <p id="storage-service-label" className="text-[12.5px] font-medium text-secondary">
           {t('Choose the service')}
         </p>
-        <p className="mb-2 text-[12px] text-tertiary">
-          {t(
-            "Don't have an account yet? Pick a service and follow its guide. You pay the service directly.",
-          )}
-        </p>
+        <p className="mb-2 text-[12px] text-tertiary">{t('You pay the service directly.')}</p>
         <ServicePicker
           services={services}
           selected={service.id}
@@ -171,25 +156,36 @@ function ConnectForm({
         {help.note && <p className="mt-2 text-[12px] text-secondary">{help.note}</p>}
       </div>
       <ServiceSteps service={service} steps={help.steps} />
-      {fields.map(({ key, label, secret }) => (
-        <Field key={key} label={label()} hint={hints[key] || undefined}>
-          <input
-            type={secret ? 'password' : 'text'}
-            autoComplete="off"
-            spellCheck={false}
-            name={key}
-            value={input[key]}
-            placeholder={secret ? undefined : t('Example: {example}', { example: examples[key] })}
-            aria-invalid={wrong.includes(key) ? true : undefined}
-            onChange={(event) => set(key, event.target.value)}
-            className={clsx(
-              inputClasses,
-              key !== 'bucket' && 'font-mono',
-              wrong.includes(key) && 'border-warning',
-            )}
-          />
-        </Field>
-      ))}
+      <div className="space-y-4">
+        {fields.map(({ key, label, secret }) => (
+          <div key={key} className="space-y-1.5">
+            <label
+              htmlFor={`storage-${key}`}
+              className="block text-[12.5px] font-medium text-secondary"
+            >
+              {label()}
+            </label>
+            <input
+              id={`storage-${key}`}
+              type={secret ? 'password' : 'text'}
+              autoComplete="off"
+              spellCheck={false}
+              name={key}
+              value={input[key]}
+              placeholder={secret ? undefined : t('Example: {example}', { example: examples[key] })}
+              aria-invalid={wrong.includes(key) ? true : undefined}
+              onChange={(event) => set(key, event.target.value)}
+              className={clsx(
+                inputClasses,
+                key !== 'bucket' && 'font-mono',
+                wrong.includes(key) && 'border-warning',
+              )}
+            />
+            {notes[key] && <p className="text-[12px] text-tertiary">{notes[key]}</p>}
+            {hints[key] && <WhereToFind>{hints[key]}</WhereToFind>}
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
@@ -239,7 +235,7 @@ export function ConnectStoragePage({ teamId, onBack }: { teamId: string; onBack:
       <SectionHeader
         title={t('Connect my storage')}
         description={t(
-          "Keep your Bots' new files in a bucket that is yours. Mexerica tests the bucket before saving, and your secret key never comes back to the app.",
+          "Your Bots' new files go to a storage space of yours. Mexerica tests it before saving.",
         )}
       />
       {page.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}

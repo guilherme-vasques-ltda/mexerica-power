@@ -146,7 +146,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey-page.test.ts",
-          "version": "repo-file-v1:sha256:42ea2499ab565abb657fbc269ef772f3c7bfaf357b64ebd09a60f43aee0a6191"
+          "version": "repo-file-v1:sha256:72a25aa73a175d88cbab2bf046dfcb6859072bb904d0124006145848a94197b3"
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey-ceremony.test.ts",

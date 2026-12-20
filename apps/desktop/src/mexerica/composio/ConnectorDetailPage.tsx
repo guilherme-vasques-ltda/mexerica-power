@@ -2,6 +2,7 @@ import { AgendasPanel } from '../agendas/AgendasPanel'
 import { CalendlyScreen } from '../calendly/CalendlyPage'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
+import { OttoPage } from '../otto/OttoPage'
 
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceDetail } from './CatalogGrid'
@@ -21,6 +22,8 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
         </>
       ) : grid.detail ? (
         <CatalogServiceDetail grid={grid} />
+      ) : grid.otto.open && grid.otto.state ? (
+        <OttoPage teamId={grid.otto.teamId} state={grid.otto.state} />
       ) : grid.agendas.calendly ? (
         <CalendlyScreen teamId={grid.agendas.teamId} />
       ) : grid.agendas.open && grid.agendas.state ? (
