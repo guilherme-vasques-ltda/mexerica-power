@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { t } from '../../i18n'
 
 import { CalloutBlock } from './CalloutBlock'
+import { DataTable } from './DataTable'
 import { InfoCard } from './InfoCard'
 import { LinkPreview } from './LinkPreview'
 import { MapBlock } from './MapBlock'
@@ -20,6 +21,7 @@ export function UiBlockView({
 }): ReactNode {
   if (block.type === 'callout') return <CalloutBlock block={block} Markdown={Markdown} />
   if (block.type === 'info-card') return <InfoCard block={block} />
+  if (block.type === 'data-table') return <DataTable block={block} />
   if (block.type === 'link-preview') return <LinkPreview block={block} />
   if (block.type === 'map') return <MapBlock block={block} />
 
