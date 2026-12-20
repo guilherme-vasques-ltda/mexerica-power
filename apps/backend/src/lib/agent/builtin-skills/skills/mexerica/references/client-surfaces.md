@@ -10,6 +10,7 @@ Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at 
 Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Projects** (when enabled on the server)
 - **Browser** (*Navegador*): embedded web browser with page-level **pin comments** and extension support.
+  - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
 - **Files** (*Arquivos*): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
 - **Local terminal** (*Terminal local*): interactive shell on your own machine.
 - **AI terminal** (*Terminal da IA*): terminal where the active conversation's AI works (requires an open conversation).
