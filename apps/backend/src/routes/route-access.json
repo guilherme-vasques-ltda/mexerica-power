@@ -1637,6 +1637,8 @@
   "PUT /teams/:teamId/default-model": "member",
   "GET /teams/:teamId/equivalent-models": "admin",
   "PUT /teams/:teamId/equivalent-models": "admin",
+  "GET /teams/:teamId/auto-compaction": "admin",
+  "PATCH /teams/:teamId/auto-compaction": "admin",
   "GET /teams/:teamId/linear": "member",
   "POST /teams/:teamId/linear/task/preview": "member",
   "POST /teams/:teamId/linear/task/confirm": "member",

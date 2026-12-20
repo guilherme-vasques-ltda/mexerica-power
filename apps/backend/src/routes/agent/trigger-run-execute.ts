@@ -5,7 +5,6 @@ import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
 import { isAutomationInput } from '@/lib/agent/automation-input'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
-import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -14,11 +13,11 @@ import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
-import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
-import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
+import { isHeadlessPublicSearch, runClaudeCodePreviewChatTurn } from './chat-preview-turn'
 import { HEADLESS_TURN_DEADLINE_MS } from './constants'
 import {
   appendAgentRunDone,
@@ -66,19 +65,17 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const requestId = randomUUID()
   const streamId = randomUUID()
   // Callers hold the session's run claim before an existing conversation runs.
-  const publicSearch = turnInputMessages(messages).some(({ metadata }) =>
-    isPublicSearchNotice(parseMessageMetadata(metadata)),
-  )
+  const compact = source === IDLE_COMPACTION_SOURCE
   const stored = await getConversationBySessionId(sessionId)
+  const publicSearch = isHeadlessPublicSearch(messages, stored, compact)
 
-  if (publicSearch && (!stored || stored.archivedAt || stored.agentRuntime !== 'mexerica-engine'))
-    throw publicSearchUnavailable()
+  if (compact && (!stored || stored.archivedAt))
+    return { status: 'failed', finishReason: 'compaction_session_unavailable' }
 
   const isPotentialNewConversation =
     !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
-  const existingConversation = publicSearch
-    ? stored
-    : await fallBackBeforeTurn(stored, userId, true)
+  const existingConversation =
+    publicSearch || compact ? stored : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
     userId,
     ownerUserId: conversationOwnerUserId,
@@ -89,9 +86,6 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
   if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
     throw publicSearchUnavailable()
-
-  const runtimeProvider = chatRuntime.runtime
-  const runtimeModelId = chatRuntime.runtime
 
   await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
@@ -110,8 +104,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       teamId,
       streamId,
       locale,
-      provider: runtimeProvider,
-      modelId: runtimeModelId,
+      provider: chatRuntime.runtime,
+      modelId: chatRuntime.runtime,
       isNewConversation: isPotentialNewConversation,
       messageCount: messages.length,
     },
@@ -137,7 +131,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   // Every caller of this function is headless — nobody on the other end can
   // press Stop, so the turn needs an outer bound of its own.
   run.deadlineAt = Date.now() + HEADLESS_TURN_DEADLINE_MS
-  acceptAgentRun(run, messages)
+  acceptAgentRun(run, compact ? [] : messages)
 
   const attachFrameSink = (target: AgentRun) => {
     if (!params.frameSink) return
@@ -154,24 +148,29 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   try {
     if (fullAccessDefault) await initializeSessionBypass(sessionId, userId, true)
     appendAgentRunPhase(run, 'saving-turn')
-    const isNewConversationPromise = persistAcceptedConversationTurn({
-      sessionId,
-      userId: conversationOwnerUserId,
-      teamId,
-      messages,
-      firstMessage,
-      locale,
-      credentialAccess: conversationOwnerUserId === userId ? params.credentialAccess : undefined,
-      source,
-      trigger: params.trigger,
-      client: params.client,
-      agentRuntime: chatRuntime.runtime,
-      runtimeId: chatRuntime.runtimeId,
-      runtimeLabel: chatRuntime.runtimeLabel,
-      ...(params.parentSessionId ? { parentSessionId: params.parentSessionId } : {}),
-      ...(params.webhookId ? { webhookId: params.webhookId } : {}),
-    })
-      .then((acceptedTurn) => acceptedTurn?.isNew ?? isPotentialNewConversation)
+    const isNewConversationPromise = (
+      compact
+        ? Promise.resolve(null)
+        : persistAcceptedConversationTurn({
+            sessionId,
+            userId: conversationOwnerUserId,
+            teamId,
+            messages,
+            firstMessage,
+            locale,
+            credentialAccess:
+              conversationOwnerUserId === userId ? params.credentialAccess : undefined,
+            source,
+            trigger: params.trigger,
+            client: params.client,
+            agentRuntime: chatRuntime.runtime,
+            runtimeId: chatRuntime.runtimeId,
+            runtimeLabel: chatRuntime.runtimeLabel,
+            ...(params.parentSessionId ? { parentSessionId: params.parentSessionId } : {}),
+            ...(params.webhookId ? { webhookId: params.webhookId } : {}),
+          })
+    )
+      .then((acceptedTurn) => acceptedTurn?.isNew ?? (!compact && isPotentialNewConversation))
       .catch((err: unknown) => {
         logError('agent.trigger.accepted_turn_persist.error', err, {
           request_id: requestId,
@@ -221,6 +220,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
       turnSource: source,
+      compactionTarget: params.compactionTarget,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
@@ -277,7 +277,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       return { status: 'completed', finishReason: ended ?? run.lastFinishReason ?? 'stop' }
     }
 
-    return { status: 'completed', finishReason: ended ?? 'stop' }
+    return { status: compact && ended ? 'failed' : 'completed', finishReason: ended ?? 'stop' }
   } catch (err) {
     const failed = recordTriggerRunFailure(
       err,

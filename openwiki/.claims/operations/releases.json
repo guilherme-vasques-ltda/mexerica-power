@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:7b519d6c4fadd5de4c0bbda4e31fa45a3b433886496940cc109366f578f9a77e"
+          "version": "repo-file-v1:sha256:24e0476f3b23ef7fdf3029975a99b3bc0e5c7cb1c3b0f82bdc14bef1ccffd1e6"
         }
       ]
     },
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:5b0f32f2c405b6bc92bb4b1abe2473f392b80ed3fbf435fc45648e0abfea7fb5"
+          "version": "repo-file-v1:sha256:e6dc95bb1ced8488d82ec288ba7ad94a34085642c06fce8492d962e56021994c"
         }
       ]
     },
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:5b0f32f2c405b6bc92bb4b1abe2473f392b80ed3fbf435fc45648e0abfea7fb5"
+          "version": "repo-file-v1:sha256:e6dc95bb1ced8488d82ec288ba7ad94a34085642c06fce8492d962e56021994c"
         }
       ]
     },
@@ -158,7 +158,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:7b519d6c4fadd5de4c0bbda4e31fa45a3b433886496940cc109366f578f9a77e"
+          "version": "repo-file-v1:sha256:24e0476f3b23ef7fdf3029975a99b3bc0e5c7cb1c3b0f82bdc14bef1ccffd1e6"
         }
       ]
     }

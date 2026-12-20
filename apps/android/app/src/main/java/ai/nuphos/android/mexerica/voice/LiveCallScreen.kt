@@ -69,17 +69,35 @@ fun LiveCallButton(session: ChatSession) {
     val token = LocalAuthSession.current.token
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(token) { VoiceOffer.refresh(token) }
+    val ownBot = BotVoiceTarget.of(session)
+    LaunchedEffect(token, ownBot?.teamId) { VoiceOffer.refresh(token, teamId = ownBot?.teamId ?: VoiceOffer.team) }
     var notice by remember { mutableStateOf<Int?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) LiveCallRequest.sessionId = session.sessionId else notice = R.string.mexerica_live_error_microphone
     }
     val offer = VoiceOffer.capabilities
     if (token == null || offer == null) return
-    val blocker = LiveCallChoice.blocker(offer, VoiceOffer.keys.takeIf { VoiceOffer.keysRead == VoiceOffer.KeysRead.Read })
+    val areas = offer.botVoiceAreas
+    val target = BotVoiceTarget.of(session)?.takeIf { areas != null }
+    LaunchedEffect(token, target) { if (target != null) BotVoiceViews.loadLive(token, areas!!, target) }
+    val state = target?.let { BotVoiceViews.live[it] }
+    val bot = (state as? BotVoiceViews.State.Known)?.value
+    // The owner turned the Bot's live conversation off: no call button in its chat.
+    if (bot?.enabled == false) return
+    val keys = VoiceOffer.keys.takeIf { VoiceOffer.keysRead == VoiceOffer.KeysRead.Read }
+    val blocker = LiveCallChoice.blocker(offer, keys)
+    val botBlocker = when {
+        target == null || blocker != null -> null
+        bot == null -> R.string.mexerica_bot_voice_unknown
+        BotCall.provider(bot, LiveCallChoice.usable(offer, keys.orEmpty()), "") == null -> R.string.mexerica_live_voice_needs_key
+        else -> null
+    }
     FilledIconButton(
         onClick = {
-            when (blocker) {
+            if (botBlocker != null) {
+                notice = botBlocker
+                if (state is BotVoiceViews.State.Failed) scope.launch { BotVoiceViews.loadLive(token, areas!!, target, force = true) }
+            } else when (blocker) {
                 LiveCallChoice.Blocker.Off -> notice = R.string.mexerica_live_voice_off
                 LiveCallChoice.Blocker.Key -> notice = R.string.mexerica_live_voice_needs_key
                 LiveCallChoice.Blocker.KeysUnread -> if (VoiceOffer.keysRead == VoiceOffer.KeysRead.Failed) {
@@ -92,7 +110,7 @@ fun LiveCallButton(session: ChatSession) {
             }
         },
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primary.let { if (blocker == null) it else it.copy(alpha = 0.3f) },
+            containerColor = MaterialTheme.colorScheme.primary.let { if (blocker == null && botBlocker == null) it else it.copy(alpha = 0.3f) },
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ),
         modifier = Modifier.size(36.dp).testTag("mexerica-live-call"),
@@ -125,8 +143,12 @@ fun LiveCallHost(session: ChatSession) {
     if (LiveCallRequest.sessionId != session.sessionId) return
     val offer = VoiceOffer.capabilities?.relay
     val userId = auth.user?.id
-    val provider = LiveCallChoice.provider(LiveCallChoice.saved(context, userId, LiveCallChoice.providerKey()),
-        LiveCallChoice.usable(VoiceOffer.capabilities, VoiceOffer.keys))
+    val usable = LiveCallChoice.usable(VoiceOffer.capabilities, VoiceOffer.keys)
+    val account = LiveCallChoice.provider(LiveCallChoice.saved(context, userId, LiveCallChoice.providerKey()), usable)
+    // The owner's own Bot calls as its live area says; while that is unknown, no call starts.
+    val target = BotVoiceTarget.of(session)?.takeIf { VoiceOffer.capabilities?.botVoiceAreas != null }
+    val bot = target?.let { (BotVoiceViews.live[it] as? BotVoiceViews.State.Known)?.value }
+    val provider = if (target == null) account else bot?.let { BotCall.provider(it, usable, account) }
     if (token == null || offer == null || provider == null) { LiveCallRequest.sessionId = null; return }
     val api = remember(token) { VoiceApi(token) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -135,12 +157,13 @@ fun LiveCallHost(session: ChatSession) {
         val call = remember { LiveCall(api, { frame -> LiveCallAudio(context, frame) }) }
         var askBot by remember { mutableStateOf(false) }
         val start = {
-            call.start(RelayCallRequest(
+            val base = RelayCallRequest(
                 sessionId = session.sessionId, teamId = session.teamId, provider = provider, language = language,
                 model = LiveCallChoice.saved(context, userId, LiveCallChoice.modelKey(provider)),
                 voice = LiveCallChoice.saved(context, userId, LiveCallChoice.voiceKey(provider)),
                 silenceSeconds = LiveCallChoice.silence(LiveCallChoice.saved(context, userId, LiveCallChoice.silenceKey()), offer),
-            ))
+            )
+            call.start(bot?.let { BotCall.request(it, provider, base, offer.silenceChoices) } ?: base)
         }
         LaunchedEffect(call) {
             ReadAloud.stop()

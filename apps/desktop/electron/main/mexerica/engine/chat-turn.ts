@@ -79,7 +79,7 @@ function promptText(value: unknown) {
 export function chatTurn(
   runtime: Runtime,
   instanceId: string,
-  session: { id: string; scope: string; model?: string },
+  session: { id: string; scope: string; epoch?: string; model?: string },
   params: Fields,
 ) {
   const frameMeta = fields(params._meta)
@@ -109,7 +109,8 @@ export function chatTurn(
 
     return current
   }
-  const tools = chatTools(identity.server, env, token)
+  const posted: string[] = []
+  const tools = chatTools(identity.server, env, token, (text) => posted.push(text))
   const grant = runtime.managed ? managedTurn(identity, instanceId, session.id, meta) : undefined
 
   const cancel = () => {
@@ -126,6 +127,7 @@ export function chatTurn(
         team,
         chat,
         instanceId,
+        sessionEpoch: session.epoch,
         token,
         cancel: () => {
           if (!stop.signal.aborted) runtime.discard(session.id)
@@ -136,6 +138,7 @@ export function chatTurn(
       monitorStop: cancel,
       revision,
       prompt,
+      postedText: () => posted,
       systemPrompt: instructions(systemPrompt),
       tools,
       grant,

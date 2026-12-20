@@ -2,7 +2,9 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
@@ -118,6 +120,7 @@ export type MexericaWindowApi = SealedWindowApi &
   } & GmailReviewWindowApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
+  CheckpointsWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
@@ -125,6 +128,7 @@ export type MexericaWindowApi = SealedWindowApi &
   PublicSearchWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  AutoCompactionWindowApi &
   ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
@@ -132,6 +136,8 @@ export type MexericaWindowApi = SealedWindowApi &
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
+  mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void
+  onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>

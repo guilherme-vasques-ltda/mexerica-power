@@ -80,7 +80,7 @@ test('only the six packaged targets select app resources even with development o
 })
 
 test('each desktop bundle stamp tracks pins and build inputs', (t) => {
-  const dir = path.join(scratch(t), 'local-runtime')
+  const dir = path.join(scratch(t), 'apps', 'desktop', 'local-runtime')
 
   for (const file of ENGINE_SOURCES) {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
@@ -89,12 +89,7 @@ test('each desktop bundle stamp tracks pins and build inputs', (t) => {
   assert.ok(digestOf(ENGINE_SOURCES))
   for (const platform of ['darwin', 'linux', 'win32'])
     assert.ok(stagedStamp(platform).includes(digestOf(ENGINE_SOURCES)))
-  for (const file of [
-    '../electron/main/mexerica/engine/inventory.ts',
-    'mexerica/engine/responses-context.mjs',
-    'mexerica/engine/responses-usage.mjs',
-    'mexerica/engine/worker.mjs',
-  ]) {
+  for (const file of ENGINE_SOURCES) {
     const before = digestOf(ENGINE_SOURCES, dir)
 
     writeFileSync(path.join(dir, file), 'changed')

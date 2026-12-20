@@ -159,8 +159,12 @@ export async function getConversation(
 
 export async function getConversationBySessionId(
   sessionId: string,
+  options?: { signal?: AbortSignal; maxLinks?: number },
 ): Promise<AgentConversation | null> {
-  return withLinks(await agentConversations().findOne({ sessionId }))
+  return withLinks(
+    await agentConversations().findOne({ sessionId }, { signal: options?.signal }),
+    options,
+  )
 }
 
 export async function setConversationPreviewContext(

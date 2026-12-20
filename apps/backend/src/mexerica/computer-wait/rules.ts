@@ -1,7 +1,22 @@
 // MEP-796: what a held send asks of the requests and queue operations around it.
 import { AppError } from '@/lib/errors'
 
+import type { ComputerWaitDelivery } from './dispatch'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+
+export async function computerWaitDeliveryFor(
+  supportsComputerWait: boolean | undefined,
+  authorize: () => Promise<ComputerWaitDelivery>,
+) {
+  if (!supportsComputerWait)
+    throw new AppError(
+      409,
+      'computer_wait_unsupported',
+      'Update the target computer to send this message',
+    )
+
+  return authorize()
+}
 
 /** How often a held send looks at its computer again when no reconnect wakes it. */
 export const COMPUTER_WAIT_RECHECK_MS = 60_000
