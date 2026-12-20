@@ -1,6 +1,6 @@
 // Fictional Linear accounts for the preview: `&linear=empty` (or no param) shows the three ways
 // to connect, `&linear=accounts` two accounts with Bots and actions, and `&linear=oauth-off` a
-// server where the sign-in door is off. A pasted key connects, a Bot or action change, a rename
+// server where the sign-in door is off, `&linear=no-door` a server with no way to connect at all. A pasted key connects, a Bot or action change, a rename
 // and a disconnect are kept in memory. `lin_api_invalida` fails as Linear refusing the key.
 import { accountMocks } from './accounts'
 import { bots } from './official'
@@ -99,9 +99,9 @@ export function linearMocks(params: URLSearchParams) {
   const oauthOff = mode === 'oauth-off'
   const capabilities = {
     accounts: true,
-    keys: true,
-    oauth: !oauthOff,
-    workspace: !oauthOff,
+    keys: mode !== 'no-door',
+    oauth: !oauthOff && mode !== 'no-door',
+    workspace: !oauthOff && mode !== 'no-door',
     grants: true,
     tools: true,
     projectLinks: true,

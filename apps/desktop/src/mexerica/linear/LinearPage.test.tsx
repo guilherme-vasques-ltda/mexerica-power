@@ -707,6 +707,24 @@ test('a server without Linear turned on says who turns it on and shows no key fi
   await view.unmount()
 })
 
+test('a server with Linear on but no way to connect says what is missing', async () => {
+  const view = await render(
+    status([], { capabilities: { keys: false, oauth: false, workspace: false } }),
+  )
+
+  assert.ok(view.text().includes('Not available on this server yet'))
+  assert.ok(
+    view
+      .text()
+      .includes(
+        'To connect Linear, an administrator needs to set up sign-in with Linear or a safe place for personal keys on this server.',
+      ),
+  )
+  assert.equal(view.keyInput(), null)
+  assert.ok(!view.text().includes('Choose how to connect'))
+  await view.unmount()
+})
+
 test('without browser sign-in the unavailable doors are hidden and the personal key moves to the top', async () => {
   const view = await render(status([], { capabilities: { oauth: false, workspace: false } }))
 
