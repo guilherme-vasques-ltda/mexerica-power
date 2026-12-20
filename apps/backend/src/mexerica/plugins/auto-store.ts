@@ -2,6 +2,8 @@
 // The connection rule that sends without the card, and what it already sent (MEP-1421).
 import { createHash } from 'node:crypto'
 
+import { getConversationBySessionId } from '@/lib/agent/db'
+
 import { day, missing } from './contract'
 import { pluginConnections, pluginReads } from './store'
 
@@ -11,14 +13,19 @@ import type { Scope } from './contract'
 const owner = ({ teamId, userId }: Scope) => ({ teamId, userId })
 /** Each send is one step, kept on the connection for the sliding window of 24 hours. */
 const sentField = (botId: string) => `autoSent.${botId}`
-const recent = (botId: string, since: number) => ({
-  $filter: { input: { $ifNull: [`$${sentField(botId)}`, []] }, cond: { $gt: ['$$this', since] } },
-})
+const recent = (
+  botId: string,
+  since: number,
+  input: unknown = { $ifNull: [`$${sentField(botId)}`, []] },
+) => ({ $filter: { input, cond: { $gt: ['$$this', since] } } })
 
-/** Same collection and lifetime as the plugin reads; its own id, so the read rules are untouched. */
-const untrustedId = ({ teamId, userId }: Scope, turnKey: string) =>
+/**
+ * Same collection and lifetime as the plugin reads; its own id, so the read rules are untouched.
+ * Per team and turn: whoever in the conversation ran the tool, the turn's plans keep the card.
+ */
+const untrustedId = ({ teamId }: Scope, turnKey: string) =>
   createHash('sha256')
-    .update(JSON.stringify([teamId, userId, 'untrusted', turnKey]))
+    .update(JSON.stringify([teamId, 'untrusted', turnKey]))
     .digest('hex')
 
 export const autoStore = {
@@ -76,6 +83,33 @@ export const autoStore = {
 
     return result.modifiedCount === 1
   },
+  /**
+   * When a step leaves, the send taken at approval moves to that moment: the 24 hours count from
+   * the real send. Without that send on record, it takes a new one under `max` or does not go.
+   */
+  async stamp(
+    scope: Scope,
+    botId: string,
+    connectionId: string,
+    from: number,
+    max: number,
+    now = Date.now(),
+  ) {
+    const moved = await pluginConnections().updateOne(
+      { ...owner(scope), _id: connectionId, [sentField(botId)]: from },
+      [
+        {
+          $set: {
+            [sentField(botId)]: {
+              $concatArrays: [recent(botId, now - day, dropOne(botId, from)), [now]],
+            },
+          },
+        },
+      ],
+    )
+
+    return moved.modifiedCount === 1 || this.reserve(scope, botId, connectionId, 1, max, now)
+  },
   /** Gives back sends taken for a plan that did not go. */
   async release(scope: Scope, botId: string, connectionId: string, count: number, at: number) {
     for (let i = 0; i < count; i++)
@@ -109,10 +143,18 @@ export const autoStore = {
       { upsert: true },
     )
   },
+  /** The same, for the conversation's current turn: a native or MCP call ran in it. */
+  async markConversation(sessionId: string) {
+    const doc = await getConversationBySessionId(sessionId)
+    const turnKey = doc?.claudeCodePreviewContext?.activeTurnKey
+
+    if (doc && turnKey)
+      await autoStore.markUntrusted({ teamId: doc.teamId ?? '', userId: doc.userId }, turnKey)
+  },
   async untrustedInTurn(scope: Scope, turnKey: string) {
     return Boolean(
       await pluginReads().findOne(
-        { _id: untrustedId(scope, turnKey), ...owner(scope) },
+        { _id: untrustedId(scope, turnKey), teamId: scope.teamId },
         { projection: { _id: 1 } },
       ),
     )
@@ -121,13 +163,19 @@ export const autoStore = {
 export type AutoStore = typeof autoStore
 
 const dropOne = (botId: string, at: number) => {
-  const list = `$${sentField(botId)}`
+  const list = { $ifNull: [`$${sentField(botId)}`, []] }
   const index = { $indexOfArray: [list, at] }
 
   return {
-    $concatArrays: [
-      { $slice: [list, index] },
-      { $slice: [list, { $add: [index, 1] }, { $size: list }] },
+    $cond: [
+      { $lt: [index, 0] },
+      list,
+      {
+        $concatArrays: [
+          { $slice: [list, index] },
+          { $slice: [list, { $add: [index, 1] }, { $size: list }] },
+        ],
+      },
     ],
   }
 }

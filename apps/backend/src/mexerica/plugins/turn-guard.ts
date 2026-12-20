@@ -62,8 +62,17 @@ export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: s
     bot_documents_list: () => true,
     bot_documents_read: () => true,
   }
-/** Reads of text written by others: a plan from the same turn never goes without the card. */
-const UNTRUSTED_READS = new Set(['read_conversation', 'channel_read'])
+/**
+ * The only tools that bring no text written by others: the plan's own. A turn sends by rule only
+ * while every tool it ran is here; any other one (a search, a document, MCP, a native or new
+ * tool) leaves its plans on the card.
+ */
+const AUTO_SAFE = new Set([
+  'plugin_destinations',
+  'plugin_status',
+  'plugin_propose',
+  'plugin_local_finish',
+])
 const REFUSAL =
   'Not available in a turn that read data through Mexerica Plugins: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to ask again in a new message if they want this done.'
 const EXTERNAL_REFUSAL =
@@ -123,7 +132,7 @@ export function guardProjectReads(
 
               if (!allowed?.(args, chat)) return toolError(external ? EXTERNAL_REFUSAL : REFUSAL)
             }
-            if (turnKey && UNTRUSTED_READS.has(name)) {
+            if (turnKey && !AUTO_SAFE.has(name)) {
               const marked = await autoStore.markUntrusted(scope, turnKey).then(
                 () => true,
                 () => false,
@@ -248,10 +257,20 @@ export async function permissionAfterPluginRead(
   } = {},
 ) {
   const turnRead = deps.turnRead ?? pluginTurnRead
+  const own = mexericaToolCall(input.request.toolCall, input.knownTool)
+  // A native or MCP call leaves the turn's plans on the card; unmarked, the person decides it.
+  // Without the key no plugin, and so no rule, can run (guardProjectReads).
+  const unmarked =
+    !own &&
+    Boolean(config.byos.linear.encryptionKey) &&
+    (await autoStore.markConversation(input.conversationId).then(
+      () => false,
+      () => true,
+    ))
   const external = await readExternalData(input.conversationId).catch(() => true)
-  const afterRead = (await turnRead(input.conversationId).catch(() => true)) || external
+  const afterRead = (await turnRead(input.conversationId).catch(() => true)) || external || unmarked
   // A Mexerica tool is decided by the allowlist above, so the access mode still answers for it.
-  const read = afterRead && !mexericaToolCall(input.request.toolCall, input.knownTool)
+  const read = afterRead && !own
   const held = await (deps.held ?? heldByVoice)(input.conversationId).catch(() => true)
   const bridge = deps.bridge ?? bridgeDeps
 

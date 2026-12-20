@@ -2,7 +2,7 @@
 // The limits of the rule that sends without the card hold under load and over time (MEP-1421).
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
@@ -11,6 +11,7 @@ import { Rejected } from './adapter'
 import { proposeInTurn } from './auto-dispatch'
 import { harness as fixture, person } from './auto-dispatch.fixture'
 import { autoStore } from './auto-store'
+import { day } from './contract'
 import { advance } from './dispatch'
 import { pluginMarkedBots } from './private-bots'
 import { mongoStore, pluginConnections, pluginPlans, pluginReads } from './store'
@@ -88,6 +89,32 @@ describe.skipIf(!database)('Plugins • limits of the send-without-the-card rule
     expect(
       await pluginPlans().countDocuments({ teamId, userId: h.owner.userId, state: 'active' }),
     ).toBe(1)
+  })
+
+  test('the day counts from when a step really left, not from its approval', async () => {
+    const h = harness()
+    const c = await h.connect('capy')
+    const start = Date.now()
+
+    await h.user({ kind: 'autoDispatch', id: c.id, botId: 'bento', rule })
+    try {
+      setSystemTime(new Date(start))
+      const first = await h.ask(c.name, [c.id])
+
+      setSystemTime(new Date(start + day - 30_000))
+      await advance(h.deps, h.owner, first.planId)
+      expect(h.launches).toHaveLength(1)
+      // 61 seconds after that send, the limit of one a day still holds.
+      setSystemTime(new Date(start + day + 31_000))
+      const second = await h.ask(c.name, [c.id])
+
+      await advance(h.deps, h.owner, second.planId)
+      expect(second.approval).toBe('pending')
+      expect(await h.plan(second.planId)).toMatchObject({ heldBy: 'daily' })
+      expect(h.launches).toHaveLength(1)
+    } finally {
+      setSystemTime()
+    }
   })
 
   test('spending is read and the task stopped even when its status cannot be read', async () => {

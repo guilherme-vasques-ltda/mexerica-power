@@ -34,7 +34,8 @@ export type Adapter = {
     prompt: string,
     requestId: string,
   ): Promise<Remote>
-  stop?(target: Target, token: string, remote: Remote): Promise<Remote>
+  // `ours`: a task this server sent and checked then; interrupt it without reading it first.
+  stop?(target: Target, token: string, remote: Remote, ours?: boolean): Promise<Remote>
   // What the task spent so far in the service's unit; undefined when the service did not say.
   spend?(target: Target, token: string, remote: Remote): Promise<number | undefined>
   // Turn what the person typed into the service's own ids (Capy: project code to id), no side effects.

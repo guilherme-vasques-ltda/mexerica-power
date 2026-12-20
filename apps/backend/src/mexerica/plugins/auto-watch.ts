@@ -50,7 +50,7 @@ export async function watchSpend(
   const stopped = { ...next, errorCode, error: errors[errorCode] } satisfies Step
 
   try {
-    const remote = await adapter.stop(target, token, kept.remote)
+    const remote = await adapter.stop(target, token, kept.remote, true)
 
     return remote.status === 'unknown' ? stopped : { ...stopped, status: remote.status }
   } catch {
