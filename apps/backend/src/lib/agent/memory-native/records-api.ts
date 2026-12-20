@@ -208,7 +208,7 @@ export async function listMemoryItems(
         .limit(remaining)
         .toArray()
 
-      items.push(...records.map(recordToItem))
+      items.push(...records.map((r) => recordToItem(r)))
       const last = records[records.length - 1]
 
       cursor.r = last ? { t: last.createdAt.toISOString(), id: last._id.toHexString() } : cursor.r
@@ -244,7 +244,7 @@ export async function listMemoryItems(
 
   return {
     enabled: true,
-    memories: records.map(recordToItem),
+    memories: records.map((r) => recordToItem(r)),
     nextCursor: encodeNativeMemoryCursor(next),
     hasMore: records.length === limit,
   }

@@ -1,0 +1,68 @@
+// Default shelf life per memory type (adapted from HKUDS/Vibe-Trading, MIT).
+// Nothing is deleted or rewritten automatically: staleness only flags older
+// notes so both people and Bots know to re-verify them before relying on them.
+import type { AgentMemoryRecordType } from './types'
+
+export const DEFAULT_SHELF_LIFE_DAYS: Record<AgentMemoryRecordType, number> = {
+  fact: 90,
+  artifact: 30,
+  episode: 14,
+}
+
+const NEVER_STALE_CATEGORIES = new Set([
+  'preference',
+  'preferences',
+  'preferencia',
+  'preferencias',
+  'rule',
+  'rules',
+  'regra',
+  'regras',
+  'policy',
+  'policies',
+  'politica',
+  'politicas',
+])
+
+const DAY_MS = 86_400_000
+const foldCategory = (value: string) =>
+  value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+export function memoryShelfLifeDays(input: {
+  type: AgentMemoryRecordType
+  categories?: readonly string[]
+  profileSlot?: number | null
+}): number | null {
+  if (input.profileSlot != null) return null
+  if (input.categories?.some((category) => NEVER_STALE_CATEGORIES.has(foldCategory(category)))) {
+    return null
+  }
+
+  return DEFAULT_SHELF_LIFE_DAYS[input.type]
+}
+
+export function memoryFreshness(
+  input: {
+    type: AgentMemoryRecordType
+    categories?: readonly string[]
+    profileSlot?: number | null
+    updatedAt: Date
+    lastVerifiedAt?: Date
+    validUntil?: Date | null
+    feedback?: 'useful' | 'wrong'
+  },
+  now = new Date(),
+): { stale: boolean; staleAfterDays: number | null } {
+  const staleAfterDays = memoryShelfLifeDays(input)
+
+  if (input.feedback === 'wrong') return { stale: true, staleAfterDays }
+  if (input.validUntil && input.validUntil.getTime() <= now.getTime()) {
+    return { stale: true, staleAfterDays }
+  }
+  if (staleAfterDays === null) return { stale: false, staleAfterDays: null }
+
+  const reference = input.lastVerifiedAt ?? input.updatedAt
+  const stale = reference.getTime() + staleAfterDays * DAY_MS < now.getTime()
+
+  return { stale, staleAfterDays }
+}
