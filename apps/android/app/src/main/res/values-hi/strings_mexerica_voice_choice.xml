@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">आवाज</string>
     <string name="mexerica_voice_preview">एक पूर्वावलोकन सुनें</string>
     <string name="mexerica_voice_preview_stop">पूर्वावलोकन बंद करो</string>
-    <string name="mexerica_voice_preview_text">नमस्ते! यह वह आवाज है जो आपके उत्तर पढ़ेगी।</string>
+    <string name="mexerica_voice_preview_text">नमस्ते, मैं Mexerica हूँ! मैं आपका दिन व्यवस्थित करने और आपके विचारों को साकार करने में आपकी मदद करने के लिए यहाँ हूँ।</string>
     <string name="mexerica_voice_choice_failed">आवाज सहेजी नहीं जा सकी</string>
     <string name="mexerica_voice_choices_failed">आवाजें लोड नहीं हो सकीं</string>
     <string name="mexerica_voice_choices_retry">पुनः प्रयास करें</string>

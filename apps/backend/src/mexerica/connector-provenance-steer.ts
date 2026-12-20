@@ -35,7 +35,7 @@ async function readLiveTurnKeyOrFail(sessionId: string): Promise<string> {
   }
   const activeTurnKey = live?.claudeCodePreviewContext?.activeTurnKey?.trim()
 
-  if (!activeTurnKey) {
+  if (!activeTurnKey || live?.claudeCodePreviewContext?.activeTurnCompaction) {
     throw steerUnavailable('No active execution is running for steering')
   }
 
@@ -117,7 +117,11 @@ export async function prepareExecutionBoundSteer(params: {
 
   try {
     updated = await agentConversations().updateOne(
-      { sessionId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
+      {
+        sessionId,
+        'claudeCodePreviewContext.activeTurnKey': turnKey,
+        'claudeCodePreviewContext.activeTurnCompaction': { $ne: true },
+      },
       {
         $unset: REVOKE_DIRECT,
         $push: {

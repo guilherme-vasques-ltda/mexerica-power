@@ -1,17 +1,38 @@
-// Whether openab still runs one session (MEP-1305), asked over a control connection like
+// Whether openab still runs a session (MEP-1305), asked over a control connection like
 // `runtime-turn.ts` does, but telling "stopped" apart from "did not answer".
 import type { SocketLike } from '../../main/local-runtime/tunnel-streams.ts'
 
-export function sessionRunning(
+type Session = { sessionId?: unknown; state?: unknown }
+
+export async function sessionRunning(
   socket: SocketLike | null,
   sessionId: string,
   timeoutMs = 3_000,
 ): Promise<boolean | undefined> {
+  const sessions = await runtimeSessions(socket, timeoutMs)
+
+  return (
+    sessions && sessions.some((item) => item.sessionId === sessionId && item.state === 'active')
+  )
+}
+
+/** Whether openab runs any session now; `undefined` when it does not answer in time. */
+export async function anySessionRunning(socket: SocketLike | null, timeoutMs = 3_000) {
+  const sessions = await runtimeSessions(socket, timeoutMs)
+
+  return sessions && sessions.some((item) => item.state === 'active')
+}
+
+/** The sessions openab reports, or `undefined` when there is no answer. */
+export function runtimeSessions(
+  socket: SocketLike | null,
+  timeoutMs = 3_000,
+): Promise<Session[] | undefined> {
   if (!socket) return Promise.resolve(undefined)
 
   return new Promise((resolve) => {
     let settled = false
-    const done = (answer: boolean | undefined) => {
+    const done = (answer: Session[] | undefined) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
@@ -26,7 +47,7 @@ export function sessionRunning(
     socket.addEventListener('message', ({ data }) => {
       let reply: {
         id?: unknown
-        result?: { sessions?: { sessionId?: unknown; state?: unknown }[] }
+        result?: { sessions?: Session[] }
         error?: unknown
       }
 
@@ -40,8 +61,7 @@ export function sessionRunning(
       else if (reply.id === 2) {
         const sessions = reply.result?.sessions
 
-        if (!Array.isArray(sessions)) return done(undefined)
-        done(sessions.some((item) => item.sessionId === sessionId && item.state === 'active'))
+        done(Array.isArray(sessions) ? sessions : undefined)
       }
     })
     socket.addEventListener('close', () => done(undefined))

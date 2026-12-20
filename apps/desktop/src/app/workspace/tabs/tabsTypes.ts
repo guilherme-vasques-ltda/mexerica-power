@@ -29,6 +29,7 @@ export type WorkspaceTabsProps = {
 
 export type TabContextMenuState = {
   tabId: string
+  browser?: boolean
   href: string
   appHref: string
   title: string

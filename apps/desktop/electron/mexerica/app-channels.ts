@@ -11,6 +11,7 @@ import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
+import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
 import { clockChannels } from './clock-format'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
@@ -21,6 +22,7 @@ import { readConnectionPolicies, writeConnectionPolicy } from './connection-poli
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
+import { autoCompactionChannels } from './auto-compaction'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -70,6 +72,7 @@ export const mexericaAppChannels = {
   ...clockChannels,
   ...approvalDefaultChannels,
   ...equivalentModelChannels,
+  ...autoCompactionChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -121,6 +124,7 @@ export const mexericaAppChannels = {
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
+  ...checkpointChannels,
   ...responsesAttachmentChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

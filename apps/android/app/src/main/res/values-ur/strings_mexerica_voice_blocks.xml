@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">اس سرور پر ابھی تک کوئی بھی چیز اسے استعمال نہیں کرتی ہے۔</string>
     <string name="mexerica_voice_use_dictation">ڈکٹیشن</string>
     <string name="mexerica_voice_use_bot_voice">Bot آواز</string>
+    <string name="mexerica_voice_area_speech_title">آواز اور متن</string>
+    <string name="mexerica_voice_area_files_title">ٹرانسکرپشن اور ترجمہ</string>
+    <string name="mexerica_voice_add_provider">ایک فراہم کنندہ شامل کریں</string>
+    <string name="mexerica_voice_advanced">اعلی درجے کی</string>
+    <string name="mexerica_voice_advanced_settings">اعلی درجے کی ترتیبات</string>
 </resources>

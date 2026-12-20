@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">予備（任意）</string>
+    <string name="mexerica_voice_reserve_help">メインのプロバイダーが何も送信する前に失敗した場合、選んだ別のプロバイダーがリクエストを処理できます。オンにするまでオフです。</string>
+    <string name="mexerica_voice_reserve_off">予備はオフ</string>
+    <string name="mexerica_voice_reserve_on">予備オン：%2$s が送信前に失敗すると %1$s が代わります。</string>
+    <string name="mexerica_voice_reserve_inactive">%1$s の予備は一時停止中：メインの声または通知が変わりました。使うには再度許可してください。</string>
+    <string name="mexerica_voice_reserve_none">予備を使うには、別のプロバイダーのアカウントを接続してください。</string>
+    <string name="mexerica_voice_reserve_setup">予備を設定</string>
+    <string name="mexerica_voice_reserve_change">予備を変更</string>
+    <string name="mexerica_voice_reserve_again">再度許可</string>
+    <string name="mexerica_voice_reserve_turn_off">予備をオフにする</string>
+    <string name="mexerica_voice_reserve_destination">予備のプロバイダー</string>
+    <string name="mexerica_voice_reserve_activate">予備をオンにする</string>
+    <string name="mexerica_voice_reserve_save_first">予備を設定する前にメインの声を保存してください。</string>
+    <string name="mexerica_voice_reserve_all_help">保存されたメインの声が %1$s の Bot にだけ適用されます。それ以外は個別に失敗し、そのまま残ります。</string>
+    <string name="mexerica_voice_reserve_undo_note">以前の予備は自動では戻りません。必要なら設定して再度許可してください。</string>
+    <string name="mexerica_voice_reserve_notice_title">予備をオンにしますか？</string>
+    <string name="mexerica_voice_reserve_notice_primary">メインのプロバイダー：%1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">失敗時にデータを受け取る先：%1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">送信される内容：読み上げ中の返信のテキスト。</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">送信される内容：マイクの録音と、使う場合は音声入力の用語ヒント。</string>
+    <string name="mexerica_voice_reserve_notice_cost">利用料はあなたの %1$s キーに請求される場合があります。</string>
+    <string name="mexerica_voice_reserve_notice_when">切り替えは、最初の試行でデータが送信されていないと確認できた場合にのみ行われます。各プロバイダーは独自の規則でデータを保管します。</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bot：%1$s</string>
+    <string name="mexerica_voice_reserve_accept">許可してオンにする</string>
+    <string name="mexerica_voice_reserve_problem_invalid">この予備はメインの声と合いません。選び直してください。</string>
+    <string name="mexerica_voice_reserve_problem_notice">通知を再度許可する必要があります。</string>
+    <string name="mexerica_voice_reserve_used_read">予備が読み上げました（%1$s）。</string>
+    <string name="mexerica_voice_reserve_used_dictation">予備が音声入力しました（%1$s）。</string>
+</resources>

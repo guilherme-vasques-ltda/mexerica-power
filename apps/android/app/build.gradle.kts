@@ -102,6 +102,7 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
     sourceSets {
         // Mexerica art over the upstream resources of the same name (mexerica/render-brand-art.py).
         getByName("debug").res.srcDir("../mexerica/res")
@@ -252,6 +253,9 @@ dependencies {
     implementation(libs.markdown.renderer.coil3)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

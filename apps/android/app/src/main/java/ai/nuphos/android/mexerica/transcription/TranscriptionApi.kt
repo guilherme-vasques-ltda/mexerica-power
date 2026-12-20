@@ -39,5 +39,5 @@ class TranscriptionApi(val keys: VoiceApi, private val origin: String) {
             if (refused.status == 404) return@runCatching null else throw refused
         }
         TranscriptionUsage.read(body)
-    }
+    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
 }

@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises'
 
 import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
 import { checkedProviderResponse } from './compatible-provider-response.ts'
+import { rejectedResponsesImage } from './engine/responses-image-rejection.ts'
 import {
   containsResponsesMedia,
   statelessResponses,
@@ -102,8 +103,12 @@ async function providerReason(upstream: Response, key: string): Promise<string> 
   }
 }
 
-function fail(response: ServerResponse, status: number, code?: 'model_retired') {
-  response.writeHead(status, { 'content-type': 'application/json', connection: 'close' })
+function fail(response: ServerResponse, status: number, code?: 'model_retired' | 'image_rejected') {
+  response.writeHead(status, {
+    'content-type': 'application/json',
+    connection: 'close',
+    ...(code === 'image_rejected' && { 'x-mexerica-image-rejected': '1' }),
+  })
   response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.', code } }))
 }
 
@@ -234,7 +239,16 @@ export async function startCompatibleProviderBridge(connection: Connection) {
         const detail = reason ? `: ${reason}` : '.'
 
         console.warn(`Compatible provider answered ${upstream.status}${detail}`)
-      } else void upstream.body?.cancel().catch(() => {})
+      } else {
+        if (
+          responses &&
+          !count &&
+          !connection.responsesInput &&
+          (await rejectedResponsesImage(upstream, type))
+        )
+          return fail(response, upstream.status, 'image_rejected')
+        void upstream.body?.cancel().catch(() => {})
+      }
 
       return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)
     }

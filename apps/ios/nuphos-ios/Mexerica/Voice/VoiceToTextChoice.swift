@@ -130,14 +130,16 @@ enum VoiceToTextChoice {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The recording, the provider and the optional prompt as one multipart form.
-    static func form(boundary: String, provider: String, prompt: String, audio: Data) -> Data {
+    /// The recording, the provider and the optional prompt as one multipart form; `extra` adds plain fields, like the
+    /// backup's two marks (MEP-1449).
+    static func form(boundary: String, provider: String, prompt: String, audio: Data, extra: [String: String] = [:]) -> Data {
         var body = Data()
         func field(_ name: String, _ value: String) {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
         }
         field("provider", provider)
         if !prompt.isEmpty { field("prompt", prompt) }
+        for (name, value) in extra.sorted(by: { $0.key < $1.key }) { field(name, value) }
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"dictation.m4a\"\r\nContent-Type: audio/mp4\r\n\r\n".utf8))
         body.append(audio)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))

@@ -10,6 +10,7 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
+import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
@@ -64,11 +65,14 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const streamId = randomUUID()
   const isPotentialNewConversation = messages.length === 1 && messages[0]?.role === 'user'
   // Callers hold the session's run claim before an existing conversation runs.
-  const existingConversation = await fallBackBeforeTurn(
-    await getConversationBySessionId(sessionId),
-    userId,
-    true,
-  )
+  const storedConversation = await getConversationBySessionId(sessionId)
+  const compact = source === IDLE_COMPACTION_SOURCE
+  const existingConversation = compact
+    ? storedConversation
+    : await fallBackBeforeTurn(storedConversation, userId, true)
+
+  if (compact && (!existingConversation || existingConversation.archivedAt))
+    return { status: 'failed', finishReason: 'compaction_session_unavailable' }
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
     userId,
     ownerUserId: conversationOwnerUserId,
@@ -123,7 +127,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   // Every caller of this function is headless — nobody on the other end can
   // press Stop, so the turn needs an outer bound of its own.
   run.deadlineAt = Date.now() + HEADLESS_TURN_DEADLINE_MS
-  acceptAgentRun(run, messages)
+  acceptAgentRun(run, compact ? [] : messages)
 
   const attachFrameSink = (target: AgentRun) => {
     if (!params.frameSink) return
@@ -140,24 +144,29 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   try {
     if (fullAccessDefault) await initializeSessionBypass(sessionId, userId, true)
     appendAgentRunPhase(run, 'saving-turn')
-    const isNewConversationPromise = persistAcceptedConversationTurn({
-      sessionId,
-      userId: conversationOwnerUserId,
-      teamId,
-      messages,
-      firstMessage,
-      locale,
-      credentialAccess: conversationOwnerUserId === userId ? params.credentialAccess : undefined,
-      source,
-      trigger: params.trigger,
-      client: params.client,
-      agentRuntime: chatRuntime.runtime,
-      runtimeId: chatRuntime.runtimeId,
-      runtimeLabel: chatRuntime.runtimeLabel,
-      ...(params.parentSessionId ? { parentSessionId: params.parentSessionId } : {}),
-      ...(params.webhookId ? { webhookId: params.webhookId } : {}),
-    })
-      .then((acceptedTurn) => acceptedTurn?.isNew ?? isPotentialNewConversation)
+    const isNewConversationPromise = (
+      compact
+        ? Promise.resolve(null)
+        : persistAcceptedConversationTurn({
+            sessionId,
+            userId: conversationOwnerUserId,
+            teamId,
+            messages,
+            firstMessage,
+            locale,
+            credentialAccess:
+              conversationOwnerUserId === userId ? params.credentialAccess : undefined,
+            source,
+            trigger: params.trigger,
+            client: params.client,
+            agentRuntime: chatRuntime.runtime,
+            runtimeId: chatRuntime.runtimeId,
+            runtimeLabel: chatRuntime.runtimeLabel,
+            ...(params.parentSessionId ? { parentSessionId: params.parentSessionId } : {}),
+            ...(params.webhookId ? { webhookId: params.webhookId } : {}),
+          })
+    )
+      .then((acceptedTurn) => acceptedTurn?.isNew ?? (!compact && isPotentialNewConversation))
       .catch((err: unknown) => {
         logError('agent.trigger.accepted_turn_persist.error', err, {
           request_id: requestId,
@@ -207,6 +216,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
       turnSource: source,
+      compactionTarget: params.compactionTarget,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
@@ -263,7 +273,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       return { status: 'completed', finishReason: ended ?? run.lastFinishReason ?? 'stop' }
     }
 
-    return { status: 'completed', finishReason: ended ?? 'stop' }
+    return { status: compact && ended ? 'failed' : 'completed', finishReason: ended ?? 'stop' }
   } catch (err) {
     const failed = recordTriggerRunFailure(
       err,
