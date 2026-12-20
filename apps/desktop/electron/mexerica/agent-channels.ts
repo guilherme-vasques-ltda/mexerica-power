@@ -5,6 +5,7 @@ import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
 import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
+import { googleAccessChannels } from './google-access-ipc'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
@@ -28,6 +29,7 @@ export const mexericaAgentChannels = {
   ...sessionRecentsChannels,
   ...connectAiChannels,
   ...engineChannels,
+  ...googleAccessChannels,
   ...deviceAppsChannels,
   ...deviceAppsLocalChannels(),
 }
