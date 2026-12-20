@@ -11,6 +11,7 @@ import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
+import { useOttoCard } from '../otto/use-otto-card'
 
 import { catalogCardState } from './catalog-card'
 import { catalogFeed, remoteQuery } from './catalog-feed'
@@ -111,7 +112,8 @@ export function useCatalogGrid({
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
-  const official = useOfficialMcpCards(teamId, matches)
+  const otto = useOttoCard(teamId, matches)
+  const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
   const agendas = useAgendasCard(teamId, matches)
   const loaded = all.filter(
     ({ slug, name }) =>
@@ -277,6 +279,8 @@ export function useCatalogGrid({
     official,
     /** The Calendars card: Google accounts and calendars by link (MEP-1073, MEP-1074). */
     agendas,
+    /** The Otto card: posts for X, LinkedIn and Threads with the person's key (MEP-1289). */
+    otto,
     searching,
     waitingToSearch,
     detail,
@@ -301,7 +305,9 @@ export function useCatalogGrid({
 
         if (found) return [found]
 
-        return official.inCategory(id).length > 0 || agendas.inCategory(id).length > 0
+        return official.inCategory(id).length > 0 ||
+          agendas.inCategory(id).length > 0 ||
+          otto.inCategory(id).length > 0
           ? [{ id, title, items: [], personalItems: [] }]
           : []
       })

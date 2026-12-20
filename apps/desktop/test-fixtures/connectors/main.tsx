@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { accountMocks } from './accounts'
 import { calendlyMocks } from './calendly'
 import { bots, officialMocks } from './official'
+import { ottoMocks } from './otto'
 import { catalogServices } from './services'
 
 const params = new URLSearchParams(location.search)
@@ -140,6 +141,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
     }),
   ...officialMocks(params),
   ...accountMocks,
+  ...ottoMocks(params),
   ...calendlyMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
