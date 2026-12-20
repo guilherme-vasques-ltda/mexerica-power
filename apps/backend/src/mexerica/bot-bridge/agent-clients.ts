@@ -85,12 +85,18 @@ const capy: AgentClient = {
     for (let page = 0; page < 5; page++) {
       const query: string = cursor ? `?limit=100&cursor=${segment(cursor)}` : '?limit=100'
       const list: {
-        items: { id: string; name?: string; title?: string | null; description?: string | null }[]
+        items: {
+          id: string
+          name?: string
+          title?: string | null
+          description?: string | null
+          archived?: boolean
+        }[]
         cursor: string | null
       } = await call(`${CAPY}/captains${query}`, key)
 
       for (const item of list.items)
-        if (typeof item.id === 'string')
+        if (typeof item.id === 'string' && !item.archived)
           found.push({
             id: item.id,
             name: (item.name ?? item.title ?? 'Captain').slice(0, 80),
@@ -104,10 +110,18 @@ const capy: AgentClient = {
   },
   async start({ key }, remoteId) {
     if (!remoteId) return undefined
-    // The newest page, and the cursor after it: only what comes next is read.
-    const page = await call<CapyPage>(`${CAPY}/threads/${segment(remoteId)}/messages`, key)
+    const base = `${CAPY}/threads/${segment(remoteId)}/messages?limit=200`
+    let page = await call<CapyPage>(base, key)
+    let last = page.items.at(-1)?.id
 
-    return page.cursor ?? page.items.at(-1)?.id
+    // Reading starts after the newest message: a Captain's history is not copied into the chat.
+    for (let step = 0; page.cursor && step < 25; step++) {
+      last = page.cursor
+      page = await call<CapyPage>(`${base}&after=${segment(page.cursor)}`, key)
+      last = page.items.at(-1)?.id ?? last
+    }
+
+    return page.cursor ?? last
   },
   async send({ key }, { remoteId }, text, clientKey) {
     if (!remoteId) throw new AgentApiError('rejected')

@@ -1,0 +1,175 @@
+import { afterEach, expect, test } from 'bun:test'
+
+import { AGENT_TEXT_LIMIT, AgentApiError, agentClients } from './agent-clients'
+
+type Seen = { url: string; method: string; auth: string | null; redirect?: string; body?: unknown }
+
+const realFetch = globalThis.fetch
+const key = 'capy_' + 'k1'.repeat(10)
+
+function serve(reply: (seen: Seen) => Response) {
+  const seen: Seen[] = []
+
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const call: Seen = {
+      url: String(input),
+      method: init?.method ?? 'GET',
+      auth: new Headers(init?.headers).get('authorization'),
+      redirect: init?.redirect,
+      ...(typeof init?.body === 'string' ? { body: JSON.parse(init.body) as unknown } : {}),
+    }
+
+    seen.push(call)
+
+    return reply(call)
+  }) as typeof fetch
+
+  return seen
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+afterEach(() => {
+  globalThis.fetch = realFetch
+})
+
+test('Capy lists live Captains page by page, with the key only in the header and no redirects', async () => {
+  const seen = serve(({ url }) =>
+    url.includes('cursor=c2')
+      ? json({ items: [{ id: 'cap-2', name: 'Docs' }], cursor: null })
+      : json({
+          items: [
+            { id: 'cap-1', name: 'Mexerica Powers', description: 'Ships the app' },
+            { id: 'cap-0', name: 'Old', archived: true },
+          ],
+          cursor: 'c2',
+        }),
+  )
+
+  expect(await agentClients.capy.remotes({ key })).toEqual([
+    { id: 'cap-1', name: 'Mexerica Powers', description: 'Ships the app' },
+    { id: 'cap-2', name: 'Docs' },
+  ])
+  expect(seen.map((call) => call.url)).toEqual([
+    'https://api.capy.ai/api/v1/captains?limit=100',
+    'https://api.capy.ai/api/v1/captains?limit=100&cursor=c2',
+  ])
+  for (const call of seen) {
+    expect(call.auth).toBe(`Bearer ${key}`)
+    expect(call.redirect).toBe('error')
+    expect(call.url).not.toContain(key)
+  }
+})
+
+test('Capy sends once per message and reads only the Captain’s answers after the cursor', async () => {
+  const seen = serve(({ url, method }) =>
+    method === 'POST'
+      ? json({ ok: true })
+      : json({
+          items: [
+            { id: 'm1', source: 'user', text: 'hi' },
+            { id: 'm2', source: 'assistant', text: '  done  ' },
+            { id: 'm3', source: 'assistant', text: 'x'.repeat(AGENT_TEXT_LIMIT + 5) },
+            { id: 'm4', source: 'assistant', text: '   ' },
+          ],
+          cursor: url.includes('after=') ? 'c9' : null,
+        }),
+  )
+
+  expect(await agentClients.capy.send({ key }, { remoteId: 'th/1' }, 'hello', 'turn-1')).toBe(
+    'th/1',
+  )
+  expect(seen[0]).toMatchObject({
+    url: 'https://api.capy.ai/api/v1/threads/th%2F1/message',
+    method: 'POST',
+    body: { text: 'hello', clientKey: 'turn-1', delivery: 'queue' },
+  })
+  const read = await agentClients.capy.read({ key }, { remoteId: 'th/1', cursor: 'c1' })
+
+  expect(seen[1]?.url).toBe('https://api.capy.ai/api/v1/threads/th%2F1/messages?after=c1')
+  expect(read.cursor).toBe('c9')
+  expect(read.items.map((item) => item.id)).toEqual(['m2', 'm3'])
+  expect(read.items[0]?.text).toBe('done')
+  expect(read.items[1]?.text).toHaveLength(AGENT_TEXT_LIMIT)
+})
+
+test('Devin opens one session with the first message, then writes to it and reads its answers', async () => {
+  const seen = serve(({ method, url }) =>
+    method === 'POST' && url.endsWith('/sessions')
+      ? json({ session_id: 'devin-abc' })
+      : method === 'POST'
+        ? json({})
+        : json({
+            items: [
+              { event_id: 'e1', source: 'user', message: 'hello' },
+              { event_id: 'e2', source: 'devin', message: 'On it' },
+            ],
+            end_cursor: 'e2',
+          }),
+  )
+  const account = { key, org: 'org-team' }
+
+  expect(await agentClients.devin.remotes(account)).toEqual([{ id: 'devin', name: 'Devin' }])
+  expect(await agentClients.devin.send(account, {}, 'hello', 'turn-1')).toBe('devin-abc')
+  expect(await agentClients.devin.send(account, { remoteId: 'devin-abc' }, 'more', 'turn-2')).toBe(
+    'devin-abc',
+  )
+  expect(seen.map((call) => [call.method, call.url])).toEqual([
+    ['POST', 'https://api.devin.ai/v3/organizations/org-team/sessions'],
+    ['POST', 'https://api.devin.ai/v3/organizations/org-team/sessions/devin-abc/messages'],
+  ])
+  expect(seen[0]?.body).toMatchObject({ prompt: 'hello' })
+  expect(seen[1]?.body).toEqual({ message: 'more' })
+  const read = await agentClients.devin.read(account, { remoteId: 'devin-abc', cursor: 'e0' })
+
+  expect(seen[2]?.url).toBe(
+    'https://api.devin.ai/v3/organizations/org-team/sessions/devin-abc/messages?first=100&after=e0',
+  )
+  expect(read).toEqual({ items: [{ id: 'e2', text: 'On it' }], cursor: 'e2' })
+})
+
+test('a refused key, a busy service and a bad request are told apart, without the body', async () => {
+  const kinds = async (status: number) => {
+    serve(() => json({ detail: 'secret detail' }, status))
+
+    return agentClients.capy.remotes({ key }).catch((error: unknown) => {
+      expect(error).toBeInstanceOf(AgentApiError)
+      expect((error as Error).message).not.toContain('secret')
+
+      return (error as AgentApiError).kind
+    })
+  }
+
+  expect(await kinds(401)).toBe('unauthorized')
+  expect(await kinds(403)).toBe('unauthorized')
+  expect(await kinds(429)).toBe('unavailable')
+  expect(await kinds(502)).toBe('unavailable')
+  expect(await kinds(404)).toBe('rejected')
+  globalThis.fetch = (async () => {
+    throw new Error('redirect')
+  }) as unknown as typeof fetch
+  expect(
+    await agentClients.devin
+      .send({ key, org: 'org-team' }, {}, 'hi', 't')
+      .catch((error: unknown) => (error as AgentApiError).kind),
+  ).toBe('unavailable')
+})
+
+test('a Captain chat starts after the newest message, paging forward past older ones', async () => {
+  const seen = serve(({ url }) =>
+    url.endsWith('limit=200')
+      ? json({ items: [{ id: 'e1', source: 'user', text: 'a' }], cursor: 'e1' })
+      : url.endsWith('after=e1')
+        ? json({ items: [{ id: 'e2', source: 'assistant', text: 'b' }], cursor: 'e2' })
+        : json({ items: [], cursor: null }),
+  )
+
+  expect(await agentClients.capy.start({ key }, 'th-1')).toBe('e2')
+  expect(seen.map((call) => call.url.split('?')[1])).toEqual([
+    'limit=200',
+    'limit=200&after=e1',
+    'limit=200&after=e2',
+  ])
+  expect(await agentClients.devin.start({ key, org: 'org-team' }, undefined)).toBeUndefined()
+})
