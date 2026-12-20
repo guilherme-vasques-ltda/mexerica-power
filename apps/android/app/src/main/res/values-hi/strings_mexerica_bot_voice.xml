@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">कनेक्शन जोड़ें</string>
+    <string name="mexerica_voice_short_speech">पढ़कर सुनाना</string>
+    <string name="mexerica_voice_short_live">लाइव आवाज़</string>
+    <string name="mexerica_voice_short_files">टूल</string>
     <string name="mexerica_voice_tab_speech">पढ़कर सुनाना और डिक्टेशन</string>
     <string name="mexerica_voice_tab_live">लाइव बातचीत</string>
     <string name="mexerica_voice_tab_files">ट्रांसक्रिप्शन और अनुवाद</string>

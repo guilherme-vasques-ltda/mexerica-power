@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">সংযোগ যোগ করুন</string>
+    <string name="mexerica_voice_short_speech">পড়ে শোনানো</string>
+    <string name="mexerica_voice_short_live">লাইভ ভয়েস</string>
+    <string name="mexerica_voice_short_files">টুল</string>
     <string name="mexerica_voice_tab_speech">পড়ে শোনানো ও ডিক্টেশন</string>
     <string name="mexerica_voice_tab_live">লাইভ কথোপকথন</string>
     <string name="mexerica_voice_tab_files">ট্রান্সক্রিপশন ও অনুবাদ</string>

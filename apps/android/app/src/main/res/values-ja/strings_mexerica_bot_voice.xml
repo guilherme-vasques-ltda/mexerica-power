@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">接続を追加</string>
+    <string name="mexerica_voice_short_speech">読み上げ</string>
+    <string name="mexerica_voice_short_live">ライブ音声</string>
+    <string name="mexerica_voice_short_files">ツール</string>
     <string name="mexerica_voice_tab_speech">読み上げと音声入力</string>
     <string name="mexerica_voice_tab_live">ライブ会話</string>
     <string name="mexerica_voice_tab_files">文字起こしと翻訳</string>

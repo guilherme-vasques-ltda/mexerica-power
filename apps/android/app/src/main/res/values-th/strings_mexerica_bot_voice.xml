@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">เพิ่มการเชื่อมต่อ</string>
+    <string name="mexerica_voice_short_speech">อ่านออกเสียง</string>
+    <string name="mexerica_voice_short_live">เสียงสด</string>
+    <string name="mexerica_voice_short_files">เครื่องมือ</string>
     <string name="mexerica_voice_tab_speech">การอ่านออกเสียงและการพิมพ์ด้วยเสียง</string>
     <string name="mexerica_voice_tab_live">สนทนาสด</string>
     <string name="mexerica_voice_tab_files">การถอดเสียงและการแปล</string>

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">Tambah koneksi</string>
+    <string name="mexerica_voice_short_speech">Bacakan</string>
+    <string name="mexerica_voice_short_live">Suara langsung</string>
+    <string name="mexerica_voice_short_files">Alat</string>
     <string name="mexerica_voice_tab_speech">Membaca dan dikte</string>
     <string name="mexerica_voice_tab_live">Percakapan langsung</string>
     <string name="mexerica_voice_tab_files">Transkripsi dan terjemahan</string>

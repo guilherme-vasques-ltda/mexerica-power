@@ -402,7 +402,9 @@ class VoiceSettingsScreenTest {
             compose.onNodeWithTag("mexerica-voice-tab-$tab").performClick()
             compose.waitUntil(10_000) {
                 hits.any { it.path.endsWith("/settings/$area") } &&
-                    compose.onAllNodesWithTag("mexerica-bot-voice-apply").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithTag("mexerica-bot-voice-apply").fetchSemanticsNodes().any {
+                        androidx.compose.ui.semantics.SemanticsProperties.Disabled !in it.config
+                    }
             }
             compose.onNodeWithTag("mexerica-bot-voice-all").assertIsDisplayed().assertIsSelected()
             compose.onNodeWithTag("mexerica-bot-voice-bot-bot-a").assertIsDisplayed()

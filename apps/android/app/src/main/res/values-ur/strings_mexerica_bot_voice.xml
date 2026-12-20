@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">کنکشن شامل کریں</string>
+    <string name="mexerica_voice_short_speech">پڑھ کر سنانا</string>
+    <string name="mexerica_voice_short_live">لائیو آواز</string>
+    <string name="mexerica_voice_short_files">ٹولز</string>
     <string name="mexerica_voice_tab_speech">پڑھ کر سنانا اور ڈکٹیشن</string>
     <string name="mexerica_voice_tab_live">لائیو گفتگو</string>
     <string name="mexerica_voice_tab_files">ٹرانسکرپشن اور ترجمہ</string>

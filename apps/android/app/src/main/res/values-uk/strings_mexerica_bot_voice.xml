@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">Додати підключення</string>
+    <string name="mexerica_voice_short_speech">Читання</string>
+    <string name="mexerica_voice_short_live">Живий голос</string>
+    <string name="mexerica_voice_short_files">Інструменти</string>
     <string name="mexerica_voice_tab_speech">Читання й диктування</string>
     <string name="mexerica_voice_tab_live">Жива розмова</string>
     <string name="mexerica_voice_tab_files">Транскрипція й переклад</string>

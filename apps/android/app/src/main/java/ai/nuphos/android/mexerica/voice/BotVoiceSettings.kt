@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
@@ -64,10 +66,10 @@ fun interface OwnBots {
 val LocalOwnBots = compositionLocalOf<OwnBots?> { null }
 
 /** The tabs of the Voice screen, as the Bots' voice is set: reading and dictation, live conversation, files. */
-enum class VoiceTab(val tag: String, val title: Int) {
-    Speech("speech", R.string.mexerica_voice_tab_speech),
-    Live("live", R.string.mexerica_voice_tab_live),
-    Files("files", R.string.mexerica_voice_tab_files),
+enum class VoiceTab(val tag: String, val title: Int, val shortTitle: Int) {
+    Speech("speech", R.string.mexerica_voice_tab_speech, R.string.mexerica_voice_short_speech),
+    Live("live", R.string.mexerica_voice_tab_live, R.string.mexerica_voice_short_live),
+    Files("files", R.string.mexerica_voice_tab_files, R.string.mexerica_voice_short_files),
 }
 
 @Composable
@@ -75,8 +77,9 @@ internal fun VoiceTabs(tab: VoiceTab, onPick: (VoiceTab) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("mexerica-voice-tabs"),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         VoiceTab.entries.forEach { entry ->
-            FilterChip(selected = entry == tab, onClick = { onPick(entry) }, label = { Text(stringResource(entry.title)) },
-                modifier = Modifier.testTag("mexerica-voice-tab-${entry.tag}"))
+            val title = stringResource(entry.title)
+            FilterChip(selected = entry == tab, onClick = { onPick(entry) }, label = { Text(stringResource(entry.shortTitle)) },
+                modifier = Modifier.testTag("mexerica-voice-tab-${entry.tag}").semantics { contentDescription = title })
         }
     }
 }

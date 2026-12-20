@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">新增連線</string>
+    <string name="mexerica_voice_short_speech">朗讀</string>
+    <string name="mexerica_voice_short_live">即時語音</string>
+    <string name="mexerica_voice_short_files">工具</string>
     <string name="mexerica_voice_tab_speech">朗讀與聽寫</string>
     <string name="mexerica_voice_tab_live">即時對話</string>
     <string name="mexerica_voice_tab_files">轉錄與翻譯</string>

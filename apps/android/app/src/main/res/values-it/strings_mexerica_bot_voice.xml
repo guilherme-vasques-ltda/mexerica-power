@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_add_connection">Aggiungi connessione</string>
+    <string name="mexerica_voice_short_speech">Lettura</string>
+    <string name="mexerica_voice_short_live">Voce dal vivo</string>
+    <string name="mexerica_voice_short_files">Strumenti</string>
     <string name="mexerica_voice_tab_speech">Lettura e dettatura</string>
     <string name="mexerica_voice_tab_live">Conversazione dal vivo</string>
     <string name="mexerica_voice_tab_files">Trascrizione e traduzione</string>
