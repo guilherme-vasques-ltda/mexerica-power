@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- task card, state board and grouped board share this view module */
 import { Columns3, GripVertical, LayoutGrid, Rows3 } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { TaskLifecycleMenu } from '../conversation-lifecycle/TaskLifecycleActions'
+import { WokeBadge } from '../conversation-lifecycle/WokeBadge'
 
 import { TaskDeliverySummary } from './deliverables/DeliverySummary'
 import { countText } from './labels'
@@ -76,9 +79,20 @@ type CardProps = {
   inStateColumn?: boolean
   /** Where a done task offers its delivery summary, when the page knows the project. */
   summary?: SummaryProps
+  /** The server announced lifecycle and the local switch is on. */
+  showLifecycle?: boolean
 }
 
-export function TaskCard({ task, now, onAct, move, draggable, inStateColumn, summary }: CardProps) {
+export function TaskCard({
+  task,
+  now,
+  onAct,
+  move,
+  draggable,
+  inStateColumn,
+  summary,
+  showLifecycle = false,
+}: CardProps) {
   return (
     <article
       className="projects-taskcard"
@@ -95,6 +109,7 @@ export function TaskCard({ task, now, onAct, move, draggable, inStateColumn, sum
       </strong>
       <span className="projects-taskcard-meta">
         {inStateColumn ? <span /> : <StateWord state={task.state} />}
+        {showLifecycle && <WokeBadge reason={task.lifecycle?.wokeReason} />}
         <span className="text-tertiary">{sinceLabel(task.lastActivityAt, now)}</span>
       </span>
       <WhoCell task={task} />
@@ -114,6 +129,14 @@ export function TaskCard({ task, now, onAct, move, draggable, inStateColumn, sum
         )}
         <span className="flex items-center gap-2">
           {summary && <TaskDeliverySummary task={task} summary={summary} />}
+          {showLifecycle && task.lifecycle && task.sessionId && summary && (
+            <TaskLifecycleMenu
+              teamId={summary.teamId}
+              sessionId={task.sessionId}
+              lifecycle={task.lifecycle}
+              canArchive={task.canArchive}
+            />
+          )}
           <button
             type="button"
             className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}
@@ -153,11 +176,12 @@ export function TaskCards({
   onAct,
   move,
   summary,
+  showLifecycle,
 }: Omit<CardProps, 'task'> & { tasks: AreaTask[] }) {
   return (
     <div className="projects-cards">
       {tasks.map((task) => (
-        <TaskCard key={task.ref} {...{ task, now, onAct, move, summary }} />
+        <TaskCard key={task.ref} {...{ task, now, onAct, move, summary, showLifecycle }} />
       ))}
     </div>
   )
@@ -169,11 +193,13 @@ export function StateBoard({
   now,
   onAct,
   summary,
+  showLifecycle,
 }: {
   tasks: AreaTask[]
   now: number
   onAct: (task: AreaTask) => void
   summary?: SummaryProps
+  showLifecycle?: boolean
 }) {
   return (
     <div className="projects-board">
@@ -201,6 +227,7 @@ export function StateBoard({
                   onAct={onAct}
                   inStateColumn
                   summary={summary}
+                  showLifecycle={showLifecycle}
                 />
               )}
             />
@@ -218,12 +245,14 @@ export function GroupBoard({
   onAct,
   onMove,
   summary,
+  showLifecycle,
 }: {
   views: AreaGroupView[]
   now: number
   onAct: (task: AreaTask) => void
   onMove: (task: AreaTask, to: string | null) => void
   summary?: SummaryProps
+  showLifecycle?: boolean
 }) {
   const [over, setOver] = useState<string | null>(null)
   const [hint, setHint] = useState(() => !dragHintSeen())
@@ -283,6 +312,7 @@ export function GroupBoard({
                     draggable
                     move={{ groups: views, current: view.id, onMove }}
                     summary={summary}
+                    showLifecycle={showLifecycle}
                   />
                 )}
               />

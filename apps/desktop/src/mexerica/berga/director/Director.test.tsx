@@ -27,6 +27,7 @@ let stale = false
 let mode = 'learning'
 let logEntries: unknown[] = []
 let directorLines: unknown[] | undefined = []
+let lessonRows: unknown[] = []
 
 const view = () => ({
   revision,
@@ -40,6 +41,7 @@ const answers: Partial<Record<BergaOperation['kind'], () => unknown>> = {
   capabilities: () => capabilities,
   director: view,
   directorLog: () => ({ entries: logEntries }),
+  directorLessons: () => ({ lessons: lessonRows }),
   directorWake: view,
   brief: () => ({
     items: [
@@ -84,6 +86,7 @@ Object.assign(dom, {
 
 const { DirectorEntry } = await import('./DirectorEntry')
 const { DirectorBody } = await import('./DirectorWindow')
+const { DirectorLessons } = await import('./DirectorLessons')
 const { BriefPanel } = await import('../BriefPanel')
 const { queryClient } = await import('../../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
@@ -102,6 +105,7 @@ beforeEach(() => {
   stale = false
   mode = 'learning'
   logEntries = []
+  lessonRows = []
   dom.localStorage.clear()
   directorLines = []
   dom.document.body.innerHTML = ''
@@ -296,5 +300,45 @@ test('an older brief without the director field still renders the item', async (
 
   assert.match(shown.text(), /Resumo do Diretor/)
   assert.doesNotMatch(shown.text(), /Director summary/)
+  await shown.unmount()
+})
+
+test('lessons display optional evidence, confidence, and uncertain attribution badges', async () => {
+  lessonRows = [
+    {
+      id: 'l1',
+      scope: 'general',
+      words: 'ship it',
+      meaning: 'Wait for release approval first.',
+      evidence: 'Owner paused release in PR #42',
+      confidence: 'high',
+      confounded: true,
+      createdAt: '2026-12-17T20:00:00Z',
+      updatedAt: '2026-12-17T20:00:00Z',
+      via: 'chat',
+    },
+    {
+      id: 'l2',
+      scope: 'general',
+      words: 'legacy rule',
+      meaning: 'Older lesson without grounding metadata.',
+      createdAt: '2026-12-17T20:00:00Z',
+      updatedAt: '2026-12-17T20:00:00Z',
+      via: 'window',
+    },
+  ]
+  const shown = await render(
+    createElement(DirectorLessons, {
+      teamId: 't1',
+      userId: 'u1',
+      tasks: [],
+      onBack: () => opened.push('back'),
+    }),
+  )
+
+  assert.match(shown.text(), /Owner paused release in PR #42/)
+  assert.match(shown.text(), /High confidence/)
+  assert.match(shown.text(), /Uncertain attribution/)
+  assert.match(shown.text(), /legacy rule/)
   await shown.unmount()
 })

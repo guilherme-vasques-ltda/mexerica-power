@@ -154,3 +154,31 @@ test('spawn failures map to failed and leave no registry entry', () => {
   )
   assert.deepEqual(noPidRegistry.activePids(), [])
 })
+
+test('keeps a process in the registry when killing fails so a later stop retries', async () => {
+  let attempts = 0
+  const ended: FakeChild[] = []
+  const child = new FakeChild(200)
+  const registry = new ProcessRegistry(
+    () => child as unknown as ChildProcess,
+    (current) => {
+      attempts += 1
+      if (attempts === 1) return Promise.reject(new Error('still alive'))
+      ended.push(current as unknown as FakeChild)
+
+      return Promise.resolve()
+    },
+  )
+
+  registry.start({ file: 'emulator', args: ['-avd', 'one'] }, { ownerId: 'a', key: 'avd:one' })
+  await assert.rejects(
+    registry.stopKey('avd:one'),
+    (error: unknown) => error instanceof MobileSimulatorFailure && error.code === 'failed',
+  )
+  assert.deepEqual(registry.activePids(), [200])
+  assert.equal(registry.hasKey('avd:one'), true)
+  assert.equal(await registry.stopKey('avd:one'), true)
+  assert.equal(attempts, 2)
+  assert.deepEqual(ended, [child])
+  assert.deepEqual(registry.activePids(), [])
+})

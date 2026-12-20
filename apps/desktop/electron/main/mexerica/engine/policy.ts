@@ -1,8 +1,11 @@
 import { lstatSync } from 'node:fs'
 import path from 'node:path'
 
+import { isOfficialOpenAi } from '../compatible-provider-bridge.ts'
+
 import { engineProvider } from './inventory.ts'
 
+import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { EngineTool } from './turn.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 
@@ -69,16 +72,25 @@ export function checkedTools(tools: readonly EngineTool[]) {
   }))
 }
 
+export function engineProtocol(
+  { protocol, baseUrl }: { protocol: CompatibleProtocol; baseUrl: string },
+  managed: boolean,
+): ProviderProtocol {
+  return !managed && protocol === 'openai-chat' && isOfficialOpenAi(baseUrl)
+    ? 'openai-responses'
+    : protocol
+}
+
 export function expectedSettings(
   origin: string,
-  protocol: CompatibleProtocol,
+  protocol: ProviderProtocol,
   model: string,
   tools: readonly EngineTool[],
 ) {
   return {
-    provider: engineProvider,
+    provider: protocol === 'openai-responses' ? 'openai' : engineProvider,
     baseUrl: origin,
-    api: protocol === 'anthropic-messages' ? 'anthropic-messages' : 'openai-completions',
+    api: protocol === 'openai-chat' ? 'openai-completions' : protocol,
     model,
     tools: tools.map(({ name }) => name),
   }

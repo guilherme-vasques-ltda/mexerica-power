@@ -12,6 +12,9 @@ browser API, so both sides import the same file.
   every value under a secret-looking key hidden whole (numbers and booleans stay, so counts
   survive), Errors kept as Errors with message, stack, cause and own fields cleaned. It stops at
   `MAX_DEPTH` levels and at cycles, and never changes the original.
+- `stripInvisibleChars(text)` (`./invisible-chars`) removes hidden characters used to smuggle
+  instructions (Unicode tags, bidi overrides, stray variation selectors) and keeps valid emoji,
+  keycaps and joiners.
 
 `src/cases.ts` is the one table of cases. This package, the server
 (`apps/backend/src/mexerica/redaction`, `lib/posthog.ts`, support reports) and the Desktop

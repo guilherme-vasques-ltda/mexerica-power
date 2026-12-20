@@ -164,7 +164,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     expect(overview.isError, JSON.stringify(overview.content)).not.toBe(true)
     expect(
       Object.keys(overview.structuredContent ?? {}).sort((a, b) => a.localeCompare(b)),
-    ).toEqual(['bots', 'brief', 'more', 'queues', 'recent', 'requests'])
+    ).toEqual(['bots', 'brief', 'delegationGuide', 'more', 'queues', 'recent', 'requests'])
   })
 
   test('"tell Mike the deadline changed": forwarding, stopping and proposing a Bot all refuse, and nothing is created', async () => {

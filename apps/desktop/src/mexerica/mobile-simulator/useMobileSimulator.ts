@@ -12,6 +12,7 @@ import type {
   MobileSimulatorDevice,
   MobileSimulatorDiagnosis,
   MobileSimulatorErrorCode,
+  MobileSimulatorInput,
 } from '../../../shared/mexerica/mobile-simulator.ts'
 
 export function isDeviceOn(device: MobileSimulatorDevice, started: Set<string>): boolean {
@@ -27,7 +28,6 @@ export function useMobileSimulator(teamId: string, ownerId: string, visible: boo
   const [started, setStarted] = useState<Set<string>>(() => new Set())
   const [busy, setBusy] = useState<string | null>(null)
   const [appearance, setAppearance] = useState<MobileSimulatorAppearance | null>(null)
-  const [previewKey, setPreviewKey] = useState(0)
   const generation = useRef(0)
   const mounted = useRef(false)
 
@@ -104,6 +104,7 @@ export function useMobileSimulator(teamId: string, ownerId: string, visible: boo
     setBusy('shutdown')
     const result = await simulatorCall('mobile-simulator:shutdown', teamId, {
       deviceId: device.id,
+      ownerId,
     })
 
     setBusy(null)
@@ -146,7 +147,21 @@ export function useMobileSimulator(teamId: string, ownerId: string, visible: boo
       return
     }
     setAppearance(next)
-    setPreviewKey((value) => value + 1)
+  }
+
+  async function sendInput(device: MobileSimulatorDevice, input: MobileSimulatorInput) {
+    const result = await simulatorCall('mobile-simulator:input', teamId, {
+      deviceId: device.id,
+      input,
+    })
+
+    if (!result.ok) {
+      showError(result.error)
+
+      return false
+    }
+
+    return true
   }
 
   const selected = devices.find((device) => device.id === selectedId) ?? devices.at(0)
@@ -162,12 +177,12 @@ export function useMobileSimulator(teamId: string, ownerId: string, visible: boo
     started,
     busy,
     appearance,
-    previewKey,
     load,
     boot,
     shutdown,
     openSimulator,
     changeAppearance,
+    sendInput,
     showError,
   }
 }
