@@ -66,6 +66,7 @@ async function setup(beforeDelete?: () => Promise<void>) {
     conversationId: 'chat',
     turnId: 'turn',
     sessionEpoch: 'session',
+    authorize: () => Promise.resolve(),
     signal: abort.signal,
     check: () => null,
   }

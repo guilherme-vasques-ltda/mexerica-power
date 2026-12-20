@@ -36,6 +36,7 @@ import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
+import { metaPdfChannels } from './meta-pdf-channels.ts'
 import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
@@ -118,6 +119,7 @@ export const mexericaAppChannels = {
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
   ...responsesAttachmentChannels,
+  ...metaPdfChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),

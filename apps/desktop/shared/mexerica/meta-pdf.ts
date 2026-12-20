@@ -35,6 +35,24 @@ export type MetaPdfResult = {
   coverage: MetaPdfCoverage
 }
 
+export type MetaPdfAvailability = { destination: MetaPdfDestination; expiresAt: number }
+export type MetaPdfReply<T> = { ok: true; value: T } | { ok: false; issue: MetaPdfIssue }
+type Team = { teamId: string }
+type Approval = Team & { approvalId: string }
+
+export type MetaPdfWindowApi = {
+  connection(teamId: string): Promise<MetaPdfConnectionView>
+  connect(
+    input: Team & { key: string; payerLabel: string },
+  ): Promise<MetaPdfReply<MetaPdfConnectionView>>
+  revoke(input: Team & { revision: string }): Promise<MetaPdfReply<null>>
+  test(teamId: string): Promise<MetaPdfReply<MetaPdfAvailability>>
+  available(teamId: string): Promise<MetaPdfAvailability | null>
+  preview(input: Team & { question: string }): Promise<MetaPdfReply<MetaPdfOffer>>
+  run(input: Approval): Promise<MetaPdfReply<MetaPdfResult>>
+  discard(input: Approval): Promise<MetaPdfReply<null>>
+}
+
 export type MetaPdfIssue =
   | 'unavailable'
   | 'invalid_media'
