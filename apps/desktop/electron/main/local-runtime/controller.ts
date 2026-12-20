@@ -148,6 +148,7 @@ export class LocalRuntimeController {
       }),
     )
     if (userId !== this.userId) return this.state()
+    if (signedIn && providers.includes('claude-code')) this.usage.reset('claude-code')
     saveCli(this.deps, this.userId, this.agents)
     this.tunnel?.sendStatus()
     this.changed()
@@ -169,6 +170,7 @@ export class LocalRuntimeController {
   }
   async shutdown(): Promise<void> {
     this.userId = null
+    this.usage.reset('claude-code')
     this.usage.stop()
     this.tunnel?.stop()
     this.tunnel = undefined

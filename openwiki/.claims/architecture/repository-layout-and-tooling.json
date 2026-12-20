@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:e034778f2a0f5fb1724ee631918b2dbf3bd5451ac1928fd0d7ca5704a7a9e37c"
+          "version": "repo-file-v1:sha256:764a4c6a7842ec497f345b77cd465ff0b68c88763392a836dabb72b6fe8a3690"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:e034778f2a0f5fb1724ee631918b2dbf3bd5451ac1928fd0d7ca5704a7a9e37c"
+          "version": "repo-file-v1:sha256:764a4c6a7842ec497f345b77cd465ff0b68c88763392a836dabb72b6fe8a3690"
         }
       ]
     },

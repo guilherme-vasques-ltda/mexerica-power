@@ -140,6 +140,35 @@ test(
 )
 
 test(
+  'Claude Code with only a valid one-year token is signed in without asking the CLI',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'claude-setup-status-'))
+    const config = path.join(dir, 'config')
+
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    mkdirSync(config)
+    writeFileSync(path.join(dir, 'claude'), '#!/bin/sh\n[ "$1" = --version ] && echo 2.1.326\n', {
+      mode: 0o700,
+    })
+    writeFileSync(
+      path.join(config, '.nuphos-oauth-token.json'),
+      JSON.stringify({
+        token: 'test-setup',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      }),
+    )
+    const status = await probeAgentCli(
+      'claude-code',
+      { PATH: dir, HOME: dir, CLAUDE_SECURESTORAGE_CONFIG_DIR: config },
+      config,
+    )
+
+    assert.equal(status.installed && status.loggedIn, true)
+  },
+)
+
+test(
   'a Claude login is read from its credential, never by running claude auth status',
   { skip: process.platform === 'win32' },
   async (t) => {

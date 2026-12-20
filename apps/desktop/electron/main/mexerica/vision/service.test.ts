@@ -189,6 +189,39 @@ function imageCard(): ImageConnection {
   }
 }
 
+test('a direct Gemini vision card keeps the existing analysis flow', async (t) => {
+  const { service, connections, input, calls } = await fixture(t)
+  const card = {
+    ...imageCard(),
+    baseUrl: 'https://generativelanguage.googleapis.com./v1beta/openai',
+  }
+
+  connections.list = () => [card]
+  const provider = (await service.providers()).find(({ name }) => name === card.name)
+
+  assert.ok(provider)
+  assert.deepEqual(await service.analyze(1, { ...input, providerId: provider.id }), {
+    ok: true,
+    text: 'Result',
+  })
+  assert.equal(calls.length, 1)
+})
+
+test('a direct vision card cannot pass a Claude sign-in to a compatible API', async (t) => {
+  const { service, connections, input, calls } = await fixture(t)
+  const card = imageCard()
+  let credential = 'fixture-initial-api-key'
+
+  card.readKey = async () => credential
+  connections.list = () => [card]
+  const provider = (await service.providers()).find(({ name }) => name === card.name)
+
+  assert.ok(provider)
+  credential = 'sk-ant-oat01-fixture-not-a-credential'
+  assert.deepEqual(await service.analyze(1, { ...input, providerId: provider.id }), unavailable)
+  assert.deepEqual(calls, [])
+})
+
 test('a direct card can analyze images without an OpenCode profile', async (t) => {
   const { service, account, connections, owner, input, calls } = await fixture(t)
   const card = imageCard()

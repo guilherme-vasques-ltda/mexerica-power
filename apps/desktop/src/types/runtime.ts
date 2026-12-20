@@ -140,6 +140,9 @@ export type RuntimeQuota = {
   fetchedAt: string
   available: boolean
   reason?: string
+  /** Claude Code signed in with a long-lived access code or an API key: the computer does not ask
+   *  Claude for plan usage. Older servers leave it out. */
+  usageUnavailable?: 'unsupported-credential'
   /** The agent could not be reached to ask; the Agents page shows it offline. */
   offline?: true
   plan?: string
