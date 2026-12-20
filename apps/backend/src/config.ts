@@ -55,6 +55,7 @@ import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
+import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
@@ -140,6 +141,7 @@ export const config = {
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),
+  mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),

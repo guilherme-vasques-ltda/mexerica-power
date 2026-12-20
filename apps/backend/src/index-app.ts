@@ -42,6 +42,8 @@ import {
 } from '@/mexerica/idle-compaction/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
+import { OPENAI_ASYNC_PATH } from '@/mexerica/openai-async/privacy'
+import { createOpenAIAsyncRoutes } from '@/mexerica/openai-async/routes'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -213,6 +215,7 @@ app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
+app.route(OPENAI_ASYNC_PATH, createOpenAIAsyncRoutes())
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),

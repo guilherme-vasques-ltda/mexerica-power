@@ -34,6 +34,7 @@ import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
+import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import { SEARCH_TEAM_DATA } from './search-data'
@@ -80,6 +81,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
+  ...OPENAI_ASYNC_TEAM_DATA,
   ...CALENDAR_TEAM_DATA,
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
