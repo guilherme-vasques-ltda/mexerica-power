@@ -35,6 +35,14 @@
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
 
+## Action approval for new conversations (`Settings → Action approval`)
+Choose how new conversations on this computer start: **Approve automatically** (Full Access: the Bot acts without asking) or **Ask first** (Auto Mode: the Bot asks before actions that change something). Each conversation can still switch with the toggle in its composer.
+- **Desktop only for now.** The iPhone, Android and the CLI keep asking first by default until their update.
+- **If you never chose,** new conversations start in **Approve automatically**, but only on a server that checks destructive commands (below). On a server that does not check them yet, such as an older self-hosted server, they start in **Ask first**. The Desktop shows a one-time notice the first time this applies, with a shortcut to Settings.
+- **A choice you made stays.** Picking a mode in Settings, or in the composer of a new conversation, is kept on this computer and always wins over the default. If the app cannot read the saved choice, it asks first.
+- **Some conversations never get Full Access,** whatever you pick: Berga, conversations started by a live voice call and conversations a webhook starts for a Bot.
+- A new Bot starts in Full Access, as before; change it on the Bot's page.
+
 ## Destructive commands always ask, even with Full Access
 Some commands can wipe out work in one step: deleting a whole disk, the home folder or a system folder, erasing a drive, overwriting a repository's history on the remote, deleting a repository, a database, a cloud project or a cluster's resources, and deleting a Box. When a Bot tries one of these, Mexerica shows an approval card in the conversation **even when Full Access is on**. The card has no "always allow" option: each one needs its own yes. In an automatic turn (a schedule or a channel message) with nobody there to answer, the command is not run and the Bot says so. Ordinary commands, such as cleaning a project's build folder or a normal `git push`, keep running without a card under Full Access.
 
