@@ -36,6 +36,7 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaIdleMemoryMinutes } from './config/mexerica-idle-memory'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaWorkflowsEnabled } from './config/mexerica-workflows'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -119,6 +120,7 @@ export const config = {
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
+  mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),

@@ -104,6 +104,7 @@ export async function finishPreviewTurn(args: {
     })
 
     args.emit(await storedTranscriptTail(sessionId, userId, teamId, stored, tail.length))
+    if (run.idleReplay) run.idleReplay.persisted = true
   } catch (err) {
     traceAgentChatError('agent.chat.preview_transcript_persist.error', err, run.trace, {
       message_count: transcriptMessages.length,

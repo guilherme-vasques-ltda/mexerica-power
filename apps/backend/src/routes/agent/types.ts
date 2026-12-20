@@ -4,6 +4,7 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SpanLike } from '@/lib/agent/tracing'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
+import type { IdleReplay } from '@/mexerica/idle-memory/replay'
 import type { UIMessage } from 'ai'
 
 export type AgentChatBody = {
@@ -130,6 +131,7 @@ export type AgentRun = {
   /** Every message the turn started with was a channel's wake-up notice. */
   channelWoken?: boolean
   frames: string[]
+  idleReplay?: IdleReplay
   /** The last runtime snapshot this run carried, to drop an unchanged repeat. */
   lastRuntimeSnapshot?: string
   /** The slash commands a snapshot last carried; later ones leave unchanged ones out. */

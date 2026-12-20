@@ -1,0 +1,136 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { agentRuns } from '@/lib/agent/run-admission'
+import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
+import { logEvent } from '@/lib/observability'
+import { localAdmissionBlocked, readSessionAdmission } from '@/mexerica/session-admission-snapshot'
+
+import type { AgentRun } from '@/routes/agent/types'
+
+const SWEEP_MS = 60_000
+const SCAN_LIMIT = 512
+const CHECK_LIMIT = 8
+
+export async function conversationIdle(
+  run: Pick<AgentRun, 'userId' | 'sessionId'>,
+  cutoff: number,
+) {
+  return Boolean(
+    await agentConversations().findOne(
+      {
+        sessionId: run.sessionId,
+        userId: run.userId,
+        lastActiveAt: { $lte: new Date(cutoff) },
+        'inputRequests.status': { $ne: 'open' },
+        'claudeCodePreviewContext.activeTurnKey': { $exists: false },
+        'claudeCodePreviewContext.activeScheduledTriggerId': { $exists: false },
+        $or: [
+          { runtimeOperation: { $exists: false } },
+          { 'runtimeOperation.expiresAt': { $lte: new Date() } },
+        ],
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
+const defaults = {
+  idle: conversationIdle,
+  clear: async (run: AgentRun) =>
+    (await readSessionAdmission(run.userId, run.sessionId)) === 'clear',
+  async waiting(run: AgentRun) {
+    const actors = new Set([run.userId, run.trace?.userId ?? run.userId])
+
+    for (const actor of actors)
+      if ((await listPendingPreviewWaits(actor, run.sessionId)).length) return true
+
+    return false
+  },
+  current: (run: AgentRun) =>
+    agentRuns.get(run.key) === run && !localAdmissionBlocked(run.userId, run.sessionId),
+}
+
+function candidate(run: AgentRun, cutoff: number) {
+  return (
+    run.done &&
+    run.lastAccessAt <= cutoff &&
+    !run.awaitingDecision &&
+    !run.awaitingAuthorization &&
+    run.subscribers.size === 0 &&
+    run.idleReplay?.candidate()
+  )
+}
+
+export async function relieveIdleRun(run: AgentRun, cutoff: number, deps = defaults) {
+  if (!candidate(run, cutoff) || !(await deps.idle(run, cutoff))) return
+  if (!(await deps.clear(run)) || (await deps.waiting(run))) return
+  const apply = await run.idleReplay?.prepare()
+
+  if (!apply || !(await deps.idle(run, cutoff)) || !(await deps.clear(run))) return
+  if (deps.current(run) && candidate(run, cutoff)) return apply()
+}
+
+export function startIdleReplaySweeper() {
+  const minutes = config.mexericaIdleMemoryMinutes
+
+  if (!minutes) return
+  let cursor = agentRuns.values()
+  let sweeping = false
+  let stopped = false
+  const deps = {
+    ...defaults,
+    current: (run: AgentRun) => !stopped && defaults.current(run),
+  }
+  const sweep = async () => {
+    if (sweeping || stopped) return
+    sweeping = true
+    const cutoff = Date.now() - minutes * 60_000
+    const sessions = new Set<string>()
+    let items = 0
+    let estimatedBytes = 0
+    let checked = 0
+    let skipped = 0
+
+    try {
+      for (let i = 0; i < SCAN_LIMIT && checked < CHECK_LIMIT; i++) {
+        if (stopped) break
+        const next = cursor.next()
+
+        if (next.done) {
+          cursor = agentRuns.values()
+          break
+        }
+        const run = next.value
+
+        if (!candidate(run, cutoff)) continue
+        checked++
+        const result = await relieveIdleRun(run, cutoff, deps).catch(() => {
+          skipped++
+        })
+
+        if (!result) continue
+        sessions.add(run.sessionId)
+        items += result.items
+        estimatedBytes += result.estimatedBytes
+      }
+      if (items || skipped)
+        logEvent('info', 'mexerica.idle_memory.sweep', {
+          sessions: sessions.size,
+          items,
+          estimated_bytes: estimatedBytes,
+          checks_unavailable: skipped,
+        })
+    } finally {
+      sweeping = false
+    }
+  }
+  const timer = setInterval(() => void sweep(), SWEEP_MS)
+
+  timer.unref()
+
+  return () => {
+    stopped = true
+    clearInterval(timer)
+  }
+}

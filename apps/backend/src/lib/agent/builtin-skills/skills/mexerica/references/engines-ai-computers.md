@@ -38,6 +38,8 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 ## Computers (`Settings → Computers & AI`)
 
+- **Server memory:** the server can reduce the memory it uses for finished replies after 15 minutes of inactivity by default. Administrators can change the delay or turn it off. This does not pause the computer, move the conversation, or change how AI running on your computer keeps its working context.
+
 ### Moving a Conversation With Its Files (Desktop)
 - A conversation without a project can move to another computer together with its own files (the files the Bot created or received in that conversation, up to **500 files** and **200 MB**, with each file up to **25 MB**). A conversation in a project keeps moving its project folder as before.
 - Before moving, Desktop asks for confirmation and says how many files and how much space go along ("2 files (3.4 MB) from this conversation go along."); the button reads **Move with files**. If the files do not go along because the setting is off, a file is over the limit (500 files or 200 MB, or 25 MB per file), the destination computer needs an updated Mexerica app, or the files cannot be read there, the button reads **Move without files** and a message says the files do not go along.

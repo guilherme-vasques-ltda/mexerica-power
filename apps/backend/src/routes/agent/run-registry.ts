@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
+import { createIdleReplay } from '@/mexerica/idle-memory/replay'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
@@ -61,6 +62,7 @@ export function createAgentRun(
   const now = Date.now()
   const abortController = new AbortController()
   const channelIds = [...(options.channelIds ?? [])]
+  const idleReplay = createIdleReplay()
 
   // Every replica's readers see the channels it answers, so they show it typing.
   void addRunChannels(userId, streamId, channelIds).catch((err: unknown) => {
@@ -76,7 +78,10 @@ export function createAgentRun(
     ...(options.runtimeOwned ? { runtimeOwned: true } : {}),
     channelIds,
     ...(options.channelWoken ? { channelWoken: true } : {}),
-    frames: [],
+    get frames() {
+      return idleReplay.read()
+    },
+    idleReplay,
     done: false,
     abortController,
     subscribers: new Set(),
