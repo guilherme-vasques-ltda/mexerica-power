@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Desenvolvimento",
+  "avatar": "automango",
+  "summary": "Separa falhas reais, testes instáveis e quedas de infraestrutura, apontando a causa e mantendo lista dos testes que mais falham.",
+  "highlights": [
+    "Classifica cada falha em: erro real, teste instável ou problema de infraestrutura",
+    "Lê sempre o primeiro erro de verdade antes dos ecos que vêm depois",
+    "Aponta a mudança que iniciou a quebra e registra testes instáveis recorrentes",
+    "Só abre correção ou altera qualquer coisa depois da sua aprovação"
+  ],
+  "examples": [
+    "Esse teste quebrou no meu envio: foi erro real ou instabilidade?",
+    "Qual mudança começou a quebrar a verificação principal desta semana?",
+    "Resume os testes instáveis que mais atrasaram o time nos últimos dias."
+  ]
+}

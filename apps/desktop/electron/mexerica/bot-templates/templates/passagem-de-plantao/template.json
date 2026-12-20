@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Incidentes e plantão",
+  "avatar": "jamelao",
+  "summary": "Prepara o resumo de passagem de plantão com alertas, incidentes, pendências em aberto e o que exige atenção primeiro.",
+  "highlights": [
+    "Junta alertas, incidentes e riscos em aberto em um resumo curto de leitura rápida",
+    "Mostra o que ainda está bloqueado, há quanto tempo e quem precisa decidir",
+    "Sinaliza alertas repetitivos ou falsos para o time reduzir barulho na próxima semana",
+    "Só envia ou publica o resumo depois da sua confirmação explícita"
+  ],
+  "examples": [
+    "Monta a passagem de plantão desta semana para quem vai assumir na segunda.",
+    "Quais alertas dispararam mais vezes sem necessidade e merecem ajuste?",
+    "Resume em menos de 10 linhas o que mudou, o que está travado e o que precisa de decisão."
+  ]
+}
