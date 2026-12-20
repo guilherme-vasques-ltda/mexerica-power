@@ -205,7 +205,7 @@ export async function transcribeTeamRecording(
     signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
   }).catch(() => null)
 
-  if (response && !response.ok) await response.body?.cancel().catch(() => undefined)
+  if (response && !response.ok) await response.body?.cancel().catch(() => null)
   const transcript = response?.ok
     ? openAITranscriptOf(await readAnswer(response).catch(() => null))
     : null

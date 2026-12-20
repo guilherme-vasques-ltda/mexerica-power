@@ -122,6 +122,7 @@ describe('POST /teams/:teamId/voice-transcriptions', () => {
     ['ja', 'japanese'],
   ])('returns the existing language name for %s without rewriting text', async (code, language) => {
     const text = '  你好 / sample.\n'
+
     answer = () => Response.json({ text, languages: [{ code }] })
 
     const res = await transcribe({ file: audio, prompt: '   ' })
