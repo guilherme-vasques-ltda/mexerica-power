@@ -18,6 +18,14 @@ const provider = (id: string) => {
   return entry
 }
 
+test('Concentrate offers neither Argon nor an automatic replacement as a fallback', () => {
+  const fallback = provider('concentrate').fallbackModels
+
+  assert.ok(fallback?.length)
+  assert.ok(!fallback.includes('gemini-4-argon'))
+  assert.ok(!fallback.includes('gemini-4-carbon'))
+})
+
 test('every provider family in the pinned catalog is represented without duplicate aliases', () => {
   const active = CONNECT_AI_PROVIDERS.map(({ id }) => id)
   const pending = PENDING_PI_PROVIDERS.map(([id]) => id)

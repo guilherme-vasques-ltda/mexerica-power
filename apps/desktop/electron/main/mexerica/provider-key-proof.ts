@@ -12,6 +12,8 @@ import { compatibleHeaders } from './compatible-provider-bridge.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 
+export { connectAiProviderFor }
+
 /** Why the key failed, none when nothing answered; undefined when it was proved or needs none. */
 export async function provedKeyFailure(
   baseUrl: string,

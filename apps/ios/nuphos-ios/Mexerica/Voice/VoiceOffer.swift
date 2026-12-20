@@ -174,13 +174,17 @@ private struct VoiceOfferLoader: ViewModifier {
     @Environment(AuthSession.self) private var session
 
     func body(content: Content) -> some View {
-        content.task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)|\(session.user?.id ?? "")") {
-            VoiceOffer.shared.signedIn(session.user?.id, token: session.token)
-            await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
-            let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
-            if offer?.keys.isEmpty != false { await VoiceOffer.shared.refreshSaved(token: session.token) }
-            await VoiceOffer.shared.refreshTranscription(token: session.token)
-        }
+        content
+        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+            .onChange(of: session.token) { _, token in CarPlayDiagnostics.sessionChanged(to: token) }
+        #endif
+            .task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)|\(session.user?.id ?? "")") {
+                VoiceOffer.shared.signedIn(session.user?.id, token: session.token)
+                await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
+                let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
+                if offer?.keys.isEmpty != false { await VoiceOffer.shared.refreshSaved(token: session.token) }
+                await VoiceOffer.shared.refreshTranscription(token: session.token)
+            }
     }
 }
 
