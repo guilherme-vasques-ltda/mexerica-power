@@ -375,6 +375,5 @@
   "Enter a tag like tag:nuphos before enabling private network access": "Enter a tag like tag:mexerica before enabling private network access",
   "Nuphos sends a POST with a JSON body to this URL when a chosen event happens.": "Mexerica notifies this address when one of the events you choose happens.",
   "Headers": "Extra information (headers)",
-  "Sent with every request, e.g. Authorization: Bearer <key>. Values are stored encrypted and never shown again.": "Optional. Sent with every notice, e.g. Authorization: Bearer <key>. Each notice is a POST request with a JSON body. Values are stored encrypted and never shown again.",
   "Local exec": "This computer"
 }

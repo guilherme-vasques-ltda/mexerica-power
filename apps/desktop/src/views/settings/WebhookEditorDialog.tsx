@@ -80,7 +80,7 @@ function HeaderFields({
       <legend className="mb-1.5 text-[12.5px] font-medium text-secondary">{t('Headers')}</legend>
       <p className="mb-2 text-[12px] text-tertiary">
         {t(
-          'Sent with every request, e.g. Authorization: Bearer <key>. Values are stored encrypted and never shown again.',
+          'Optional. Sent with every notice, e.g. Authorization: Bearer <key>. Each notice is a POST request with a JSON body. Values are stored encrypted and never shown again.',
         )}
       </p>
       <div className="space-y-2">
