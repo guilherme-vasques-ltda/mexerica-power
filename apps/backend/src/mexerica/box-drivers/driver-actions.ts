@@ -5,8 +5,8 @@ import { AppError } from '@/lib/errors'
 import { DRIVER_METHOD, declaredActions, driverActionOf, isDestructiveBoxAction } from './actions'
 import { endCloudMachine, ref, resumeCloudMachine } from './lifecycle'
 
-import type { BoxToolCtx, BoxToolDeps, UpdateBoxInput } from './tool-types'
-import type { BoxDriver } from './types'
+import type { BoxConfirm, BoxToolCtx, BoxToolDeps, UpdateBoxInput } from './tool-types'
+import type { BoxDriver, CloudMachineRef } from './types'
 
 export function requireBoxDriver(deps: BoxToolDeps, provider: string): BoxDriver {
   const driver = deps.lifecycle.drivers.boxDriver(provider)
@@ -22,10 +22,21 @@ function need<T>(value: T | undefined, field: string, action: string): T {
   return value
 }
 
+/** A snapshot of this machine, checked where the driver can list them, before anything changes. */
+async function ownSnapshot(driver: BoxDriver, machine: CloudMachineRef, snapshotId: string) {
+  const own = await driver.listSnapshots?.(machine)
+
+  if (own && !own.some((snapshot) => snapshot.snapshotId === snapshotId))
+    throw new AppError(404, 'not_found', 'This computer has no such snapshot. See list_snapshots.')
+
+  return snapshotId
+}
+
 export async function updateDriverBox(
   ctx: BoxToolCtx,
   input: UpdateBoxInput & { provider: string },
   deps: BoxToolDeps,
+  confirm: BoxConfirm,
 ) {
   const { provider, deviceId, action } = input
   const driver = requireBoxDriver(deps, provider)
@@ -39,8 +50,14 @@ export async function updateDriverBox(
   if (row?.teamId !== ctx.teamId || row.provider !== provider || row.endingAt)
     throw new AppError(404, 'not_found', `${deviceId} is not a computer from ${provider} here.`)
   const done = { deviceId, provider, action, done: true }
+  const ask = (more: { snapshot?: string; detail?: string } = {}) =>
+    confirm({ deviceId, box: device.label, ...more })
 
-  if (action === 'delete') return await endCloudMachine(deps.lifecycle, row).then(() => done)
+  if (action === 'delete') {
+    await ask()
+
+    return await endCloudMachine(deps.lifecycle, row).then(() => done)
+  }
   const driverAction = driverActionOf(action)
 
   if (!driverAction || !driver[DRIVER_METHOD[driverAction]])
@@ -62,25 +79,44 @@ export async function updateDriverBox(
       return { ...done, ...(await driver.snapshot?.(machine, input.name)) }
     case 'list_snapshots':
       return { ...done, snapshots: (await driver.listSnapshots?.(machine)) ?? [] }
-    case 'delete_snapshot':
-      await driver.deleteSnapshot?.(machine, need(input.snapshotId, 'snapshotId', action))
+    case 'delete_snapshot': {
+      const snapshotId = await ownSnapshot(
+        driver,
+        machine,
+        need(input.snapshotId, 'snapshotId', action),
+      )
+
+      await ask({ snapshot: snapshotId })
+      await driver.deleteSnapshot?.(machine, snapshotId)
 
       return done
+    }
     case 'restore': {
-      const snapshotId = need(input.snapshotId, 'snapshotId', action)
+      const snapshotId = await ownSnapshot(
+        driver,
+        machine,
+        need(input.snapshotId, 'snapshotId', action),
+      )
 
+      await ask({ snapshot: snapshotId })
       if (row.deviceId) await deps.lifecycle.protect(row.userId, row.deviceId)
       await driver.restore?.(machine, snapshotId)
 
       return done
     }
-    case 'resize':
-      await driver.resize?.(machine, need(input.size, 'size', action))
+    case 'resize': {
+      const size = need(input.size, 'size', action)
+
+      await ask({ detail: size })
+      await driver.resize?.(machine, size)
 
       return done
+    }
     case 'extend': {
-      const until = new Date(deps.now().getTime() + need(input.hours, 'hours', action) * 3_600_000)
+      const hours = need(input.hours, 'hours', action)
+      const until = new Date(deps.now().getTime() + hours * 3_600_000)
 
+      await ask({ detail: `${String(hours)} h` })
       await driver.extend?.(machine, until)
       if (row.ephemeral) await deps.lifecycle.machines.setExpiresAt(row._id, until)
 

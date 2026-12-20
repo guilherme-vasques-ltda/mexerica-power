@@ -50,6 +50,11 @@ export function fakeInstabox(machines: Record<string, string>, snapshots: FakeSn
       }
       if (rest === 'restore')
         return Response.json({ id: 'op_1', state: 'running' }, { status: 202 })
+      if (rest === 'stop' || rest === 'start') {
+        machines[id] = rest === 'stop' ? 'stopped' : 'running'
+
+        return Response.json({ id: `op_${rest}`, type: rest, state: 'succeeded' }, { status: 202 })
+      }
 
       return Response.json(machine(id))
     },

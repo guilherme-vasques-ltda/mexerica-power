@@ -15,8 +15,11 @@ import { parseObjectId } from '@/lib/objectid'
 import { announcedBoxProviders } from '@/mexerica/box-drivers/providers'
 import {
   UPDATE_BOX_ACTIONS_HELP,
+  assertBoxAction,
   assertBoxCreation,
   boxProviderField,
+  boxToolDeps,
+  confirmBoxAction,
   createDriverBox,
   isInstabox,
   isOriginBoxCall,
@@ -31,6 +34,7 @@ import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
 import type { AgentDevice } from '@/lib/agent/devices/store'
+import type { BoxToolDeps } from '@/mexerica/box-drivers/tools'
 
 /** A fresh machine joins in about 20 s; the tool waits a little longer than the backend does. */
 const JOIN_WAIT_MS = 4 * 60_000
@@ -88,6 +92,7 @@ async function requireAgentBox(
 export function boxToolModule(
   ctx: PreviewToolContext,
   options: Parameters<typeof toolModuleFromAiSdkTools>[1] = {},
+  boxDeps: Partial<BoxToolDeps> = {},
 ): PreviewToolModule {
   return toolModuleFromAiSdkTools(
     {
@@ -139,7 +144,8 @@ export function boxToolModule(
           })
           .strict(),
         execute: async ({ accountId, name, vcpus, provider }) => {
-          if (provider && !isInstabox(provider)) return createDriverBox(ctx, provider)
+          if (provider && !isInstabox(provider))
+            return createDriverBox(ctx, provider, boxToolDeps(boxDeps))
           const accounts = await teamAccounts(ctx)
           const account = accountId ?? (accounts.length === 1 ? accounts[0]?.id : undefined)
 
@@ -151,7 +157,7 @@ export function boxToolModule(
             )
           if ((await deviceAccessDeps.role(ctx.userId, ctx.teamId)) !== 'ADMINISTRATOR')
             throw new Error('Only a team administrator can create a Box.')
-          await assertBoxCreation(ctx, 'instabox')
+          await assertBoxCreation(ctx, 'instabox', boxToolDeps(boxDeps), name ?? 'Agent Box')
           const device = await createBox(ctx.userId, ctx.teamId, name ?? 'Agent Box', {
             vcpus,
             accountId: account,
@@ -201,13 +207,27 @@ export function boxToolModule(
           const { deviceId, action } = input
 
           if (!isOriginBoxCall(input))
-            return updateBox(ctx, input, (level) => requireAgentBox(ctx, deviceId, level))
+            return updateBox(
+              ctx,
+              input,
+              (level) => requireAgentBox(ctx, deviceId, level),
+              boxToolDeps(boxDeps),
+            )
+          if (action === 'delete') assertBoxAction(ctx, action)
           const device = await requireAgentBox(
             ctx,
             deviceId,
             action === 'delete' ? 'owner' : 'manage',
           )
           const { userId } = device
+
+          if (action === 'delete')
+            await confirmBoxAction(
+              ctx,
+              'instabox',
+              { action, deviceId, box: device.label },
+              boxToolDeps(boxDeps),
+            )
 
           if (action === 'stop') await pauseBox(userId, deviceId)
           if (action === 'start') await resumeBox(userId, deviceId)

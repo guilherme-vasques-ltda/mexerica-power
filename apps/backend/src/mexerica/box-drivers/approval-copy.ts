@@ -1,5 +1,5 @@
 // What the approval card asks before a Box action that cannot be undone, in the language the
-// account picked. Deleting the Box itself is worded by the command guard; these are the others.
+// account picked. Deleting the Box itself is worded in card-copy.ts; these are the snapshot ones.
 import type { DestructiveBoxAction } from './actions'
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 

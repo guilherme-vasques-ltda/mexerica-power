@@ -10,13 +10,15 @@ import { boxConnection } from '@/lib/agent/devices/box-instabox-account'
 import { QUICK_TIMEOUT_MS } from '@/lib/agent/devices/box-instabox-client'
 import { boxSize } from '@/lib/agent/devices/box-instabox-limit'
 
-import { BOX_TOOL_ACTIONS, isDestructiveBoxAction, isSpendingBoxAction } from './actions'
+import { BOX_TOOL_ACTIONS, isDestructiveBoxAction } from './actions'
+import { askBoxCard, confirmOnCard } from './approval'
 import { requireBoxDriver, updateDriverBox } from './driver-actions'
 import { updateInstaboxBox } from './instabox-tool'
 import { cloudMachineLifecycleDeps, ref } from './lifecycle'
 
 import type { BoxToolAction } from './actions'
-import type { BoxToolCtx, BoxToolDeps, UpdateBoxInput } from './tool-types'
+import type { BoxCardRequest } from './approval'
+import type { BoxConfirm, BoxToolCtx, BoxToolDeps, UpdateBoxInput } from './tool-types'
 import type { BoxDriver } from './types'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
@@ -51,7 +53,9 @@ export const updateBoxFields = {
 export const UPDATE_BOX_ACTIONS_HELP =
   ' Besides stop, start and delete, a Box may offer snapshot, list_snapshots, delete_snapshot ' +
   '(cannot be undone), restore (puts its disks back to one of its snapshots, losing what changed ' +
-  'since), resize, extend, fork and expose_port; list_boxes says which, and the rest are refused.'
+  'since), resize (shuts the Box down first), extend, fork and expose_port; list_boxes says ' +
+  'which, and the rest are refused. delete, delete_snapshot and restore wait for the person to ' +
+  'approve them on a card in the conversation.'
 
 /** The origin's own calls: stop, start and delete of an instabox Box. */
 export const isOriginBoxCall = ({
@@ -62,31 +66,57 @@ export const isOriginBoxCall = ({
 
 export const isInstabox = (provider: string | undefined) => !provider || provider === 'instabox'
 
-/** An automation or a schedule starts a turn with nobody there to ask. */
-const withPerson = (ctx: BoxToolCtx) => ctx.turnOrigin !== 'trigger'
+/**
+ * A person is there only in a turn they started and are watching: an automation, a schedule, a
+ * turn with no origin and one another thread woke all count as nobody there.
+ */
+const withPerson = (ctx: BoxToolCtx) => ctx.turnOrigin === 'user' && ctx.turnHuman === true
+
+/** Spending passes the account's limit, or, where no limit applies yet, the person's yes. */
+async function confirmSpending(
+  ctx: BoxToolCtx,
+  provider: string,
+  request: BoxCardRequest,
+  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'>,
+) {
+  if (!(await deps.withinAccountLimit(ctx, provider, request.action)))
+    await confirmOnCard(ctx, request, deps.card)
+}
 
 /** Creating a machine: only in a turn a person started, and within the account's limit. */
 export async function assertBoxCreation(
   ctx: BoxToolCtx,
   provider: string,
-  deps: Pick<BoxToolDeps, 'withinAccountLimit'> = defaultBoxToolDeps(),
+  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'> = defaultBoxToolDeps(),
+  box = provider,
 ): Promise<void> {
   if (!withPerson(ctx))
     throw new Error(
       'A computer is created only in a turn a person started. Ask the person to create it.',
     )
-  await deps.withinAccountLimit(ctx, provider, 'create')
+  await confirmSpending(ctx, provider, { action: 'create', deviceId: '', box }, deps)
 }
 
-export async function assertBoxAction(
+/** Every action update_box adds, and delete, runs only in a turn a person started. */
+export function assertBoxAction(ctx: BoxToolCtx, action: BoxToolAction): void {
+  if (action !== 'stop' && action !== 'start' && !withPerson(ctx))
+    throw new Error(
+      `update_box ${action} runs only in a turn a person started, who is asked first.`,
+    )
+}
+
+/** Right before the Box changes: the card for what cannot be undone, the limit for what costs. */
+export async function confirmBoxAction(
   ctx: BoxToolCtx,
   provider: string,
-  action: BoxToolAction,
-  deps: Pick<BoxToolDeps, 'withinAccountLimit'>,
+  request: Omit<BoxCardRequest, 'action'> & { action: BoxToolAction },
+  deps: Pick<BoxToolDeps, 'withinAccountLimit' | 'card'>,
 ): Promise<void> {
-  if ((isDestructiveBoxAction(action) || action === 'fork') && !withPerson(ctx))
-    throw new Error(`${action} runs only in a turn a person started, who is asked first.`)
-  if (isSpendingBoxAction(action)) await deps.withinAccountLimit(ctx, provider, action)
+  const { action } = request
+
+  if (isDestructiveBoxAction(action)) await confirmOnCard(ctx, { ...request, action }, deps.card)
+  if (action === 'resize' || action === 'extend')
+    await confirmSpending(ctx, provider, { ...request, action }, deps)
 }
 
 /** The machines of `provider` this caller may use, with what the provider says of each. */
@@ -156,12 +186,20 @@ export async function updateBox(
 ) {
   const provider = input.provider ?? 'instabox'
 
-  await assertBoxAction(ctx, provider, input.action, deps)
+  assertBoxAction(ctx, input.action)
+  const confirm: BoxConfirm = (request) =>
+    confirmBoxAction(ctx, provider, { ...request, action: input.action }, deps)
 
   return isInstabox(input.provider)
-    ? updateInstaboxBox(input, originBox, deps)
-    : updateDriverBox(ctx, { ...input, provider }, deps)
+    ? updateInstaboxBox(input, originBox, deps, confirm)
+    : updateDriverBox(ctx, { ...input, provider }, deps, confirm)
 }
+
+/** The production dependencies with the ones a caller passes in their place. */
+export const boxToolDeps = (overrides: Partial<BoxToolDeps> = {}): BoxToolDeps => ({
+  ...defaultBoxToolDeps(),
+  ...overrides,
+})
 
 export function defaultBoxToolDeps(): BoxToolDeps {
   return {
@@ -169,7 +207,8 @@ export function defaultBoxToolDeps(): BoxToolDeps {
     access: (ctx, deviceId, level) => requireDeviceAccess(ctx.userId, ctx.teamId, deviceId, level),
     instaboxConnection: (box) => boxConnection(box, QUICK_TIMEOUT_MS),
     instaboxSize: (vcpus, box) => boxSize(vcpus, box),
-    withinAccountLimit: async () => {},
+    withinAccountLimit: () => Promise.resolve(false),
+    card: askBoxCard,
     now: () => new Date(),
   }
 }

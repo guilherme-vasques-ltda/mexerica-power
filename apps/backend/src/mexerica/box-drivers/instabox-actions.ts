@@ -67,7 +67,11 @@ export async function listMachineSnapshots(
     .map(view)
 }
 
-async function requireOwnSnapshot(conn: ConnectionOptions, sandboxId: string, snapshotId: string) {
+export async function requireOwnSnapshot(
+  conn: ConnectionOptions,
+  sandboxId: string,
+  snapshotId: string,
+) {
   const snapshot = await Sandbox.getSnapshot(snapshotId, conn).catch((error: unknown) => {
     if (error instanceof InstaboxError && error.status === 404) return null
     throw error
@@ -95,7 +99,17 @@ export async function restoreMachine(
   await send(conn, 'POST', `${machinePath(sandboxId)}/restore`, { snapshotId })
 }
 
-/** instabox resizes only a machine that is not running; the size applies at its next start. */
+/**
+ * Shuts the machine down (its processes end, its disks stay), the state instabox resizes in; a
+ * paused machine is started and shut down, as instabox documents.
+ */
+export async function shutDownMachine(conn: ConnectionOptions, sandboxId: string): Promise<void> {
+  const sandbox = await Sandbox.connect(sandboxId, { ...conn, resume: false })
+
+  if ((await sandbox.getInfo()).state !== 'stopped') await sandbox.stop()
+}
+
+/** instabox resizes only a machine that is shut down; the size applies at its next start. */
 export async function resizeMachine(
   conn: ConnectionOptions,
   sandboxId: string,
@@ -103,7 +117,13 @@ export async function resizeMachine(
 ): Promise<void> {
   const sandbox = await Sandbox.connect(sandboxId, { ...conn, resume: false })
 
-  if ((await sandbox.getInfo()).state === 'running')
-    throw new AppError(409, 'box_running', 'Stop the Box with update_box stop, then resize it.')
+  const { state } = await sandbox.getInfo()
+
+  if (state !== 'stopped')
+    throw new AppError(
+      409,
+      state === 'running' ? 'box_running' : 'box_state',
+      'instabox changes the size only of a Box that is shut down.',
+    )
   await send(conn, 'PATCH', machinePath(sandboxId), size)
 }

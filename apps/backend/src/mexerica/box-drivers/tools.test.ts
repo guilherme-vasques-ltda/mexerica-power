@@ -1,67 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import { AppError } from '@/lib/errors'
+import { NOW, machine } from './lifecycle-fixture'
+import { listDriverBoxes, updateBox } from './tools'
+import { call, noOrigin, person, rich, setup } from './tools-fixture'
 
-import { fakeInstabox } from './instabox-fake'
-import { NOW, lifecycleFixture, machine } from './lifecycle-fixture'
-import { assertBoxCreation, createDriverBox, listDriverBoxes, updateBox } from './tools'
-
-import type { BoxToolDeps, UpdateBoxInput } from './tools'
-import type { BoxDriver } from './types'
-import type { AgentDevice } from '@/lib/agent/devices/store'
-
-const person = { userId: 'u1', teamId: 'team1', turnOrigin: 'user' as const }
-const automation = { ...person, turnOrigin: 'trigger' as const }
-const computer = { userId: 'u1', deviceId: 'd1' } as AgentDevice
-const noOrigin = () => Promise.reject(new Error('not an instabox Box'))
-
-function setup(options: { limit?: string; driver?: Partial<BoxDriver> } = {}) {
-  const fixture = lifecycleFixture(options.driver ? { driver: options.driver } : {})
-  const spent: string[] = []
-  const deps: BoxToolDeps = {
-    lifecycle: fixture.deps,
-    access: async (_ctx, deviceId, level) => {
-      fixture.calls.push(`access:${deviceId}:${level}`)
-      if (deviceId !== 'd1') throw new AppError(404, 'not_found', 'none')
-
-      return computer
-    },
-    instaboxConnection: async () => fakeInstabox({}).conn,
-    instaboxSize: async (vcpus) => ({ vcpus, memMiB: vcpus * 2048 }),
-    withinAccountLimit: async (_ctx, provider, action) => {
-      spent.push(`${provider}:${action}`)
-      if (options.limit === action) throw new AppError(402, 'over_limit', 'Over the limit')
-    },
-    now: () => NOW,
-  }
-
-  /** A machine the fake provider holds, recorded as the team's computer d1. */
-  const running = async () => {
-    const { machineId } = await fixture.driver.create({
-      label: 'x',
-      host: { command: 'c', envs: {} },
-    })
-
-    await fixture.machines.insert(machine({ machineId }))
-  }
-
-  return { ...fixture, deps, spent, running }
-}
-
-const rich = {
-  driver: {
-    snapshot: async () => ({ snapshotId: 'snap1' }),
-    listSnapshots: async () => [{ snapshotId: 'snap1' }],
-    deleteSnapshot: async () => {},
-    restore: async () => {},
-    extend: async () => {},
-    exposePort: async (_m: unknown, port: number) => ({
-      url: `https://p${String(port)}.example.test`,
-    }),
-    balance: async () => ({ amount: 12, currency: 'USD' }),
-  },
-}
-const call = (input: Omit<UpdateBoxInput, 'deviceId'>, deviceId = 'd1') => ({ deviceId, ...input })
+import type { UpdateBoxInput } from './tools'
 
 describe('Box tools for providers with a driver', () => {
   test('an unknown provider is refused in words', async () => {
@@ -172,51 +115,5 @@ describe('Box tools for providers with a driver', () => {
     await expect(
       updateBox(person, call({ provider: 'fake', action: 'stop' }, 'd9'), noOrigin, deps),
     ).rejects.toMatchObject({ status: 404 })
-  })
-})
-
-describe('Box tool guards', () => {
-  test('a turn nobody started creates nothing and runs nothing that cannot be undone', async () => {
-    const { deps, calls, running } = setup(rich)
-
-    await running()
-    await expect(assertBoxCreation(automation, 'instabox', deps)).rejects.toThrow(
-      'a person started',
-    )
-    for (const action of ['delete', 'delete_snapshot', 'restore', 'fork'] as const)
-      await expect(
-        updateBox(
-          automation,
-          call({ provider: 'fake', action, snapshotId: 'snap1' }),
-          noOrigin,
-          deps,
-        ),
-      ).rejects.toThrow('a person started')
-    expect(calls).toEqual([])
-    expect(
-      await updateBox(automation, call({ provider: 'fake', action: 'stop' }), noOrigin, deps),
-    ).toMatchObject({
-      done: true,
-    })
-  })
-
-  test('creating and growing a machine pass the account limit first, and its refusal stops them', async () => {
-    const { deps, machines, spent } = setup({ ...rich, limit: 'extend' })
-
-    await machines.insert(machine())
-    await assertBoxCreation(person, 'instabox', deps)
-    await expect(
-      updateBox(person, call({ provider: 'fake', action: 'extend', hours: 1 }), noOrigin, deps),
-    ).rejects.toMatchObject({ status: 402 })
-    expect(spent).toEqual(['instabox:create', 'fake:extend'])
-    expect((await machines.listTeam('team1'))[0]?.expiresAt).toBeUndefined()
-  })
-
-  test('a machine at a provider with a driver is not ordered from a conversation yet', async () => {
-    const { deps, driver } = setup()
-
-    await expect(createDriverBox(person, 'fake', deps)).rejects.toThrow('cannot be created')
-    await expect(createDriverBox(automation, 'fake', deps)).rejects.toThrow('a person started')
-    expect(await driver.state({ machineId: 'fake-1' })).toBe('gone')
   })
 })

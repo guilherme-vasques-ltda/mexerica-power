@@ -8,11 +8,13 @@ import {
   deleteMachineSnapshot,
   listMachineSnapshots,
   resizeMachine,
+  requireOwnSnapshot,
   restoreMachine,
+  shutDownMachine,
   snapshotMachine,
 } from './instabox-actions'
 
-import type { BoxToolDeps, UpdateBoxInput } from './tool-types'
+import type { BoxConfirm, BoxToolDeps, UpdateBoxInput } from './tool-types'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
 const CAN = 'stop, start, delete, snapshot, list_snapshots, delete_snapshot, restore, resize'
@@ -27,6 +29,7 @@ export async function updateInstaboxBox(
   input: UpdateBoxInput,
   originBox: (level: 'manage' | 'owner') => Promise<AgentDevice>,
   deps: Pick<BoxToolDeps, 'instaboxConnection' | 'instaboxSize' | 'lifecycle'>,
+  confirm: BoxConfirm,
 ) {
   const { action, deviceId } = input
 
@@ -44,6 +47,8 @@ export async function updateInstaboxBox(
   if (!box || !sandboxId)
     throw new AppError(409, 'box_state', 'The computer is still being created')
   const done = { deviceId, action, done: true }
+  const ask = (more: { snapshot?: string; detail?: string } = {}) =>
+    confirm({ deviceId, box: device.label, ...more })
 
   try {
     const conn = await deps.instaboxConnection(box)
@@ -57,18 +62,27 @@ export async function updateInstaboxBox(
       case 'list_snapshots':
         return { ...done, snapshots: await listMachineSnapshots(conn, sandboxId) }
       case 'delete_snapshot':
+        await requireOwnSnapshot(conn, sandboxId, snapshotId)
+        await ask({ snapshot: snapshotId })
         await deleteMachineSnapshot(conn, sandboxId, snapshotId)
 
         return done
       case 'restore':
+        await requireOwnSnapshot(conn, sandboxId, snapshotId)
+        await ask({ snapshot: snapshotId })
         await deps.lifecycle.protect(device.userId, deviceId)
         await restoreMachine(conn, sandboxId, snapshotId)
 
         return done
-      case 'resize':
-        await resizeMachine(conn, sandboxId, await deps.instaboxSize(vcpus, box))
+      case 'resize': {
+        const size = await deps.instaboxSize(vcpus, box)
+
+        await ask({ detail: `${String(size.vcpus)} vCPU` })
+        await shutDownMachine(conn, sandboxId)
+        await resizeMachine(conn, sandboxId, size)
 
         return { ...done, vcpus }
+      }
       case 'stop':
       case 'start':
       case 'delete':
