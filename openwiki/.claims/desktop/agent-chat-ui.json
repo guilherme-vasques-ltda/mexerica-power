@@ -596,7 +596,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:9c969862aa584bc084999ca32d5283b7a6e4ba4cf70409a7d2b88771fe355c7a"
+          "version": "repo-file-v1:sha256:1d3890185b09d116cb989c1a32aa41835f3c100bb76958a67318007c4152bdfd"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -696,7 +696,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/model.test.ts",
-          "version": "repo-file-v1:sha256:97f861191de2bf69dfc7e8234a1181fbbfca5b95b12a33cc8674efb24142c015"
+          "version": "repo-file-v1:sha256:f43cefe380e2415bac7c2aec1126a3ac8ce1b92b4dfd4f8fd433a52e22d894b8"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
@@ -704,7 +704,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
-          "version": "repo-file-v1:sha256:c78b188773e5165c2d8d02071ce8b7cd5235fb7498f5e28add3444f295eff7b4"
+          "version": "repo-file-v1:sha256:f03a0d636e77f02e9796a4c837b89bd615df8d75b3db1655f293d48ac888d36f"
         }
       ]
     },

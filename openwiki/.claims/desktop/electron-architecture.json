@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -494,7 +494,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -504,7 +504,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     },
@@ -514,7 +514,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:c4b6f24c5e95ab19f934dc88e09f42e1864703eb905d646c80cf203408181200"
+          "version": "repo-file-v1:sha256:453e7d68b94bd2ad73c5ea01f95f915c5a5e6f09b0f4d09e1323b771bb7b2045"
         }
       ]
     }
