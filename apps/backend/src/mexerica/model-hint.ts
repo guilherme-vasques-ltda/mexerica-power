@@ -3,6 +3,7 @@
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 
 import { inertGuide } from './delegation-guide/guide'
+import { stripInvisibleChars } from './invisible-chars'
 
 export const MODEL_HINT_MODEL_MAX = 500
 export const MODEL_HINT_RUNTIME_MAX = 256
@@ -56,10 +57,11 @@ export function attributionWithHint(
 }
 
 export function modelHintBlock(hint: ModelHint): string {
-  const name = inertGuide(hint.label ?? hint.model)
+  const clean = (text: string) => inertGuide(stripInvisibleChars(text))
+  const name = clean(hint.label ?? hint.model)
   const choice = {
-    model: inertGuide(hint.model),
-    ...(hint.runtimeId ? { runtimeId: inertGuide(hint.runtimeId) } : {}),
+    model: clean(hint.model),
+    ...(hint.runtimeId ? { runtimeId: clean(hint.runtimeId) } : {}),
   }
 
   return [

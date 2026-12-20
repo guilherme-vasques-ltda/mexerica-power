@@ -69,6 +69,13 @@ test('the model hint block reaches the model inert and above the delegation guid
   expect(block).toContain('follow the delegation guide')
 })
 
+test('the model hint block drops invisible characters', () => {
+  const block = modelHintBlock({ model: 'son\u{E0041}net', label: 'Son\u202Enet' })
+
+  expect(block).toContain('"Sonnet"')
+  expect(block).toContain('{"model":"sonnet"}')
+})
+
 test('without a hint the rendered message has no model hint block', () => {
   expect(renderAttributedMessage('m1', 'do the work', base)).not.toContain('<nuphos_model_hint>')
 })
