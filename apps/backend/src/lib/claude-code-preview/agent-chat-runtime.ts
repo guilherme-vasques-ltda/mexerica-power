@@ -7,6 +7,7 @@ import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
 
+import { prepareFileTouchTurn } from '@/mexerica/file-touch/preview'
 import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
 
 import { registry } from './agent-chat-registry'
@@ -162,6 +163,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
   }
 
   let renewal: ReturnType<typeof renewTurnCredentials> | undefined
+  let fileTouch: ReturnType<typeof prepareFileTouchTurn>
 
   args.signal.addEventListener('abort', onAbort, { once: true })
   try {
@@ -254,12 +256,25 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
       : undefined
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
+    fileTouch = prepareFileTouchTurn(
+      session,
+      args.userId,
+      args.turnKey,
+      () => session.activeTurn === activeTurn && !activeTurn.cancelled && !args.signal.aborted,
+      fresh,
+    )
+    const fileTouchLead = await fileTouch?.lead()
+
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,
         args.text,
         text.onTextDelta,
-        text.onAgentUpdate,
+        (update) => {
+          fileTouch?.observe(update)
+          text.onAgentUpdate(update)
+        },
         args.onPermissionRequest,
         () => {
           args.onPromptAccepted?.()
@@ -270,6 +285,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
           session.activeTurn = activeTurn
+          fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },
         {
@@ -280,7 +296,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           ...mexericaPromptContext(args, session),
         },
         attachments,
-        personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,
+        [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
       .catch(async (error: unknown) => {
         throw await promptFailure(error, session, nextContext.runtime.defaults)
@@ -291,6 +307,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
 
     return { stopReason: await settledTurn(client, session, result, text.last()) }
   } finally {
+    fileTouch?.stop()
     renewal?.stop()
     args.signal.removeEventListener('abort', onAbort)
     if (session.activeTurn === activeTurn) {

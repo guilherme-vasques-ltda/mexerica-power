@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
+import { reportedFilePatch } from '@/mexerica/file-touch/activity'
 
 import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
@@ -13,7 +14,7 @@ export type PreviewTextMetadata = {
 
 export type PreviewAgentUpdate =
   | { kind: 'thought'; text: string }
-  | { kind: 'steering'; id: string; text: string }
+  | { kind: 'steering'; id: string; text: string; quiet?: true }
   | {
       kind: 'runtime-state'
       snapshot: import('./runtime-execution-snapshot').SessionExecutionState
@@ -187,24 +188,52 @@ type AcpCall = {
   tool?: string
   didNotRun?: true
   bashTerminal?: BashTerminalEvidence
+  fileKind?: 'read' | 'edit'
+  nonFileKind?: true
+  fileLocations?: string[]
+  filePatch?: NonNullable<ReturnType<typeof reportedFilePatch>>
+}
+
+function fileLocations(value: unknown, diffOnly = false): string[] {
+  if (!Array.isArray(value)) return []
+
+  return value.slice(0, 12).flatMap((location) => {
+    const { path, type } = (location ?? {}) as { path?: unknown; type?: string }
+
+    return (!diffOnly || type === 'diff') && typeof path === 'string' && path.length <= 4096
+      ? [path]
+      : []
+  })
 }
 
 function acpCallIdentity(
-  sessionUpdate: unknown,
+  payload: Record<string, unknown>,
   mcpToolId: string | undefined,
   meta: Record<string, unknown>,
   bashTerminal: BashTerminalEvidence | undefined,
 ): AcpCall | undefined {
+  const { sessionUpdate, kind } = payload
+
   if (sessionUpdate !== 'tool_call' && sessionUpdate !== 'tool_call_update') return
   const nativeName = typeof meta.toolName === 'string' ? meta.toolName : undefined
   // A Bash card title is its command, which can look like an MCP tool name.
   const tool = nativeName === 'Bash' ? nativeName : (mcpToolId ?? nativeName)
+  const files = kind === 'read' || kind === 'edit' ? fileLocations(payload.locations) : []
+  const locations = kind === 'edit' && !files.length ? fileLocations(payload.content, true) : files
+  const filePatch =
+    tool === 'Edit' || tool === 'MultiEdit' ? reportedFilePatch(meta.toolResponse) : undefined
 
   return {
     started: sessionUpdate === 'tool_call',
     ...(tool ? { tool } : {}),
     ...(typeof meta.nonExecutionKind === 'string' ? { didNotRun: true as const } : {}),
     ...(bashTerminal ? { bashTerminal } : {}),
+    ...(kind === 'read' || kind === 'edit' ? { fileKind: kind } : {}),
+    ...(typeof kind === 'string' && kind !== 'read' && kind !== 'edit'
+      ? { nonFileKind: true as const }
+      : {}),
+    ...(locations.length ? { fileLocations: locations } : {}),
+    ...(filePatch ? { filePatch } : {}),
   }
 }
 
@@ -224,7 +253,7 @@ export function parseToolUpdate(
 
   const mcpToolId = rawTitle.startsWith('mcp__') ? rawTitle : undefined
   const acpCall = acpCallIdentity(
-    updatePayload.sessionUpdate,
+    updatePayload,
     mcpToolId,
     meta,
     bashTerminalEvidence(updatePayload._meta, toolCallId, terminalId),

@@ -259,6 +259,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           repeats.stopFailures()
+          if (update.quiet) {
+            orderedParts.breakForSteering()
+
+            return
+          }
           // Placed in order now, attributed once its sender is read back by id.
           const placed = steeringReceipt(update.id, update.text)
 

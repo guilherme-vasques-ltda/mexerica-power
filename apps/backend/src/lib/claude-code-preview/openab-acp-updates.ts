@@ -72,12 +72,12 @@ function normalizeUpdate(payload: Record<string, unknown>): OpenAbSessionUpdate 
     return options.length ? { kind: 'session-config', options } : null
   }
 
-  if (
-    kind === 'steering_message' &&
-    typeof payload.id === 'string' &&
-    typeof payload.text === 'string'
-  )
-    return { kind: 'agent', update: { kind: 'steering', id: payload.id, text: payload.text } }
+  if (kind === 'steering_message' && typeof payload.id === 'string') {
+    if (payload.quiet === true)
+      return { kind: 'agent', update: { kind: 'steering', id: payload.id, text: '', quiet: true } }
+    if (typeof payload.text === 'string')
+      return { kind: 'agent', update: { kind: 'steering', id: payload.id, text: payload.text } }
+  }
 
   if (kind === 'runtime_state' && payload.snapshot && typeof payload.snapshot === 'object') {
     try {
@@ -217,6 +217,7 @@ export function deliverOpenAbSessionUpdate(args: {
     return
   }
   if (args.pending.length === 0) {
+    if (update.kind === 'agent' && update.update.kind === 'steering' && update.update.quiet) return
     args.notify(sessionId, update)
 
     return
