@@ -35,7 +35,7 @@ export type AuthedEnv = { Variables: AuthVariables }
 type Ctx = Context<AuthedEnv>
 
 /** A Bot the caller made, and the account that pays for its voice: its maker's. */
-export type OwnedBot = { botId: string; teamId: string; userId: string }
+export type OwnedBot = { botId: string; teamId: string; userId: string; archived?: true }
 
 const notFound = (what: string): never => {
   throw new AppError(404, 'not_found', `${what} not found`)
@@ -125,11 +125,20 @@ export async function teamAccess(c: Ctx): Promise<SpaceAccess> {
  */
 export async function ownedBot(c: Ctx, botId: string): Promise<OwnedBot | null> {
   const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const candidate = readTeamIdCandidate(c)
+  const teamId = await resolveVerifiedTeamId(c, candidate)
+
+  if (candidate && !teamId) return null
   const bot = botId ? await getReadableConversation(botId, userId, teamId) : null
 
   if (!bot?.teamId || (teamId && bot.teamId !== teamId)) return null
   if (!opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner') return null
+  if (!teamId && !(await getTeamMembership(userId, bot.teamId))) return null
 
-  return { botId: bot.sessionId, teamId: bot.teamId, userId: bot.userId }
+  return {
+    botId: bot.sessionId,
+    teamId: bot.teamId,
+    userId: bot.userId,
+    ...(bot.archivedAt ? { archived: true as const } : {}),
+  }
 }

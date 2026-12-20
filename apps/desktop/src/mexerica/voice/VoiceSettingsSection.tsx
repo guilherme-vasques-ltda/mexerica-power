@@ -138,7 +138,7 @@ function LiveVoiceRow({
 }
 
 export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamId?: string }) {
-  const voice = useVoiceCapabilities(userId)
+  const voice = useVoiceCapabilities(userId, teamId)
   const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
   const [picked, setPicked] = useState(() => savedVoiceEngine(userId))

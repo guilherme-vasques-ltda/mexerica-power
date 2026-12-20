@@ -1,11 +1,12 @@
 import { Square, Volume2 } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import { botReadAloud, botSpeaks } from './bot-voice'
+import { useOwnVoiceBot } from './own-voice-bots'
 import {
   onReadingChange,
   readAloud,
@@ -17,6 +18,7 @@ import {
   stopReading,
 } from './read-aloud'
 import { useBotVoice } from './use-bot-voice'
+import { readBotArea, useBotArea } from './use-bot-voice-areas'
 import { refreshVoiceCapabilities, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 
 /**
@@ -34,15 +36,22 @@ export function ReadAloudButton({
   // The reply itself names the reading, so it stays the same across remounts and conversation switches.
   const id = text
   const user = useCurrentUser()
-  const voice = useVoiceCapabilities(user?.id ?? '')
+  const checking = useRef(false)
+  const voice = useVoiceCapabilities(user?.id ?? '', bot?.teamId)
+  const scoped = Boolean(voice?.botVoiceAreas && bot)
+  const userId = user?.id ?? ''
+  const teamId = bot?.teamId ?? ''
+  const botId = bot?.sessionId ?? ''
+  const owned = useOwnVoiceBot(userId, teamId, botId, scoped)
+  const area = useBotArea(userId, teamId, 'readAloud', botId, owned === true).data
   const [, changed] = useState(0)
   const botVoice = useBotVoice(
     user?.id ?? '',
     bot?.teamId ?? '',
     bot?.sessionId ?? '',
-    Boolean(voice?.botVoice && bot),
+    Boolean(!scoped && voice?.botVoice && bot),
   ).data
-  const own = botReadAloud(botVoice)
+  const own = scoped ? undefined : botReadAloud(botVoice)
   const chosen = own ? own.provider : savedReadAloudVoice(user?.id ?? '')
   const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
   const reading = useSyncExternalStore(onReadingChange, readingId, readingId) === id
@@ -56,7 +65,9 @@ export function ReadAloudButton({
     return () => window.removeEventListener('storage', refresh)
   }, [])
 
-  if (!user || !voice || !botSpeaks(botVoice) || !speakableText(text)) return null
+  if (!user || !voice || !speakableText(text)) return null
+  if (!scoped && !botSpeaks(botVoice)) return null
+  if (!reading && (owned === undefined || (owned && area?.value.enabled !== true))) return null
   const label = reading ? t('Stop reading') : t('Read aloud')
 
   const toggle = () => {
@@ -65,25 +76,46 @@ export function ReadAloudButton({
 
       return
     }
+    if (checking.current) return
     const withdrawn = () => refreshVoiceCapabilities(user.id)
     // Read at the click, so a voice changed since this button rendered is never billed.
-    const started = own
-      ? own.provider === 'device'
-        ? readAloud(id, text, 'device', undefined, withdrawn, own.voice)
-        : readAloud(
-            id,
-            text,
-            readAloudVoice(own.provider, voice, keys),
-            { model: own.model, voice: own.voice },
-            withdrawn,
-          )
-      : readAloud(
-          id,
-          text,
-          readAloudVoice(savedReadAloudVoice(user.id), voice, keys),
-          undefined,
-          withdrawn,
-        )
+    const accountReading = () =>
+      readAloud(
+        id,
+        text,
+        readAloudVoice(savedReadAloudVoice(user.id), voice, keys),
+        undefined,
+        withdrawn,
+      )
+    const started = owned
+      ? (async () => {
+          checking.current = true
+          const { value } = await readBotArea(userId, teamId, 'readAloud', botId).finally(() => {
+            checking.current = false
+          })
+
+          if (!value.enabled) return
+          const { choice } = value
+
+          if (!choice) return accountReading()
+          if (choice.provider === 'device')
+            return readAloud(id, text, 'device', undefined, undefined, choice.voice)
+
+          return readAloud(id, text, choice.provider, undefined, undefined, undefined, {
+            bot: { teamId, botId },
+          })
+        })()
+      : own
+        ? own.provider === 'device'
+          ? readAloud(id, text, 'device', undefined, withdrawn, own.voice)
+          : readAloud(
+              id,
+              text,
+              readAloudVoice(own.provider, voice, keys),
+              { model: own.model, voice: own.voice },
+              withdrawn,
+            )
+        : accountReading()
 
     started.catch((err: unknown) => {
       if (err instanceof NoLocalVoice)
@@ -93,6 +125,12 @@ export function ReadAloudButton({
             'Install a voice for your language in your system settings, or choose a provider voice in Settings > Voice.',
           ),
         )
+      else if (scoped)
+        toast.apiError(t('Could not read the reply aloud'), err, {
+          fallback: t('Something went wrong'),
+          safeDescription: (code) =>
+            code === 'voice_key_missing' ? t('No key saved yet.') : t('Something went wrong'),
+        })
       else toast.apiError(t('Could not read the reply aloud'), err)
     })
   }

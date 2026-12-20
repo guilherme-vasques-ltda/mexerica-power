@@ -1,5 +1,6 @@
 import { BrowserWindow } from 'electron'
 
+import { areaText, parseCloudRead } from '../../src/mexerica/voice/bot-voice-areas.ts'
 import {
   capabilitiesFromResponse,
   MUSE_TERMS_VERSION,
@@ -40,8 +41,10 @@ import type { SpeechToText, VoiceProvider } from '../../src/mexerica/voice/contr
 import type { SpeechChoice } from '../../src/mexerica/voice/speech-voices.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
-export async function readVoiceCapabilities() {
-  const { api, status, text } = await readOffer('/mexerica-voice/capabilities')
+export async function readVoiceCapabilities(team?: unknown) {
+  const teamId = areaText(team)
+  const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
+  const { api, status, text } = await readOffer(`/mexerica-voice/capabilities${query}`)
 
   return offerForOrigin(api, capabilitiesFromResponse(status, text))
 }
@@ -89,12 +92,25 @@ export async function speakWithProvider(
   stop?: AbortSignal,
   choice?: SpeechChoice,
 ) {
+  return requestSpeech(
+    '/mexerica-voice/speech',
+    choice ? { provider, text, model: choice.model, voice: choice.voice } : { provider, text },
+    stop,
+  )
+}
+
+async function requestSpeech(
+  path: string,
+  body: object,
+  stop?: AbortSignal,
+  max = VOICE_SPEECH_MAX_BYTES,
+) {
   const account = await signedIn()
 
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const timeout = accountSignal(account, 90_000)
-  const res = await fetch(`${account.api}/mexerica-voice/speech`, {
+  const res = await fetch(`${account.api}${path}`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${account.token}`,
@@ -103,10 +119,8 @@ export async function speakWithProvider(
       'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
       'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
-    // A preview sends the choice it plays; a reply is read with the saved one.
-    body: JSON.stringify(
-      choice ? { provider, text, model: choice.model, voice: choice.voice } : { provider, text },
-    ),
+    body: JSON.stringify(body),
+    cache: 'no-store',
     // The text of the conversation goes to this server only, never to where it redirects.
     redirect: 'error',
     signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
@@ -133,7 +147,7 @@ export async function speakWithProvider(
 
   return {
     type,
-    audio: await readUpTo(res, VOICE_SPEECH_MAX_BYTES).catch((error: unknown) => {
+    audio: await readUpTo(res, max).catch((error: unknown) => {
       stillCurrent(account)
       throw error instanceof VoiceAnswerTooLarge
         ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
@@ -147,17 +161,15 @@ const speaking = new Map<string, AbortController>()
 
 async function speakFor(
   requestId: string,
-  provider: VoiceProvider,
-  text: string,
-  choice?: SpeechChoice,
+  play: (stop: AbortSignal) => ReturnType<typeof requestSpeech>,
 ) {
   const stop = new AbortController()
 
   speaking.set(requestId, stop)
   try {
-    return await speakWithProvider(provider, text, stop.signal, choice)
+    return await play(stop.signal)
   } finally {
-    speaking.delete(requestId)
+    if (speaking.get(requestId) === stop) speaking.delete(requestId)
   }
 }
 
@@ -165,7 +177,7 @@ const MUSE_TERMS = '/mexerica-voice/dictation/muse-terms'
 
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
-  'mexerica:voiceCapabilities': () => readVoiceCapabilities(),
+  'mexerica:voiceCapabilities': (_e: unknown, team?: unknown) => readVoiceCapabilities(team),
   'mexerica:voiceKeys': () => voiceKeys.list(),
   'mexerica:saveVoiceKey': (_e: unknown, provider: VoiceProvider, key: string) =>
     voiceKeys.save(provider, key),
@@ -181,7 +193,43 @@ export const voiceChannels = {
     provider: VoiceProvider,
     text: string,
     choice?: SpeechChoice,
-  ) => speakFor(requestId, provider, text, choice),
+  ) => speakFor(requestId, (stop) => speakWithProvider(provider, text, stop, choice)),
+  'mexerica:speakAsBot': (
+    _e: unknown,
+    requestId: string,
+    team: unknown,
+    bot: unknown,
+    text: string,
+  ) => {
+    const teamId = areaText(team)
+    const botId = areaText(bot)
+
+    if (!teamId || !botId) throw buildAtlasError('Voice not available', 'not_found')
+
+    return speakFor(requestId, (stop) =>
+      requestSpeech(
+        `/mexerica-voice/speech?teamId=${encodeURIComponent(teamId)}`,
+        { botId, text },
+        stop,
+      ),
+    )
+  },
+  'mexerica:readVoicePreview': (
+    _e: unknown,
+    requestId: string,
+    input: unknown,
+    rawLanguage: unknown,
+  ) => {
+    const choice = parseCloudRead(input)
+    const language = areaText(rawLanguage, 35)
+
+    if (!choice || !language)
+      throw buildAtlasError('This model or voice is not offered', 'voice_choice_invalid')
+
+    return speakFor(requestId, (stop) =>
+      requestSpeech('/mexerica-voice/speech/preview', { choice, language }, stop, 2 * 1024 * 1024),
+    )
+  },
   'mexerica:museTerms': async () => parseMuseTerms(await voiceRequest('GET', MUSE_TERMS)),
   'mexerica:acceptMuseTerms': async (_e: unknown, version: unknown) => {
     if (version !== MUSE_TERMS_VERSION) {

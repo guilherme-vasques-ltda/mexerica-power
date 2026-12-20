@@ -1,9 +1,11 @@
 import { parseAudioToolsOffer } from './audio-tools-offer.ts'
+import { parseBotVoiceAreas } from './bot-voice-area-offer.ts'
 import { parseDictationOffer } from './dictation-offer.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 
 import type { AudioToolsOffer } from './audio-tools-offer.ts'
+import type { BotVoiceAreasOffer } from './bot-voice-area-offer.ts'
 import type { DictationOffer } from './dictation-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
@@ -36,6 +38,7 @@ export type VoiceCapabilities = {
   settingsV2?: true
   /** Each Bot's own voice, under /voice/bots; without it no voice per Bot shows. */
   botVoice?: 1
+  botVoiceAreas?: BotVoiceAreasOffer
   /** Audio tools for Bots, under /audio-tools; without it the block stays "coming soon". */
   audioTools?: AudioToolsOffer<VoiceProvider>
   /** Dictation providers added later; without it only \`stt\` dictates. */
@@ -190,7 +193,7 @@ export function offerForOrigin(
 
   const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
   // A live call and the added dictation providers are dropped too: nothing is usable here.
-  const { relay: _relay, dictation: _dictation, ...rest } = offer
+  const { relay: _relay, dictation: _dictation, botVoiceAreas: _botVoiceAreas, ...rest } = offer
 
   return { ...rest, ...none, insecureServer: true }
 }
@@ -218,6 +221,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   const relay = parseRelayOffer(voice.relay)
   const audioTools = parseAudioToolsOffer(voice.audioTools, VOICE_PROVIDERS)
   const dictation = parseDictationOffer(voice.dictation)
+  const botVoiceAreas = parseBotVoiceAreas(voice.botVoiceAreas)
 
   return {
     version: 1,
@@ -231,6 +235,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(relay ? { relay } : {}),
     ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
+    ...(botVoiceAreas && { botVoiceAreas }),
     ...(audioTools ? { audioTools } : {}),
     ...(dictation ? { dictation } : {}),
     ...(voice.cost === 1 ? { cost: 1 as const } : {}),

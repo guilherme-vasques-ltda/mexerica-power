@@ -23,9 +23,10 @@ const browserMedia: PreviewMedia = {
  * ends or fails, when the next one replaces it, when `play()` is refused, and on `close()`.
  */
 export function previewPlayer(media: PreviewMedia = browserMedia) {
-  let current: { audio: PreviewAudio; url: string; done: boolean } | undefined
+  let current:
+    { audio: PreviewAudio; url: string; done: boolean; finished?: () => void } | undefined
   let closed = false
-  const release = (entry: typeof current) => {
+  const release = (entry: typeof current, notify = true) => {
     if (!entry || entry.done) return
     entry.done = true
     entry.audio.onended = null
@@ -33,14 +34,15 @@ export function previewPlayer(media: PreviewMedia = browserMedia) {
     entry.audio.pause()
     media.revoke(entry.url)
     if (current === entry) current = undefined
+    if (notify) entry.finished?.()
   }
 
   return {
-    async play(audio: Uint8Array<ArrayBuffer>, type: string) {
+    async play(audio: Uint8Array<ArrayBuffer>, type: string, finished?: () => void) {
       if (closed) return
       release(current)
       const url = media.url(new Blob([audio], { type }))
-      const entry = { audio: media.audio(url), url, done: false }
+      const entry = { audio: media.audio(url), url, done: false, finished }
 
       current = entry
       entry.audio.onended = () => release(entry)
@@ -48,7 +50,7 @@ export function previewPlayer(media: PreviewMedia = browserMedia) {
       try {
         await entry.audio.play()
       } catch (error) {
-        release(entry)
+        release(entry, false)
         throw error
       }
     },

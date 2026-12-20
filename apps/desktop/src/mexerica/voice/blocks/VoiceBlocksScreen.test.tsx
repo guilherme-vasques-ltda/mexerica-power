@@ -80,6 +80,8 @@ const { queryClient } = await import('../../../lib/query/client')
 const { voiceKey } = await import('../use-voice')
 const { VoiceSettingsSection } = await import('../VoiceSettingsSection')
 const { stopReading } = await import('../read-aloud')
+const { applyBotArea, undoBotArea } = await import('../use-bot-voice-areas')
+const { ownsVoiceBot } = await import('../own-voice-bots')
 
 const USER = 'user-1'
 const at = (...rest: string[]) => [...voiceKey(USER), ...rest]
@@ -478,4 +480,83 @@ test('no visible word of jargon on the new screen', () => {
 test("the Bots' voices row shows only where the server keeps a voice per Bot", () => {
   assert.ok(!show({ ...offer, settingsV2: true }).includes('Bots&#x27; voices'))
   assert.ok(show({ ...offer, settingsV2: true, botVoice: 1 }).includes('Bots&#x27; voices'))
+})
+
+test('only active Bots owned by the signed-in person are targets for the new voice areas', () => {
+  const bot = {
+    sessionId: 'fixture',
+    avatar: 'fixture',
+    isOwner: true,
+    title: 'Bot',
+    firstMessage: '',
+    messageCount: 0,
+    createdAt: '',
+    lastActiveAt: '',
+  }
+
+  assert.equal(ownsVoiceBot(USER, bot), true)
+  assert.equal(ownsVoiceBot(USER, { ...bot, isOwner: false, canManage: true }), false)
+  assert.equal(ownsVoiceBot(USER, { ...bot, isOwner: undefined }), false)
+  assert.equal(ownsVoiceBot(USER, { ...bot, archivedAt: 'before' }), false)
+  assert.equal(ownsVoiceBot(USER, { ...bot, group: true }), false)
+})
+
+test('one refused Bot does not undo successful saves; Undo sends each successful Bot’s returned revision', async () => {
+  const originalBatch = window.api.mexericaSaveBotVoiceAreaBatch
+  const originalSave = window.api.mexericaSaveBotVoiceArea
+  const received: unknown[] = []
+  const newValue = { transcription: true, translation: true }
+
+  window.api.mexericaSaveBotVoiceAreaBatch = async (...args) => {
+    received.push(args)
+
+    return {
+      results: [
+        {
+          ok: true,
+          botId: 'first',
+          view: { value: newValue, revision: 'after', inherited: false },
+          before: null,
+        },
+        { ok: false, botId: 'second', code: 'bot_voice_conflict' },
+      ],
+    }
+  }
+  window.api.mexericaSaveBotVoiceArea = async (...args) => {
+    received.push(args)
+
+    return {
+      view: {
+        value: { transcription: false, translation: false },
+        revision: 'restored',
+        inherited: true,
+      },
+      before: newValue,
+    }
+  }
+  try {
+    const bots = [
+      { botId: 'first', ifRevision: 'first-r0' },
+      { botId: 'second', ifRevision: 'second-r0' },
+    ]
+    const result = await applyBotArea(USER, 'team', 'tools', newValue, bots)
+    const undone = await undoBotArea(
+      USER,
+      'team',
+      'tools',
+      result.filter((entry) => entry.ok),
+    )
+
+    assert.deepEqual(
+      undone.map((outcome) => outcome.status),
+      ['fulfilled'],
+    )
+    assert.deepEqual(received, [
+      ['team', 'tools', { value: newValue, bots }],
+      ['team', 'first', 'tools', { value: null, ifRevision: 'after' }],
+    ])
+  } finally {
+    window.api.mexericaSaveBotVoiceAreaBatch = originalBatch
+    window.api.mexericaSaveBotVoiceArea = originalSave
+  }
 })

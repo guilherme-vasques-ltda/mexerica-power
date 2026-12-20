@@ -10,6 +10,16 @@ On Desktop, use **Add connection** to manage a service once for all the voice fe
 
 If you don't see these tabs, your app or server may still show separate sections for the same features.
 
+### Choose a voice for one Bot or all your Bots
+
+On Desktop, look in **Settings → Voice**. You need a server with per-Bot voice settings turned on. Choose a tab, then a Bot you created in this team. Choose **All** to apply the same settings to the Bots shown in this team. This changes only the current tab, not future Bots or anyone else's Bots. Dictation is always your own setting.
+
+- **Read aloud:** choose the device to keep speech synthesis local, or use a connected service. Pick a model and voice where available. Use the preview to hear a short example in your app language before saving. A provider preview may cost money. Speed, tone and other controls depend on the model.
+- **Live voice:** choose the voice you want to talk with and how long the call can stay silent. This is a two-way conversation, usually more expensive than hearing a written reply. Previewing the voice does not start a call or turn on your microphone.
+- **Transcription and translation:** let the selected Bots use the tools your server offers. Send files in a conversation, not in Settings.
+
+If some Bots could not be updated, check the results before trying again. **Undo** restores only successful changes that nobody has edited since. If you changed the voice on another device, reload it before saving. A missing connection or unavailable model can stop playback or a call; reconnect the service or choose a different voice.
+
 ## Dictation (Speech-to-Text in the Composer)
 - **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
 - **Dictation with your own key:** in **Settings → Voice → Reading and dictation**, choose who turns your speech into text. The service list shows what is included, what uses your own paid key and what still needs a connection:

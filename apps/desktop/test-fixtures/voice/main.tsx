@@ -11,6 +11,7 @@ import '@fontsource-variable/nunito'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
+import { areaOffer, botAreaHandlers } from './areas-data'
 import { block, costMonth, costPrices } from './cost-data'
 
 const params = new URLSearchParams(location.search)
@@ -19,6 +20,7 @@ const eleven = Boolean(params.get('eleven'))
 const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
 const dictation = Boolean(params.get('dictation'))
+const areas = Boolean(params.get('areas') && !params.get('v1'))
 const elevenKey = eleven || dictation || (audio !== null && audio !== 'connect')
 const audioChoice = {
   enabled: audio === 'on' || audio === 'some',
@@ -31,7 +33,7 @@ const fixtureBots = [
   ['b1', 'Bot de Suporte'],
   ['b2', 'Bot de Notas'],
   ['b3', 'Bot de Relatórios'],
-].map(([sessionId, title]) => ({ sessionId, title, avatar: 'a', isOwner: true }))
+].map(([sessionId, title]) => ({ sessionId, title, avatar: '05-rembrandt', isOwner: true }))
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
@@ -53,6 +55,7 @@ const voice = {
   ...(params.get('v1') ? {} : { settingsV2: true }),
   tts: eleven ? readers : ['openai'],
   botVoice: 1,
+  ...(areas && { botVoiceAreas: areaOffer }),
   ...(params.get('cost') === 'off' ? {} : { cost: 1 }),
   ...(dictation
     ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 } }
@@ -84,6 +87,10 @@ const dictationState = {
 }
 const noop = () => null
 const known: Record<string, (...args: unknown[]) => unknown> = {
+  ...botAreaHandlers(
+    fixtureBots.map((bot) => bot.sessionId),
+    params.get('areas') === 'partial',
+  ),
   apiUrlSync: () => 'https://voz.exemplo.test',
   onMexericaStopReading: () => noop,
   mexericaVoiceCapabilities: () => voice,

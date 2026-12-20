@@ -6,6 +6,7 @@ import { meteringReport } from '@/mexerica/admin/metering'
 import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import { recordUsage, usageEvents } from './events'
+import { meterVoiceCall, meterVoiceUse } from './sources'
 
 import type { UsageInput } from './events'
 
@@ -105,6 +106,60 @@ describe.skipIf(!mongoEnabled)('usage record with MongoDB', () => {
     expect(new Set(report.payers.map((row) => row.id))).toEqual(new Set([other, payer]))
     expect(report.teams).toEqual([{ id: team, name: null, events: 3, costUsd: 1 }])
     expect(report.bots).toEqual([{ id: bot, name: 'Bot de teste', events: 1, costUsd: 0.5 }])
+  })
+
+  test('Bot read-aloud and opted-in live calls record counts under the Bot and payer', async () => {
+    const now = new Date()
+    const ticket = {
+      userId: payer,
+      teamId: team,
+      sessionId: bot,
+      provider: 'openai',
+      model: 'live',
+    } as const
+    const summary = {
+      seconds: 4,
+      usageSeconds: 3,
+      reason: 'hangup',
+      droppedIn: 0,
+      droppedOut: 0,
+      unknown: 0,
+    } as const
+    const speech = `speech-${run}`
+    const live = `live-${run}`
+    const legacy = `legacy-${run}`
+
+    await meterVoiceUse({
+      requestId: speech,
+      service: 'voice-speech',
+      provider: 'xai',
+      model: null,
+      payerUserId: payer,
+      teamId: team,
+      botId: bot,
+      units: { chars: 23 },
+      at: now,
+    })
+    await meterVoiceCall({ ...ticket, id: live, botSettingsRevision: 'owned' }, summary, now)
+    await meterVoiceCall({ ...ticket, id: legacy }, summary, now)
+
+    const common = { payerUserId: payer, teamId: team, keySource: 'own' }
+
+    expect(await usageEvents().findOne({ _id: `voice-speech:${speech}` })).toMatchObject({
+      ...common,
+      botId: bot,
+      units: { chars: 23 },
+    })
+    expect(await usageEvents().findOne({ _id: `voice-live:${live}` })).toMatchObject({
+      ...common,
+      botId: bot,
+      units: { seconds: 3 },
+    })
+    expect(await usageEvents().findOne({ _id: `voice-live:${legacy}` })).toMatchObject({
+      ...common,
+      botId: null,
+      units: { seconds: 3 },
+    })
   })
 
   test('an event written once the account deletion was asked for does not stay', async () => {

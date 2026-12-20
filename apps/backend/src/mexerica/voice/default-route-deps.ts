@@ -1,0 +1,44 @@
+import { config } from '@/config'
+import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
+import { meterVoiceUse } from '@/mexerica/metering/sources'
+import { transcriptionCapabilities } from '@/mexerica/transcription/capabilities'
+
+import { mongoAudioToolsStore } from './audio-tools/store'
+import { ownedBot } from './bot-voice-routes'
+import { mongoBotVoiceStore } from './bot-voice-store'
+import { VOICE_IMPLEMENTED } from './capabilities'
+import { savedConsent } from './consent'
+import { mongoVoiceCostDeps } from './cost/cap'
+import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
+import { canSeal } from './keys'
+import { openProviderSocket } from './provider-socket'
+import { mongoSpeechChoiceStore } from './speech-voices'
+
+import type { VoiceRouteDeps } from './routes'
+
+export const defaultDeps = (): VoiceRouteDeps => ({
+  store: mongoVoiceKeyStore(),
+  choices: mongoSpeechChoiceStore(),
+  sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
+  upstream: fetch,
+  openProviderSocket,
+  now: () => new Date(),
+  consented: savedConsent,
+  implemented: VOICE_IMPLEMENTED,
+  deletionPending: accountDeletionPending,
+  removeAll: deleteAllVoiceKeys,
+  bots: mongoBotVoiceStore(),
+  ownedBot,
+  audioTools: mongoAudioToolsStore(),
+  botStorage: () => config.mexericaBotStorage.enabled,
+  cost: mongoVoiceCostDeps(),
+  meterVoice: meterVoiceUse,
+  botToolOffer: () => {
+    const { transcription, translation } = transcriptionCapabilities(
+      config.mexericaTranscription,
+      canSeal({ seal: encryptLinearSecret, open: decryptLinearSecret }),
+    )
+
+    return transcription?.botTools ? { translation: Boolean(translation) } : undefined
+  },
+})

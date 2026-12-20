@@ -1,0 +1,100 @@
+import type { Area, Batch, Change, Values } from '../../src/mexerica/voice/bot-voice-areas'
+
+export const areaOffer = {
+  version: 1,
+  maxBots: 50,
+  tools: { translation: true },
+  tuning: {
+    readAloud: [
+      {
+        provider: 'elevenlabs',
+        controls: {
+          speed: { min: 0.7, max: 1.2, step: 0.05 },
+          tone: { values: ['natural', 'calm', 'formal'] },
+        },
+      },
+    ],
+    live: [
+      {
+        provider: 'openai',
+        controls: {
+          tone: { values: ['natural', 'calm'] },
+          pace: { values: ['slow', 'normal', 'fast'] },
+        },
+      },
+    ],
+  },
+}
+
+export function botAreaHandlers(ids: string[], fail: boolean) {
+  const startingValues: Values = {
+    readAloud: {
+      enabled: true,
+      choice: {
+        provider: 'elevenlabs',
+        model: 'eleven_v4_turbo',
+        voice: 'FixtureVoice0001',
+        tuning: { speed: 1.05 },
+      },
+    },
+    live: {
+      enabled: true,
+      choice: { provider: 'openai', model: 'gpt-live-1.2', voice: 'marin', tone: 'calm' },
+      silenceSeconds: 60,
+    },
+    tools: { transcription: true, translation: false },
+  }
+  const clearedValues: Values = {
+    readAloud: { enabled: true, choice: null },
+    live: { enabled: true, choice: null },
+    tools: { transcription: false, translation: false },
+  }
+  const stored = new Map<string, { actual: Values[Area] | null; revision: string }>()
+  let rev = 0
+
+  function view(botId: string, area: Area) {
+    const current = stored.get(`${botId}:${area}`)
+    const actual = current ? current.actual : startingValues[area]
+
+    return {
+      value: actual ?? clearedValues[area],
+      revision: current?.revision ?? 'initial',
+      inherited: actual === null,
+    }
+  }
+
+  function save(botId: string, area: Area, { value, ifRevision }: Change<Area>) {
+    if (!ids.includes(botId)) throw new Error('not_found')
+    const current = view(botId, area)
+
+    if (current.revision !== ifRevision) throw new Error('bot_voice_conflict')
+    stored.set(`${botId}:${area}`, { actual: value, revision: String(++rev) })
+
+    return { view: view(botId, area), before: current.inherited ? null : current.value }
+  }
+
+  return {
+    mexericaBotVoiceArea: (_team: unknown, botId: unknown, area: unknown) =>
+      view(botId as string, area as Area),
+    mexericaBotVoiceAreaList: (_team: unknown, area: unknown, botIds: unknown) => ({
+      bots: Object.fromEntries(
+        (botIds as string[])
+          .filter((id) => ids.includes(id))
+          .map((id) => [id, view(id, area as Area)]),
+      ),
+    }),
+    mexericaSaveBotVoiceArea: (_team: unknown, botId: unknown, area: unknown, change: unknown) =>
+      save(botId as string, area as Area, change as Change<Area>),
+    mexericaSaveBotVoiceAreaBatch: (_team: unknown, area: unknown, body: unknown) => {
+      const { bots, value } = body as Batch<Area>
+
+      return {
+        results: bots.map(({ botId, ifRevision }, index) =>
+          fail && index === bots.length - 1
+            ? { botId, ok: false, code: 'bot_voice_conflict' }
+            : { botId, ok: true, ...save(botId, area as Area, { value, ifRevision }) },
+        ),
+      }
+    },
+  }
+}

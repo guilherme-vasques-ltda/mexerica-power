@@ -137,7 +137,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:teamDefaultModel', teamId),
     mexericaSaveTeamDefaultModel: (teamId: string, value: unknown) =>
       ipcRenderer.invoke('mexerica:saveTeamDefaultModel', teamId, value),
-    mexericaVoiceCapabilities: () => ipcRenderer.invoke('mexerica:voiceCapabilities'),
+    mexericaVoiceCapabilities: (teamId?: string) =>
+      ipcRenderer.invoke('mexerica:voiceCapabilities', teamId),
     mexericaVoiceKeys: () => ipcRenderer.invoke('mexerica:voiceKeys'),
     mexericaSaveVoiceKey: (provider: string, key: string) =>
       ipcRenderer.invoke('mexerica:saveVoiceKey', provider, key),
@@ -151,6 +152,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       text: string,
       choice?: { model: string | null; voice: string },
     ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
+    mexericaSpeakAsBot: (requestId: string, teamId: string, botId: string, text: string) =>
+      ipcRenderer.invoke('mexerica:speakAsBot', requestId, teamId, botId, text),
+    mexericaReadVoicePreview: (requestId: string, choice: unknown, language: string) =>
+      ipcRenderer.invoke('mexerica:readVoicePreview', requestId, choice, language),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
     mexericaBotVoices: (teamId: string, botIds: string[]) =>
       ipcRenderer.invoke('mexerica:botVoices', teamId, botIds),
@@ -158,6 +163,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:botVoice', teamId, botId),
     mexericaSaveBotVoice: (teamId: string, botId: string, voice: unknown) =>
       ipcRenderer.invoke('mexerica:saveBotVoice', teamId, botId, voice),
+    mexericaBotVoiceArea: (teamId: string, botId: string, area: string) =>
+      ipcRenderer.invoke('mexerica:botVoiceArea', teamId, botId, area),
+    mexericaBotVoiceAreaList: (teamId: string, area: string, botIds: string[]) =>
+      ipcRenderer.invoke('mexerica:botVoiceAreaList', teamId, area, botIds),
+    mexericaSaveBotVoiceArea: (teamId: string, botId: string, area: string, body: unknown) =>
+      ipcRenderer.invoke('mexerica:saveBotVoiceArea', teamId, botId, area, body),
+    mexericaSaveBotVoiceAreaBatch: (teamId: string, area: string, body: unknown) =>
+      ipcRenderer.invoke('mexerica:saveBotVoiceAreaBatch', teamId, area, body),
     mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
       ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
     mexericaTranscribe: (
@@ -190,8 +203,17 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       voice: string,
       language: string,
       model?: string,
+      direction?: unknown,
     ) =>
-      ipcRenderer.invoke('mexerica:liveCallPreview', requestId, provider, voice, language, model),
+      ipcRenderer.invoke(
+        'mexerica:liveCallPreview',
+        requestId,
+        provider,
+        voice,
+        language,
+        model,
+        direction,
+      ),
     mexericaStopLiveCallPreview: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopLiveCallPreview', requestId),
     mexericaLiveCallStart: (callKey: string, request: unknown) =>

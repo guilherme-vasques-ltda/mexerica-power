@@ -1,3 +1,4 @@
+import { areaObject, voicePace, voiceTone } from '../../src/mexerica/voice/bot-voice-areas.ts'
 import {
   readJsonUpTo,
   readUpTo,
@@ -52,6 +53,7 @@ export async function previewLiveVoice(
   language: unknown,
   model?: unknown,
   stop?: AbortSignal,
+  direction?: unknown,
 ) {
   const provider = providerOf(providerName)
   const account = await signedIn()
@@ -59,6 +61,7 @@ export async function previewLiveVoice(
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   let res: Response
+  const { tone, pace } = areaObject(direction)
 
   try {
     res = await fetch(`${account.api}${realtimePath(provider, 'preview')}`, {
@@ -74,6 +77,8 @@ export async function previewLiveVoice(
         model: choiceText(model),
         voice: choiceText(voice),
         language: languageText(language),
+        tone: voiceTone(tone),
+        pace: voicePace(pace),
       }),
       redirect: 'error',
       cache: 'no-store',
@@ -106,13 +111,14 @@ async function previewFor(
   voice: unknown,
   language: unknown,
   model?: unknown,
+  direction?: unknown,
 ) {
   const stop = new AbortController()
   const id = typeof requestId === 'string' && requestId.length <= 100 ? requestId : undefined
 
   if (id) previewing.set(id, stop)
   try {
-    return await previewLiveVoice(provider, voice, language, model, stop.signal)
+    return await previewLiveVoice(provider, voice, language, model, stop.signal, direction)
   } finally {
     if (id && previewing.get(id) === stop) previewing.delete(id)
   }
@@ -128,7 +134,8 @@ export const liveCallChannels = {
     voice: unknown,
     language: unknown,
     model?: unknown,
-  ) => previewFor(requestId, provider, voice, language, model),
+    direction?: unknown,
+  ) => previewFor(requestId, provider, voice, language, model, direction),
   'mexerica:stopLiveCallPreview': (_e: unknown, requestId: unknown) => {
     if (typeof requestId === 'string') previewing.get(requestId)?.abort()
   },

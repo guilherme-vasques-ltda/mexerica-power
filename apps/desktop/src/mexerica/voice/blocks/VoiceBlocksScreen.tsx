@@ -9,6 +9,7 @@ import { TranscriptionSettings } from '../TranscriptionSettings'
 import { useVoiceCost } from '../use-voice-cost'
 
 import { AudioToolsBlock } from './AudioToolsBlock'
+import { BotVoiceWorkspace } from './BotVoiceWorkspace'
 import { BotVoicesRow } from './BotVoicesRow'
 import { ConnectedAccounts } from './ConnectedAccounts'
 import { CostLine } from './CostLine'
@@ -19,6 +20,7 @@ import { deviceVoiceStore } from './voice-blocks'
 import { CapStatus, VoiceCostCard } from './VoiceCostCard'
 
 import type { VoiceCapabilities, VoiceKey } from '../contract'
+import type { VoiceTab } from './BotVoiceWorkspace'
 import type { ReactNode } from 'react'
 
 const tabClass =
@@ -27,7 +29,34 @@ const tabClass =
   'aria-selected:text-link focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus'
 const panelClass = 'outline-none focus-visible:ring-2 focus-visible:ring-line-focus'
 
-type VoiceTab = 'reading' | 'live' | 'transcription'
+function AccountDefault({
+  scoped,
+  children,
+  onToggle,
+}: {
+  scoped: boolean
+  children: ReactNode
+  onToggle?: (open: boolean) => void
+}) {
+  if (!scoped) return <>{children}</>
+
+  return (
+    <details
+      className="mt-3 rounded-xl border border-line-control bg-surface-raised"
+      onToggle={(event) => {
+        const { open } = event.currentTarget
+
+        if (!open) stopVoiceSample()
+        onToggle?.(open)
+      }}
+    >
+      <summary className="cursor-pointer px-4 py-3 text-[13px] font-semibold text-primary">
+        {t('My usual voice')}
+      </summary>
+      {children}
+    </details>
+  )
+}
 
 export function VoiceBlocksScreen({
   userId,
@@ -53,6 +82,38 @@ export function VoiceBlocksScreen({
   const cost = voice.cost ? read : undefined
   const liveCostId = useId()
   const [tab, setTab] = useState<VoiceTab>('reading')
+  const [accountLiveOpen, setAccountLiveOpen] = useState(false)
+  const scoped = Boolean(teamId && voice.botVoiceAreas)
+  const reading = (
+    <>
+      <AccountDefault scoped={scoped}>
+        <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
+      </AccountDefault>
+      <CostLine block="readAloud" cost={cost} />
+      <DictationBlock userId={userId} voice={voice} keys={keys} />
+      <CostLine block="dictation" cost={cost} />
+      <GlobalDictationCard />
+    </>
+  )
+  const live = (
+    <>
+      <AccountDefault scoped={scoped} onToggle={setAccountLiveOpen}>
+        <LiveCallBlock
+          userId={userId}
+          voice={voice}
+          keys={keys}
+          active={tab === 'live' && (!scoped || accountLiveOpen)}
+        />
+      </AccountDefault>
+      <CostLine block="live" cost={cost} />
+    </>
+  )
+  const transcription = (
+    <>
+      <TranscriptionSettings userId={userId} block />
+      {cost?.blocks.transcription.uses ? <CostLine block="transcription" cost={cost} /> : null}
+    </>
+  )
 
   return (
     <div className="min-w-0">
@@ -101,23 +162,35 @@ export function VoiceBlocksScreen({
             </p>
           )}
         </div>
-        <Tabs.Panel value="reading" className={panelClass} keepMounted>
-          <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
-          <CostLine block="readAloud" cost={cost} />
-          <DictationBlock userId={userId} voice={voice} keys={keys} />
-          <CostLine block="dictation" cost={cost} />
-          <GlobalDictationCard />
-        </Tabs.Panel>
-        <Tabs.Panel value="live" className={panelClass} keepMounted>
-          <LiveCallBlock userId={userId} voice={voice} keys={keys} active={tab === 'live'} />
-          <CostLine block="live" cost={cost} />
-        </Tabs.Panel>
-        <Tabs.Panel value="transcription" className={panelClass} keepMounted>
-          <TranscriptionSettings userId={userId} block />
-          {cost?.blocks.transcription.uses ? <CostLine block="transcription" cost={cost} /> : null}
-        </Tabs.Panel>
+        {teamId && voice.botVoiceAreas ? (
+          <BotVoiceWorkspace
+            key={teamId}
+            userId={userId}
+            teamId={teamId}
+            offer={voice.botVoiceAreas}
+            voice={voice}
+            keys={keys}
+            current={tab}
+            panelClass={panelClass}
+            reading={reading}
+            live={live}
+            transcription={transcription}
+          />
+        ) : (
+          <>
+            <Tabs.Panel value="reading" className={panelClass} keepMounted>
+              {reading}
+            </Tabs.Panel>
+            <Tabs.Panel value="live" className={panelClass} keepMounted>
+              {live}
+            </Tabs.Panel>
+            <Tabs.Panel value="transcription" className={panelClass} keepMounted>
+              {transcription}
+            </Tabs.Panel>
+          </>
+        )}
       </Tabs.Root>
-      {voice.botVoice && <BotVoicesRow />}
+      {voice.botVoice && !scoped && <BotVoicesRow />}
       <AudioToolsBlock userId={userId} teamId={teamId} offer={voice.audioTools} keys={keys} />
       {voice.audioTools && <CostLine block="audioTools" cost={cost} />}
       {cost && <VoiceCostCard userId={userId} cost={cost} />}

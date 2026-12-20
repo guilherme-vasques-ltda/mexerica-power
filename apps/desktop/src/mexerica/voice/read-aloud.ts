@@ -165,8 +165,10 @@ export async function readAloud(
   choice?: SpeechChoice,
   withdrawn?: () => void,
   deviceVoice?: string,
+  options?: { bot?: { teamId: string; botId: string }; language?: string },
 ): Promise<void> {
   const speakable = speakableText(text)
+  const { bot, language = locale } = options ?? {}
   let reader = voice
 
   // Nothing to hear leaves whatever is playing alone.
@@ -199,8 +201,15 @@ export async function readAloud(
 
       if (state.stopped) return
       if (reader === 'device') {
-        const lang = locale === 'en' ? 'en-US' : locale
-        const own = localVoice(await installedVoices(), lang, deviceVoice)
+        const lang = language === 'en' ? 'en-US' : language
+        const installed = await installedVoices()
+        const voices = options?.language
+          ? installed.filter(
+              (voice) =>
+                voice.lang.toLowerCase().split('-')[0] === lang.toLowerCase().split('-')[0],
+            )
+          : installed
+        const own = localVoice(voices, lang, deviceVoice)
 
         if (state.stopped) return
         if (!own) throw new NoLocalVoice()
@@ -228,10 +237,12 @@ export async function readAloud(
       let spoken: Awaited<ReturnType<typeof window.api.mexericaSpeak>>
 
       try {
-        spoken = await window.api.mexericaSpeak(request, reader, chunk, choice)
+        spoken = bot
+          ? await window.api.mexericaSpeakAsBot(request, bot.teamId, bot.botId, chunk)
+          : await window.api.mexericaSpeak(request, reader, chunk, choice)
       } catch (error) {
         if (state.stopped) return
-        if (choice || parseAtlasError(error).code !== 'not_found') throw error
+        if (bot || choice || parseAtlasError(error).code !== 'not_found') throw error
         reader = 'device'
         withdrawn?.()
         part--

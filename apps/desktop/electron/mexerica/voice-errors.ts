@@ -24,6 +24,8 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
   voice_provider_unreachable: 'Could not reach the voice provider',
   voice_choice_invalid: 'This model or voice is not offered',
+  bot_voice_conflict: 'Voice settings changed. Read them again before saving.',
+  bot_voice_invalid: 'Could not change voice settings',
   voice_provider_no_credit: 'The provider account has no credit left',
   voice_speech_limited: 'Too many read-aloud requests; try again later',
   voice_transcription_limited: 'Too many voice-to-text requests; try again later',

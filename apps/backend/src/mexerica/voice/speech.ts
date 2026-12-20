@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 
 import { defaultSpeechChoice } from './speech-voices'
+import { deliveryText, elevenVoiceSettings, googleSpeechInput } from './voice-tuning'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream } from './keys'
@@ -40,6 +41,8 @@ export const SPEECH: Record<
           voice: choice.voice,
           input: text,
           response_format: 'mp3',
+          ...(choice.tuning?.speed === undefined ? {} : { speed: choice.tuning.speed }),
+          ...(deliveryText(choice.tuning) ? { instructions: deliveryText(choice.tuning) } : {}),
         }),
       },
     }),
@@ -53,7 +56,7 @@ export const SPEECH: Record<
         body: JSON.stringify({
           model: choice.model,
           store: false,
-          input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
+          input: googleSpeechInput(text, choice.tuning),
           response_format: { type: 'audio' },
           generation_config: { speech_config: [{ voice: choice.voice }] },
         }),
@@ -71,6 +74,7 @@ export const SPEECH: Record<
           voice_id: choice.voice,
           language: 'auto',
           output_format: { codec: 'mp3' },
+          ...(choice.tuning?.speed === undefined ? {} : { speed: choice.tuning.speed }),
         }),
       },
     }),
@@ -81,7 +85,11 @@ export const SPEECH: Record<
       init: {
         method: 'POST',
         headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, model_id: choice.model }),
+        body: JSON.stringify({
+          text,
+          model_id: choice.model,
+          ...elevenVoiceSettings(choice.tuning),
+        }),
       },
     }),
   },

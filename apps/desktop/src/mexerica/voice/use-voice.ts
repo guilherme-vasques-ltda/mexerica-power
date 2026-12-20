@@ -24,12 +24,17 @@ import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 export const voiceKey = (userId: string) => ['user', userId, 'mexerica-voice'] as const
 
 /** Null while loading and on a server without voice: nothing about voice is shown. */
-export function useVoiceCapabilities(userId: string): VoiceCapabilities | null {
+export function useVoiceCapabilities(userId: string, teamId?: string): VoiceCapabilities | null {
   return (
     useQuery(
       {
-        queryKey: [...voiceKey(userId), 'capabilities'],
-        queryFn: () => window.api.mexericaVoiceCapabilities(),
+        queryKey: teamId
+          ? [...voiceKey(userId), 'capabilities', teamId]
+          : [...voiceKey(userId), 'capabilities'],
+        queryFn: () =>
+          teamId
+            ? window.api.mexericaVoiceCapabilities(teamId)
+            : window.api.mexericaVoiceCapabilities(),
         staleTime: 5 * 60 * 1000,
       },
       queryClient,

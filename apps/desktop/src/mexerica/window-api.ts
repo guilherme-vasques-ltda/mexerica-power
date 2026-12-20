@@ -72,6 +72,7 @@ import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
+import type { Area, Batch, Change, CloudRead, Pace, Tone } from './voice/bot-voice-areas'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
 import type { SpeechToText } from './voice/dictation-offer'
@@ -172,7 +173,7 @@ type MexericaBridge = AiBridge & {
   /** The raw answer of the team's default model route; null when the server has none. */
   mexericaTeamDefaultModel(teamId: string): Promise<unknown>
   mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
-  mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>
+  mexericaVoiceCapabilities(teamId?: string): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
@@ -184,11 +185,35 @@ type MexericaBridge = AiBridge & {
     text: string,
     choice?: SpeechChoice,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaSpeakAsBot(
+    requestId: string,
+    teamId: string,
+    botId: string,
+    text: string,
+  ): ReturnType<MexericaWindowApi['mexericaSpeak']>
+  mexericaReadVoicePreview(
+    requestId: string,
+    choice: CloudRead,
+    language: string,
+  ): ReturnType<MexericaWindowApi['mexericaSpeak']>
   mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
   mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
   mexericaBotVoices(teamId: string, botIds: string[]): Promise<unknown>
   mexericaBotVoice(teamId: string, botId: string): Promise<unknown>
   mexericaSaveBotVoice(teamId: string, botId: string, voice: BotVoice): Promise<unknown>
+  mexericaBotVoiceArea(teamId: string, botId: string, area: Area): Promise<unknown>
+  mexericaBotVoiceAreaList(teamId: string, area: Area, botIds: string[]): Promise<unknown>
+  mexericaSaveBotVoiceArea<A extends Area>(
+    teamId: string,
+    botId: string,
+    area: A,
+    body: Change<A>,
+  ): Promise<unknown>
+  mexericaSaveBotVoiceAreaBatch<A extends Area>(
+    teamId: string,
+    area: A,
+    body: Batch<A>,
+  ): Promise<unknown>
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,
@@ -222,6 +247,7 @@ type MexericaBridge = AiBridge & {
     voice: string,
     language: string,
     model?: string,
+    direction?: { tone?: Tone; pace?: Pace },
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaStopLiveCallPreview(requestId: string): Promise<void>
   /** Opens a call through the server; its events come back under `callKey`. */
