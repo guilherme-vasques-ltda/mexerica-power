@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_seconds">s</string>
     <string name="mexerica_bot_voice_tools_help">Send a recording in the chat and ask the Bot to turn it into text, or to translate it. Nothing is processed on this screen.</string>
     <string name="mexerica_bot_voice_tools_privacy">The chosen service receives the files you allow. It may keep their content and charge for use.</string>
+    <string name="mexerica_bot_voice_read_changed">This Bot’s voice changed during the reading, so it stopped. Tap listen again to hear the new voice.</string>
 </resources>

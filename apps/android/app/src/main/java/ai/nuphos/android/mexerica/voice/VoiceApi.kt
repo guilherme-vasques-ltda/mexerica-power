@@ -200,8 +200,10 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
      * here. Billed to the owner's own key, sent once. With a [reserve], the revision of its reading area, the server
      * may use the reserve the owner authorized for this Bot.
      */
-    suspend fun botSpeech(botId: String, teamId: String, text: String, reserve: String? = null): VoiceAudio {
-        val json = buildJsonObject { put("botId", BotVoiceAreasApi.bot(botId)); put("text", text); marks(reserve) }.toString()
+    suspend fun botSpeech(botId: String, teamId: String, text: String, ifRevision: String, reserve: String? = null): VoiceAudio {
+        val json = buildJsonObject {
+            put("botId", BotVoiceAreasApi.bot(botId)); put("text", text); put("ifRevision", ifRevision); marks(reserve)
+        }.toString()
         return audio("$origin/mexerica-voice/speech?${BotVoiceAreasApi.team(teamId)}", json, maxSpeechBytes)
     }
 

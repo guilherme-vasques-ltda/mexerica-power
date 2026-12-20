@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_help">ส่งไฟล์เสียงในแชตแล้วขอให้ Bot ถอดเป็นข้อความหรือแปล หน้านี้ไม่ได้ประมวลผลอะไร</string>
     <string name="mexerica_bot_voice_tools_privacy">บริการที่เลือกจะได้รับไฟล์ที่คุณอนุญาต และอาจเก็บเนื้อหาและคิดค่าใช้งาน</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
+    <string name="mexerica_bot_voice_read_changed">เสียงของ Bot นี้เปลี่ยนระหว่างการอ่าน จึงหยุดไป แตะฟังอีกครั้งเพื่อฟังเสียงใหม่</string>
 </resources>

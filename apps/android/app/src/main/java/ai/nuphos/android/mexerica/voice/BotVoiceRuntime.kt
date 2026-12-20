@@ -28,6 +28,25 @@ sealed interface BotReader {
     }
 }
 
+/**
+ * One reading of a Bot's reply: every part goes with the revision of the Bot's reading area the reading started
+ * from, and with its reserve only when that reserve was read at the same revision. A change meanwhile makes the
+ * server refuse the next part; it is never asked again.
+ */
+class BotReading private constructor(val target: BotVoiceTarget, val revision: String, val mark: ReserveMark?) {
+    suspend fun part(api: VoiceApi, text: String): VoiceApi.VoiceAudio =
+        api.botSpeech(target.botId, target.teamId, text, revision, mark?.revision)
+
+    companion object {
+        /** Null while the Bot's reading area is not read: nothing is synthesized then. */
+        fun start(target: BotVoiceTarget, reserves: Boolean): BotReading? {
+            val revision = BotVoiceViews.readRevision[target] ?: return null
+            val mark = BotVoiceViews.readReserve[target]?.takeIf { reserves && it.revision == revision }
+            return BotReading(target, revision, mark)
+        }
+    }
+}
+
 /** How the owner's Bot's live area places a call; a provider without a working key is never swapped for another. */
 object BotCall {
     /** The provider to call with: the Bot's own while it has a working key, else the account's when the Bot follows it. */
@@ -65,6 +84,8 @@ object BotVoiceViews {
     val live = mutableStateMapOf<BotVoiceTarget, State<LiveValue>>()
     /** The reading reserve that stands for each Bot's own voice, read only where the server offers it. */
     val readReserve = mutableStateMapOf<BotVoiceTarget, ReserveMark>()
+    /** The revision each Bot's reading area was read at; a reading sends it with every part. */
+    val readRevision = mutableStateMapOf<BotVoiceTarget, String>()
 
     suspend fun loadRead(token: String, offer: BotVoiceAreasOffer, target: BotVoiceTarget, force: Boolean = false, reserve: Boolean = false) =
         load(token, offer, target, read, BotVoiceAreasApi.READ, force, reserve) { view -> mark(target, view) }
@@ -88,6 +109,7 @@ object BotVoiceViews {
     }
 
     private fun mark(target: BotVoiceTarget, view: BotVoiceView<ReadAloudValue>) {
+        readRevision[target] = view.revision
         reserveOf(view)?.let { readReserve[target] = it } ?: readReserve.remove(target)
     }
 
@@ -96,7 +118,7 @@ object BotVoiceViews {
         states: MutableMap<BotVoiceTarget, State<T>>, area: BotVoiceAreasApi.Area<T>, force: Boolean,
         reserve: Boolean = false, onView: (BotVoiceView<T>) -> Unit = {},
     ) {
-        if (token != session) { read.clear(); live.clear(); readReserve.clear(); session = token }
+        if (token != session) { read.clear(); live.clear(); readReserve.clear(); readRevision.clear(); session = token }
         val known = states[target]
         if (known is State.Loading || (!force && known is State.Known)) return
         states[target] = State.Loading
@@ -111,7 +133,7 @@ object BotVoiceViews {
         }
         if (session != token) return
         // A 404 is a Bot this person no longer owns here: unknown, never another person's voice.
-        if (view == null) readReserve.remove(target) else onView(view)
+        if (view == null) { readReserve.remove(target); readRevision.remove(target) } else onView(view)
         states[target] = view?.let { State.Known(it.value) } ?: State.Failed
     }
 }

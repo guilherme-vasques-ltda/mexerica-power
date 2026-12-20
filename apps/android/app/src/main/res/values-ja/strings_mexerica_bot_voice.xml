@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_help">チャットで録音を送り、Bot に文字起こしや翻訳を頼んでください。この画面では何も処理されません。</string>
     <string name="mexerica_bot_voice_tools_privacy">選んだサービスは許可したファイルを受け取ります。内容を保存したり、利用料を請求したりすることがあります。</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
+    <string name="mexerica_bot_voice_read_changed">読み上げ中にこの Bot の声が変わったため、停止しました。もう一度「聞く」をタップすると新しい声で聞けます。</string>
 </resources>

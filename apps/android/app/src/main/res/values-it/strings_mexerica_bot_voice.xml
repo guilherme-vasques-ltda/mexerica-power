@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_privacy">Il servizio scelto riceve i file che consenti. Può conservarne il contenuto e addebitare l’uso.</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
     <string name="mexerica_bot_voice_seconds">s</string>
+    <string name="mexerica_bot_voice_read_changed">La voce di questo Bot è cambiata durante la lettura, che si è quindi fermata. Tocca di nuovo ascolta per sentire la nuova voce.</string>
 </resources>

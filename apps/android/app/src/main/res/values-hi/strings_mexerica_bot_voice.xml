@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_help">चैट में रिकॉर्डिंग भेजें और Bot से उसे टेक्स्ट में बदलने या अनुवाद करने को कहें। इस स्क्रीन पर कुछ भी प्रोसेस नहीं होता।</string>
     <string name="mexerica_bot_voice_tools_privacy">चुनी गई सेवा को वे फ़ाइलें मिलती हैं जिनकी आप अनुमति देते हैं। वह उनकी सामग्री रख सकती है और इस्तेमाल का शुल्क ले सकती है।</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
+    <string name="mexerica_bot_voice_read_changed">पढ़ते समय इस Bot की आवाज़ बदल गई, इसलिए पढ़ना रुक गया। नई आवाज़ सुनने के लिए फिर से सुनें पर टैप करें।</string>
 </resources>

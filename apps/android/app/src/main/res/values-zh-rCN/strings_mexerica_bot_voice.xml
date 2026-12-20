@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_seconds">秒</string>
     <string name="mexerica_bot_voice_tools_help">在聊天中发送录音，请 Bot 转成文字或翻译。此页面不会处理任何内容。</string>
     <string name="mexerica_bot_voice_tools_privacy">所选服务会收到你允许的文件。它可能会保留内容并按使用收费。</string>
+    <string name="mexerica_bot_voice_read_changed">朗读过程中此 Bot 的语音已更改，因此已停止。再次点按收听即可听到新语音。</string>
 </resources>

@@ -184,7 +184,7 @@ object ReadAloud {
                 // A preview and a phone voice never use a reserve; the account's applies only to its own reading.
                 val accountMark = if (preview == null && token != null && (bot == null || bot is BotReader.Account) && reserves?.primary?.contains(voice) == true)
                     VoiceReserves.mark(VoiceReserves.read(token), voice) else null
-                val botMark = (bot as? BotReader.Bot)?.target?.takeIf { reserves != null }?.let { BotVoiceViews.readReserve[it] }
+                val botReading = (bot as? BotReader.Bot)?.let { BotReading.start(it.target, reserves != null) ?: throw BotVoiceUnknown }
                 suspend fun hear(sound: VoiceApi.VoiceAudio, mark: ReserveMark?) {
                     if (sound.reserveUsed && mark != null) onReserveUsed(mark.destination)
                     play(sound.bytes)
@@ -196,7 +196,7 @@ object ReadAloud {
                     ensureActive()
                     if (session.token != token) return@launch
                     if (reader == ReadAloudText.DEVICE) speak(app, part, named)
-                    else if (bot is BotReader.Bot) hear(VoiceApi(token ?: return@launch).botSpeech(bot.target.botId, bot.target.teamId, part, botMark?.revision), botMark)
+                    else if (botReading != null) hear(botReading.part(VoiceApi(token ?: return@launch), part), botReading.mark)
                     else try {
                         hear(VoiceApi(token ?: return@launch).speech(reader, part, preview?.second, accountMark?.revision), accountMark)
                     } catch (e: VoiceApi.Refused) {
@@ -343,7 +343,13 @@ fun ReadAloudButton(id: String, text: String, bot: BotVoiceTarget? = null) {
         if (target != null && state !is BotVoiceViews.State.Known) {
             failure = BotVoiceUnknown
             if (state is BotVoiceViews.State.Failed) scope.launch { BotVoiceViews.loadRead(token!!, areas!!, target, force = true, reserve = reserve) }
-        } else ReadAloud.toggle(context, id, text, session, bot = reader, onReserveUsed = { reserved = it }) { failure = it }
+        } else ReadAloud.toggle(context, id, text, session, bot = reader, onReserveUsed = { reserved = it }) {
+            failure = it
+            // The Bot's voice changed while reading: nothing is asked again, its area is read again for the next tap.
+            if (target != null && (it as? VoiceApi.Refused)?.code == "bot_voice_conflict") {
+                scope.launch { BotVoiceViews.loadRead(token!!, areas!!, target, force = true, reserve = reserve) }
+            }
+        }
     },
         modifier = Modifier.size(32.dp).testTag("mexerica-read-aloud")) {
         Icon(
@@ -363,6 +369,7 @@ fun ReadAloudButton(id: String, text: String, bot: BotVoiceTarget? = null) {
                 "voice_key_missing", "voice_key_invalid" -> R.string.mexerica_voice_read_key_missing
                 "voice_provider_limited", "voice_speech_limited" -> R.string.mexerica_voice_read_busy
                 "bot_voice_off", "voice_choice_invalid", "voice_model_unavailable" -> R.string.mexerica_bot_voice_read_unavailable
+                "bot_voice_conflict" -> R.string.mexerica_bot_voice_read_changed
                 else -> if (it === BotVoiceUnknown) R.string.mexerica_bot_voice_unknown else R.string.mexerica_voice_read_failed
             }),
             color = MaterialTheme.colorScheme.error,

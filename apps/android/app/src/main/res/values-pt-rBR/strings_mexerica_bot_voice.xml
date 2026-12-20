@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tone_formal">Formal</string>
     <string name="mexerica_bot_voice_pace_normal">Normal</string>
     <string name="mexerica_bot_voice_seconds">s</string>
+    <string name="mexerica_bot_voice_read_changed">A voz deste Bot mudou durante a leitura, então ela parou. Toque em ouvir de novo para escutar a voz nova.</string>
 </resources>

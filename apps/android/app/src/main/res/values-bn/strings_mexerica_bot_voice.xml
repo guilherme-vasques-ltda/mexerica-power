@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_help">চ্যাটে একটি রেকর্ডিং পাঠান এবং Bot-কে সেটি টেক্সটে রূপান্তর বা অনুবাদ করতে বলুন। এই স্ক্রিনে কিছুই প্রক্রিয়া করা হয় না।</string>
     <string name="mexerica_bot_voice_tools_privacy">বাছাই করা পরিষেবা আপনার অনুমতি দেওয়া ফাইল পায়। এটি বিষয়বস্তু রাখতে পারে এবং ব্যবহারের জন্য চার্জ নিতে পারে।</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
+    <string name="mexerica_bot_voice_read_changed">পড়ার সময় এই Bot-এর ভয়েস বদলে গেছে, তাই পড়া থেমে গেছে। নতুন ভয়েস শুনতে আবার শুনুন-এ ট্যাপ করুন।</string>
 </resources>

@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_help">Надішліть запис у чат і попросіть Bot перетворити його на текст або перекласти. На цьому екрані нічого не обробляється.</string>
     <string name="mexerica_bot_voice_tools_privacy">Вибрана служба отримує файли, які ви дозволите. Вона може зберігати їхній вміст і брати плату за використання.</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
+    <string name="mexerica_bot_voice_read_changed">Голос цього Bot змінився під час читання, тому його зупинено. Натисніть «слухати» ще раз, щоб почути новий голос.</string>
 </resources>

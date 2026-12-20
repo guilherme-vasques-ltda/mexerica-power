@@ -7,6 +7,8 @@ import ai.nuphos.android.mexerica.voice.BotVoiceAreasApi
 import ai.nuphos.android.mexerica.voice.BotVoiceCodec
 import ai.nuphos.android.mexerica.voice.BotVoiceResult
 import ai.nuphos.android.mexerica.voice.BotVoiceViews
+import ai.nuphos.android.mexerica.voice.BotReading
+import ai.nuphos.android.mexerica.voice.BotVoiceTarget
 import ai.nuphos.android.mexerica.voice.ChosenVoiceTransport
 import ai.nuphos.android.mexerica.voice.DictationReserve
 import ai.nuphos.android.mexerica.voice.ReadAloudValue
@@ -282,8 +284,9 @@ class VoiceReserveTest {
         assertFalse("reserveVersion" in plain || "reserveRevision" in plain)
         // The Bot's reading carries the revision of its reading area.
         answers["/mexerica-voice/speech"] = Answer(200, "ID3", type = "audio/mpeg", reserve = true)
-        assertTrue(api().botSpeech("bot-a", "team-1", "Olá", reserve = "r-a1").reserveUsed)
+        assertTrue(api().botSpeech("bot-a", "team-1", "Olá", ifRevision = "r-a1", reserve = "r-a1").reserveUsed)
         assertEquals("\"r-a1\"", body(hits.last())["reserveRevision"].toString())
+        assertEquals("\"r-a1\"", body(hits.last())["ifRevision"].toString())
         // A failure is not asked again, here or anywhere else.
         answers["/mexerica-voice/speech"] = Answer(503, """{"error":{"code":"voice_provider_unreachable"}}""", reserve = true)
         val count = hits.size
@@ -339,5 +342,47 @@ class VoiceReserveTest {
         assertNull(BotVoiceViews.reserveOf(view))
         assertNull(BotVoiceCodec.view(Json.parseToJsonElement("""{"value":{"enabled":true,"choice":null},"revision":"r-1","inherited":true,"reserve":{"primaryProvider":7}}"""),
             BotVoiceCodec::readAloud, reserve = true))
+    }
+
+    private val areasOffer = """{"voice":{"version":1,"limits":{"maxCallSeconds":1800,"silenceSeconds":60},"tts":["openai"],
+        "botVoiceAreas":{"version":1,"maxBots":50}}}"""
+
+    private fun botRead(revision: String, reserve: String = "null") =
+        """{"value":{"enabled":true,"choice":{"provider":"openai","model":"m1","voice":"coral"}},"revision":"$revision","inherited":false,"reserve":$reserve}"""
+
+    @Test fun aBotsReadingKeepsTheRevisionItStartedFromForEveryPartAndNeverResendsAConflict() = runBlocking {
+        val areas = VoiceCapabilities.parse(areasOffer)!!.botVoiceAreas!!
+        val target = BotVoiceTarget("bot-a", "team-1")
+        val reserved = """{"primaryProvider":"openai","choice":{"provider":"google","model":null,"voice":"Kore"},"noticeVersion":1,"active":true}"""
+        answers["/mexerica-voice/bots/bot-a/settings/readAloud"] = Answer(200, botRead("r-1", reserved))
+        BotVoiceViews.loadRead(token, areas, target, force = true, reserve = true)
+        val reading = BotReading.start(target, reserves = true)!!
+        assertEquals(ReserveMark("r-1", "google"), reading.mark)
+        // The Bot's voice changes in Settings while the reply is being read.
+        BotVoiceViews.remember(token, target, BotVoiceCodec.view(Json.parseToJsonElement(botRead("r-2")), BotVoiceCodec::readAloud, reserve = true)!!)
+        answers["/mexerica-voice/speech"] = Answer(200, "ID3", type = "audio/mpeg")
+        reading.part(api(), "Primeira parte.")
+        val first = body(hits.last())
+        assertEquals("\"r-1\"", first["ifRevision"].toString())
+        assertEquals("\"r-1\"", first["reserveRevision"].toString())
+        answers["/mexerica-voice/speech"] = Answer(409, """{"error":{"code":"bot_voice_conflict"}}""")
+        val count = hits.size
+        val refused = runCatching { reading.part(api(), "Segunda parte.") }.exceptionOrNull() as VoiceApi.Refused
+        assertEquals("bot_voice_conflict", refused.code)
+        assertEquals("\"r-1\"", body(hits.last())["ifRevision"].toString())
+        assertEquals(count + 1, hits.size)
+        // The next reading starts from the revision read since, with no reserve because none stands there now.
+        val next = BotReading.start(target, reserves = true)!!
+        assertEquals("r-2", next.revision)
+        assertNull(next.mark)
+        // Without the reserve offer the revision still goes, and no reserve mark.
+        BotVoiceViews.remember(token, target, BotVoiceCodec.view(Json.parseToJsonElement(botRead("r-3", reserved)), BotVoiceCodec::readAloud, reserve = true)!!)
+        val plain = BotReading.start(target, reserves = false)!!
+        answers["/mexerica-voice/speech"] = Answer(200, "ID3", type = "audio/mpeg")
+        plain.part(api(), "Olá")
+        assertEquals("\"r-3\"", body(hits.last())["ifRevision"].toString())
+        assertFalse("reserveRevision" in body(hits.last()))
+        // A Bot whose area was never read has no reading at all.
+        assertNull(BotReading.start(BotVoiceTarget("bot-z", "team-1"), reserves = true))
     }
 }

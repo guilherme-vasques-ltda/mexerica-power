@@ -53,4 +53,5 @@
     <string name="mexerica_bot_voice_tools_help">채팅에서 녹음을 보내고 Bot에게 텍스트로 바꾸거나 번역해 달라고 하세요. 이 화면에서는 아무것도 처리되지 않습니다.</string>
     <string name="mexerica_bot_voice_tools_privacy">선택한 서비스는 허용한 파일을 받습니다. 내용을 보관하고 사용 요금을 청구할 수 있습니다.</string>
     <string name="mexerica_bot_voice_unnamed">Bot</string>
+    <string name="mexerica_bot_voice_read_changed">읽는 중에 이 Bot의 음성이 바뀌어 중지되었습니다. 새 음성으로 들으려면 듣기를 다시 탭하세요.</string>
 </resources>
