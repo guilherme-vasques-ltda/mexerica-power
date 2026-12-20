@@ -212,6 +212,7 @@ test('a Captain history too long to reach the end is not opened, so old answers 
 // Skipped (MEP-1338): a Captain with more history than the 25-page cap cannot open a chat.
 test.skip('a Captain with a history longer than 25 pages still opens a chat', async () => {
   let pages = 0
+
   serve(() => {
     pages++
 
