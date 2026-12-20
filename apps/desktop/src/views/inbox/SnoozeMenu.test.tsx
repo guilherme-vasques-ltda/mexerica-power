@@ -22,6 +22,7 @@ dom.localStorage.setItem('nuphos.locale', 'en')
 
 const { snoozeTimes } = await import('./snooze')
 const { SnoozeMenu } = await import('./SnoozeMenu')
+const { datetimeLocalValue } = await import('../../mexerica/conversation-lifecycle/snooze')
 const { createRoot } = await import('react-dom/client')
 
 async function render(onSnooze: (until: Date) => void) {
@@ -77,34 +78,45 @@ test('SnoozeMenu offers the shared presets and a custom date and time', async ()
     const dialog = dom.document.querySelector('[role="dialog"]') as HTMLElement
 
     assert.match(dialog.textContent ?? '', /Snooze until/)
-    const input = dialog.querySelector('input[type="datetime-local"]') as HTMLInputElement
+    const input = dialog.querySelector<HTMLInputElement>('input[type="date"]')
+    const minute = dialog.querySelector<HTMLElement>('[role="combobox"][aria-label="Minute"]')
+    const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')
 
-    await act(() => {
-      const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!
+    assert.ok(input)
+    assert.ok(minute)
+    assert.ok(submit)
+    assert.ok(dialog.querySelector('[role="combobox"][aria-label="Hour"]'))
+    const setDay = (value: string) =>
+      act(() => {
+        const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
 
-      setter.call(input, '2020-01-01T09:00')
-      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
-    })
-    const submit = [...dialog.querySelectorAll('button')].find(
-      (item) => item.textContent?.trim() === 'Snooze',
-    )!
+        assert.ok(setter)
+        setter.call(input, value)
+        input.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+      })
 
+    await setDay('2020-01-01')
     await act(() => submit.click())
     await act(() => Promise.resolve())
     assert.match(dialog.textContent ?? '', /Choose a date in the future, up to one year ahead\./)
-    const future = new Date(Date.now() + 86_400_000)
-    const pad = (n: number) => String(n).padStart(2, '0')
-    const value = `${future.getFullYear()}-${pad(future.getMonth() + 1)}-${pad(future.getDate())}T${pad(future.getHours())}:${pad(future.getMinutes())}`
+    assert.equal(picked.length, 1)
+    const future = new Date()
 
-    await act(() => {
-      const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!
+    future.setDate(future.getDate() + 2)
+    const day = datetimeLocalValue(future).slice(0, 10)
 
-      setter.call(input, value)
-      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
-    })
+    await setDay(day)
+    await act(() => minute.click())
+    const option = [...dom.document.querySelectorAll('[role="option"]')].find(
+      (item) => item.textContent?.trim() === '37',
+    )
+
+    assert.ok(option)
+    await act(() => option.click())
     await act(() => submit.click())
     await act(() => Promise.resolve())
     assert.equal(picked.length, 2)
+    assert.equal(datetimeLocalValue(picked[1]), `${day}T09:37`)
   } finally {
     await view.close()
   }

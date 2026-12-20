@@ -96,6 +96,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailabi
 "$test_dir/mexerica-two-factor-availability-tests"
 # Swipe actions on Bots rows: defaults, saved values, RTL and unavailable actions (MEP-1354).
 swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
+swiftc -parse-as-library -default-isolation MainActor tests/support/LinuxLocalized.swift \
+  BotAvatars/MexericaClock.swift nuphos-ios/Mexerica/ClockFormat/ClockPreference.swift nuphos-ios/Mexerica/ClockFormat/Snooze.swift \
+  tests/ClockFormatTests.swift -o "$test_dir/clock-format-tests"
+"$test_dir/clock-format-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
 "$test_dir/next-prompt-tests"
 "$test_dir/conversation-swipe-preference-tests"
@@ -204,6 +208,9 @@ chat_sources=(
   nuphos-ios/Mexerica/Voice/VoiceMark.swift nuphos-ios/Mexerica/Voice/VoiceMarkViews.swift \
   nuphos-ios/Models/EntityRef.swift \
   nuphos-ios/Views/Home/ChatTime.swift \
+  BotAvatars/MexericaClock.swift \
+  nuphos-ios/Mexerica/ClockFormat/ClockPreference.swift \
+  nuphos-ios/Mexerica/ClockFormat/Snooze.swift \
   nuphos-ios/Services/Chat/TransferDownloads.swift \
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \

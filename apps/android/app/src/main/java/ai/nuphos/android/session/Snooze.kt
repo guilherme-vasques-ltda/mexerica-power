@@ -1,10 +1,11 @@
 package ai.nuphos.android.session
 
+import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.clock.ClockPreference
+import ai.nuphos.android.model.Words
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
@@ -26,11 +27,15 @@ fun snoozeTimes(now: ZonedDateTime = ZonedDateTime.now()): List<Pair<SnoozePrese
 }
 
 /** When a snoozed question comes back: its time today, else its weekday and time. */
-fun returnTime(until: Instant, now: ZonedDateTime = ZonedDateTime.now(), locale: Locale = Locale.getDefault()): String {
+fun returnTime(until: Instant, now: ZonedDateTime = ZonedDateTime.now(ClockPreference.zone()), locale: Locale = Locale.getDefault()): String {
     val at = until.atZone(now.zone)
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at)
-    return if (at.toLocalDate() == now.toLocalDate()) time
-    else "${DateTimeFormatter.ofPattern("EEE", locale).format(at)} $time"
+    return ClockPreference.label(until, now.zone, locale, if (at.toLocalDate() == now.toLocalDate()) "" else "EEE")
+}
+
+fun snoozeLabel(preset: SnoozePreset, until: Instant): String = when (preset) {
+    SnoozePreset.Hour -> Words(R.string.chats_question_snooze_hour)
+    SnoozePreset.Tomorrow -> Words(R.string.chats_question_snooze_tomorrow, ClockPreference.label(until))
+    SnoozePreset.NextMonday -> Words(R.string.chats_question_snooze_monday, ClockPreference.label(until))
 }
 
 /** The most a dismissal's reason may hold: the server refuses a longer one. */

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">Format waktu</string>
+    <string name="mexerica_clock_system">Sistem</string>
+    <string name="mexerica_clock_12h">12 jam</string>
+    <string name="mexerica_clock_24h">24 jam</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">Hanya mengubah tampilan waktu. Zona waktu dan waktu terjadwal tetap sama.</string>
+</resources>
