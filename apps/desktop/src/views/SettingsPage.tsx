@@ -136,7 +136,13 @@ export function SettingsPage({
           <div className="workspace-content-surface !mt-0 flex flex-1 min-h-0 flex-col overflow-hidden">
             {fullHeightSection ?? (
               <HeaderEdge className="flex-1 overflow-y-auto scrollbar-thin">
-                <div className="max-w-[640px] mx-auto py-10 px-8">
+                <div
+                  className={
+                    section === 'account.voice'
+                      ? 'mx-auto max-w-[1080px] px-4 py-6 md:px-8'
+                      : 'max-w-[640px] mx-auto py-10 px-8'
+                  }
+                >
                   <MexericaSettingsSection
                     section={section}
                     anchor={landing.anchor}

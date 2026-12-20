@@ -1,4 +1,4 @@
-import { providerCostUsd } from '@/lib/agent/model-pricing'
+import { knownProviderCostUsd, providerCostUsd } from '@/lib/agent/model-pricing'
 
 import type { UsageTokenRow } from '@/lib/agent/usage-aggregation'
 
@@ -13,8 +13,7 @@ export type FinopsTotals = {
   cacheWriteTokens: number
   outputTokens: number
   totalTokens: number
-  // True when at least one model in the bucket has no entry in the pricing
-  // table, so `costUsd` is a floor rather than the whole bill.
+  // True when some usage is unpriced, so `costUsd` is a floor rather than the whole bill.
   hasUnpricedModel: boolean
 }
 
@@ -36,10 +35,8 @@ function emptyTotals(): FinopsTotals {
 // the rates differ per model, and providerCostUsd needs the uncached-input
 // split of that one model to charge cache reads at the cache rate.
 function addRow(totals: FinopsTotals, row: UsageTokenRow): void {
-  const cost = providerCostUsd(row)
-
-  if (cost == null) totals.hasUnpricedModel = true
-  else totals.costUsd += cost
+  if (providerCostUsd(row) === undefined) totals.hasUnpricedModel = true
+  totals.costUsd += knownProviderCostUsd(row) ?? 0
   totals.inputTokens += row.inputTokens
   totals.cachedInputTokens += row.cachedInputTokens
   totals.cacheWriteTokens += row.cacheWriteTokens

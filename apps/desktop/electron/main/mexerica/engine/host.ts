@@ -16,18 +16,21 @@ import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
+import { attachmentIngress } from './responses-attachment-host.ts'
 import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { Identity } from './profile.ts'
+import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
 type Options = Sources & {
   root: string
   file: string
   identity: () => Identity | null
+  responsesAttachments?: ResponsesAttachmentHost
   monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
@@ -39,17 +42,22 @@ export class EngineHost {
   private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
   private epoch = 0
+  readonly attachmentIngress = attachmentIngress(
+    () => this.options.responsesAttachments,
+    (id, model) => this.ready(id, { model, conversation: '', prompt: '', text: () => {} }),
+  )
   constructor(options: Options) {
     this.options = options
   }
-
+  installResponsesAttachments(value: ResponsesAttachmentHost) {
+    this.options.responsesAttachments ??= value
+  }
   create() {
     verifiedProgram(this.options.file)
     const instanceId = createProfile(this.options.root, scopeOf(this.options.identity()))
 
     return { provider: engineProvider, instanceId }
   }
-
   private profile(id: string) {
     const identity = this.options.identity()
 
@@ -242,6 +250,7 @@ export class EngineHost {
 
     return executeTurn(ready, turn, {
       adapter,
+      responsesAttachments: this.options.responsesAttachments,
       currentBinding: () => readBinding(this.options.keys, ready.account),
       monitorAccount: () => this.options.monitorAccount?.(),
     })
@@ -249,6 +258,7 @@ export class EngineHost {
 
   close() {
     this.epoch++
+    this.options.responsesAttachments?.clear()
     for (const { active } of this.sessions.values())
       for (const controller of active.values()) controller.abort()
     this.sessions.clear()

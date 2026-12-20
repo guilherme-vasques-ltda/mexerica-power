@@ -5,13 +5,12 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { stopVoiceSample, VOICE_SAMPLE_ID } from './preview-turn'
 import { VOICE_PROVIDER_INFO } from './providers'
-import { onReadingChange, readAloud, readingId, stopReading } from './read-aloud'
+import { onReadingChange, readAloud, readingId } from './read-aloud'
 
 import type { VoiceProvider } from './contract'
 import type { SpeechChoice } from './speech-voices'
-
-const SAMPLE = 'mexerica-voice-preview'
 
 /**
  * A short preview read with the provider, model and voice shown, billed to the key of whoever
@@ -20,23 +19,22 @@ const SAMPLE = 'mexerica-voice-preview'
 export function VoiceSampleButton({
   provider,
   choice,
+  sample = t('Hi! This is the voice that will read the replies to you.'),
 }: {
   provider: VoiceProvider
   choice: SpeechChoice
+  sample?: string
 }) {
-  const playing = useSyncExternalStore(onReadingChange, readingId, readingId) === SAMPLE
+  const playing = useSyncExternalStore(onReadingChange, readingId, readingId) === VOICE_SAMPLE_ID
   const toggle = () => {
     if (playing) {
-      stopReading()
+      stopVoiceSample()
 
       return
     }
-    readAloud(
-      SAMPLE,
-      t('Hi! This is the voice that will read the replies to you.'),
-      provider,
-      choice,
-    ).catch((err: unknown) => toast.apiError(t('Could not play the preview'), err))
+    readAloud(VOICE_SAMPLE_ID, sample, provider, choice).catch((err: unknown) =>
+      toast.apiError(t('Could not play the preview'), err),
+    )
   }
 
   return (

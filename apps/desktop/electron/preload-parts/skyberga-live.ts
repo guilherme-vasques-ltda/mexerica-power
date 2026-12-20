@@ -9,7 +9,7 @@ import {
 } from '../../../../packages/skyberga/src/v1.4.ts'
 import { isLiveCaption, SKYBERGA_LIVE_CAPTION_IPC } from '../../../../packages/skyberga/src/v1.5.ts'
 import type { LiveCaption } from '../../../../packages/skyberga/src/v1.5.ts'
-import { LIVE_KEY_PROMPT } from '../main/skyberga/live/live-key-wire.ts'
+import { LIVE_KEY_PROMPT, LIVE_SCREEN_SETTINGS } from '../main/skyberga/live/live-key-wire.ts'
 import type { LiveProvider, SkybergaLiveBridge } from '../../../../packages/skyberga/src/v1.4.ts'
 
 type Ipc = {
@@ -21,6 +21,8 @@ type LiveFeed = SkybergaLiveBridge & {
   onUnreadable: (listener: () => void) => () => void
   /** Caption lines main pushes beside the snapshots. A line that cannot be read is dropped. */
   onCaption: (listener: (caption: LiveCaption) => void) => () => void
+  /** Opens the macOS Screen Recording list, for a Live paused without that grant. */
+  openScreenSettings: () => Promise<void>
 }
 
 export function createSkybergaLiveBridge(ipc: Ipc, mainFrame: boolean): LiveFeed | null {
@@ -73,6 +75,9 @@ export function createSkybergaLiveBridge(ipc: Ipc, mainFrame: boolean): LiveFeed
       ipc.on(SKYBERGA_LIVE_CAPTION_IPC, receive)
 
       return () => ipc.removeListener(SKYBERGA_LIVE_CAPTION_IPC, receive)
+    },
+    async openScreenSettings() {
+      await ipc.invoke(LIVE_SCREEN_SETTINGS).catch(() => undefined)
     },
   }
 }

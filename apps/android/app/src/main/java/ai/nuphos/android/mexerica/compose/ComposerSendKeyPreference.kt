@@ -10,7 +10,7 @@ class ComposerSendKeyPreference private constructor(context: Context) {
     var mode by mutableStateOf(ComposerSendKeyMode.read(prefs.getString(KEY, null)))
         private set
 
-    fun setMode(value: ComposerSendKeyMode) {
+    fun updateMode(value: ComposerSendKeyMode) {
         prefs.edit().putString(KEY, value.stored).apply()
         mode = value
     }

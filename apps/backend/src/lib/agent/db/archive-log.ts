@@ -7,6 +7,7 @@ export type ArchiveActor = {
     | 'archive_thread' // an agent's archive_thread
     | 'create_thread' // a thread whose model pick was refused, hidden as it was made
     | 'auto_archive' // the idle sweep
+    | 'auto_archive_recovery'
     | 'turn' // a new turn brought it back
     | 'trigger' // a Trigger's turn brought it back
     | 'bot_left' // its Bot was made a Task again

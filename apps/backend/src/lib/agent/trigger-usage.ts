@@ -1,6 +1,6 @@
-import { providerCostUsd } from './model-pricing'
+import { knownProviderCostUsd } from './model-pricing'
 import { agentTokenUsage } from './token-usage-db'
-import { KIND_TOKEN_SUMS } from './usage-aggregation'
+import { KIND_TOKEN_SUMS, MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS } from './usage-aggregation'
 
 import type { UsageTokenRow } from './usage-aggregation'
 import type { Document } from 'mongodb'
@@ -76,6 +76,7 @@ export function triggerUsagePipeline(match: Document): Document[] {
         firstRecordedAt: { $min: '$createdAt' },
         lastRecordedAt: { $max: '$createdAt' },
         ...KIND_TOKEN_SUMS,
+        ...MODEL_CALL_COST_SUMS,
       },
     },
     {
@@ -93,6 +94,7 @@ export function triggerUsagePipeline(match: Document): Document[] {
         cacheWriteTokens: 1,
         outputTokens: 1,
         totalTokens: 1,
+        ...MODEL_CALL_COST_FIELDS,
       },
     },
   ]
@@ -122,7 +124,7 @@ function accumulate(acc: Accumulator, row: UsageRow): void {
   const recordedAt = row.lastRecordedAt.toISOString()
 
   if (!total.lastRecordedAt || recordedAt > total.lastRecordedAt) total.lastRecordedAt = recordedAt
-  const cost = providerCostUsd(row)
+  const cost = knownProviderCostUsd(row)
 
   if (cost != null) {
     acc.priced = true

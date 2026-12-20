@@ -101,6 +101,7 @@ export function useConversationCatchUp(acc: Acc): void {
                   ...tab,
                   timelineEvents: probe.timelineEvents,
                   promptSuggestion: probe.promptSuggestion,
+                  nextPrompt: probe.nextPrompt,
                   waitingAnswers: probe.waitingAnswers,
                   answeredInChat: probe.answeredInChat,
                   approvalCards: probe.approvalCards,

@@ -15,12 +15,17 @@ export const conversationLifecycleApi = {
     teamId?: string,
   ): Promise<ConversationLifecycleResponse> =>
     api.agentSetConversationLifecycle(sessionId, change, teamId),
-  get: (sessionId: string, teamId?: string): Promise<ConversationLifecycleStatus> =>
-    api.agentGetConversationLifecycle(sessionId, teamId),
+  get: (
+    sessionId: string,
+    teamId?: string,
+    taskCompletion?: boolean,
+  ): Promise<ConversationLifecycleStatus> =>
+    api.agentGetConversationLifecycle(sessionId, teamId, taskCompletion),
   list: (
     teamId: string,
     options?: {
       lifecycle?: import('./contract').ConversationLifecycleFilter
+      taskCompletion?: boolean
       archived?: 'exclude' | 'only'
       cursor?: string
       limit?: number

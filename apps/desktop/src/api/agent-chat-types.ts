@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { CatalogCard, catalogDecision } from '../mexerica/mcp-catalog-contract.ts'
+import type { SendMeta } from '../mexerica/responses-attachments/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
@@ -21,6 +22,8 @@ export type AgentStartArgs = {
   /** Mexerica (MEP-796): an offline computer answers with an offer to wait, not a failure. */
   offlineComputerPolicy?: 'ask'
   attachmentScope?: string
+  /** Mexerica (MEP-1447): one-time receipt for the PDF and WAV parts the person confirmed; never stored. */
+  responsesAttachments?: SendMeta
   noFreshReplay?: boolean
   decisionReplyTo?: string
   streamId: string

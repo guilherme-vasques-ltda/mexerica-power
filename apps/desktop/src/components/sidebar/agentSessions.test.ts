@@ -118,3 +118,24 @@ test('a poll reads each listing once; an invalidated listing reads every page', 
   list.stop()
   list.client.clear()
 })
+
+test('the server-filtered automatic list does not replace the legacy cache or hide rows locally', async () => {
+  const client = createQueryClient()
+  const requested: (boolean | undefined)[] = []
+
+  respond = async (options: { taskCompletion?: boolean; kind?: string }) => {
+    requested.push(options.taskCompletion)
+
+    return { conversations: options.kind ? [] : [chat('task', '3')], nextCursor: null }
+  }
+  const legacy = agentSessionsQuery('t', 'active')
+  const optedIn = agentSessionsQuery('t', 'active', true)
+
+  assert.notDeepEqual(optedIn.queryKey, legacy.queryKey)
+  await client.fetchQuery(legacy)
+  assert.ok(requested.length > 0 && requested.every((value) => value === undefined))
+  requested.length = 0
+  assert.deepEqual(await client.fetchQuery(optedIn), [chat('task', '3')])
+  assert.ok(requested.length > 0 && requested.every((value) => value === true))
+  client.clear()
+})

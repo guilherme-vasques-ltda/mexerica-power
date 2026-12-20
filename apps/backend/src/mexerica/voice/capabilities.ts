@@ -17,6 +17,8 @@ import {
 
 import type { AudioTool } from './audio-tools/limits'
 import type { DictationProvider } from './dictation'
+import type { ReserveOffer } from './voice-reserve'
+import type { offeredTuning } from './voice-tuning'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -131,6 +133,13 @@ export type VoiceCapabilities = {
   settingsV2?: true
   /** The version of each Bot's own voice, under /voice/bots; absent on servers before it or off. */
   botVoice?: 1
+  botVoiceAreas?: {
+    version: 1
+    maxBots: 50
+    dictationModels?: Record<string, string>
+    tools?: { translation: boolean }
+    tuning: ReturnType<typeof offeredTuning>
+  }
   /** Audio tools a person gives their Bots, per service; absent on servers before them or off. */
   audioTools?: { services: VoiceProvider[]; tools: AudioTool[]; dailyLimit: number }
   /**
@@ -138,6 +147,7 @@ export type VoiceCapabilities = {
    * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
    */
   dictation?: { providers: DictationProvider[]; museTerms?: number }
+  reserve?: ReserveOffer
   /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
   cost?: 1
 }

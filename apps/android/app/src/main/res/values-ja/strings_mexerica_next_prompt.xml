@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">利用</string>
+    <string name="mexerica_next_prompt_dismiss">閉じる</string>
+    <string name="mexerica_next_prompt_options">提案のオプション</string>
+    <string name="mexerica_next_prompt_show_here">このデバイスで表示</string>
+    <string name="mexerica_next_prompt_generate_here">このタスクで生成</string>
+    <string name="mexerica_next_prompt_hide_hint">非表示はこのデバイスのあなたにだけ適用されます。ほかの人の表示は変わらず、AI の使用量も減りません。</string>
+    <string name="mexerica_next_prompt_off_hint">生成をオフにすると、このタスクの全員に新しい提案が届かなくなります。</string>
+    <string name="mexerica_next_prompt_off">このタスクでは次のメッセージの提案がオフです。</string>
+    <string name="mexerica_next_prompt_turn_on">オンにする</string>
+    <string name="mexerica_next_prompt_saving">保存中…</string>
+    <string name="mexerica_next_prompt_dismissed">提案を閉じました。</string>
+    <string name="mexerica_next_prompt_hidden">このデバイスで提案を非表示にしました。設定からいつでも再表示できます。</string>
+    <string name="mexerica_next_prompt_turned_on">このタスクの提案をオンにしました。</string>
+    <string name="mexerica_next_prompt_turned_off">このタスクの提案をオフにしました。</string>
+    <string name="mexerica_next_prompt_failed">このタスクの提案を変更できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_next_prompt_setting">このデバイスのタスクで次のメッセージの提案を表示します。</string>
+</resources>
