@@ -190,6 +190,91 @@ test('a new xAI sign-in skips retired suggestions but keeps Grok 4.6 available',
   }
 })
 
+const UNSUITABLE_GROK_MODELS = [
+  'grok-4-1-fast-reasoning',
+  'grok-4-1-fast-non-reasoning',
+  'grok-4-fast-reasoning',
+  'grok-4-fast-non-reasoning',
+  'grok-4-0709',
+  'grok-code-fast-1',
+  'grok-3',
+  'grok-build-0.1',
+  'grok-4.7-fast',
+  'grok-imagine-image-quality',
+  'grok-imagine-image-pro',
+  'grok-imagine-image-2.0-low',
+  'grok-imagine-image-2.0',
+  'grok-voice-transcribe-1.0',
+  'grok-voice-latest',
+]
+const xaiListing = (models) => models.map((model) => `xai ${model}`).join('\n')
+const savedModel = (home) => readJson(join(home, '.pi', 'agent', 'settings.json')).defaultModel
+
+test('new xAI chat defaults skip old names and non-chat results without inventing a replacement', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { frames, result } = await signIn(['xai', 'fixture-key'], {
+    home,
+    listing: xaiListing([...UNSUITABLE_GROK_MODELS, 'grok-4.6']),
+  })
+  await result
+  assert.equal(savedModel(home), 'grok-4.6')
+  assert.equal(frames.at(-1).type, 'authenticated')
+})
+
+test('new xAI sign-in does not add Grok 4.3 if the connection lists no suitable model', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { frames, result } = await signIn(['xai', 'fixture-key'], {
+    home,
+    listing: xaiListing(UNSUITABLE_GROK_MODELS),
+  })
+  await assert.rejects(result, /No models/u)
+  assert.equal(frames.at(-1).type, 'input')
+  assert.equal(existsSync(join(home, '.pi', 'agent', 'auth.json')), false)
+})
+
+test('an xAI default uses the canonical chat ID only when both names are listed', async (t) => {
+  const alias = 'grok-4.20'
+  const canonical = 'grok-4.20-0309-reasoning'
+  for (const [models, expected] of [
+    [[alias, canonical, canonical], canonical],
+    [[alias], alias],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    const { result } = await signIn(['xai', 'fixture-key'], { home, listing: xaiListing(models) })
+    await result
+    assert.equal(savedModel(home), expected)
+  }
+})
+
+test('new Anthropic sign-in does not start on Opus 4.5 or assume Opus 5.5 is listed', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { result } = await signIn(['anthropic', 'fixture-key'], {
+    home,
+    listing: [
+      'anthropic claude-opus-4-5',
+      'anthropic claude-opus-4-5-20251101',
+      'anthropic claude-haiku-4-5',
+    ].join('\n'),
+  })
+  await result
+  assert.equal(savedModel(home), 'claude-haiku-4-5')
+})
+
+test('a partner list is not filtered using a direct provider retirement', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const { result } = await signIn(['openrouter', 'fixture-key'], {
+    home,
+    listing: 'openrouter claude-opus-4-5\nopenrouter grok-3\n',
+  })
+  await result
+  assert.equal(savedModel(home), 'claude-opus-4-5')
+})
+
 const GOOGLE_LISTING = 'google gemini-4-argon\ngoogle gemini-4-carbon\ngoogle gemini-helium\n'
 
 test('a new Google sign-in asks instead of defaulting to Argon or unverified Carbon', async (t) => {
@@ -197,14 +282,21 @@ test('a new Google sign-in asks instead of defaulting to Argon or unverified Car
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const { frames, calls, result } = await signIn(['google', 'fixture-key', 'gemini-helium'], {
     home,
-    listing: GOOGLE_LISTING,
+    listing: `google gemini-fixture\n${GOOGLE_LISTING}`,
   })
   await result
   assert.deepEqual(
     frames.map(({ type }) => type),
     ['choose', 'input', 'choose', 'authenticated'],
   )
-  assert.deepEqual(frames[2].options, [{ value: 'gemini-helium', label: 'gemini-helium' }])
+  assert.deepEqual(frames[2], {
+    type: 'choose',
+    message: 'Choose a model',
+    options: [
+      { value: 'gemini-fixture', label: 'gemini-fixture' },
+      { value: 'gemini-helium', label: 'gemini-helium' },
+    ],
+  })
   assert.deepEqual(
     calls.map(({ args }) => args[0]),
     ['auth', '--list-models'],
@@ -259,6 +351,7 @@ test('signing in again does not rewrite a previously saved model, even when it i
     ['google', 'gemini-4-argon'],
     ['xai', 'grok-3'],
     ['anthropic', 'claude-opus-4-5'],
+    ['anthropic', 'claude-opus-4-5-20251101'],
   ]) {
     const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
     t.after(() => rmSync(home, { recursive: true, force: true }))

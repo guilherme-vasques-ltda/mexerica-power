@@ -20,7 +20,6 @@ import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { modelSuggestions } from './mexerica/model-lifecycle.mjs'
 import { MODEL_SETTINGS, readJson, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 
@@ -77,7 +76,30 @@ const ACCOUNTS =
 
 // The computer itself: a key sent there over plain http never crosses the network.
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
-const MODEL_LIFECYCLE_PROVIDERS = new Set(['google', 'anthropic', 'xai'])
+const EXCLUDED_STARTING_MODELS = new Map([
+  ['google', new Set(['gemini-4-argon', 'gemini-4-carbon'])],
+  ['anthropic', new Set(['claude-opus-4-5', 'claude-opus-4-5-20251101'])],
+  [
+    'xai',
+    new Set([
+      'grok-4-1-fast-reasoning',
+      'grok-4-1-fast-non-reasoning',
+      'grok-4-fast-reasoning',
+      'grok-4-fast-non-reasoning',
+      'grok-4-0709',
+      'grok-code-fast-1',
+      'grok-3',
+      'grok-build-0.1',
+      'grok-4.7-fast',
+      'grok-imagine-image-quality',
+      'grok-imagine-image-pro',
+      'grok-imagine-image-2.0-low',
+      'grok-imagine-image-2.0',
+      'grok-voice-transcribe-1.0',
+      'grok-voice-latest',
+    ]),
+  ],
+])
 
 class LoginError extends Error {}
 
@@ -263,15 +285,19 @@ export async function runPiLogin({
     if (check.status !== 'ready') throw new LoginError('Not ready')
     const [defaultProvider, defaultModel] = MODEL_SETTINGS
     const settings = readJson(settingsFile)
-    const tracksLifecycle = !account && MODEL_LIFECYCLE_PROVIDERS.has(provider)
+    const excluded = account ? undefined : EXCLUDED_STARTING_MODELS.get(provider)
     const keepSelection =
-      tracksLifecycle &&
+      excluded &&
       settings[defaultProvider] === provider &&
       typeof settings[defaultModel] === 'string' &&
       settings[defaultModel] !== ''
     if (!keepSelection) {
       const listed = listedModels(await run(['--list-models'], agentDir), provider)
-      const models = tracksLifecycle ? modelSuggestions(provider, listed) : listed
+      const models = excluded ? [...new Set(listed)].filter((id) => !excluded.has(id)) : listed
+      if (provider === 'xai' && models.includes('grok-4.20-0309-reasoning')) {
+        const alias = models.indexOf('grok-4.20')
+        if (alias !== -1) models.splice(alias, 1)
+      }
       if (!models.length) throw new LoginError('No models')
       let chosen = models.includes(preferred) ? preferred : models[0]
       if (provider === 'google') {
