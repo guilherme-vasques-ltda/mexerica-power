@@ -127,7 +127,4 @@
     <string name="profile_usage_data">利用状況データを送信</string>
     <string name="profile_usage_data_help">この設定はこのデバイスに保存されます。Android 版 Mexerica はまだ利用状況データを送信しません。</string>
     <string name="profile_two_factor_unavailable">このサーバーでは2段階認証を利用できません。管理者にお知らせください。</string>
-    <string name="profile_consent_recipients_body">使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内蔵 AI が使うモデル提供元（どこにも接続していない場合は OpenCode Zen）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は問題の診断とサービス改善のために、会話やツールの内容を含むことがある AI の作業記録を保存します。</string>
-    <string name="profile_consent_choice_body">共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「アカウント → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。</string>
-    <string name="profile_consent_intro">エージェントを使うと、プロンプト、会話履歴、アップロードした画像とファイル、接続したツールの関連する結果が、リクエストの実行に必要なプロバイダーに送信されます。</string>
 </resources>

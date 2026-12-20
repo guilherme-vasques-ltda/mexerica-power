@@ -127,7 +127,4 @@
     <string name="profile_usage_data">Kirim data penggunaan</string>
     <string name="profile_usage_data_help">Pengaturan ini disimpan di perangkat ini. Mexerica untuk Android belum mengirim data penggunaan.</string>
     <string name="profile_two_factor_unavailable">Autentikasi dua langkah tidak tersedia di server ini. Beri tahu pengelolanya.</string>
-    <string name="profile_consent_recipients_body">Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, penyedia model yang digunakan AI bawaan (OpenCode Zen jika tidak terhubung ke penyedia mana pun), atau Amazon Web Services. Saat pelacakan aktif, Mexerica menyimpan catatan kerja AI, yang dapat mencakup isi percakapan dan alat, untuk mendiagnosis masalah dan meningkatkan layanan.</string>
-    <string name="profile_consent_choice_body">Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Akun → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal.</string>
-    <string name="profile_consent_intro">Memakai agen akan mengirim prompt, riwayat percakapan, gambar dan file yang diunggah, serta hasil terkait dari alat yang terhubung ke penyedia yang diperlukan untuk menjalankan permintaan Anda.</string>
 </resources>
