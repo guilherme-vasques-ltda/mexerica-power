@@ -1,5 +1,5 @@
-// What a Bot and the Tasks under it spent this month, as the provider cost frozen on
-// each model call. A call with no frozen cost is counted as unmeasured, never estimated.
+// What a Bot and its Tasks spent this month. Only frozen, trusted provider costs
+// count as measured, not estimates or unverified runtime-reported amounts.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
 
@@ -10,7 +10,13 @@ import type { BergaScope } from './routing-policy'
 export type BergaSpend = { measuredCostUsd?: number; unmeasuredTurns: number }
 
 const MAX_TASKS = 2_000
-const PRICED = { $isNumber: '$providerCostUsd' }
+const MEASURED_COST = {
+  $and: [
+    { $isNumber: '$providerCostUsd' },
+    { $in: [{ $ifNull: ['$modelCall.route', null] }, [null, 'openai-responses']] },
+    { $eq: [{ $ifNull: ['$modelCall.cost', null] }, null] },
+  ],
+}
 
 export async function spendThisMonth(
   scope: BergaScope,
@@ -44,9 +50,9 @@ export async function spendThisMonth(
       {
         $group: {
           _id: null,
-          cost: { $sum: { $cond: [PRICED, '$providerCostUsd', 0] } },
-          priced: { $sum: { $cond: [PRICED, 1, 0] } },
-          unpriced: { $sum: { $cond: [PRICED, 0, 1] } },
+          cost: { $sum: { $cond: [MEASURED_COST, '$providerCostUsd', 0] } },
+          priced: { $sum: { $cond: [MEASURED_COST, 1, 0] } },
+          unpriced: { $sum: { $cond: [MEASURED_COST, 0, 1] } },
         },
       },
     ])

@@ -11,6 +11,7 @@ import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
+import { useModelRetirementNotice } from '../../../mexerica/model-retirement/useModelRetirementNotice'
 import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
@@ -184,8 +185,10 @@ export function Composer({
     submit: () => actions.submit(),
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
+  const picker = modelSession ? modelControl : newConversationModelControl
+  const retirement = useModelRetirementNotice(readOnly ? undefined : picker)
   const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
     modelControl.saving ||
     outbox?.isOffline === true
 
@@ -232,7 +235,6 @@ export function Composer({
     recall,
   })
   const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
-  const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || !hasPayload || readOnly
   const canCompleteSuggestion =
     state.canCompleteSuggestion &&
@@ -243,12 +245,15 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
+        {retirement.notice}
         {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
             {...{ outbox, actions, filePaths, control: runtimeControl }}
             isEmpty={isEmpty && citations.length === 0}
-            waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
+            waitBlocked={
+              modelControl.saving || Boolean(runtimeSendBlock ?? retirement.reason) || streaming
+            }
           />
         )}
         <ComposerOverlays
@@ -369,7 +374,9 @@ export function Composer({
                 {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
-                sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
+                sendBlockedReason={
+                  agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason ?? retirement.reason
+                }
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
                 onSendNow={actions.submitNow}

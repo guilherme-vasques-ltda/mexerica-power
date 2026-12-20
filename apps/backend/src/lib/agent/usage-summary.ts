@@ -1,9 +1,14 @@
 import { canSeeConversationName } from '@/lib/agent/conversation-visibility'
 import { agentConversations } from '@/lib/agent/db'
-import { providerCostUsd } from '@/lib/agent/model-pricing'
+import { knownProviderCostUsd } from '@/lib/agent/model-pricing'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
-import { KIND_TOKEN_SUMS } from '@/lib/agent/usage-aggregation'
+import {
+  KIND_TOKEN_SUMS,
+  MODEL_CALL_COST_FIELDS,
+  MODEL_CALL_COST_SUMS,
+} from '@/lib/agent/usage-aggregation'
 
+import type { ModelCallCostRollup } from './token-usage-db'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
 // One member's spend on a single day.
@@ -47,7 +52,7 @@ export type TeamUsageSeries = {
 
 // Grouped row: token totals for one bucket. Cost is derived in JS from the
 // per-model split. `day`/`sessionId` are present depending on the group key.
-type UsageGroupRow = {
+type UsageGroupRow = ModelCallCostRollup & {
   day?: Date
   sessionId?: string
   userId: string
@@ -98,7 +103,7 @@ function topSessions(rows: UsageGroupRow[]): Omit<SessionUsage, 'title'>[] {
       session = { sessionId, userId: row.userId, costUsd: 0, totalTokens: 0 }
       bySession.set(sessionId, session)
     }
-    session.costUsd += providerCostUsd(row) ?? 0
+    session.costUsd += knownProviderCostUsd(row) ?? 0
     session.totalTokens += row.totalTokens
   }
 
@@ -137,6 +142,7 @@ export async function getTeamUsageSeries(
             modelId: '$modelId',
           },
           ...KIND_TOKEN_SUMS,
+          ...MODEL_CALL_COST_SUMS,
         },
       },
       {
@@ -151,6 +157,7 @@ export async function getTeamUsageSeries(
           cacheWriteTokens: 1,
           outputTokens: 1,
           totalTokens: 1,
+          ...MODEL_CALL_COST_FIELDS,
         },
       },
     ])
@@ -173,7 +180,7 @@ export async function getTeamUsageSeries(
       member = { userId: row.userId, costUsd: 0, totalTokens: 0 }
       members.set(row.userId, member)
     }
-    member.costUsd += providerCostUsd(row) ?? 0
+    member.costUsd += knownProviderCostUsd(row) ?? 0
     member.totalTokens += row.totalTokens
   }
   const days: DailyUsagePoint[] = Array.from(byDay.entries())
@@ -192,6 +199,7 @@ export async function getTeamUsageSeries(
           modelId: '$modelId',
         },
         ...KIND_TOKEN_SUMS,
+        ...MODEL_CALL_COST_SUMS,
       },
     },
     {
@@ -206,6 +214,7 @@ export async function getTeamUsageSeries(
         cacheWriteTokens: 1,
         outputTokens: 1,
         totalTokens: 1,
+        ...MODEL_CALL_COST_FIELDS,
       },
     },
   ]

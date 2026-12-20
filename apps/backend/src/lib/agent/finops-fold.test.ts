@@ -51,6 +51,23 @@ describe('foldTotals prices per model, not on the summed bucket', () => {
     expect(totals.inputTokens).toBe(3_000_000)
     expect(totals.hasUnpricedModel).toBe(true)
   })
+
+  test('keeps frozen cost from priced native requests when the same model has unpriced requests', () => {
+    const totals = foldTotals([
+      row({
+        provider: 'xai',
+        modelId: 'grok-4.7',
+        inputTokens: 2_000_000,
+        nativeCallCount: 2,
+        pricedNativeCallCount: 1,
+        nativeCostUsd: 0.0037756,
+      }),
+    ])
+
+    expect(totals.costUsd).toBeCloseTo(0.0037756, 10)
+    expect(totals.inputTokens).toBe(2_000_000)
+    expect(totals.hasUnpricedModel).toBe(true)
+  })
 })
 
 // Cache writes bill at 1.25x input (Opus 5: 6.25 vs 5). They arrive as their
