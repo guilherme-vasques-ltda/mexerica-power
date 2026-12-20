@@ -1904,7 +1904,7 @@
   "Copy install command": "Copiar comando de instalação",
   "Copy instruction": "Copiar instrução",
   "Copy invite link": "Copiar link de convite",
-  "Copy it now: it will not be shown again. This address works like a password: whoever has it can read and answer the messages in this conversation in place of {bot}. Paste it only in {service}, never in a message, an email or a screenshot.": "Copie agora: ele não aparece de novo. Este endereço funciona como uma senha: quem tiver ele pode ler e responder as mensagens desta conversa no lugar de {bot}. Cole só no {service}, nunca numa mensagem, num e-mail ou numa captura de tela.",
+  "Copy it now: it will not be shown again. This address works like a password: whoever has it can read and answer the messages in this conversation in place of {bot}. Paste it only in {service}, never in a message, an email or a screenshot.": "Copie agora: ele não aparece de novo. Este endereço funciona como uma senha: quem tiver ele pode ler e responder as mensagens desta conversa no lugar do {bot}. Cole só no {service}, nunca numa mensagem, num e-mail ou numa captura de tela.",
   "Copy label": "Copiar rótulo",
   "Copy last reply": "Copiar última resposta",
   "Copy link": "Copiar link",
