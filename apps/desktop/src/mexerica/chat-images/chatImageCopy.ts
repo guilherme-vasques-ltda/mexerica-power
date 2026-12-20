@@ -9,7 +9,7 @@ import type {
 export const ORIGIN_NAMES: Record<string, string> = {
   openai: 'OpenAI',
   gemini: 'Google Gemini',
-  meta: 'Meta AI',
+  meta: 'Meta Image 2',
   grok: 'Grok',
 }
 

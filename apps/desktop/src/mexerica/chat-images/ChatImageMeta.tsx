@@ -165,7 +165,7 @@ export function ChatImageMetaForm({
             type="password"
             autoComplete="off"
             spellCheck={false}
-            className={fieldClass}
+            className={`${fieldClass} h-9`}
             value={apiKey}
             disabled={saving}
             onChange={(event) => setApiKey(event.target.value)}
@@ -176,7 +176,7 @@ export function ChatImageMetaForm({
           hint={t('A name you recognize, shown before each charge.')}
         >
           <input
-            className={fieldClass}
+            className={`${fieldClass} h-9`}
             value={payerLabel}
             maxLength={PAYER_LIMIT}
             disabled={saving}
@@ -193,9 +193,12 @@ export function ChatImageMetaForm({
             onCheckedChange={(value) => setConfirmed(value)}
           />
           <span>
-            {t(
-              'This key is mine to use and belongs to the Meta API account that pays for these images. It is not a Voice or Muse Code key.',
-            )}
+            <span className="block font-medium">{t('I am authorized to use this key')}</span>
+            <span className="text-secondary">
+              {t(
+                'This key is mine to use and belongs to the Meta API account that pays for these images. It is not a Voice or Muse Code key.',
+              )}
+            </span>
           </span>
         </label>
         <p className="text-[12px] text-tertiary">
