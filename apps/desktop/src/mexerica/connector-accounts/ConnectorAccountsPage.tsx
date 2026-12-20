@@ -202,7 +202,7 @@ export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnot
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 space-y-0.5">
+        <div className="min-w-0 flex-1 basis-80 space-y-0.5">
           <h3 className="text-[13px] font-medium text-main">{t('Connected accounts')}</h3>
           {accounts.length > 0 && footnote && (
             <p className="text-[12px] text-tertiary">{footnote}</p>

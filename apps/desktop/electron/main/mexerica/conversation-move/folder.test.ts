@@ -6,7 +6,7 @@ import test from 'node:test'
 
 import { LocalFileStream } from '../../local-runtime/file-stream.ts'
 
-import { folderExistsReply } from './folder.ts'
+import { folderExistsReply, moveFolderReply, projectFolderReply } from './folder.ts'
 
 test('says whether a folder exists, and nothing else', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'folder-check-'))
@@ -51,4 +51,50 @@ test('the device file stream answers a folder check outside its workspace', asyn
     rmSync(workspace, { recursive: true, force: true })
     rmSync(project, { recursive: true, force: true })
   }
+})
+
+test('a project moving here gets the folder this computer resolves, asked by project only', async () => {
+  const asked: string[][] = []
+  const here = async (teamId: string, projectId: string, folder: string) => {
+    asked.push([teamId, projectId, folder])
+
+    return projectId === 'moved' ? null : '/Users/ana/Clientes/loja'
+  }
+  const request = { action: 'projectFolder', teamId: 't', projectId: 'p', folder: 'Mexerica/loja' }
+
+  assert.deepEqual(JSON.parse(await projectFolderReply(request, here)), {
+    project: true,
+    path: '/Users/ana/Clientes/loja',
+  })
+  assert.deepEqual(JSON.parse(await projectFolderReply({ ...request, projectId: 'moved' }, here)), {
+    project: true,
+    path: null,
+  })
+  const failing = async () => {
+    throw new Error('Invalid id')
+  }
+
+  assert.deepEqual(JSON.parse(await projectFolderReply(request, failing)), {
+    project: true,
+    path: null,
+  })
+  for (const bad of [
+    { ...request, teamId: 1 },
+    { ...request, projectId: null },
+    { action: 'projectFolder' },
+  ])
+    assert.deepEqual(JSON.parse(await projectFolderReply(bad, here)), { error: 'invalid_project' })
+  assert.deepEqual(JSON.parse(await projectFolderReply(request)), { project: true, path: null })
+  assert.deepEqual(asked, [
+    ['t', 'p', 'Mexerica/loja'],
+    ['t', 'moved', 'Mexerica/loja'],
+  ])
+})
+
+test('only the folder questions of a move are answered here', async () => {
+  assert.equal(moveFolderReply({ action: 'read', path: '/x' }), undefined)
+  assert.equal(moveFolderReply({}), undefined)
+  assert.deepEqual(JSON.parse((await moveFolderReply({ action: 'folder', path: 'rel' })) ?? ''), {
+    error: 'invalid_path',
+  })
 })

@@ -83,6 +83,7 @@ mock.module('../connect-ai/state', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { ChatPickerColumns } = await import('./ChatPickerColumns')
+const { ChatModelChoices } = await import('./ChatModelChoices')
 const { resetFavoritesForTest } = await import('./modelFavorites')
 const { numberShortcutsClaimed } = await import('./modelNumberShortcut')
 const { heldEnginePick, resetEnginePicksForTest } = await import('./pendingEnginePick')
@@ -126,8 +127,13 @@ const effort: SessionConfigOption = {
   ],
 }
 
-async function mount(overrides: Partial<RuntimeControl> = {}) {
+async function mount(
+  overrides: Partial<RuntimeControl> = {},
+  modelChoice: SessionConfigOption = model,
+  prepare?: () => void,
+) {
   localStorage.clear()
+  prepare?.()
   resetFavoritesForTest()
   resetEnginePicksForTest()
   reads.length = 0
@@ -154,7 +160,7 @@ async function mount(overrides: Partial<RuntimeControl> = {}) {
     root.render(
       <ChatPickerColumns
         engine={{ control, onOpen: () => steps.push('runtimes') }}
-        model={model}
+        model={modelChoice}
         effort={effort}
         blocked={false}
         onSelect={(value) => steps.push(`model:${value}`)}
@@ -182,7 +188,26 @@ async function mount(overrides: Partial<RuntimeControl> = {}) {
     await act(() => target.click())
   }
 
-  return { steps, body, rail, press, unmount: () => act(() => root.unmount()) }
+  const search = async (value: string) => {
+    const input = body.querySelector<HTMLInputElement>('input[aria-label="Search models"]')
+    const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+    assert.ok(input && setValue)
+    await act(async () => {
+      input.focus()
+      setValue.call(input, value)
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+  }
+
+  return {
+    steps,
+    body,
+    rail,
+    press,
+    search,
+    unmount: () => act(() => root.unmount()),
+  }
 }
 
 test('the rail offers favorites, each engine with the chat one marked, and connecting another', async () => {
@@ -328,4 +353,146 @@ test('while a move is in flight no model of another engine can be picked', async
   assert.deepEqual(view.steps, [])
   assert.equal(heldEnginePick('chat-1'), undefined)
   await view.unmount()
+})
+
+const vercelModel: SessionConfigOption = {
+  id: 'model',
+  name: 'Model',
+  kind: 'model',
+  currentValue: 'openrouter/anthropic/claude-opus',
+  options: [
+    { value: 'vercel-ai-gateway/openai/gpt-6', name: 'Vercel AI Gateway/openai/gpt-6' },
+    { value: 'vercel-ai-gateway/zai/glm-5.3', name: 'Vercel AI Gateway/zai/glm-5.3' },
+    {
+      value: 'vercel-ai-gateway/deepseek/deepseek-v4.1-flash',
+      name: 'Vercel AI Gateway/deepseek/deepseek-v4.1-flash',
+    },
+    { value: 'openrouter/anthropic/claude-opus', name: 'OpenRouter/anthropic/claude-opus' },
+  ],
+}
+const optionName = (option: Element) =>
+  option.querySelector('.truncate .truncate')?.textContent ??
+  option.querySelector('.truncate')?.textContent
+const modelGroups = (body: HTMLElement) =>
+  [...body.querySelectorAll('[role="group"][aria-labelledby]')].map((group) => {
+    const labelId = group.getAttribute('aria-labelledby')
+
+    return {
+      label: labelId ? dom.document.getElementById(labelId)?.textContent : undefined,
+      items: [...group.querySelectorAll('[role="option"]')].map(optionName),
+    }
+  })
+
+test('Vercel Token Pass models sit in their own group before the Vercel groups, once, with real values', async () => {
+  const view = await mount({}, vercelModel)
+
+  assert.deepEqual(modelGroups(view.body), [
+    {
+      label: 'Vercel Token Pass',
+      items: ['zai/glm-5.3', 'deepseek/deepseek-v4.1-flash'],
+    },
+    { label: 'Vercel AI Gateway · OpenAI', items: ['openai/gpt-6'] },
+    { label: 'OpenRouter · Anthropic', items: ['anthropic/claude-opus'] },
+  ])
+  const options = [...view.body.querySelectorAll('[role="option"]')]
+
+  assert.equal(new Set(modelNames(view.body as unknown as HTMLElement)).size, options.length)
+  assert.equal(options.filter((option) => option.querySelector('kbd')).length, options.length)
+  await view.press('[role="option"]', 'zai/glm-5.3')
+  assert.deepEqual(view.steps, ['model:vercel-ai-gateway/zai/glm-5.3'])
+  await view.unmount()
+})
+
+test('the search finds the Token Pass group by name and normal Vercel models only in their group', async () => {
+  const view = await mount({}, vercelModel)
+
+  await view.search('token pass')
+  assert.deepEqual(modelGroups(view.body), [
+    {
+      label: 'Vercel Token Pass',
+      items: ['zai/glm-5.3', 'deepseek/deepseek-v4.1-flash'],
+    },
+  ])
+  await view.search('gpt-6')
+  assert.deepEqual(modelGroups(view.body), [
+    { label: 'Vercel AI Gateway · OpenAI', items: ['openai/gpt-6'] },
+  ])
+  await view.unmount()
+})
+
+test('the Vercel Token Pass grouping can be turned off and disappears without pass models', async () => {
+  const off = await mount({}, vercelModel, () =>
+    localStorage.setItem('mexerica.vercelTokenPass', 'off'),
+  )
+
+  assert.equal(
+    modelGroups(off.body).some((group) => group.label === 'Vercel Token Pass'),
+    false,
+  )
+  assert.deepEqual(off.steps, [])
+  await off.unmount()
+  const withoutPass = await mount(
+    {},
+    {
+      ...vercelModel,
+      options: vercelModel.options.filter(
+        (choice) => !choice.value.includes('glm-5.3') && !choice.value.includes('deepseek'),
+      ),
+    },
+  )
+
+  assert.deepEqual(modelGroups(withoutPass.body), [
+    { label: 'Vercel AI Gateway · OpenAI', items: ['openai/gpt-6'] },
+    { label: 'OpenRouter · Anthropic', items: ['anthropic/claude-opus'] },
+  ])
+  await withoutPass.unmount()
+})
+
+test('the provider rail keeps the Token Pass inside the Vercel AI Gateway filter', async () => {
+  localStorage.clear()
+  resetFavoritesForTest()
+  const container = dom.document.createElement('div')
+
+  dom.document.body.replaceChildren(container as never)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      <ChatModelChoices
+        model={vercelModel}
+        blocked={false}
+        onSelect={() => {}}
+        searchRef={createRef()}
+      />,
+    ),
+  )
+  const body = dom.document.body
+  const rail = () =>
+    [...body.querySelectorAll('[role="group"][aria-label="Providers"] button')].map((button) =>
+      button.getAttribute('aria-label'),
+    )
+
+  assert.deepEqual(rail(), ['All providers', 'Vercel AI Gateway', 'OpenRouter'])
+  assert.deepEqual(modelGroups(body), [
+    { label: 'Vercel Token Pass', items: ['zai/glm-5.3', 'deepseek/deepseek-v4.1-flash'] },
+    { label: 'Vercel AI Gateway · OpenAI', items: ['openai/gpt-6'] },
+    { label: 'OpenRouter · Anthropic', items: ['anthropic/claude-opus'] },
+  ])
+  const pressProvider = async (label: string) => {
+    const button = [...body.querySelectorAll('button')].find(
+      (item) => item.getAttribute('aria-label') === label,
+    )
+
+    assert.ok(button, label)
+    await act(() => button.click())
+  }
+
+  await pressProvider('Vercel AI Gateway')
+  assert.deepEqual(modelGroups(body), [
+    { label: 'Vercel Token Pass', items: ['zai/glm-5.3', 'deepseek/deepseek-v4.1-flash'] },
+    { label: 'OpenAI', items: ['openai/gpt-6'] },
+  ])
+  await pressProvider('OpenRouter')
+  assert.deepEqual(modelGroups(body), [{ label: 'Anthropic', items: ['anthropic/claude-opus'] }])
+  await act(() => root.unmount())
 })
