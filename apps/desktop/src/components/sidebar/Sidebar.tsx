@@ -8,6 +8,7 @@ import { isFullWidthTeamPage } from '../../lib/teamOverviewNav'
 import { groupAgentChats } from '../../mexerica/bot-bridge/agentGroups'
 import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
+import { fromInlineStart, towardInlineStart } from '../../mexerica/shell/inline-direction'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
 import { useAppRail } from '../../mexerica/shell/useAppRail'
 import { useSidebarHeader } from '../../mexerica/shell/useTopBar'
@@ -216,24 +217,26 @@ export const Sidebar = memo(function Sidebar({
       {canPeek && (
         <div
           className="absolute top-0 bottom-0 z-30 w-2.5"
-          style={{ left: RAIL_WIDTH }}
+          style={{ insetInlineStart: RAIL_WIDTH }}
           onMouseEnter={() => setPeek(true)}
         />
       )}
       <aside
         inert={fullWidthMainPage}
         style={{
-          left: RAIL_WIDTH,
+          insetInlineStart: RAIL_WIDTH,
           width,
           // Hidden, it slides out from under the rail, past the window's edge.
           transform: showSidebar
             ? 'translateX(0)'
-            : `translateX(calc(-100% - ${String(RAIL_WIDTH)}px))`,
+            : towardInlineStart(`calc(100% + ${String(RAIL_WIDTH)}px)`),
         }}
         onMouseEnter={collapsed ? () => setPeek(true) : undefined}
         // Only leaving past the trailing edge dismisses the peek.
         onMouseLeave={
-          collapsed ? (event) => setPeek(event.clientX < RAIL_WIDTH + width) : undefined
+          collapsed
+            ? (event) => setPeek(fromInlineStart(event.clientX) < RAIL_WIDTH + width)
+            : undefined
         }
         data-focus-region={showSidebar ? 'sidebar' : undefined}
         className={clsx(
