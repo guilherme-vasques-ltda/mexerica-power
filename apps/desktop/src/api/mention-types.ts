@@ -24,6 +24,8 @@ export type AgentMessageMention = { id: string; displayName: string; offset?: nu
 /** The message a message replies to, e.g. a Discord reply; `id` is a channel post's. */
 export type AgentMessageReply = { id?: string; authorName: string; text: string; removed?: true }
 
+export type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote.ts'
+
 /** The newest post that woke an agent: who posted it, its first line or file name, and how many came with it. */
 export type AgentChannelPost = {
   id: string

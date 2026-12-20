@@ -4,6 +4,7 @@ import { Fragment, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -84,7 +85,6 @@ function MessageList({
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
   const openedAt = tab.openedAt ?? 0
-
   const protectedIds = new Set(
     [...downloadsByMessage].filter(([, groups]) => groups.length > 0).map(([id]) => id),
   )
@@ -102,6 +102,7 @@ function MessageList({
     <div
       key={m.id}
       data-message-id={m.id}
+      {...assistantQuoteAttrs(m.id, tab, m.metadata?.sender.displayName, t('Assistant'))}
       className="transition-shadow"
       style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}
     >
@@ -193,6 +194,7 @@ function MessageList({
               <div
                 key={m.id}
                 data-message-id={m.id}
+                {...quotableMessageAttrs(m.id, m.metadata?.sender.displayName || t('You'))}
                 className="mt-4 transition-shadow first:mt-0" // A new turn: the room goes above it.
                 style={wrapperStyle}
               >

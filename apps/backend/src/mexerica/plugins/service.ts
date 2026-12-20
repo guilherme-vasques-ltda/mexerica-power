@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { viewsProjects } from './adapter'
+import { isCredentialRejected, isInsufficientScope, viewsProjects } from './adapter'
 import {
   conflict,
   day,
@@ -110,7 +110,7 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
     if (adapter.resolve) checked = await adapter.resolve(target, token)
     detail = await adapter.verify(checked, token)
   } catch (error) {
-    throw verificationError(error)
+    throw verificationError(error, scope)
   }
   const actions: Connection['actions'] = []
 
@@ -268,7 +268,9 @@ export async function change(deps: Services, scope: Scope, op: ChangeOp) {
     if (!c || c.target.provider !== 't3' || op.endpoint !== c.target.endpoint) throw missing()
     try {
       await deps.adapters.t3.verify(c.target, op.token)
-    } catch {
+    } catch (error) {
+      if (isCredentialRejected(error) || isInsufficientScope(error))
+        throw verificationError(error, scope)
       throw invalid()
     }
 

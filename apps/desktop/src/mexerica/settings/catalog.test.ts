@@ -118,6 +118,8 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('engines').includes('device.connectAi'))
   assert.ok(found('connect your ai').includes('device.connectAi'))
   assert.ok(found('keyboard').includes(HELP_SECTION))
+  assert.ok(found('files when moving').includes('device.localExec'))
+  assert.ok(!found('files when moving').includes(APPEARANCE_SECTION))
   assert.deepEqual(found('privacy and security'), [
     'account.authentication',
     'account.devices',

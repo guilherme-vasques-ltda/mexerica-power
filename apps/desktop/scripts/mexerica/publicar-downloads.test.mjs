@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib'
 import {
   AGENT_PLATFORMS,
   announcementState,
+  backupFeeds,
   blockmapSize,
   CLI_TARGETS,
   cliPlan,
@@ -17,6 +18,7 @@ import {
   desktopPlan,
   newer,
   put,
+  readStored,
   signedRequest,
   whatsappBridgePin,
   whatsappBridgePlan,
@@ -644,4 +646,38 @@ test('desktop-files sends the files of a newer release and leaves the feeds alon
   }
   await assert.rejects(desktopFilesPlan(dir, site.send), /1\.2\.3 is already published/u)
   rmSync(dir, { recursive: true, force: true })
+})
+
+test('the live Desktop feeds and signatures are saved from the bucket for a rollback', async () => {
+  Object.assign(process.env, env)
+  const objects = {}
+
+  for (const feed of ['latest-mac.yml', 'latest.yml', 'latest-linux.yml']) {
+    objects[`desktop/stable/${feed}`] = { body: 'version: 1.2.2\n', etag: '"f"' }
+    objects[`desktop/stable/${feed}.sig`] = { body: 'sig\n', etag: '"s"' }
+  }
+  const site = bucket(objects)
+  const dir = mkdtempSync(join(tmpdir(), 'reversao-'))
+
+  assert.equal(await backupFeeds(dir, site.send), '1.2.2')
+  assert.equal(readFileSync(join(dir, 'latest-linux.yml.sig'), 'utf8'), 'sig\n')
+  assert.ok(site.requests.every((r) => r.method === 'GET'))
+  delete objects['desktop/stable/latest.yml.sig']
+  await assert.rejects(backupFeeds(dir, site.send), /latest\.yml\.sig is not in the bucket/u)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('an uploaded file is read back from the bucket byte for byte', async () => {
+  Object.assign(process.env, env)
+  const site = bucket({ 'desktop/stable/a.zip': { body: 'zip', etag: '"z"' } })
+
+  await readStored({ key: 'desktop/stable/a.zip', bytes: Buffer.from('zip') }, site.send)
+  await assert.rejects(
+    readStored({ key: 'desktop/stable/a.zip', bytes: Buffer.from('other') }, site.send),
+    /differs from the local file/u,
+  )
+  await assert.rejects(
+    readStored({ key: 'desktop/stable/b.zip', bytes: Buffer.from('zip') }, site.send),
+    /differs from the local file/u,
+  )
 })

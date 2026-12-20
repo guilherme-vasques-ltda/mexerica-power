@@ -1,0 +1,525 @@
+// MEP-1353: conversation file carrying contract on the move routes.
+import { createHash } from 'node:crypto'
+
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { controlRegistry } from '@/lib/claude-code-preview/agent-chat-registry'
+import * as runtimeFile from '@/lib/claude-code-preview/runtime-file'
+import { AppError, errorHandler } from '@/lib/errors'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
+import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
+import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { useLocalRuntimePresence } from '@/lib/test/doubles/local-runtime-presence'
+import { usePendingQueue } from '@/lib/test/doubles/pending-queue'
+import { useRedis } from '@/lib/test/doubles/redis'
+import { useRunCancel } from '@/lib/test/doubles/run-cancel'
+import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
+import { useRuntimeModels } from '@/lib/test/doubles/runtime-models'
+import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import * as carryFiles from '@/mexerica/conversation-move/carry-files'
+
+import type * as dbActual from '@/lib/db'
+import type { AuthVariables } from '@/middleware/auth'
+import type { ConversationFileManifest } from '@/mexerica/conversation-move/files-manifest'
+
+const TEAM = new ObjectId().toHexString()
+const OWNER = new ObjectId().toHexString()
+const PARTICIPANT = new ObjectId().toHexString()
+const OUTSIDER = new ObjectId().toHexString()
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
+
+type JsonBody = {
+  files?: unknown
+  filesDestination?: unknown
+  runtimeId?: string
+  error?: { code?: string }
+  [key: string]: unknown
+}
+
+type ManifestFn = (
+  teamId: string,
+  userId: string,
+  runtimeId: string,
+  sessionId: string,
+) => Promise<ConversationFileManifest>
+
+let memory = portabilityDb()
+let viewer = OWNER
+let runtimeJobs = ['panel']
+let localPresence = new Map<string, { status?: Record<string, boolean> }>()
+let manifestImpl: ManifestFn = async (_teamId, _userId, _runtimeId, _sessionId) => ({
+  files: [],
+  count: 0,
+  bytes: 0,
+  skipped: 0,
+})
+let endpointRuntimeId = 'new'
+let restore: (() => void)[] = []
+
+useDb({
+  db: (() => memory) as unknown as typeof dbActual.db,
+  withTransaction: async (body) => body({} as never),
+})
+useTokenRevocation({ revokeSessionTokens: async () => {} })
+useIdentity({
+  authenticateToken: async (token: string) =>
+    token.startsWith('token-') ? ({ user: { id: token.slice('token-'.length) } } as never) : null,
+  getTeamMembership: async (userId: string, teamId: string) =>
+    teamId === TEAM && [OWNER, PARTICIPANT].includes(userId) ? ({ role: 'MEMBER' } as never) : null,
+})
+useRedis({ redisEnabled: () => true })
+useAgentRunStore({
+  getActiveAgentRunForSession: async () => null,
+  reserveActiveAgentRunForSession: async () => async () => {},
+})
+usePendingQueue({ hasQueuedTranscriptMessage: async () => false })
+useRunCancel({ stopConversationTurn: async () => 'requested' })
+useConversationChatRoute({ resolveConversationChatRuntime: async () => ({}) })
+useRuntimeModels({
+  runtimeModelCatalog: async () => ({
+    models: [],
+    controls: { effort: [], fast: [], modelId: 'default' },
+  }),
+})
+useLocalRuntimePresence({
+  runtimePresenceStore: () =>
+    ({
+      get: async (_userId: string, deviceId: string) => localPresence.get(deviceId),
+    }) as never,
+})
+useRuntimeCatalog({
+  requireRuntimeInstance: async (_teamId: string, runtimeId: string) => ({
+    id: runtimeId,
+    provider: 'claude-code',
+    label: runtimeId,
+    status: 'active',
+    kind: runtimeId.startsWith('local_') ? 'local' : 'development',
+    createdAt: '',
+  }),
+  developmentRuntimeEndpoint: () => ({
+    runtimeId: endpointRuntimeId,
+    url: 'wss://agent.test/acp',
+    authKey: 'fixture',
+    provider: 'claude-code',
+  }),
+})
+useAgentDb({
+  getReadableConversation: async (sessionId: string, viewerUserId: string, teamId?: string) => {
+    const row = memory
+      .rows('agent_conversations')
+      .find((entry) => entry.sessionId === sessionId && entry.teamId === teamId)
+
+    if (!row) return null
+    if (row.userId !== viewerUserId && !(row.participantIds ?? []).includes(viewerUserId))
+      return null
+
+    return row as never
+  },
+})
+
+const { agent } = await import('./router')
+
+await import('./routes-conversation-move')
+
+const app = new Hono<{ Variables: AuthVariables }>()
+
+app.route('/agent', agent)
+app.onError(errorHandler)
+
+function seedConversation(overrides: Record<string, unknown> = {}) {
+  const now = new Date()
+  const row: Record<string, unknown> = {
+    sessionId: 's1',
+    userId: OWNER,
+    teamId: TEAM,
+    title: 'Task',
+    firstMessage: '',
+    messageCount: 0,
+    createdAt: now,
+    lastActiveAt: now,
+    agentRuntime: 'claude-code',
+    runtimeId: 'old',
+    runtimeLabel: 'Old',
+    ...overrides,
+  }
+
+  memory.rows('agent_conversations').push(row)
+
+  return row
+}
+
+function seedFileMove(overrides: Record<string, unknown> = {}) {
+  const now = new Date()
+  const row = {
+    _id: 'move-1',
+    teamId: TEAM,
+    userId: OWNER,
+    sessionId: 's1',
+    fromRuntimeId: 'old',
+    toRuntimeId: 'new',
+    sourceHomeEpoch: 0,
+    files: [
+      {
+        area: 'home',
+        path: 'a.txt',
+        size: 5,
+        sha256: sha256('hello'),
+        groupId: 'g-home',
+        state: 'delivered',
+      },
+      {
+        area: 'imported',
+        path: 'b.txt',
+        size: 3,
+        sha256: sha256('bin'),
+        groupId: 'g-import',
+        state: 'failed',
+      },
+    ],
+    status: 'importing',
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + 60_000),
+    retryAfter: new Date(now.getTime() + 60_000),
+    ...overrides,
+  }
+
+  memory.rows('mexerica_conversation_file_moves').push(row)
+
+  return row
+}
+
+const request = (path: string, init?: RequestInit) => {
+  const headers = new Headers(init?.headers)
+
+  headers.set('authorization', `Bearer token-${viewer}`)
+  if (init?.body) headers.set('content-type', 'application/json')
+
+  return app.request(`/agent${path}${path.includes('?') ? '&' : '?'}teamId=${TEAM}`, {
+    ...init,
+    headers,
+  })
+}
+
+const json = async (response: Response) => (await response.json()) as JsonBody
+
+const lineOf = (entry: unknown) => JSON.parse(entry as string) as string
+
+function assertNoAbsolutePaths(value: unknown) {
+  const serialized = JSON.stringify(value)
+
+  expect(serialized).not.toMatch(/\/(?:Users|home|workspace|var|tmp|etc|root)\//)
+  for (const entry of serialized.match(/"[^"]*"/g) ?? [])
+    expect(lineOf(entry).startsWith('/')).toBe(false)
+}
+
+beforeEach(() => {
+  memory = portabilityDb()
+  viewer = OWNER
+  runtimeJobs = ['panel']
+  localPresence = new Map()
+  endpointRuntimeId = 'new'
+  manifestImpl = async (_teamId, _userId, _runtimeId, _sessionId) => ({
+    files: [],
+    count: 0,
+    bytes: 0,
+    skipped: 0,
+  })
+  restore = []
+  const acquire = spyOn(controlRegistry, 'acquire').mockResolvedValue({} as never)
+  const jobs = spyOn(controlRegistry, 'runtimeJobs').mockImplementation(() => runtimeJobs)
+  const manifest = spyOn(runtimeFile, 'conversationFileManifest').mockImplementation(
+    (teamId, userId, runtimeId, sessionId) => manifestImpl(teamId, userId, runtimeId, sessionId),
+  )
+
+  restore.push(
+    () => acquire.mockRestore(),
+    () => jobs.mockRestore(),
+    () => manifest.mockRestore(),
+  )
+})
+
+afterEach(() => {
+  for (const undo of restore.toReversed()) undo()
+})
+
+test('preview has no files field for a project conversation', async () => {
+  seedConversation({ mexericaProjectId: 'project-1' })
+  const response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  const body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body).not.toHaveProperty('files')
+  expect(body).not.toHaveProperty('filesDestination')
+  expect(runtimeFile.conversationFileManifest).not.toHaveBeenCalled()
+  assertNoAbsolutePaths(body)
+})
+
+test('preview has no files field for a source that cannot carry conversation files', async () => {
+  seedConversation({ runtimeId: 'local_owner_device' })
+  localPresence.set('device', { status: { fileImport: true } })
+  const response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  const body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body).not.toHaveProperty('files')
+  expect(body).not.toHaveProperty('filesDestination')
+  expect(runtimeFile.conversationFileManifest).not.toHaveBeenCalled()
+})
+
+test('preview advertises a projectless source manifest and the destination capability', async () => {
+  seedConversation({ runtimeId: 'local_owner_device' })
+  localPresence.set('device', { status: { conversationFiles: true } })
+  manifestImpl = async () => ({
+    files: [
+      { area: 'home', path: '/Users/secret/a.txt', size: 5, sha256: sha256('hello') },
+      { area: 'imported', path: 'b.txt', size: 3, sha256: sha256('bin') },
+    ],
+    count: 2,
+    bytes: 8,
+    skipped: 0,
+  })
+  const response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  const body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body.files).toEqual({ count: 2, bytes: 8 })
+  expect(body.filesDestination).toBe('ok')
+  expect(JSON.stringify(body)).not.toContain('/Users/secret')
+  assertNoAbsolutePaths(body)
+})
+
+test('preview maps an over-limit manifest and manifest errors without failing', async () => {
+  seedConversation({ runtimeId: 'local_owner_device' })
+  localPresence.set('device', { status: { conversationFiles: true } })
+  manifestImpl = async () => ({
+    files: [],
+    count: 3,
+    bytes: 9,
+    skipped: 0,
+    overLimit: 'total',
+  })
+  let response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  let body = await json(response)
+
+  expect(body.files).toEqual({ count: 3, bytes: 9, overLimit: 'total' })
+  manifestImpl = async () => {
+    throw new AppError(503, 'runtime_file_unavailable', 'offline')
+  }
+  response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body.files).toEqual({ unavailable: 'offline' })
+  manifestImpl = async () => {
+    throw new AppError(409, 'conversation_files_unsupported', 'old desktop')
+  }
+  response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body.files).toEqual({ unavailable: 'unsupported' })
+})
+
+test('preview reports an unsupported destination', async () => {
+  seedConversation({ runtimeId: 'local_owner_device' })
+  localPresence.set('device', { status: { conversationFiles: true } })
+  runtimeJobs = []
+  const response = await request('/conversations/s1/runtime-move?runtimeId=new')
+  const body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body.files).toEqual({ count: 0, bytes: 0 })
+  expect(body.filesDestination).toBe('unsupported')
+})
+
+test('POST with carryFiles stages before the commit and returns the file summary', async () => {
+  const row = seedConversation({ sessionHomeEpoch: 2 })
+  const events: string[] = []
+  let stageInput: unknown
+  const stage = spyOn(carryFiles, 'stageConversationMoveFiles').mockImplementation(
+    async (input) => {
+      const current = memory.rows('agent_conversations').find((entry) => entry.sessionId === 's1')
+
+      expect(current?.runtimeId).toBe('old')
+      expect(current?.runtimeOperation).toBeDefined()
+      stageInput = input
+      events.push('stage')
+
+      return { moveId: 'move-1', count: 2, bytes: 8, status: 'staging' }
+    },
+  )
+  const begin = spyOn(carryFiles, 'beginConversationFileImport').mockImplementation(
+    async (moveId) => {
+      const current = memory.rows('agent_conversations').find((entry) => entry.sessionId === 's1')
+
+      expect(current?.runtimeId).toBe('new')
+      events.push(`begin:${moveId}`)
+
+      return { moveId, count: 2, bytes: 8, status: 'importing' }
+    },
+  )
+
+  restore.push(
+    () => stage.mockRestore(),
+    () => begin.mockRestore(),
+  )
+  const response = await request('/conversations/s1/runtime', {
+    method: 'POST',
+    body: JSON.stringify({ runtimeId: 'new', carryFiles: true }),
+  })
+  const body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(events).toEqual(['stage', 'begin:move-1'])
+  expect(stageInput).toEqual({
+    teamId: TEAM,
+    userId: OWNER,
+    sessionId: 's1',
+    fromRuntimeId: 'old',
+    toRuntimeId: 'new',
+    sourceHomeEpoch: 2,
+  })
+  expect(row.runtimeId).toBe('new')
+  expect(body.files).toEqual({
+    moveId: 'move-1',
+    count: 2,
+    bytes: 8,
+    status: 'importing',
+  })
+  expect(body.runtimeId).toBe('new')
+  assertNoAbsolutePaths(body)
+})
+
+test.each([undefined, false])(
+  'POST without carryFiles (or with false) keeps the old move contract (%s)',
+  async (carryFilesFlag) => {
+    const row = seedConversation()
+    const stage = spyOn(carryFiles, 'stageConversationMoveFiles')
+    const begin = spyOn(carryFiles, 'beginConversationFileImport')
+
+    restore.push(
+      () => stage.mockRestore(),
+      () => begin.mockRestore(),
+    )
+    const body =
+      carryFilesFlag === undefined
+        ? { runtimeId: 'new' }
+        : { runtimeId: 'new', carryFiles: carryFilesFlag }
+    const response = await request('/conversations/s1/runtime', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    const result = await json(response)
+
+    expect(response.status).toBe(200)
+    expect(stage).not.toHaveBeenCalled()
+    expect(begin).not.toHaveBeenCalled()
+    expect(result).not.toHaveProperty('files')
+    expect(row.runtimeId).toBe('new')
+    assertNoAbsolutePaths(result)
+  },
+)
+
+test('POST carryFiles on a project conversation is ignored', async () => {
+  const row = seedConversation({ mexericaProjectId: 'project-1' })
+  const stage = spyOn(carryFiles, 'stageConversationMoveFiles')
+  const begin = spyOn(carryFiles, 'beginConversationFileImport')
+
+  restore.push(
+    () => stage.mockRestore(),
+    () => begin.mockRestore(),
+  )
+  const response = await request('/conversations/s1/runtime', {
+    method: 'POST',
+    body: JSON.stringify({ runtimeId: 'new', carryFiles: true }),
+  })
+  const result = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(stage).not.toHaveBeenCalled()
+  expect(begin).not.toHaveBeenCalled()
+  expect(result).not.toHaveProperty('files')
+  expect(row.runtimeId).toBe('new')
+})
+
+test('an over-limit manifest refuses the move and leaves the conversation where it was', async () => {
+  const row = seedConversation()
+  const stage = spyOn(carryFiles, 'stageConversationMoveFiles').mockRejectedValue(
+    new AppError(409, 'conversation_files_over_limit', 'Too large.'),
+  )
+  const begin = spyOn(carryFiles, 'beginConversationFileImport')
+
+  restore.push(
+    () => stage.mockRestore(),
+    () => begin.mockRestore(),
+  )
+  const response = await request('/conversations/s1/runtime', {
+    method: 'POST',
+    body: JSON.stringify({ runtimeId: 'new', carryFiles: true }),
+  })
+  const result = await json(response)
+
+  expect(response.status).toBe(409)
+  expect(result.error?.code).toBe('conversation_files_over_limit')
+  expect(row.runtimeId).toBe('old')
+  expect(row.runtimeOperation).toBeUndefined()
+  expect(begin).not.toHaveBeenCalled()
+})
+
+test('non-owners get 403 or 404 on the files status and retry routes', async () => {
+  seedConversation({ participantIds: [PARTICIPANT] })
+  seedFileMove()
+  viewer = PARTICIPANT
+  let response = await request('/conversations/s1/runtime-move/files')
+
+  expect(response.status).toBe(403)
+  response = await request('/conversations/s1/runtime-move/files/retry', { method: 'POST' })
+  expect(response.status).toBe(403)
+  viewer = OUTSIDER
+  response = await request('/conversations/s1/runtime-move/files')
+  expect(response.status).toBe(404)
+  response = await request('/conversations/s1/runtime-move/files/retry', { method: 'POST' })
+  expect(response.status).toBe(404)
+})
+
+test('the owner reads the latest status and retry clears retryAfter and starts the worker', async () => {
+  seedConversation()
+  const row = seedFileMove()
+  const kick = spyOn(carryFiles, 'kickConversationFileImport').mockImplementation(() => {})
+
+  restore.push(() => kick.mockRestore())
+  let response = await request('/conversations/s1/runtime-move/files')
+  let body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(body).toEqual({
+    moveId: 'move-1',
+    status: 'importing',
+    count: 2,
+    delivered: 1,
+    failed: 1,
+    bytes: 8,
+  })
+  assertNoAbsolutePaths(body)
+  expect(row.retryAfter).toBeDefined()
+  response = await request('/conversations/s1/runtime-move/files/retry', { method: 'POST' })
+  body = await json(response)
+
+  expect(response.status).toBe(200)
+  expect(kick).toHaveBeenCalledWith('move-1')
+  expect(row.retryAfter).toBeUndefined()
+  expect(body).toEqual({
+    moveId: 'move-1',
+    status: 'importing',
+    count: 2,
+    delivered: 1,
+    failed: 1,
+    bytes: 8,
+  })
+  assertNoAbsolutePaths(body)
+})

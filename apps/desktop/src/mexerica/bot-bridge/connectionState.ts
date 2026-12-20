@@ -21,6 +21,14 @@ export function connectorUrl(apiUrl: string) {
   return `${base}/mexerica-bot-bridge/mcp`
 }
 
+/**
+ * The private address of one connection, for apps that add a connector with no sign-in: whoever
+ * holds it talks to the Bot in its conversation, so it is only ever copied, never shown.
+ */
+export function privateConnectorUrl(apiUrl: string, credential: string) {
+  return connectorUrl(apiUrl).replace(/\/mcp$/u, `/k/${credential}/mcp`)
+}
+
 /** One plain name: "Grok", then "Grok 2", "Grok 3" when the person connects another. */
 export function nextBotName(taken: readonly string[], base = 'Grok') {
   const names = new Set(taken.map((name) => name.trim().toLowerCase()))

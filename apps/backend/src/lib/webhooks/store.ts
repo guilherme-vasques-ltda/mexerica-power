@@ -1,14 +1,13 @@
 import { randomBytes } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
-import { isBot } from '@/lib/agent/db/read-state'
-import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
+import { resolveWebhookTargets } from '@/mexerica/webhooks/subscriptions'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
-import type { Collection } from 'mongodb'
+import type { PreviousSigningSecret } from '@/mexerica/webhooks/signing'
+import type { WebhookDeliveryVia, WebhookScope } from '@/mexerica/webhooks/subscriptions'
+import type { Collection, ObjectId } from 'mongodb'
 
 export const WEBHOOK_EVENTS = [
   'session.turn.completed',
@@ -27,13 +26,22 @@ export type TeamWebhook = {
   teamId: string
   name: string
   url: string
+  /** Absent / 'session': session-bound webhooks only. 'team': also subscribes to readable team sessions. */
+  scope?: WebhookScope
   events: WebhookEvent[]
   /** Sent with every request; values are write-only. */
   headers: { name: string; value: EncryptedSecret }[]
+  /** Encrypted HMAC-SHA256 signing secret; returned once on creation or rotation. */
+  signingSecret?: EncryptedSecret
+  /** Previous secret kept active during a rotation grace window. */
+  previousSigningSecret?: PreviousSigningSecret
+  signingSecretRotatedAt?: Date
   enabled: boolean
   /** Why delivery switched the endpoint off. */
   disabledReason?: string
   lastDelivery?: WebhookAttempt & { type: string }
+  /** Admin whose read access governs deliveries; falls back to createdBy. */
+  authorizedBy?: string
   /** Events are built from what this administrator can read. */
   createdBy: string
   createdAt: Date
@@ -49,6 +57,8 @@ export type WebhookDelivery = {
   webhookId: ObjectId
   teamId: string
   sessionId: string
+  /** Whether this delivery was queued by a session link or a team-wide subscription. */
+  via?: WebhookDeliveryVia
   /** Forces the event type; otherwise the session's status picks it. */
   hint?: WebhookEvent
   type?: WebhookEvent
@@ -59,7 +69,11 @@ export type WebhookDelivery = {
   attempts: number
   /** Also the claim: a worker moves it forward while it holds the delivery. */
   nextAttemptAt: Date
+  /** Start of the 24h automatic retry window; reset on manual retry. */
+  retryWindowStartAt?: Date
+  lastStatus?: number | null
   lastError?: string
+  deliveredAt?: Date
   createdAt: Date
 }
 
@@ -88,6 +102,10 @@ export async function setupWebhookIndexes(): Promise<void> {
     { createdAt: 1 },
     { name: 'team_webhook_deliveries_ttl', expireAfterSeconds: 7 * 24 * 60 * 60 },
   )
+  await webhookDeliveries().createIndex(
+    { webhookId: 1, createdAt: -1 },
+    { name: 'team_webhook_deliveries_by_hook' },
+  )
 }
 
 /** Lets the session settle, so one burst of changes is read as one state. */
@@ -95,64 +113,31 @@ export const SETTLE_MS = 3_000
 
 export const newEventId = () => `evt_${randomBytes(12).toString('hex')}`
 
-/**
- * The endpoint a session reports to: the one nuphos_ask's webhook_id named for
- * it or, for a Task, for its nearest ancestor. Read at queue time, so a Task
- * moved under another parent follows it. A Bot is never part of its parent's
- * subtree. It reports only to a webhook it was started with, and so do its Tasks.
- */
-async function sessionWebhook(sessionId: string) {
-  const seen = new Set([sessionId])
-  const projection = { webhookId: 1, parentSessionId: 1, kind: 1, avatar: 1 }
-  let link = await agentConversations().findOne(
-    { sessionId },
-    { projection: { ...projection, teamId: 1 } },
-  )
-  const teamId = link?.teamId
-
-  while (
-    link &&
-    !link.webhookId &&
-    !isBot(link) &&
-    link.parentSessionId &&
-    !seen.has(link.parentSessionId)
-  ) {
-    seen.add(link.parentSessionId)
-    link = await agentConversations().findOne(
-      { sessionId: link.parentSessionId, teamId },
-      { projection },
-    )
-  }
-
-  return teamId && link?.webhookId ? { teamId, webhookId: link.webhookId } : null
-}
-
-/** Queues a look at the session for the endpoint it reports to, if any. Never throws. */
+/** Queues a look at the session for every matching endpoint. Never throws. */
 export function queueWebhookEvents(sessionId: string, hint?: WebhookEvent): void {
   void (async () => {
-    const target = await sessionWebhook(sessionId)
+    const resolved = await resolveWebhookTargets(sessionId, hint)
 
-    if (!target) return
-    const { teamId } = target
-    const hook = await teamWebhooks().findOne(
-      { _id: new ObjectId(target.webhookId), teamId, enabled: true },
-      { projection: { _id: 1 } },
-    )
-
-    if (!hook) return
+    if (!resolved) return
     const now = new Date()
-
-    await webhookDeliveries().insertOne({
+    const nextAttemptAt = new Date(now.getTime() + SETTLE_MS)
+    const docs: WebhookDelivery[] = resolved.targets.map((target) => ({
       _id: newEventId(),
-      webhookId: hook._id,
-      teamId,
+      webhookId: target.webhookId,
+      teamId: resolved.teamId,
       sessionId,
+      via: target.via,
       ...(hint ? { hint } : {}),
       state: 'pending',
       attempts: 0,
-      nextAttemptAt: new Date(now.getTime() + SETTLE_MS),
+      nextAttemptAt,
       createdAt: now,
-    })
+    }))
+
+    const [first] = docs
+
+    if (first && docs.length === 1) await webhookDeliveries().insertOne(first)
+    else await webhookDeliveries().insertMany(docs, { ordered: false })
   })().catch((error: unknown) => {
     logError('webhooks.queue_failed', error, { session_id: sessionId })
   })

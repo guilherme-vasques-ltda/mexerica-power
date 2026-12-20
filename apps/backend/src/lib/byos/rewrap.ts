@@ -181,7 +181,7 @@ export async function rewrapByokSecrets(options: {
     ),
     team_webhooks: await rewrapCollection(
       teamWebhooks() as unknown as Collection,
-      sealerForFields('webhooks', ['headers']),
+      sealerForFields('webhooks', ['headers', 'signingSecret', 'previousSigningSecret']),
       options.dryRun,
     ),
     mexerica_coding_connections: await rewrapCollection(
