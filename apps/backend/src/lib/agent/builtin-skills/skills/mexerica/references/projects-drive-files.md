@@ -40,6 +40,14 @@ What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review*
 ### Saving and sending changes for review
 A Task with a worktree shows a **Send for review** button when it has local changes or commits ahead of its base branch (it reads **Send changes** once a review is already open). The button opens a small dialog with a summary of the changes and three steps: **Saving** commits the changes on this computer, **Sending** pushes the branch to GitHub, and **Opening review** creates the Pull Request (or reuses the open one). You can stop between steps with **Cancel**: whatever was already saved stays on this computer and the dialog says where it stopped. The step that saves changes refuses files that look like secrets (such as `.env` files or keys) and lists them so you can add them to `.gitignore`. The button is on by default; turn it off under **Manage worktree** → **Save and send button**.
 
+### Ready-to-send request links
+- In the Projects area a task offers **Copy request link**. The link carries the task's request, its project and, when you share it from a pull request, the repository and pull request number.
+- Opening a request link only fills a new task's draft with the title and context for you to read. It never sends anything, never changes permissions and never runs a command by itself.
+- If the project or group is one you can see, the new task starts there; otherwise the link opens a normal new task without an error.
+- If the destination already has a draft, the app asks whether to **Add to draft**, **Replace draft** or **Cancel**.
+- Invisible characters are removed from links for safety, and a discreet notice says so when that happens.
+- You can turn this off in **Settings → Appearance → Ready-to-send request links**. With it off, the copy action disappears and only the basic link is used.
+
 ## Mobile simulator (Desktop)
 Open a project conversation on this computer, open the conversation menu and choose **Mobile simulator** to see your app next to the chat while the Bot edits the code. On a Mac with Xcode you can use an iPhone simulator; on Mac, Windows or Linux with Android Studio you can use an Android emulator. Pick a device and choose **Turn on** to see its live screen, which refreshes a few times a second and pauses while the panel or tab is hidden or the window has been away from focus for 30 seconds. On Android, tap the screen to tap the app, and use **Back**, **Home**, **Rotate** and the text field with **Send** to control it (letters, numbers, spaces and `. , @ _ -` only). **Open in Simulator** opens the iPhone simulator app on the Mac; to tap and type on the iPhone, use Open in Simulator. To hide the option, open **Settings → Appearance** and turn off the **Mobile simulator** switch.
 
