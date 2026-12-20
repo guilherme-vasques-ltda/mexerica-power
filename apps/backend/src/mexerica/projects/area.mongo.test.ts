@@ -148,7 +148,14 @@ function plugins(userId = ana) {
   }
   const deps: Services = {
     store: mongoStore,
-    adapters: { capy: adapter, devin: plain, cursor: plain, paradev: plain, t3: plain },
+    adapters: {
+      capy: adapter,
+      devin: plain,
+      cursor: plain,
+      paradev: plain,
+      t3: plain,
+      cloudroom: plain,
+    },
     available: () => [...providers],
     identify: async () => {
       throw missing()

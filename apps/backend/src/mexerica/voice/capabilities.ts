@@ -93,6 +93,8 @@ export function readAloudProviderAllowed(settings: MexericaVoiceSettings, provid
 
 /** Whether the dictation switch list lets this provider turn the microphone into text. */
 export function dictationProviderAllowed(settings: MexericaVoiceSettings, provider: string) {
+  if (provider === 'meta' && settings.metaDictationAuthorized !== true) return false
+
   return (settings.dictationProviders ?? DEFAULT_DICTATION_PROVIDERS).some(
     (name) => name === provider,
   )

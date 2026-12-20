@@ -41,4 +41,5 @@
     <string name="reply_failed_no_model">Nenhum modelo escolhido. Conecte uma IA ou escolha um modelo para este bot e envie a mensagem de novo.</string>
     <string name="reply_failed_unknown">O bot não conseguiu responder.</string>
     <string name="profile_close_account">Encerrar conta</string>
+    <string name="reply_failed_chat_model_incompatible">Este modelo não serve para conversar. Escolha outro modelo.</string>
 </resources>

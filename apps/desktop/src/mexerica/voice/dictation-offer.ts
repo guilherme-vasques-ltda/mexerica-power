@@ -16,7 +16,7 @@ export type DictationKey = SavedKey<SpeechToText>
 export type DictationOffer = { providers: DictationProvider[]; museTerms?: number }
 
 /** The version of the notice about Meta whose text this app shows; only this one is accepted. */
-export const MUSE_TERMS_VERSION = 1
+export const MUSE_TERMS_VERSION = 2
 
 const positive = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0
@@ -50,9 +50,13 @@ export function dictationChoices(voice: VoiceCapabilities | null | undefined): S
   return [...voice.stt, ...added]
 }
 
-/** Whether Muse's notice can be accepted from this app: a newer one asks for an update first. */
+/**
+ * Whether Muse's notice can be accepted from this app: a newer one asks to update the app, and an
+ * older one (whose acceptance never counts) asks to update the server.
+ */
 export function museTermsStep(terms: { version: number; accepted: boolean }) {
-  if (terms.version !== MUSE_TERMS_VERSION) return 'upgrade'
+  if (terms.version > MUSE_TERMS_VERSION) return 'upgrade'
+  if (terms.version < MUSE_TERMS_VERSION) return 'server'
 
   return terms.accepted ? 'ready' : 'ask'
 }

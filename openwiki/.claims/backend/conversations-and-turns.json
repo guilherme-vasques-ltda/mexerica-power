@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+          "version": "repo-file-v1:sha256:8e35a28ebedf630d9cb507a6cc4da1c2d74df7a6705606bf2b7135ea132844d5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
@@ -696,7 +696,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+          "version": "repo-file-v1:sha256:8e35a28ebedf630d9cb507a6cc4da1c2d74df7a6705606bf2b7135ea132844d5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",

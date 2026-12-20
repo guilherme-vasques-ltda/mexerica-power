@@ -128,6 +128,9 @@ export const ID: Record<MessageKey, string> = {
   bgModeLabel: 'Tab latar belakang',
   notifyLabel: 'Beri tahu saat perlu persetujuan',
   notifyDesc: 'Menampilkan notifikasi sistem jika panel sedang di latar belakang.',
+  composerNewlineLabel: 'Enter membuat baris baru',
+  composerNewlineDesc:
+    'Kirim dengan {keys}. Pintasan ini tidak pernah menghentikan balasan yang sedang berjalan.',
   openSettings: 'Pengaturan',
   emptyChatTitle: 'Ada yang bisa dibantu di tab ini?',
   emptyChatBody:

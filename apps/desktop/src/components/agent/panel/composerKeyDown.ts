@@ -1,24 +1,30 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isMac } from '../../../lib/platform'
-import { trySendFirstQueued } from '../../../mexerica/queue/sendFirstQueued'
+import { isMac } from '../../../lib/platform.ts'
+import {
+  isComposerSendKey,
+  isComposingKey,
+  keyboardSendMode,
+} from '../../../mexerica/composer-send/mode.ts'
+import { readComposerSendKeyMode } from '../../../mexerica/composer-send/preference.ts'
+import { trySendFirstQueued } from '../../../mexerica/queue/sendFirstQueued.ts'
 
 import type { ComposerState } from './useComposerState'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
-/** Handles composer Tab suggestion completion, quick-send shortcuts, Mod+Enter queue steer, and plain Enter send. */
 export function handleComposerKeyDown(
   e: ReactKeyboardEvent<HTMLDivElement>,
   state: ComposerState,
   opts: {
     readOnly: boolean
+    sendBlocked?: boolean
     recallsOnKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
     insertText: (text: string, opts?: { appendToEnd?: boolean }) => void
-    submit: () => void
-    onQuickSendKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
+    submit: (mode?: 'queue') => void
+    onQuickSendKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>, queueOnly: boolean) => boolean
     onSendFirstQueued?: () => void
   },
 ): void {
-  const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
+  if (e.defaultPrevented || isComposingKey(e.nativeEvent, state.composingRef.current)) return
 
   if (opts.recallsOnKeyDown(e)) return
 
@@ -32,10 +38,21 @@ export function handleComposerKeyDown(
 
     return
   }
-  if (opts.onQuickSendKeyDown?.(e)) return
-  const composing = state.composingRef.current || native.isComposing || native.keyCode === 229
+  if (e.key !== 'Enter') return
+  const mode = readComposerSendKeyMode()
+  const sendKey = isComposerSendKey(e, mode, isMac)
+  const sendMode = keyboardSendMode(mode)
+
+  if (e.repeat) {
+    if (sendKey) e.preventDefault()
+
+    return
+  }
+  if (opts.onQuickSendKeyDown?.(e, sendMode === 'queue')) return
 
   if (
+    !sendMode &&
+    !opts.sendBlocked &&
     trySendFirstQueued(
       e,
       {
@@ -43,15 +60,14 @@ export function handleComposerKeyDown(
         isEmpty: state.isEmpty,
         hasFiles: state.filePaths.length > 0,
         readOnly: opts.readOnly,
-        composing,
+        composing: false,
       },
       opts.onSendFirstQueued,
     )
   )
     return
-  if (e.key === 'Enter' && !e.shiftKey && !opts.readOnly && !composing) {
-    // Enter keeps the default send behavior; the send menu offers queueing.
+  if (sendKey && !opts.readOnly) {
     e.preventDefault()
-    opts.submit()
+    if (!opts.sendBlocked) opts.submit(sendMode)
   }
 }

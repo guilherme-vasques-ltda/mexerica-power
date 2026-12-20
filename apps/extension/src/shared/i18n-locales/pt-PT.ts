@@ -127,6 +127,8 @@ export const PT_PT: Record<MessageKey, string> = {
   bgModeLabel: 'Separadores em segundo plano',
   notifyLabel: 'Notificar quando precisar de aprovação',
   notifyDesc: 'Mostra uma notificação do sistema se o painel estiver em segundo plano.',
+  composerNewlineLabel: 'Enter começa uma nova linha',
+  composerNewlineDesc: 'Envie com {keys}. O atalho nunca interrompe uma resposta em curso.',
   openSettings: 'Definições',
   emptyChatTitle: 'Como posso ajudar neste separador?',
   emptyChatBody:

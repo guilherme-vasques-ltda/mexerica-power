@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter ขึ้นบรรทัดใหม่</string>
+    <string name="mexerica_composer_send_newline_help">บนแป้นพิมพ์จริง ส่งด้วย Ctrl+Enter ระหว่างที่กำลังตอบ ข้อความจะรอคิว</string>
+</resources>

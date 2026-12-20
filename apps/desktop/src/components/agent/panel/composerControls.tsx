@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { ArrowUp, ChevronDown, ListOrdered, Square } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { useComposerSendKeyMode } from '../../../mexerica/composer-send/preference'
 import { Button } from '../../ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
 
@@ -151,6 +152,8 @@ function SendControls({
   onQueue?: () => void
   onStop: () => void
 }) {
+  const sendKeyMode = useComposerSendKeyMode()
+
   if (readOnly && slackThread) return <OpenSlackThreadButton thread={slackThread} />
   if (runtimeCanCancel && !readOnly) {
     return (
@@ -162,7 +165,11 @@ function SendControls({
               hero ? 'w-8 h-8 rounded-full' : 'w-7 h-7 rounded-md',
               'bg-action-primary hover:bg-action-primary/90 text-inverse flex items-center justify-center transition-colors',
             )}
-            title={canSteer ? t('Send into the running turn') : t('Send response')}
+            title={
+              canSteer && sendKeyMode === 'enter-to-send'
+                ? t('Send into the running turn')
+                : t('Send response')
+            }
           >
             <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
           </button>
@@ -178,7 +185,7 @@ function SendControls({
             </MenuTrigger>
             <MenuContent side="top" align="end">
               <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSendNow ?? onSubmit}>
-                {t('Send into the running turn')}
+                {t('Send now')}
               </MenuItem>
               <MenuItem icon={<ListOrdered className="h-4 w-4" />} onClick={onQueue}>
                 {t('Queue after this turn')}

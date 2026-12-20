@@ -2,7 +2,7 @@
 // ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls with OpenAI, its default), ?v1=1 (the earlier screen),
 // ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
 // ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
-// ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice).
+// ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice, ?museVersion=1 an older server).
 // ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 // ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
 // ?dictate=off (dictation in other apps turned off; on by default).
@@ -52,7 +52,7 @@ const voice = {
   botVoice: 1,
   ...(params.get('cost') === 'off' ? {} : { cost: 1 }),
   ...(dictation
-    ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 } }
+    ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 2 } }
     : {}),
   ...(audio
     ? {
@@ -88,8 +88,12 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
   ],
-  mexericaMuseTerms: () => ({ version: 1, accepted: params.get('muse') === 'accepted' }),
-  mexericaAcceptMuseTerms: () => ({ version: 1, accepted: true }),
+  mexericaMuseTerms: () => ({
+    version: Number(params.get('museVersion') ?? 2),
+    accepted: params.get('muse') === 'accepted',
+  }),
+  mexericaAcceptMuseTerms: () => ({ version: 2, accepted: true }),
+  mexericaRevokeMuseTerms: () => ({ version: 2, accepted: false }),
   mexericaSpeechVoices: () => ({
     google: { models: [], voices: ['Kore', 'Puck'], chosen: { model: null, voice: 'Kore' } },
     xai: { models: [], voices: ['eve', 'ara'], chosen: { model: null, voice: 'eve' } },

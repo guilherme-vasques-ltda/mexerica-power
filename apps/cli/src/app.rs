@@ -1285,7 +1285,9 @@ impl App {
                 return;
             }
             "turn-interrupted" => {
-                self.notice = frame["message"].as_str().map(String::from);
+                self.notice = frame["message"]
+                    .as_str()
+                    .map(|text| crate::mexerica::lang::chat_failure(text).unwrap_or_else(|| text.to_string()));
                 return;
             }
             "error" => {

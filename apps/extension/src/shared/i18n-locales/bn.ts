@@ -127,6 +127,8 @@ export const BN: Record<MessageKey, string> = {
   bgModeLabel: 'ব্যাকগ্রাউন্ড ট্যাব',
   notifyLabel: 'অনুমতি লাগলে জানান',
   notifyDesc: 'প্যানেল পিছনে থাকলে সিস্টেম নোটিফিকেশন দেখায়।',
+  composerNewlineLabel: 'Enter দিলে নতুন লাইন',
+  composerNewlineDesc: '{keys} দিয়ে পাঠান। এই শর্টকাট চলমান উত্তর কখনো থামায় না।',
   openSettings: 'সেটিংস',
   emptyChatTitle: 'এই ট্যাবে কীভাবে সাহায্য করতে পারি?',
   emptyChatBody:

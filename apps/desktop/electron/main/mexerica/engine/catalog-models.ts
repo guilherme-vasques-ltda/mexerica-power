@@ -1,4 +1,5 @@
 import { readBinding, unavailable } from './bindings.ts'
+import { bindingChatVeto } from './chat-model.ts'
 import {
   chooseVisibility,
   initialModels,
@@ -11,8 +12,8 @@ import { engineProfile } from './profile.ts'
 import { providerChecks } from './provider-checks.ts'
 
 import type { EngineCards } from './card.ts'
-import type { ModelKinds } from './model-visibility.ts'
 import type { Identity } from './profile.ts'
+import type { ModelDiscovery } from './provider-checks.ts'
 import type { KeyStore } from '../compatible-connection.ts'
 
 type ModelEdit = { showNew: boolean; visible: string[] }
@@ -29,12 +30,20 @@ function preferences(folder: string, binding: Binding) {
   return readModelVisibility(folder, initialModels(binding))
 }
 
-export function advertisedModels(folder: string, binding: Binding) {
+export function advertisedModels(
+  folder: string,
+  binding: Binding,
+  { owner, legacy, list }: { owner: string; legacy?: EngineCards; list?: boolean },
+) {
   let models: string[]
 
   try {
+    const veto = bindingChatVeto(binding, { cards: legacy }, owner)
+
+    if (!list) return veto(binding.model) ? [] : undefined
     models =
       binding.kind === 'vault' ? [binding.model] : visibleModels(preferences(folder, binding))
+    models = models.filter((id) => !veto(id))
   } catch {
     return []
   }
@@ -70,8 +79,14 @@ export async function connectionModels({
   let current = previous
 
   if (action === 'refresh') {
-    const discover = async (): Promise<{ models?: string[]; kinds?: ModelKinds }> => {
-      if (binding.kind === 'managed') return { models: await managedModels() }
+    const discover = async (): Promise<ModelDiscovery> => {
+      if (binding.kind === 'managed') {
+        const models = await managedModels()
+
+        return models.length
+          ? { status: 'ok', completeness: 'complete', models }
+          : { status: 'unreached', completeness: 'unknown' }
+      }
       const source = binding.kind === 'card' ? legacy?.resolve(identity.owner, binding) : binding
       const key = source && (typeof source.key === 'function' ? await source.key() : source.key)
 
@@ -79,15 +94,19 @@ export async function connectionModels({
       if (!source || !key) throw unavailable()
 
       return providerChecks(
-        'list',
+        'discover',
         { baseUrl: source.baseUrl, protocol: source.protocol, apiKey: key },
         signal,
       )
     }
-    const { models, kinds } = await discover()
+    const { status, completeness, models, kinds, details } = await discover()
 
-    if (!models?.length) throw unavailable()
-    current = observeModels(previous, models, kinds)
+    if (status !== 'ok' || !models || (completeness !== 'complete' && completeness !== 'partial'))
+      throw unavailable()
+    const candidates = models.filter((id) => details?.[id]?.supportsGenerateContent !== false)
+
+    if (completeness === 'complete' || candidates.length)
+      current = observeModels(previous, candidates, kinds, completeness)
   } else if (action !== 'read') {
     if (!action || !Array.isArray(action.visible)) throw unavailable()
     current = chooseVisibility(previous, action)

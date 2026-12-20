@@ -59,6 +59,7 @@
     "test-fixtures/connect-ai/*.tsx",
     "test-fixtures/mobile-simulator/*.tsx",
     "test-fixtures/effort-shortcuts/*.tsx",
+    "test-fixtures/composer-send/*.tsx",
     "test-fixtures/window-capture/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
