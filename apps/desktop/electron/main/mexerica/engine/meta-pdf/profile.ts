@@ -33,6 +33,16 @@ export const metaPdfScope = ({ server, userId, teamId }: MetaPdfScope) => ({
 const validCap = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 
+export function metaPdfMaximum(now: number) {
+  if (!Number.isSafeInteger(now) || now < reviewedAt || now >= pricingExpiresAt)
+    throw metaPdfError('cost_unverified')
+
+  return Math.ceil(
+    (modelContextTokens * inputMicrosPerMillion + metaPdfOutputTokens * outputMicrosPerMillion) /
+      1_000_000,
+  )
+}
+
 function accessObservation(observation: unknown, scope: MetaPdfScope, connectionRevision: string) {
   const proof = record(observation)
 
@@ -76,17 +86,11 @@ export function metaPdfQuote({
   )
 
   if (expiresAt <= now) throw metaPdfError('unavailable')
-  const maxUsdMicros = Math.ceil(
-    (modelContextTokens * inputMicrosPerMillion + metaPdfOutputTokens * outputMicrosPerMillion) /
-      1_000_000,
-  )
+  const maxUsdMicros = metaPdfMaximum(now)
 
   if (
     !validCap(capUsdMicros) ||
     !validCap(accessCap) ||
-    !Number.isSafeInteger(now) ||
-    now < reviewedAt ||
-    now >= pricingExpiresAt ||
     maxUsdMicros > Math.min(capUsdMicros, accessCap)
   )
     throw metaPdfError('cost_unverified')

@@ -43,7 +43,10 @@ const accountId = (scope: MetaPdfScope) =>
 const validKey = (key: unknown): key is string =>
   typeof key === 'string' && /^[\x21-\x7e]{16,512}$/u.test(key)
 const validLabel = (label: unknown): label is string =>
-  typeof label === 'string' && Boolean(label.trim()) && label.length <= 80 && !/\p{Cc}/u.test(label)
+  typeof label === 'string' &&
+  Boolean(label.trim()) &&
+  label.length <= 80 &&
+  !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(label)
 
 export function createMetaPdfConnection({
   store,
