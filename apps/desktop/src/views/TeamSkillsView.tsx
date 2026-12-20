@@ -19,6 +19,7 @@ import { useSkillActions } from './skills/useSkillActions'
 import { useSkillMenu } from './skills/useSkillMenu'
 import { useTeamSkills } from './skills/useTeamSkills'
 import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
+import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
 import type { ReactNode } from 'react'
@@ -145,6 +146,7 @@ export function TeamSkillsView({
   const showSkill = (name: string | null) =>
     void reloadWithSkeleton().then((manifest) => reloadDetailForName(name, manifest))
   const linkParts = useSkillLinkParts(teamId, scope, { canEdit, canDelete }, showSkill)
+  const approval = useSkillApproval(teamId, scope === 'team', members, () => showSkill(null))
 
   if (state.kind === 'error') {
     if (state.unconfigured) {
@@ -170,6 +172,8 @@ export function TeamSkillsView({
       </div>
     )
   }
+
+  if (approval.page) return approval.page
 
   return (
     <div className="flex-1 flex min-h-0">
@@ -204,6 +208,7 @@ export function TeamSkillsView({
               openSkill={selectedName}
               onChanged={showSkill}
             />
+            {approval.button}
             <LocalSkillImport
               teamId={teamId}
               scope={scope}

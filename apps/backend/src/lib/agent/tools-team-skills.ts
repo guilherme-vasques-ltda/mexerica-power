@@ -3,6 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
+import { listedSkillManifest } from '@/mexerica/skill-approval/listed'
 import { deleteSkillByName, putSkillObjects } from '@/mexerica/skill-packs/agent-writes'
 
 import {
@@ -48,7 +49,7 @@ function createSkillListTool(access: ScopeAccess) {
         const resolved = await access(input.scope, 'read')
 
         if (!resolved.ok) return resolved
-        const manifest = await getSkillManifest(resolved.scope)
+        const manifest = await listedSkillManifest(resolved.scope)
 
         return {
           ok: true,

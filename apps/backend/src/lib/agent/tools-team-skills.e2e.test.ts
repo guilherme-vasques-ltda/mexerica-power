@@ -1020,3 +1020,84 @@ describe('deleteSkillByName', () => {
     })
   })
 })
+
+describe('a team policy for new skills (Mexerica)', () => {
+  const team = `teams/${TEAM_ID}`
+  const ctx = (mutationId: string, source: 'desktop' | 'agent' = 'desktop') => ({
+    mutationId,
+    actor: { userId: OWNER_USER, source },
+  })
+  const teamKeys = () => [...s3Store.keys()].filter((key) => key.startsWith(`${team}/skills/`))
+  let approvals: Awaited<ReturnType<typeof loadApprovals>>
+  let restore = () => {}
+
+  async function loadApprovals() {
+    const { useSkillApproval } = await import('@/mexerica/skill-approval/gate')
+    const { memorySkillApprovalStore } = await import('@/mexerica/skill-approval/store')
+    const store = memorySkillApprovalStore()
+
+    return { store, restore: useSkillApproval({ enabled: () => true, store }) }
+  }
+
+  beforeEach(async () => {
+    approvals = await loadApprovals()
+    restore = approvals.restore
+  })
+  afterEach(() => restore())
+
+  test('a held skill is saved but never delivered, to any app version, nor listed to a Bot', async () => {
+    const { skill_create, skill_list } = requireTeamSkillTools(
+      createTeamSkillTools(EDITOR_USER, TEAM_ID),
+    )
+
+    approvals.store.policies.set(TEAM_ID, 'require_approval')
+    const created = await execTool(skill_create, {
+      label: 'Create notes',
+      name: 'held-notes',
+      description: 'Waiting',
+      body: '# Notes',
+    })
+
+    expect(created.ok).toBe(true)
+    expect(teamKeys()).toEqual([`${team}/skills/held-notes/SKILL.md`])
+    expect([...approvals.store.skills.values()].map((skill) => skill.source)).toEqual(['agent'])
+
+    const merged = await materializeMergedSkillsDir(TEAM_ID)
+    const listed = (await execTool(skill_list, { label: 'List' })) as {
+      skills: { name: string }[]
+    }
+
+    expect(merged.skillNames).not.toContain('held-notes')
+    expect(listed.skills.map((skill) => skill.name)).not.toContain('held-notes')
+
+    await approvals.store.release(team, 'held-notes')
+    expect((await materializeMergedSkillsDir(TEAM_ID)).skillNames).toContain('held-notes')
+  })
+
+  test('block refuses a new skill from every path that installs one, and keeps the store empty', async () => {
+    approvals.store.policies.set(TEAM_ID, 'block')
+
+    await expect(
+      putSkillObject(team, 'skills/new/SKILL.md', Buffer.from('# New'), null, ctx('b1')),
+    ).rejects.toMatchObject({ status: 403, code: 'skill_policy_blocked' })
+    await putSkillObject(
+      PERSONAL_SCOPE,
+      'skills/mine/SKILL.md',
+      Buffer.from('# Mine'),
+      null,
+      ctx('b2'),
+    )
+    await expect(promoteSkill(PERSONAL_SCOPE, team, 'mine', ctx('b3'))).rejects.toMatchObject({
+      code: 'skill_policy_blocked',
+    })
+    expect(teamKeys()).toEqual([])
+    expect(s3Store.has(`${PERSONAL_SCOPE}/skills/mine/SKILL.md`)).toBe(true)
+  })
+
+  test('a change to a skill that exists is not held or refused', async () => {
+    await putSkillObject(team, 'skills/kept/SKILL.md', Buffer.from('# Kept'), null, ctx('k1'))
+    approvals.store.policies.set(TEAM_ID, 'block')
+    await putSkillObject(team, 'skills/kept/SKILL.md', Buffer.from('# Kept 2'), null, ctx('k2'))
+    expect(approvals.store.skills.size).toBe(0)
+  })
+})

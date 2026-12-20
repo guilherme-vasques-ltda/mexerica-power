@@ -18,6 +18,7 @@ import { homePreloadApi } from './home-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
+import { skillApprovalPreloadApi } from './skill-approval-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
@@ -223,6 +224,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpIconsPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
+    ...skillApprovalPreloadApi,
     ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),

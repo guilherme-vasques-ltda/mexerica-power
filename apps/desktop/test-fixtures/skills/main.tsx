@@ -191,6 +191,22 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     'data',
   ],
   mexericaSkillsDiscoverSearch: () => discovered,
+  mexericaSkillApprovalCapabilities: () => ['allow', 'require_approval', 'block'],
+  mexericaSkillApprovalQueue: () => ({
+    policy: 'require_approval',
+    canDecide: true,
+    pending: ['planilhas', 'revisao', 'fontes'].map((name, i) => ({
+      name,
+      requestedBy: 'u1',
+      byBot: i === 1,
+      requestedAt: day(i + 0.2),
+      files: ['SKILL.md', 'exemplos.md', 'scripts/rodar.py'].map((file) => ({
+        key: `skills/${name}/${file}`,
+        size: 2_400,
+      })),
+      revision: `r${i}`,
+    })),
+  }),
   mexericaSkillsDiscoverPreview: () => ({
     repo: 'exemplo-org/documentos',
     commitSha: NEW,

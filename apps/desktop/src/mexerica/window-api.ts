@@ -61,6 +61,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
@@ -103,6 +104,7 @@ export type MexericaWindowApi = SealedWindowApi &
   PersonalAreasWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
+  SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
   MexericaBridge
 

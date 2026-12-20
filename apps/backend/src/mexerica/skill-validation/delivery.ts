@@ -9,6 +9,7 @@ import {
   isSkillsStoreConfigured,
   readScopeManifest,
 } from '@/lib/agent/skill-store/sync'
+import { heldSkillNames } from '@/mexerica/skill-approval/gate'
 
 import {
   exceedsSkillScanLimits,
@@ -106,13 +107,20 @@ export async function approvedScopePackages(scope: string): Promise<Map<string, 
         names.filter((name) => records.get(name)?.scan === undefined),
       )
     : new Set<string>()
+  const held = configured ? await heldSkillNames(scope) : new Set<string>()
   const scopeDir = getScopeCacheDir(scope)
 
   for (const [name, entries] of groups) {
     if (!name || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u.test(name)) continue
     const record = records.get(name)
 
-    if (record?.status === 'deleted' || record?.scan === null || pending.has(name)) continue
+    if (
+      record?.status === 'deleted' ||
+      record?.scan === null ||
+      pending.has(name) ||
+      held.has(name)
+    )
+      continue
     if (exceedsSkillScanLimits(entries.map(([, entry]) => entry.size))) continue
     const files: Files = new Map()
     const prefix = `skills/${name}/`
