@@ -1,9 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db, withTransaction } from '@/lib/db'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
+import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { assertTeamMember, readsTriggerConversation } from './trigger-access'
 
 import type { TriggerActor, TriggerActorContext } from './trigger-access'
 import type { AgentTrigger } from './trigger-db'
+import type { TriggerPrecheckHistory } from '@/mexerica/trigger-precheck-http'
 import type { ClientSession, Collection, ObjectId } from 'mongodb'
 
 /** What a Trigger runs with. Its webhook secret is not among them and is never recorded. */
@@ -12,6 +16,7 @@ export const TRIGGER_CONFIG = [
   'triggerType',
   'cronExpression',
   'timeZone',
+  'precheck',
   'targetSessionId',
   'messageTemplate',
   'enabled',
@@ -19,6 +24,7 @@ export const TRIGGER_CONFIG = [
   'minIntervalSeconds',
   'payloadFilters',
   'webhookAuthMode',
+  'scheduledGate',
   'composio',
   'credentialMode',
   'executionCredentialAccess',
@@ -26,7 +32,10 @@ export const TRIGGER_CONFIG = [
   'sourceContext',
 ] as const
 
-export type TriggerConfig = Partial<Pick<AgentTrigger, (typeof TRIGGER_CONFIG)[number]>>
+export type TriggerConfig = Omit<
+  Partial<Pick<AgentTrigger, (typeof TRIGGER_CONFIG)[number]>>,
+  'precheck'
+> & { precheck?: TriggerPrecheckHistory }
 
 /**
  * Where a change came from. `request`: a call to the API, from an app, an
@@ -79,8 +88,20 @@ export const triggerHistory = (): Collection<TriggerChange> =>
 
 const config = (trigger: AgentTrigger): TriggerConfig =>
   Object.fromEntries(
-    TRIGGER_CONFIG.flatMap((key) => (trigger[key] === undefined ? [] : [[key, trigger[key]]])),
-  )
+    TRIGGER_CONFIG.flatMap((key): [string, unknown][] => {
+      const value = trigger[key]
+
+      if (value === undefined) return []
+      if (key === 'precheck' && trigger.precheck) {
+        return [[key, redactPrecheckForHistory(trigger.precheck)]]
+      }
+      if (key === 'scheduledGate' && trigger.scheduledGate) {
+        return [[key, sanitizeScheduledGateForRead(trigger.scheduledGate)]]
+      }
+
+      return [[key, value]]
+    }),
+  ) as TriggerConfig
 
 /**
  * The one way to create, change or delete a Trigger. `write` makes the change
@@ -102,8 +123,12 @@ export async function writeTrigger(
   if (!before) action = 'created'
   else if (!after) action = 'deleted'
   // A write that leaves what the Trigger runs with as it was has nothing to record.
+  // Compare raw precheck too so changing only redacted query/token parts still logs an update.
   const unchanged =
-    before && after && JSON.stringify(config(before)) === JSON.stringify(config(after))
+    before &&
+    after &&
+    JSON.stringify(config(before)) === JSON.stringify(config(after)) &&
+    JSON.stringify(before.precheck ?? null) === JSON.stringify(after.precheck ?? null)
   let applied = false
 
   await withTransaction(async (session) => {

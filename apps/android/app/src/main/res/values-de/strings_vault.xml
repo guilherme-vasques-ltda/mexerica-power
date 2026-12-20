@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Tresor</string>
+    <string name="vault_intro">Bewahre Geheimnisse auf, die nur deine freigegebenen Geräte lesen können. Nuphos speichert sie verschlüsselt.</string>
+    <string name="vault_load_failed">Dein Tresor konnte nicht geladen werden.</string>
+    <string name="vault_failed">Etwas ist schiefgelaufen. Versuche es erneut.</string>
+    <string name="vault_changed">Auf einem anderen Gerät geändert. Versuche es erneut.</string>
+    <string name="vault_unlock">Tresor entsperren</string>
+    <string name="vault_set_up">Dieses Telefon einrichten</string>
+    <string name="vault_set_up_body">Füge dieses Telefon zu deinem Tresor hinzu. Der Schlüssel wird sicher gespeichert.</string>
+    <string name="vault_needs_lock">Richte eine Bildschirmsperre ein, um den Tresor zu nutzen.</string>
+    <string name="vault_devices">Geräte</string>
+    <string name="vault_this_device">%1$s (dieses Telefon)</string>
+    <string name="vault_waiting">Warten auf Genehmigung</string>
+    <string name="vault_waiting_note">Genehmige dieses Telefon von einem Gerät im Tresor.</string>
+    <string name="vault_approve">Genehmigen</string>
+    <string name="vault_approve_title">%1$s genehmigen?</string>
+    <string name="vault_approve_body">Nur genehmigen, wenn dieser Code mit dem anderen Gerät übereinstimmt:\n\n%1$s</string>
+    <string name="vault_remove">Entfernen</string>
+    <string name="vault_remove_title">%1$s aus deinem Tresor entfernen?</string>
+    <string name="vault_remove_body">Es erhält keine neuen Einträge mehr.</string>
+    <string name="vault_items">Artikel</string>
+    <string name="vault_empty">Dein Tresor ist leer.</string>
+    <string name="vault_shared_with">Geteilt mit %1$s</string>
+    <string name="vault_add">Eintrag hinzufügen</string>
+    <string name="vault_edit">Bearbeiten</string>
+    <string name="vault_save">Speichern</string>
+    <string name="vault_show">Zeigen</string>
+    <string name="vault_hide">Verstecken</string>
+    <string name="vault_copy">Kopieren</string>
+    <string name="vault_delete">Löschen</string>
+    <string name="vault_delete_title">%1$s löschen?</string>
+    <string name="vault_delete_body">Jedes Gerät verliert es. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="vault_name">Name</string>
+    <string name="vault_name_rules">Buchstaben, Ziffern, „.“, „_“ oder „-“, bis zu 128.</string>
+    <string name="vault_value">Wert</string>
+    <string name="vault_too_large">Bis zu 64 KiB.</string>
+    <string name="vault_key_lost">Dein Schlüssel auf diesem Telefon ist nicht mehr nutzbar. Entferne es und richte es neu ein.</string>
+    <string name="vault_backend_old">Dein Nuphos-Server unterstützt noch keine neuen Einträge vom Telefon.</string>
+</resources>

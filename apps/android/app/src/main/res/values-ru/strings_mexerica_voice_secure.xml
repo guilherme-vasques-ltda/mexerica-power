@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">Голосу нужен сервер с HTTPS. Этот сервер использует простой HTTP, поэтому голосовая связь здесь отключена, чтобы сохранить конфиденциальность ваших ключей и сообщений.</string>
+</resources>

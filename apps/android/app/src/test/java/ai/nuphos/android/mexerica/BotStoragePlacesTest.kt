@@ -91,7 +91,7 @@ class BotStoragePlacesTest {
         assertNull(StorageConnection.parse("{\"connection\":null,\"services\":[]}"))
         assertNull(StorageConnection.parse("404"))
         val mine = StorageConnection.parse("{\"connection\":{\"id\":\"c1\",\"service\":\"r2\",\"bucket\":\"mine\",\"region\":\"auto\",\"accessKeyIdTail\":\"abcd\",\"state\":\"ok\",\"newField\":{}}}")
-        assertEquals(StorageConnection("mine", "r2", "ok"), mine)
+        assertEquals(StorageConnection("mine", "r2", "ok", region = "auto", keyTail = "abcd"), mine)
     }
 
     @Test fun backupAndExportResultsTakeTheFileAndIgnoreTheRest() {
@@ -163,7 +163,7 @@ class BotStoragePlacesTest {
         val res = File("src/main/res")
         val base = names.findAll(File(res, "values/strings_mexerica_storage.xml").readText()).map { it.groupValues[1] }.toSet()
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings_mexerica_files.xml").exists() }
-        assertEquals(10, dirs.size)
+        assertEquals(21, dirs.size)
         dirs.forEach { dir ->
             assertEquals(dir.name, base, names.findAll(File(dir, "strings_mexerica_storage.xml").readText()).map { it.groupValues[1] }.toSet())
         }

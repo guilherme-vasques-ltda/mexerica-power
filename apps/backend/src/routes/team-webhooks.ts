@@ -34,7 +34,7 @@ const url = z
 const headerName = z
   .string()
   .regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/, 'Invalid header name')
-  .refine((name) => !RESERVED_HEADER.test(name), 'This header is set by Nuphos')
+  .refine((name) => !RESERVED_HEADER.test(name), 'This header is set by Mexerica')
 const headerValue = z
   .string()
   .min(1)

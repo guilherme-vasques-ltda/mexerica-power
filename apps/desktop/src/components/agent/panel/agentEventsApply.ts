@@ -2,6 +2,7 @@
 import { t } from '../../../i18n/index.ts'
 import { runtimeStateOf } from '../../../lib/agentRuntimeStates'
 import { interruptionText } from '../../../mexerica/turn-failure/interruption'
+import { memoryRefusalToast } from '../../../mexerica/machine-memory/refusal'
 import { trackError } from '../../../lib/analytics'
 import { toast } from '../../ui/toast'
 
@@ -128,7 +129,9 @@ export function applyStreamEvent(
         // message stays where it is; the person sends it again.
         if (!busyNoticeShownForStream.has(streamId)) {
           busyNoticeShownForStream.add(streamId)
-          toast.error(RUNTIME_NOT_READY_TITLE, RUNTIME_NOT_READY_DETAIL)
+          toast.error(
+            ...(memoryRefusalToast(ev) ?? [RUNTIME_NOT_READY_TITLE, RUNTIME_NOT_READY_DETAIL]),
+          )
         }
 
         return showTurnQueued(t, undefined)

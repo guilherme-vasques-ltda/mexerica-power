@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
+
 import {
   ARCHIVED_CHATS_NAV_ITEM,
   CONNECTORS_NAV_ITEM,
@@ -59,6 +61,15 @@ test('Plans opens as the existing main page and keeps its route key', () => {
   assert.equal(isTeamWorkspaceKey('team.plans'), false)
   assert.equal(teamOverviewNavItemFor('team.plans')?.label, 'Plans')
   assert.equal(renamedTeamPagePath('/teams/t1/plans'), '/teams/t1/plans')
+})
+
+test('the capability-gated Shared tasks shortcut resolves to the team main pane', () => {
+  assert.ok(isTeamManagementKey(SHARED_TASKS_PAGE))
+  assert.equal(teamOverviewNavItemFor(SHARED_TASKS_PAGE)?.label, 'Shared tasks')
+  assert.equal(
+    ALL_ITEMS.some(({ key }) => key === SHARED_TASKS_PAGE),
+    false,
+  )
 })
 
 test('archived chats open in the main pane without a nav row of their own', () => {

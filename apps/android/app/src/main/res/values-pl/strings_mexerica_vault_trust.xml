@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Nie potwierdzono na tym urządzeniu</string>
+    <string name="vault_confirm">Potwierdź</string>
+    <string name="vault_confirm_title">Potwierdź %1$s</string>
+    <string name="vault_confirm_body">Otwórz Sejf na %1$s i sprawdź ten kod:\n\n%2$s\n\nPotwierdź tylko, jeśli się zgadzają.</string>
+    <string name="vault_confirm_match">Pasują</string>
+    <string name="vault_remove_elsewhere">Twoje inne urządzenia przestają mu ufać, gdy otworzą Vault. Jeśli został zgubiony lub skradziony, zakończ także jego sesje.</string>
+    <string name="vault_removed_session_ended">%1$s opuścił Sejf i jego sesja została zakończona.</string>
+    <string name="vault_removed_session_kept">%1$s opuścił Kryptę, ale jego sesja nie została zakończona. Jeśli został zgubiony lub skradziony, zakończ jego sesję na urządzeniach zalogowanych.</string>
+    <string name="vault_removed_this_device">To urządzenie opuściło Kryptę. Nadal jesteś zalogowany na to konto.</string>
+    <string name="vault_error_approver_required">Zrób to z innego urządzenia już w Sejfie.</string>
+    <string name="vault_error_proof_failed">Nie udało się potwierdzić urządzenia.</string>
+    <string name="vault_error_proof_limit">Zbyt wiele prób. Spróbuj za kilka minut.</string>
+    <string name="vault_error_last_enrolled">To ostatnie urządzenie w Sejfie; zostaje.</string>
+    <string name="vault_error_session_required">Zaloguj się na tym urządzeniu.</string>
+</resources>

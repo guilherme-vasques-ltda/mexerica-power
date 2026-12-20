@@ -13,7 +13,7 @@ import { writeConfig } from './config.ts'
 import { unsavedReason } from './unsaved.ts'
 import { assertWanted } from './sign-in-attempt.ts'
 import { apiError } from './web.ts'
-import { describeCallbackFailure, errorPage, MFA_HTML, SUCCESS_HTML } from './pages.ts'
+import { describeCallbackFailure, errorPage, mfaHtml, successHtml } from './pages.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 
 import type { UserInfo } from '../auth-status.ts'
@@ -21,7 +21,7 @@ import type { CallbackHit } from './callback-server.ts'
 import type { LoginPlan } from './plan.ts'
 import type { SignInAttempt } from './sign-in-attempt.ts'
 import type { Server } from 'node:http'
-import { brandText } from '../../src/mexerica/brand.ts'
+import { t } from '../main/i18n.ts'
 
 type RedeemOutcome =
   | { status: 'ready'; token: string; user: UserInfo }
@@ -106,7 +106,7 @@ export async function completeNativeLogin(
     const code = received.params.get('code')
 
     if (!code) {
-      browser.error = 'Sign-in did not complete — please try again'
+      browser.error = t('Sign-in did not complete. Please try again.')
       received.respond(400, errorPage(browser.error))
 
       return
@@ -136,7 +136,7 @@ export async function completeNativeLogin(
         const { message, code } = atlasErrorInfo(outcome.error)
 
         // Two-factor authentication: the app asks for the code, not the browser.
-        if (code === 'mfa_required') browser.hit?.respond(200, MFA_HTML)
+        if (code === 'mfa_required') browser.hit?.respond(200, mfaHtml())
         else browser.hit?.respond(500, errorPage(message))
         throw outcome.error
       }
@@ -156,13 +156,11 @@ export async function completeNativeLogin(
 
           browser.hit?.respond(
             500,
-            errorPage(
-              reason ?? brandText('Nuphos could not finish the sign-in. Please try again.'),
-            ),
+            errorPage(reason ?? t('Nuphos could not finish the sign-in. Please try again.')),
           )
           throw reason ? buildAtlasError(reason, 'sign_in_not_saved') : e
         }
-        browser.hit?.respond(200, SUCCESS_HTML)
+        browser.hit?.respond(200, successHtml())
 
         return outcome.user
       }
@@ -173,6 +171,6 @@ export async function completeNativeLogin(
     await new Promise((r) => setTimeout(r, CALLBACK_WAIT_INTERVAL_MS))
   }
 
-  browser.hit?.respond(408, errorPage(brandText('Nuphos gave up waiting for this sign-in.')))
+  browser.hit?.respond(408, errorPage(t('Nuphos gave up waiting for this sign-in.')))
   throw new Error('Login timed out')
 }

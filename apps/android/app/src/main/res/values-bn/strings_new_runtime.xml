@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">নতুন এআই</string>
+    <string name="new_runtime_sign_in">%1$s এ সাইন ইন করুন</string>
+    <string name="new_runtime_preview">%1$s · প্রিভিউ</string>
+    <string name="new_runtime_on_computer">%1$s-এ। পরের ধাপে সাইন ইন।</string>
+    <string name="new_runtime_name">এআই নাম</string>
+    <string name="new_runtime_name_taken">এই কম্পিউটারে অন্য AI এর ইতিমধ্যেই এই নাম রয়েছে৷</string>
+    <string name="new_runtime_name_help">এই AI ইঞ্জিন কম্পিউটারে ও বাছাইয়ে কীভাবে দেখায়।</string>
+    <string name="new_runtime_ask_owner">এখনো কোনো AI ইঞ্জিন নেই। মালিককে যোগ করতে বলুন।</string>
+    <string name="new_runtime_install">এখনো কোনো AI ইঞ্জিন নেই। %1$s-এ Claude Code বা Codex ইনস্টল করে সাইন ইন করুন।</string>
+    <string name="new_runtime_request_failed">অনুরোধ নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।</string>
+</resources>

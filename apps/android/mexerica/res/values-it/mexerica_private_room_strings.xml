@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Conversazione privata</string>
+    <string name="mexerica_private_warning">Prima di iniziare: questa conversazione è solo sui tuoi dispositivi e sul computer del Bot.</string>
+    <string name="mexerica_private_warning_body">Se perdi tutti i dispositivi e il computer del Bot, la cronologia non torna. Solo testo: niente foto, file o reazioni.</string>
+    <string name="mexerica_private_understand">Ho capito</string>
+    <string name="mexerica_private_new">Nuova conversazione privata</string>
+    <string name="mexerica_private_no_bot">Nessun Bot disponibile.</string>
+    <string name="mexerica_private_no_bot_device">Il computer del Bot non è ancora nel caveau. Apri Mexerica lì e approvalo prima.</string>
+    <string name="mexerica_private_approve_first">Approva prima questo dispositivo in Mexerica Desktop (dispositivi del caveau) e riprova.</string>
+    <string name="mexerica_private_failed">Impossibile farlo. Riprova.</string>
+    <string name="mexerica_private_message_hint">Messaggio</string>
+    <string name="mexerica_private_notification">Nuovo messaggio</string>
+    <string name="mexerica_private_host_confirm_title">Conferma il computer del Bot</string>
+    <string name="mexerica_private_host_confirm_body">Nome: %1$s\nID: %2$s\nImpronta: %3$s\n\nVerifica che l’impronta corrisponda al computer del Bot.</string>
+    <string name="mexerica_private_host_confirm_use">Usa questo computer</string>
+    <string name="mexerica_private_host_pin_changed">La chiave del computer del Bot è cambiata. Nulla è stato inviato. Controlla i dispositivi sul Desktop.</string>
+    <string name="mexerica_private_host_ambiguous">Impossibile identificare in sicurezza il computer del Bot. Nulla è stato inviato.</string>
+</resources>

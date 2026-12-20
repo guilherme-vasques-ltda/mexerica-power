@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_tagline">Berga और अपनी Bots टीम से मिलें।\nसिंक रहने के लिए साइन इन करें।</string>
+    <string name="welcome_sign_in">साइन इन करें या खाता बनाएँ</string>
+    <string name="welcome_own_server">अपना सर्वर उपयोग करें</string>
+    <string name="welcome_art">एक लंबी मेज़ के किनारे बैठे Bots का चित्र</string>
+    <string name="welcome_language">भाषा</string>
+    <string name="welcome_sync_hint">Berga, Bots और कंप्यूटर सिंक करने के लिए Desktop वाला खाता उपयोग करें।</string>
+</resources>

@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { stampTraceRetention } from '@/mexerica/agent-traces/retention'
 
 import { originErasurePass } from './origin/run'
 import { MEXERICA_TEAM_DATA, identityGone } from './registry'
@@ -253,6 +254,9 @@ export function startMexericaDataErasure() {
       if (erased.teams || erased.accounts || erased.failed)
         logEvent('info', 'mexerica.data_erasure.swept', erased)
       await originErasurePass()
+      await stampTraceRetention().catch((error: unknown) => {
+        logError('mexerica.trace_retention.failed', error)
+      })
     } catch (error) {
       logError('mexerica.data_erasure.sweep_failed', error)
     } finally {

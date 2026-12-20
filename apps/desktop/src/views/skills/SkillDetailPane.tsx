@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertTriangle, X } from 'lucide-react'
 
 import { Age } from '../../components/Age'
@@ -22,7 +23,7 @@ import type {
   TeamSkillSummary,
 } from '../../api'
 import type { TeamMember } from '../../types'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export function SkillDetailPane({
   teamId,
@@ -43,6 +44,7 @@ export function SkillDetailPane({
   onDeleteFile,
   onDeleteSkill,
   onClose,
+  extra,
 }: {
   teamId: string
   skill: TeamSkillSummary
@@ -63,6 +65,8 @@ export function SkillDetailPane({
   onDeleteFile: (key: string) => void
   onDeleteSkill: () => void
   onClose: () => void
+  /** Shown after the provenance, for sections the app adds to the pane. */
+  extra?: ReactNode
 }) {
   const prefix = `skills/${skill.name}/`
   const metadata = history?.metadata ?? skill.metadata
@@ -194,6 +198,8 @@ export function SkillDetailPane({
                 )}
               </section>
             )}
+
+            {extra}
 
             {loading ? (
               <div className="text-[12px] text-tertiary">{t('Loading files…')}</div>

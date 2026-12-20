@@ -36,6 +36,7 @@ const OFF = new Error(
 
 let capabilities: StorageCapabilities = { botStorage: true, shared: false, quota: false }
 let failSave = false
+const uploads: string[] = []
 const places: StoragePlaceOp[] = []
 const toasts: string[] = []
 const listed: string[] = []
@@ -54,6 +55,11 @@ Object.defineProperty(dom, 'api', {
       if (op.kind === 'deletions') return []
 
       return op.kind === 'list' || op.kind === 'trashList' ? empty : null
+    },
+    mexericaBotStorageUpload: async (_t: string, _b: string, folder: string) => {
+      uploads.push(folder)
+
+      return 'nota-fiscal.pdf'
     },
     mexericaBotStorageDownload: async () => {
       throw OFF
@@ -197,6 +203,23 @@ test('a computer that is off is said plainly, never as a generic error', async (
       'info:This file is on your computer',
       'info:This file is on your computer',
     ])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Upload file sends into the open folder, says so, and is not offered in the trash', async () => {
+  capabilities = { botStorage: true, shared: false, quota: false }
+  const view = await render(<BotFilesView teamId="team" bot="bot" quota={false} />)
+
+  try {
+    await act(async () => button(view.container, 'Upload file')?.click())
+    await settle()
+    assert.deepEqual(uploads, ['recebidos'])
+    assert.ok(toasts.includes('success:“nota-fiscal.pdf” was uploaded'))
+    await act(async () => button(view.container, 'Trash')?.click())
+    await settle()
+    assert.equal(button(view.container, 'Upload file'), undefined)
   } finally {
     await view.unmount()
   }

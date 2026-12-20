@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
 
 import { withRedisLogContext } from '@/lib/redis-op-log'
+import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
+import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
 
 import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
@@ -15,6 +18,7 @@ import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conve
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { OutsideSpan } from '@/mexerica/outside-content'
 
 export { resolveMessageTemplate } from './trigger-executor-context'
 
@@ -63,6 +67,12 @@ export async function fireTrigger(
   }
   const triggerId = trigger._id.toHexString()
   const { target } = await resolveExecutionAuthorization(trigger)
+  // Mexerica (MEP-1207): zero-token gate runs only for scheduled fires, after authorization.
+  const gateOutcome = await shouldRunScheduledTrigger(trigger, options.runKind)
+
+  if (!gateOutcome.run) {
+    return { sessionId: trigger.targetSessionId ?? '', run: Promise.resolve() }
+  }
   const reportedStatus = readReportedStatus(webhookPayload)
   const context = templateContext(trigger, triggerId, webhookPayload, options, reportedStatus)
   // The same stamp a new conversation is filed under. A bound session is not
@@ -73,12 +83,15 @@ export async function fireTrigger(
     ...(options.fireId ? { fireId: options.fireId } : {}),
   })
 
+  const outside: OutsideSpan[] = []
+
   // Unbound Triggers never get here: authorization pauses them.
   const { run } = await deliverToTargetSession(
     trigger,
     target,
-    resolveMessageTemplate(trigger.messageTemplate, context),
+    resolveMessageTemplate(trigger.messageTemplate, context, outside),
     {
+      outside,
       fireId: options.fireId,
       trigger: runStamp,
       ...(options.runKind === 'scheduled' && options.scheduledFor
@@ -109,7 +122,12 @@ async function deliverToTargetSession(
   trigger: AgentTrigger,
   target: AgentConversation,
   text: string,
-  delivery: { fireId?: string; trigger: ConversationTriggerRun; scheduledFor?: Date },
+  delivery: {
+    outside: OutsideSpan[]
+    fireId?: string
+    trigger: ConversationTriggerRun
+    scheduledFor?: Date
+  },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
   const { sessionId } = target
@@ -142,7 +160,7 @@ async function deliverToTargetSession(
       target,
       text,
       'agent.resource',
-      triggerMetadata(trigger),
+      withTriggerEventSpans(triggerMetadata(trigger), delivery.outside),
     ),
   )
 }

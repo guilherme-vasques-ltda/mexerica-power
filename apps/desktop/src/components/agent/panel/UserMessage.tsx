@@ -257,6 +257,7 @@ export const UserMessage = memo(
               <Avatar
                 src={trustedAvatarURL(message.metadata.sender.avatarURL)}
                 name={message.metadata.sender.displayName}
+                removed={message.metadata.sender.removed}
                 size={28}
                 className="rounded-full ring-1 ring-black/5 dark:ring-white/10"
               />

@@ -1,0 +1,233 @@
+{
+  "en": {
+    "enabledSubject": "Two-factor authentication turned on",
+    "enabledLine": "Two-factor authentication was turned on for your {brand} account.",
+    "disabledSubject": "Two-factor authentication turned off",
+    "disabledLine": "Two-factor authentication was turned off for your {brand} account.",
+    "resetSubject": "Two-factor authentication was reset",
+    "resetLine": "{brand} support turned off two-factor authentication on your account at your request, and signed it out everywhere, CLI tokens included.",
+    "recoverySubject": "A recovery code was used",
+    "recoveryLine": "A recovery code was used to verify your {brand} account. {remaining} remain.",
+    "notYou": "Not you? Open {brand}, go to Settings → Account → Signed-in devices and sign out the devices you don't recognise, then reset your password from the sign-in screen."
+  },
+  "pt-BR": {
+    "enabledSubject": "Verificação em duas etapas ativada",
+    "enabledLine": "A verificação em duas etapas foi ativada na sua conta do {brand}.",
+    "disabledSubject": "Verificação em duas etapas desativada",
+    "disabledLine": "A verificação em duas etapas foi desativada na sua conta do {brand}.",
+    "resetSubject": "Verificação em duas etapas reiniciada",
+    "resetLine": "O suporte do {brand} desativou a verificação em duas etapas da sua conta, a seu pedido, e desconectou a sua conta de todos os aparelhos, inclusive das chaves de linha de comando.",
+    "recoverySubject": "Um código de recuperação foi usado",
+    "recoveryLine": "Um código de recuperação foi usado para confirmar a sua conta do {brand}. Códigos restantes: {remaining}.",
+    "notYou": "Não foi você? Abra o {brand}, vá em Configurações → Conta → Dispositivos conectados e desconecte os aparelhos que você não reconhece. Depois, troque a sua senha na tela de entrada."
+  },
+  "es": {
+    "enabledSubject": "Verificación en dos pasos activada",
+    "enabledLine": "Se activó la verificación en dos pasos en tu cuenta de {brand}.",
+    "disabledSubject": "Verificación en dos pasos desactivada",
+    "disabledLine": "Se desactivó la verificación en dos pasos en tu cuenta de {brand}.",
+    "resetSubject": "Verificación en dos pasos restablecida",
+    "resetLine": "El soporte de {brand} desactivó la verificación en dos pasos de tu cuenta a petición tuya y cerró la sesión en todos los dispositivos, incluidas las claves de línea de comandos.",
+    "recoverySubject": "Se usó un código de recuperación",
+    "recoveryLine": "Se usó un código de recuperación para verificar tu cuenta de {brand}. Códigos restantes: {remaining}.",
+    "notYou": "¿No fuiste tú? Abre {brand}, ve a Configuración → Cuenta → Dispositivos con sesión iniciada y cierra la sesión en los dispositivos que no reconozcas. Después, restablece tu contraseña desde la pantalla de inicio de sesión."
+  },
+  "fr": {
+    "enabledSubject": "Double authentification activée",
+    "enabledLine": "La double authentification a été activée sur ton compte {brand}.",
+    "disabledSubject": "Double authentification désactivée",
+    "disabledLine": "La double authentification a été désactivée sur ton compte {brand}.",
+    "resetSubject": "Double authentification réinitialisée",
+    "resetLine": "Le support de {brand} a désactivé la double authentification de ton compte à ta demande et l’a déconnecté partout, clés de ligne de commande comprises.",
+    "recoverySubject": "Un code de récupération a été utilisé",
+    "recoveryLine": "Un code de récupération a été utilisé pour vérifier ton compte {brand}. Codes restants : {remaining}.",
+    "notYou": "Ce n’est pas toi ? Ouvre {brand}, va dans Paramètres → Compte → Appareils connectés et déconnecte les appareils que tu ne reconnais pas, puis réinitialise ton mot de passe depuis l’écran de connexion."
+  },
+  "id": {
+    "enabledSubject": "Autentikasi dua faktor diaktifkan",
+    "enabledLine": "Autentikasi dua faktor telah diaktifkan untuk akun {brand} kamu.",
+    "disabledSubject": "Autentikasi dua faktor dinonaktifkan",
+    "disabledLine": "Autentikasi dua faktor telah dinonaktifkan untuk akun {brand} kamu.",
+    "resetSubject": "Autentikasi dua faktor direset",
+    "resetLine": "Dukungan {brand} menonaktifkan autentikasi dua faktor di akun kamu atas permintaanmu, dan mengeluarkan akun itu dari semua perangkat, termasuk kunci baris perintah.",
+    "recoverySubject": "Kode pemulihan telah digunakan",
+    "recoveryLine": "Kode pemulihan digunakan untuk memverifikasi akun {brand} kamu. Sisa kode: {remaining}.",
+    "notYou": "Bukan kamu? Buka {brand}, masuk ke Pengaturan → Akun → Perangkat yang masuk dan keluarkan perangkat yang tidak kamu kenal, lalu reset kata sandi dari layar masuk."
+  },
+  "ja": {
+    "enabledSubject": "二要素認証がオンになりました",
+    "enabledLine": "{brand} アカウントで二要素認証がオンになりました。",
+    "disabledSubject": "二要素認証がオフになりました",
+    "disabledLine": "{brand} アカウントで二要素認証がオフになりました。",
+    "resetSubject": "二要素認証がリセットされました",
+    "resetLine": "ご依頼により、{brand} サポートがアカウントの二要素認証をオフにし、コマンドライン用のキーを含むすべての場所からサインアウトしました。",
+    "recoverySubject": "リカバリーコードが使用されました",
+    "recoveryLine": "{brand} アカウントの確認にリカバリーコードが使用されました。残りのコード: {remaining}。",
+    "notYou": "心当たりがない場合は、{brand} を開いて 設定 → アカウント → サインイン中のデバイス で見覚えのないデバイスをサインアウトし、サインイン画面からパスワードをリセットしてください。"
+  },
+  "ko": {
+    "enabledSubject": "2단계 인증이 켜졌습니다",
+    "enabledLine": "{brand} 계정에 2단계 인증이 켜졌습니다.",
+    "disabledSubject": "2단계 인증이 꺼졌습니다",
+    "disabledLine": "{brand} 계정에 2단계 인증이 꺼졌습니다.",
+    "resetSubject": "2단계 인증이 재설정되었습니다",
+    "resetLine": "요청에 따라 {brand} 지원팀이 계정의 2단계 인증을 끄고, 명령줄 키를 포함한 모든 곳에서 로그아웃했습니다.",
+    "recoverySubject": "복구 코드가 사용되었습니다",
+    "recoveryLine": "{brand} 계정 확인에 복구 코드가 사용되었습니다. 남은 코드: {remaining}.",
+    "notYou": "본인이 아닌가요? {brand}를 열고 설정 → 계정 → 로그인된 기기에서 모르는 기기를 로그아웃한 다음, 로그인 화면에서 비밀번호를 재설정하세요."
+  },
+  "th": {
+    "enabledSubject": "เปิดการยืนยันตัวตนแบบสองขั้นตอนแล้ว",
+    "enabledLine": "เปิดการยืนยันตัวตนแบบสองขั้นตอนสำหรับบัญชี {brand} ของคุณแล้ว",
+    "disabledSubject": "ปิดการยืนยันตัวตนแบบสองขั้นตอนแล้ว",
+    "disabledLine": "ปิดการยืนยันตัวตนแบบสองขั้นตอนสำหรับบัญชี {brand} ของคุณแล้ว",
+    "resetSubject": "รีเซ็ตการยืนยันตัวตนแบบสองขั้นตอนแล้ว",
+    "resetLine": "ฝ่ายช่วยเหลือของ {brand} ปิดการยืนยันตัวตนแบบสองขั้นตอนในบัญชีของคุณตามคำขอ และออกจากระบบทุกที่ รวมถึงคีย์บรรทัดคำสั่งด้วย",
+    "recoverySubject": "มีการใช้รหัสกู้คืน",
+    "recoveryLine": "มีการใช้รหัสกู้คืนเพื่อยืนยันบัญชี {brand} ของคุณ รหัสที่เหลือ: {remaining}",
+    "notYou": "ไม่ใช่คุณใช่ไหม เปิด {brand} ไปที่ การตั้งค่า → บัญชี → อุปกรณ์ที่ลงชื่อเข้าใช้ แล้วออกจากระบบอุปกรณ์ที่คุณไม่รู้จัก จากนั้นรีเซ็ตรหัสผ่านจากหน้าจอเข้าสู่ระบบ"
+  },
+  "zh-Hans": {
+    "enabledSubject": "双重验证已开启",
+    "enabledLine": "你的 {brand} 账号已开启双重验证。",
+    "disabledSubject": "双重验证已关闭",
+    "disabledLine": "你的 {brand} 账号已关闭双重验证。",
+    "resetSubject": "双重验证已重置",
+    "resetLine": "应你的请求，{brand} 支持团队关闭了你账号的双重验证，并在所有地方退出登录，包括命令行密钥。",
+    "recoverySubject": "已使用一个恢复码",
+    "recoveryLine": "有人使用恢复码验证了你的 {brand} 账号。剩余恢复码：{remaining}。",
+    "notYou": "不是你本人？打开 {brand}，前往 设置 → 账号 → 已登录设备，退出你不认识的设备，然后在登录页面重置密码。"
+  },
+  "zh-Hant": {
+    "enabledSubject": "兩步驟驗證已開啟",
+    "enabledLine": "你的 {brand} 帳號已開啟兩步驟驗證。",
+    "disabledSubject": "兩步驟驗證已關閉",
+    "disabledLine": "你的 {brand} 帳號已關閉兩步驟驗證。",
+    "resetSubject": "兩步驟驗證已重設",
+    "resetLine": "應你的要求，{brand} 支援團隊關閉了你帳號的兩步驟驗證，並在所有地方登出，包括命令列金鑰。",
+    "recoverySubject": "已使用一組復原碼",
+    "recoveryLine": "有人使用復原碼驗證了你的 {brand} 帳號。剩餘復原碼：{remaining}。",
+    "notYou": "不是你本人？開啟 {brand}，前往 設定 → 帳號 → 已登入的裝置，登出你不認得的裝置，然後在登入畫面重設密碼。"
+  },
+  "pt-PT": {
+    "enabledSubject": "Autenticação de dois fatores ativada",
+    "enabledLine": "A autenticação de dois fatores foi ativada na tua conta do {brand}.",
+    "disabledSubject": "Autenticação de dois fatores desativada",
+    "disabledLine": "A autenticação de dois fatores foi desativada na tua conta do {brand}.",
+    "resetSubject": "A autenticação de dois fatores foi reposta",
+    "resetLine": "O suporte do {brand} desativou a autenticação de dois fatores da tua conta, a teu pedido, e terminou a sessão em todo o lado, incluindo as chaves da linha de comandos.",
+    "recoverySubject": "Foi usado um código de recuperação",
+    "recoveryLine": "Foi usado um código de recuperação para confirmar a tua conta do {brand}. Códigos restantes: {remaining}.",
+    "notYou": "Não foste tu? Abre o {brand}, vai a Definições → Conta → Dispositivos ligados e termina a sessão nos dispositivos que não reconheces. Depois, repõe a tua palavra-passe no ecrã de entrada."
+  },
+  "es-AR": {
+    "enabledSubject": "Verificación en dos pasos activada",
+    "enabledLine": "Se activó la verificación en dos pasos en tu cuenta de {brand}.",
+    "disabledSubject": "Verificación en dos pasos desactivada",
+    "disabledLine": "Se desactivó la verificación en dos pasos en tu cuenta de {brand}.",
+    "resetSubject": "Se restableció la verificación en dos pasos",
+    "resetLine": "El soporte de {brand} desactivó la verificación en dos pasos de tu cuenta, a tu pedido, y cerró la sesión en todos lados, incluidas las claves de la línea de comandos.",
+    "recoverySubject": "Se usó un código de recuperación",
+    "recoveryLine": "Se usó un código de recuperación para confirmar tu cuenta de {brand}. Códigos restantes: {remaining}.",
+    "notYou": "¿No fuiste vos? Abrí {brand}, andá a Configuración → Cuenta → Dispositivos con sesión iniciada y cerrá la sesión en los que no reconozcas. Después, cambiá tu contraseña desde la pantalla de inicio de sesión."
+  },
+  "it": {
+    "enabledSubject": "Verifica in due passaggi attivata",
+    "enabledLine": "La verifica in due passaggi è stata attivata sul tuo account {brand}.",
+    "disabledSubject": "Verifica in due passaggi disattivata",
+    "disabledLine": "La verifica in due passaggi è stata disattivata sul tuo account {brand}.",
+    "resetSubject": "La verifica in due passaggi è stata reimpostata",
+    "resetLine": "L’assistenza di {brand} ha disattivato la verifica in due passaggi sul tuo account, su tua richiesta, e ha chiuso la sessione ovunque, comprese le chiavi della riga di comando.",
+    "recoverySubject": "È stato usato un codice di recupero",
+    "recoveryLine": "È stato usato un codice di recupero per confermare il tuo account {brand}. Codici rimasti: {remaining}.",
+    "notYou": "Non sei stato tu? Apri {brand}, vai in Impostazioni → Account → Dispositivi collegati ed esci dai dispositivi che non riconosci. Poi reimposta la password dalla schermata di accesso."
+  },
+  "de": {
+    "enabledSubject": "Zwei-Faktor-Authentifizierung aktiviert",
+    "enabledLine": "Die Zwei-Faktor-Authentifizierung wurde für dein {brand}-Konto aktiviert.",
+    "disabledSubject": "Zwei-Faktor-Authentifizierung deaktiviert",
+    "disabledLine": "Die Zwei-Faktor-Authentifizierung wurde für dein {brand}-Konto deaktiviert.",
+    "resetSubject": "Zwei-Faktor-Authentifizierung zurückgesetzt",
+    "resetLine": "Der {brand}-Support hat auf deinen Wunsch die Zwei-Faktor-Authentifizierung deines Kontos deaktiviert und dich überall abgemeldet, auch bei den Befehlszeilen-Schlüsseln.",
+    "recoverySubject": "Ein Wiederherstellungscode wurde verwendet",
+    "recoveryLine": "Ein Wiederherstellungscode wurde verwendet, um dein {brand}-Konto zu bestätigen. Verbleibende Codes: {remaining}.",
+    "notYou": "Warst du das nicht? Öffne {brand}, geh zu Einstellungen → Konto → Angemeldete Geräte und melde die Geräte ab, die du nicht kennst. Setz danach dein Passwort auf dem Anmeldebildschirm zurück."
+  },
+  "pl": {
+    "enabledSubject": "Weryfikacja dwuetapowa włączona",
+    "enabledLine": "Weryfikacja dwuetapowa została włączona na Twoim koncie {brand}.",
+    "disabledSubject": "Weryfikacja dwuetapowa wyłączona",
+    "disabledLine": "Weryfikacja dwuetapowa została wyłączona na Twoim koncie {brand}.",
+    "resetSubject": "Weryfikacja dwuetapowa została zresetowana",
+    "resetLine": "Pomoc {brand} na Twoją prośbę wyłączyła weryfikację dwuetapową na Twoim koncie i wylogowała je wszędzie, także z kluczy wiersza poleceń.",
+    "recoverySubject": "Użyto kodu odzyskiwania",
+    "recoveryLine": "Użyto kodu odzyskiwania, aby potwierdzić Twoje konto {brand}. Pozostałe kody: {remaining}.",
+    "notYou": "To nie Ty? Otwórz {brand}, przejdź do Ustawienia → Konto → Zalogowane urządzenia i wyloguj urządzenia, których nie rozpoznajesz. Potem zmień hasło na ekranie logowania."
+  },
+  "ru": {
+    "enabledSubject": "Двухфакторная аутентификация включена",
+    "enabledLine": "Для твоего аккаунта {brand} включена двухфакторная аутентификация.",
+    "disabledSubject": "Двухфакторная аутентификация выключена",
+    "disabledLine": "Для твоего аккаунта {brand} выключена двухфакторная аутентификация.",
+    "resetSubject": "Двухфакторная аутентификация сброшена",
+    "resetLine": "Поддержка {brand} по твоей просьбе выключила двухфакторную аутентификацию в твоём аккаунте и завершила все сеансы, включая ключи командной строки.",
+    "recoverySubject": "Использован код восстановления",
+    "recoveryLine": "Для подтверждения твоего аккаунта {brand} использован код восстановления. Осталось кодов: {remaining}.",
+    "notYou": "Это был не ты? Открой {brand}, перейди в Настройки → Аккаунт → Устройства, на которых выполнен вход, и выйди с незнакомых устройств. Затем смени пароль на экране входа."
+  },
+  "uk": {
+    "enabledSubject": "Двофакторну автентифікацію ввімкнено",
+    "enabledLine": "Для твого акаунта {brand} ввімкнено двофакторну автентифікацію.",
+    "disabledSubject": "Двофакторну автентифікацію вимкнено",
+    "disabledLine": "Для твого акаунта {brand} вимкнено двофакторну автентифікацію.",
+    "resetSubject": "Двофакторну автентифікацію скинуто",
+    "resetLine": "Підтримка {brand} на твоє прохання вимкнула двофакторну автентифікацію у твоєму акаунті й завершила всі сеанси, зокрема ключі командного рядка.",
+    "recoverySubject": "Використано код відновлення",
+    "recoveryLine": "Для підтвердження твого акаунта {brand} використано код відновлення. Залишилося кодів: {remaining}.",
+    "notYou": "Це був не ти? Відкрий {brand}, перейди в Налаштування → Обліковий запис → Пристрої, на яких виконано вхід, і вийди з незнайомих пристроїв. Потім зміни пароль на екрані входу."
+  },
+  "hi": {
+    "enabledSubject": "दो-चरणीय सत्यापन चालू किया गया",
+    "enabledLine": "आपके {brand} खाते पर दो-चरणीय सत्यापन चालू किया गया।",
+    "disabledSubject": "दो-चरणीय सत्यापन बंद किया गया",
+    "disabledLine": "आपके {brand} खाते पर दो-चरणीय सत्यापन बंद किया गया।",
+    "resetSubject": "दो-चरणीय सत्यापन रीसेट किया गया",
+    "resetLine": "{brand} सहायता ने आपके अनुरोध पर आपके खाते का दो-चरणीय सत्यापन बंद किया और हर जगह से साइन आउट किया, कमांड लाइन की कुंजियों सहित।",
+    "recoverySubject": "एक रिकवरी कोड इस्तेमाल हुआ",
+    "recoveryLine": "आपके {brand} खाते की पुष्टि के लिए एक रिकवरी कोड इस्तेमाल हुआ। बचे हुए कोड: {remaining}।",
+    "notYou": "यह आप नहीं थे? {brand} खोलें, सेटिंग्स → खाता → साइन-इन डिवाइस पर जाएँ और जिन डिवाइस को आप नहीं पहचानते उनसे साइन आउट करें। फिर साइन-इन स्क्रीन से अपना पासवर्ड बदलें।"
+  },
+  "bn": {
+    "enabledSubject": "দুই-ধাপের যাচাই চালু হয়েছে",
+    "enabledLine": "আপনার {brand} অ্যাকাউন্টে দুই-ধাপের যাচাই চালু করা হয়েছে।",
+    "disabledSubject": "দুই-ধাপের যাচাই বন্ধ হয়েছে",
+    "disabledLine": "আপনার {brand} অ্যাকাউন্টে দুই-ধাপের যাচাই বন্ধ করা হয়েছে।",
+    "resetSubject": "দুই-ধাপের যাচাই রিসেট করা হয়েছে",
+    "resetLine": "{brand} সাপোর্ট আপনার অনুরোধে আপনার অ্যাকাউন্টের দুই-ধাপের যাচাই বন্ধ করেছে এবং সব জায়গা থেকে সাইন আউট করেছে, কমান্ড লাইনের কী সহ।",
+    "recoverySubject": "একটি রিকভারি কোড ব্যবহার হয়েছে",
+    "recoveryLine": "আপনার {brand} অ্যাকাউন্ট নিশ্চিত করতে একটি রিকভারি কোড ব্যবহার হয়েছে। বাকি কোড: {remaining}।",
+    "notYou": "এটা আপনি নন? {brand} খুলুন, সেটিংস → হিসাব → সাইন-ইন করা ডিভাইস-এ যান এবং যেসব ডিভাইস চেনেন না সেগুলো থেকে সাইন আউট করুন। তারপর সাইন-ইন স্ক্রিন থেকে পাসওয়ার্ড বদলান।"
+  },
+  "ur": {
+    "enabledSubject": "دو مرحلہ تصدیق آن ہو گئی",
+    "enabledLine": "آپ کے {brand} اکاؤنٹ پر دو مرحلہ تصدیق آن کر دی گئی۔",
+    "disabledSubject": "دو مرحلہ تصدیق آف ہو گئی",
+    "disabledLine": "آپ کے {brand} اکاؤنٹ پر دو مرحلہ تصدیق آف کر دی گئی۔",
+    "resetSubject": "دو مرحلہ تصدیق ری سیٹ کر دی گئی",
+    "resetLine": "{brand} سپورٹ نے آپ کی درخواست پر آپ کے اکاؤنٹ کی دو مرحلہ تصدیق آف کی اور ہر جگہ سے سائن آؤٹ کر دیا، کمانڈ لائن کی کیز سمیت۔",
+    "recoverySubject": "ایک ریکوری کوڈ استعمال ہوا",
+    "recoveryLine": "آپ کے {brand} اکاؤنٹ کی تصدیق کے لیے ایک ریکوری کوڈ استعمال ہوا۔ باقی کوڈ: {remaining}۔",
+    "notYou": "یہ آپ نہیں تھے؟ {brand} کھولیں، ترتیبات → اکاؤنٹ → سائن ان کردہ آلات پر جائیں اور جن آلات کو آپ نہیں پہچانتے ان سے سائن آؤٹ کریں۔ پھر سائن اِن اسکرین سے اپنا پاس ورڈ بدلیں۔"
+  },
+  "gn": {
+    "enabledSubject": "Mokõi jehechajey oñemyendúma",
+    "enabledLine": "Mokõi jehechajey oñemyendu ne cuenta {brand}-pe.",
+    "disabledSubject": "Mokõi jehechajey oñembogue",
+    "disabledLine": "Mokõi jehechajey oñembogue ne cuenta {brand}-pe.",
+    "resetSubject": "Mokõi jehechajey oñepyrũ jey",
+    "resetLine": "{brand} pytyvõhára ombogue mokõi jehechajey ne cuenta-pe, rejerure haguéicha, ha osẽ opaite hendágui, umi clave línea de comandos rehegua avei.",
+    "recoverySubject": "Ojeporu peteĩ código recuperación",
+    "recoveryLine": "Ojeporu peteĩ código recuperación ojehechajey hag̃ua ne cuenta {brand}. Código hembýva: {remaining}.",
+    "notYou": "Nde’ỹpa? Eipe’a {brand}, eho Ñemboheko → Cuenta rehegua → Umi tembipuru ojeikeva’ekue ha esẽ umi tembipuru nderehechakuaáivagui. Upéi emoambue ne contraseña pantalla jeike-pe."
+  }
+}

@@ -6,6 +6,8 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { confirmedCall } from '@/mexerica/voice/relay/berga-delegate-voice'
+import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
@@ -117,15 +119,15 @@ async function resume(existing: BergaRequestDoc, origin: AgentConversation, step
     )
   await advance(existing._id, { inline: isBerga(origin) })
 
-  return view(existing._id)
+  return view(existing._id, 'model')
 }
 
-async function view(id: string) {
+async function view(id: string, audience: 'person' | 'model' = 'person') {
   const doc = await bergaRequests().findOne({ _id: id })
 
   if (!doc) throw new AppError(404, 'berga_request_not_found', 'No such Berga request.')
 
-  return requestView(doc)
+  return requestView(doc, audience)
 }
 
 /** A turn key identifies one request across retries. The server verifies all identities. */
@@ -169,6 +171,17 @@ export async function dispatchBerga(
     }
   })
   const first = parsed[0]?.title ?? ''
+  // Read before anything is kept: a chat whose mark cannot be read starts nothing.
+  const voice = await heldByVoice(origin.sessionId)
+  // The call that heard the yes, never whichever call holds the permission by now.
+  const voiceCallId = voice ? confirmedCall() : undefined
+
+  if (voice && !voiceCallId)
+    throw new AppError(
+      409,
+      'berga_origin_refused',
+      'In a live call this needs the yes of that call.',
+    )
 
   const raced = await reserveRequest({
     _id: id,
@@ -176,6 +189,7 @@ export async function dispatchBerga(
     teamId: actor.teamId,
     originSessionId: origin.sessionId,
     ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
+    ...(voice ? { voice: true as const, voiceCallId } : {}),
     turnKey,
     stepsHash,
     locale: actor.locale,
@@ -190,18 +204,22 @@ export async function dispatchBerga(
   if (raced) return resume(raced, origin, stepsHash)
   await advance(id, { inline: isBerga(origin) })
 
-  return view(id)
+  return view(id, 'model')
 }
 
 /** Stops new steps and asks every live step's Task to stop; reports any stop it could not confirm. */
-export async function stopBerga(scope: BergaScope, requestId: string): Promise<BergaRequestView> {
+export async function stopBerga(
+  scope: BergaScope,
+  requestId: string,
+  opts: { model?: boolean } = {},
+): Promise<BergaRequestView> {
   await assertMember(scope)
   const doc = await bergaRequests().findOne({ _id: requestId, ...scope })
 
   if (!doc) throw new AppError(404, 'berga_request_not_found', 'No such Berga request.')
   await stopRequest(doc, scope)
 
-  return view(doc._id)
+  return view(doc._id, opts.model ? 'model' : 'person')
 }
 
 /**
@@ -229,6 +247,7 @@ export async function deliverBergaReport(
     id: report._id,
     status: report.status,
     summary: report.summary,
+    ...(report.data ? { data: report.data } : {}),
     at: report.createdAt,
   })
 

@@ -24,7 +24,7 @@ export function ViewerDetails({
   return (
     <aside
       aria-label={t('Details')}
-      className="mb-1 mr-4 mt-10 flex w-64 flex-shrink-0 flex-col overflow-hidden rounded-xl border border-main bg-elevated text-[12px] text-secondary shadow-2xl"
+      className="mb-1 mr-4 mt-10 flex w-64 flex-shrink-0 flex-col overflow-hidden rounded-xl border border-main bg-elevated text-[12px] text-secondary [box-shadow:var(--surface-shadow-raised)]"
     >
       <div className="border-b border-main px-3 py-2.5">
         <div className="break-words text-[13px] font-medium text-main">{item?.fileName}</div>

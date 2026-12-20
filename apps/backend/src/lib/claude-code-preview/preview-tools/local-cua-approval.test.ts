@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { toolResult } from '@/lib/mcp/protocol'
 
@@ -218,7 +220,7 @@ describe('approvedFirst', () => {
     expect(frames).toEqual([])
   })
 
-  test.each([['claude-code'], ['codex'], ['antigravity'], [undefined]])(
+  test.each([['claude-code'], ['antigravity'], [undefined]])(
     'adds nothing on %p, whose own request already reaches the permission bridge',
     async (agentRuntime) => {
       const { deps, frames, waits } = harness({
@@ -231,6 +233,74 @@ describe('approvedFirst', () => {
       expect([frames, waits]).toEqual([[], []])
     },
   )
+
+  describe('on Codex', () => {
+    const codex = { agentRuntime: 'codex' }
+
+    test('starts in a mode that sends no permission request, so the server decides', () => {
+      const config = readFileSync(
+        join(import.meta.dir, '../../../../../runtime/image/openab-config.codex.toml'),
+        'utf8',
+      )
+
+      expect(config).toMatch(/^INITIAL_AGENT_MODE = "agent-full-access"$/mu)
+    })
+
+    test('asks on a card without Full Access, and runs once approved', async () => {
+      const { deps, frames, waits } = harness({ await: decided('approved') })
+      const result = await call(deps, codex)
+
+      expect(result.isError).toBeUndefined()
+      expect(ran).toEqual(['local_exec ls'])
+      expect(waits).toHaveLength(1)
+      expect(frames.map((frame) => frame.type)).toContain('tool-approval-request')
+    })
+
+    test('runs at once with Full Access, without a card', async () => {
+      const { deps, frames, waits } = harness({ bypass: () => Promise.resolve(true) })
+      const result = await call(deps, codex)
+
+      expect(result.isError).toBeUndefined()
+      expect(ran).toEqual(['local_exec ls'])
+      expect([frames, waits]).toEqual([[], []])
+    })
+
+    test('refuses an automatic turn, which nobody is there to approve', async () => {
+      const { deps, frames, waits } = harness({})
+      const result = await call(deps, { ...codex, turnOrigin: 'trigger' })
+
+      expect(result.isError).toBe(true)
+      expect(text(result)).toStartWith('Not run: This action needs approval')
+      expect(ran).toEqual([])
+      expect([frames, waits]).toEqual([[], []])
+    })
+
+    test('still asks for meeting_join with Full Access', async () => {
+      const joined: string[] = []
+      const meetings: PreviewToolModule = {
+        definitions: [{ name: 'meeting_join' }],
+        handlers: () => ({
+          meeting_join: () => {
+            joined.push('meeting_join')
+
+            return Promise.resolve(toolResult({ ok: true }))
+          },
+        }),
+      }
+      const { deps, waits } = harness({
+        bypass: () => Promise.resolve(true),
+        await: decided('approved'),
+      })
+      const result = await approvedFirst(meetings, ['meeting_join'], deps).handlers({
+        ...ctx,
+        ...codex,
+      }).meeting_join!({ url: 'https://meet.example/abc' })
+
+      expect(result.isError).toBeUndefined()
+      expect(joined).toEqual(['meeting_join'])
+      expect(waits).toHaveLength(1)
+    })
+  })
 })
 
 test('native approval registers the safe details and publishes only redacted input', async () => {

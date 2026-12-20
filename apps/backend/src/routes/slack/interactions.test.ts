@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac, randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -53,7 +54,9 @@ async function press(actionId: string) {
     },
   })
 
-  return { status: res.status, body: (await res.json()) as Record<string, unknown> }
+  const text = await res.text()
+
+  return { status: res.status, body: text ? (JSON.parse(text) as Record<string, unknown>) : null }
 }
 
 test('an Approve press on a retired Plan card gets an ephemeral reply', async () => {
@@ -75,4 +78,9 @@ test('the retired feedback buttons still record a vote', async () => {
   expect([up.status, down.status]).toEqual([200, 200])
   expect(up.body).toMatchObject({ response_type: 'ephemeral', replace_original: false })
   expect(votes).toEqual(['up', 'down'])
+})
+
+test('decision choice and open-in-Mexerica actions ack immediately with 200', async () => {
+  expect(await press('mexerica_decision_open')).toEqual({ status: 200, body: null })
+  expect(await press('mexerica_decision_choice:0')).toEqual({ status: 200, body: null })
 })

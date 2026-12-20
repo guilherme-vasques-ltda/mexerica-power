@@ -11,6 +11,7 @@ type Fields = Record<string, unknown>
 export type Session = {
   id: string
   scope: string
+  model?: string
   owner?: symbol
   epoch: string
   revision: number

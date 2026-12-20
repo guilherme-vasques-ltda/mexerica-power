@@ -1,4 +1,5 @@
-type ChartType = 'area' | 'bar' | 'line'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+type ChartType = 'area' | 'bar' | 'line' | 'pie' | 'donut'
 
 type SeriesSpec = {
   key: string
@@ -21,7 +22,15 @@ function isValidPayload(input: unknown): input is ChartPayload {
   if (!input || typeof input !== 'object') return false
   const o = input as Record<string, unknown>
 
-  if (o.type !== 'area' && o.type !== 'bar' && o.type !== 'line') return false
+  if (
+    o.type !== 'area' &&
+    o.type !== 'bar' &&
+    o.type !== 'line' &&
+    o.type !== 'pie' &&
+    o.type !== 'donut'
+  ) {
+    return false
+  }
   if (typeof o.title !== 'string') return false
   const xKey = o.xKey
 
@@ -44,7 +53,7 @@ function isValidPayload(input: unknown): input is ChartPayload {
   // users into thinking they have real zero-valued data.
   const seriesKeys = (o.series as { key: string }[]).map((s) => s.key)
 
-  return o.data.every((row) => {
+  const rowsOk = o.data.every((row) => {
     if (!row || typeof row !== 'object') return false
     const r = row as Record<string, unknown>
 
@@ -56,6 +65,24 @@ function isValidPayload(input: unknown): input is ChartPayload {
       return typeof v === 'number' || v === null
     })
   })
+
+  if (!rowsOk) return false
+  if (o.type === 'pie' || o.type === 'donut') {
+    if (seriesKeys.length !== 1) return false
+    const key = seriesKeys[0]
+    let total = 0
+
+    for (const row of o.data as Record<string, unknown>[]) {
+      const v = row[key]
+
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return false
+      total += v
+    }
+
+    return total > 0
+  }
+
+  return true
 }
 
 export function tryParseChartPayload(value: unknown): ChartPayload | null {

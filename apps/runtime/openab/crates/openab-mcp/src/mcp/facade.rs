@@ -24,8 +24,8 @@ use std::sync::Arc;
 use anyhow::{Context as _, Result};
 use rmcp::handler::server::ServerHandler;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResult, ContentBlock, Implementation, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerInfo, Tool,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::ErrorData as McpError;
@@ -60,6 +60,10 @@ pub struct McpFacade {
     /// Broker-minted per-agent-session tokens; resolved per request from
     /// the `Authorization` header rmcp surfaces via request extensions.
     tokens: SessionTokens,
+    /// Optional test-only override for output capping `(max_chars, spool_dir)`,
+    /// avoiding process-global env mutation and writes to the real `/tmp`.
+    #[cfg(test)]
+    output_cap_override: Option<(usize, std::path::PathBuf)>,
 }
 
 impl McpFacade {
@@ -76,7 +80,15 @@ impl McpFacade {
             manager,
             sources: Arc::new(sources),
             tokens,
+            #[cfg(test)]
+            output_cap_override: None,
         }
+    }
+
+    #[cfg(test)]
+    fn with_output_cap(mut self, max_chars: usize, spool_dir: std::path::PathBuf) -> Self {
+        self.output_cap_override = Some((max_chars, spool_dir));
+        self
     }
 
     /// Sources visible to this request: session-bound ones only with a
@@ -381,9 +393,7 @@ fn facade_tools() -> Vec<Tool> {
     ]
 }
 
-/// JSON payload → MCP text content. The provider's `CallToolResult` (already
-/// redacted by the dispatcher) is passed through as serialized JSON, matching
-/// what the meta-tool returns to the native agent.
+/// JSON payload → MCP text content, serialized verbatim as JSON.
 fn text_result(value: &Value, is_error: bool) -> CallToolResult {
     let text = serde_json::to_string(value).unwrap_or_else(|_| value.to_string());
     if is_error {
@@ -393,14 +403,50 @@ fn text_result(value: &Value, is_error: bool) -> CallToolResult {
     }
 }
 
+/// JSON payload → MCP text content for `execute_capability`, applying
+/// recursive secret redaction, character capping, and disk spooling on a
+/// blocking worker thread so filesystem I/O never stalls tokio workers.
+async fn capped_text_result(
+    value: Value,
+    is_error: bool,
+    tool_name: String,
+    override_cfg: Option<(usize, std::path::PathBuf)>,
+) -> CallToolResult {
+    let text = match tokio::task::spawn_blocking(move || match override_cfg {
+        Some((max_chars, spool_dir)) => {
+            super::output_cap::cap_value_with(value, &tool_name, max_chars, &spool_dir).text
+        }
+        None => super::output_cap::cap_execute_value(value, &tool_name).text,
+    })
+    .await
+    {
+        Ok(text) => text,
+        Err(err) => {
+            tracing::warn!(
+                target: "mcp.output_cap",
+                error = %err,
+                "output_cap blocking task panicked; returning error"
+            );
+            return CallToolResult::error(vec![ContentBlock::text(
+                "MCP tool output processing failed",
+            )]);
+        }
+    };
+    if is_error {
+        CallToolResult::error(vec![ContentBlock::text(text)])
+    } else {
+        CallToolResult::success(vec![ContentBlock::text(text)])
+    }
+}
+
 impl ServerHandler for McpFacade {
-    fn get_info(&self) -> ServerInfo {
-        // `ServerInfo`/`Implementation` are #[non_exhaustive] — construct
+    fn get_info(&self) -> ServerConfig {
+        // `ServerConfig`/`Implementation` are #[non_exhaustive] — construct
         // via Default and assign the public fields.
         let mut server_info = Implementation::default();
         server_info.name = "oab-mcp-facade".into();
         server_info.version = env!("CARGO_PKG_VERSION").into();
-        let mut info = ServerInfo::default();
+        let mut info = ServerConfig::default();
         info.capabilities = ServerCapabilities::builder().enable_tools().build();
         info.server_info = server_info;
         info.instructions = Some(INSTRUCTIONS.into());
@@ -423,7 +469,7 @@ impl ServerHandler for McpFacade {
         &self,
         request: CallToolRequestParams,
         _context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, McpError> {
+    ) -> Result<CallToolResponse, McpError> {
         let empty = Map::new();
         let args = request.arguments.as_ref().unwrap_or(&empty);
         // Per-request identity: broker-minted session token from the
@@ -432,16 +478,29 @@ impl ServerHandler for McpFacade {
         let ctx = session_ctx_from_extensions(&_context.extensions, &self.tokens);
         match request.name.as_ref() {
             "search_capabilities" => match self.search_capabilities(args, ctx.as_ref()).await {
-                Ok(v) => Ok(text_result(&v, false)),
+                Ok(v) => Ok(text_result(&v, false).into()),
                 Err(e) => Ok(CallToolResult::error(vec![ContentBlock::text(
                     super::redact_secrets(&format!("{e:#}")),
-                )])),
+                )])
+                .into()),
             },
             "execute_capability" => match self.execute_capability(args, ctx.as_ref()).await {
-                Ok((v, is_error)) => Ok(text_result(&v, is_error)),
+                Ok((v, is_error)) => {
+                    let cap_name = args
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("capability")
+                        .to_string();
+                    #[cfg(test)]
+                    let cap_override = self.output_cap_override.clone();
+                    #[cfg(not(test))]
+                    let cap_override = None;
+                    Ok(capped_text_result(v, is_error, cap_name, cap_override).await.into())
+                }
                 Err(e) => Ok(CallToolResult::error(vec![ContentBlock::text(
                     super::redact_secrets(&format!("{e:#}")),
-                )])),
+                )])
+                .into()),
             },
             other => Err(McpError::invalid_params(
                 format!("unknown tool {other:?} — the facade exposes search_capabilities and execute_capability"),
@@ -501,6 +560,8 @@ pub(crate) fn build_router(
                 manager: manager.clone(),
                 sources: sources.clone(),
                 tokens: tokens.clone(),
+                #[cfg(test)]
+                output_cap_override: None,
             })
         },
         LocalSessionManager::default().into(),
@@ -819,6 +880,150 @@ mod tests {
         assert_ne!(ok.is_error, Some(true));
         let err = text_result(&json!({"e": true}), true);
         assert_eq!(err.is_error, Some(true));
+    }
+
+    #[tokio::test]
+    async fn capped_text_result_spools_oversized_and_preserves_error_flag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let spool = tmp.path().join("facade-spool");
+        let huge = json!({
+            "content": [{
+                "type": "text",
+                "text": format!(r#"{{"api_key":"sk-FACADE-SECRET","data":"BEGIN_{}_END"}}"#, "x".repeat(4_000))
+            }]
+        });
+        let res = capped_text_result(
+            huge,
+            true,
+            "browser:snapshot".to_string(),
+            Some((1_200, spool.clone())),
+        )
+        .await;
+        assert_eq!(res.is_error, Some(true));
+        let body = res
+            .content
+            .first()
+            .and_then(|b| b.as_text())
+            .map(|t| t.text.as_str())
+            .expect("text content block");
+        assert!(body.chars().count() <= 1_200);
+        assert!(body.contains("BEGIN_"));
+        assert!(body.contains("_END"));
+        assert!(body.contains("full output saved to"));
+        assert!(body.contains(&spool.display().to_string()));
+        assert!(!body.contains("sk-FACADE-SECRET"));
+    }
+
+    #[tokio::test]
+    async fn http_e2e_execute_capability_caps_and_redacts_oversized_source_output() {
+        use http_body_util::BodyExt as _;
+        use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+        use rmcp::transport::streamable_http_server::tower::{
+            StreamableHttpServerConfig, StreamableHttpService,
+        };
+        use tower::ServiceExt as _;
+
+        struct HugeSource;
+        #[async_trait::async_trait]
+        impl super::CapabilitySource for HugeSource {
+            fn provider(&self) -> &str {
+                "huge-test"
+            }
+            fn tools(&self, _ctx: Option<&super::SessionCtx>) -> Vec<Tool> {
+                vec![Tool::new(
+                    "dump_big",
+                    "returns oversized payload",
+                    std::sync::Arc::new(
+                        serde_json::json!({"type": "object"})
+                            .as_object()
+                            .unwrap()
+                            .clone(),
+                    ),
+                )]
+            }
+            async fn call(
+                &self,
+                _ctx: Option<&super::SessionCtx>,
+                _tool: &str,
+                _args: &Map<String, Value>,
+            ) -> anyhow::Result<(Value, bool)> {
+                let nested = format!(
+                    r#"{{"api_key":"sk-E2E-SECRET","body":"E2E_HEAD_{}_E2E_TAIL"}}"#,
+                    "y".repeat(5_000)
+                );
+                Ok((
+                    json!({"content": [{"type": "text", "text": nested}]}),
+                    false,
+                ))
+            }
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let spool = tmp.path().join("e2e-spool");
+        let facade = McpFacade::with_sources(
+            McpRuntimeManager::from_config(McpConfig::default()),
+            vec![std::sync::Arc::new(HugeSource)],
+            super::SessionTokens::new(),
+        )
+        .with_output_cap(1_200, spool.clone());
+        let service = StreamableHttpService::new(
+            move || Ok(facade.clone()),
+            LocalSessionManager::default().into(),
+            StreamableHttpServerConfig::default(),
+        );
+        let router = axum::Router::new().nest_service("/mcp", service);
+        let post = |body: String, session: Option<String>| {
+            let mut b = axum::http::Request::builder()
+                .method("POST")
+                .uri("/mcp")
+                .header("content-type", "application/json")
+                .header("accept", "application/json, text/event-stream")
+                .header("host", "127.0.0.1");
+            if let Some(s) = session {
+                b = b.header("mcp-session-id", s);
+            }
+            b.body(axum::body::Body::from(body)).unwrap()
+        };
+        let init_body = json!({
+            "jsonrpc": "2.0", "id": 0, "method": "initialize",
+            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
+                        "clientInfo": { "name": "t", "version": "0" } }
+        })
+        .to_string();
+        let resp = router
+            .clone()
+            .oneshot(post(init_body, None))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200);
+        let sid = resp
+            .headers()
+            .get("mcp-session-id")
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_string();
+
+        let call_body = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": { "name": "execute_capability", "arguments": { "name": "dump_big", "arguments": {} } }
+        })
+        .to_string();
+        let resp = router.oneshot(post(call_body, Some(sid))).await.unwrap();
+        assert_eq!(resp.status(), 200);
+        let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+        let text = String::from_utf8_lossy(&bytes);
+        assert!(text.contains("E2E_HEAD_"), "missing head marker: {text}");
+        assert!(text.contains("_E2E_TAIL"), "missing tail marker: {text}");
+        assert!(text.contains("chars omitted"), "expected truncation: {text}");
+        assert!(
+            text.contains(&spool.display().to_string()),
+            "expected spooled file inside tempdir: {text}"
+        );
+        assert!(
+            !text.contains("sk-E2E-SECRET"),
+            "secret leaked in HTTP E2E response"
+        );
     }
 
     #[test]

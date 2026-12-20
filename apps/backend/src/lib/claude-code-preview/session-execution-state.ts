@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
+import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { abandonPendingPreviewWaits } from './decision-waiter'
@@ -216,10 +218,7 @@ export async function putConversationSecret(
   return path!
 }
 
-/**
- * Deliver to the existing native turn. No queue, resume, or prompt fallback.
- * Returns the text the runtime received, which is also the steering receipt.
- */
+/** Deliver to the existing native turn. No queue, resume, or prompt fallback. */
 export async function steerConversationRuntime(
   conversation: AgentConversation,
   steer: {
@@ -228,15 +227,15 @@ export async function steerConversationRuntime(
     userId: string
     deviceId?: string
     cliToken?: CliTokenPrincipal
-    /** Who the steer is from, when not `userId` typing it (a channel's notice). */
     metadata?: MessageMetadata
+    keepDirectOwnerProvenance?: boolean
+    expectedTurnKey?: string
   },
   messageId: string,
 ): Promise<string> {
   const attachment = liveAttachment(conversation)
 
   if (!attachment || !conversation.teamId) throw new Error('Conversation has no runtime session')
-  // Steering carries the sender's input, so it is resolved as theirs, on a current sign-in.
   const { endpoint } = await resolveConversationChatRuntime(conversation.teamId, conversation, {
     purpose: 'steer',
     userId: steer.userId,
@@ -244,7 +243,6 @@ export async function steerConversationRuntime(
 
   if (!endpoint || !sameRuntimeUrl(endpoint.url, attachment.runtimeUrl))
     throw new Error('Conversation runtime changed')
-  // Same delivery as a normal turn: files land on the runtime as local paths.
   const files = steer.groupId
     ? await runtimeAttachments([{ type: 'transfer-upload', groupId: steer.groupId }], {
         teamId: conversation.teamId,
@@ -262,9 +260,6 @@ export async function steerConversationRuntime(
     steer.text,
     files.map((file) => file.name),
   )
-  // The same attribution a prompt carries: without it the agent cannot tell
-  // a mid-turn instruction or approval from its sender's from anyone else's.
-  // The receipt comes back with only id and text, so it is put on record too.
   const metadata =
     steer.metadata ??
     (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))
@@ -273,26 +268,26 @@ export async function steerConversationRuntime(
     connectTimeoutMs: 3_000,
     callTimeoutMs: 15_000,
   })
+  const { sessionId } = conversation
+  const lead = attributionHeader(messageId, metadata)
 
-  await recordSteerSender(conversation.sessionId, messageId, metadata)
+  await recordSteerSender(sessionId, messageId, metadata)
   try {
     await client.initialize()
-    const result = await client.steerSession(
-      attachment.openabSessionId,
-      text,
+    await deliverFencedSteer({
+      sessionId,
+      expectedTurnKey:
+        steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey,
       messageId,
-      attachments,
-      attributionHeader(messageId, metadata),
-    )
-
-    const refused = steerNotInjected(result)
-
-    if (refused) throw refused
+      keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
+      send: (execId) =>
+        client.steerSession(attachment.openabSessionId, text, messageId, attachments, lead, execId),
+      checkRefused: steerNotInjected,
+    })
 
     return text
   } catch (error) {
-    // A refused steer has no receipt to read its sender back.
-    await takeSteerSender(conversation.sessionId, messageId)
+    await takeSteerSender(sessionId, messageId)
     throw steerRejected(error)
   } finally {
     client.close()

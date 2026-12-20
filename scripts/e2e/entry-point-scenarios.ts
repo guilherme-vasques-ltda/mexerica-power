@@ -37,7 +37,7 @@ export const entryPointScenarios: Scenario[] = [
   {
     // #2797: Computers left the sidebar in #2232, and a public report after the
     // update called machines and runtimes "very well hidden".
-    name: "the sidebar's workspace menu reaches Computers & runtimes",
+    name: "the sidebar's workspace menu reaches Computers & AI",
     run: async (page, stack) => {
       // The team's name is in the Bot's row and its menu too; the workspace's
       // own button is the one in the window's top bar.
@@ -48,26 +48,26 @@ export const entryPointScenarios: Scenario[] = [
 
       await workspace.waitFor({ timeout: 15_000 })
       await workspace.click()
-      // The menu keeps Team settings; Computers & runtimes is a section of Settings.
+      // The menu keeps Team settings; Computers & AI is a section of Settings.
       const settings = page.getByRole('menuitem', { name: /^Team settings/ })
 
       await settings.waitFor({ timeout: 10_000 })
       await settings.click()
-      await page.getByRole('button', { name: 'Computers & runtimes', exact: true }).click()
+      await page.getByRole('button', { name: 'Computers & AI', exact: true }).click()
       await computersPage(page)
     },
   },
   {
     // #2797's other way in, the one a person is most likely to meet: they are
     // already in a chat and want the computer it runs on.
-    name: "a chat's runtime picker reaches Computers & runtimes",
+    name: "a chat's runtime picker reaches Computers & AI",
     run: async (page) => {
       await page.getByRole('tab', { name: 'Tasks' }).click()
       const runtime = page.getByRole('button', { name: /^Runtime: / }).first()
 
       await runtime.waitFor({ timeout: 15_000 })
       await runtime.click()
-      const manage = page.getByRole('menuitem', { name: 'Manage computers and runtimes' })
+      const manage = page.getByRole('menuitem', { name: 'Manage computers and AI' })
 
       await manage.waitFor({ timeout: 10_000 })
       await manage.click()

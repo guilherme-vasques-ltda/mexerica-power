@@ -83,6 +83,8 @@ extension ChatRow {
     }
 
     static func assistantRows(_ message: ChatMessage, live: Bool, lastApprovalCallId: String?) -> [ChatRow] {
+        var message = message
+        message.parts = UIBlock.capped(message.parts)
         var body: [ChatRow] = []
 
         for segment in ToolRuns.segments(message.parts) {

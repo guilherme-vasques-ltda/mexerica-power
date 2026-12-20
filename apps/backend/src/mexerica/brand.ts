@@ -14,7 +14,7 @@ export function pluginsBrandText(text: string): string {
 // from the upstream code. Identifiers merely containing it (`nuphos-tools`,
 // `NUPHOS_API_URL`, `api.nuphos.ai`) are wire names the clients key on, so —
 // like the desktop's brandText — they are left alone.
-const PRODUCT_WORD = /(?<![\w.-])Nuphos(?![\w-]|\.\w)/g
+const PRODUCT_WORD = /(?<![\w.-])Nuphos(?!\w|\.\w|-[\w-]*\.\w)/g
 
 /** Server text with the upstream product word shown as the brand name. */
 export function brandText(text: string): string {

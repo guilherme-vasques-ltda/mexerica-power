@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Nde ñe’ẽ teclakuéra</string>
+    <string name="mexerica_voice_keys_help">Umi ñehenói en vivo ha proveedor ñe’ẽ oipuru ne clave tee, ofactura proveedor ndéve. Ojehechakuaa pe clave, upéi oñeñongatu cifrado servidor-pe; araka’eve ndojehechaukavéima, ha araka’eve ndohupytýi nde Bots térã pe ñemongeta.</string>
+    <string name="mexerica_voice_key_none">Ndaipóri llave</string>
+    <string name="mexerica_voice_key_ending">Tecla oñemohu\'ãva %1$s-pe.</string>
+    <string name="mexerica_voice_key_broken">Tecla oñemohu\'ãva %1$s-pe ndomba\'apói</string>
+    <string name="mexerica_voice_key_paste">Pega peteĩ llave</string>
+    <string name="mexerica_voice_key_replace">Emyengovia pe llave</string>
+    <string name="mexerica_voice_key_save">Oñongatu</string>
+    <string name="mexerica_voice_key_test">Prueba</string>
+    <string name="mexerica_voice_key_remove">Ojepe’a</string>
+    <string name="mexerica_voice_key_invalid">Pe proveedor ndoaceptái ko clave.</string>
+    <string name="mexerica_voice_key_malformed">Kóva ndojoguái peteĩ llave API-pe.</string>
+    <string name="mexerica_voice_key_limited">Hetaiterei cheque clave rehegua. Eñeha’ã jey upe rire.</string>
+    <string name="mexerica_voice_key_unreachable">Ndaikatúi oñeguahẽ ñe’ẽ ñeme’ẽhárape. Eñeha’ã jey.</string>
+    <string name="mexerica_voice_key_testing">Oñeha\'ãvo...</string>
+    <string name="mexerica_voice_key_works">Ko clave omba’apo.</string>
+    <string name="mexerica_voice_key_test_failed">Ndaikatúi oproba pe llave. Eñeha’ã jey.</string>
+    <string name="mexerica_voice_key_get_openai">Ehupyty peteĩ llave OpenAI</string>
+    <string name="mexerica_voice_key_get_google">Ehupyty peteĩ clave Google rehegua</string>
+    <string name="mexerica_voice_key_get_xai">Ehupyty peteĩ llave Grok (xAI).</string>
+</resources>

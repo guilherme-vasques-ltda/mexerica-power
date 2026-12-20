@@ -1,4 +1,4 @@
-import type { McpServerInput } from '../types/mcp-servers'
+import type { McpServerInput, McpServerProbeInput } from '../types/mcp-servers'
 
 export const mcpServersApi = {
   atlasListMcpServers: (teamId: string) => window.api.atlasListMcpServers(teamId),
@@ -8,4 +8,6 @@ export const mcpServersApi = {
     window.api.atlasUpdateMcpServer(teamId, serverId, input),
   atlasDeleteMcpServer: (teamId: string, serverId: string) =>
     window.api.atlasDeleteMcpServer(teamId, serverId),
+  atlasProbeMcpServer: (teamId: string, input: McpServerProbeInput) =>
+    window.api.atlasProbeMcpServer(teamId, input),
 }

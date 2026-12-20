@@ -5,8 +5,16 @@ import type { VoiceProvider } from './contract.ts'
 /** The model and voice that read aloud for one provider; a provider without models has none. */
 export type SpeechChoice = { model: string | null; voice: string }
 
-/** What a provider offers to read aloud, with the person's current choice. */
-export type SpeechVoiceOffer = { models: string[]; voices: string[]; chosen: SpeechChoice }
+/**
+ * What a provider offers to read aloud, with the person's current choice. Voices from the person's
+ * own account come with their names, absent from servers before them.
+ */
+export type SpeechVoiceOffer = {
+  models: string[]
+  voices: string[]
+  chosen: SpeechChoice
+  labels?: Record<string, string>
+}
 
 const names = (value: unknown): string[] | null =>
   Array.isArray(value) && value.every((name) => typeof name === 'string' && name.length > 0)
@@ -39,20 +47,40 @@ export function parseSpeechVoices(
 
   for (const provider of VOICE_PROVIDERS) {
     const entry = (voices as Record<string, unknown>)[provider] as
-      { models?: unknown; voices?: unknown; chosen?: unknown } | undefined
+      { models?: unknown; voices?: unknown; chosen?: unknown; labels?: unknown } | undefined
 
     if (entry === undefined) continue
     const models = names(entry.models)
     const list = names(entry.voices)
 
     if (!models || !list?.length) throw new Error('Unexpected voice choice answer')
-    offers[provider] = { models, voices: list, chosen: parseSpeechChoice(entry.chosen) }
+    const labels = labelsOf(entry.labels, list)
+
+    offers[provider] = {
+      models,
+      voices: list,
+      chosen: parseSpeechChoice(entry.chosen),
+      ...(labels ? { labels } : {}),
+    }
   }
 
   return offers
 }
 
-/** A voice name as people read it: the providers list them in lower case. */
-export function voiceLabel(voice: string): string {
-  return voice.charAt(0).toUpperCase() + voice.slice(1)
+/** The names of listed voices only, each short plain text; anything else is left out. */
+function labelsOf(value: unknown, voices: string[]): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const labels = Object.fromEntries(
+    Object.entries(value).filter(
+      ([id, name]) =>
+        voices.includes(id) && typeof name === 'string' && name.length > 0 && name.length <= 80,
+    ),
+  ) as Record<string, string>
+
+  return Object.keys(labels).length ? labels : undefined
+}
+
+/** A voice name as people read it: its own name, or the id the providers list in lower case. */
+export function voiceLabel(voice: string, labels?: Record<string, string>): string {
+  return labels?.[voice] ?? voice.charAt(0).toUpperCase() + voice.slice(1)
 }

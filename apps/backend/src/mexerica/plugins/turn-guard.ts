@@ -68,18 +68,25 @@ const EXTERNAL_REFUSAL =
 
 /**
  * In a turn that read another service's data (a project or a result), the Bot only reads and
- * answers its owner in the private chat.
+ * answers its owner in the private chat. So does every turn after it that its owner did not type:
+ * one the runtime starts by itself (a scheduled wakeup, a Task coming back, a Trigger) still has
+ * what was read, with or without a turn key of its own. The same rule as `pluginTurnRead` below.
  */
 export function guardProjectReads(
   modules: PreviewToolModule[],
   ctx: PreviewToolContext,
-  store: Pick<Reads, 'readInTurn'> = mongoStore,
+  store: Reads = mongoStore,
 ): PreviewToolModule[] {
   const { turnKey } = ctx
 
   // No plugin can run without its key, so no turn read anything.
-  if (!turnKey || (!config.byos.linear.encryptionKey && !config.localStack)) return modules
+  if (!config.byos.linear.encryptionKey && !config.localStack) return modules
   const scope: Scope = { teamId: ctx.teamId, userId: ctx.userId }
+  // Through Mexerica Plugins: in this turn, or in an earlier one with nothing typed by the owner since.
+  const read = async () =>
+    Boolean(config.byos.linear.encryptionKey) &&
+    (Boolean(turnKey && (await store.readInTurn(scope, turnKey))) ||
+      (await readSinceOwnerTyped(scope, ctx.sessionId, store)))
 
   return modules.map((module) => ({
     definitions: module.definitions,
@@ -92,6 +99,7 @@ export function guardProjectReads(
           async (args) => {
             const external =
               config.localStack &&
+              Boolean(turnKey) &&
               Boolean(
                 await externalReadRevision(
                   {
@@ -99,14 +107,11 @@ export function guardProjectReads(
                     actorId: ctx.conversationOwnerUserId ?? ctx.userId,
                     sessionId: ctx.sessionId,
                   },
-                  turnKey,
+                  turnKey ?? '',
                 ).catch(() => 'unavailable'),
               )
 
-            if (
-              external ||
-              (config.byos.linear.encryptionKey && (await store.readInTurn(scope, turnKey)))
-            ) {
+            if (external || (await read())) {
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'
@@ -138,6 +143,41 @@ export async function pluginTurnRead(conversationId: string, store: Reads = mong
   const turnKey = doc.claudeCodePreviewContext?.activeTurnKey
 
   if (turnKey && (await store.readInTurn(scope, turnKey))) return true
+
+  return readSinceOwnerTyped(scope, conversationId, store)
+}
+
+/**
+ * Whether this turn is one that may only read and reply (the two reasons of `guardProjectReads`),
+ * for a tool that is decided before that guard is reached. What cannot be told counts as read.
+ */
+export async function turnOnlyReads(
+  ctx: Pick<PreviewToolContext, 'sessionId' | 'userId'> & Partial<PreviewToolContext>,
+): Promise<boolean> {
+  const external =
+    config.localStack &&
+    (!ctx.turnKey ||
+      !ctx.teamId ||
+      Boolean(
+        await externalReadRevision(
+          {
+            teamId: ctx.teamId,
+            actorId: ctx.conversationOwnerUserId ?? ctx.userId,
+            sessionId: ctx.sessionId,
+          },
+          ctx.turnKey,
+        ).catch(() => 'unavailable'),
+      ))
+
+  return external || pluginTurnRead(ctx.sessionId).catch(() => true)
+}
+
+/** Whether the conversation read plugin data in a turn that is over, and its owner has not typed since. */
+async function readSinceOwnerTyped(
+  scope: Scope,
+  conversationId: string,
+  store: Pick<Reads, 'sessionReadAt'>,
+) {
   const at = await store.sessionReadAt(scope, conversationId)
 
   if (!at) return false

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">如何取得金鑰</string>
+    <string name="mexerica_connector_get_setup">如何設定</string>
+    <string name="mexerica_connector_help_label">用來辨識此帳號的名稱，例如「正式環境」。</string>
+    <string name="mexerica_connector_help_url">你在瀏覽器中登入 %1$s 時開啟的網址。</string>
+    <string name="mexerica_connector_help_secret">金鑰和密碼保存在伺服器上，不會再在 App 中顯示。</string>
+    <string name="mexerica_connector_summary_aws">讓你的 Bot 使用此 AWS 帳號中的資源。</string>
+    <string name="mexerica_connector_summary_azure">讓你的 Bot 使用此 Azure 訂閱中的資源。</string>
+    <string name="mexerica_connector_summary_linode">讓你的 Bot 使用你的 Linode 伺服器。</string>
+    <string name="mexerica_connector_summary_hetzner">讓你的 Bot 使用你的 Hetzner Cloud 伺服器。</string>
+    <string name="mexerica_connector_summary_zeabur">讓你的 Bot 使用你的 Zeabur 專案。</string>
+    <string name="mexerica_connector_summary_betterstack">讓你的 Bot 查看 Better Stack 中的監控、事件和日誌。</string>
+    <string name="mexerica_connector_summary_uptime_kuma">讓你的 Bot 查看你的 Uptime Kuma 中的監控。</string>
+    <string name="mexerica_connector_summary_grafana">讓你的 Bot 讀取 Grafana 的儀表板和警示。</string>
+    <string name="mexerica_connector_summary_tailscale">讓你的 Bot 查看你的 Tailscale 網路中的裝置。</string>
+    <string name="mexerica_connector_summary_vanta">讓你的 Bot 追蹤 Vanta 中的合規測試和控制項。</string>
+    <string name="mexerica_connector_summary_secureframe">讓你的 Bot 追蹤 Secureframe 中的合規測試和控制項。</string>
+    <string name="mexerica_connector_summary_sonarqube">讓你的 Bot 讀取 SonarQube 中的程式碼品質和安全問題。</string>
+    <string name="mexerica_connector_summary_notion">讓你的 Bot 讀寫你與整合共享的 Notion 頁面。</string>
+    <string name="mexerica_connector_summary_upstash">讓你的 Bot 使用你的 Upstash 資料庫。</string>
+    <string name="mexerica_connector_summary_resend">讓你的 Bot 透過 Resend 寄送郵件並追蹤寄送狀態。</string>
+    <string name="mexerica_connector_either_betterstack">至少填寫兩個金鑰中的一個。</string>
+    <string name="mexerica_connector_either_uptime_kuma">使用金鑰，或使用者名稱和密碼。</string>
+</resources>

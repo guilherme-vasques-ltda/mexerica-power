@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.R
@@ -233,7 +234,7 @@ sealed class ChatRow {
 
         private fun assistantRows(message: ChatMessage, live: Boolean, lastApprovalCallId: String?, steeringIds: MutableSet<String>, steeringSenders: Map<String, MessageAttribution>, groups: Map<String, ai.nuphos.android.data.TransferDownloadGroup>): List<ChatRow> {
             val body = mutableListOf<ChatRow>()
-            message.parts.forEachIndexed { pi, part ->
+            ai.nuphos.android.mexerica.chatui.UiBlock.capped(message.parts).forEachIndexed { pi, part ->
                 when (part) {
                     is ChatPart.Text -> {
                         val streaming = streaming(live, part)

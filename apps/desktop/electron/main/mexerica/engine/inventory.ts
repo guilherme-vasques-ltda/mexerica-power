@@ -8,7 +8,7 @@ export const enginePackage = {
   sha256: 'c86d2c3859554cb1f6b9fc933c4270a11cb93b3ce0af76bb5ecd738e2e04a5b5',
   notices: 'THIRD-PARTY-NOTICES.txt',
   rolldown: {
-    version: '1.1.5',
+    version: '1.1.8',
     creditsSha256: 'a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c',
   },
   noticesSha256: '31abe7b368ea3e493c99d6a99dd5599c43b638c48e9fc423f9d2ae7286e8d508',

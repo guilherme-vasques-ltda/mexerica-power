@@ -43,3 +43,22 @@ export function imageCard(
     },
   }
 }
+
+export function connectedImage(
+  binding: Awaited<ReturnType<typeof readBinding>>,
+  host: EngineHost,
+  keys: KeyStore,
+  account: string,
+  profile: Profile,
+  check: () => void,
+) {
+  if (!profile.primary || binding.kind) return
+  const { revision, protocol, baseUrl, model, models } = binding
+
+  return imageCard(host, keys, account, profile, check, {
+    revision,
+    type: protocol,
+    baseUrl,
+    models: models ?? [model],
+  })
+}

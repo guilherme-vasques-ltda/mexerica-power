@@ -1,16 +1,20 @@
+import { emptyNavigation } from '../../../lib/app-routes/parseShared.ts'
 import { CONNECTOR_INFO_LABELS } from '../../../lib/app-routes/types.ts'
 import { connectorParentRef, isConnectorsPage } from '../../../lib/connectorScopeCrumb.ts'
 
-import { MAIN_PAGE_BUCKET_KEY } from './workspaceState.ts'
+import { retargetWorkspaceTabToNavigation } from '../../workspaceTabFactory.ts'
 
+import { MAIN_PAGE_BUCKET_KEY, selectScope } from './workspaceState.ts'
+
+import type { TabUpdater } from './workspaceActions'
 import type { TabBucket, WorkspaceState } from './workspaceState'
 import type { ConnectorDetailRef, ConnectorInfoProvider } from '../../../lib/app-routes/types.ts'
 import type { ConnectorParentKind } from '../../../lib/connectorScopeCrumb.ts'
 import type { Scope } from '../../../types'
 import type { WorkspaceTabState } from '../../workspaceTabState'
 
-/** The Connectors dialog over whatever the pane shows: the list, or one
- *  connector's detail. Runtime-only, like the dock's open state. */
+/** A request to show Connectors: the list, or one connector's detail. The
+ *  store turns it into the main page (`openConnectorsRequest`) right away. */
 export type ConnectorsDialogState = {
   detail: ConnectorDetailRef | null
   addIntegrationOpen: boolean
@@ -88,11 +92,25 @@ function revertConnectorsTabs(
   return { tabs, diverted }
 }
 
+/** The main page's tab moved onto Connectors, on the connector the request names. */
+export function connectorsPageTab(
+  tab: WorkspaceTabState,
+  request: ConnectorsDialogState,
+): WorkspaceTabState {
+  return retargetWorkspaceTabToNavigation(
+    tab,
+    emptyNavigation({ kind: 'team', teamId: tab.scope.teamId }, 'team.integrations', {
+      connectorDetail: request.detail,
+      addIntegrationOpen: request.addIntegrationOpen,
+    }),
+  )
+}
+
 /**
- * Connectors is a dialog, not a page. Any action that lands a tab on it — a
- * breadcrumb, a page's "Add a connector" link, Back into an old entry — is put
- * back as it was (a new tab is dropped, a main page opened for it closes
- * again) and opens the dialog instead, on the connector the tab named.
+ * Connectors is a page of the main page only, like Plugins. A dock tab that
+ * lands on it — a breadcrumb, a page's "Add a connector" link, Back into an
+ * old entry — is put back as it was (a new tab is dropped) and the main page
+ * opens on the connector the tab named instead.
  */
 export function divertConnectorsPage(prev: WorkspaceState, next: WorkspaceState): WorkspaceState {
   // A bucket left with no tab goes back to how it was, or away if it is new.
@@ -100,6 +118,7 @@ export function divertConnectorsPage(prev: WorkspaceState, next: WorkspaceState)
   let diverted: WorkspaceTabState | null = null
 
   for (const [key, bucket] of Object.entries(next.buckets)) {
+    if (key === MAIN_PAGE_BUCKET_KEY) continue
     if (bucket === prev.buckets[key] || !bucket.tabs.some(isConnectorsTab)) continue
     const before = prev.buckets[key] as TabBucket | undefined
     const { tabs, diverted: arrival } = revertConnectorsTabs(bucket, before)
@@ -125,7 +144,20 @@ export function divertConnectorsPage(prev: WorkspaceState, next: WorkspaceState)
   return {
     ...next,
     buckets,
-    mainPageOpen: MAIN_PAGE_BUCKET_KEY in settled ? prev.mainPageOpen : next.mainPageOpen,
     connectorsDialog: connectorsDialogOf(diverted),
   }
+}
+
+/** A request for Connectors opens it as the main page, the way Plugins opens. */
+export function openConnectorsRequest(
+  state: WorkspaceState,
+  openMainPage: (state: WorkspaceState, teamId: string, updater: TabUpdater) => WorkspaceState,
+): WorkspaceState {
+  const request = state.connectorsDialog
+
+  if (!request) return state
+  const cleared = { ...state, connectorsDialog: null }
+  const teamId = selectScope(cleared)?.teamId
+
+  return teamId ? openMainPage(cleared, teamId, (tab) => connectorsPageTab(tab, request)) : cleared
 }

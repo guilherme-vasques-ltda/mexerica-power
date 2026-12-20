@@ -98,6 +98,105 @@ const COPY = {
     '此連結無效。請從 Mexerica 應用程式重新開啟。',
     '此瀏覽器無法建立密碼金鑰。請更新或更換瀏覽器。',
   ],
+  'pt-PT': [
+    'Chave de acesso',
+    'Continuar',
+    'Confirme com a sua chave de acesso para concluir na app Mexerica.',
+    'Pronto. Já pode fechar este separador e voltar ao Mexerica.',
+    'A chave de acesso não foi guardada. Volte à app Mexerica e tente novamente.',
+    'Esta ligação não é válida. Abra-a novamente a partir da app Mexerica.',
+    'Este navegador não cria chaves de acesso. Atualize-o ou use outro navegador.',
+  ],
+  'es-AR': [
+    'Llave de acceso',
+    'Continuar',
+    'Confirmá con tu llave de acceso para terminar en la app Mexerica.',
+    'Listo. Podés cerrar esta pestaña y volver a Mexerica.',
+    'No se guardó la llave de acceso. Volvé a la app Mexerica y probá de nuevo.',
+    'Este enlace no es válido. Abrilo de nuevo desde la app Mexerica.',
+    'Este navegador no puede crear llaves de acceso. Actualizalo o usá otro.',
+  ],
+  hi: [
+    'पासकी',
+    'जारी रखें',
+    'Mexerica ऐप में पूरा करने के लिए अपनी पासकी से पुष्टि करें।',
+    'हो गया। अब आप यह टैब बंद करके Mexerica पर लौट सकते हैं।',
+    'पासकी सेव नहीं हुई। Mexerica ऐप पर लौटें और फिर से कोशिश करें।',
+    'यह लिंक मान्य नहीं है। इसे Mexerica ऐप से फिर से खोलें।',
+    'यह ब्राउज़र पासकी नहीं बना सकता। इसे अपडेट करें या कोई दूसरा ब्राउज़र इस्तेमाल करें।',
+  ],
+  it: [
+    'Passkey',
+    'Continua',
+    'Conferma con la tua passkey per completare nell’app Mexerica.',
+    'Fatto. Puoi chiudere questa scheda e tornare a Mexerica.',
+    'La passkey non è stata salvata. Torna all’app Mexerica e riprova.',
+    'Questo link non è valido. Riaprilo dall’app Mexerica.',
+    'Questo browser non può creare passkey. Aggiornalo o usa un altro browser.',
+  ],
+  bn: [
+    'পাসকি',
+    'চালিয়ে যান',
+    'Mexerica অ্যাপে শেষ করতে আপনার পাসকি দিয়ে নিশ্চিত করুন।',
+    'হয়ে গেছে। এখন এই ট্যাব বন্ধ করে Mexerica-তে ফিরে যেতে পারেন।',
+    'পাসকি সংরক্ষণ হয়নি। Mexerica অ্যাপে ফিরে আবার চেষ্টা করুন।',
+    'এই লিংকটি বৈধ নয়। Mexerica অ্যাপ থেকে আবার খুলুন।',
+    'এই ব্রাউজার পাসকি তৈরি করতে পারে না। এটি আপডেট করুন বা অন্য ব্রাউজার ব্যবহার করুন।',
+  ],
+  ru: [
+    'Ключ доступа',
+    'Продолжить',
+    'Подтвердите ключом доступа, чтобы завершить в приложении Mexerica.',
+    'Готово. Можно закрыть эту вкладку и вернуться в Mexerica.',
+    'Ключ доступа не сохранён. Вернитесь в приложение Mexerica и попробуйте снова.',
+    'Эта ссылка недействительна. Откройте её снова из приложения Mexerica.',
+    'Этот браузер не умеет создавать ключи доступа. Обновите его или используйте другой.',
+  ],
+  ur: [
+    'پاس کی',
+    'جاری رکھیں',
+    'Mexerica ایپ میں مکمل کرنے کے لیے اپنی پاس کی سے تصدیق کریں۔',
+    'ہو گیا۔ اب آپ یہ ٹیب بند کر کے Mexerica پر واپس جا سکتے ہیں۔',
+    'پاس کی محفوظ نہیں ہوئی۔ Mexerica ایپ پر واپس جائیں اور دوبارہ کوشش کریں۔',
+    'یہ لنک درست نہیں ہے۔ اسے Mexerica ایپ سے دوبارہ کھولیں۔',
+    'یہ براؤزر پاس کی نہیں بنا سکتا۔ اسے اپ ڈیٹ کریں یا کوئی دوسرا براؤزر استعمال کریں۔',
+  ],
+  gn: [
+    'Clave jeikeha',
+    'Segui',
+    'Emoañete ne clave jeikeha rupive emohu’ã hag̃ua app Mexerica-pe.',
+    'Oĩma. Ikatu emboty ko pestaña ha ejevy Mexerica-pe.',
+    'Clave jeikeha noñeñongatúi. Ejevy app Mexerica-pe ha eñeha’ã jey.',
+    'Ko enlace ndoikói. Eipe’a jey app Mexerica guive.',
+    'Ko navegador ndaikatúi ojapo clave jeikeha. Embopyahu térã eipuru ambue navegador.',
+  ],
+  de: [
+    'Passkey',
+    'Weiter',
+    'Bestätige mit deinem Passkey, um in der Mexerica-App abzuschließen.',
+    'Fertig. Du kannst diesen Tab schließen und zu Mexerica zurückkehren.',
+    'Der Passkey wurde nicht gespeichert. Geh zurück zur Mexerica-App und versuche es erneut.',
+    'Dieser Link ist ungültig. Öffne ihn erneut aus der Mexerica-App.',
+    'Dieser Browser kann keine Passkeys erstellen. Aktualisiere ihn oder nutze einen anderen Browser.',
+  ],
+  pl: [
+    'Klucz dostępu',
+    'Dalej',
+    'Potwierdź kluczem dostępu, aby dokończyć w aplikacji Mexerica.',
+    'Gotowe. Możesz zamknąć tę kartę i wrócić do Mexerica.',
+    'Klucz dostępu nie został zapisany. Wróć do aplikacji Mexerica i spróbuj ponownie.',
+    'Ten link jest nieprawidłowy. Otwórz go ponownie z aplikacji Mexerica.',
+    'Ta przeglądarka nie może tworzyć kluczy dostępu. Zaktualizuj ją lub użyj innej.',
+  ],
+  uk: [
+    'Ключ доступу',
+    'Продовжити',
+    'Підтвердьте ключем доступу, щоб завершити в застосунку Mexerica.',
+    'Готово. Можна закрити цю вкладку й повернутися до Mexerica.',
+    'Ключ доступу не збережено. Поверніться до застосунку Mexerica і спробуйте ще раз.',
+    'Це посилання недійсне. Відкрийте його знову із застосунку Mexerica.',
+    'Цей браузер не може створювати ключі доступу. Оновіть його або скористайтеся іншим.',
+  ],
 }
 
 export function pickLanguage(tag) {
@@ -105,7 +204,9 @@ export function pickLanguage(tag) {
 
   if (/^zh-(hant|tw|hk|mo)/.test(value)) return 'zh-Hant'
   if (value.startsWith('zh')) return 'zh-Hans'
+  if (value === 'pt-pt' || value.startsWith('pt-pt-')) return 'pt-PT'
   if (value.startsWith('pt')) return 'pt-BR'
+  if (value === 'es-ar' || value.startsWith('es-ar-')) return 'es-AR'
   const primary = value.split(/[-_]/)[0]
 
   if (primary === 'in') return 'id'
@@ -247,6 +348,7 @@ export function start(doc, win) {
   const request = win.top === win ? parseRequest(win.location.hash) : null
 
   doc.documentElement.lang = pickLanguage(win.navigator.language)
+  doc.documentElement.dir = doc.documentElement.lang === 'ur' ? 'rtl' : 'ltr'
   title.textContent = copy.title
   win.history.replaceState(null, '', win.location.pathname)
   if (!request) {

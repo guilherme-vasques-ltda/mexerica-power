@@ -1,8 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { t } from '../../i18n'
-import { useConnectAiCard } from '../../mexerica/connect-ai/state'
+import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
+import { useThisComputer } from '../../hooks/useThisComputer'
+import { withEngine } from '../../mexerica/chat/chatEngine'
+import { useConnectAiCard, useLegacyAiLinks } from '../../mexerica/connect-ai/state'
 import { EngineChoice } from '../../mexerica/engine/EngineChoice'
+import { botConnectionOptions } from '../../mexerica/engine/legacyChoices'
 import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
@@ -54,14 +58,37 @@ export function BotRuntimeSection({
   const card = useConnectAiCard(listed?.runtimeId)
   const runtimeId = runtime?.value?.id ?? listed?.runtimeId
   const enabled = useEngineEnabled()
+  const here = useThisComputer()
+  const local = useLocalRuntimeState()
+  const { data: links } = useLegacyAiLinks()
+  const options = runtime
+    ? botConnectionOptions(
+        runtime.options ?? [],
+        here,
+        links,
+        local?.agents.opencode?.cli?.installed === true,
+        undefined,
+      ).rows
+    : []
+
+  // Mexerica: the runtime row and the model row open the composer's own picker (engine, model, effort).
+  const ownRuntime =
+    owned && runtime && provider !== 'mexerica-engine' ? { ...runtime, options } : undefined
+  const picker = withEngine(model, ownRuntime, () => {})
 
   if (!enabled && provider === 'mexerica-engine') return null
   if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (
-    <SummarySection title={t('Runtime')}>
-      {owned && runtime && provider !== 'mexerica-engine' ? (
-        <RuntimeSelector {...runtime} asRow rowFooter={usage(runtime)} />
+    <SummarySection title={t('Where it runs')}>
+      {ownRuntime ? (
+        <RuntimeSelector
+          {...ownRuntime}
+          asRow
+          rowFooter={usage(runtime)}
+          menuOpen={picker.engine ? false : undefined}
+          onMenuOpenChange={picker.engine ? (next) => next && model.setOpen(true) : undefined}
+        />
       ) : (
         <SummaryRow
           icon={
@@ -71,7 +98,7 @@ export function BotRuntimeSection({
               className="size-3.5"
             />
           }
-          label={t('Runtime')}
+          label={t('Where it runs')}
           note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}
@@ -91,7 +118,7 @@ export function BotRuntimeSection({
           />
         )}
       <ModelSelector
-        control={model}
+        control={picker}
         disabled={!owned}
         disabledHint={owned ? undefined : t('Only the owner can change model settings.')}
         asRow

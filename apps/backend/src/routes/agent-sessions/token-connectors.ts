@@ -9,6 +9,7 @@ import { trelloScoped } from '@/routes/agent-sessions/trello'
 import { vercelScoped } from '@/routes/agent-sessions/vercel'
 import { personalCredentialTokenRoutes } from '@/routes/personal-credential-handouts'
 import { canvaScoped } from '@/routes/agent-sessions/canva'
+import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AgentVars } from '@/routes/agent-sessions/shared'
@@ -32,3 +33,4 @@ sessionScopedConnectors.route('/vercel-integrations/:integrationId', vercelScope
 // /teams/:teamId. The route itself checks the conversation token and its selection.
 sessionScopedConnectors.route('/personal-credentials', personalCredentialTokenRoutes)
 sessionScopedConnectors.route('/canva-integrations/:integrationId', canvaScoped)
+sessionScopedConnectors.route('/official-mcp', officialMcpRoutes.session)

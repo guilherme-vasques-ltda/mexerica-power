@@ -48,7 +48,9 @@ function setUpDom() {
   return dom
 }
 
-async function render(rows: { toolkit: string; name: string }[]) {
+async function render(
+  rows: { toolkit: string; name: string; logoUrl?: string | null; lazyImage?: boolean }[],
+) {
   queryClient.clear()
   lookups.length = 0
   const dom = setUpDom()
@@ -104,6 +106,27 @@ test('a service with a native card gets the app logo, with no catalog lookup', a
   await view.unmount()
 })
 
+test('listed logos load lazily, and a known missing logo does not query again', async () => {
+  const view = await render([
+    { toolkit: 'miro', name: 'Miro', logoUrl: null, lazyImage: true },
+    {
+      toolkit: 'acme',
+      name: 'Acme',
+      logoUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+      lazyImage: true,
+    },
+  ])
+  const missing = view.container.querySelector('[data-row="miro"]')
+  const image = view.container.querySelector('img')
+
+  assert.equal(lookups.length, 0)
+  assert.equal(missing?.textContent, 'M')
+  assert.equal(image?.getAttribute('loading'), 'lazy')
+  assert.equal(image?.getAttribute('decoding'), 'async')
+  assert.equal(image?.getAttribute('alt'), '')
+  await view.unmount()
+})
+
 test('an image that fails to load falls back to the initial', async () => {
   const view = await render([{ toolkit: 'miro', name: 'Miro' }])
   const image = view.container.querySelector('img')
@@ -114,5 +137,35 @@ test('an image that fails to load falls back to the initial', async () => {
   })
   assert.equal(view.container.querySelector('img'), null)
   assert.equal(view.container.textContent, 'M')
+  await view.unmount()
+})
+
+test('a logo shows on a neutral square while it loads, and the square goes once it has', async () => {
+  const view = await render([
+    {
+      toolkit: 'acme',
+      name: 'Acme',
+      logoUrl: 'https://logos.example.test/acme.png',
+      lazyImage: true,
+    },
+    { toolkit: 'miro', name: 'Miro', logoUrl: null },
+  ])
+  const frame = () => view.container.querySelector('[data-row="acme"] [data-logo]')
+  const image = view.container.querySelector('img')
+
+  assert.equal(frame()?.getAttribute('data-logo'), 'loading')
+  assert.ok(frame()?.className.includes('bg-state-hover'))
+  assert.ok(image?.className.includes('opacity-0'))
+  await act(async () => {
+    image?.dispatchEvent(new view.container.ownerDocument.defaultView!.Event('load'))
+  })
+  assert.equal(frame()?.getAttribute('data-logo'), 'loaded')
+  assert.ok(!frame()?.className.includes('bg-state-hover'))
+  assert.ok(view.container.querySelector('img')?.className.includes('opacity-100'))
+  const initial = view.container.querySelector('[data-row="miro"] [data-logo]')
+
+  assert.equal(initial?.getAttribute('data-logo'), 'initial')
+  assert.ok(initial?.className.includes('bg-state-hover'), 'no logo: the same quiet square')
+  assert.ok(!(initial?.getAttribute('style') ?? '').includes('hsl'), 'no colour of its own')
   await view.unmount()
 })

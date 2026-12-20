@@ -2,6 +2,9 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
+import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
+import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { getConversationBySessionId } from '../db'
 import { entityLink } from '../entity-link'
@@ -27,6 +30,8 @@ export type CreateTriggerInput = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** Cron only: optional zero-token HTTP SHA-256 precheck (`{ kind: 'http', url }`). */
+  precheck?: unknown
   /** Existing conversation every fire is delivered into. Every Trigger has one. */
   targetSessionId: string
   messageTemplate: string
@@ -45,6 +50,8 @@ export type CreateTriggerInput = {
   webhookSigningSecret?: string
   /** Composio only: `{ event, credentialId?, config? }`; an omitted `credentialId` picks the only connected account. */
   composio?: unknown
+  /** Mexerica (MEP-1207): cron only zero-token gate checked before scheduled fires. */
+  scheduledGate?: unknown
 }
 
 export type UpdateTriggerPatch = {
@@ -53,6 +60,8 @@ export type UpdateTriggerPatch = {
   enabled?: boolean
   cronExpression?: string
   timeZone?: string
+  /** Cron only: a new HTTP precheck config, or null to remove it. */
+  precheck?: unknown
   minIntervalSeconds?: number
   /** A new expiry, or null to remove it. */
   expiresAt?: Date | null
@@ -64,6 +73,8 @@ export type UpdateTriggerPatch = {
   webhookSigningSecret?: string | null
   /** Composio only: the event's provider-side settings, replacing the current ones. */
   composioConfig?: unknown
+  /** Mexerica (MEP-1207): cron only zero-token gate; null removes it. */
+  scheduledGate?: unknown
 }
 
 /** A Trigger is created in a Task its creator owns, and that Task's owner owns it from then on. */
@@ -138,7 +149,18 @@ const RETIRED_TRIGGER_FIELDS = [
   'cleanupUpdatedAt',
 ] as const
 
-export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
+export type SerializeTriggerOptions = {
+  exposeSecret?: boolean
+  exposePrecheckUrl?: boolean
+}
+
+export function serializeTrigger(
+  trigger: AgentTrigger,
+  options: boolean | SerializeTriggerOptions = false,
+) {
+  const exposeSecret = typeof options === 'boolean' ? options : Boolean(options.exposeSecret)
+  const exposePrecheckUrl =
+    typeof options === 'boolean' ? options : Boolean(options.exposePrecheckUrl)
   const {
     _id,
     webhookSecret,
@@ -146,6 +168,7 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     executionCredentialAccess: _executionCredentialAccess,
+    precheck: rawPrecheck,
     ...rest
   } = trigger
 
@@ -157,13 +180,30 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     credentialId: rest.composio.credentialId,
     config: rest.composio.config,
   }
+  const precheck =
+    rawPrecheck && (exposePrecheckUrl ? rawPrecheck : redactPrecheckForHistory(rawPrecheck))
+  const precheckState = rest.precheckState && {
+    ...(rest.precheckState.lastHash !== undefined ? { lastHash: rest.precheckState.lastHash } : {}),
+    lastCheckedAt: rest.precheckState.lastCheckedAt,
+    lastStatus: rest.precheckState.lastStatus,
+    ...(rest.precheckState.lastError !== undefined
+      ? { lastError: rest.precheckState.lastError }
+      : {}),
+  }
 
   return {
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
+    ...(rest.scheduledGate
+      ? { scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate) }
+      : {}),
     ...(composio ? { composio } : {}),
     ...(webhookSigningSecret ? { hasWebhookSigningSecret: true } : {}),
+    ...(precheck ? { precheck } : {}),
+    ...(precheckState ? { precheckState } : {}),
+    // Mexerica: tells the apps the message carries no instruction of the owner's (MEP-1022).
+    ...eventOnlyMessageField(rest.messageTemplate),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),
   }
 }

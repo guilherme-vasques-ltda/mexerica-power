@@ -8,7 +8,9 @@ import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
+import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
@@ -84,6 +86,10 @@ export async function createTrigger(
     input.minIntervalSeconds ??
     (input.triggerType === 'composio' ? COMPOSIO_DEFAULT_MIN_INTERVAL_SECONDS : undefined)
 
+  const precheck =
+    input.precheck === undefined
+      ? undefined
+      : parseTriggerPrecheck(input.triggerType, input.precheck)
   const payloadFilters =
     input.payloadFilters === undefined
       ? []
@@ -93,6 +99,17 @@ export async function createTrigger(
           (input.composio as { event?: unknown } | undefined)?.event,
         )
   const { webhookAuthMode, webhookSigningSecret } = resolveCreateWebhookConfig(input)
+  let scheduledGate: AgentTrigger['scheduledGate']
+
+  if (input.scheduledGate !== undefined) {
+    if (input.triggerType !== 'cron')
+      throw new AppError(
+        400,
+        'invalid_scheduled_gate',
+        'scheduledGate is only valid for cron triggers',
+      )
+    scheduledGate = parseScheduledGate(input.scheduledGate, ctx, ctx.userId)
+  }
   const { dedupeKey } = input
 
   // Idempotency: a dedupeKey that already exists returns the existing trigger
@@ -129,6 +146,7 @@ export async function createTrigger(
       triggerType: input.triggerType,
       ...(cronExpression ? { cronExpression } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
+      ...(precheck ? { precheck, precheckRevision: 1 } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
       ...(webhookSigningSecret ? { webhookSigningSecret } : {}),
       ...(webhookAuthMode ? { webhookAuthMode } : {}),
@@ -143,6 +161,7 @@ export async function createTrigger(
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),
+      ...(scheduledGate ? { scheduledGate } : {}),
       configRevision: 1,
       createdAt: now,
       updatedAt: now,

@@ -205,6 +205,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       actorUserId: userId,
       origin: params.origin ?? 'user',
       scheduledTriggerId: params.scheduledTriggerId,
+      turnSource: source,
+      ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
       // triggers, agent threads and resource events act as the session owner.

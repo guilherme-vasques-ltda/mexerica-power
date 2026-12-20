@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">ऑडियो और वीडियो प्रतिलेखन</string>
+    <string name="mexerica_transcription_usage">इस महीने %2$s का %1$s उपयोग किया गया</string>
+    <string name="mexerica_translation_usage">अनुवाद: %2$s वर्णों का %1$s</string>
+    <string name="mexerica_translation_quota_exceeded">आपने इस माह के अनुवाद वर्णों का उपयोग किया.</string>
+    <string name="mexerica_transcription_quota_exceeded">आपने इस महीने %1$s मुफ़्त ट्रांसक्रिप्शन उपयोग किया। अपनी कुंजी उपयोग करें।</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">आपने %1$s मुफ़्त ट्रांसक्रिप्शन उपयोग किया। अपनी कुंजी उपयोग करें या और खरीदें।</string>
+    <string name="mexerica_transcription_key_title">आपकी ट्रांसक्रिप्शन कुंजी</string>
+    <string name="mexerica_transcription_key_privacy">Mamute ऑडियो और टेक्स्ट को 7 दिनों तक रखता है और फिर उन्हें अपने आप हटा देता है; उन्हें जल्दी हटाया नहीं जा सकता.</string>
+    <string name="mexerica_transcription_key_unreachable">प्रतिलेखन प्रदाता तक नहीं पहुंच सका. पुनः प्रयास करें।</string>
+    <string name="mexerica_transcription_hours">%1$d एच</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d मि</string>
+    <string name="mexerica_transcription_minutes">%1$d मि</string>
+    <string name="mexerica_transcription_usage_failed">इस महीने का उपयोग लोड नहीं हो सका।</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">आपने इस महीने %1$s मुफ़्त ट्रांसक्रिप्शन उपयोग किया।</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">आपने %1$s मुफ़्त ट्रांसक्रिप्शन उपयोग किया। जारी रखने के लिए और खरीदें।</string>
+    <string name="mexerica_transcription_key_off">अपनी कुंजी से ट्रांसक्रिप्शन अभी बंद है। आप अपनी कुंजी हटा सकते हैं।</string>
+</resources>

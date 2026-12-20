@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -30,23 +31,24 @@ let proposals: unknown[]
 let claimResult: () => Promise<typeof claims>
 
 const deps: ProposalRouteDeps = {
-  claims: (async (authorization: string, _provider: string, requested?: string) => {
+  claims: (authorization: string, _provider: string, requested?: string) => {
     claimCalls.push({ authorization, ...(requested ? { requested } : {}) })
 
     return claimResult()
-  }) as unknown as ProposalRouteDeps['claims'],
+  },
   service: {
-    propose: async (input) => {
+    propose: (input) => {
       proposals.push(input)
 
-      return {
+      return Promise.resolve({
         approvalId: 'review-1',
         status: 'pending',
         expiresAt: new Date('2026-12-15T12:10:00Z'),
-      }
+      })
     },
   },
   enabled: () => enabled,
+  provenance: () => Promise.resolve({ kind: 'owner_direct' as const }),
 }
 
 const app = new Hono()
@@ -80,7 +82,7 @@ beforeEach(() => {
   enabled = true
   claimCalls = []
   proposals = []
-  claimResult = async () => ({ ...claims })
+  claimResult = () => Promise.resolve({ ...claims })
 })
 
 describe('proposing a reviewed Gmail message', () => {
@@ -160,7 +162,7 @@ describe('proposing a reviewed Gmail message', () => {
 
   test('a token of another team, without an id, or refused by the access check proposes nothing', async () => {
     expect((await post(JSON.stringify(valid), 'team-2')).status).toBe(404)
-    claimResult = async () => ({ ...claims, jti: '' })
+    claimResult = () => Promise.resolve({ ...claims, jti: '' })
     expect((await post(JSON.stringify(valid))).status).toBe(403)
     for (const code of [
       'forbidden',
@@ -177,5 +179,65 @@ describe('proposing a reviewed Gmail message', () => {
       Promise.reject(new AppError(409, 'personal_credential_account_required', 'choose'))
     expect((await post(JSON.stringify(valid))).status).toBe(409)
     expect(proposals).toHaveLength(0)
+  })
+
+  test('passes provenanceStamp separately without mutating original mail body (MEP-900)', async () => {
+    const stampedApp = new Hono()
+    const stampedProposals: unknown[] = []
+    let nextProvenance: Awaited<ReturnType<NonNullable<ProposalRouteDeps['provenance']>>> = {
+      kind: 'automation',
+      origin: 'trigger',
+      botTitle: 'bot:session-1',
+    }
+
+    stampedApp.route(
+      '/teams/:teamId/composio/gmail-reviews',
+      createGmailReviewProposalRoutes({
+        ...deps,
+        service: {
+          propose: (input) => {
+            stampedProposals.push(input)
+
+            return Promise.resolve({
+              approvalId: 'review-stamped',
+              status: 'pending',
+              expiresAt: new Date('2026-12-15T12:10:00Z'),
+            })
+          },
+        },
+        provenance: () => Promise.resolve(nextProvenance),
+      }),
+    )
+
+    const autoRes = await stampedApp.request(`/teams/${TEAM}/composio/gmail-reviews`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer conversation-token', 'content-type': 'application/json' },
+      body: JSON.stringify(valid),
+    })
+
+    expect(autoRes.status).toBe(202)
+    expect(stampedProposals[0]).toMatchObject({
+      mail: { to: 'ana@example.test', subject: 'Relatório', body: 'Olá' },
+      provenanceStamp: '---\nTriggered automatically via Mexerica bot "bot:session-1" (trigger)',
+    })
+
+    nextProvenance = {
+      kind: 'third_party',
+      actorUserId: 'guest-1',
+      displayName: 'Bob',
+      verifiedId: 'bob@acme.test',
+      botTitle: 'bot:session-1',
+    }
+    const guestRes = await stampedApp.request(`/teams/${TEAM}/composio/gmail-reviews`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer conversation-token', 'content-type': 'application/json' },
+      body: JSON.stringify(valid),
+    })
+
+    expect(guestRes.status).toBe(202)
+    expect(stampedProposals[1]).toMatchObject({
+      mail: { body: 'Olá' },
+      provenanceStamp: '---\nRequested by Bob (bob@acme.test) via Mexerica bot "bot:session-1"',
+    })
   })
 })

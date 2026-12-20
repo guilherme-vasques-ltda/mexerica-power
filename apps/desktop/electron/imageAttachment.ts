@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Image attachments as vision. Read a user-attached image in the
 // main process and return a data URL the renderer can hand to the model as a
 // vision `file` part — no S3 upload, no sandbox round-trip. Oversized images are
@@ -14,6 +15,9 @@ const MAX_DIM = 1568
 // Inline the original bytes (preserving format) up to this size; above it we
 // re-encode to a JPEG to keep the payload reasonable.
 const MAX_INLINE_BYTES = 3 * 1024 * 1024
+
+// Mirrors apps/backend/src/config/storage.ts fileTransfer.maxBytes (100 MB).
+export const MAX_ORIGINAL_BYTES = 100 * 1024 * 1024
 // Formats the model accepts directly, so we can inline the original bytes.
 const INLINE_MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
 
@@ -69,4 +73,22 @@ export async function readImageAttachment(path: string): Promise<ImageAttachment
     url: `data:image/jpeg;base64,${jpeg.toString('base64')}`,
     fileName,
   }
+}
+
+export async function readOriginalImageAttachment(
+  path: string,
+): Promise<{ bytes: Uint8Array; mimeType: string; fileName: string } | null> {
+  const fileName = basename(path)
+  const mimeType = mediaTypeFor(fileName)
+
+  if (!mimeType.startsWith('image/')) return null
+  const stat = await fs.stat(path)
+
+  if (!stat.isFile() || stat.size === 0 || stat.size > MAX_ORIGINAL_BYTES) return null
+  const buf = await fs.readFile(path)
+  const img = nativeImage.createFromBuffer(buf)
+
+  if (img.isEmpty()) return null
+
+  return { bytes: new Uint8Array(buf), mimeType, fileName }
 }

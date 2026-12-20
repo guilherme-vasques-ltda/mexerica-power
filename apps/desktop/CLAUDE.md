@@ -1,4 +1,10 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Nuphos Desktop — project rules
+
+## Design system
+
+The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for every surface. Read it before changing UI, and update it in the same PR when a visual, token or component changes. The rules below stay in force.
 
 ## Components
 
@@ -14,10 +20,7 @@
 
 ## Icons
 
-- Pick whichever icon library best fits the context — use your own judgement.
-  Font Awesome (`@fortawesome/react-fontawesome`) and `lucide-react` are both
-  available.
-- **Exception:** the settings nav reuses the app sidebar's `SidebarNavItem` / `SidebarNavIcon` (lucide).
+- Use `lucide-react` across Desktop views and components (the sidebar uses `SidebarNavItem` / `SidebarNavIcon` with Lucide). Do not add Font Awesome imports in `.tsx`.
 
 ## Error handling / UI feedback
 

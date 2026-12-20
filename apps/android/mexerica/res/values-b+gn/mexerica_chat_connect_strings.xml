@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%1$s %2$s reheve</string>
+    <string name="mexerica_chat_connect_sign_in">Eike %1$s-pe.</string>
+    <string name="mexerica_chat_connect_enter_key">Emoinge pe llave %1$s-pe g̃uarã.</string>
+    <string name="mexerica_chat_connect_use">Eipuru %1$s.</string>
+    <string name="mexerica_chat_connect_waiting">Emohu’ã eike Ko tarjeta osegi rejapopa rire.</string>
+    <string name="mexerica_chat_connect_other_account">Oñembojoaju ambue cuenta</string>
+    <string name="mexerica_chat_connect_add_as_new">Oñemoĩ ipyahuháicha</string>
+    <string name="mexerica_chat_connect_cancel">Ombogue</string>
+    <string name="mexerica_chat_connect_name">Ñembojoaju réra</string>
+    <string name="mexerica_chat_connect_which_bots">Mávapa Bots oipuru?</string>
+    <string name="mexerica_chat_connect_no_bots">Nde ndereguerekói Bots emboguata hag̃ua.</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s (ko ñemongeta)</string>
+    <string name="mexerica_chat_connect_what_they_may_do">Mba’épa ikatu ojapo hikuái</string>
+    <string name="mexerica_chat_connect_effect_read">Emoñe’ẽ</string>
+    <string name="mexerica_chat_connect_effect_create">Omoheñói</string>
+    <string name="mexerica_chat_connect_effect_edit">Omohenda</string>
+    <string name="mexerica_chat_connect_effect_delete">Ombogue</string>
+    <string name="mexerica_chat_connect_back">Ojevy jey</string>
+    <string name="mexerica_chat_connect_finish">Ojejapo</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="one">Oñembojoaju. Oñemyendy %1$d Bot-pe: kóva.</item>
+        <item quantity="other">Oñembojoaju. Oñemyendy %1$d Bot-pe, kóva avei.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">Oñembojoajúva. Kóva Bot ndojehejái ojepuru hag̃ua.</string>
+    <string name="mexerica_chat_connect_finish_failed">Ndaikatúi omohu’ã oñembojoaju</string>
+    <string name="mexerica_chat_connect_refused">Kóva Bot ndaikatúi oipuru pe reiporavóva.</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="one">Oñemyendy %1$d Bot-pe ojavy mboyve. Ehecha Bot marandúpe.</item>
+        <item quantity="other">%1$d Bot-pe oñemyendy ojavy mboyve. Ehecha Bot marandúpe.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">Ndaikatúi ombojoaju servicio</string>
+    <string name="mexerica_chat_connect_error_limit">Reguahẽ pe límite umi conexión catálogo rehegua.</string>
+    <string name="mexerica_chat_connect_error_pending_limit">Hetaiterei conexión oñemotenondéva. Emohu’ã térã eha’arõ mbovymi minuto.</string>
+    <string name="mexerica_chat_connect_error_needs_setup">Ko servicio oikotevẽ oñembosako’i servidor-pe ikatu mboyve oñembojoaju.</string>
+    <string name="mexerica_chat_connect_error_not_configured">Oñembojoajúvo umi servicio catálogo rehegua noñemohendapái ko servidor-pe.</string>
+    <string name="mexerica_chat_connect_error_failed">Pe joaju ndaikatúikuri oñemohu’ã. Eñeha’ã jey.</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="one">Eiporavo %1$d Bot peve.</item>
+        <item quantity="other">Eiporavo %1$d Bot peve.</item>
+    </plurals>
+</resources>

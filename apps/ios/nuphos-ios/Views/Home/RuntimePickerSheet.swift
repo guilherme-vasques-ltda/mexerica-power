@@ -181,8 +181,8 @@ struct SelectorBoxHeader: View {
                             if current { Text("Current").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted) }
                         }
                         Group {
-                            if offline { Text("Offline · open Nuphos on that computer") }
-                            else { Text("\(box.agents.count) \(box.agents.count == 1 ? "runtime" : "runtimes")") }
+                            if offline { Text("Offline · open Mexerica on that computer") }
+                            else { Text("\(box.agents.count) runtimes") }
                         }
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     }
@@ -191,11 +191,6 @@ struct SelectorBoxHeader: View {
                         accessory
                     }
                 }
-                Group {
-                    if offline { Text("Offline · open Mexerica on that computer") }
-                    else { Text("\(box.agents.count) \(box.agents.count == 1 ? "runtime" : "runtimes")") }
-                }
-                .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 if let metrics {
                     // A split view's sidebar, such as iPhone Duo's inner display,
                     // is too narrow for three side by side: stack them instead.
@@ -259,7 +254,7 @@ struct SelectorAgentRow: View {
     var updating = false
     @ScaledMetric(relativeTo: .subheadline) private var titleSize = 16.0
     @ScaledMetric(relativeTo: .footnote) private var detailSize = 13.0
-    private var title: String { runtime.local?.agentLabel ?? runtime.engineDescription ?? SelectorBox.agentName(runtime) }
+    private var title: String { runtime.local?.agentLabel.map(RuntimeInstance.Provider.shown) ?? runtime.engineDescription ?? SelectorBox.agentName(runtime) }
     var body: some View {
         HStack(spacing: 12) {
             RuntimeOrCardLogo(runtime: runtime, size: 20).frame(width: 28).foregroundStyle(Theme.heading)

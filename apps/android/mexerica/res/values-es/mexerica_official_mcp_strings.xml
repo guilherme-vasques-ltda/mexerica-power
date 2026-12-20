@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">Anuncios, investigación de productos, Amazon, Mercado Libre, Shopee y el ERP de Titanos. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_otto">Contenidos y borradores de Otto Doti. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_visor">Tus cuentas, tarjetas, gastos y presupuestos por Open Finance. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_higgsfield">Tus proyectos y generaciones de imagen y video en Higgsfield. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_helium10">Palabras clave, productos, competidores y ganancias de Amazon en Helium 10. Solo lectura.</string>
+    <string name="mexerica_official_mcp_text_junglescout">Categorías, marcas, ventas y palabras clave de Amazon en Jungle Scout. Solo lectura.</string>
+    <string name="mexerica_official_mcp_unavailable">Aún no disponible en este servidor</string>
+    <string name="mexerica_official_mcp_reconnect">Volver a entrar</string>
+    <string name="mexerica_official_mcp_connected_line">Conectado · solo tú</string>
+    <string name="mexerica_official_mcp_reconnect_line">Vuelve a entrar para seguir usándolo</string>
+    <string name="mexerica_official_mcp_closing">Desconectando…</string>
+    <string name="mexerica_official_mcp_own_sign_in">Entras en la página del propio servicio. Mexerica nunca ve tu contraseña y la conexión es solo tuya.</string>
+    <string name="mexerica_official_mcp_broad_title">Permiso amplio</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s solo ofrece un permiso amplio. Mexerica lo limita a lectura por su cuenta.</string>
+    <string name="mexerica_official_mcp_broad_accept">Lo entiendo y quiero continuar</string>
+    <string name="mexerica_official_mcp_disconnect">Desconectar</string>
+    <string name="mexerica_official_mcp_disconnect_title">¿Desconectar %1$s?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica deja de usar tu cuenta de %1$s al instante y pide al servicio que revoque el acceso.</string>
+    <string name="mexerica_official_mcp_connected">%1$s conectado.</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s desconectado.</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s se desconectó aquí, pero el servicio no confirmó que revocó el acceso. Revócalo también en el sitio de %1$s.</string>
+    <string name="mexerica_official_mcp_error_broad">Acepta el permiso amplio para continuar.</string>
+    <string name="mexerica_official_mcp_error_changed">El servicio cambió su inicio de sesión. Inténtalo más tarde.</string>
+    <string name="mexerica_official_mcp_error_expired">El inicio de sesión caducó o se inició en otro lugar. Inténtalo de nuevo.</string>
+    <string name="mexerica_official_mcp_error_cancelled">Se canceló el inicio de sesión.</string>
+    <string name="mexerica_official_mcp_error_failed">No se pudo conectar. Inténtalo de nuevo.</string>
+</resources>

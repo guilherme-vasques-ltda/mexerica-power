@@ -3,13 +3,14 @@ import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 
+import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
+import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
-import { scheduleCronTrigger, unscheduleCronTrigger } from '../trigger-scheduler'
 
 import { assertComposioBindingCurrent, startComposioInstance } from './composio'
 import {
@@ -25,7 +26,7 @@ import {
   validateExpiresAt,
   validateMinInterval,
 } from './shared'
-import { rollbackTriggerUpdate } from './update-rollback'
+import { reconcileUpdatedCronTrigger } from './update-rollback'
 import { resolveUpdateWebhookConfig } from './webhook-config'
 
 import type { TriggerActor } from '../trigger-access'
@@ -85,6 +86,16 @@ export async function updateTrigger(
   if (patch.minIntervalSeconds !== undefined) {
     validateMinInterval(trigger.triggerType, patch.minIntervalSeconds)
   }
+  let nextPrecheck = trigger.precheck
+
+  if (patch.precheck !== undefined) {
+    if (trigger.triggerType !== 'cron')
+      throw new AppError(400, 'invalid_request', 'precheck is only valid for cron triggers')
+    nextPrecheck =
+      patch.precheck === null ? undefined : parseTriggerPrecheck('cron', patch.precheck)
+  }
+  const precheckChanged =
+    JSON.stringify(nextPrecheck ?? null) !== JSON.stringify(trigger.precheck ?? null)
   const nextFilters =
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
@@ -97,6 +108,21 @@ export async function updateTrigger(
     webhookSigningSecretChanged,
     reason,
   } = resolveUpdateWebhookConfig(trigger, patch)
+  const gateChanged = patch.scheduledGate !== undefined
+  let nextGate = trigger.scheduledGate
+
+  if (gateChanged) {
+    if (trigger.triggerType !== 'cron')
+      throw new AppError(
+        400,
+        'invalid_scheduled_gate',
+        'scheduledGate is only valid for cron triggers',
+      )
+    nextGate =
+      patch.scheduledGate === null
+        ? undefined
+        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId)
+  }
   let nextCronExpression = trigger.cronExpression
 
   if (trigger.triggerType === 'cron' && typeof patch.cronExpression === 'string') {
@@ -138,15 +164,18 @@ export async function updateTrigger(
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
-    composioConfigChanged
+    gateChanged ||
+    composioConfigChanged ||
+    precheckChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
 
   if (!nameChanged && !enabledChanged && !substantiveChanged) {
-    return serializeTrigger(trigger)
+    return serializeTrigger(trigger, { exposePrecheckUrl: true })
   }
 
   const currentConfigRevision = trigger.configRevision ?? 0
+  const currentPrecheckRevision = trigger.precheckRevision ?? 0
   const previousInstanceId = trigger.composio?.triggerInstanceId
   const startsInstance =
     trigger.composio !== undefined &&
@@ -175,6 +204,7 @@ export async function updateTrigger(
       ...(enabledChanged ? { enabled: nextEnabled } : {}),
       ...(cronChanged && nextCronExpression ? { cronExpression: nextCronExpression } : {}),
       ...(timeZoneChanged ? { timeZone: nextTimeZone } : {}),
+      ...(precheckChanged && nextPrecheck ? { precheck: nextPrecheck } : {}),
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
@@ -182,16 +212,21 @@ export async function updateTrigger(
         ? { webhookAuthMode: nextWebhookAuthMode }
         : {}),
       ...(sealedSigningSecret ? { webhookSigningSecret: sealedSigningSecret } : {}),
+      ...(gateChanged && nextGate ? { scheduledGate: nextGate } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
     }
     const updated: AgentTrigger = {
       ...trigger,
       ...$set,
       configRevision: currentConfigRevision + 1,
+      ...(precheckChanged ? { precheckRevision: currentPrecheckRevision + 1 } : {}),
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
+    if (gateChanged && !nextGate) delete updated.scheduledGate
+    if (precheckChanged && !nextPrecheck) delete updated.precheck
+    if (precheckChanged) delete updated.precheckState
 
     // Re-assert the revision in the same write, so an update that raced another
     // edit or a deletion cannot apply on top of it.
@@ -207,12 +242,17 @@ export async function updateTrigger(
     Object.assign($set, armed.$set)
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
+    if (precheckChanged && !nextPrecheck) $unset.precheck = true
+    if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
     if (webhookSigningSecretCleared) $unset.webhookSigningSecret = true
+    if (gateChanged && !nextGate) $unset.scheduledGate = true
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }
-    update.$inc = { configRevision: 1 }
+    update.$inc = precheckChanged
+      ? { configRevision: 1, precheckRevision: 1 }
+      : { configRevision: 1 }
     const written = await writeTrigger(
       { before: trigger, after: updated, by: changedBy(actor), ...(reason ? { reason } : {}) },
       async (session) =>
@@ -254,41 +294,14 @@ export async function updateTrigger(
   const reconcileCron =
     trigger.triggerType === 'cron' && (cronChanged || timeZoneChanged || enabledChanged)
 
-  try {
-    if (reconcileCron) {
-      const expression = updated.cronExpression
+  await reconcileUpdatedCronTrigger({
+    _id,
+    triggerId,
+    trigger,
+    updated,
+    currentConfigRevision,
+    reconcileCron,
+  })
 
-      if (updated.enabled && expression)
-        await scheduleCronTrigger(triggerId, expression, updated.timeZone)
-      else await unscheduleCronTrigger(triggerId)
-
-      // If the row was deleted or changed while BullMQ was updating, the
-      // other write wins: remove any schedule this call may just have created.
-      const stillCurrent = await agentTriggers().findOne(
-        { _id, ...triggerConfigRevisionFilter(currentConfigRevision + 1) },
-        { projection: { _id: 1 } },
-      )
-
-      if (!stillCurrent) {
-        await unscheduleCronTrigger(triggerId)
-        throw new AppError(
-          409,
-          'trigger_changed',
-          'Trigger changed concurrently; reload it and retry',
-        )
-      }
-    }
-  } catch (err) {
-    await rollbackTriggerUpdate({
-      _id,
-      triggerId,
-      trigger,
-      updated,
-      currentConfigRevision,
-      reconcileCron,
-    })
-    throw err
-  }
-
-  return serializeTrigger(updated)
+  return serializeTrigger(updated, { exposePrecheckUrl: true })
 }

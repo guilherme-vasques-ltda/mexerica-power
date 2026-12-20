@@ -26,6 +26,8 @@ test.each<[unknown, string, CatalogCategory]>([
   [named('education'), 'classroom', 'research'],
   [['Developer Tools & DevOps', 'Video & Audio'], 'x', 'media'],
   [[{ id: 'crm', name: 'CRM' }], 'x', 'sales'],
+  [named('ai-chatbots'), 'some_chatbot', 'ai'],
+  [named('ai-chatbots', 'email'), 'perplexityai', 'ai'],
 ])('the categories %j of %s file it under %s', (raw, slug, expected) => {
   expect(catalogCategory(raw, slug)).toBe(expected)
 })
@@ -38,11 +40,29 @@ test('a service in several categories takes the narrowest one, whatever their or
 })
 
 test('a slug with a filing of our own keeps it, whatever the provider says', () => {
-  expect(catalogCategory(named('social-media-accounts', 'video-&-audio'), 'youtube')).toBe('media')
+  expect(catalogCategory(named('video-&-audio'), 'youtube')).toBe('social')
   expect(catalogCategory(named('task-management'), 'googletasks')).toBe('project-management')
   expect(catalogCategory(named('scheduling-&-booking'), 'cal')).toBe('meetings')
   expect(catalogCategory([], 'google_maps')).toBe('maps')
   expect(catalogCategory(named('productivity', 'databases'), 'airtable')).toBe('document')
+})
+
+test('the big social networks file under social, whatever the provider tags them', () => {
+  for (const slug of [
+    'facebook',
+    'instagram',
+    'linkedin',
+    'pinterest',
+    'reddit',
+    'snapchat',
+    'threads',
+    'tiktok',
+    'twitter',
+    'youtube',
+  ]) {
+    expect(catalogCategory(named('marketing-automation', 'video-&-audio'), slug)).toBe('social')
+    expect(catalogCategory([], slug)).toBe('social')
+  }
 })
 
 test('unknown, missing or unexpected categories leave the service without one', () => {

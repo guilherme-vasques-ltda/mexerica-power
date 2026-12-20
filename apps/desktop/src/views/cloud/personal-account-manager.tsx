@@ -9,6 +9,7 @@ import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { GoogleCatalogAccounts } from '../../mexerica/composio/CatalogPersonal'
+import { PersonalAccountBots } from '../../mexerica/connector-accounts/PersonalAccountBots'
 import { useDirectGoogleAccounts } from '../../mexerica/composio/use-catalog'
 import { usePersonalConnectionNames } from '../../mexerica/connection-name-surfaces'
 import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
@@ -171,6 +172,7 @@ export function PersonalAccountManager({
           onConnectAnother={() => void connect()}
         />
       )}
+      <PersonalAccountBots teamId={teamId} accounts={accounts} />
       {accounts.length > 0 && <GoogleCatalogAccounts teamId={teamId} provider={provider} />}
       {needsTeamClient && (
         <GoogleClientHint teamId={teamId} onOpenTeamSettings={onOpenTeamSettings} />

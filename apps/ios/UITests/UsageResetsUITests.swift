@@ -39,8 +39,8 @@ final class UsageResetsUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
         // Computers & runtimes is on the home toolbar since #3343.
-        let computers = app.buttons["Computers & runtimes"].firstMatch
-        XCTAssertTrue(computers.waitForExistence(timeout: 10), "No Computers & runtimes on the toolbar")
+        let computers = app.buttons["Computers & AI"].firstMatch
+        XCTAssertTrue(computers.waitForExistence(timeout: 10), "No Computers & AI on the toolbar")
         computers.tap()
 
         // The 5-hour window is the tightest, so the row names its reset, in hours.

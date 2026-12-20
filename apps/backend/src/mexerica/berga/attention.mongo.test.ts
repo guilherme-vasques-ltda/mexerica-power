@@ -169,6 +169,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     })
   })
 
+  test('when one step blocks and another finishes at the same time, the block is listed first and the finished one is not', async () => {
+    const blockedTask = task('Travaram o envio', report('blocked', 'Falta acesso.', minutesAgo(5)))
+    const doneTask = task('Concluída', report('done', 'Pronto.', minutesAgo(5)))
+    const at = minutesAgo(5)
+    const doc = request([
+      step(0, {
+        sessionId: doneTask.sessionId,
+        status: 'done',
+        summary: 'Pronto.',
+        outcome: {
+          kind: 'done',
+          summary: 'Pronto.',
+          evidence: 'Conferido.',
+          remaining: '',
+          reportId: 'done-report',
+          at,
+        },
+        finishedAt: at,
+      }),
+      step(1, {
+        sessionId: blockedTask.sessionId,
+        status: 'blocked',
+        summary: 'Falta acesso.',
+        outcome: {
+          kind: 'incomplete',
+          summary: 'Falta acesso.',
+          evidence: 'Checou a pasta.',
+          remaining: 'Liberar a pasta.',
+          reportId: 'blocked-report',
+          at,
+        },
+        finishedAt: at,
+      }),
+    ])
+
+    await agentConversations().insertMany([doneTask, blockedTask])
+    await bergaRequests().insertOne(doc)
+    const items = await listBergaAttention(scope)
+
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      key: `step:${doc._id}:1`,
+      kind: 'step_blocked',
+      title: 'Step 1',
+      detail: 'Falta acesso.',
+      sessionId: blockedTask.sessionId,
+    })
+  })
+
   test('a step that later succeeds, an archived Task and a resumed routine leave the list', async () => {
     const archived = task('Arquivada', {
       ...report('failed', 'x', minutesAgo(3)),

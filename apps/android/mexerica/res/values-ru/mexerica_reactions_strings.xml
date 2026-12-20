@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">Реакция %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">Включает вашу реакцию</string>
+    <string name="mexerica_reactions_add">Добавить реакцию</string>
+    <string name="mexerica_reactions_add_other">Добавить</string>
+    <string name="mexerica_reactions_other">Другой эмодзи</string>
+    <string name="mexerica_reactions_someone">Кто-то</string>
+    <string name="mexerica_reactions_too_many">У этого сообщения слишком много реакций.</string>
+    <string name="mexerica_reactions_failed">Не удалось сохранить реакцию.</string>
+    <string name="mexerica_reactions_bot_setting">Bot реакции и смайлы</string>
+    <string name="mexerica_reactions_bot_setting_help">Bot реагируют эмодзи на ваши сообщения. Выключите для ответов только текстом без реакций.</string>
+    <string name="mexerica_reactions_setting_failed">Не удалось сохранить настройку.</string>
+</resources>

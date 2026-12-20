@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { slackApi, slackApiGet } from '@/lib/slack/api/client'
 import { brandPayload } from '@/mexerica/brand'
@@ -18,28 +19,47 @@ import type { SlackApiResponse } from '@/lib/slack/api/client'
 // collected and report hasMore instead of losing the whole briefing.
 const THREAD_REPLIES_MAX_PAGES = 8
 
+function normalizeCursor(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim()
+
+  return trimmed && trimmed.length > 0 ? trimmed : undefined
+}
+
 export async function fetchSlackThreadReplies(args: {
   token: string
   channel: string
   threadTs: string
   // Total messages to collect across pages.
   maxMessages?: number
-}): Promise<{ messages: Record<string, unknown>[]; hasMore: boolean }> {
+  /** Slack ts lower bound (inclusive); limits replies to messages at/after this timestamp. */
+  oldest?: string
+  /** Optional pagination cursor to resume from a previous page. */
+  cursor?: string
+  /** Optional cap on API pages fetched per call (defaults to THREAD_REPLIES_MAX_PAGES). */
+  maxPages?: number
+}): Promise<{ messages: Record<string, unknown>[]; hasMore: boolean; nextCursor?: string }> {
   const maxMessages = Math.min(args.maxMessages ?? 200, 1000)
+  const maxPages = Math.max(
+    1,
+    Math.min(args.maxPages ?? THREAD_REPLIES_MAX_PAGES, THREAD_REPLIES_MAX_PAGES),
+  )
   const messages: Record<string, unknown>[] = []
-  let cursor: string | undefined
+  let cursor = normalizeCursor(args.cursor)
   let hasMore = false
 
-  for (let page = 0; page < THREAD_REPLIES_MAX_PAGES; page++) {
+  for (let page = 0; page < maxPages; page++) {
     let json: SlackApiResponse
 
     try {
-      json = await slackApiGet(args.token, 'conversations.replies', {
+      const params: Record<string, string | number | undefined> = {
         channel: args.channel,
         ts: args.threadTs,
         limit: Math.min(maxMessages - messages.length, 200),
-        ...(cursor ? { cursor } : {}),
-      })
+        oldest: args.oldest,
+        cursor,
+      }
+
+      json = await slackApiGet(args.token, 'conversations.replies', params)
     } catch (err) {
       // First page failing is a real error; a later page failing (e.g. the
       // restricted tier's 1/min cap) degrades to the pages already in hand.
@@ -48,12 +68,16 @@ export async function fetchSlackThreadReplies(args: {
       break
     }
     if (Array.isArray(json.messages)) messages.push(...json.messages)
-    cursor = json.response_metadata?.next_cursor || undefined
-    hasMore = Boolean(json.has_more) && Boolean(cursor)
-    if (!hasMore || messages.length >= maxMessages) break
+    cursor = normalizeCursor(json.response_metadata?.next_cursor)
+    hasMore = Boolean(cursor) || Boolean(json.has_more)
+    if (!cursor || messages.length >= maxMessages) break
   }
 
-  return { messages: messages.slice(0, maxMessages), hasMore }
+  return {
+    messages: maxPages === 1 ? messages : messages.slice(0, maxMessages),
+    hasMore,
+    ...(cursor ? { nextCursor: cursor } : {}),
+  }
 }
 
 // Reads the most recent top-level messages of a channel (conversations.history),
@@ -91,16 +115,43 @@ export async function postSlackMessage(args: {
   blocks?: unknown[]
   /** The name it shows instead of the app's; needs the chat:write.customize scope. */
   username?: string
+  signal?: AbortSignal
 }): Promise<SlackApiResponse> {
-  return await slackApi(args.token, 'chat.postMessage', {
-    channel: args.channel,
-    ...(args.threadTs ? { thread_ts: args.threadTs } : {}),
-    ...(args.username ? { username: args.username } : {}),
-    text: args.text,
-    ...(args.blocks ? { blocks: args.blocks } : {}),
-    unfurl_links: false,
-    unfurl_media: false,
-  })
+  return await slackApi(
+    args.token,
+    'chat.postMessage',
+    {
+      channel: args.channel,
+      ...(args.threadTs ? { thread_ts: args.threadTs } : {}),
+      ...(args.username ? { username: args.username } : {}),
+      text: args.text,
+      ...(args.blocks ? { blocks: args.blocks } : {}),
+      unfurl_links: false,
+      unfurl_media: false,
+    },
+    args.signal ? { signal: args.signal } : undefined,
+  )
+}
+
+export async function updateSlackMessage(args: {
+  token: string
+  channel: string
+  ts: string
+  text: string
+  blocks?: unknown[]
+  signal?: AbortSignal
+}): Promise<SlackApiResponse> {
+  return await slackApi(
+    args.token,
+    'chat.update',
+    {
+      channel: args.channel,
+      ts: args.ts,
+      text: args.text,
+      ...(args.blocks ? { blocks: args.blocks } : {}),
+    },
+    args.signal ? { signal: args.signal } : undefined,
+  )
 }
 
 // Ephemeral note visible to one user only. Unlike a response_url ephemeral —

@@ -147,7 +147,7 @@ struct OnboardingWelcome: View {
                 .frame(height: 40)
                 .accessibilityLabel("Mexerica")
                 .accessibilityAddTraits(.isHeader)
-            Text("Bring your AI subscriptions to one table,\nand work with your Bots.")
+            Text("Meet Berga and your team of Bots.\nSign in with your account to stay in sync.")
                 .font(.system(size: 17, design: .serif).italic())
                 .foregroundStyle(Self.ink.opacity(0.68))
                 .multilineTextAlignment(.center)

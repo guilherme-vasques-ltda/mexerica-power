@@ -118,6 +118,12 @@ if ! /usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' "$work/pro
   echo "Aviso: o perfil do app não tem Push Notifications; este build sai sem notificação."
   /usr/libexec/PlistBuddy -c 'Delete :aps-environment' "$entitlements"
 fi
+# Perfil sem a capacidade do CarPlay: o app sai sem CarPlay em vez de falhar na assinatura.
+carplay='com.apple.developer.carplay-voice-based-conversation'
+if ! /usr/libexec/PlistBuddy -c "Print :Entitlements:$carplay" "$work/profile.plist" >/dev/null 2>&1; then
+  echo "Aviso: o perfil do app não tem a capacidade do CarPlay; este build sai sem CarPlay."
+  /usr/libexec/PlistBuddy -c "Delete :$carplay" "$entitlements" 2>/dev/null || true
+fi
 
 out=build/mexerica-loja
 rm -rf "$out" && mkdir -p "$out"

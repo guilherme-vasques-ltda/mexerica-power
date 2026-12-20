@@ -32,6 +32,52 @@ test('an internal tool is shown by a plain label, never its server and tool name
   )
 })
 
+test('render_ui is shown by its label, never by its name', () => {
+  assert.equal(toolDisplayName('mcp__nuphos-tools__render_ui'), 'Show a visual block')
+})
+
+test('the calendar tools are shown by translated labels', () => {
+  const labels = {
+    calendar_sources: 'See your calendars',
+    calendar_events: 'Read appointments',
+    calendar_create_event: 'Create appointment',
+    calendar_update_event: 'Change appointment',
+    calendar_delete_event: 'Delete appointment',
+  }
+
+  for (const [tool, label] of Object.entries(labels)) {
+    assert.equal(toolDisplayName(`mcp__nuphos-tools__${tool}`), label)
+    for (const [code, messages] of Object.entries(MESSAGES)) {
+      assert.ok(messages[label], `${code}: ${label}`)
+    }
+  }
+  assert.equal(MESSAGES['pt-BR']['See your calendars'], 'Ver suas agendas')
+  assert.equal(MESSAGES['pt-BR']['Delete appointment'], 'Apagar compromisso')
+})
+
+test('the Calendly tools are shown by translated labels', () => {
+  const labels = {
+    calendly_accounts: 'See your Calendly accounts',
+    calendly_events: 'Read Calendly meetings',
+    calendly_meeting: 'Read a Calendly meeting',
+    calendly_event_types: 'See Calendly links',
+    calendly_available_times: 'See open times in Calendly',
+    calendly_single_use_link: 'Create a single-use Calendly link',
+    calendly_book: 'Book a Calendly meeting',
+    calendly_cancel: 'Cancel a Calendly meeting',
+    calendly_reschedule: 'Move a Calendly meeting',
+    calendly_no_show: 'Mark a Calendly no-show',
+  }
+
+  for (const [tool, label] of Object.entries(labels)) {
+    assert.equal(toolDisplayName(`mcp__nuphos-tools__${tool}`), label)
+    for (const [code, messages] of Object.entries(MESSAGES)) {
+      assert.ok(messages[label], `${code}: ${label}`)
+    }
+  }
+  assert.equal(MESSAGES['pt-BR']['Read Calendly meetings'], 'Ler reuniões do Calendly')
+})
+
 test('an internal tool name is read the same way as before, and no input makes it slow', () => {
   assert.equal(toolDisplayName('mcp__linear__create_issue'), 'Create issue')
   assert.equal(toolDisplayName('mcp__a__b__c'), 'B c')

@@ -24,6 +24,7 @@ import {
   ensureConnectionPolicyIndexes,
   mongoConnectionPolicyStore,
 } from '@/mexerica/connection-policy-store'
+import { outsideOutputBlocks } from '@/mexerica/outside-content'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
 import {
@@ -323,7 +324,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const allowedCard = await pendingCard()
 
       expect((await answer(allowedCard)).status).toBe(204)
-      expect((await allowed).content).toEqual([{ type: 'text', text: 'fixture record' }])
+      expect((await allowed).content).toEqual([
+        ...outsideOutputBlocks(),
+        { type: 'text', text: 'fixture record' },
+      ])
       expect(upstreamCalls).toEqual([args])
       expect(await externalReadRevision({ teamId, sessionId, actorId }, turnId)).not.toBe('')
       expect((await answer(allowedCard)).status).toBe(409)

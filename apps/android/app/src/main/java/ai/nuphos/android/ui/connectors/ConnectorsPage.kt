@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material.icons.Icons
@@ -33,9 +32,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -363,8 +359,8 @@ fun ConnectorsPage(
             },
             dismissButton = { TextButton(onClick = { disconnecting = null }) { Text(stringResource(R.string.cancel)) } })
     }
-    form?.let { provider -> ConnectorFormSheet(provider, store,
-        onDismiss = { if (!store.busy) { store.closeForm(); form = null } }) }
+    form?.let { provider -> ai.nuphos.android.mexerica.ConnectorFormPage(provider, store, logoLoader,
+        onClose = { if (!store.busy) { store.closeForm(); form = null } }) }
 }
 
 private fun Modifier.clickableItem(enabled: Boolean, onClick: () -> Unit) = clickable(enabled = enabled, onClick = onClick)
@@ -530,14 +526,6 @@ private fun connectorRowShape(index: Int, size: Int) = RoundedCornerShape(
     bottomStart = if (index == size - 1) 20.dp else 0.dp, bottomEnd = if (index == size - 1) 20.dp else 0.dp)
 
 @Composable
-private fun errorText(error: ConnectorError, field: ConnectorField) = when (error) {
-    ConnectorError.Required -> stringResource(R.string.connectors_error_required, stringResource(field.title))
-    ConnectorError.TooLong -> stringResource(R.string.connectors_error_too_long, field.max)
-    ConnectorError.Invalid -> stringResource(R.string.connectors_error_invalid, stringResource(field.title))
-    ConnectorError.NeedApiToken -> stringResource(R.string.connectors_error_need_api_token)
-    ConnectorError.NeedTokenOrLogin -> stringResource(R.string.connectors_error_need_token_or_login)
-}
-@Composable
 private fun ConnectorCategoryTitle(category: String) {
     Text(stringResource(connectorCategoryLabel(category)), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp),
         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -557,57 +545,4 @@ internal fun connectorCategoryLabel(category: String): Int = when (category) {
     "Email" -> R.string.connectors_category_email
     "Messaging" -> R.string.connectors_category_messaging
     else -> R.string.connectors_category_other
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ConnectorFormSheet(provider: ConnectorProvider, store: ConnectorsStore, onDismiss: () -> Unit) {
-    // Secrets are ephemeral and are discarded when this form leaves composition.
-    var values by remember(provider.key) { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var submitted by remember { mutableStateOf(false) }
-    val validation = provider.validate(values)
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 720.dp).fillMaxHeight().testTag("connector-form-panel")) {
-            Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(provider.title, Modifier.align(Alignment.Center).padding(horizontal = 88.dp), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = onDismiss, enabled = !store.busy, modifier = Modifier.align(Alignment.CenterEnd)) { Text(stringResource(R.string.cancel)) }
-            }
-            HorizontalDivider()
-            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().testTag("connector-form-list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(provider.fields, key = { it.key }) { field ->
-                    val error = if (submitted) validation.errors[field.key] else null
-                    if (field.kind == ConnectorFieldKind.Region) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("us", "uk").forEach { region ->
-                                FilterChip(selected = values[field.key].orEmpty().ifEmpty { "us" } == region,
-                                    onClick = { values = values + (field.key to region) }, label = { Text(region.uppercase()) }, enabled = !store.busy)
-                            }
-                        }
-                    } else OutlinedTextField(
-                        value = values[field.key].orEmpty(), onValueChange = { values = values + (field.key to it) },
-                        label = { Text(if (field.required) stringResource(field.title) else stringResource(R.string.connectors_field_optional, stringResource(field.title))) }, singleLine = true,
-                        visualTransformation = if (field.kind == ConnectorFieldKind.Secret) PasswordVisualTransformation() else VisualTransformation.None,
-                        keyboardOptions = KeyboardOptions(keyboardType = when (field.kind) {
-                            ConnectorFieldKind.Secret -> KeyboardType.Password
-                            ConnectorFieldKind.Url -> KeyboardType.Uri
-                            ConnectorFieldKind.Email -> KeyboardType.Email
-                            else -> KeyboardType.Text
-                        }), enabled = !store.busy, isError = error != null, supportingText = error?.let { { Text(errorText(it, field)) } },
-                        modifier = Modifier.fillMaxWidth().testTag("connector-field-${field.key}"))
-                }
-                provider.note?.let { note -> item { Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-                store.actionError?.let { error -> item { Text(error, color = MaterialTheme.colorScheme.error) } }
-                item {
-                    Button(modifier = Modifier.fillMaxWidth().testTag("connector-save"), onClick = {
-                        submitted = true
-                        if (validation.valid) scope.launch { if (store.bind(provider, values)) { values = emptyMap(); onDismiss() } }
-                    }, enabled = store.canAdd) { Text(stringResource(if (store.busy) R.string.connectors_connecting else R.string.connectors_connect)) }
-                }
-                item { Spacer(Modifier.height(24.dp)) }
-            }
-        }
-    }
 }
