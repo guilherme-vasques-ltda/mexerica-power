@@ -5,7 +5,7 @@ import { openInboxQuestion } from './inboxSearch'
 import { dispatchMessageSearchReveal } from './useSearchMessageReveal'
 
 import type { InboxQuestion } from '../../views/inbox/inboxItems'
-import type { MessageSearchHit } from './contract'
+import type { MessageSearchHit } from '../../../shared/mexerica/message-search'
 
 export function openMessageHit(args: {
   hit: MessageSearchHit

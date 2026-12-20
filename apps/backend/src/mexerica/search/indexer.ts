@@ -1,5 +1,5 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
 import { isBerga } from '@/mexerica/berga/marker'
 
@@ -255,4 +255,14 @@ export function scheduleSearchSyncFromWrites(
       updatedAt: update.$set.updatedAt,
     })),
   })
+}
+
+/** Writes the transcript messages, then queues their search index sync. */
+export async function writeMessagesAndIndex(
+  data: Parameters<typeof scheduleSearchSyncFromWrites>[0],
+  writes: TranscriptWriteOp[],
+  options: Parameters<ReturnType<typeof agentMessages>['bulkWrite']>[1],
+): Promise<void> {
+  if (writes.length > 0) await agentMessages().bulkWrite(writes, options)
+  scheduleSearchSyncFromWrites(data, writes)
 }

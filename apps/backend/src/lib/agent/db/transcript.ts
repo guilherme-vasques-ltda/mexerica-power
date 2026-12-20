@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withTransaction } from '@/lib/db'
-import { scheduleSearchDelete, scheduleSearchSyncFromWrites } from '@/mexerica/search/indexer'
+import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/indexer'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -163,8 +163,7 @@ export async function syncConversationTranscriptUnlocked(
 
   const writes = await messageWrites(data, { attribution, runtimeToolParts, storedAt, now })
 
-  if (writes.length > 0) await agentMessages().bulkWrite(writes, { ordered: false })
-  scheduleSearchSyncFromWrites(data, writes)
+  await writeMessagesAndIndex(data, writes, { ordered: false })
   await recordTranscript(data, data.messages.length, now)
 
   return shell
@@ -282,8 +281,7 @@ async function appendMessages(data: ConversationTranscriptSync, session?: Client
     offset,
   })
 
-  if (writes.length > 0) await agentMessages().bulkWrite(writes, { ordered: false, session })
-  scheduleSearchSyncFromWrites(data, writes)
+  await writeMessagesAndIndex(data, writes, { ordered: false, session })
   // By count, like getConversationMessagesHead: racing persists can leave index holes.
   const count = before + added.messages.length
 

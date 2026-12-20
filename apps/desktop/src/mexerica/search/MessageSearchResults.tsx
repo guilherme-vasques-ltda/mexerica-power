@@ -10,7 +10,7 @@ import { isMac } from '../../lib/platform'
 
 import { splitHighlightedSegments } from './safeHighlight'
 
-import type { HighlightRange, MessageSearchHit } from './contract'
+import type { HighlightRange, MessageSearchHit } from '../../../shared/mexerica/message-search'
 
 function SafeHighlight({
   text,

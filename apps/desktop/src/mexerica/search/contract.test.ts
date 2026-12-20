@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { messageSearchRequest } from './contract.ts'
+import { messageSearchRequest } from '../../../shared/mexerica/message-search.ts'
 
 test('builds allowlisted GET /mexerica-search/messages URL and clamps limit', () => {
   const req = messageSearchRequest('64b5f1c2e4b0a1d2c3e4f501', {

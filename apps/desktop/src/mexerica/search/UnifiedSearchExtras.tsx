@@ -9,7 +9,7 @@ import { openInboxQuestion } from './inboxSearch'
 import { MessageSearchResults } from './MessageSearchResults'
 
 import type { InboxQuestion } from '../../views/inbox/inboxItems'
-import type { MessageSearchHit } from './contract'
+import type { MessageSearchHit } from '../../../shared/mexerica/message-search'
 
 export function UnifiedSearchExtras({
   listId,

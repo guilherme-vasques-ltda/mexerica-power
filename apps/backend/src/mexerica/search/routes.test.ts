@@ -24,6 +24,7 @@ useIdentity({
 })
 
 const { createMessageSearchRoutes } = await import('./routes')
+const { resolveVerifiedTeamId } = await import('@/routes/agent/team-scope')
 
 function buildApp(captured?: MessageSearchQuery[]) {
   const app = new Hono()
@@ -31,6 +32,7 @@ function buildApp(captured?: MessageSearchQuery[]) {
   app.route(
     '/mexerica-search',
     createMessageSearchRoutes({
+      verifyTeamId: resolveVerifiedTeamId,
       search: async (query) => {
         captured?.push(query)
 

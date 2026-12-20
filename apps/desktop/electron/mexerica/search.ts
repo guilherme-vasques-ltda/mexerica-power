@@ -1,12 +1,12 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { messageSearchRequest } from '../../src/mexerica/search/contract.ts'
+import { messageSearchRequest } from '../../shared/mexerica/message-search.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
 import type {
   MessageSearchIpcResponse,
   MessageSearchParams,
   MessageSearchResponse,
-} from '../../src/mexerica/search/contract.ts'
+} from '../../shared/mexerica/message-search.ts'
 
 export type MessageSearchIpcDeps = {
   getAccount?: typeof agentAccount

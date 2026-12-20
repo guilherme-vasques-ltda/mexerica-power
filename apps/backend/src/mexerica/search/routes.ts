@@ -5,13 +5,12 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { isTeamIdShape } from '@/lib/team-id'
 import { requireAuth } from '@/middleware/auth'
-import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { MAX_CURSOR_LENGTH, MAX_QUERY_CHARS } from './query-sanitize'
 import { searchTeamMessages } from './service'
 
 import type { MessageSearchQuery, MessageSearchResponse } from './types'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 const DEFAULT_LIMIT = 20
@@ -29,7 +28,8 @@ const querySchema = z.object({
 
 export type MessageSearchRouteDeps = {
   search?: (query: MessageSearchQuery) => Promise<MessageSearchResponse>
-  verifyTeamId?: (
+  /** How the route layer verifies the asked team (`resolveVerifiedTeamId`). */
+  verifyTeamId: (
     c: Context<{ Variables: AuthVariables }>,
     candidate: string | undefined,
   ) => Promise<string | undefined>
@@ -46,7 +46,7 @@ function parseLimit(raw: string | undefined): number {
   return parsed
 }
 
-export function createMessageSearchRoutes(deps?: MessageSearchRouteDeps) {
+export function createMessageSearchRoutes(deps: MessageSearchRouteDeps) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', requireAuth)
@@ -80,7 +80,7 @@ export function createMessageSearchRoutes(deps?: MessageSearchRouteDeps) {
       throw new AppError(400, 'invalid_request', 'ownerId must be a valid user id')
     }
 
-    const verify = deps?.verifyTeamId ?? resolveVerifiedTeamId
+    const verify = deps.verifyTeamId
     const teamId = await verify(c, requestedTeamId)
 
     if (!teamId) {
@@ -88,7 +88,7 @@ export function createMessageSearchRoutes(deps?: MessageSearchRouteDeps) {
     }
 
     const limit = parseLimit(parsed.data.limit)
-    const runSearch = deps?.search ?? searchTeamMessages
+    const runSearch = deps.search ?? searchTeamMessages
     const result = await runSearch({
       teamId,
       viewerUserId: c.get('userId'),

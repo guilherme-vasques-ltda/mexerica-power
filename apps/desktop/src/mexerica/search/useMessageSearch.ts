@@ -1,7 +1,7 @@
 // Original clean-room implementation for Mexerica (MEP-898).
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { MessageSearchHit, MessageSearchIpcResponse } from './contract'
+import type { MessageSearchHit, MessageSearchIpcResponse } from '../../../shared/mexerica/message-search'
 
 const INITIAL_LIMIT = 20
 

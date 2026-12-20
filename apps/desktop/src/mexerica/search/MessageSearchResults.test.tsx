@@ -5,7 +5,7 @@ import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { MessageSearchHit } from './contract'
+import type { MessageSearchHit } from '../../../shared/mexerica/message-search'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {

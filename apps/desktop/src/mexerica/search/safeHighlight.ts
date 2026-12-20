@@ -1,5 +1,5 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import type { HighlightRange } from './contract.ts'
+import type { HighlightRange } from '../../../shared/mexerica/message-search.ts'
 
 export type HighlightSegment = {
   text: string
