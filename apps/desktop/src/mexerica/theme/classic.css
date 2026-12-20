@@ -25,6 +25,8 @@ html[data-mexerica-style='classic'] .theme-dark {
   --color-status-warning: 232, 197, 122;
   --color-status-danger: 255, 167, 171;
   --color-status-attention: 182, 232, 212;
+  --color-diff-added: 143, 190, 255;
+  --color-diff-removed: 240, 179, 106;
   --color-data-1: 165, 197, 244;
 }
 
@@ -51,6 +53,8 @@ html.light[data-mexerica-style='classic'] {
   --color-status-warning: 122, 79, 0;
   --color-status-danger: 168, 50, 69;
   --color-status-attention: 39, 73, 130;
+  --color-diff-added: 31, 90, 166;
+  --color-diff-removed: 138, 75, 0;
   --color-data-1: 49, 90, 159;
 }
 

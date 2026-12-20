@@ -17,6 +17,7 @@ export function ConversationWorktree({
   onManage,
   onNew,
   onTerminal,
+  onChanges,
   suggestedMessage,
 }: {
   record: WorktreeRecord
@@ -26,6 +27,7 @@ export function ConversationWorktree({
   onManage: (open: boolean) => void
   onNew: () => void
   onTerminal: () => Promise<unknown>
+  onChanges: () => Promise<unknown>
   suggestedMessage?: string
 }) {
   const [status, setStatus] = useState<WorktreeStatus>()
@@ -72,6 +74,7 @@ export function ConversationWorktree({
           onClose={() => onManage(false)}
           onNew={onNew}
           onTerminal={onTerminal}
+          onChanges={onChanges}
         />
       )}
     </>

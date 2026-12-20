@@ -167,6 +167,8 @@ struct OnboardingWelcome: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Self.ink.opacity(0.7))
                 .frame(minHeight: 44)
+            MadeInBrazilFooter(textColor: Self.ink.opacity(0.65), linkColor: Self.ink)
+                .padding(.top, 4)
         }
     }
 }

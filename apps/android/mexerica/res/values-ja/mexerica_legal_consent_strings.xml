@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">始める前に確認して同意してください</string>
+    <string name="mexerica_legal_lead">Mexerica アカウントを利用するには、以下の2つの文書を確認して同意してください。それぞれの内容をここで読めます。</string>
+    <string name="mexerica_legal_terms">利用規約</string>
+    <string name="mexerica_legal_privacy">プライバシーポリシー</string>
+    <string name="mexerica_legal_read">読み取り</string>
+    <string name="mexerica_legal_accepted">承諾</string>
+    <string name="mexerica_legal_pending">保留中</string>
+    <string name="mexerica_legal_accept_continue">同意して続ける</string>
+    <string name="mexerica_legal_saving">保存中…</string>
+    <string name="mexerica_legal_check_both_hint">続行するには利用規約とプライバシーポリシーの両方にチェックを入れてください。</string>
+    <string name="mexerica_legal_try_again">再試行</string>
+    <string name="mexerica_legal_close">閉じる</string>
+    <string name="mexerica_legal_open_site">mexerica.app で開く</string>
+    <string name="mexerica_legal_unavailable">公式文書を今すぐ読み込めませんでした。ブラウザーで開けます。</string>
+    <string name="mexerica_legal_section_title">規約とプライバシー</string>
+    <string name="mexerica_legal_section_sub">Mexerica アカウントに保存された同意記録です。</string>
+    <string name="mexerica_legal_version_accepted">バージョン %1$s · %2$s に同意済み</string>
+    <string name="mexerica_legal_version_pending">バージョン %1$s · 未同意</string>
+</resources>

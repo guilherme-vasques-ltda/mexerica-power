@@ -20,6 +20,7 @@ import { t } from './i18n'
 import { identifyUser, track } from './lib/analytics'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
+import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
 
@@ -174,14 +175,16 @@ function SignedInApp() {
       {/* Inert behind the sign-in screen: no focus, no keys, nothing to approve. */}
       <div className="contents" inert={adding !== null}>
         <PanelErrorBoundary panel="workspace" resetKey={auth.user.id}>
-          <LazyWorkspace
-            user={auth.user}
-            onUserUpdated={(user) => {
-              identifyUser(user)
-              setAuth({ status: 'authenticated', user })
-            }}
-            onLogout={() => logout()}
-          />
+          <LegalConsentGate userId={auth.user.id} onLogout={() => void logout()}>
+            <LazyWorkspace
+              user={auth.user}
+              onUserUpdated={(user) => {
+                identifyUser(user)
+                setAuth({ status: 'authenticated', user })
+              }}
+              onLogout={() => logout()}
+            />
+          </LegalConsentGate>
         </PanelErrorBoundary>
         <BoxPaywallHost />
         <AgentSetupHost />
