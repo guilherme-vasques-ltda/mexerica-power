@@ -7,6 +7,7 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -119,6 +120,7 @@ export type MexericaWindowApi = SealedWindowApi &
   ChatPreviewsWindowApi &
   ConversationLifecycleWindowApi &
   EquivalentModelsWindowApi &
+  ApprovalDefaultWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 

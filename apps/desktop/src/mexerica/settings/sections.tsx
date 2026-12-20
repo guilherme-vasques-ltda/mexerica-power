@@ -11,6 +11,8 @@ import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { UpdatesSection } from '../../views/settings/UpdatesSection'
 import { AiForBotsSection } from '../ai-for-bots/AiForBotsSection'
+import { ActionApprovalSection } from '../approval-default/ActionApprovalSection'
+import { ACTION_APPROVAL_SECTION } from '../approval-default/mode'
 import { AutonomyPanel } from '../berga/AutonomyPanel'
 import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
@@ -36,7 +38,7 @@ import {
   PROJECTS_SECTION,
 } from './catalog'
 
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 export type SectionContext = {
   anchor?: string
@@ -187,6 +189,11 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
   )
 }
 
+const SCREENS_WITHOUT_CONTEXT: Partial<Record<string, ComponentType>> = {
+  [SKYBERGA_SECTION]: DesktopSettings,
+  [ACTION_APPROVAL_SECTION]: ActionApprovalSection,
+}
+
 /** The body of a section only Mexerica has, or of one it shows its own way; `fallback` for the rest. */
 export function MexericaSettingsSection({
   section,
@@ -194,8 +201,9 @@ export function MexericaSettingsSection({
   ...context
 }: SectionContext & { section: string; fallback: ReactNode }) {
   const { teamId } = context
+  const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
-  if (section === SKYBERGA_SECTION) return <DesktopSettings />
+  if (Screen) return <Screen />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
