@@ -58,10 +58,10 @@ class WelcomeFixtureDeviceTest {
         compose.onNodeWithContentDescription("Language").performClick()
         step()
         listOf(
-            "繁體中文 (Taiwan)", "简体中文 (China)", "日本語 (Japan)", "한국어 (South Korea)", "ไทย (Thailand)",
-            "Bahasa Indonesia (Indonesia)", "Español (Spain)", "Español (Argentina)", "Português (Brazil)", "Português (Portugal)",
-            "Français (France)", "हिन्दी (India)", "Italiano (Italy)", "বাংলা (Bangladesh)", "Русский (Russia)",
-            "اردو (Pakistan)", "Avañe'ẽ (Paraguay)", "Deutsch (Germany)", "Polski (Poland)", "Українська (Ukraine)",
+            "繁體中文 (台灣)", "简体中文 (中国)", "日本語 (日本)", "한국어 (대한민국)", "ไทย (ประเทศไทย)",
+            "Bahasa Indonesia (Indonesia)", "Español (España)", "Español (Argentina)", "Português (Brasil)", "Português (Portugal)",
+            "Français (France)", "हिन्दी (भारत)", "Italiano (Italia)", "বাংলা (বাংলাদেশ)", "Русский (Россия)",
+            "اردو (پاکستان)", "Avañe'ẽ (Paraguái)", "Deutsch (Deutschland)", "Polski (Polska)", "Українська (Україна)",
         ).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
