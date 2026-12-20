@@ -11,8 +11,12 @@ import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
 import { thresholdRuntimeSession } from '../auto-compaction/schedule'
-
-import { IDLE_COMPACTION_COMMAND, IDLE_COMPACTION_SOURCE } from './policy'
+import {
+  compactionOutcome,
+  effectiveDeadlineMs,
+  IDLE_COMPACTION_COMMAND,
+  IDLE_COMPACTION_SOURCE,
+} from './policy'
 import { claimNextDueCompaction, expireStaleCompactions, finishCompaction } from './store'
 
 import type { IdleCompactionIntent } from './store'
@@ -103,13 +107,6 @@ export async function loadIdleCompactionPriorMessages(
   return history.messages
     .map(toUiMessage)
     .filter((message): message is UIMessage => message !== null)
-}
-
-function effectiveDeadlineMs(intent: IdleCompactionIntent): number {
-  const deadline = intent.deadlineAt.getTime()
-  const expires = intent.expiresAt.getTime()
-
-  return Number.isFinite(deadline) ? Math.min(deadline, expires) : expires
 }
 
 async function executeOneIntent(
@@ -253,39 +250,11 @@ async function runClaimedCompact(
       locale: conversation.metadata?.locale ?? 'en-US',
     })
 
-    if (outcome.status === 'completed') {
-      await deps.finish(
-        intent._id,
-        deps.workerId,
-        'completed',
-        { reason: 'compacted' },
-        deps.clock(),
-      )
+    const { result, status, fields } = compactionOutcome(outcome)
 
-      return 'completed'
-    }
-    if (outcome.finishReason === 'cancelled') {
-      await deps.finish(
-        intent._id,
-        deps.workerId,
-        'cancelled',
-        { reason: 'session_busy' },
-        deps.clock(),
-      )
+    await deps.finish(intent._id, deps.workerId, status, fields, deps.clock())
 
-      return 'skipped'
-    }
-    const detail = outcome.finishReason ?? outcome.pauseReason ?? ''
-
-    await deps.finish(
-      intent._id,
-      deps.workerId,
-      'failed',
-      { error: `status:${outcome.status}:${detail}` },
-      deps.clock(),
-    )
-
-    return 'failed'
+    return result
   } catch (error) {
     logError('mexerica.idle_compaction.run_failed', error, {
       session_id: intent.sessionId,

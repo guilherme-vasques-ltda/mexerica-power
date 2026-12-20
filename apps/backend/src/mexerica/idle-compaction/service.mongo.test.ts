@@ -75,6 +75,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle compaction store', () => {
         limit: 1_000_000,
       },
     }
+
     await enqueueIdleCompaction(threshold)
     expect((await enqueueIdleCompaction(newIntent('shared-turn'))).inserted).toBe(false)
 

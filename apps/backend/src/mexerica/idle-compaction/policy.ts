@@ -1,6 +1,8 @@
 // Idle warm compaction policy (MEP-1208): pure guards deciding whether and when
 // a recurring Claude session should run `/compact` while its prompt cache is still warm.
 
+import type { AgentRunOutcome } from '@/lib/agent/turn-runner'
+
 export const DEFAULT_PROMPT_CACHE_TTL_MS = 5 * 60_000
 export const EXTENDED_PROMPT_CACHE_TTL_MS = 60 * 60_000
 export const DEFAULT_MIN_CONTEXT_TOKENS = 100_000
@@ -9,6 +11,27 @@ export const DEFAULT_LONG_SAFETY_MARGIN_MS = 120_000
 export const IDLE_COMPACTION_COMMAND = '/compact'
 export const IDLE_COMPACTION_SOURCE = 'mexerica.idle_compaction'
 export const IDLE_COMPACTION_RETENTION_MS = 30 * 24 * 60 * 60_000
+
+export function effectiveDeadlineMs(intent: { deadlineAt: Date; expiresAt: Date }): number {
+  const deadline = intent.deadlineAt.getTime()
+  const expires = intent.expiresAt.getTime()
+
+  return Number.isFinite(deadline) ? Math.min(deadline, expires) : expires
+}
+
+export function compactionOutcome(outcome: AgentRunOutcome) {
+  if (outcome.status === 'completed')
+    return { result: 'completed', status: 'completed', fields: { reason: 'compacted' } } as const
+  if (outcome.finishReason === 'cancelled')
+    return { result: 'skipped', status: 'cancelled', fields: { reason: 'session_busy' } } as const
+  const detail = outcome.finishReason ?? outcome.pauseReason ?? ''
+
+  return {
+    result: 'failed',
+    status: 'failed',
+    fields: { error: `status:${outcome.status}:${detail}` },
+  } as const
+}
 
 export type ResolvePromptCacheTtlInput = {
   promptCacheTtlMs?: number

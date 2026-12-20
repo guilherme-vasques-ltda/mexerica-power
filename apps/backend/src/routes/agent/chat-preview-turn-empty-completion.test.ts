@@ -30,6 +30,7 @@ const seen = {
 }
 let promptStopReason = 'end_turn'
 let promptResult: ReturnType<typeof mockedPrompt> = mockedPrompt()
+
 function mockedPrompt() {
   return (): ReturnType<
     typeof import('@/lib/claude-code-preview/agent-chat-runtime').runClaudeCodePreviewPrompt

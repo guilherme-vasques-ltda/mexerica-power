@@ -54,6 +54,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('auto-compaction team settings in
       promptSuggestionTurn: 'human-turn',
       promptSuggestionId: 'last-suggestion',
     }
+
     await agentConversations().insertOne({
       sessionId,
       teamId: first,
