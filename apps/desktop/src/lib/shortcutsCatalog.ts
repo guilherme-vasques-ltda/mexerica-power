@@ -6,6 +6,7 @@
  */
 
 import { t } from '../i18n/index.ts'
+import { EFFORT_STEP_COMBOS } from '../mexerica/chat/effortStep.ts'
 
 import { isMac } from './platform.ts'
 
@@ -79,8 +80,11 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: t('New line'), combos: ['shift+enter'] },
       { label: t('Accept suggested prompt'), combos: ['tab'] },
       { label: t('Select effort'), combos: ['ctrl+shift+m'] },
+      { label: t('Lower effort'), combos: [EFFORT_STEP_COMBOS[0]] },
+      { label: t('Raise effort'), combos: [EFFORT_STEP_COMBOS[1]] },
       { label: t('Recall sent message'), combos: ['up', 'down'] },
       { label: t('Voice input'), combos: ['mod+shift+u'] },
+      { label: t('Capture window'), combos: ['mod+shift+2'] },
       {
         label: `${t('Approve tool or plan, or send first queued message')} / ${t('Send now')}`,
         combos: ['mod+enter'],

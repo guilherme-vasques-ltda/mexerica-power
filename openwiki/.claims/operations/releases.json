@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
         },
         {
           "resource": "repo://apps/backend/package.json",
@@ -132,7 +132,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
         },
         {
           "resource": "repo://apps/backend/package.json",

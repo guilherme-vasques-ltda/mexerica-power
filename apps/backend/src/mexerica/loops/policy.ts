@@ -171,6 +171,6 @@ export function checkPrompt(loop: {
 
   return (
     head +
-    `If it is not settled yet, do not call anything else and end the turn with one short line: the next check runs on its own in about ${wait(after)}.`
+    `If it is not settled yet, you may optionally call loop_report with a ## Verdict section to record structured progress; otherwise end the turn with one short line: the next check runs on its own in about ${wait(after)}.`
   )
 }

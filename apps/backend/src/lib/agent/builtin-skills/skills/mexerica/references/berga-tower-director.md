@@ -41,6 +41,7 @@ In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only
 - **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; when you write one, it applies instead of the team guide). The team guide starts from a translated default with **Restore default**; your guide starts empty, and **Use the team's** removes it.
 - **Only a preference:** Berga reads the guides as plain data when it delegates. They never turn on a Bot or a model that is off, never grant access, and a model that is off stays refused.
 - **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
+- **One request's model choice comes first:** if you pick a model with `@Model name` in the composer before asking Berga, that choice applies to the subtasks of that request only and takes precedence over the guides. It never changes your chat's model, and a model that is unavailable or not allowed is still refused; Berga then uses the normal guide and tells you. Turn the suggestion off in **Settings → You → Suggest models in @** (on by default).
 
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:

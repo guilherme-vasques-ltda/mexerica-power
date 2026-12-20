@@ -13,6 +13,7 @@ import {
 } from '@/lib/claude-code-preview/mcp-token'
 import { logError } from '@/lib/observability'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { isRevokedRefreshErrorObject } from '@/mexerica/oauth-refresh-errors'
 import { personalCredentials } from '@/models'
 
 import { accountRequired, chooseCredential } from './choose'
@@ -33,14 +34,19 @@ function stillFresh(expiresAt: Date | null): boolean {
   return expiresAt === null || expiresAt.getTime() - 5 * 60_000 > Date.now()
 }
 
-/**
- * The provider's token endpoint refused the grant (e.g. Google `invalid_grant`,
- * a revoked token), as opposed to a network error, a 5xx, or a rate limit.
- */
-function refused(error: unknown): boolean {
-  const status = (error as { status?: unknown } | null)?.status
+const GITHUB_REVOKED_CODES = new Set(['bad_refresh_token'])
 
-  return typeof status === 'number' && status >= 400 && status < 500 && ![408, 429].includes(status)
+/** The provider explicitly refused the grant (revoked/expired), not a setup or transient fault. */
+function refused(provider: PersonalCredential['provider'], error: unknown): boolean {
+  if (provider === 'github') {
+    return isRevokedRefreshErrorObject(error, {
+      extraRevokedCodes: GITHUB_REVOKED_CODES,
+      allowHttp200Error: true,
+      fallbackMessageCode: 'bad_refresh_token',
+    })
+  }
+
+  return isRevokedRefreshErrorObject(error)
 }
 
 async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {
@@ -81,7 +87,7 @@ async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {
     logError('personal_credential.refresh_failed', error, { provider: doc.provider })
     // A refused grant is flagged, not deleted: nothing refreshes it again until the member
     // reconnects. The updatedAt guard leaves a grant another replica just rotated alone.
-    if (refused(error)) {
+    if (refused(doc.provider, error)) {
       await personalCredentials().updateOne(
         { _id: doc._id, updatedAt: doc.updatedAt },
         { $set: { reconnectRequiredAt: new Date() } },
@@ -101,6 +107,8 @@ async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {
         accessTokenExpiresAt: tokens.expiresAt,
         updatedAt: new Date(),
       },
+      // A racing refresh that lost may have flagged the grant this one just renewed.
+      $unset: { reconnectRequiredAt: true },
     },
   )
 

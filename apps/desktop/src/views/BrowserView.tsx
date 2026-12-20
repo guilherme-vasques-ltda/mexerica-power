@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
 import { PageMeta } from '../app/pageMeta'
+import { agentWebviewPreferences, registerBrowserView } from '../app/workspace/watchedDockTabs'
 import { BrowserLoadingProgress } from '../components/BrowserLoadingProgress'
 import { toast } from '../components/ui/toast'
 import { Tooltip } from '../components/ui/tooltip'
@@ -23,7 +24,6 @@ import { BROWSER_HOME_URL, normalizeBrowserUrl } from '../lib/browserUrl'
 
 import { BrowserCommentBox } from './browser/BrowserCommentBox'
 import { BrowserExtensions } from './browser/BrowserExtensions'
-import { registerBrowserView } from '../app/workspace/watchedDockTabs'
 import { localPreviewRecorder } from './browser/localPreviewRecorder'
 import { focusOpenedPage } from './browser/pageFocus'
 import { useBrowserComments } from './browser/useBrowserComments'
@@ -80,7 +80,7 @@ export function BrowserView({
     view.setAttribute('src', initialUrl)
     view.setAttribute('partition', 'persist:browser')
     view.setAttribute('allowpopups', '')
-    view.setAttribute('webpreferences', 'sandbox=yes,contextIsolation=yes')
+    view.setAttribute('webpreferences', agentWebviewPreferences(tabId))
     view.style.cssText = 'width:100%;height:100%;display:flex'
     const preview = localPreviewRecorder(view, userId ? { userId, teamId } : undefined)
 

@@ -29,6 +29,7 @@ import * as linearInstall from './linear-install'
 import { runtimeDesktops } from './runtime-desktop'
 import { runtimeTerminals } from './runtime-terminal'
 import { localTerminals } from './local-terminal'
+import { stopTerminalBrowser } from './mexerica/terminal-browser.ts'
 import { registerAppProtocolHandler, registerAppScheme } from './main/app-protocol'
 import { startChangelogPolling } from './main/changelog'
 import { routeFetchThroughChromium } from './main/chromium-fetch'
@@ -84,9 +85,14 @@ import {
   globalDictationChannels,
   initGlobalDictation,
 } from './main/mexerica/global-dictation-bridge'
+import {
+  mobileSimulatorChannels,
+  stopMobileSimulator,
+} from './main/mexerica/mobile-simulator/channels.ts'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { installTray } from './main/mexerica/tray.ts'
+import { disposeWindowCapture, initWindowCapture } from './main/mexerica/window-capture/bridge.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
@@ -225,6 +231,7 @@ function startDeferredStartup() {
   startSkillPackNotices()
   startCalendlyNotices()
   initGlobalDictation()
+  initWindowCapture()
   // Load saved locale first so the application menu is built once, then stay in sync.
   void initMainLocale()
     .catch(() => {})
@@ -261,6 +268,7 @@ teardownOnQuit(app, () => {
   clearDeferredStartupTimer()
   stopLocalDiagnostics()
   disposeGlobalDictation()
+  disposeWindowCapture()
   captureMain('app_quit')
   closeLocalEncoder()
   githubInstall.cancelAllPending()
@@ -277,6 +285,7 @@ teardownOnQuit(app, () => {
   k8s.stopAllPortForwards()
   terminal.closeAllSshSessions()
   localTerminals.closeAll()
+  stopTerminalBrowser()
   runtimeTerminals.closeAll()
   runtimeDesktops.closeAll()
   // Closes exec sessions and triggers deletion of any node-shell pods.
@@ -293,6 +302,7 @@ teardownOnQuit(app, () => {
     ...(skyberga ? [skyberga.dispose()] : []),
     stopLocalRuntime(),
     stopProjectCommands(),
+    stopMobileSimulator(),
   ])
 })
 
@@ -359,6 +369,7 @@ const channels = {
   ...localDiagnosticsChannels,
   ...localTerminalChannels,
   ...projectWorkspaceChannels,
+  ...mobileSimulatorChannels,
   ...teamChannels,
   ...accountsChannels,
   ...cloudflareChannels,

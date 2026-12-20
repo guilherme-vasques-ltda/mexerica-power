@@ -118,6 +118,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Shows how many conversations wait for you and how many failed.'),
     t('Document sections'),
     t('Shows a map to jump to any part of a long document.'),
+    t('Technical activity'),
   ],
   [NOTICES_SECTION]: [
     t('Focus'),
@@ -160,7 +161,15 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     'OpenCode',
   ],
   'account.voice': [t('Audio and video transcription'), t('Live voice')],
-  'device.localExec': [t('Local exec'), 'Local exec', t('Computer name')],
+  'device.localExec': [
+    t('Local exec'),
+    'Local exec',
+    t('Computer name'),
+    t("Bring the conversation's files when moving"),
+    t(
+      'When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).',
+    ),
+  ],
   'workspace.computers': [
     t('Computer settings'),
     t('See the screen'),

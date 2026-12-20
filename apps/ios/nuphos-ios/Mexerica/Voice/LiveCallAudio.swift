@@ -1,8 +1,8 @@
 import AVFoundation
 
-/// The call's microphone and speaker, with the system's echo cancellation. The microphone goes out as 16-bit
-/// 24 kHz mono in frames of 40 ms; the Bot's voice plays in order and each frame says when it was heard.
-/// Nothing is written to disk or logged.
+/// The call's microphone and speaker, with the system's echo cancellation on the iPhone and the car's audio
+/// in CarPlay (`LiveCallAudioProfile`). The microphone goes out as 16-bit 24 kHz mono in frames of 40 ms; the
+/// Bot's voice plays in order and each frame says when it was heard. Nothing is written to disk or logged.
 nonisolated final class LiveCallAudio: @unchecked Sendable {
     static let sampleRate = 24_000.0
 
@@ -12,11 +12,18 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     private var pending = Data()
     private var muted = false
     private var running = false
+    private let fromCar: Bool
+    private var profile = LiveCallAudioProfile.phone
+    /// The Bot's frames queued and not yet heard, and when the last of them was.
+    private var voices = 0
+    private var voiceEnded: UInt64?
     /// Moves on every interruption, so a frame dropped by it never counts as heard.
     private var generation = 0
     private var observers: [NSObjectProtocol] = []
     private let wire = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true)!
     private let playback = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false)!
+
+    init(fromCar: Bool = false) { self.fromCar = fromCar }
 
     func setMuted(_ value: Bool) { lock.withLock { muted = value } }
 
@@ -27,14 +34,21 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         var activated = false
         var tapped = false
         do {
-            var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
-            if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) }
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+            let routeIsCar = session.currentRoute.outputs.contains { $0.portType == .carAudio }
+            let profile = LiveCallAudioProfile.pick(fromCar: fromCar, routeIsCar: routeIsCar)
+            lock.withLock { self.profile = profile }
+            if profile.voiceChat {
+                var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
+                if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) }
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+            } else {
+                try session.setCategory(.playAndRecord, mode: .default, options: [])
+            }
             try session.setActive(true)
             activated = true
 
             let input = engine.inputNode
-            try input.setVoiceProcessingEnabled(true)
+            if profile.voiceProcessing { try input.setVoiceProcessingEnabled(true) }
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0, let converter = AVAudioConverter(from: format, to: wire) else {
                 throw CocoaError(.featureUnsupported)
@@ -83,10 +97,13 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             let samples = raw.bindMemory(to: Int16.self)
             for index in 0..<frames { channel[index] = Float(Int16(littleEndian: samples[index])) / 32768 }
         }
-        let asked = lock.withLock { generation }
+        let asked = lock.withLock { () -> Int in
+            voices += 1
+            return generation
+        }
         let ms = frames * 1000 / Int(Self.sampleRate)
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            guard let self, self.lock.withLock({ self.generation == asked }) else { return }
+            guard let self, self.lock.withLock({ self.played(asked) }) else { return }
             heard(ms)
         }
         if !player.isPlaying { player.play() }
@@ -95,7 +112,11 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     /// Stops the Bot's voice at once and drops what was queued.
     func interrupt() {
         guard lock.withLock({ running }) else { return }
-        lock.withLock { generation += 1 }
+        lock.withLock {
+            generation += 1
+            voices = 0
+            voiceEnded = DispatchTime.now().uptimeNanoseconds
+        }
         player.stop()
         player.play()
     }
@@ -107,6 +128,8 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             running = false
             pending = Data()
             generation += 1
+            voices = 0
+            voiceEnded = nil
             return was
         }
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
@@ -118,9 +141,18 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    /// One frame of the Bot's voice was heard; false for one an interruption dropped. Called under the lock.
+    private func played(_ asked: Int) -> Bool {
+        guard generation == asked else { return false }
+        voices = max(0, voices - 1)
+        if voices == 0 { voiceEnded = DispatchTime.now().uptimeNanoseconds }
+        return true
+    }
+
     private func collect(_ pcm: Data) -> [Data] {
         lock.withLock {
-            guard running, !muted else { pending = Data(); return [] }
+            let sinceVoice = voiceEnded.map { Int((DispatchTime.now().uptimeNanoseconds &- $0) / 1_000_000) }
+            guard running, !muted, profile.listens(speaking: voices > 0, msSinceVoice: sinceVoice) else { pending = Data(); return [] }
             pending.append(pcm)
             var frames: [Data] = []
             while pending.count >= LiveCallAppMessage.frameBytes {

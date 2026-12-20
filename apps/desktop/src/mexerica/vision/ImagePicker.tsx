@@ -1,20 +1,29 @@
-import { ImagePlus } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { ImagePlus, LoaderCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { MAX_VISION_BYTES } from './types'
+import { useReduceImages, setReduceImages } from './reducePref'
+import { createVisionPreparer, VISION_FORMATS, VisionImageError } from './resize'
 
-import type { VisionRequest } from './types'
+import type { VisionFile } from './types'
 
-const formats = ['image/png', 'image/jpeg', 'image/webp']
-
-export type VisionFile = File & { type: VisionRequest['mime'] }
-
-function isImage(file: File): file is VisionFile {
-  return formats.includes(file.type) && file.size > 0 && file.size <= MAX_VISION_BYTES
+function refusal(error: unknown) {
+  switch (error instanceof VisionImageError ? error.reason : 'unreadable') {
+    case 'unsupported':
+      return t('Choose a PNG, JPEG or WebP image up to 25 MB.')
+    case 'too-large':
+      return t('Could not reduce this image to 5 MB. Choose a smaller one.')
+    case 'too-large-original':
+      return t(
+        'This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.',
+      )
+    case 'unreadable':
+      return t('Could not read this image. Choose another PNG, JPEG or WebP file.')
+  }
 }
 
 export function ImagePicker({
@@ -28,6 +37,14 @@ export function ImagePicker({
 }) {
   const input = useRef<HTMLInputElement>(null)
   const preview = useRef<HTMLCanvasElement>(null)
+  const reduce = useReduceImages()
+  const [preparer] = useState(createVisionPreparer)
+  const [preparing, setPreparing] = useState(false)
+  const chosen = useRef<File | undefined>(undefined)
+  const Icon = preparing ? LoaderCircle : ImagePlus
+  const label = file?.name ?? t('Image')
+
+  useEffect(() => () => preparer.cancel(), [preparer])
 
   useEffect(() => {
     const canvas = preview.current
@@ -62,45 +79,98 @@ export function ImagePicker({
     }
   }, [file])
 
+  function prepare(source: File, reduceImages: boolean) {
+    select(undefined)
+    setPreparing(true)
+    void preparer.choose(source, { reduce: reduceImages }).then(
+      (ready) => {
+        if (!ready) return
+        select(ready)
+        setPreparing(false)
+      },
+      (error: unknown) => {
+        toast.error(refusal(error))
+        setPreparing(false)
+      },
+    )
+  }
+
+  function choose(next: File) {
+    chosen.current = next
+    prepare(next, reduce)
+  }
+
+  function changeReduce(next: boolean) {
+    setReduceImages(next)
+    if (chosen.current) prepare(chosen.current, next)
+  }
+
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-dashed border-line-control p-3">
-      <input
-        ref={input}
-        type="file"
-        accept={formats.join(',')}
-        hidden
-        disabled={busy}
-        onChange={(event) => {
-          const picked = event.target.files?.[0]
+    <div className="space-y-2">
+      <div className="flex items-center gap-3 rounded-xl border border-dashed border-line-control p-3">
+        <input
+          ref={input}
+          type="file"
+          accept={VISION_FORMATS.join(',')}
+          hidden
+          disabled={busy}
+          onChange={(event) => {
+            const next = event.target.files?.[0]
 
-          event.target.value = ''
-          if (!picked) return
-          if (!isImage(picked)) {
-            select(undefined)
-
-            return toast.error(t('Choose a PNG, JPEG or WebP image up to 5 MB.'))
-          }
-          select(picked)
-        }}
-      />
-      {file ? (
-        <canvas
-          aria-hidden
-          ref={preview}
-          width={112}
-          height={112}
-          className="size-14 rounded-lg bg-surface-sunken"
+            event.target.value = ''
+            if (next) choose(next)
+          }}
         />
-      ) : (
-        <ImagePlus aria-hidden className="mx-2 size-6 shrink-0 text-tertiary" />
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium text-main">{file?.name ?? t('Image')}</div>
-        <div className="text-xs text-tertiary">PNG · JPEG · WebP · 5 MB</div>
+        {file ? (
+          <canvas
+            aria-hidden
+            ref={preview}
+            width={112}
+            height={112}
+            className="size-14 rounded-lg bg-surface-sunken"
+          />
+        ) : (
+          <Icon
+            aria-hidden
+            className={`mx-2 size-6 shrink-0 text-tertiary ${preparing ? 'animate-spin' : ''}`}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <div
+            className="truncate text-[13px] font-medium text-main"
+            role={preparing ? 'status' : undefined}
+          >
+            {preparing ? t('Preparing image…') : label}
+          </div>
+          <div className="text-xs text-tertiary">
+            {reduce
+              ? t('PNG, JPEG or WebP up to 25 MB. Large ones are reduced automatically.')
+              : t('PNG, JPEG or WebP up to 5 MB, sent at original size.')}
+          </div>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+        >
+          {file ? t('Change') : t('Choose')}
+        </Button>
       </div>
-      <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {file ? t('Change') : t('Choose')}
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-main">{t('Reduce large images')}</p>
+          <p className="text-xs text-tertiary">
+            {t('Turn off to send long screenshots at their original size, up to 5 MB.')}
+          </p>
+        </div>
+        <Switch
+          checked={reduce}
+          disabled={busy}
+          label={t('Reduce large images')}
+          onChange={changeReduce}
+        />
+      </div>
     </div>
   )
 }

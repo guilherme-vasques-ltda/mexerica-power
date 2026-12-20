@@ -2,6 +2,8 @@ import { GitMerge, Terminal, X } from 'lucide-react'
 
 import { isPull } from '../../api/session-resource-types'
 import { t } from '../../i18n'
+import { PrWatchSwitch } from '../../mexerica/pr-watch/PrWatchSwitch'
+import { watchedPull } from '../../mexerica/pr-watch/prWatch'
 import { ResourcePreview } from '../ui/resource-preview'
 
 import { ResourceListMenu } from './ResourceListMenu'
@@ -32,6 +34,8 @@ type ChipProps = {
   actions: ResourceActions
   /** Ids being unlinked, for the rows a group chip lists. */
   removingIds?: string[]
+  /** The conversation a PR's review watch switches in. */
+  watchIn?: { sessionId: string; teamId: string }
 }
 
 function stopTitlebarPointer(titlebar: boolean) {
@@ -136,11 +140,13 @@ function ResourceBadge({
   removing,
   onUnlink,
   actions,
+  watchIn,
 }: ChipProps & { resource: SessionResource }) {
   const Label = titlebar ? 'button' : 'span'
   const pull = isPull(resource)
   const { icon, color } = resourceStyle(resource)
   const label = resourceLabel(resource)
+  const watch = watchedPull(resource)
 
   const canUnlink = titlebar && canManage
   const unlink = (event: MouseEvent) => {
@@ -209,6 +215,11 @@ function ResourceBadge({
       identifier={label}
       title={resource.title}
       state={resourceStatus(resource)}
+      review={
+        watch && watchIn ? (
+          <PrWatchSwitch {...watchIn} resource={resource} watch={watch} canManage={canUnlink} />
+        ) : undefined
+      }
     >
       {badge}
     </ResourcePreview>

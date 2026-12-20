@@ -1,0 +1,435 @@
+import assert from 'node:assert/strict'
+
+import { notifyManager } from '@tanstack/react-query'
+import { afterEach, mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { DeliverableComment } from './comments'
+import type { Deliverable, DeliverablesOperation } from './contract'
+import type { ProjectOperation, ProjectResponse } from '../../projects/contract'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+dom.localStorage.setItem('nuphos.locale', 'pt-BR')
+notifyManager.setScheduler(queueMicrotask)
+
+const team = 'team-a'
+const projectId = '00000000-0000-4000-8000-000000000001'
+const deliverableId = '10000000-0000-4000-8000-000000000001'
+const commentId = '20000000-0000-4000-8000-000000000001'
+const owner = 'owner'
+const at = '2026-12-19T18:00:00.000Z'
+const messages: string[] = []
+const ops: DeliverablesOperation[] = []
+const started: {
+  sessionId: string
+  locale?: string
+  messages: { parts?: { text?: string }[] }[]
+}[] = []
+const item: Deliverable = {
+  id: deliverableId,
+  projectId,
+  folder: '',
+  kind: 'plan',
+  title: 'Plano da vitrine',
+  status: 'in_progress',
+  link: null,
+  source: { by: 'bot', userId: owner, botId: 'b-1', sessionId: 's-1' },
+  revision: 2,
+  createdAt: at,
+  updatedAt: at,
+  canManage: true,
+  content: 'Abrir a loja nova em março.',
+}
+const comment = (over: Partial<DeliverableComment> = {}): DeliverableComment => ({
+  id: commentId,
+  number: 1,
+  anchor: { quote: 'loja nova', prefix: 'Abrir a ', suffix: ' em março.' },
+  body: 'Qual loja?',
+  author: { by: 'person', userId: owner },
+  replies: [],
+  status: 'open',
+  createdAt: at,
+  detached: false,
+  ...over,
+})
+let capabilities: Record<string, number> = { projects: 1, deliverables: 1, deliverableComments: 1 }
+let comments: DeliverableComment[] = []
+let canComment = true
+let failures = 0
+
+Object.assign(dom, {
+  api: {
+    agentListConversations: async () => ({
+      conversations: [
+        {
+          sessionId: 's-1',
+          title: 'Ana',
+          mexericaProjectId: projectId,
+          agentRuntime: 'claude-code',
+          lastActiveAt: at,
+          createdAt: at,
+        },
+      ],
+      nextCursor: null,
+    }),
+    agentStart: async (args: (typeof started)[number]) => {
+      started.push(args)
+    },
+    mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
+      if (raw.kind === 'capabilities') return { ok: true, value: capabilities }
+      if (raw.kind === 'list') return { ok: true, value: { projects: [] } }
+      const op = raw as DeliverablesOperation
+
+      ops.push(op)
+      if (op.kind === 'deliverable') return { ok: true, value: { item } }
+      if (op.kind === 'deliverableComments' && failures > 0) {
+        failures -= 1
+
+        return {
+          ok: false,
+          status: 500,
+          message: `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Internal error', code: 'internal_error' })}`,
+        }
+      }
+      if (op.kind === 'deliverableComments')
+        return { ok: true, value: { items: comments, canComment } }
+      if (op.kind === 'createDeliverableComment')
+        return {
+          ok: true,
+          value: {
+            item: comment({
+              id: '20000000-0000-4000-8000-000000000002',
+              number: 2,
+              anchor: op.anchor,
+              body: op.body,
+            }),
+          },
+        }
+      if (op.kind === 'setDeliverableCommentStatus')
+        return { ok: true, value: { item: comment({ status: op.status }) } }
+      if (op.kind === 'replyDeliverableComment')
+        return {
+          ok: true,
+          value: {
+            item: comment({
+              replies: [
+                {
+                  id: 'r-1',
+                  body: op.body,
+                  author: { by: 'person', userId: owner },
+                  createdAt: at,
+                },
+              ],
+            }),
+          },
+        }
+
+      return { ok: true, value: { items: [] } }
+    },
+  },
+})
+
+mock.module('../../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: owner }) }))
+mock.module('../../../lib/bindingAccess', () => ({
+  useTeamMembers: () => [],
+  memberDisplayName: (member: { name: string }) => member.name,
+}))
+mock.module('../../../components/ui/toast', () => ({
+  toast: {
+    success: (text: string) => messages.push(text),
+    error: (text: string) => messages.push(text),
+    apiError: (title: string) => messages.push(title),
+  },
+}))
+mock.module('../../../components/agent/MessageResponse', () => ({
+  MessageResponse: (props: { children: string }) =>
+    createElement('p', { 'data-testid': 'deliverable-doc' }, props.children),
+}))
+
+const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../../lib/query/client')
+const { DeliverablePage } = await import('./DeliverablePage')
+
+const text = (view: { container: Element }) => view.container.textContent ?? ''
+const buttons = (view: { container: Element }, label: string) =>
+  [...view.container.querySelectorAll('button')].filter(
+    (entry) => entry.textContent?.trim() === label,
+  )
+
+function button(view: { container: Element }, label: string) {
+  const match = buttons(view, label)[0]
+
+  assert.ok(match, `Missing ${label} in ${text(view)}`)
+
+  return match
+}
+async function settle(check: () => boolean, what: string) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    if (check()) return
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+  }
+  throw new Error(`Timed out waiting for ${what}`)
+}
+async function mount() {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(async () => {
+    root.render(
+      createElement(DeliverablePage, {
+        teamId: team,
+        projectId,
+        deliverableId,
+        onOpenConversation: () => undefined,
+      }),
+    )
+  })
+
+  return {
+    container,
+    close: async () => {
+      await act(async () => root.unmount())
+      container.remove()
+    },
+  }
+}
+async function type(view: { container: Element }, label: string, value: string) {
+  const field = view.container.querySelector(`textarea[aria-label="${label}"]`)
+  const setter = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+  assert.ok(field && setter, `Missing field ${label}`)
+  await act(async () => {
+    setter.call(field, value)
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+  })
+}
+
+afterEach(() => {
+  queryClient.clear()
+  capabilities = { projects: 1, deliverables: 1, deliverableComments: 1 }
+  comments = []
+  canComment = true
+  failures = 0
+  item.kind = 'plan'
+  messages.length = 0
+  ops.length = 0
+  started.length = 0
+})
+
+test('a server without comments shows the text alone and never asks for them', async () => {
+  capabilities = { projects: 1, deliverables: 1 }
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Abrir a loja nova'), 'the text')
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    assert.equal(view.container.querySelector('aside'), null)
+    assert.equal(
+      ops.some((op) => op.kind === 'deliverableComments'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('selecting a passage starts a comment held by it, sent with the text around it', async () => {
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Nenhum comentário aberto.'), 'the empty panel')
+    assert.match(text(view), /Selecione um trecho do texto para comentar\./)
+    const doc = view.container.querySelector('[data-testid="deliverable-doc"]')
+    const node = doc?.firstChild as Node
+    const range = dom.document.createRange()
+
+    range.setStart(node as never, 8)
+    range.setEnd(node as never, 17)
+    const selection = dom.document.getSelection()
+
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    await act(async () => {
+      doc?.dispatchEvent(new dom.MouseEvent('mouseup', { bubbles: true }) as never)
+    })
+    await settle(() => Boolean(view.container.querySelector('textarea')), 'the composer')
+    await type(view, 'Escreva um comentário', 'Qual loja?')
+    await act(async () => button(view, 'Comentar').click())
+    await settle(() => text(view).includes('Abertos (1)'), 'the new comment')
+    const sent = ops.find((op) => op.kind === 'createDeliverableComment')
+
+    assert.deepEqual(sent, {
+      kind: 'createDeliverableComment',
+      projectId,
+      deliverableId,
+      anchor: { quote: 'loja nova', prefix: 'Abrir a ', suffix: ' em março.' },
+      body: 'Qual loja?',
+    })
+  } finally {
+    await view.close()
+  }
+})
+
+test('open, resolved and all filter the panel; resolving and reopening go to the server', async () => {
+  comments = [
+    comment(),
+    comment({
+      id: '20000000-0000-4000-8000-000000000003',
+      number: 2,
+      body: 'Já feito',
+      status: 'resolved',
+    }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Qual loja?'), 'the comments')
+    assert.equal(text(view).includes('Já feito'), false)
+    await act(async () => button(view, 'Resolvidos (1)').click())
+    assert.match(text(view), /Já feito/)
+    assert.equal(text(view).includes('Qual loja?'), false)
+    await act(async () => button(view, 'Todos (2)').click())
+    assert.match(text(view), /Qual loja\?[\s\S]*Já feito/)
+    await act(async () => button(view, 'Abertos (1)').click())
+    await act(async () => button(view, 'Resolver').click())
+    await settle(() => text(view).includes('Abertos (0)'), 'the resolved comment')
+    assert.ok(
+      ops.some(
+        (op) =>
+          op.kind === 'setDeliverableCommentStatus' &&
+          op.commentId === commentId &&
+          op.status === 'resolved',
+      ),
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('a reply goes to its comment', async () => {
+  comments = [comment()]
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Qual loja?'), 'the comment')
+    await act(async () => button(view, 'Responder').click())
+    await type(view, 'Escreva uma resposta', 'A da Rua 7')
+    await act(async () => buttons(view, 'Responder').at(-1)?.click())
+    await settle(() => text(view).includes('A da Rua 7'), 'the reply')
+    assert.ok(ops.some((op) => op.kind === 'replyDeliverableComment' && op.body === 'A da Rua 7'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('who only reads sees the comments without ways to change them', async () => {
+  comments = [comment()]
+  canComment = false
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Qual loja?'), 'the comment')
+    assert.match(text(view), /Você pode ler os comentários, mas não comentar\./)
+    assert.equal(buttons(view, 'Responder').length, 0)
+    assert.equal(buttons(view, 'Resolver').length, 0)
+    assert.equal(view.container.querySelector('textarea'), null)
+    assert.equal(buttons(view, 'Enviar para o Bot').length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a comment whose passage left the text says so', async () => {
+  comments = [
+    comment({ detached: true, anchor: { quote: 'vitrine azul', prefix: '', suffix: '' } }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Este trecho não está mais no texto.'), 'the loose note')
+    assert.ok(text(view).includes('vitrine azul'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('Send to Bot asks the source conversation as the composer does', async () => {
+  comments = [comment()]
+  const view = await mount()
+
+  try {
+    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    await act(async () => button(view, 'Enviar para o Bot').click())
+    await settle(() => started.length === 1, 'the message')
+    assert.equal(started[0]?.sessionId, 's-1')
+    assert.equal(started[0]?.locale, dom.navigator.language)
+    const sent = started[0]?.messages[0]?.parts?.[0]?.text ?? ''
+
+    assert.ok(sent.startsWith(`Revise os comentários abertos (1) no entregável ${deliverableId},`))
+    assert.doesNotMatch(sent, /Plano da vitrine/)
+    assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
+  } finally {
+    await view.close()
+  }
+})
+
+test('with no open comment there is nothing to send', async () => {
+  comments = [comment({ status: 'resolved' })]
+  const view = await mount()
+
+  try {
+    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    assert.equal(button(view, 'Enviar para o Bot').disabled, true)
+  } finally {
+    await view.close()
+  }
+})
+
+test('when the comments do not load, the panel says so and tries again', async () => {
+  comments = [comment()]
+  failures = 1
+  const view = await mount()
+
+  try {
+    await settle(
+      () => text(view).includes('Não foi possível carregar os comentários.'),
+      'the error',
+    )
+    assert.equal(text(view).includes('Você pode ler os comentários, mas não comentar.'), false)
+    await act(async () => button(view, 'Tentar de novo').click())
+    await settle(() => text(view).includes('Qual loja?'), 'the comments after trying again')
+    assert.equal(text(view).includes('Não foi possível carregar os comentários.'), false)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a file or page deliverable shows its text without the comments', async () => {
+  item.kind = 'file'
+  const view = await mount()
+
+  try {
+    await settle(() => text(view).includes('Abrir a loja nova'), 'the text')
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    assert.equal(view.container.querySelector('aside'), null)
+    assert.equal(
+      ops.some((op) => op.kind === 'deliverableComments'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})

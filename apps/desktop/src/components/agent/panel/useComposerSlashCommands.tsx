@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 
+import { useMcpSlashPrompts } from '../../../mexerica/mcp-extras/useMcpSlashPrompts'
 import { t } from '../../../i18n'
 
 import {
@@ -41,9 +42,24 @@ export function useComposerSlashCommands(
   composingRef: RefObject<boolean>,
   onEdited: () => void,
   openModel?: () => void,
-  agent: { commands?: readonly AgentCommand[]; runtimeId?: string } = {},
+  agent: {
+    commands?: readonly AgentCommand[]
+    runtimeId?: string
+    teamId?: string
+    sessionId?: string
+    mcpServerIds?: readonly string[]
+    readOnly?: boolean
+  } = {},
 ) {
   const { commands: listedCommands, runtimeId } = agent
+  const mcp = useMcpSlashPrompts({
+    teamId: agent.teamId,
+    sessionId: agent.sessionId,
+    mcpServerIds: agent.mcpServerIds,
+    readOnly: agent.readOnly,
+    editorRef,
+    onEdited,
+  })
   const panelCommands = useContext(SlashCommandsContext)
   const [remembered, setRemembered] = useState(() => readAgentCommands(runtimeId))
   const agentCommands = listedCommands ?? remembered
@@ -68,7 +84,7 @@ export function useComposerSlashCommands(
   const matches =
     token === null || dismissed
       ? []
-      : matchSlashOptions(agentCommands, commands, token.query, token.leading, usage)
+      : matchSlashOptions(agentCommands, commands, token.query, token.leading, usage, mcp.prompts)
   const enterTarget = token ? slashEnterTarget(matches, token.query, { active, armed }) : null
   // With nothing picked yet, the row Enter would complete shows highlighted; the arrows start there.
   const shown = slashShownRow(matches, active, enterTarget)
@@ -135,6 +151,15 @@ export function useComposerSlashCommands(
 
       return
     }
+    if (option.kind === 'mcp-prompt') {
+      if (at && typed && el.contains(at.node)) {
+        at.node.replaceData(typed.start, at.end - typed.start, '')
+        onEdited()
+      }
+      mcp.openPrompt(option.prompt)
+
+      return
+    }
     if (!at || !typed || !el.contains(at.node)) return
     // Only the text: the agent runs the command once the message is sent.
     const spaced = /^\s/.test(at.node.data.slice(at.end))
@@ -178,18 +203,21 @@ export function useComposerSlashCommands(
   }
 
   const ui = (
-    <SlashCommandPicker
-      options={matches}
-      active={shown}
-      follow={armed}
-      anchor={anchor}
-      onSelect={select}
-      onActive={(index) => {
-        setActive(index)
-        setArmed(false)
-      }}
-      onClose={() => setDismissed(true)}
-    />
+    <>
+      <SlashCommandPicker
+        options={matches}
+        active={shown}
+        follow={armed}
+        anchor={anchor}
+        onSelect={select}
+        onActive={(index) => {
+          setActive(index)
+          setArmed(false)
+        }}
+        onClose={() => setDismissed(true)}
+      />
+      {mcp.dialog}
+    </>
   )
 
   /** Wraps a send so the agent commands in each sent message count as used. */

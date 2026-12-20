@@ -6,7 +6,7 @@ import { encodePastedText, pastedTextLabel } from '../../../lib/pastedText'
  * A long paste. The chip holds the block it sends, encoded once, so a copy or
  * an undo keeps it and a keystroke never re-reads the paste.
  */
-export function pastedTextChip(text: string): HTMLElement {
+export function pastedTextChip(text: string, chipLabel?: string): HTMLElement {
   const chip = document.createElement('span')
   const label = document.createElement('span')
   const remove = document.createElement('span')
@@ -16,7 +16,7 @@ export function pastedTextChip(text: string): HTMLElement {
   chip.dataset.pastedText = encodePastedText(text)
   chip.innerHTML = svg('file')
   label.className = 'atlas-mention-label'
-  label.textContent = pastedTextLabel(text)
+  label.textContent = chipLabel ?? pastedTextLabel(text)
   remove.className = 'atlas-mention-remove'
   remove.dataset.pastedTextRemove = ''
   remove.role = 'button'

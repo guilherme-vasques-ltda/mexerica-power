@@ -8,6 +8,7 @@ import {
   sameSkillEtags,
   skillSnapshotChanged,
 } from '@/mexerica/skill-validation/store-snapshot'
+import { gateSkillMutation, gateSkillReplay } from '@/mexerica/skill-approval/gate'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -28,6 +29,7 @@ import { MAX_SKILL_UPLOAD_BYTES } from './types'
 import type { SkillMutationAction } from '../metadata'
 import type { WriteCondition } from '../write-condition'
 import type { SkillMutationContext, SkillObject, SkillObjectWrite } from './types'
+import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
 import type { PriorSkillObject } from '@/mexerica/skill-validation/store-snapshot'
 
 const skillWriteFailed = () => new Error('The skill could not be saved')
@@ -38,14 +40,18 @@ export async function putSkillObject(
   body: Buffer,
   contentType: string | null | undefined,
   context: SkillMutationContext,
-): Promise<SkillObject> {
+): Promise<SkillObject & { warnings: SkillReadinessWarning[] }> {
+  let warnings: SkillReadinessWarning[] = []
   const [saved] = await putSkillObjects(scope, [{ key, body, contentType }], context, {
     stageAttachment: true,
+    onReadiness: (found) => {
+      warnings = found
+    },
   })
 
   if (!saved) throw new Error('Skill object mutation completed without an object')
 
-  return saved
+  return { ...saved, warnings }
 }
 
 /**
@@ -62,6 +68,7 @@ export async function putSkillObjects(
     expectedEtags?: Record<string, string>
     removeKeys?: string[]
     stageAttachment?: boolean
+    onReadiness?: (warnings: SkillReadinessWarning[]) => void
   } = {},
 ): Promise<SkillObject[]> {
   if (writes.length === 0) {
@@ -112,6 +119,7 @@ export async function putSkillObjects(
     throw new AppError(400, 'invalid_input', 'Invalid skill replacement')
 
   if (previousResult) {
+    await gateSkillReplay(previousResult, normalized, skillName, context.actor)
     if (previousResult.status !== 'applied') {
       throw new AppError(
         409,
@@ -129,7 +137,7 @@ export async function putSkillObjects(
       (!sameSkillEtags(beforeEtags, previousResult.afterEtags) && !leftByUpdate)
     )
       throw skillSnapshotChanged()
-    await checkStoredSkill(
+    const replayScan = await checkStoredSkill(
       normalized,
       keyPrefix,
       beforeObjects,
@@ -138,6 +146,8 @@ export async function putSkillObjects(
       removeKeys,
       options.stageAttachment,
     )
+
+    options.onReadiness?.(replayScan.warnings)
     const replayed: SkillObject[] = []
 
     for (const write of normalizedWrites) {
@@ -174,6 +184,8 @@ export async function putSkillObjects(
     removeKeys,
     options.stageAttachment,
   )
+
+  options.onReadiness?.(scan.warnings)
   const conditionFor = (key: string): WriteCondition => {
     const etag = beforeEtags[key]
 
@@ -213,6 +225,9 @@ export async function putSkillObjects(
     etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName))
 
   if (!sameSkillEtags(beforeEtags, await listEtags())) throw skillSnapshotChanged()
+  const held = await gateSkillMutation(mutation, normalizedWrites, removeKeys)
+
+  if (held) return held
   await repository.begin(mutation)
 
   const saved: SkillObject[] = []

@@ -49,14 +49,18 @@ test('with full access off, the coordinator MCP offers and handles the thirteen 
     'berga_director_settings',
     'berga_overview',
     'berga_propose_bot',
+    'berga_propose_loop_action',
     'berga_stop',
     'berga_tower',
     'list_agent_runtimes',
     'loop_list',
+    'loop_report',
     'loop_resolve',
     'loop_schedule',
     'mexerica_docs',
     'request_user_decision',
+    'workflow_stage_report',
+    'workflow_start',
   ]
   const own = new Set([...Object.keys(PERSONAL_AREA_TOOLS), 'save_memory', 'memory_get'])
   const handled = Object.keys(tools).sort((a, b) => a.localeCompare(b))

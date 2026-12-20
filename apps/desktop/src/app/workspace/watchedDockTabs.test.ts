@@ -1,12 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createWorkspaceTab } from '../workspaceTabFactory.ts'
 
+import { exposeDockBrowserTabs } from './store/dockBrowserTabs.ts'
 import { createWorkspaceState } from './store/workspaceState.ts'
 import { createWorkspaceStore } from './store/workspaceStore.ts'
-import { exposeDockBrowserTabs } from './store/dockBrowserTabs.ts'
 import {
+  agentWebviewPreferences,
   browserViewId,
   isWatchedDockTab,
   paneLayout,
@@ -158,6 +160,24 @@ test("an agent's tab opens unseen in its conversation's dock, painting at a desk
     1440,
   )
   assert.equal(isWatchedDockTab(tab.id), true)
+  assert.equal(
+    agentWebviewPreferences(tab.id),
+    `sandbox=yes,contextIsolation=yes,mexericaAgentTab=${tab.id}`,
+  )
+  assert.equal(agentWebviewPreferences('shown'), 'sandbox=yes,contextIsolation=yes')
+  // An explicit agent token from main overrides the fallback tabId in webpreferences.
+  setWatchedDockTab('explicit-tok-tab', {
+    width: 1440,
+    height: 900,
+    sessionId: 'chat',
+    agent: true,
+    agentToken: 'agent-tab-99',
+  })
+  assert.equal(
+    agentWebviewPreferences('explicit-tok-tab'),
+    'sandbox=yes,contextIsolation=yes,mexericaAgentTab=agent-tab-99',
+  )
+  setWatchedDockTab('explicit-tok-tab', null)
   assert.deepEqual(watchedTabsOf('chat'), [])
   setWatchedDockTab(tab.id, null)
   unregister()

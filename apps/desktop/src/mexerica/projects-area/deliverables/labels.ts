@@ -79,6 +79,15 @@ export function updatedLabel(iso: string): string {
   return t('Updated {date}', { date: formatted })
 }
 
+/** When a comment or reply was written, as a short date and time; empty when unknown. */
+export function commentDateLabel(iso: string): string {
+  const date = new Date(iso)
+
+  if (Number.isNaN(date.getTime())) return ''
+
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
+
 /** The text without its first heading when that heading only repeats the title shown above it. */
 export function withoutRepeatedTitle(content: string, title: string): string {
   const lines = content.split('\n')

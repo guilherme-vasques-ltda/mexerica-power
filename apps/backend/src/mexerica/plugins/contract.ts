@@ -139,7 +139,8 @@ export type Destination = {
   target: Target
   detail: string
   grants: Record<string, Grant>
-  actions: ('followUp' | 'stop')[]
+  /** `steer`: a busy agent can take a new instruction. Older servers never list it. */
+  actions: ('followUp' | 'stop' | 'steer')[]
   /** Bots that may read everything running in the project, not only their own tasks. */
   overview?: string[]
   /** The person's Mexerica project this connection's work shows in (MEP-620). */
@@ -148,12 +149,14 @@ export type Destination = {
 export type Connection = Destination & { version: string; permits?: Record<string, string> }
 export const permit = (connection: Connection, botId: string) =>
   connection.permits?.[botId] ?? connection.version
+export type StepErrorCode = 'reauthorization_required' | 'insufficient_scope'
 export type Step = StepInput & {
   label: string
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
   localStartedAt?: number
   remote?: Remote
   error?: string
+  errorCode?: StepErrorCode
 }
 export type Plan = {
   id: string
@@ -236,7 +239,8 @@ export const publicDestination = ({
   target,
   detail,
   grants,
-  actions,
+  actions:
+    target.provider === 'cursor' && actions.includes('followUp') ? [...actions, 'steer'] : actions,
   ...(overview?.length ? { overview } : {}),
   ...(mexericaProjectId ? { mexericaProjectId } : {}),
 })

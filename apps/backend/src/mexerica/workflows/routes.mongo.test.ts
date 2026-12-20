@@ -1,0 +1,370 @@
+// Workflows (MEP-1389) project routes against MongoDB: the capability contract, permissions,
+// visibility, team and project scoping, and removing a workflow with open runs.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { createProjectRoutes } from '@/mexerica/projects/routes'
+
+import { startRun } from './service'
+import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
+
+import type { NuphosTeamRole } from '@/lib/identity/types'
+import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
+import type { ProjectDoc } from '@/mexerica/projects/schema'
+import type { ProjectDeps } from '@/mexerica/projects/service'
+import type { ProjectStore } from '@/mexerica/projects/store'
+
+const teamA = new ObjectId().toHexString()
+const teamB = new ObjectId().toHexString()
+const ANA = new ObjectId().toHexString()
+const BIA = new ObjectId().toHexString()
+const CAIO = new ObjectId().toHexString()
+const NOW = new Date('2026-12-20T12:00:00.000Z')
+const projectA = '11111111-1111-4111-8111-111111111111'
+const projectB = '22222222-2222-4222-8222-222222222222'
+const membersOnly = '33333333-3333-4333-8333-333333333333'
+const sessionA = `wf-routes-${teamA}`
+
+function memoryStore(): ProjectStore {
+  const docs: ProjectDoc[] = []
+  const clone = <T>(value: T): T => structuredClone(value)
+
+  return {
+    list: async (teamId) => docs.filter((doc) => doc.teamId === teamId).map(clone),
+    get: async (teamId, id) =>
+      clone(docs.find((doc) => doc.teamId === teamId && doc._id === id) ?? null),
+    insert: async (doc) => {
+      docs.push(clone(doc))
+
+      return true
+    },
+    update: async (teamId, id, revision, changes, now) => {
+      const doc = docs.find((row) => row.teamId === teamId && row._id === id)
+
+      if (!doc || doc.revision !== revision) return null
+      Object.assign(doc, changes, { updatedAt: now, revision: doc.revision + 1 })
+
+      return clone(doc)
+    },
+    remove: async (teamId, id) => {
+      const at = docs.findIndex((row) => row.teamId === teamId && row._id === id)
+
+      if (at < 0) return false
+      docs.splice(at, 1)
+
+      return true
+    },
+  }
+}
+
+function project(over: Partial<ProjectDoc>): ProjectDoc {
+  return {
+    _id: projectA,
+    teamId: teamA,
+    name: 'Workflow project',
+    folder: 'workflow-project',
+    repos: [],
+    instructions: '',
+    visibility: 'team',
+    memberIds: [],
+    createdBy: ANA,
+    revision: 1,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...over,
+  }
+}
+
+const stage = {
+  key: 'work',
+  title: 'Work',
+  kind: 'agent_step',
+  timeoutMinutes: 60,
+  instructions: 'Do the work',
+}
+
+async function harness() {
+  const store = memoryStore()
+  let enabled = true
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  let who: { teamId: string; userId: string; role: NuphosTeamRole } = {
+    teamId: teamA,
+    userId: ANA,
+    role: 'EDITOR',
+  }
+
+  await store.insert(project({}))
+  await store.insert(project({ _id: projectB, name: 'Other', folder: 'other' }))
+  await store.insert(
+    project({
+      _id: membersOnly,
+      name: 'Members',
+      folder: 'members',
+      visibility: 'members',
+      memberIds: [ANA],
+    }),
+  )
+  const deps: Partial<ProjectDeps> & {
+    notes?: () => boolean
+    area?: () => boolean
+    management?: () => boolean
+    deliverables?: () => boolean
+    workflows?: () => boolean
+    move?: () => Promise<void>
+  } = {
+    store,
+    memberIds: async () => [ANA, BIA, CAIO],
+    now: () => NOW,
+    notes: () => false,
+    area: () => false,
+    management: () => false,
+    deliverables: () => false,
+    workflows: () => enabled,
+    removeNotes: async () => {},
+    move: async () => {},
+  }
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('teamId', who.teamId)
+    c.set('userId', who.userId)
+    c.set('teamRole', who.role)
+    await next()
+  })
+  app.route('/', createProjectRoutes(deps))
+  const call = (method: string, path: string, body?: unknown) =>
+    app.request(path, {
+      method,
+      ...(body === undefined
+        ? {}
+        : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
+    })
+
+  return {
+    call,
+    as: (userId: string, role: NuphosTeamRole = 'EDITOR', teamId = teamA) => {
+      who = { teamId, userId, role }
+    },
+    setEnabled: (value: boolean) => {
+      enabled = value
+    },
+  }
+}
+
+const createBody = (over: Record<string, unknown> = {}) => ({
+  name: 'Ship it',
+  sessionId: sessionA,
+  stages: [stage],
+  ...over,
+})
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await setupWorkflowIndexes()
+  })
+  beforeEach(async () => {
+    await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await agentConversations().deleteMany({ sessionId: sessionA })
+    await agentConversations().insertOne({
+      sessionId: sessionA,
+      teamId: teamA,
+      userId: ANA,
+      mexericaProjectId: projectA,
+      title: 'workflow',
+      firstMessage: 'hi',
+      messageCount: 0,
+      createdAt: NOW,
+      lastActiveAt: NOW,
+    })
+  })
+  afterAll(async () => {
+    await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await agentConversations().deleteOne({ sessionId: sessionA })
+    await closeDb()
+  })
+
+  test('contract both ways: capability and routes follow the server flag', async () => {
+    const { call, setEnabled } = await harness()
+
+    setEnabled(false)
+    expect(await (await call('GET', '/capabilities')).json()).not.toHaveProperty('projectWorkflows')
+    expect((await call('GET', `/${projectA}/workflows`)).status).toBe(404)
+    expect((await call('GET', `/${projectA}/workflows/workflow-templates`)).status).toBe(404)
+    setEnabled(true)
+    expect(await (await call('GET', '/capabilities')).json()).toHaveProperty('projectWorkflows', 1)
+    const list = await call('GET', `/${projectA}/workflows`)
+
+    expect(list.status).toBe(200)
+    expect(await list.json()).toEqual({ workflows: [], runs: [] })
+    const templates = (await (
+      await call('GET', `/${projectA}/workflows/workflow-templates`)
+    ).json()) as { templates: { id: string; stages: { key: string; kind: string }[] }[] }
+
+    expect(templates.templates.map((template) => template.id)).toEqual([
+      'triage-fix-approve-pr',
+      'incident-triage',
+      'review-and-publish',
+    ])
+    for (const template of templates.templates)
+      for (const step of template.stages) {
+        expect(typeof step.key).toBe('string')
+        expect(typeof step.kind).toBe('string')
+      }
+  })
+
+  test('a viewer cannot create, start or decide; an editor can', async () => {
+    const { call, as } = await harness()
+    const created = await call('POST', `/${projectA}/workflows`, createBody())
+
+    expect(created.status).toBe(201)
+    const workflow = (await created.json()) as { id: string }
+    const started = await call('POST', `/${projectA}/workflows/${workflow.id}/runs`, {})
+
+    expect(started.status).toBe(201)
+    const run = (await started.json()) as { id: string }
+
+    as(CAIO, 'VIEWER')
+    expect((await call('POST', `/${projectA}/workflows`, createBody())).status).toBe(403)
+    expect((await call('POST', `/${projectA}/workflows/${workflow.id}/runs`, {})).status).toBe(403)
+    expect(
+      (await call('POST', `/${projectA}/workflows/runs/${run.id}/decide`, { decision: 'cancel' }))
+        .status,
+    ).toBe(403)
+    expect(
+      (await call('PATCH', `/${projectA}/workflows/${workflow.id}`, { enabled: false })).status,
+    ).toBe(403)
+    expect((await call('DELETE', `/${projectA}/workflows/${workflow.id}`)).status).toBe(403)
+  })
+
+  test('a non-member of a members-only project and another team get 404', async () => {
+    const { call, as } = await harness()
+
+    as(BIA, 'EDITOR')
+    expect((await call('GET', `/${membersOnly}/workflows`)).status).toBe(404)
+    expect((await call('POST', `/${membersOnly}/workflows`, createBody())).status).toBe(404)
+    as(ANA, 'EDITOR', teamB)
+    expect((await call('GET', `/${projectA}/workflows`)).status).toBe(404)
+    expect((await call('POST', `/${projectA}/workflows`, createBody())).status).toBe(404)
+  })
+
+  test('a run id from another project in the same team answers 404', async () => {
+    const { call, as } = await harness()
+    const created = (await (await call('POST', `/${projectA}/workflows`, createBody())).json()) as {
+      id: string
+    }
+    const run = (await (
+      await call('POST', `/${projectA}/workflows/${created.id}/runs`, {})
+    ).json()) as { id: string }
+
+    as(ANA, 'EDITOR')
+    expect(
+      (
+        await call('POST', `/${projectB}/workflows/runs/${run.id}/decide`, {
+          decision: 'cancel',
+        })
+      ).status,
+    ).toBe(404)
+    expect((await call('POST', `/${projectB}/workflows/runs/${run.id}/pause`)).status).toBe(404)
+  })
+
+  test('starting a run past 20 open runs answers 409 too_many_runs', async () => {
+    const { call } = await harness()
+    const created = (await (await call('POST', `/${projectA}/workflows`, createBody())).json()) as {
+      id: string
+    }
+
+    for (let index = 0; index < 20; index += 1)
+      await startRun(
+        { teamId: teamA, projectId: projectA, workflowId: created.id, startedBy: ANA },
+        NOW,
+      )
+    const res = await call('POST', `/${projectA}/workflows/${created.id}/runs`, {})
+
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ error: { code: 'too_many_runs' } })
+  })
+
+  test('removing a workflow is refused while it has an open run, then works', async () => {
+    const { call } = await harness()
+    const created = (await (await call('POST', `/${projectA}/workflows`, createBody())).json()) as {
+      id: string
+    }
+    const run = (await (
+      await call('POST', `/${projectA}/workflows/${created.id}/runs`, {})
+    ).json()) as { id: string }
+
+    expect((await call('DELETE', `/${projectA}/workflows/${created.id}`)).status).toBe(409)
+    const cancelled = await call('POST', `/${projectA}/workflows/runs/${run.id}/cancel`)
+
+    expect(cancelled.status).toBe(200)
+    expect(await cancelled.json()).toMatchObject({ status: 'cancelled' })
+    expect((await call('DELETE', `/${projectA}/workflows/${created.id}`)).status).toBe(204)
+  })
+
+  test('presenters strip gate headers and keep every gate readable', async () => {
+    const previous = config.mexericaScheduledGate.httpGatesEnabled
+
+    config.mexericaScheduledGate.httpGatesEnabled = true
+    try {
+      const { call } = await harness()
+      const created = (await (
+        await call(
+          'POST',
+          `/${projectA}/workflows`,
+          createBody({
+            stages: [
+              {
+                key: 'check',
+                title: 'Check',
+                kind: 'gate_check',
+                timeoutMinutes: 5,
+                gate: { kind: 'http', url: 'https://example.com/check', method: 'GET' },
+              },
+            ],
+          }),
+        )
+      ).json()) as { id: string }
+
+      await workflows().updateOne(
+        { _id: new ObjectId(created.id) },
+        { $set: { 'stages.0.gate.headers': { Authorization: 'Bearer secret-token' } } },
+      )
+      const listed = (await (await call('GET', `/${projectA}/workflows`)).json()) as {
+        workflows: { stages: { gate?: Record<string, unknown> }[] }[]
+      }
+      const gate = listed.workflows[0]!.stages[0]!.gate!
+
+      expect(gate.kind).toBe('http')
+      expect(gate.url).toBe('https://example.com/check')
+      expect(gate).not.toHaveProperty('headers')
+      expect(JSON.stringify(listed)).not.toContain('secret-token')
+    } finally {
+      config.mexericaScheduledGate.httpGatesEnabled = previous
+    }
+  })
+
+  test('enabling and disabling a workflow is reflected in the list and on start', async () => {
+    const { call } = await harness()
+    const created = (await (await call('POST', `/${projectA}/workflows`, createBody())).json()) as {
+      id: string
+    }
+    const patched = await call('PATCH', `/${projectA}/workflows/${created.id}`, { enabled: false })
+
+    expect(patched.status).toBe(200)
+    expect(await patched.json()).toMatchObject({ enabled: false })
+    expect((await call('POST', `/${projectA}/workflows/${created.id}/runs`, {})).status).toBe(409)
+    const listed = (await (await call('GET', `/${projectA}/workflows`)).json()) as {
+      workflows: { enabled: boolean }[]
+    }
+
+    expect(listed.workflows[0]?.enabled).toBe(false)
+  })
+})

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">การกระทำเมื่อปัด</string>
+    <string name="mexerica_swipe_right">ปัดไปทางขวา</string>
+    <string name="mexerica_swipe_left">ปัดไปทางซ้าย</string>
+    <string name="mexerica_swipe_full">ปัดจนสุด</string>
+    <string name="mexerica_swipe_full_help">ในรายการ Bots ปัดจนสุดเพื่อทำการโดยไม่ต้องแตะปุ่ม การเก็บถาวรบอทยังคงถามยืนยันก่อน</string>
+    <string name="mexerica_swipe_none">ไม่มี</string>
+</resources>

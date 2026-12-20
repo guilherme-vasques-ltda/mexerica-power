@@ -8,7 +8,11 @@ import { fileNameFromPath } from './textUtils.ts'
 
 import type { Message } from './model'
 import type { TransferUploadPart } from './parts'
-import type { AgentMessageMention } from '../../../api/agent-types'
+import type {
+  AgentMessageMention,
+  AgentMessageModelHint,
+  AgentMessageReply,
+} from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { UserInfo } from '../../../types'
 
@@ -33,6 +37,8 @@ export function makeAttachmentTurn(
     turnKind,
     currentUser,
     mentions,
+    replyTo,
+    modelHint,
     previews,
     handoff,
     draftMessageId,
@@ -41,6 +47,9 @@ export function makeAttachmentTurn(
     currentUser?: UserInfo | null
     /** The composer's mention chips: the server resolves them, this shows them meanwhile. */
     mentions?: AgentMessageMention[]
+    replyTo?: AgentMessageReply
+    /** Mexerica (MEP-1380): the model asked for this request's subtasks. */
+    modelHint?: AgentMessageModelHint
     previews?: Readonly<Record<string, string>>
     /** An instruction for the bot that the chat never draws. */
     handoff?: CloudSetupHandoffPart
@@ -53,7 +62,14 @@ export function makeAttachmentTurn(
   markMessageSent(messageId)
   const createdAt = Date.now()
   const sender = optimisticSenderMetadata(currentUser, createdAt)
-  const metadata = sender && mentions?.length ? { ...sender, mentions } : sender
+  const metadata = sender
+    ? {
+        ...sender,
+        ...(mentions?.length ? { mentions } : {}),
+        ...(replyTo ? { replyTo } : {}),
+        ...(modelHint ? { modelHint } : {}),
+      }
+    : undefined
   const optimisticPart = (): TransferUploadPart => ({
     type: 'transfer-upload',
     groupId: '',

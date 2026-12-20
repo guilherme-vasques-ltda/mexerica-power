@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
+          "version": "repo-file-v1:sha256:c391ab03242897e40bc6e2d4a62e2f534fb922379bfff5fde6dcc3f9ac3daed9"
         }
       ]
     },
@@ -188,7 +188,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/browser-tabs.test.ts",
-          "version": "repo-file-v1:sha256:dfabcec75ad3174a2c6784a34fe5f3030cc5b69bccbc3b054be37c317839fb6c"
+          "version": "repo-file-v1:sha256:354da20d1ecf2d953b04654b4557a0836b66da937847d433c704cc618c65d5a4"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts",
@@ -412,7 +412,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
+          "version": "repo-file-v1:sha256:2c3b36a01abf06e44db15f92d2cd51e707eba1a4167c0c9f85fa03c2348bde56"
         }
       ]
     },
@@ -444,7 +444,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
+          "version": "repo-file-v1:sha256:2c3b36a01abf06e44db15f92d2cd51e707eba1a4167c0c9f85fa03c2348bde56"
         }
       ]
     },
@@ -454,7 +454,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
+          "version": "repo-file-v1:sha256:c391ab03242897e40bc6e2d4a62e2f534fb922379bfff5fde6dcc3f9ac3daed9"
         }
       ]
     },

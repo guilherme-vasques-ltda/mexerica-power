@@ -23,12 +23,14 @@ import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
 import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
+import { startConversationFileMoveSweep } from '@/mexerica/conversation-move/carry-files'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
+import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
@@ -39,9 +41,12 @@ import {
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
+import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
+import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
@@ -220,6 +225,7 @@ app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/mexerica-calendly-hooks', calendlyHookRoutes)
 app.route('/mexerica-calendly', createCalendlyNoticeRoutes(requireAuth))
+app.route('/mexerica-search', createMessageSearchRoutes({ verifyTeamId: resolveVerifiedTeamId }))
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)
@@ -288,17 +294,25 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startWorkflowSweeper()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
   })
   startComposioCatalogRefresh()
+  startMessageSearchBackfill()
+  startConversationFileMoveSweep()
 }
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopWorkflowSweeper()
   stopIdleCompactionSweeper()
-  await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
+  await Promise.allSettled([
+    stopMessageSearchBackfill(),
+    stopSlackDecisionReconcileSweep?.(),
+    stopAutopilotScheduler(),
+  ])
 }

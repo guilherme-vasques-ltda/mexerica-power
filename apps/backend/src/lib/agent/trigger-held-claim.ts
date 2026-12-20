@@ -5,6 +5,50 @@ import type { AgentTrigger } from './trigger-db'
 /** Deliveries kept for one window; past this the oldest are dropped, and the drop is visible. */
 export const HELD_DELIVERIES_MAX = 20
 
+export type HeldDeliveryMeta = {
+  source: string
+  event?: string
+  deliveryId?: string
+}
+
+export type HeldDeliveryEntry = {
+  __held: true
+  __heldAt: Date
+  payload: unknown
+  meta?: HeldDeliveryMeta
+}
+
+export type ClaimedWindow =
+  | { payload: unknown; coalesced: false; meta?: HeldDeliveryMeta }
+  | { payload: unknown; coalesced: true; deliveryIds: string[] }
+  | { waitSeconds: number }
+
+export function wrapHeldDelivery(payload: unknown, meta?: HeldDeliveryMeta): HeldDeliveryEntry {
+  return {
+    __held: true,
+    __heldAt: new Date(),
+    payload,
+    ...(meta ? { meta } : {}),
+  }
+}
+
+export function unwrapHeldDelivery(raw: unknown): { payload: unknown; meta?: HeldDeliveryMeta } {
+  if (
+    raw !== null &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    (raw as Record<string, unknown>).__held === true &&
+    (raw as Record<string, unknown>).__heldAt instanceof Date &&
+    Object.hasOwn(raw, 'payload')
+  ) {
+    const entry = raw as HeldDeliveryEntry
+
+    return { payload: entry.payload, ...(entry.meta ? { meta: entry.meta } : {}) }
+  }
+
+  return { payload: raw }
+}
+
 /**
  * Opens the Trigger's `minIntervalSeconds` window for a fire now, or says how long until it
  * opens. When it opens, everything held while it was closed is taken, in arrival order, and
@@ -13,7 +57,8 @@ export const HELD_DELIVERIES_MAX = 20
 export async function claimWindow(
   trigger: AgentTrigger,
   payload?: unknown,
-): Promise<{ payload: unknown } | { waitSeconds: number }> {
+  meta?: HeldDeliveryMeta,
+): Promise<ClaimedWindow> {
   const cooldownSeconds = trigger.minIntervalSeconds ?? 0
   const now = new Date()
   const claimed = await agentTriggers().findOneAndUpdate(
@@ -33,13 +78,36 @@ export async function claimWindow(
 
     return { waitSeconds: Math.max(1, Math.ceil(cooldownSeconds - elapsed)) }
   }
+
   const deliveries = [
     ...(claimed.heldDeliveries ?? []),
-    ...(payload === undefined ? [] : [payload]),
+    ...(payload === undefined ? [] : [wrapHeldDelivery(payload, meta)]),
   ]
 
-  // One delivery goes as it came; several go together so the template sees them all.
+  if (deliveries.length <= 1) {
+    const only = unwrapHeldDelivery(deliveries[0])
+
+    return {
+      payload: only.payload,
+      coalesced: false,
+      ...(only.meta ? { meta: only.meta } : {}),
+    }
+  }
+
+  const unwrapped = deliveries.map(unwrapHeldDelivery)
+  const deliveryIds = unwrapped.flatMap((entry) =>
+    entry.meta?.deliveryId ? [entry.meta.deliveryId] : [],
+  )
+
+  // Several deliveries go together without singular source/event attribution;
+  // deliveryIds lets templates reference every delivery in the batch.
   return {
-    payload: deliveries.length > 1 ? { coalesced: deliveries.length, deliveries } : deliveries[0],
+    payload: {
+      coalesced: unwrapped.length,
+      deliveries: unwrapped.map((entry) => entry.payload),
+      ...(deliveryIds.length > 0 ? { deliveryIds } : {}),
+    },
+    coalesced: true,
+    deliveryIds,
   }
 }

@@ -13,7 +13,9 @@ import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 import type { UIMessage } from 'ai'
 
 import { getNuphosUserById } from '@/lib/identity/auth'
+import { parseModelHint } from '@/mexerica/model-hint'
 import { logError } from '@/lib/observability'
+import { resolveSessionReplyQuote } from '@/mexerica/quote/resolve-reply-quote'
 
 /**
  * `deviceId` is client-claimed, so it only counts when registered to this user.
@@ -99,9 +101,31 @@ export async function attributeAppMessages(
   // attributes the message records its sender as a participant. `$addToSet`
   // makes the repeat on every later turn a no-op.
   if (fresh && actorId !== ownerId) await addConversationParticipants(sessionId, [actorId])
+  if (fresh && last) {
+    const modelHint = parseModelHint(
+      (last.metadata as { modelHint?: unknown } | undefined)?.modelHint,
+    )
+
+    if (modelHint) fresh.modelHint = modelHint
+  }
   if (fresh && last && teamId) await attachMentions(fresh, last, sessionId, teamId, actorId)
+  if (fresh && last) await attachReplyQuote(fresh, last, sessionId, ownerId)
 
   restoreAppMessageMetadata(messages, stored, fresh)
+}
+
+async function attachReplyQuote(
+  fresh: MessageMetadata,
+  message: UIMessage,
+  sessionId: string,
+  ownerId: string,
+) {
+  const claimed = (message.metadata as { replyTo?: unknown } | undefined)?.replyTo
+
+  if (claimed === undefined) return
+  const replyTo = await resolveSessionReplyQuote({ sessionId, ownerId }, claimed)
+
+  if (replyTo) fresh.replyTo = replyTo
 }
 
 /** The composer's mention chips, as ids on the client's metadata, become trusted mentions. */

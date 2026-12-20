@@ -135,6 +135,9 @@ export async function runOpenConversation(
       canManage: detail.canManage === true ? true : undefined,
       canArchive: detail.canArchive,
       ...(detail.berga ? { berga: true } : {}),
+      ...(detail.kind !== 'channel' && (detail.avatar != null || detail.berga)
+        ? { isBot: true }
+        : {}),
       archived: detail.archivedAt ? true : undefined,
       watching: detail.watching,
       slackThread: detail.slackThread ?? null,

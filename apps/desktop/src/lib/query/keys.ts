@@ -34,6 +34,10 @@ export const queryKeys = {
   agentSessions: (teamId: string) => [...queryKeys.team(teamId), 'agent-sessions'] as const,
   catalogApproval: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'mcp-catalog-approval', sessionId] as const,
+  mcpElicitations: (teamId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'mcp-elicitations', sessionId] as const,
+  mcpPrompts: (teamId: string, sessionId: string, mcpServerIds: readonly string[] = []) =>
+    [...queryKeys.team(teamId), 'mcp-prompts', sessionId, ...mcpServerIds] as const,
   /** The people in one chat. */
   participants: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'participants', sessionId] as const,
@@ -68,6 +72,9 @@ export const queryKeys = {
   /** The model a runtime answers with by default. Under `runtimeInstances`, like its status. */
   runtimeModel: (teamId: string, runtimeId: string) =>
     [...queryKeys.runtimeInstances(teamId), runtimeId, 'model'] as const,
+  /** The models a runtime offers for the composer's @ menu. */
+  runtimeMentionModels: (teamId: string, runtimeId: string) =>
+    [...queryKeys.runtimeInstances(teamId), runtimeId, 'mention-models'] as const,
   runtimeMetrics: (teamId: string, runtimeId: string, hours: number) =>
     [...queryKeys.team(teamId), 'runtime-metrics', runtimeId, hours] as const,
   runtimeFallback: (teamId: string) => [...queryKeys.team(teamId), 'runtime-fallback'] as const,

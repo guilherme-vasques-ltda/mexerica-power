@@ -17,6 +17,8 @@ import {
   planLoop,
 } from './policy'
 import { loops } from './store'
+import { parseVerdictRecord } from './verdict'
+import { recordLoopVerdictWith } from './verdict-write'
 
 import type { LoopRequest, LoopStatus } from './policy'
 import type { Loop } from './store'
@@ -147,6 +149,14 @@ export async function listLoops(scope: LoopScope, now = new Date()): Promise<Loo
     .toArray()
 }
 
+/** Records an intermediate structured `## Verdict` / `## Veredito` snapshot on an open loop. */
+export const recordLoopVerdict = (
+  scope: LoopScope,
+  id: string,
+  report: string,
+  now = new Date(),
+): Promise<Loop> => recordLoopVerdictWith(() => getLoop(scope, id), report, now)
+
 /** Ends a loop for good. Settling one that already ended with the same outcome changes nothing. */
 export async function settleLoop(
   scope: LoopScope,
@@ -154,57 +164,108 @@ export async function settleLoop(
   outcome: Outcome,
   note: string | undefined,
   now = new Date(),
+  expectedUpdatedAt?: Date,
 ): Promise<Loop> {
-  const existing = await getLoop(scope, id)
   const status = END_STATUS[outcome]
 
-  if (!OPEN_STATUSES.includes(existing.status)) {
-    if (existing.status === status) return existing
-    throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const existing = await getLoop(scope, id)
+
+    if (!OPEN_STATUSES.includes(existing.status)) {
+      if (existing.status === status && !expectedUpdatedAt) return existing
+      throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
+    }
+    if (expectedUpdatedAt && existing.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+      throw new AppError(409, 'loop_conflict', 'The loop changed. Retry.')
+    }
+    const verdict = note
+      ? (parseVerdictRecord(note, existing.verdict, now) ?? undefined)
+      : undefined
+    const ended = await endLoop(
+      existing,
+      status,
+      note?.trim() || outcome,
+      now,
+      undefined,
+      verdict,
+      existing.updatedAt,
+    )
+
+    if (ended) {
+      await withdrawCheck(ended, now)
+      logEvent('info', 'mexerica.loop.ended', { loop_id: id, status })
+
+      return ended
+    }
+    if (expectedUpdatedAt) throw loopConflict()
   }
-  await withdrawCheck(existing, now)
-  const ended = await endLoop(existing, status, note?.trim() || outcome, now)
 
-  if (!ended) return getLoop(scope, id)
-  logEvent('info', 'mexerica.loop.ended', { loop_id: id, status })
-
-  return ended
+  throw loopConflict()
 }
 
-export async function pauseLoop(owner: LoopOwner, id: string, now = new Date()): Promise<Loop> {
+const loopConflict = () => new AppError(409, 'loop_conflict', 'The loop changed. Retry.')
+const updatedFilter = (expected?: Date) => (expected ? { updatedAt: expected } : {})
+
+function checkExpected(existing: Loop, expected?: Date): void {
+  if (expected && existing.updatedAt.getTime() !== expected.getTime()) throw loopConflict()
+}
+
+export async function pauseLoop(
+  owner: LoopOwner,
+  id: string,
+  now = new Date(),
+  expectedUpdatedAt?: Date,
+): Promise<Loop> {
   const existing = await getLoop(owner, id)
 
   if (existing.status === 'paused') return existing
   if (existing.status !== 'active')
     throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
+  checkExpected(existing, expectedUpdatedAt)
   const paused = await loops().findOneAndUpdate(
-    { _id: existing._id, status: 'active' },
+    { _id: existing._id, status: 'active', ...updatedFilter(expectedUpdatedAt) },
     { $set: { status: 'paused', updatedAt: now } },
     { returnDocument: 'after' },
   )
 
+  if (!paused && expectedUpdatedAt) throw loopConflict()
   if (paused) await withdrawCheck(paused, now)
 
   return getLoop(owner, id)
 }
 
 /** Picks up where it stopped: the next check after the wait the loop had reached. */
-export async function resumeLoop(owner: LoopOwner, id: string, now = new Date()): Promise<Loop> {
+export async function resumeLoop(
+  owner: LoopOwner,
+  id: string,
+  now = new Date(),
+  expectedUpdatedAt?: Date,
+): Promise<Loop> {
   const existing = await getLoop(owner, id)
 
   if (existing.status === 'active') return existing
   if (existing.status !== 'paused')
     throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
+  checkExpected(existing, expectedUpdatedAt)
   const next = nextCheckAt(existing, now)
 
   if (!next) {
-    await endLoop(existing, 'exhausted', 'deadline reached while paused', now, ['paused'])
+    const ended = await endLoop(
+      existing,
+      'exhausted',
+      'deadline reached while paused',
+      now,
+      ['paused'],
+      undefined,
+      expectedUpdatedAt,
+    )
+
+    if (!ended && expectedUpdatedAt) throw loopConflict()
 
     return getLoop(owner, id)
   }
-  // A check still being delivered is followed by the next one as usual.
   const resumed = await loops().findOneAndUpdate(
-    { _id: existing._id, status: 'paused' },
+    { _id: existing._id, status: 'paused', ...updatedFilter(expectedUpdatedAt) },
     {
       $set: {
         status: 'active',
@@ -217,10 +278,15 @@ export async function resumeLoop(owner: LoopOwner, id: string, now = new Date())
     { returnDocument: 'after' },
   )
 
+  if (!resumed && expectedUpdatedAt) throw loopConflict()
   if (resumed && !resumed.reminderId) await scheduleCheck(resumed, now)
 
   return getLoop(owner, id)
 }
 
-export const removeLoop = (owner: LoopOwner, id: string, now = new Date()) =>
-  settleLoop(owner, id, 'cancelled', 'removed by its owner', now)
+export const removeLoop = (
+  owner: LoopOwner,
+  id: string,
+  now = new Date(),
+  expectedUpdatedAt?: Date,
+) => settleLoop(owner, id, 'cancelled', 'removed by its owner', now, expectedUpdatedAt)

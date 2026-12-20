@@ -12,7 +12,7 @@ import { oidPattern } from './paths.ts'
 
 const execute = promisify(execFile)
 
-function gitArgs(root: string, args: string[]) {
+export function gitArgs(root: string, args: string[]) {
   return [
     '-c',
     'core.fsmonitor=false',
@@ -56,10 +56,11 @@ async function run(
   args: string[],
   timeout: number,
   identity: NodeJS.ProcessEnv = {},
+  maxBuffer = 2 * 1024 * 1024,
 ) {
   const { stdout } = await execute('git', gitArgs(root, args), {
     timeout,
-    maxBuffer: 2 * 1024 * 1024,
+    maxBuffer,
     windowsHide: true,
     shell: false,
     env: gitEnv(identity),
@@ -113,9 +114,20 @@ export async function* gitStatusRecords(root: string, detailed = false) {
 }
 
 type ReadOperation =
-  'worktree' | 'rev-parse' | 'status' | 'rev-list' | 'config' | 'check-ref-format' | 'cat-file'
+  | 'worktree'
+  | 'rev-parse'
+  | 'status'
+  | 'rev-list'
+  | 'config'
+  | 'check-ref-format'
+  | 'cat-file'
+  | 'diff'
+  | 'merge-base'
+  | 'ls-files'
 export const inspectGit = (root: string, operation: ReadOperation, ...args: string[]) =>
   run(root, [operation, ...args], 5000)
+export const inspectGitLarge = (root: string, operation: ReadOperation, ...args: string[]) =>
+  run(root, [operation, ...args], 20_000, {}, 8 * 1024 * 1024)
 
 export async function verifyGitConfig(root: string) {
   const config = await inspectGit(root, 'config', '--null', '--list', '--includes')

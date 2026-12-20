@@ -168,7 +168,7 @@ function withTeam(properties?: Record<string, unknown>): Record<string, unknown>
 export function captureMain(event: string, properties?: Record<string, unknown>): void {
   try {
     const currentDistinctId = distinctId
-    const stamped = withTeam(properties)
+    const stamped = redactDeep(withTeam(properties))
 
     runWithClient((ph) => ph.capture({ distinctId: currentDistinctId, event, properties: stamped }))
   } catch {

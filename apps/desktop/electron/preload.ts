@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
 import { draftPreloadApi } from './mexerica/draft-preload'
+import { windowCaptureApi } from './mexerica/window-capture-preload'
 import { agentApi } from './preload-parts/api-agent'
 import { appConfigApi } from './preload-parts/api-app-config'
 import { awsApi } from './preload-parts/api-aws'
@@ -41,6 +42,7 @@ import { webhooksApi } from './preload-parts/api-webhooks'
 import { whatsappApi } from './preload-parts/api-whatsapp'
 import { windowSessionApi } from './preload-parts/api-window-session'
 import { lockSubFrame } from './preload-parts/subframe-lock'
+import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 const api = {
   ...draftPreloadApi,
@@ -48,9 +50,11 @@ const api = {
   ...localDiagnosticsApi,
   ...localTerminalApi,
   ...projectWorkspaceApi,
+  ...mobileSimulatorApi,
   ...k8sAppApi,
   ...teamApi,
   ...voiceApi,
+  ...windowCaptureApi,
   ...cloudflareApi,
   ...cloudAccountsApi,
   ...databasesApi,

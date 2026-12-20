@@ -69,6 +69,7 @@ import type { WindowTeamApi } from './api/window-team.ts'
 import type { WindowVaultApi } from './api/window-vault.ts'
 import type { WindowVercelApi } from './api/window-vercel.ts'
 import type { WindowWebhooksApi } from './api/window-webhooks.ts'
+import type { WindowMobileSimulatorApi } from '../shared/mexerica/mobile-simulator.ts'
 import type { WindowProjectWorkspacesApi } from './mexerica/project-workspaces/contract.ts'
 import type { WindowBotBridgeApi } from '../shared/mexerica/bot-bridge.ts'
 
@@ -113,6 +114,7 @@ declare global {
       WindowAgentApi &
       WindowShellApi &
       WindowProjectWorkspacesApi &
+      WindowMobileSimulatorApi &
       WindowInstructionsApi &
       WindowWebhooksApi &
       WindowMcpServersApi &

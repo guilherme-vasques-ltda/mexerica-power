@@ -7,6 +7,8 @@ import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
 
+import { mexericaPromptContext } from '@/mexerica/turn-undo/prompt-context'
+
 import { registry } from './agent-chat-registry'
 import {
   setClaudeCodeAutonomousPermissionHandler,
@@ -274,7 +276,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           instructionsUpdate: update.text,
           projectMemory,
           computerWaitDelivery,
-          ...(args.executionId ? { executionId: args.executionId } : {}),
+          ...mexericaPromptContext(args, session),
         },
         attachments,
         personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,

@@ -7,7 +7,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L286-L295",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L294-L303",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:d8335ce39c9782b29e82e3ee2d722b6739b444b10e80d6a0734715dcd33196aa"
+          "version": "repo-file-v1:sha256:b17c70239dfd1807d8bc295b71d137ba9403781777edb8259e675ac9977f0ba7"
         }
       ]
     },
@@ -556,11 +556,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/context-budget.ts",
-          "version": "repo-file-v1:sha256:c90d12a1eb60b346e20cbdd5cf485b60d1ef519a738a28725a77de2252284414"
+          "version": "repo-file-v1:sha256:36a74eb41ce007684598d6a30c48c4346734d9f7a35dc6e0849122b4fd77a20f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/context-budget.test.ts",
-          "version": "repo-file-v1:sha256:c59524199e551ea213954e1ada6df6b5493181d15674fce78348d178f1589e2c"
+          "version": "repo-file-v1:sha256:67b8edd0a514cdc583ace0c7bcf05a71fd3cd5f9dc4f37f1afd1010ffced3f54"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts",
@@ -624,7 +624,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:4422fd934062db30e2ec64a0c214df218d29f44b6bf7214d45d6d49338bd51cd"
+          "version": "repo-file-v1:sha256:7a3af408e02c4713d905716507534015a48e7d60489533dc33dd2c51282e577a"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
@@ -660,7 +660,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
-          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+          "version": "repo-file-v1:sha256:91ae799163f4960182ed22d070df5f9d610d0ad05aff2542b571cf85a02186f0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/instructions.ts",
@@ -815,7 +815,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L286-L295",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L294-L303",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -826,7 +826,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:d8335ce39c9782b29e82e3ee2d722b6739b444b10e80d6a0734715dcd33196aa"
+          "version": "repo-file-v1:sha256:b17c70239dfd1807d8bc295b71d137ba9403781777edb8259e675ac9977f0ba7"
         }
       ]
     },
