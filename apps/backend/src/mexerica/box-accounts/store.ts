@@ -147,12 +147,49 @@ export async function markBoxAccountKeyRejected(account: Owner, now: Date) {
 }
 
 /** Takes `next` only while nobody reserved since `account` was read; false when someone did. */
+/** Matches the account only while its usage is still the day and revision that were read. */
+const asRead = (account: BoxAccount) => ({
+  _id: account._id,
+  teamId: account.teamId,
+  'usage.rev': account.usage ? account.usage.rev : { $exists: false },
+  'usage.day': account.usage ? account.usage.day : { $exists: false },
+})
+
 export async function reserveBoxUsage(account: BoxAccount, next: BoxAccountUsage) {
-  const rev = account.usage ? account.usage.rev : { $exists: false }
-  const { matchedCount } = await boxAccountsCollection().updateOne(
-    { _id: account._id, teamId: account.teamId, 'usage.rev': rev },
-    { $set: { usage: next } },
-  )
+  const { matchedCount } = await boxAccountsCollection().updateOne(asRead(account), {
+    $set: { usage: next },
+  })
+
+  return matchedCount === 1
+}
+
+/**
+ * Adds an ended machine's spending to `today`, on the usage that was read only: added to the same
+ * day, or starting `today` over an older one. Unknown spending marks the day unmeasured.
+ */
+export async function chargeBoxUsage(
+  account: BoxAccount,
+  today: BoxAccountUsage,
+  usd: number | undefined,
+): Promise<boolean> {
+  const unmeasured = usd === undefined ? { unmeasured: true } : {}
+  const update =
+    account.usage?.day === today.day
+      ? {
+          $inc: { 'usage.usd': usd ?? 0, 'usage.rev': 1 },
+          ...(usd === undefined ? { $set: { 'usage.unmeasured': true } } : {}),
+        }
+      : {
+          $set: {
+            usage: {
+              ...today,
+              usd: (today.usd ?? 0) + (usd ?? 0),
+              ...unmeasured,
+              rev: today.rev + 1,
+            },
+          },
+        }
+  const { matchedCount } = await boxAccountsCollection().updateOne(asRead(account), update)
 
   return matchedCount === 1
 }

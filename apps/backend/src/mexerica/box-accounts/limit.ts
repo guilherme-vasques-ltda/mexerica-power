@@ -196,17 +196,16 @@ function withOperation(
   }
 }
 
-/** Stores the account's next usage, reading it again while another write gets there first. */
-export async function reserveOnAccount(
-  deps: AccountLimitDeps,
+/** Writes on the account's usage as read, reading it again while another write gets there first. */
+export async function writeOnAccount(
+  deps: Pick<AccountLimitDeps, 'accounts'>,
   where: { teamId: string; provider: string; accountId?: string },
-  next: (account: BoxAccount) => Promise<BoxAccountUsage>,
+  write: (account: BoxAccount) => Promise<boolean>,
 ): Promise<void> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const account = accountFor(await deps.accounts(where.teamId, where.provider), where.accountId)
 
-    if (!account) return
-    if (await deps.reserve(account, await next(account))) return
+    if (!account || (await write(account))) return
   }
   throw new AppError(503, 'box_account_busy', 'The account is busy. Try again in a moment.')
 }
@@ -290,10 +289,10 @@ export function accountUse(deps: AccountLimitDeps = defaultAccountLimitDeps()) {
     if (provider === 'instabox' || !SPENDING.includes(action)) return
     const where = { teamId: ctx.teamId, provider, accountId: spend.accountId }
 
-    await reserveOnAccount(deps, where, async (account) => {
+    await writeOnAccount(deps, where, async (account) => {
       const op = await operation(deps, account, provider, action, spend)
 
-      return withOperation(usageToday(account, op.now), op)
+      return deps.reserve(account, withOperation(usageToday(account, op.now), op))
     })
   }
 }
