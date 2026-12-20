@@ -69,14 +69,23 @@ exec '${realGit}' "$@"
       [
         `fatal: Authentication failed for https://x-access-token:${TOKEN}@github.com/acme/app.git\n`,
         'auth',
+        'GitHub authentication failed',
       ],
-      ['! [rejected] main -> main (non-fast-forward)\nfailed to push some refs\n', 'rejected'],
-      ['fatal: unable to access: Could not resolve host: github.com\n', 'network'],
-      ['remote: Repository not found.\n', 'not-found'],
-      ['fatal: something unexpected\n', 'unknown'],
+      [
+        '! [rejected] main -> main (non-fast-forward)\nfailed to push some refs\n',
+        'rejected',
+        'The branch was rejected by GitHub',
+      ],
+      [
+        'fatal: unable to access: Could not resolve host: github.com\n',
+        'network',
+        'GitHub is unreachable',
+      ],
+      ['remote: Repository not found.\n', 'not-found', 'GitHub repository was not found'],
+      ['fatal: something unexpected\n', 'unknown', 'Git command failed'],
     ] as const
 
-    for (const [stderr, kind] of cases) {
+    for (const [stderr, kind, message] of cases) {
       await writeFile(log, '')
       await writeFile(stderrFile, stderr)
       await assert.rejects(
@@ -84,11 +93,7 @@ exec '${realGit}' "$@"
         (error: unknown) => {
           assert.ok(error instanceof GithubGitError)
           assert.equal(error.kind, kind)
-          assert.ok(!error.message.includes(TOKEN))
-          assert.ok(!error.message.includes('fatal'))
-          assert.ok(!error.message.includes('x-access-token'))
-          assert.ok(!error.message.includes('non-fast-forward'))
-          assert.ok(!error.message.includes('github.com'))
+          assert.equal(error.message, message)
 
           return true
         },
