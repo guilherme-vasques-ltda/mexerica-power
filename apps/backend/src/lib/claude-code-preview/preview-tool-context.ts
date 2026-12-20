@@ -26,6 +26,7 @@ export type PreviewToolContext = {
   callerTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
   turnHuman?: boolean
+  resourceReadOptions?: { signal: AbortSignal; maxLinks: number }
   locale: string
   /** The agent the conversation runs on (`antigravity`, `codex`, …), when pinned. */
   agentRuntime?: string
