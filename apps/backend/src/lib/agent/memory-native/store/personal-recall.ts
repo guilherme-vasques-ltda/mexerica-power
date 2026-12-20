@@ -200,6 +200,7 @@ export async function personalRecall(input: Owner & { query: string }) {
     text: 1,
     categories: 1,
     updatedAt: 1,
+    lastVerifiedAt: 1,
     profileSlot: 1,
     validUntil: 1,
     feedback: 1,
