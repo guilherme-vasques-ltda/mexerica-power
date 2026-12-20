@@ -11,6 +11,7 @@ const label = z
   .min(1)
   .max(80)
   .regex(/^[\p{L}\p{M}\p{N} ._-]+$/u)
+
 /** Every owner operation the bridge accepts, checked before anything runs. */
 export const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('list') }).strict(),
