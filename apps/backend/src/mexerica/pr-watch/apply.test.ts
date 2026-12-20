@@ -4,13 +4,13 @@ import { ObjectId } from 'mongodb'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useObservability } from '@/lib/test/doubles/observability'
 
-import { applyPrWatch } from './apply'
+import { applyPrWatch, watchedCi } from './apply'
 import { MAX_AUTO_FIXES } from './policy'
 
+import type { PrWatchNotice } from './push'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SettledCi } from '@/lib/agent/github-pull-health'
 import type { SessionResource } from '@/lib/agent/session-resources'
-import type { PrWatchNotice } from './push'
 
 const conversationId = new ObjectId()
 const teamId = new ObjectId().toHexString()
@@ -199,4 +199,20 @@ test('only GitHub pull requests use the watch; other links keep their wake', asy
   }
   expect(writes).toEqual([])
   expect(notified).toEqual([])
+})
+
+test('the wake carries the watch note in the CI summary the Bot reads', async () => {
+  const wake = await watchedCi(conversation, resource({ health: 'checks_failed' }), ci, deps)
+
+  expect(wake?.summary).toBe(
+    `${ci.summary}\nReview watch: automatic fix attempt 1/${String(MAX_AUTO_FIXES)} (checks failed).`,
+  )
+  expect(
+    await watchedCi(
+      conversation,
+      resource({ watch: { enabled: false, status: 'paused', attempts: 0 } }),
+      ci,
+      deps,
+    ),
+  ).toBeNull()
 })

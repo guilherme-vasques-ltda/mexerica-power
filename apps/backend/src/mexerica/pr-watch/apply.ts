@@ -53,6 +53,20 @@ export async function applyPrWatch(
 
   return {
     wake: true,
-    summary: `Review watch: automatic fix attempt ${attempt}/${MAX_AUTO_FIXES} (${HEALTH_WORDS[health]}).`,
+    summary: `Review watch: automatic fix attempt ${String(attempt)}/${String(MAX_AUTO_FIXES)} (${HEALTH_WORDS[health]}).`,
   }
+}
+
+/** The settled CI a wake carries with the watch's note added, or null when the watch holds it back. */
+export async function watchedCi(
+  conversation: AgentConversation,
+  resource: SessionResource,
+  ci: SettledCi,
+  deps?: PrWatchApplyDeps,
+): Promise<SettledCi | null> {
+  const watch = await applyPrWatch(conversation, resource, ci, deps)
+
+  if (!watch.wake) return null
+
+  return watch.summary ? { ...ci, summary: `${ci.summary}\n${watch.summary}` } : ci
 }

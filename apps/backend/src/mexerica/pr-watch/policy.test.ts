@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { decidePrWatch, MAX_AUTO_FIXES } from './policy'
+import { decidePrWatch, MAX_AUTO_FIXES, withPrWatchDefaults } from './policy'
 
 import type { PrWatch } from './policy'
 
@@ -133,5 +133,22 @@ describe('PR watch policy', () => {
     expect(decision.next?.lastCiId).toBe('ci-1')
     expect(decision.next?.updatedAt).toBeString()
     expect(Date.parse(decision.next!.updatedAt!)).toBeGreaterThan(0)
+  })
+})
+
+describe('withPrWatchDefaults', () => {
+  test('a linked pull request without a watch shows the default; issues and others stay as they are', () => {
+    const links: { provider: string; kind?: string; watch?: PrWatch }[] = [
+      { provider: 'github' },
+      { provider: 'github', kind: 'issue' },
+      { provider: 'linear' },
+      { provider: 'github', watch: { enabled: false, status: 'paused', attempts: 1 } },
+    ]
+    const [pull, issue, linear, watched] = withPrWatchDefaults(links)
+
+    expect(pull?.watch).toEqual({ enabled: true, status: 'watching', attempts: 0 })
+    expect(issue?.watch).toBeUndefined()
+    expect(linear?.watch).toBeUndefined()
+    expect(watched?.watch?.enabled).toBe(false)
   })
 })

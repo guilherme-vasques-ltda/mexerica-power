@@ -12,7 +12,7 @@ export type PrWatch = {
 
 export const MAX_AUTO_FIXES = 3
 
-const DEFAULT_WATCH: PrWatch = { enabled: true, status: 'watching', attempts: 0 }
+export const DEFAULT_WATCH: PrWatch = { enabled: true, status: 'watching', attempts: 0 }
 
 export type PrWatchInput = { ciId: string; health: PullHealth | null; root: boolean }
 
@@ -61,4 +61,15 @@ export function decidePrWatch(current: PrWatch | undefined, input: PrWatchInput)
     next: stamped(watch, input.ciId, { status: 'fixing', attempts: watch.attempts + 1 }),
     notify: null,
   }
+}
+
+type WatchableResource = { provider: string; kind?: string; watch?: PrWatch }
+
+/** Linked GitHub pull requests show the default watch, so clients know the server has one. */
+export function withPrWatchDefaults<T extends WatchableResource>(resources: T[]): T[] {
+  return resources.map((resource) =>
+    resource.provider === 'github' && resource.kind !== 'issue' && !resource.watch
+      ? { ...resource, watch: DEFAULT_WATCH }
+      : resource,
+  )
 }

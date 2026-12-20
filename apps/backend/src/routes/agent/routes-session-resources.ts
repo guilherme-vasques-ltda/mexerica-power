@@ -4,6 +4,7 @@ import { recheckLinkedResources } from '@/lib/agent/resource-recheck'
 import { resourceConversation, unlinkSessionResource } from '@/lib/agent/session-resources'
 import { sessionResources } from '@/lib/agent/session-thread-resources'
 import { AppError } from '@/lib/errors'
+import { withPrWatchDefaults } from '@/mexerica/pr-watch/policy'
 import { setPrWatchEnabled } from '@/mexerica/pr-watch/store'
 
 import { agent } from './router'
@@ -26,7 +27,7 @@ agent.get('/conversations/:sessionId/resources', async (c) => {
   void recheckLinkedResources(conversation).catch(() => null)
 
   return c.json({
-    resources: await sessionResources(conversation),
+    resources: withPrWatchDefaults(await sessionResources(conversation)),
     canManage: !conversation.archivedAt && conversation.userId === c.get('userId'),
   })
 })

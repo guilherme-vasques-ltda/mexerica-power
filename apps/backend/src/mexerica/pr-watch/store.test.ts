@@ -6,9 +6,9 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { claimPrWatch, setPrWatchEnabled } from './store'
 
+import type { PrWatch } from './policy'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SessionResource } from '@/lib/agent/session-resources'
-import type { PrWatch } from './policy'
 
 const teamId = new ObjectId().toHexString()
 const conversationId = new ObjectId()
@@ -83,7 +83,11 @@ test('claim updates the legacy array only when the CI id is new', async () => {
       {
         _id: conversationId,
         linkedResources: {
-          $elemMatch: { id: 'binding-id', 'watch.lastCiId': { $ne: 'ci-1' } },
+          $elemMatch: {
+            id: 'binding-id',
+            'watch.lastCiId': { $ne: 'ci-1' },
+            'watch.enabled': { $ne: false },
+          },
         },
       },
       { $set: { 'linkedResources.$.watch': next } },
@@ -105,6 +109,7 @@ test('claim falls back to the separated links table only after migration', async
         conversationId,
         'resource.id': 'binding-id',
         'resource.watch.lastCiId': { $ne: 'ci-1' },
+        'resource.watch.enabled': { $ne: false },
       },
       { $set: { 'resource.watch': next } },
     ],

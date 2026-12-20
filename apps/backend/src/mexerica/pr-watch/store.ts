@@ -3,11 +3,11 @@ import { linkFields } from '@/lib/agent/resource-updates'
 import { resourceConversation } from '@/lib/agent/session-resources'
 import { AppError } from '@/lib/errors'
 
+import { DEFAULT_WATCH } from './policy'
+
+import type { PrWatch } from './policy'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ResourceActor, SessionResource } from '@/lib/agent/session-resources'
-import type { PrWatch } from './policy'
-
-const DEFAULT_WATCH: PrWatch = { enabled: true, status: 'watching', attempts: 0 }
 
 export async function claimPrWatch(
   conversation: AgentConversation,
@@ -19,7 +19,11 @@ export async function claimPrWatch(
     {
       _id: conversation._id,
       linkedResources: {
-        $elemMatch: { id: resource.id, 'watch.lastCiId': { $ne: ciId } },
+        $elemMatch: {
+          id: resource.id,
+          'watch.lastCiId': { $ne: ciId },
+          'watch.enabled': { $ne: false },
+        },
       },
     },
     { $set: { 'linkedResources.$.watch': next } },
@@ -32,6 +36,7 @@ export async function claimPrWatch(
       conversationId: conversation._id,
       'resource.id': resource.id,
       'resource.watch.lastCiId': { $ne: ciId },
+      'resource.watch.enabled': { $ne: false },
     },
     { $set: { 'resource.watch': next } },
   )
