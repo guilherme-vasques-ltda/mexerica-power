@@ -259,6 +259,8 @@ export type AgentMessage = {
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  publicSearchConsent?: import('@/mexerica/engine/public-search-policy').SearchConsent
+  publicSearchClaimed?: true
   receiptExecution?: { runtime: string; runtimeId?: string; model: string; mode: string }
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'

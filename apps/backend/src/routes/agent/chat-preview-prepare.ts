@@ -35,6 +35,7 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { requestedPublicSearch } from '@/mexerica/engine/public-search'
 import {
   resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
@@ -253,6 +254,7 @@ export async function persistPreviewTurnContext(
 
 export type PreparedPreviewTurn = {
   voice?: { prompt: VoicePrompt; instructions?: string } | null
+  publicSearchRevision?: string
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -346,6 +348,16 @@ export async function preparePreviewTurn(
   const inputCount = args.resume ? 0 : inputs.length
 
   const delivered = [...(args.resume ? resumedInputs(messages) : inputs), ...carried]
+  const sourceMetadata = inputs.length === 1 ? parseMessageMetadata(inputs[0]?.metadata) : undefined
+  const publicSearch =
+    args.endpoint.provider === 'mexerica-engine' &&
+    !args.resume &&
+    (await requestedPublicSearch(conversation, {
+      userId,
+      teamId,
+      turn: requestId,
+      stream: args.run.streamId,
+    }))
 
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
   const heldForVoice = await settleVoiceTurn(
@@ -416,6 +428,7 @@ export async function preparePreviewTurn(
 
   return {
     ...(heldForVoice ? { voice } : {}),
+    ...(publicSearch ? { publicSearchRevision: publicSearch } : {}),
     memory,
     personalMemory: personalMemoryForTurn(
       args,
@@ -438,6 +451,12 @@ export async function preparePreviewTurn(
               turn: requestId,
               runtime: args.endpoint.runtimeId ?? '',
               channels: [...new Set(args.run.channelIds ?? [])],
+              ...(publicSearch && {
+                publicSearch:
+                  carried.length === 0 && sourceMetadata?.channelPost?.more === 0
+                    ? true
+                    : ('blocked' as const),
+              }),
             },
           }
         : {}),

@@ -46,6 +46,7 @@ export const engineReport = z
             model: z.string().trim().min(1).max(200),
             models: z.array(z.string().trim().min(1).max(200)).max(1000).optional(),
             sourceInstanceId: z.union([z.string().uuid(), z.literal('default')]).optional(),
+            publicSearchRevision: z.string().uuid().optional(),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
           })
@@ -72,6 +73,7 @@ export type EngineSummary = {
   profileMissing?: true
   version: string
   sourceInstanceId?: string
+  publicSearchRevision?: string
   model?: string
   models?: string[]
   kind?: 'card' | 'managed'

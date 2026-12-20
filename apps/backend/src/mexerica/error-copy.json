@@ -1,5 +1,29 @@
 {
   "codes": {
+    "public_search_unavailable": {
+      "match": "any",
+      "en": "Public web search is unavailable for this request.",
+      "pt-BR": "A busca na internet não está disponível para este pedido.",
+      "pt-PT": "A pesquisa na Internet não está disponível para este pedido.",
+      "es": "La búsqueda en Internet no está disponible para esta solicitud.",
+      "es-AR": "La búsqueda en Internet no está disponible para este pedido.",
+      "fr": "La recherche sur Internet n’est pas disponible pour cette demande.",
+      "it": "La ricerca su Internet non è disponibile per questa richiesta.",
+      "de": "Für diese Anfrage ist keine Websuche verfügbar.",
+      "pl": "Wyszukiwanie w internecie nie jest dostępne dla tego żądania.",
+      "ru": "Для этого запроса поиск в интернете недоступен.",
+      "uk": "Для цього запиту пошук в інтернеті недоступний.",
+      "hi": "इस अनुरोध के लिए वेब खोज उपलब्ध नहीं है।",
+      "bn": "এই অনুরোধের জন্য ওয়েবে অনুসন্ধান করা যাচ্ছে না।",
+      "ur": "اس درخواست کے لیے ویب پر تلاش دستیاب نہیں ہے۔",
+      "gn": "Ko mba’ejerúpe ndaikatúi reheka ñandutípe.",
+      "id": "Pencarian web tidak tersedia untuk permintaan ini.",
+      "ja": "このリクエストではウェブ検索を利用できません。",
+      "ko": "이 요청에는 웹 검색을 사용할 수 없습니다.",
+      "th": "ไม่สามารถค้นหาบนเว็บสำหรับคำขอนี้ได้",
+      "zh-Hans": "此请求无法使用网页搜索。",
+      "zh-Hant": "此請求無法使用網頁搜尋。"
+    },
     "scan_blocked": {
       "match": "exact",
       "en": "This skill did not pass the check. Fix it at the source and try again.",

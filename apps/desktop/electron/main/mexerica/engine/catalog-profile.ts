@@ -5,7 +5,6 @@ import { isClaudeCodeSignIn } from '../claude-credential.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { readBinding, unavailable } from './bindings.ts'
-import { modelReportBudget } from './model-visibility.ts'
 import { engineProfile, verifiedProgram } from './profile.ts'
 
 import type { EngineCards } from './card.ts'
@@ -273,28 +272,5 @@ export async function connectProfile(
   } catch (error) {
     if (!previous) await host.remove(instanceId).catch(() => {})
     throw error
-  }
-}
-
-export function advertisedProfiles(state?: LocalEngine) {
-  if (!state) return {}
-  const withinBudget = modelReportBudget()
-
-  return {
-    mexericaEngine: {
-      version: 1,
-      build: state.build,
-      profiles: state.profiles.map(
-        ({ instanceId, label, kind, model, sourceInstanceId, ready, models }) => ({
-          instanceId,
-          label,
-          kind,
-          model,
-          sourceInstanceId,
-          ready,
-          ...(models && { models: withinBudget(models) }),
-        }),
-      ),
-    },
   }
 }

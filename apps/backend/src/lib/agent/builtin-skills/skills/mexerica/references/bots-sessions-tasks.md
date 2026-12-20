@@ -7,6 +7,11 @@
 - **Starter models:** **New Bot → Start from a template** offers ready-made Bots for business (Gentileza for customer care, Agendrica for daily routine/schedule, Vendoca for sales, Pixtache for billing/finance, Polpinha for content/social), **Development** (Codaba for code review, Bugerica for bug investigation, Automango for CI failure triage, Guardacoco for security review), and **Incidents & on-call** (Cachopo for incident timelines/write-ups, Jamelão for on-call handoffs), with pre-written playbooks and optional routines (routines arrive off by default).
 - **Line comments to the Bot (Desktop):** in a task's **What the Bot changed** panel, click a changed line (Shift+click for a range on the same side) and write a comment. The lines and your note become a chip in the task's message box, so the Bot reads them when you send that message; a small marker shows which lines already have a comment.
 
+## Public web search in a private Bot chat
+- This pilot is available only on servers that enable it, for a Bot using your direct Anthropic API connection on an up-to-date computer. It is not part of a Claude subscription. The Bot owner pays through the connection already selected for that Bot.
+- To allow one search, send `/web <maximum in USD> <public query>` as its own message in your private chat with the Bot. Write the amount using a decimal point. Don't include private information, quoted messages, or attachments. Anthropic gets only the approved public query, not the rest of your conversation.
+- The search does not run if the connection, model, permission, or cost estimate cannot be verified, or if the estimate exceeds your limit. Mexerica does not switch providers or try again on its own. The reply puts clickable sources next to the claims they support. Web pages do not give the Bot permission to do anything.
+
 ## Ready-to-send request links
 - **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).
 - Opening the link only fills a new task's draft for you to review before pressing Send. Nothing is sent automatically, no permission mode changes and nothing runs on its own.

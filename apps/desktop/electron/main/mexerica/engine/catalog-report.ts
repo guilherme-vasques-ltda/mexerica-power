@@ -1,0 +1,49 @@
+import { modelReportBudget } from './model-visibility.ts'
+
+import type { LocalEngine } from '../../../../src/mexerica/engine/contract'
+import type { readBinding } from './bindings.ts'
+
+const revisions = new WeakMap<LocalEngine, Map<string, string>>()
+
+export function recordPublicSearch(
+  state: LocalEngine,
+  instanceId: string,
+  binding: Awaited<ReturnType<typeof readBinding>>,
+) {
+  if (
+    binding.kind ||
+    binding.protocol !== 'anthropic-messages' ||
+    binding.baseUrl !== 'https://api.anthropic.com/v1' ||
+    !binding.key.startsWith('sk-ant-api')
+  )
+    return
+  const profiles = revisions.get(state) ?? new Map<string, string>()
+
+  profiles.set(instanceId, binding.revision)
+  revisions.set(state, profiles)
+}
+
+export function advertisedProfiles(state?: LocalEngine) {
+  if (!state) return {}
+  const withinBudget = modelReportBudget()
+  const search = revisions.get(state)
+
+  return {
+    mexericaEngine: {
+      version: 1,
+      build: state.build,
+      profiles: state.profiles.map(
+        ({ instanceId, label, kind, model, sourceInstanceId, ready, models }) => ({
+          instanceId,
+          label,
+          kind,
+          model,
+          sourceInstanceId,
+          ready,
+          ...(models && { models: withinBudget(models) }),
+          ...(search?.has(instanceId) && { publicSearchRevision: search.get(instanceId) }),
+        }),
+      ),
+    },
+  }
+}

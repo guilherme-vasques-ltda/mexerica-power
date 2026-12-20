@@ -9,6 +9,7 @@ import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 import type { renewTurnCredentials } from './turn-credential-renewal'
 
 export type PromptTurnArgs = {
+  publicSearchRevision?: string
   teamId: string
   conversationId: string
   userId: string

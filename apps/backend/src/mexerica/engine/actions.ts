@@ -5,7 +5,12 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
-export type ChatGrant = { turn: string; runtime: string; channels: string[] }
+export type ChatGrant = {
+  turn: string
+  runtime: string
+  channels: string[]
+  publicSearch?: true | 'blocked'
+}
 const id = z.string().uuid()
 const read = z.object({ channelId: id }).strict()
 const post = read.extend({ text: z.string().trim().min(1).max(20000) })

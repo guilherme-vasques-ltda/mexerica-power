@@ -37,6 +37,7 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  publicSearch?: import('@/mexerica/engine/public-search-policy').SearchConsent
 }
 
 /**
