@@ -1,0 +1,8 @@
+/* Deliverable comments (MEP-1306): passages with an open comment, then the one in focus. */
+::highlight(deliverable-comment) {
+  background-color: rgba(var(--color-action-primary), 0.18);
+}
+
+::highlight(deliverable-comment-active) {
+  background-color: rgba(var(--color-action-primary), 0.4);
+}

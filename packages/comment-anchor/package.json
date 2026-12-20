@@ -1,0 +1,14 @@
+{
+  "name": "@mexerica/comment-anchor",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Where a comment on a deliverable points: the quoted passage with a little text before and after, found again after edits the same way on the Desktop and the server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/anchor.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts"
+  }
+}
