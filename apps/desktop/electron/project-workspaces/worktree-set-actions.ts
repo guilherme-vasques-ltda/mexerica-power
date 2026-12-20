@@ -122,7 +122,7 @@ async function runSetAction(
   if (action === 'complete') assertCompleteable(statuses)
   // Pin each member's files before the one confirmation, as single actions do.
   const fingerprints = await Promise.all(
-    statuses.map(({ record, status }) =>
+    statuses.map(async ({ record, status }) =>
       status.missing ? null : removalFingerprint(record.worktreeRoot),
     ),
   )
