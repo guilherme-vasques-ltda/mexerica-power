@@ -38,14 +38,11 @@ export function coverageText({ pages, visualThrough }: MetaPdfCoverage) {
     : t('{pages} pages: text and images.', { pages })
 }
 
-/** After Send: the request may already have left, so it never says nothing was sent. */
+/** After Send only a refused review is known to stop before the PDF leaves; anything else may have reached Meta. */
 export function metaPdfRunIssueText(issue: MetaPdfIssue): string {
-  if (issue === 'failed' || issue === 'cancelled')
-    return t(
-      'The reading did not finish. The PDF may already have reached Meta. It was not sent again.',
-    )
+  if (issue === 'consent_required') return metaPdfIssueText(issue)
 
-  return metaPdfIssueText(issue)
+  return t('The PDF may already have reached Meta. It was not sent again.')
 }
 
 export function metaPdfIssueText(issue: MetaPdfIssue): string {

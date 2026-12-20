@@ -1,32 +1,19 @@
+import { record } from '../../../shared/mexerica/json-shape'
 import { metaPdfLimits } from '../../../shared/mexerica/meta-pdf'
 
 import type {
+  MetaPdfAvailability,
   MetaPdfConnectionView,
   MetaPdfDestination,
   MetaPdfIssue,
   MetaPdfOffer,
+  MetaPdfReply,
   MetaPdfResult,
+  MetaPdfWindowApi,
 } from '../../../shared/mexerica/meta-pdf'
 
-export type MetaPdfAnswer<T> = { ok: true; value: T } | { ok: false; issue: MetaPdfIssue }
-export type MetaPdfAvailability = { destination: MetaPdfDestination; expiresAt: number }
+export type { MetaPdfAvailability, MetaPdfWindowApi }
 export type MetaPdfConfigured = Extract<MetaPdfConnectionView, { status: 'configured' }>
-
-/** The host side of reading a PDF with Meta (MEP-1474): the window never holds the key or the file. */
-export type MetaPdfWindowApi = {
-  connection(teamId: string): Promise<MetaPdfConnectionView>
-  connect(input: {
-    teamId: string
-    key: string
-    payerLabel: string
-  }): Promise<MetaPdfAnswer<MetaPdfConfigured>>
-  revoke(input: { teamId: string; revision: string }): Promise<MetaPdfAnswer<unknown>>
-  test(teamId: string): Promise<MetaPdfAnswer<unknown>>
-  available(teamId: string): Promise<MetaPdfAvailability | null>
-  preview(input: { teamId: string; question: string }): Promise<MetaPdfAnswer<MetaPdfOffer>>
-  run(input: { teamId: string; approvalId: string }): Promise<MetaPdfAnswer<MetaPdfResult>>
-  discard(input: { teamId: string; approvalId: string }): Promise<unknown>
-}
 
 const METHODS = [
   'connection',
@@ -38,7 +25,7 @@ const METHODS = [
   'run',
   'discard',
 ] as const
-const ISSUES: readonly MetaPdfIssue[] = [
+const ISSUES: ReadonlySet<unknown> = new Set<MetaPdfIssue>([
   'unavailable',
   'invalid_media',
   'protected_pdf',
@@ -47,14 +34,10 @@ const ISSUES: readonly MetaPdfIssue[] = [
   'consent_required',
   'cancelled',
   'failed',
-]
+])
 
 export const QUESTION_LIMIT = 4000
 
-const record = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
 const whole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0
@@ -70,11 +53,11 @@ export function metaPdfApi(): MetaPdfWindowApi | null {
 }
 
 /** A host answer as the window trusts it: a strange value is a failure, never a success. */
-export function answerOf<T>(raw: unknown, valid: (value: unknown) => value is T): MetaPdfAnswer<T> {
+export function answerOf<T>(raw: unknown, valid: (value: unknown) => value is T): MetaPdfReply<T> {
   const body = record(raw)
 
   if (body?.ok === true && valid(body.value)) return { ok: true, value: body.value }
-  if (body?.ok === false && ISSUES.includes(body.issue as MetaPdfIssue))
+  if (body?.ok === false && ISSUES.has(body.issue))
     return { ok: false, issue: body.issue as MetaPdfIssue }
 
   return { ok: false, issue: 'failed' }
@@ -124,20 +107,21 @@ function coverage(value: unknown) {
 export function offerFor(question: string) {
   return (value: unknown): value is MetaPdfOffer => {
     const row = record(value)
-    const file = record(row?.file)
+
+    if (!row) return false
+    const file = record(row.file)
 
     return (
-      Boolean(row) &&
-      text(row?.approvalId) &&
-      whole(row?.expiresAt) &&
-      destination(row?.destination) &&
+      text(row.approvalId) &&
+      whole(row.expiresAt) &&
+      destination(row.destination) &&
       text(file?.id) &&
       text(file?.name) &&
       whole(file?.bytes) &&
-      row?.question === question &&
-      coverage(row?.coverage) &&
-      whole(row?.maxUsdMicros) &&
-      (row?.maxUsdMicros as number) > 0
+      row.question === question &&
+      coverage(row.coverage) &&
+      whole(row.maxUsdMicros) &&
+      row.maxUsdMicros > 0
     )
   }
 }

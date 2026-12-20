@@ -61,9 +61,14 @@ function reset() {
 }
 reset()
 
-const log = (name: string, value: unknown) => (calls[name] ??= []).push(value)
+function log<T>(name: string, value: unknown, result?: T): T {
+  calls[name] ??= []
+  calls[name].push(value)
+
+  return result as T
+}
 const api: MetaPdfWindowApi = {
-  connection: async (value) => (log('connection', value), view),
+  connection: async (value) => log('connection', value, view),
   connect: async (input) => {
     log('connect', input)
     view = { status: 'configured', revision: 'rev-2', payerLabel: input.payerLabel }
@@ -80,12 +85,12 @@ const api: MetaPdfWindowApi = {
     log('test', value)
     proof = proven()
 
-    return { ok: true, value: null }
+    return { ok: true, value: proof as never }
   },
-  available: async (value) => (log('available', value), proof as never),
-  preview: async (input) => (log('preview', input), previewed(input) as never),
-  run: async (input) => (log('run', input), ran() as never),
-  discard: async (input) => log('discard', input),
+  available: async (value) => log('available', value, proof as never),
+  preview: async (input) => log('preview', input, previewed(input) as never),
+  run: async (input) => log('run', input, ran() as never),
+  discard: async (input) => log('discard', input, { ok: true as const, value: null }),
 }
 
 Object.assign(dom, { api: { metaPdf: api } })
@@ -199,7 +204,7 @@ test('a saved key without a test is not offered for reading, and the test is sep
   assert.match(text(), /Saving the key does not prove it works/u)
   assert.equal(body.querySelector('textarea'), null)
   assert.equal(calls.test, undefined)
-  await click('Run the test')
+  await click('Test connection')
   assert.deepEqual(calls.test, [teamId])
   assert.ok(body.querySelector('textarea'))
   await click('Documents key')

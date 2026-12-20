@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import {
-  answerOf,
-  anything,
-  isAvailability,
-  isConfigured,
-  isConnectionView,
-  isResult,
-  offerFor,
-} from './api'
+import { answerOf, anything, isAvailability, isConnectionView, isResult, offerFor } from './api'
 
 import type {
   MetaPdfConnectionView,
@@ -75,10 +67,12 @@ export function useMetaPdfFlow(
   )
 
   useEffect(() => {
+    const counter = turn
+
     void refresh()
 
     return () => {
-      turn.current++
+      counter.current++
       drop()
     }
   }, [drop, refresh])
@@ -90,7 +84,7 @@ export function useMetaPdfFlow(
       setPhase({ kind: 'account', busy: 'connect' })
       const result = answerOf(
         await call(() => api.connect({ teamId, key, payerLabel }), null),
-        isConfigured,
+        isConnectionView,
       )
 
       if (mine !== turn.current) return
@@ -103,7 +97,7 @@ export function useMetaPdfFlow(
     const mine = ++turn.current
 
     setPhase({ kind: 'account', busy: 'test' })
-    const result = answerOf(await call(() => api.test(teamId), null), anything)
+    const result = answerOf(await call(() => api.test(teamId), null), isAvailability)
 
     if (mine !== turn.current) return
     await refresh(result.ok ? undefined : result.issue)

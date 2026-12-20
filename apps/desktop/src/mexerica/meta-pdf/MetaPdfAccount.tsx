@@ -216,7 +216,7 @@ export function MetaPdfAccount({
           </Button>
         ) : (
           <Button size="sm" disabled={Boolean(busy)} onClick={onTest}>
-            {t('Run the test')}
+            {t('Test connection')}
           </Button>
         )}
       </ModalFooter>
