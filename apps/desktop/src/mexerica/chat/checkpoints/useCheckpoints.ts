@@ -14,6 +14,8 @@ import type {
 import type { Tab } from '../../../components/agent/panel/model'
 
 const EMPTY: UndoTurn[] = []
+/** A round is saved a moment after its reply ends, so the list is read again shortly after. */
+const REREAD_MS = [1_000, 4_000, 10_000]
 const turns = new Map<string, UndoTurn[]>()
 const asked = new Map<string, string>()
 const listeners = new Set<() => void>()
@@ -52,6 +54,9 @@ export function useTurns(sessionId: string | undefined, version: string): UndoTu
     if (!sessionId || asked.get(sessionId) === version) return
     asked.set(sessionId, version)
     void refreshTurns(sessionId)
+    const timers = REREAD_MS.map((ms) => setTimeout(() => void refreshTurns(sessionId), ms))
+
+    return () => timers.forEach(clearTimeout)
   }, [sessionId, version])
 
   return useSyncExternalStore(

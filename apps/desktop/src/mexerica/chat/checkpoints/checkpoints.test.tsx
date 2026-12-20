@@ -227,6 +227,17 @@ test('the round of a follow-up stays on its own reply, and the link shows for tw
   assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c2'])
 })
 
+test('a round saved just after its reply ends still gets its card', async () => {
+  turns = []
+  const tab = makeTab()
+  const el = await render(<ChangesCard tab={tab} message={messages[1]!} />)
+
+  assert.equal(el.querySelectorAll('section').length, 0)
+  turns = [turn()]
+  await act(async () => await new Promise((resolve) => setTimeout(resolve, 1_100)))
+  assert.equal(el.querySelectorAll('section').length, 1)
+})
+
 test('a reply with no stored key, as an older server sends it, has no card, only the link', async () => {
   turns = [turn()]
   const tab = makeTab(messages.map((message) => ({ ...message, parts: [] })))
