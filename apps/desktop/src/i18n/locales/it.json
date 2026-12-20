@@ -10956,7 +10956,7 @@
   "Request link copied": "Link della richiesta copiato",
   "We removed invisible characters from this link for safety": "Abbiamo rimosso da questo link caratteri invisibili per sicurezza",
   "This task already has a draft": "Questa attività ha già una bozza",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Scegli se aprire il link in una nuova attività, sostituire la bozza o annullare.",
-  "Open in a new task": "Apri in una nuova attività",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Scegli se aggiungere il link alla bozza, sostituire la bozza o annullare.",
+  "Add to draft": "Aggiungi alla bozza",
   "Replace draft": "Sostituisci bozza"
 }

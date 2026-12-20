@@ -10956,7 +10956,7 @@
   "Request link copied": "已複製請求連結",
   "We removed invisible characters from this link for safety": "為安全起見，我們從此連結移除了不可見字元",
   "This task already has a draft": "此任務已有草稿",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "選擇在新任務中開啟連結、取代草稿或取消。",
-  "Open in a new task": "在新任務中開啟",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "選擇將連結加到草稿、取代草稿，還是取消。",
+  "Add to draft": "加到草稿",
   "Replace draft": "取代草稿"
 }

@@ -10956,7 +10956,7 @@
   "Request link copied": "依頼リンクをコピーしました",
   "We removed invisible characters from this link for safety": "安全のため、このリンクから見えない文字を削除しました",
   "This task already has a draft": "このタスクには下書きがあります",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "リンクを新しいタスクで開くか、下書きを置き換えるか、キャンセルするかを選んでください。",
-  "Open in a new task": "新しいタスクで開く",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "リンクを下書きに追加するか、下書きを置き換えるか、キャンセルするかを選んでください。",
+  "Add to draft": "下書きに追加",
   "Replace draft": "下書きを置き換える"
 }

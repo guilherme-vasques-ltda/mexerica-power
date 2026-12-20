@@ -10956,7 +10956,7 @@
   "Request link copied": "Link żądania skopiowany",
   "We removed invisible characters from this link for safety": "Usunęliśmy z tego linku niewidoczne znaki dla bezpieczeństwa",
   "This task already has a draft": "To zadanie ma już szkic",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Wybierz, czy otworzyć link w nowym zadaniu, zastąpić szkic czy anulować.",
-  "Open in a new task": "Otwórz w nowym zadaniu",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Wybierz, czy dodać link do szkicu, zastąpić szkic, czy anulować.",
+  "Add to draft": "Dodaj do szkicu",
   "Replace draft": "Zastąp szkic"
 }

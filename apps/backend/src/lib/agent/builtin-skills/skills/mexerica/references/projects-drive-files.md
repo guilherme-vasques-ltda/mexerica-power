@@ -29,7 +29,7 @@ What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review*
 - In the Projects area a task offers **Copy request link**. The link carries the task's request, its project and, when you share it from a pull request, the repository and pull request number.
 - Opening a request link only fills a new task's draft with the title and context for you to read. It never sends anything, never changes permissions and never runs a command by itself.
 - If the project or group is one you can see, the new task starts there; otherwise the link opens a normal new task without an error.
-- If the destination already has a draft, the app asks whether to **Open in a new task**, **Replace draft** or **Cancel**.
+- If the destination already has a draft, the app asks whether to **Add to draft**, **Replace draft** or **Cancel**.
 - Invisible characters are removed from links for safety, and a discreet notice says so when that happens.
 - You can turn this off in **Settings → Appearance → Ready-to-send request links**. With it off, the copy action disappears and only the basic link is used.
 

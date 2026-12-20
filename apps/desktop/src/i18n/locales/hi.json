@@ -10956,7 +10956,7 @@
   "Request link copied": "अनुरोध लिंक कॉपी हुआ",
   "We removed invisible characters from this link for safety": "सुरक्षा के लिए हमने इस लिंक से अदृश्य अक्षर हटा दिए",
   "This task already has a draft": "इस कार्य में पहले से ड्राफ़्ट है",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "चुनें कि लिंक को नए कार्य में खोलना है, ड्राफ़्ट बदलना है या रद्द करना है।",
-  "Open in a new task": "नए कार्य में खोलें",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "चुनें कि लिंक को ड्राफ़्ट में जोड़ना है, ड्राफ़्ट बदलना है या रद्द करना है।",
+  "Add to draft": "ड्राफ़्ट में जोड़ें",
   "Replace draft": "ड्राफ़्ट बदलें"
 }

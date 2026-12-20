@@ -10956,7 +10956,7 @@
   "Request link copied": "คัดลอกลิงก์คำขอแล้ว",
   "We removed invisible characters from this link for safety": "เราลบอักขระที่มองไม่เห็นออกจากลิงก์นี้เพื่อความปลอดภัย",
   "This task already has a draft": "งานนี้มีฉบับร่างอยู่แล้ว",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "เลือกว่าจะเปิดลิงก์ในงานใหม่ แทนที่ฉบับร่าง หรือยกเลิก",
-  "Open in a new task": "เปิดในงานใหม่",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "เลือกว่าจะเพิ่มลิงก์ลงในฉบับร่าง แทนที่ฉบับร่าง หรือยกเลิก",
+  "Add to draft": "เพิ่มลงในฉบับร่าง",
   "Replace draft": "แทนที่ฉบับร่าง"
 }

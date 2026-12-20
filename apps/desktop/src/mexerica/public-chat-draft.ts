@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../i18n'
+
 import { promptLinkPayload } from './prompt-link/preference'
 
 import type { AgentChatDeepLinkPayload } from '../api'
@@ -13,10 +15,10 @@ export function publicChatDraft(
 
   return {
     text: [
-      effective.title ? `Title: ${effective.title}` : '',
+      effective.title ? `${t('Title')}: ${effective.title}` : '',
       effective.prompt,
-      effective.repo ? `Repository: ${effective.repo}` : '',
-      effective.pr ? `Pull request: #${String(effective.pr)}` : '',
+      effective.repo ? `${t('Repository')}: ${effective.repo}` : '',
+      effective.pr ? t('Pull request {name}', { name: `#${String(effective.pr)}` }) : '',
       effective.cwd ? `Working directory: ${effective.cwd}` : '',
       effective.source ? `Source: ${effective.source}` : '',
     ]

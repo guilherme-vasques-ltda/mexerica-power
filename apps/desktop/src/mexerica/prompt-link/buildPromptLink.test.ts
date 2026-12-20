@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-
-import { test } from 'bun:test'
+import { test } from 'node:test'
 
 import { appLink } from '../../../../backend/src/mexerica/app-link.ts'
 import { parseAgentChatUrl } from '../../../electron/agent-chat-deeplink.ts'
 
-import { buildPromptLink, MAX_PROMPT_LINK_PROMPT_CHARS } from './buildPromptLink'
+import { buildPromptLink, MAX_PROMPT_LINK_PROMPT_CHARS } from './buildPromptLink.ts'
 
 test('builds a public link and parses back to the same request', () => {
   const link = buildPromptLink({

@@ -10956,7 +10956,7 @@
   "Request link copied": "Lien de la demande copié",
   "We removed invisible characters from this link for safety": "Nous avons retiré des caractères invisibles de ce lien par sécurité",
   "This task already has a draft": "Cette tâche a déjà un brouillon",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Choisissez d’ouvrir le lien dans une nouvelle tâche, de remplacer le brouillon ou d’annuler.",
-  "Open in a new task": "Ouvrir dans une nouvelle tâche",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Choisissez d’ajouter le lien au brouillon, de remplacer le brouillon ou d’annuler.",
+  "Add to draft": "Ajouter au brouillon",
   "Replace draft": "Remplacer le brouillon"
 }

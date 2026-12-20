@@ -10956,7 +10956,7 @@
   "Request link copied": "Ссылка запроса скопирована",
   "We removed invisible characters from this link for safety": "Мы удалили невидимые символы из этой ссылки для безопасности",
   "This task already has a draft": "У этой задачи уже есть черновик",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Выберите, открыть ссылку в новой задаче, заменить черновик или отменить.",
-  "Open in a new task": "Открыть в новой задаче",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Выберите: добавить ссылку в черновик, заменить черновик или отменить.",
+  "Add to draft": "Добавить в черновик",
   "Replace draft": "Заменить черновик"
 }

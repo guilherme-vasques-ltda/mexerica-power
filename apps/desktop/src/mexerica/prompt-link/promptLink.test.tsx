@@ -52,7 +52,7 @@ test('draft carries title and context and never auto-sends', () => {
   assert.ok(draft.text.includes('Title: Fix login'))
   assert.ok(draft.text.includes('Review the change'))
   assert.ok(draft.text.includes('Repository: owner/repo'))
-  assert.ok(draft.text.includes('Pull request: #7'))
+  assert.ok(draft.text.includes('Pull request #7'))
 })
 
 test('with the switch off new context fields are ignored and the basic link stays', () => {
@@ -79,7 +79,7 @@ test('with the switch off new context fields are ignored and the basic link stay
   assert.equal(draft.autoSend, false)
 })
 
-test('dialog host offers new task, replace and cancel', async () => {
+test('dialog host offers add to draft, replace and cancel', async () => {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -96,7 +96,7 @@ test('dialog host offers new task, replace and cancel', async () => {
 
   assert.deepEqual(
     buttons.map((b) => b.textContent),
-    ['Cancel', 'Open in a new task', 'Replace draft'],
+    ['Cancel', 'Add to draft', 'Replace draft'],
   )
   const replace = buttons.find((b) => b.textContent === 'Replace draft')
 

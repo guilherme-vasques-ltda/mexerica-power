@@ -9,7 +9,7 @@
 ## Ready-to-send request links
 - **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).
 - Opening the link only fills a new task's draft for you to review before pressing Send. Nothing is sent automatically, no permission mode changes and nothing runs on its own.
-- If a draft already exists in the destination, the app asks whether to open in a new task, replace the draft or cancel.
+- If a draft already exists in the destination, the app asks whether to add to the draft, replace the draft or cancel.
 - Links with invisible characters are cleaned, with a discreet notice.
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 

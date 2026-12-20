@@ -10956,7 +10956,7 @@
   "Request link copied": "Anfragelink kopiert",
   "We removed invisible characters from this link for safety": "Wir haben aus diesem Link unsichtbare Zeichen aus Sicherheitsgründen entfernt",
   "This task already has a draft": "Diese Aufgabe hat bereits einen Entwurf",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Wähle, ob der Link in einer neuen Aufgabe geöffnet, der Entwurf ersetzt oder abgebrochen wird.",
-  "Open in a new task": "In neuer Aufgabe öffnen",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Wähle, ob der Link zum Entwurf hinzugefügt, der Entwurf ersetzt oder abgebrochen wird.",
+  "Add to draft": "Zum Entwurf hinzufügen",
   "Replace draft": "Entwurf ersetzen"
 }

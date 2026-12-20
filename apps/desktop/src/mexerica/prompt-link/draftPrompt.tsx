@@ -22,14 +22,14 @@ export function PromptLinkDraftPromptHost() {
     >
       <div className="space-y-4 p-5 text-sm">
         <p className="text-secondary">
-          {t('Choose whether to open the link in a new task, replace the draft or cancel.')}
+          {t('Choose whether to add the link to the draft, replace the draft or cancel.')}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={() => answerDraftChoice('cancel')}>
             {t('Cancel')}
           </Button>
           <Button variant="secondary" size="sm" onClick={() => answerDraftChoice('new')}>
-            {t('Open in a new task')}
+            {t('Add to draft')}
           </Button>
           <Button variant="primary" size="sm" onClick={() => answerDraftChoice('replace')}>
             {t('Replace draft')}

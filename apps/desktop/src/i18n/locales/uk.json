@@ -10956,7 +10956,7 @@
   "Request link copied": "Посилання запиту скопійовано",
   "We removed invisible characters from this link for safety": "Ми видалили невидимі символи з цього посилання з міркувань безпеки",
   "This task already has a draft": "Це завдання вже має чернетку",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Виберіть, відкрити посилання в новому завданні, замінити чернетку або скасувати.",
-  "Open in a new task": "Відкрити в новому завданні",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Виберіть: додати посилання до чернетки, замінити чернетку чи скасувати.",
+  "Add to draft": "Додати до чернетки",
   "Replace draft": "Замінити чернетку"
 }

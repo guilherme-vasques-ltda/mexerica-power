@@ -10956,7 +10956,7 @@
   "Request link copied": "Tautan permintaan disalin",
   "We removed invisible characters from this link for safety": "Kami menghapus karakter tak terlihat dari tautan ini demi keamanan",
   "This task already has a draft": "Tugas ini sudah memiliki draf",
-  "Choose whether to open the link in a new task, replace the draft or cancel.": "Pilih apakah akan membuka tautan di tugas baru, mengganti draf, atau membatalkan.",
-  "Open in a new task": "Buka di tugas baru",
+  "Choose whether to add the link to the draft, replace the draft or cancel.": "Pilih apakah tautan ditambahkan ke draf, mengganti draf, atau dibatalkan.",
+  "Add to draft": "Tambahkan ke draf",
   "Replace draft": "Ganti draf"
 }
