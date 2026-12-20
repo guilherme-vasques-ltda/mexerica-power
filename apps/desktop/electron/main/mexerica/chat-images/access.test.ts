@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { canUseChatImages } from './access.ts'
+import { AtlasHttpError } from '../../../agent/http.ts'
+
+import { chatImageAccess } from './access.ts'
 
 const scope = { teamId: 'team-fixture', sessionId: 'conversation-a' }
 const detail = { ...scope, isOwner: true, readOnly: false }
@@ -14,7 +16,7 @@ const account = {
 }
 
 test('uses an existing conversation status read with the original account and no new server contract', async () => {
-  const read: Parameters<typeof canUseChatImages>[2] = (method, route, body, _timeout, bound) => {
+  const read: Parameters<typeof chatImageAccess>[2] = (method, route, body, _timeout, bound) => {
     const url = new URL(route, account.api)
 
     assert.equal(method, 'GET')
@@ -28,7 +30,7 @@ test('uses an existing conversation status read with the original account and no
     return Promise.resolve(detail)
   }
 
-  assert.equal(await canUseChatImages(account, scope, read), true)
+  assert.equal(await chatImageAccess(account, scope, read), 'allowed')
 })
 
 test('another conversation, a reader and an older server without owner metadata fail closed', async () => {
@@ -42,5 +44,16 @@ test('another conversation, a reader and an older server without owner metadata 
   ]
 
   for (const reply of invalid)
-    assert.equal(await canUseChatImages(account, scope, () => Promise.resolve(reply)), false)
+    assert.equal(await chatImageAccess(account, scope, () => Promise.resolve(reply)), 'denied')
+})
+
+test('explicit permission failures deny access; temporary connection failures are distinct', async () => {
+  for (const status of [401, 403, 404]) {
+    const read = () => Promise.reject(new AtlasHttpError('fixture denial', status))
+
+    assert.equal(await chatImageAccess(account, scope, read), 'denied')
+  }
+  for (const error of [new Error('fixture timeout'), new AtlasHttpError('fixture outage', 503)]) {
+    assert.equal(await chatImageAccess(account, scope, () => Promise.reject(error)), 'unreachable')
+  }
 })

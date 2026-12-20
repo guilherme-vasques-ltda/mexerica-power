@@ -59,8 +59,22 @@ export function ChatImageStudio({
 
     if (!result) return
     if (result.ok) {
+      queryClient.setQueryData(options.queryKey, (current) =>
+        current
+          ? {
+              ...current,
+              attachments: [
+                result.attachment,
+                ...current.attachments.filter(({ id }) => id !== result.attachment.id),
+              ],
+            }
+          : current,
+      )
       setForm((current) => ({ ...current, prompt: '' }))
       setView({ kind: 'image', id: result.attachment.id })
+    } else if (result.reason === 'saved_pending_access') {
+      setForm((current) => ({ ...current, prompt: '' }))
+      setView({ kind: 'list' })
     }
     await refresh()
   }

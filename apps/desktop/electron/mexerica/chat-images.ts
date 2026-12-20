@@ -36,8 +36,11 @@ function imageWindow(event: IpcMainInvokeEvent) {
 }
 
 export const chatImageChannels = {
-  'mexerica:imageStudioList': (event: IpcMainInvokeEvent, scope: unknown) =>
-    imageWindow(event) ? chatImages.list(scope) : null,
+  'mexerica:imageStudioList': (event: IpcMainInvokeEvent, scope: unknown) => {
+    const sender = imageWindow(event)
+
+    return sender ? chatImages.list(scope, sender.id) : null
+  },
   'mexerica:imageStudioPrepare': (event: IpcMainInvokeEvent, scope: unknown, draft: unknown) => {
     const sender = imageWindow(event)
 

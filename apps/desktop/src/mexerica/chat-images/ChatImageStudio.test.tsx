@@ -30,7 +30,11 @@ notifyManager.setScheduler(queueMicrotask)
 const errors: string[] = []
 const warn = (message: string) => errors.push(message)
 
-mock.module('../../components/ui/toast', () => ({ toast: { error: warn, apiError: warn } }))
+const notices: string[] = []
+
+mock.module('../../components/ui/toast', () => ({
+  toast: { error: warn, apiError: warn, info: (message: string) => notices.push(message) },
+}))
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: {
     ariaLabel: string
@@ -79,6 +83,7 @@ const calls = {
 }
 const urls = { made: [] as string[], revoked: [] as string[] }
 let catalog: ChatImageCatalog | null
+let readCatalog = async () => structuredClone(catalog)
 let prepared: () => Promise<ChatImagePrepared>
 let ran: () => Promise<ChatImageResult>
 let removed = true
@@ -116,7 +121,7 @@ Object.assign(dom, {
     imageStudioList: async (value: ChatImageScope) => {
       calls.list.push(value)
 
-      return structuredClone(catalog)
+      return readCatalog()
     },
     imageStudioPrepare: async (value: ChatImageScope, draft: ChatImageDraft) => {
       assert.deepEqual(value, scope)
@@ -183,7 +188,9 @@ async function show(value: ChatImageCatalog | null = catalogWith(0)) {
 afterEach(async () => {
   await act(async () => root.unmount())
   queryClient.clear()
-  for (const list of [...Object.values(calls), errors, urls.made, urls.revoked]) list.length = 0
+  for (const list of [...Object.values(calls), errors, notices, urls.made, urls.revoked])
+    list.length = 0
+  readCatalog = async () => structuredClone(catalog)
   prepared = async () => ({ ok: true, approvalId: 'approval-1' })
   ran = async () => ({ ok: true, attachment: { id: 'img-new', createdAt: Date.now() } })
   removed = true
@@ -307,6 +314,29 @@ test('a double click sends once and keeps the first answer', async () => {
   assert.deepEqual(calls.read, ['img-new'])
 })
 
+test('a saved image opens immediately even when refreshing the catalog is slow', async () => {
+  let finishRefresh!: (value: ChatImageCatalog | null) => void
+
+  await show()
+  ran = async () => {
+    catalog = catalogWith(1)
+
+    return { ok: true, attachment: catalog.attachments[0] }
+  }
+  readCatalog = () =>
+    new Promise((resolve) => {
+      finishRefresh = resolve
+    })
+  await fillNewImage()
+  await click('Review cost')
+  await click('Accept the charge and send')
+  assert.equal(calls.list.length, 2, 'refresh was started but has not returned')
+  assert.deepEqual(calls.read, ['img-1'])
+  assert.ok(body.querySelector('img[src^="blob:test/"]'))
+  assert.doesNotMatch(body.textContent ?? '', /This image is no longer on this computer/)
+  await act(() => finishRefresh(catalog))
+})
+
 test('a failure is not retried and needs a new confirmation', async () => {
   ran = async () => ({ ok: false, reason: 'rate_limit' })
   await show()
@@ -320,10 +350,31 @@ test('a failure is not retried and needs a new confirmation', async () => {
   assert.deepEqual(calls.run, ['approval-1'])
 })
 
+test('a locally saved image awaiting access is not presented as failed or offered for retry', async () => {
+  ran = async () => {
+    catalog = null
+
+    return { ok: false, reason: 'saved_pending_access' }
+  }
+  await show()
+  await fillNewImage()
+  await click('Review cost')
+  await click('Accept the charge and send')
+  assert.deepEqual(notices, [
+    'Image saved here. Reopen this conversation when your connection is back.',
+  ])
+  assert.deepEqual(errors, [])
+  assert.deepEqual(calls.run, ['approval-1'])
+  assert.deepEqual(calls.read, [])
+  assert.equal(button('Review cost'), undefined)
+})
+
 test('every failure reason has its own text, and cancelled says nothing', async () => {
   const { chatImageFailureText } = await import('./chatImageCopy')
   const reasons = [
     'unavailable',
+    'model_unavailable',
+    'discovery_unknown',
     'invalid',
     'busy',
     'expired',
@@ -332,6 +383,7 @@ test('every failure reason has its own text, and cancelled says nothing', async 
     'quota',
     'storage_limit',
     'storage_failed',
+    'saved_pending_access',
     'timeout',
     'failed',
   ] as const
@@ -448,4 +500,14 @@ test('no connection, a full conversation or an unavailable scope block new reque
   assert.match(body.textContent ?? '', /Images are not available here/)
   assert.equal(button('New image'), undefined)
   assert.deepEqual(calls.prepare, [])
+})
+
+test('a connected key without image access can still reopen saved images', async () => {
+  await show({ ...catalogWith(1, false), modelAccess: 'denied' })
+  assert.match(body.textContent ?? '', /Selected credential does not have permission/)
+  assert.doesNotMatch(body.textContent ?? '', /Connect an OpenAI API account/)
+  assert.equal(button('New image')?.disabled, true)
+  await openImage(1)
+  assert.ok(body.querySelector('img[src^="blob:test/"]'))
+  assert.equal(button('Edit this image')?.disabled, true)
 })

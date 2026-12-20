@@ -11,6 +11,7 @@ import { createChatImageService } from './service.ts'
 import { createChatImageStore, imageConversation } from './store.ts'
 
 import type { ChatImageDraft } from '../../../../shared/mexerica/chat-images.ts'
+import type { ChatImageDiscovery, ChatImageDiscoveryInput } from './models.ts'
 import type { TestContext } from 'node:test'
 
 const [flare, sunburst] = CHAT_IMAGE_MODELS
@@ -62,16 +63,21 @@ function fixture(t: TestContext, timeoutMs?: number) {
   const state = {
     owner,
     permitted: true,
+    reachable: true,
     enabled: true,
     key: fixtureKey as string | null,
     baseUrl: endpoint,
+    savedModels: ['some-text-model'],
     listed: [flare, 'some-text-model'],
     cards: true,
     now: 10,
     readKeys: 0,
+    listModels: (): ReturnType<ChatImageDiscovery> =>
+      Promise.resolve({ status: 'ok', completeness: 'complete', models: state.listed }),
     respond: () => Promise.resolve(Response.json({ data: [picture] })),
   }
   const requests: { url: string; init?: RequestInit }[] = []
+  const lookups: { input: ChatImageDiscoveryInput; signal: AbortSignal }[] = []
   const store = () =>
     createChatImageStore(root, {
       available: () => state.enabled,
@@ -81,7 +87,16 @@ function fixture(t: TestContext, timeoutMs?: number) {
   const make = () =>
     createChatImageService({
       session: () => state.owner,
-      authorize: () => Promise.resolve(state.permitted),
+      authorize: () => {
+        if (!state.reachable) return Promise.resolve('unreachable')
+
+        return Promise.resolve(state.permitted ? 'allowed' : 'denied')
+      },
+      discover: (input, signal) => {
+        lookups.push({ input, signal })
+
+        return state.listModels()
+      },
       cards: () =>
         state.cards
           ? [
@@ -91,7 +106,7 @@ function fixture(t: TestContext, timeoutMs?: number) {
                   id: providerId,
                   name: 'OpenAI',
                   host: 'fixture.invalid',
-                  models: state.listed,
+                  models: state.savedModels,
                 },
                 baseUrl: state.baseUrl,
                 readKey: () => {
@@ -122,15 +137,16 @@ function fixture(t: TestContext, timeoutMs?: number) {
 
   t.after(() => rmSync(root, { recursive: true, force: true }))
 
-  return { root, owner, signal, store, make, service, prepare, state, requests }
+  return { root, owner, signal, store, make, service, prepare, state, requests, lookups }
 }
 
 test('requires a single confirmation, generates one PNG, reopens it, edits only that file and deletes it', async (t) => {
-  const { service, make, prepare, requests, state } = fixture(t)
+  const { service, make, prepare, requests, lookups, state } = fixture(t)
   const approvalId = prepare()
 
   assert.equal(state.readKeys, 0)
   assert.equal(requests.length, 0)
+  assert.equal(lookups.length, 0)
   assert.deepEqual(await service.run(2, approvalId), { ok: false, reason: 'expired' })
   const result = await service.run(1, approvalId)
 
@@ -186,7 +202,7 @@ test('requires a single confirmation, generates one PNG, reopens it, edits only 
 })
 
 test('login, incompatible destinations, unavailable model, locked storage and permission refusal do not dispatch', async (t) => {
-  const { service, prepare, state, requests } = fixture(t)
+  const { service, prepare, state, requests, lookups } = fixture(t)
 
   state.cards = false
   assert.deepEqual(await service.list(scope), { providers: [], attachments: [] })
@@ -196,14 +212,11 @@ test('login, incompatible destinations, unavailable model, locked storage and pe
   assert.deepEqual(await service.list(scope), { providers: [], attachments: [] })
   assert.deepEqual(service.prepare(1, scope, draft), { ok: false, reason: 'unavailable' })
   state.baseUrl = endpoint
-  assert.deepEqual(service.prepare(1, scope, { ...draft, model: sunburst }), {
-    ok: false,
-    reason: 'unavailable',
-  })
   state.permitted = false
   assert.equal(await service.list(scope), null)
   assert.deepEqual(await service.run(1, prepare()), { ok: false, reason: 'unavailable' })
   assert.equal(state.readKeys, 0)
+  assert.equal(lookups.length, 0)
   state.permitted = true
   state.enabled = false
   assert.equal(await service.list(scope), null)
@@ -212,6 +225,92 @@ test('login, incompatible destinations, unavailable model, locked storage and pe
   state.key = null
   assert.deepEqual(await service.list(scope), { providers: [], attachments: [] })
   assert.deepEqual(await service.run(1, prepare()), { ok: false, reason: 'unavailable' })
+  assert.equal(requests.length, 0)
+})
+
+test('discovers image models beyond the saved chat limit without reconnecting or generating', async (t) => {
+  const { service, prepare, state, requests, lookups } = fixture(t)
+  const chatModels = Array.from({ length: 95 }, (_, index) => `chat-model-${index + 1}`)
+
+  chatModels[48] = sunburst
+  chatModels[57] = flare
+  state.savedModels = chatModels.slice(0, 50)
+  state.listed = chatModels
+  assert.equal(state.savedModels.includes(flare), false)
+  assert.deepEqual((await service.list(scope))?.providers, [
+    { id: providerId, name: 'OpenAI', models: [flare, sunburst] },
+  ])
+  assert.equal(requests.length, 0)
+  assert.deepEqual(lookups[0]?.input, {
+    baseUrl: endpoint,
+    apiKey: fixtureKey,
+    protocol: 'openai-chat',
+  })
+  assert.equal((await service.run(1, prepare())).ok, true)
+  assert.equal(requests.length, 1)
+})
+
+test('actual model permission is separate from the saved list and is checked before generating', async (t) => {
+  const { service, prepare, state, requests } = fixture(t)
+
+  state.savedModels = [flare, sunburst]
+  state.listed = ['a-chat-model']
+  assert.deepEqual(await service.list(scope), {
+    providers: [],
+    attachments: [],
+    modelAccess: 'no_models',
+  })
+  assert.deepEqual(await service.run(1, prepare()), { ok: false, reason: 'model_unavailable' })
+  state.listModels = () => Promise.resolve({ status: 'key', completeness: 'denied' })
+  assert.equal((await service.list(scope))?.modelAccess, 'denied')
+  assert.deepEqual(await service.run(1, prepare()), { ok: false, reason: 'model_unavailable' })
+  state.listModels = () => Promise.reject(new Error('fixture discovery interruption'))
+  assert.equal((await service.list(scope))?.modelAccess, 'check_failed')
+  assert.equal(requests.length, 0)
+})
+
+test('an omitted model in partial or unknown discovery is not treated as an access denial', async (t) => {
+  const { service, prepare, state, requests } = fixture(t)
+
+  const incomplete: Awaited<ReturnType<ChatImageDiscovery>>[] = [
+    { status: 'ok', completeness: 'partial', models: [sunburst] },
+    { status: 'ok', completeness: 'unknown', models: [] },
+    { status: 'ok', completeness: 'complete' },
+  ]
+
+  for (const result of incomplete) {
+    state.listModels = () => Promise.resolve(result)
+    assert.deepEqual(await service.run(1, prepare()), { ok: false, reason: 'discovery_unknown' })
+  }
+  assert.equal((await service.list(scope))?.modelAccess, 'check_failed')
+  assert.equal(requests.length, 0)
+  state.listModels = () =>
+    Promise.resolve({ status: 'ok', completeness: 'partial', models: [flare] })
+  assert.deepEqual((await service.list(scope))?.providers[0]?.models, [flare])
+  assert.equal((await service.run(1, prepare())).ok, true)
+  assert.equal(requests.length, 1)
+})
+
+test('window cancellation aborts discovery and stopping confirmation never dispatches', async (t) => {
+  const { service, prepare, state, requests, lookups } = fixture(t)
+
+  state.listModels = () =>
+    new Promise(() => {
+      /* A provider catalog that does not return. */
+    })
+  const browsing = service.list(scope, 1)
+
+  await new Promise((resolve) => setImmediate(resolve))
+  service.cancel(1)
+  assert.equal(await browsing, null)
+  assert.equal(lookups[0]?.signal.aborted, true)
+  const approval = prepare()
+  const confirmed = service.run(1, approval)
+
+  await new Promise((resolve) => setImmediate(resolve))
+  service.cancel(1, approval)
+  assert.deepEqual(await confirmed, { ok: false, reason: 'cancelled' })
+  assert.equal(lookups[1]?.signal.aborted, true)
   assert.equal(requests.length, 0)
 })
 
@@ -248,7 +347,7 @@ test('refusal, usage limits and malformed responses are sanitized, are not retri
     ],
     [Response.json({ error: { code: 'insufficient_quota' } }, { status: 429 }), 'quota'],
     [Response.json({ error: {} }, { status: 429 }), 'rate_limit'],
-    [Response.json({ error: {} }, { status: 403 }), 'unavailable'],
+    [Response.json({ error: {} }, { status: 403 }), 'model_unavailable'],
     [Response.json({ data: [picture, picture] }), 'failed'],
     [Response.json({ data: [{ b64_json: 'not-a-png' }] }), 'failed'],
     [Response.redirect('https://different.invalid', 302), 'failed'],
@@ -330,6 +429,28 @@ test('a permission change after dispatch prevents storing or returning the image
   assert.equal(requests.length, 1)
   state.permitted = true
   assert.deepEqual((await service.list(scope))?.attachments, [])
+})
+
+test('a temporary ownership check failure keeps the paid image sealed until access is confirmed', async (t) => {
+  const { service, prepare, state, owner, store, requests } = fixture(t)
+
+  state.respond = () => {
+    state.reachable = false
+
+    return Promise.resolve(Response.json({ data: [picture] }))
+  }
+
+  assert.deepEqual(await service.run(1, prepare()), { ok: false, reason: 'saved_pending_access' })
+  assert.equal(requests.length, 1)
+  const [saved] = store().list(imageConversation(owner, scope))
+
+  assert.ok(saved)
+  assert.equal(await service.list(scope), null)
+  assert.equal(await service.read(scope, saved.id), null)
+  assert.equal(await service.remove(scope, saved.id), false)
+  state.reachable = true
+  assert.deepEqual((await service.list(scope))?.attachments, [saved])
+  assert.deepEqual(await service.read(scope, saved.id), Uint8Array.from(png))
 })
 
 test('renderer input cannot request a batch or bypass the explicit confirmation', async (t) => {
