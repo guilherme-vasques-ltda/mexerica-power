@@ -9,10 +9,10 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { requireTeamRole } from '@/middleware/auth'
 
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 import { BOX_DRIVERS } from '../box-drivers/registry'
+import { requireTeamAdmin } from '../skill-packs/scope-gates'
 
 import {
   canSealBoxKeys,
@@ -33,7 +33,7 @@ import {
 
 import type { BoxAccount, BoxAccountLimits } from './store'
 import type { BoxDriverRegistry } from '../box-drivers/registry'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const apiKey = z.string().trim().min(8).max(500)
 const label = z.string().trim().min(1).max(100)
@@ -111,7 +111,7 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
     }),
   )
 
-  routes.post('/', requireTeamRole('ADMINISTRATOR'), zv('json', bindSchema), async (c) => {
+  routes.post('/', requireTeamAdmin, zv('json', bindSchema), async (c) => {
     const body = c.req.valid('json')
     const driver = supported(body.provider, drivers())
 
@@ -138,7 +138,7 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
 
   routes.patch(
     '/:accountId',
-    requireTeamRole('ADMINISTRATOR'),
+    requireTeamAdmin,
     zv('param', idParam),
     zv('json', changeSchema),
     async (c) => {
@@ -161,23 +161,18 @@ export function createBoxAccountRoutes(deps: BoxAccountRouteDeps = {}) {
   )
 
   // The machines on the account are never ended implicitly: without its key nothing could end them.
-  routes.delete(
-    '/:accountId',
-    requireTeamRole('ADMINISTRATOR'),
-    zv('param', idParam),
-    async (c) => {
-      const account = await requireAccount(c.get('teamId'), c.req.valid('param').accountId)
-      const machines = await machinesOn(account.teamId, account._id)
+  routes.delete('/:accountId', requireTeamAdmin, zv('param', idParam), async (c) => {
+    const account = await requireAccount(c.get('teamId'), c.req.valid('param').accountId)
+    const machines = await machinesOn(account.teamId, account._id)
 
-      if (machines.length > 0)
-        throw new AppError(409, 'box_account_in_use', 'Delete its computers first.', {
-          machines: machines.length,
-        })
-      await removeBoxAccount(account.teamId, account._id)
+    if (machines.length > 0)
+      throw new AppError(409, 'box_account_in_use', 'Delete its computers first.', {
+        machines: machines.length,
+      })
+    await removeBoxAccount(account.teamId, account._id)
 
-      return c.body(null, 204)
-    },
-  )
+    return c.body(null, 204)
+  })
 
   return routes
 }

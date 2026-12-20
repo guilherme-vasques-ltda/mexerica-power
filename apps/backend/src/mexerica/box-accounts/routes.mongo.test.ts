@@ -16,7 +16,7 @@ import { createBoxAccountRoutes } from './routes'
 import { boxAccountKey, boxAccountsCollection } from './store'
 
 import type { NuphosTeamRole } from '@/lib/identity/types'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const teamId = `team-${randomUUID()}`
