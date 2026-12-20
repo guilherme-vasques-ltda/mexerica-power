@@ -13,8 +13,18 @@ import type { PhoneNotice } from '@/mexerica/notice-push'
 
 export const CALENDLY_PUSH_KIND = 'mexerica-calendly'
 
+function noticeDate(value: string | null): Date | null {
+  if (!value) return null
+  const date = new Date(value)
+
+  return Number.isFinite(date.getTime()) ? date : null
+}
+
 /** "sex., 20 de dez., 14:00" in the person's language and the account's time zone. */
 export function noticeTime(iso: string, language: string | null, timezone: string | null) {
+  const date = noticeDate(iso)
+
+  if (!date) return ''
   const options: Intl.DateTimeFormatOptions = {
     weekday: 'short',
     day: 'numeric',
@@ -27,9 +37,9 @@ export function noticeTime(iso: string, language: string | null, timezone: strin
     return new Intl.DateTimeFormat(language ?? 'en', {
       ...options,
       timeZone: timezone ?? 'UTC',
-    }).format(new Date(iso))
+    }).format(date)
   } catch {
-    return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' }).format(new Date(iso))
+    return new Intl.DateTimeFormat('en', { ...options, timeZone: 'UTC' }).format(date)
   }
 }
 
@@ -39,16 +49,21 @@ const TITLE: Record<CalendlyNoticeKind, string> = {
   rescheduled: 'calendlyRescheduled',
 }
 
-/** The phone notice's title and line, worded in `language`. */
-export function noticeAlert(notice: CalendlyNotice, language: string | null) {
+function noticeWhen(notice: CalendlyNotice, language: string | null) {
   const when = noticeTime(notice.start, language, notice.timezone)
-  const moved = notice.previousStart
+
+  return notice.previousStart
     ? `${noticeTime(notice.previousStart, language, notice.timezone)} → ${when}`
     : when
+}
 
+/** The phone notice's title and line, worded in `language`. */
+export function noticeAlert(notice: CalendlyNotice, language: string | null) {
   return {
     title: pushTemplate(language, TITLE[notice.kind]),
-    body: [notice.guest, notice.eventName, moved].filter(Boolean).join(' · '),
+    body: [notice.guest, notice.eventName, noticeWhen(notice, language)]
+      .filter(Boolean)
+      .join(' · '),
   }
 }
 
@@ -58,6 +73,21 @@ export function phoneNotice(notice: CalendlyNotice): PhoneNotice {
     teamId: notice.teamId,
     key: `calendly:${notice._id.toHexString()}`,
     alert: (language) => noticeAlert(notice, language),
+    clock: (language) => {
+      const start = noticeDate(notice.start)
+      const before = noticeDate(notice.previousStart)
+
+      if (!start || (notice.previousStart && !before)) return
+      const clock = JSON.stringify({
+        start: start.toISOString(),
+        before: before?.toISOString() ?? null,
+        zone: notice.timezone ?? 'UTC',
+        language,
+        time: noticeWhen(notice, language),
+      })
+
+      if (Buffer.byteLength(clock) <= 700) return clock
+    },
   }
 }
 

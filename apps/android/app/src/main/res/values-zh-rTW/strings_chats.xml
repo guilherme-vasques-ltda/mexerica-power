@@ -57,8 +57,8 @@
     <string name="chats_question_snooze">稍後提醒</string>
     <string name="chats_question_dismiss">關閉</string>
     <string name="chats_question_snooze_hour">1 小時</string>
-    <string name="chats_question_snooze_tomorrow">明天 9:00</string>
-    <string name="chats_question_snooze_monday">下週一 9:00</string>
+    <string name="chats_question_snooze_tomorrow">明天 %1$s</string>
+    <string name="chats_question_snooze_monday">下週一 %1$s</string>
     <string name="chats_question_dismiss_reason">理由（選填）</string>
     <string name="chats_empty_bot_body">你可以在這裡和 %1$s 一起完成工作。聊聊你需要什麼協助，一起建立適合你的工作方式。</string>
     <string name="chats_empty_bot_start">你也可以先告訴 %1$s，你想做些什麼。</string>
