@@ -105,11 +105,12 @@ nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {
 /// Why a call could not start or went on, in the few words the car shows. None asks the driver to
 /// pick up the iPhone, and none names a setting, a provider or a key.
 nonisolated enum CarPlayFailure: Equatable, Sendable {
-    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer
+    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer, provider
 
     /// From the code a call ended with: a refusal of the server, the reason it sent, or what failed
     /// on this side. nil for an end that is not a failure (a hang up, a goodbye, silence, the limit).
-    init?(code: String?) {
+    init?(code: String?, status: Int? = nil) {
+        if status == 401 { self = .signedOut; return }
         switch code {
         case nil, "hangup", "goodbye", "silence", "limit", "connection": return nil
         case "voice_key_missing", "voice_key_invalid", "key", "voice_no_realtime_model",
@@ -117,11 +118,11 @@ nonisolated enum CarPlayFailure: Equatable, Sendable {
         case "microphone", "audio": self = .microphone
         case "voice_call_active": self = .callActive
         case "voice_relay_busy", "busy", "server", "voice_calls_limited", "voice_provider_limited": self = .busy
-        case "not_found", "voice_insecure_server", "voice_relay_upgrade", "upgrade_required",
-             "voice_engine_closed": self = .unavailable
+        case "provider", "voice_provider_unreachable", "voice_provider_refused": self = .provider
         case "ai_consent_required", "consent", "account_deletion_pending", "voice_gemini_terms_required",
              "voice_gemini_terms_changed", "voice_gemini_terms_unknown": self = .consent
-        default: self = .offline
+        case "unreachable", "dropped": self = .offline
+        default: self = .unavailable
         }
     }
 
@@ -136,6 +137,7 @@ nonisolated enum CarPlayFailure: Equatable, Sendable {
         case .unavailable: String(localized: "Live voice is not available.")
         case .consent: String(localized: "Your account is missing an agreement.")
         case .noComputer: String(localized: "Berga is not available now.")
+        case .provider: String(localized: "The call was cut off.")
         }
     }
 }

@@ -91,9 +91,11 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         #else
         let preview = false
         #endif
+        let attempt = preview ? nil : CarPlayDiagnostics.begin()
         // The list may be older than the iPhone's account: a row of another sign-in calls nobody.
         let active = preview ? nil : CarPlayAccount.current()
         guard preview || CarPlayGate.mayCall(row, listed: account?.signIn, active: active?.signIn) else {
+            attempt?.finish(.failed(.signedOut))
             account = nil
             show(CarPlayList(), empty: active == nil ? CarPlayFailure.signedOut.words : nil)
             Task { await reload() }
@@ -119,15 +121,18 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             return CarPlayPreview.play { [weak self] state in self?.changed(state, nil) }
         }
         #endif
-        guard let account else { return }
-        let call = CarPlayCall(account: account, row: row) { [weak self] state, failure in self?.changed(state, failure) }
+        guard let account, let attempt else { return }
+        let call = CarPlayCall(account: account, row: row, attempt: attempt) { [weak self] state, failure in self?.changed(state, failure) }
         self.call = call
         Task {
             // No call without the screen that ends it: the microphone opens only once it is shown.
             let presented = try? await interface.presentTemplate(voice, animated: true)
             guard CarPlayGate.mayOpenAudio(presented: presented, connected: self.interface === interface,
                                            sameCall: self.call === call && self.voice === voice) else {
-                if self.call === call { hangUp() }
+                if self.call === call {
+                    call.end(screenUnavailable: presented != true)
+                    hangUp()
+                }
                 return
             }
             call.start()

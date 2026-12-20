@@ -5,13 +5,26 @@ import AVFoundation
 /// Bot's voice plays in order and each frame says when it was heard. Nothing is written to disk or logged.
 nonisolated final class LiveCallAudio: @unchecked Sendable {
     static let sampleRate = 24_000.0
+    enum Failure: Error { case interruption, configuration, route, routeUnavailable }
+
+    private struct HardwareRoute: Equatable, Sendable {
+        let inputs: [AVAudioSession.Port]
+        let outputs: [AVAudioSession.Port]
+
+        init(_ route: AVAudioSessionRouteDescription) {
+            inputs = route.inputs.map(\.portType)
+            outputs = route.outputs.map(\.portType)
+        }
+    }
 
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private let lock = NSLock()
-    private var pending = Data()
+    private var inputFrames = LiveCallInputFrames()
     private var muted = false
     private var running = false
+    private var invalidated = false
+    private var routeChecks = 0
     private let fromCar: Bool
     private var profile = LiveCallAudioProfile.phone
     /// The Bot's frames queued and not yet heard, and when the last of them was.
@@ -20,32 +33,80 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
     /// Moves on every interruption, so a frame dropped by it never counts as heard.
     private var generation = 0
     private var observers: [NSObjectProtocol] = []
+    private var carSessionActive = false
+    private var expectedCarRoute: HardwareRoute?
     private let wire = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true)!
     private let playback = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false)!
 
     init(fromCar: Bool = false) { self.fromCar = fromCar }
 
-    func setMuted(_ value: Bool) { lock.withLock { muted = value } }
+    func setMuted(_ value: Bool) {
+        lock.withLock {
+            muted = value
+            if value { inputFrames.reset() }
+        }
+    }
+
+    @MainActor
+    func prepareCarRoute() async throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .default, options: [])
+        try session.setActive(true)
+        carSessionActive = true
+        var preferred = session.availableInputs?.first { $0.portType == .carAudio }
+        if preferred == nil, !HardwareRoute(session.currentRoute).outputs.contains(.carAudio) {
+            _ = try await waitForCarRoute { $0.outputs.contains(.carAudio) }
+            preferred = session.availableInputs?.first { $0.portType == .carAudio }
+        }
+        if let preferred, !HardwareRoute(session.currentRoute).inputs.contains(.carAudio) {
+            try session.setPreferredInput(preferred)
+        }
+        let needsCarInput = preferred != nil
+        expectedCarRoute = try await waitForCarRoute {
+            $0.outputs.contains(.carAudio) && (needsCarInput ? $0.inputs.contains(.carAudio) : !$0.inputs.isEmpty)
+        }
+    }
+
+    @MainActor
+    private func waitForCarRoute(_ matches: (HardwareRoute) -> Bool) async throws -> HardwareRoute {
+        let deadline = ContinuousClock.now + .seconds(1)
+        while true {
+            let route = HardwareRoute(AVAudioSession.sharedInstance().currentRoute)
+            if matches(route) { return route }
+            guard ContinuousClock.now < deadline else { throw Failure.routeUnavailable }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
 
     /// Opens the microphone and speaker. `onFrame` runs on the audio thread; `onFailure` when the audio stops by
     /// itself mid-call. A start that fails part way undoes what it set up and throws, so the call can say why.
-    func start(onFrame: @escaping @Sendable (Data) -> Void, onFailure: @escaping @Sendable () -> Void) throws {
+    @MainActor
+    func start(attempt: CarPlayAttempt?, onFrame: @escaping @Sendable (Data, Bool) -> Void,
+               onFailure: @escaping @Sendable (Failure) -> Void) throws {
         let session = AVAudioSession.sharedInstance()
-        var activated = false
+        var activated = carSessionActive
         var tapped = false
         do {
             let routeIsCar = session.currentRoute.outputs.contains { $0.portType == .carAudio }
             let profile = LiveCallAudioProfile.pick(fromCar: fromCar, routeIsCar: routeIsCar)
             lock.withLock { self.profile = profile }
-            if profile.voiceChat {
-                var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
-                if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) }
-                try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+            if !fromCar {
+                if profile.voiceChat {
+                    var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
+                    if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) }
+                    try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
+                } else {
+                    try session.setCategory(.playAndRecord, mode: .default, options: [])
+                }
+                try session.setActive(true)
+                activated = true
             } else {
-                try session.setCategory(.playAndRecord, mode: .default, options: [])
+                attempt?.route(Self.carRoute())
             }
-            try session.setActive(true)
-            activated = true
+            let route = expectedCarRoute
+            if fromCar {
+                guard let route, route == HardwareRoute(session.currentRoute) else { throw Failure.route }
+            }
 
             let input = engine.inputNode
             if profile.voiceProcessing { try input.setVoiceProcessingEnabled(true) }
@@ -58,38 +119,128 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             let wire = wire
             input.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
                 guard let self, let pcm = Self.convert(buffer, with: converter, to: wire) else { return }
-                for frame in self.collect(pcm) { onFrame(frame) }
+                let (frames, suppressed) = self.collect(pcm)
+                for frame in frames {
+                    if self.fromCar, !self.lock.withLock({ self.running && !self.invalidated && self.routeChecks == 0 && !self.muted }) { break }
+                    onFrame(frame, suppressed)
+                }
             }
             tapped = true
             engine.prepare()
             try engine.start()
+            if let route, route != HardwareRoute(session.currentRoute) { throw Failure.route }
             player.play()
             lock.withLock { running = true }
+            let formatSignature = (format.sampleRate, format.channelCount)
+            let verifyRoute: @Sendable () -> Void = { [weak self] in
+                guard let self, let route, self.requestRouteCheck() else { return }
+                Task { @MainActor in self.verify(route, input: formatSignature, onFailure: onFailure) }
+            }
             let center = NotificationCenter.default
             observers = [
                 center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
-                    guard let self, self.lock.withLock({ self.running }) else { return }
-                    do { try self.engine.start(); self.player.play() } catch { onFailure() }
+                    guard let self else { return }
+                    if self.fromCar {
+                        verifyRoute()
+                    } else if self.lock.withLock({ self.running }) {
+                        do { try self.engine.start(); self.player.play() } catch { onFailure(.configuration) }
+                    }
                 },
                 // A phone call or another app took the audio: the call cannot hear or speak any more.
-                center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { note in
+                center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
                     let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-                    if type == AVAudioSession.InterruptionType.began.rawValue { onFailure() }
+                    guard type == AVAudioSession.InterruptionType.began.rawValue, let self else { return }
+                    if !self.fromCar || self.invalidate() { onFailure(.interruption) }
                 },
             ]
+            if fromCar {
+                observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { _ in
+                    verifyRoute()
+                })
+                verifyRoute()
+            }
         } catch {
+            attempt?.route(Self.carRoute())
             if tapped { engine.inputNode.removeTap(onBus: 0) }
             player.stop()
             engine.stop()
+            carSessionActive = false
             if activated { try? session.setActive(false, options: .notifyOthersOnDeactivation) }
             throw error
         }
     }
 
+    static func carRoute() -> CarPlayAttempt.Route {
+        let route = AVAudioSession.sharedInstance().currentRoute
+        return .init(inputs: route.inputs.map { port($0.portType) }, outputs: route.outputs.map { port($0.portType) })
+    }
+
+    private static func port(_ type: AVAudioSession.Port) -> CarPlayAttempt.Port {
+        switch type {
+        case .carAudio: .carAudio
+        case .builtInMic, .builtInSpeaker, .builtInReceiver: .builtIn
+        case .bluetoothA2DP, .bluetoothHFP, .bluetoothLE: .bluetooth
+        case .headphones, .headsetMic, .lineIn, .lineOut: .wired
+        case .usbAudio: .usb
+        case .airPlay: .airPlay
+        default: .other
+        }
+    }
+
+    private func invalidate() -> Bool {
+        lock.withLock {
+            guard running, !invalidated else { return false }
+            invalidated = true
+            inputFrames.reset()
+            generation += 1
+            voices = 0
+            return true
+        }
+    }
+
+    private func requestRouteCheck() -> Bool {
+        lock.withLock {
+            guard running, !invalidated else { return false }
+            routeChecks += 1
+            return true
+        }
+    }
+
+    @MainActor
+    private func verify(_ expected: HardwareRoute, input: (Double, AVAudioChannelCount),
+                        onFailure: @Sendable (Failure) -> Void) {
+        defer { lock.withLock { routeChecks -= 1 } }
+        guard lock.withLock({ running && !invalidated }) else { return }
+        let reason: Failure?
+        if expected != HardwareRoute(AVAudioSession.sharedInstance().currentRoute) {
+            reason = .route
+        } else if !engine.isRunning {
+            reason = .configuration
+        } else {
+            let format = engine.inputNode.outputFormat(forBus: 0)
+            reason = (format.sampleRate, format.channelCount) == input ? nil : .configuration
+        }
+        if let reason, invalidate() {
+            player.stop()
+            onFailure(reason)
+        }
+    }
+
+    @MainActor
+    private func canPlay() -> Bool {
+        let (active, checking) = lock.withLock { (running && !invalidated, routeChecks > 0) }
+        guard active else { return false }
+        if checking, let expectedCarRoute {
+            return engine.isRunning && expectedCarRoute == HardwareRoute(AVAudioSession.sharedInstance().currentRoute)
+        }
+        return true
+    }
+
     /// Plays one frame of 16-bit 24 kHz mono after what is queued; `heard` gets its length in ms once it played.
+    @MainActor
     func play(_ pcm: Data, heard: @escaping @Sendable (Int) -> Void) {
         let frames = pcm.count / 2
-        guard frames > 0, lock.withLock({ running }),
+        guard frames > 0, canPlay(),
               let buffer = AVAudioPCMBuffer(pcmFormat: playback, frameCapacity: AVAudioFrameCount(frames)),
               let channel = buffer.floatChannelData?[0] else { return }
         buffer.frameLength = AVAudioFrameCount(frames)
@@ -97,36 +248,42 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
             let samples = raw.bindMemory(to: Int16.self)
             for index in 0..<frames { channel[index] = Float(Int16(littleEndian: samples[index])) / 32768 }
         }
-        let asked = lock.withLock { () -> Int in
+        let asked = lock.withLock { () -> Int? in
+            guard running, !invalidated else { return nil }
             voices += 1
             return generation
         }
+        guard let asked else { return }
         let ms = frames * 1000 / Int(Self.sampleRate)
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             guard let self, self.lock.withLock({ self.played(asked) }) else { return }
             heard(ms)
         }
-        if !player.isPlaying { player.play() }
+        if !player.isPlaying, canPlay() { player.play() }
     }
 
     /// Stops the Bot's voice at once and drops what was queued.
+    @MainActor
     func interrupt() {
-        guard lock.withLock({ running }) else { return }
-        lock.withLock {
+        let interrupted = lock.withLock {
+            guard running, !invalidated else { return false }
             generation += 1
             voices = 0
             voiceEnded = DispatchTime.now().uptimeNanoseconds
+            return true
         }
+        guard interrupted else { return }
         player.stop()
-        player.play()
+        if canPlay() { player.play() }
     }
 
     /// Closes the microphone and speaker and gives the audio back to other apps.
+    @MainActor
     func stop() {
         let wasRunning = lock.withLock { () -> Bool in
             let was = running
             running = false
-            pending = Data()
+            inputFrames.reset()
             generation += 1
             voices = 0
             voiceEnded = nil
@@ -134,11 +291,16 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         }
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
-        guard wasRunning else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        player.stop()
-        engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if wasRunning {
+            engine.inputNode.removeTap(onBus: 0)
+            player.stop()
+            engine.stop()
+        }
+        if wasRunning || carSessionActive {
+            carSessionActive = false
+            expectedCarRoute = nil
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     /// One frame of the Bot's voice was heard; false for one an interruption dropped. Called under the lock.
@@ -149,17 +311,17 @@ nonisolated final class LiveCallAudio: @unchecked Sendable {
         return true
     }
 
-    private func collect(_ pcm: Data) -> [Data] {
+    private func collect(_ pcm: Data) -> ([Data], Bool) {
         lock.withLock {
+            guard running, !invalidated, !muted else { inputFrames.reset(); return ([], false) }
+            guard routeChecks == 0 else { return ([], false) }
             let sinceVoice = voiceEnded.map { Int((DispatchTime.now().uptimeNanoseconds &- $0) / 1_000_000) }
-            guard running, !muted, profile.listens(speaking: voices > 0, msSinceVoice: sinceVoice) else { pending = Data(); return [] }
-            pending.append(pcm)
-            var frames: [Data] = []
-            while pending.count >= LiveCallAppMessage.frameBytes {
-                frames.append(Data(pending.prefix(LiveCallAppMessage.frameBytes)))
-                pending = Data(pending.dropFirst(LiveCallAppMessage.frameBytes))
+            let suppressed = !profile.listens(speaking: voices > 0, msSinceVoice: sinceVoice)
+            if suppressed, !fromCar {
+                inputFrames.reset()
+                return ([], false)
             }
-            return frames
+            return (inputFrames.append(pcm, suppressingEcho: suppressed), suppressed)
         }
     }
 

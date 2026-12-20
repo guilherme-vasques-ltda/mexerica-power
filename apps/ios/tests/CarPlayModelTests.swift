@@ -83,12 +83,14 @@ enum CarPlayModelTests {
             ("voice_relay_busy", .busy), ("busy", .busy), ("server", .busy), ("voice_calls_limited", .busy),
             ("not_found", .unavailable), ("voice_insecure_server", .unavailable), ("upgrade_required", .unavailable), ("voice_engine_closed", .unavailable),
             ("ai_consent_required", .consent), ("consent", .consent), ("voice_gemini_terms_required", .consent),
-            ("unreachable", .offline), ("dropped", .offline), ("provider", .offline), ("a-code-of-tomorrow", .offline),
+            ("unreachable", .offline), ("dropped", .offline), ("provider", .provider), ("voice_provider_unreachable", .provider),
+            ("protocol", .unavailable), ("voice_relay_upgrade", .unavailable), ("a-code-of-tomorrow", .unavailable),
         ]
         for (code, failure) in failures { check(CarPlayFailure(code: code) == failure, "\(code) reads \(failure)") }
+        check(CarPlayFailure(code: nil, status: 401) == .signedOut, "an HTTP 401 is not an offline failure")
 
         // What the car shows never tells the driver to use the iPhone, and never names a setting, a provider or a key.
-        let all: [CarPlayFailure] = [.signedOut, .offline, .notSetUp, .microphone, .callActive, .busy, .unavailable, .consent, .noComputer]
+        let all: [CarPlayFailure] = [.signedOut, .offline, .notSetUp, .microphone, .callActive, .busy, .unavailable, .consent, .noComputer, .provider]
         let shown = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
             + [CarPlayWords.mainSection, CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok, CarPlayWords.waiting(3)]
         for words in shown {
@@ -102,7 +104,8 @@ enum CarPlayModelTests {
         guard CommandLine.arguments.count > 1 else { return print("CarPlay model tests passed (strings not checked)") }
         let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as? [String: Any]
         let strings = catalog?["strings"] as? [String: Any] ?? [:]
-        let languages = ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant"]
+        let languages = ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant",
+                         "hi", "pt-PT", "it", "bn", "ru", "ur", "gn", "es-AR", "de", "pl", "uk"]
         let keys = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
             + [CarPlayWords.mainSection, CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok,
                "1 waiting for you", "%lld waiting for you", "Waiting for you", "Working", "No Bots yet"]
@@ -111,6 +114,9 @@ enum CarPlayModelTests {
             for language in languages {
                 let value = ((translations[language] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
                 check(value?.isEmpty == false, "\"\(key)\" is translated into \(language)")
+                if key == CarPlayFailure.provider.words {
+                    check(value?.count ?? 0 <= 40, "the call-ended alert is short enough in \(language)")
+                }
             }
         }
         print("CarPlay model tests passed")

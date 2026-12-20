@@ -1,6 +1,9 @@
 import SwiftUI
+#if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+import UIKit
+#endif
 
-/// Settings -> Voice, listed only when the server offers voice or transcription.
+/// Settings -> Voice, including local options without a server offer.
 /// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
     @Environment(AuthSession.self) private var session
@@ -14,12 +17,13 @@ struct VoiceSettingsLink: View {
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        } else if TranscriptionCapabilities.opensVoiceEntry(
+        } else if CarPlayReportSection.report != nil || TranscriptionCapabilities.opensVoiceEntry(
                     savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
                         || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)),
                     transcription: transcription, keyToRemove: VoiceOffer.shared.transcriptionKeyToRemove(for: session.token)) {
             NavigationLink {
                 List {
+                    CarPlayReportSection()
                     if let transcription { TranscriptionSettingsSection(offer: transcription) }
                     // A provider picked earlier keeps the choice reachable, so the person can go back to
                     // standard dictation even where the server no longer offers voice to text.
@@ -54,6 +58,7 @@ struct VoiceSettingsView: View {
 
     var body: some View {
         List {
+            CarPlayReportSection()
             if voice.settingsV2 { blocks } else { earlierScreen }
         }
         .scrollContentBackground(.hidden)
@@ -297,6 +302,33 @@ struct VoiceSettingsView: View {
             keysFailed = true
         }
         await VoiceOffer.shared.refresh(token: token, consent: session.aiConsentAccepted, force: true)
+    }
+}
+
+private struct CarPlayReportSection: View {
+    @MainActor
+    static var report: String? {
+        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+        if #available(iOS 26.4, *), UIDevice.current.userInterfaceIdiom == .phone {
+            return CarPlayDiagnostics.report
+        }
+        #endif
+        return nil
+    }
+
+    var body: some View {
+        if let report = Self.report {
+            Section {
+                ShareLink(item: report, preview: SharePreview(Text("CarPlay report"))) {
+                    Label { Text("Share CarPlay report") } icon: {
+                        Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                    }
+                }
+            } footer: {
+                Text("This summary of your last CarPlay call attempt has no audio or messages and is only shared if you choose.")
+            }
+            .listRowBackground(Theme.surface)
+        }
     }
 }
 
