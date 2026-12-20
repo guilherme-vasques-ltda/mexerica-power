@@ -42,6 +42,7 @@ struct VoiceSettingsLink: View {
 
 struct VoiceSettingsView: View {
     @Environment(AuthSession.self) private var session
+    @Environment(AgentStore.self) private var store: AgentStore?
     let voice: VoiceCapabilities
     /// Nil until the saved keys are read, so a failed read never looks like "no key".
     @State private var keys: [VoiceKey]?
@@ -52,17 +53,141 @@ struct VoiceSettingsView: View {
     /// The outcome of the last test of each key, shown under it.
     @State private var tested: [String: VoiceKeyTest] = [:]
     @State private var testing: String?
+    /// "Add a connection" where the team offers Bot voices: every account the server takes a key for.
+    @State private var connecting = false
 
     var body: some View {
-        VoiceSettingsList {
-            if voice.settingsV2 { blocks } else { earlierScreen }
-        }
+        screen
         .task { if !voice.keys.isEmpty { await reload() } }
-        .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(failure ?? "")
+        .modifier(BotVoicesOfferLoader())
+        .sheet(isPresented: $connecting) { connections }
+        .modifier(KeyFailureAlert(failure: $failure, shown: !connecting))
+    }
+
+    /// Bot voices where the selected team's server offers them (MEP-1450); otherwise the screen as before. While the
+    /// offer is read, nothing is shown that would change once it is known.
+    @ViewBuilder
+    private var screen: some View {
+        let teamId = store?.selectedTeam?.id
+        let reads = store != nil && teamId?.isEmpty == false && session.token != nil && session.aiConsentAccepted
+        switch reads ? BotVoiceAreasStore.shared.state(token: session.token, teamId: teamId) : BotVoiceAreasStore.State.absent {
+        case .offered(let offer)?:
+            if let store, let teamId, let token = session.token {
+                BotVoiceScreen(token: token, teamId: teamId, offer: offer, voice: voice, keys: keys ?? [],
+                               addConnection: { connecting = true }, intro: { intro }, account: { accountSettings($0) })
+                    .environment(store)
+            }
+        case nil:
+            VoiceSettingsList { ProgressView().frame(maxWidth: .infinity).listRowBackground(Theme.surface) }
+        default:
+            VoiceSettingsList {
+                if voice.settingsV2 { blocks } else { earlierScreen }
+            }
         }
+    }
+
+    /// What voice sends where, above the Bot voices areas.
+    @ViewBuilder
+    private var intro: some View {
+        Section {} footer: {
+            Text("In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.")
+        }
+        if voice.insecureServer {
+            Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
+                .foregroundStyle(.secondary)
+                .listRowBackground(Theme.surface)
+        }
+    }
+
+    /// The person's own settings of an area, under its Bots: they serve the Bots of others, replies without a Bot,
+    /// and the Bots left on the account's choice.
+    @ViewBuilder
+    private func accountSettings(_ area: BotVoiceArea) -> some View {
+        let account = VoiceToText.account(session.user?.id, token: session.token)
+        let transcription = VoiceOffer.shared.transcription(for: session.token)
+        let live = voice.relay?.providers ?? []
+        Section {} header: {
+            Text("Your account")
+        } footer: {
+            Text("Used for Bots made by others, for replies without a Bot and for your Bots left on your account's choice.")
+        }
+        switch area {
+        case .readAloud:
+            if !voice.stt.isEmpty || OnDeviceSpeech.available || VoiceToText.pickedProvider(for: account) {
+                VoiceToTextPicker(voice: voice, keys: keys ?? [], account: account)
+                    .listRowBackground(Theme.surface)
+            }
+            if !voice.tts.isEmpty {
+                ReadAloudPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
+                    .listRowBackground(Theme.surface)
+            }
+        case .live:
+            if live.isEmpty {
+                Text("Live conversation is not available on this server right now.")
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Theme.surface)
+            } else {
+                Section {
+                    Text("Calls end after \(max(1, voice.maxCallSeconds / 60)) min, or after \(voice.silenceSeconds) s of silence.")
+                        .foregroundStyle(.secondary)
+                } footer: {
+                    Text("In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.")
+                }
+                .listRowBackground(Theme.surface)
+                if let keys { LiveCallSettingsSection(voice: voice, keys: keys, titled: false) }
+            }
+        case .tools:
+            if let transcription {
+                TranscriptionSettingsSection(offer: transcription, part: .block)
+            } else {
+                Text("Transcribing audio and video is not available on this server.")
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Theme.surface)
+            }
+        }
+        if voice.keys.isEmpty { SavedVoiceKeysSection() }
+        SavedTranscriptionKeySection()
+    }
+
+    /// "Add a connection": each account the server takes a key for, with its key, its test, the functions it serves
+    /// and the page to get one, in one list.
+    private var connections: some View {
+        let transcription = VoiceOffer.shared.transcription(for: session.token)
+        return NavigationStack {
+            List {
+                Section {} footer: {
+                    Text("One key per provider serves everything that provider does. It is stored encrypted and never shown again.")
+                }
+                if keysFailed {
+                    Section {
+                        Text("Could not load your saved keys.").foregroundStyle(Theme.attention)
+                        Button("Try again") { Task { await reload() } }
+                    }
+                    .listRowBackground(Theme.surface)
+                }
+                if let keys {
+                    ForEach(voice.keys, id: \.self) { provider in
+                        keySection(provider, saved: keys.first { $0.provider == provider }, uses: VoiceKey.uses(of: provider, in: voice))
+                    }
+                } else if !keysFailed, !voice.keys.isEmpty {
+                    Text("Loading your saved keys…")
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Theme.surface)
+                }
+                if let transcription, transcription.personalKey {
+                    TranscriptionSettingsSection(offer: transcription, part: .account)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.canvas)
+            .navigationTitle("Add a connection")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { connecting = false } }
+            }
+            .modifier(KeyFailureAlert(failure: $failure, shown: true))
+        }
+        .environment(session)
     }
 
     /// The screen before the blocks, kept for servers that do not announce them.
@@ -73,7 +198,7 @@ struct VoiceSettingsView: View {
                     .foregroundStyle(.secondary)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+                    Text("In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.")
                     Text("In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.")
                 }
             }
@@ -136,7 +261,7 @@ struct VoiceSettingsView: View {
         let transcription = VoiceOffer.shared.transcription(for: session.token)
         let live = voice.relay?.providers ?? []
         Section {} footer: {
-            Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+            Text("In live calls with a Bot, this server relays audio between your device and the voice provider. With your own key, the server sends the provider your dictation audio or the text to read aloud.")
         }
         if voice.insecureServer {
             Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
@@ -298,6 +423,20 @@ struct VoiceSettingsView: View {
     }
 }
 
+/// Why a key could not be saved or removed, on the screen in front: the Voice screen or "Add a connection" over it.
+private struct KeyFailureAlert: ViewModifier {
+    @Binding var failure: String?
+    let shown: Bool
+
+    func body(content: Content) -> some View {
+        content.alert("Could not update the voice key", isPresented: Binding(get: { shown && failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+}
+
 private enum CarPlayVoiceSettings {
     @MainActor
     static var isAvailable: Bool {
@@ -320,7 +459,7 @@ private enum CarPlayVoiceSettings {
     }
 }
 
-private struct VoiceSettingsList<Content: View>: View {
+struct VoiceSettingsList<Content: View>: View {
     @Environment(AuthSession.self) private var session
     @ViewBuilder let content: () -> Content
     #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION

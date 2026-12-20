@@ -43,7 +43,7 @@ export function DictationBlock({
         providerNote={(provider) =>
           dictationAudioText(provider) ??
           t(
-            'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
+            'When you dictate with your own key, this server sends the recording to the provider, who may charge you.',
           )
         }
       />

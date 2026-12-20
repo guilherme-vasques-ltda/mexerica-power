@@ -7,7 +7,10 @@ export type Credentials = { NUPHOS_TOKEN: string; MEXERICA_AI_TOKEN?: string }
 type Reply = { id: number; result?: Fields; error?: Fields }
 type Update = {
   method: string
-  params: { sessionId: string; update?: { content?: { text?: string }; snapshot?: Fields } }
+  params: {
+    sessionId: string
+    update?: { content?: { text?: string }; snapshot?: Fields; usage?: Fields }
+  }
 }
 
 export function metadata(credentials: Credentials, team = 'team') {
@@ -38,7 +41,7 @@ export function message(sessionId: string, text: string, meta: Fields) {
 }
 
 export async function connect(
-  transport: ReturnType<typeof engineTransport>,
+  transport: Pick<ReturnType<typeof engineTransport>, 'open'>,
   instance: string,
   purpose: 'transport' | 'control' = 'transport',
 ) {

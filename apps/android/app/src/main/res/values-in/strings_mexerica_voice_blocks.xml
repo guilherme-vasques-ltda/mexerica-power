@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">Belum ada yang memakainya di server ini.</string>
     <string name="mexerica_voice_use_dictation">Dikte</string>
     <string name="mexerica_voice_use_bot_voice">Suara Bot</string>
+    <string name="mexerica_voice_area_speech_title">Suara dan teks</string>
+    <string name="mexerica_voice_area_files_title">Transkripsi dan terjemahan</string>
+    <string name="mexerica_voice_add_provider">Tambahkan penyedia</string>
+    <string name="mexerica_voice_advanced">Lanjutan</string>
+    <string name="mexerica_voice_advanced_settings">Pengaturan lanjutan</string>
 </resources>

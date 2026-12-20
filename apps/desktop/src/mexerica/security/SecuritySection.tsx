@@ -10,6 +10,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 
+import { FileVersionsBlock } from './FileVersionsBlock'
 import { RowMenu, SecurityBlock, SecurityRow } from './SecurityList'
 import { TwoStepVerification } from './TwoStepVerification'
 
@@ -180,7 +181,7 @@ function SignInMethods({ email, onSignOut }: { email: string; onSignOut: () => v
   )
 }
 
-/** Settings → Security: every way to sign in, the second step and passkeys. */
+/** Settings → Security: every way to sign in, the second step, passkeys and file versions. */
 export function SecuritySection({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   return (
     <div>
@@ -190,6 +191,7 @@ export function SecuritySection({ email, onSignOut }: { email: string; onSignOut
       />
       <SignInMethods email={email} onSignOut={onSignOut} />
       <TwoStepVerification onSignOut={onSignOut} />
+      <FileVersionsBlock />
     </div>
   )
 }

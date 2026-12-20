@@ -143,10 +143,16 @@ export function OfficialMcpDetail({
       <ConfirmDialog
         open={leaving !== null}
         title={t('Disconnect {name}?', { name: leaving?.name ?? provider.name })}
-        description={t(
-          'Bots lose access to this account right away. Your other {service} accounts stay connected.',
-          { service: provider.name },
-        )}
+        description={
+          provider.id === 'dinzo'
+            ? t(
+                'Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings.',
+              )
+            : t(
+                'Bots lose access to this account right away. Your other {service} accounts stay connected.',
+                { service: provider.name },
+              )
+        }
         confirmLabel={t('Disconnect')}
         destructive
         onClose={() => setLeaving(null)}

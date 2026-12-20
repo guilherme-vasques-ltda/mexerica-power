@@ -5,9 +5,9 @@ export const TURN_META = 'ai.mexerica/turn'
 export const TURN_META_VERSION = 1
 
 /**
- * Keeps the files of each round a Bot runs on this computer, to undo it. Off until the card and
- * the undo exist, so no copy is kept that the person cannot see or erase. Here, not in
- * `src/mexerica/availability.ts`, so the Electron side reads it without importing the renderer.
+ * Keeps the files of each round a Bot runs on this computer, to undo it from the chat. Off until
+ * the server ties each round to its reply. Here, not in `src/mexerica/availability.ts`, so the
+ * Electron side reads it without importing the renderer.
  */
 export const TURN_UNDO_ENABLED = false as boolean
 

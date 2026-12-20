@@ -2,10 +2,18 @@ import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
+import { useClockPresentation } from '../clock-format/preference'
 
-import { datetimeLocalValue, snoozeUntilProblem } from './snooze'
+import {
+  datetimeLocalValue,
+  parseSnoozeLocalTime,
+  SNOOZE_MINUTES,
+  snoozeHourOptions,
+  snoozeUntilProblem,
+} from './snooze'
 
 /** Pick any future time, up to a year ahead, to snooze a conversation. */
 export function SnoozeUntilDialog({
@@ -15,7 +23,10 @@ export function SnoozeUntilDialog({
   onSnooze: (until: Date) => void
   onClose: () => void
 }) {
-  const [value, setValue] = useState('')
+  const { format } = useClockPresentation()
+  const [day, setDay] = useState('')
+  const [hour, setHour] = useState('09')
+  const [minute, setMinute] = useState('00')
   const [problem, setProblem] = useState<string | null>(null)
   const now = new Date()
   const max = new Date(now)
@@ -23,10 +34,9 @@ export function SnoozeUntilDialog({
   max.setFullYear(max.getFullYear() + 1)
 
   const submit = () => {
-    const until = new Date(value)
-    const invalid = !value || snoozeUntilProblem(until, new Date())
+    const until = parseSnoozeLocalTime(`${day}T${hour}:${minute}`)
 
-    if (invalid) {
+    if (!until || snoozeUntilProblem(until, new Date())) {
       setProblem(t('Choose a date in the future, up to one year ahead.'))
 
       return
@@ -44,19 +54,44 @@ export function SnoozeUntilDialog({
         }}
       >
         <label className="block text-[12.5px] text-secondary">
-          {t('Date and time')}
+          {t('Date')}
           <input
-            type="datetime-local"
-            value={value}
-            min={datetimeLocalValue(new Date(now.getTime() + 60_000))}
-            max={datetimeLocalValue(max)}
+            type="date"
+            value={day}
+            min={datetimeLocalValue(now).slice(0, 10)}
+            max={datetimeLocalValue(max).slice(0, 10)}
             onChange={(event) => {
-              setValue(event.target.value)
+              setDay(event.target.value)
               setProblem(null)
             }}
             className={`${inputClasses} mt-1`}
           />
         </label>
+        <fieldset className="text-[12.5px] text-secondary">
+          <legend>{t('Time')}</legend>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            <AppSelect
+              value={hour}
+              options={snoozeHourOptions(format)}
+              ariaLabel={t('Hour')}
+              positionerClassName="!z-step-up"
+              onValueChange={(next) => {
+                setHour(next)
+                setProblem(null)
+              }}
+            />
+            <AppSelect
+              value={minute}
+              options={SNOOZE_MINUTES}
+              ariaLabel={t('Minute')}
+              positionerClassName="!z-step-up"
+              onValueChange={(next) => {
+                setMinute(next)
+                setProblem(null)
+              }}
+            />
+          </div>
+        </fieldset>
         {problem && (
           <p role="alert" className="text-[12.5px] text-error">
             {problem}
@@ -66,7 +101,7 @@ export function SnoozeUntilDialog({
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={!value}>
+          <Button type="submit" variant="primary" size="sm" disabled={!day}>
             {t('Snooze')}
           </Button>
         </div>

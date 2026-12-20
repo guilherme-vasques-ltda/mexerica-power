@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">語音</string>
     <string name="mexerica_voice_preview">試聽</string>
     <string name="mexerica_voice_preview_stop">停止試聽</string>
-    <string name="mexerica_voice_preview_text">你好！這是為你朗讀回覆的聲音。</string>
+    <string name="mexerica_voice_preview_text">你好，我是 Mexerica！我來幫你安排一天的行程，把想法化為現實。</string>
     <string name="mexerica_voice_choice_failed">無法儲存語音</string>
     <string name="mexerica_voice_choices_failed">無法載入語音</string>
     <string name="mexerica_voice_choices_retry">重試</string>

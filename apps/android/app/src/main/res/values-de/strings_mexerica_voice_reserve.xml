@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">Ersatz (optional)</string>
+    <string name="mexerica_voice_reserve_help">Wenn der Hauptanbieter ausfällt, bevor etwas gesendet wurde, kann ein anderer Anbieter deiner Wahl die Anfrage übernehmen. Aus, bis du ihn einschaltest.</string>
+    <string name="mexerica_voice_reserve_off">Ersatz aus</string>
+    <string name="mexerica_voice_reserve_on">Ersatz an: %1$s springt ein, wenn %2$s vor dem Senden ausfällt.</string>
+    <string name="mexerica_voice_reserve_inactive">Ersatz mit %1$s pausiert: Die Hauptstimme oder der Hinweis hat sich geändert. Autorisiere ihn erneut, um ihn zu nutzen.</string>
+    <string name="mexerica_voice_reserve_none">Verbinde das Konto eines anderen Anbieters, um einen Ersatz zu nutzen.</string>
+    <string name="mexerica_voice_reserve_setup">Ersatz einrichten</string>
+    <string name="mexerica_voice_reserve_change">Ersatz ändern</string>
+    <string name="mexerica_voice_reserve_again">Erneut autorisieren</string>
+    <string name="mexerica_voice_reserve_turn_off">Ersatz ausschalten</string>
+    <string name="mexerica_voice_reserve_destination">Ersatzanbieter</string>
+    <string name="mexerica_voice_reserve_activate">Ersatz einschalten</string>
+    <string name="mexerica_voice_reserve_save_first">Speichere die Hauptstimme, bevor du den Ersatz einrichtest.</string>
+    <string name="mexerica_voice_reserve_all_help">Gilt nur für die Bots, deren gespeicherte Hauptstimme %1$s ist; die anderen schlagen einzeln fehl und bleiben unverändert.</string>
+    <string name="mexerica_voice_reserve_undo_note">Der frühere Ersatz kommt nicht von selbst zurück: Richte ihn ein und autorisiere ihn erneut, wenn du ihn möchtest.</string>
+    <string name="mexerica_voice_reserve_notice_title">Ersatz einschalten?</string>
+    <string name="mexerica_voice_reserve_notice_primary">Hauptanbieter: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">Wer die Daten bei einem Ausfall erhält: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">Was gesendet wird: der Text der vorgelesenen Antwort.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">Was gesendet wird: die Mikrofonaufnahme und, falls genutzt, die Begriffshinweise des Diktats.</string>
+    <string name="mexerica_voice_reserve_notice_cost">Die Nutzung kann über deinen %1$s-Schlüssel abgerechnet werden.</string>
+    <string name="mexerica_voice_reserve_notice_when">Der Wechsel erfolgt nur, wenn bestätigt werden kann, dass der erste Versuch keine Daten gesendet hat. Jeder Anbieter speichert Daten nach eigenen Regeln.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">Autorisieren und einschalten</string>
+    <string name="mexerica_voice_reserve_problem_invalid">Dieser Ersatz passt nicht zur Hauptstimme. Wähle erneut.</string>
+    <string name="mexerica_voice_reserve_problem_notice">Der Hinweis muss erneut autorisiert werden.</string>
+    <string name="mexerica_voice_reserve_used_read">Vom Ersatz vorgelesen (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">Diktat vom Ersatz erledigt (%1$s).</string>
+</resources>

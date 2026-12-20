@@ -90,7 +90,7 @@ struct ConversationTriggers: View {
     /// When the Trigger runs next; none for an email or calendar Trigger, whose schedule line already names the event it waits for.
     private func nextRunLabel(_ trigger: ConversationTrigger) -> String? {
         if !trigger.enabled { return String(localized: "Paused") }
-        if let date = trigger.nextRun { return String(localized: "Next: \(date.formatted(date: .abbreviated, time: .shortened))") }
+        if let date = trigger.nextRun { return String(localized: "Next: \(ChatTime.exactLabel(for: date))") }
         if trigger.triggerType == "webhook" { return String(localized: "Waiting for webhook") }
         if trigger.triggerType == "composio" { return nil }
         return String(localized: "No upcoming runs")

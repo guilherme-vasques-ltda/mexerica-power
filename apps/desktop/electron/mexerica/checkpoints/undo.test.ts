@@ -1,0 +1,340 @@
+import assert from 'node:assert/strict'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+
+import { erase } from './engine.ts'
+import { markRestored, readRecord, undoTurn } from './restore.ts'
+import { realBox, round } from './test-helpers.ts'
+import { checkpointUndo } from './undo.ts'
+
+import type { BotState, UndoDeps } from './undo.ts'
+
+const OWNER = 'a'.repeat(32)
+
+function setup(box: Awaited<ReturnType<typeof realBox>>, over: Partial<UndoDeps> = {}) {
+  const trashed: string[] = []
+  const told: [string, number][] = []
+  const ops: Record<string, (...args: never[]) => Promise<unknown>> = {
+    undo: (input: Parameters<typeof undoTurn>[0]) => undoTurn(input),
+    markRestored: (...args: Parameters<typeof markRestored>) => markRestored(...args),
+    erase: (base: string, target: string) => erase(base, target),
+  }
+  const undo = checkpointUndo({
+    base: box.base,
+    owner: () => OWNER,
+    enabled: () => true,
+    bots: () => Promise.resolve<BotState>('idle'),
+    trash: (file) => {
+      trashed.push(file)
+
+      return Promise.resolve()
+    },
+    undone: (sessionId, files) => told.push([sessionId, files]),
+    pool: {
+      run: <T>(_key: string, op: string, args: unknown[], signal?: AbortSignal) =>
+        op === 'undo'
+          ? (undoTurn(args[0] as Parameters<typeof undoTurn>[0], signal) as Promise<T>)
+          : (ops[op](...(args as never[])) as Promise<T>),
+      seal: <T>(_key: string, op: string, args: unknown[]) =>
+        ops[op](...(args as never[])) as Promise<T>,
+      reopen: () => {},
+    },
+    ...over,
+  })
+
+  return { undo, trashed, told }
+}
+
+test('a conversation lists its rounds with counts and nothing of the folder', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  const record = await round(box, () => {
+    box.write('a.txt', 'v2')
+    box.write('b.txt', 'new')
+  })
+  const { undo } = setup(box)
+  const turns = await undo.list('c1')
+
+  assert.deepEqual(turns, [
+    {
+      checkpointId: record.id,
+      turnKey: 'r1',
+      startedAt: record.startedAt,
+      endedAt: record.endedAt,
+      created: 1,
+      modified: 1,
+      deleted: 0,
+      more: 0,
+      undone: false,
+    },
+  ])
+  assert.ok(!JSON.stringify(turns).includes(box.root))
+  assert.deepEqual(await undo.list('other'), [])
+  assert.deepEqual(await undo.list('../c1'), [])
+  assert.deepEqual(await setup(box, { owner: () => 'c'.repeat(32) }).undo.list('c1'), [])
+})
+
+test('the preview names sizes, never content, and shows a file once across rounds', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  await round(box, () => box.write('a.txt', 'v2-two'), 'r1')
+  await round(box, () => box.write('a.txt', 'v3'), 'r2')
+  const { undo } = setup(box)
+  const preview = await undo.preview('c1')
+
+  assert.equal(preview.turns.length, 2)
+  assert.deepEqual(
+    preview.restorable.map((item) => [item.rel, item.beforeSize, item.afterSize]),
+    [['a.txt', 6, 2]],
+  )
+  assert.deepEqual(preview.skipped, [])
+  assert.ok(!JSON.stringify(preview).includes('v2-two'))
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v3')
+})
+
+test('undoing everything goes round by round, newest first, and tells the Bot once', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  const first = await round(box, () => box.write('a.txt', 'v2'), 'r1')
+  const second = await round(box, () => box.write('made.txt', 'new'), 'r2')
+  const { undo, trashed, told } = setup(box)
+  const outcome = await undo.restore('c1', [first.id, second.id])
+
+  assert.ok(outcome.ok)
+  assert.equal(outcome.stopped, false)
+  assert.deepEqual(outcome.restored.map((item) => item.rel).sort(), ['a.txt', 'made.txt'])
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v1')
+  assert.deepEqual(trashed, [path.join(box.root, 'made.txt')])
+  assert.deepEqual(told, [['c1', 2]])
+  assert.deepEqual(
+    (await readRecord(box.vault, second.id)).restored.map((item) => item.rel),
+    ['made.txt'],
+  )
+  assert.ok((await undo.list('c1')).every((turn) => turn.undone))
+})
+
+test('only the rounds asked, of that conversation and this account, are picked', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  const first = await round(box, () => box.write('a.txt', 'v2'), 'r1')
+  const second = await round(box, () => box.write('b.txt', 'new'), 'r2')
+  const both = [first.id, second.id]
+  const { undo } = setup(box)
+  const picked = async (sessionId: string, ids: string[], owner = OWNER) =>
+    (await setup(box, { owner: () => owner }).undo.preview(sessionId, ids)).turns.map(
+      (turn) => turn.checkpointId,
+    )
+
+  assert.deepEqual(await picked('c1', [second.id]), [second.id])
+  assert.deepEqual(await picked('other', both), [])
+  assert.deepEqual(await picked('c1', both, 'c'.repeat(32)), [])
+  const elsewhere = await undo.restore('other', both)
+
+  assert.ok(elsewhere.ok)
+  assert.deepEqual(elsewhere.restored, [])
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v2')
+  assert.ok(existsSync(path.join(box.root, 'b.txt')))
+})
+
+test('nothing is undone while a Bot works, cannot be asked, or the option is off', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  const record = await round(box, () => box.write('a.txt', 'v2'))
+
+  for (const [over, block] of [
+    [{ bots: () => Promise.resolve<BotState>('active') }, 'active'],
+    [{ bots: () => Promise.resolve<BotState>('unknown') }, 'unknown'],
+    [{ bots: () => Promise.reject(new Error('gone')) }, 'unknown'],
+    [{ enabled: () => false }, 'off'],
+  ] as const) {
+    const { undo, told } = setup(box, over)
+
+    assert.deepEqual(await undo.restore('c1', [record.id]), { ok: false, block })
+    assert.deepEqual(told, [])
+  }
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v2')
+})
+
+test('one undo at a time per folder', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  const record = await round(box, () => box.write('a.txt', 'v2'))
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const { undo } = setup(box, {
+    bots: async () => {
+      await gate
+
+      return 'idle'
+    },
+  })
+  const first = undo.restore('c1', [record.id])
+  const second = undo.restore('c1', [record.id])
+
+  release()
+  const outcomes = await Promise.all([first, second])
+
+  assert.equal(outcomes.filter((outcome) => outcome.ok).length, 1)
+  assert.deepEqual(
+    outcomes.filter((outcome) => !outcome.ok),
+    [{ ok: false, block: 'undoing' }],
+  )
+  assert.equal(undo.busy(), false)
+})
+
+test('a file without a Trash to go to stays, and is not marked as undone', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  const record = await round(box, () => box.write('made.txt', 'new'))
+  const { undo } = setup(box, { trash: () => Promise.reject(new Error('no trash')) })
+  const outcome = await undo.restore('c1', [record.id])
+
+  assert.ok(outcome.ok)
+  assert.deepEqual(
+    outcome.skipped.map((item) => [item.rel, item.reason]),
+    [['made.txt', 'no_trash']],
+  )
+  assert.ok(existsSync(path.join(box.root, 'made.txt')))
+  assert.deepEqual((await readRecord(box.vault, record.id)).restored, [])
+})
+
+test('a created file whose folder was swapped before the Trash is left alone', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('src/keep.txt', 'k')
+  const record = await round(box, () => box.write('src/made.txt', 'new'))
+  const outside = path.join(box.dir, 'outside')
+  const { undo, trashed } = setup(box, {
+    pool: {
+      run: async <T>(_key: string, op: string, args: unknown[]) => {
+        if (op !== 'undo') return markRestored(...(args as Parameters<typeof markRestored>)) as T
+        const result = await undoTurn(args[0] as Parameters<typeof undoTurn>[0])
+
+        mkdirSync(outside)
+        renameSync(path.join(box.root, 'src'), path.join(box.dir, 'moved'))
+        renameSync(path.join(box.dir, 'moved', 'made.txt'), path.join(outside, 'made.txt'))
+        symlinkSync(outside, path.join(box.root, 'src'))
+
+        return result as T
+      },
+      seal: () => Promise.reject(new Error('unused')),
+      reopen: () => {},
+    },
+  })
+  const outcome = await undo.restore('c1', [record.id])
+
+  assert.ok(outcome.ok)
+  assert.deepEqual(trashed, [])
+  assert.deepEqual(
+    outcome.skipped.map((item) => item.reason),
+    ['changed_outside'],
+  )
+})
+
+test('a created file changed after the check is not sent to the Trash', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  const record = await round(box, () => box.write('made.txt', 'new'))
+  const { undo, trashed } = setup(box, {
+    pool: {
+      run: async <T>(_key: string, op: string, args: unknown[]) => {
+        if (op !== 'undo') return markRestored(...(args as Parameters<typeof markRestored>)) as T
+        const result = await undoTurn(args[0] as Parameters<typeof undoTurn>[0])
+
+        writeFileSync(path.join(box.root, 'made.txt'), 'person')
+
+        return result as T
+      },
+      seal: () => Promise.reject(new Error('unused')),
+      reopen: () => {},
+    },
+  })
+  const outcome = await undo.restore('c1', [record.id])
+
+  assert.ok(outcome.ok)
+  assert.deepEqual(trashed, [])
+  assert.deepEqual(
+    outcome.skipped.map((item) => [item.rel, item.reason]),
+    [['made.txt', 'changed_outside']],
+  )
+  assert.equal(readFileSync(path.join(box.root, 'made.txt'), 'utf8'), 'person')
+})
+
+test('a prompt during the undo stops the rounds still to go', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  box.write('b.txt', 'v1')
+  const first = await round(box, () => box.write('a.txt', 'v2'), 'r1')
+  const second = await round(box, () => box.write('b.txt', 'v2'), 'r2')
+  let calls = 0
+  const holder: { undo?: ReturnType<typeof checkpointUndo> } = {}
+  const { undo } = setup(box, {
+    pool: {
+      run: async <T>(_key: string, op: string, args: unknown[], signal?: AbortSignal) => {
+        if (op !== 'undo') return markRestored(...(args as Parameters<typeof markRestored>)) as T
+        calls += 1
+        const result = await undoTurn(args[0] as Parameters<typeof undoTurn>[0], signal)
+
+        if (calls === 1) holder.undo?.abortAll()
+
+        return result as T
+      },
+      seal: () => Promise.reject(new Error('unused')),
+      reopen: () => {},
+    },
+  })
+
+  holder.undo = undo
+  const outcome = await undo.restore('c1', [first.id, second.id])
+
+  assert.ok(outcome.ok)
+  assert.deepEqual(
+    outcome.restored.map((item) => item.rel),
+    ['b.txt'],
+  )
+  assert.deepEqual(
+    outcome.skipped.map((item) => [item.rel, item.reason]),
+    [['a.txt', 'bot_resumed']],
+  )
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v2')
+})
+
+test("erasing takes only this account's copies", async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  await round(box, () => box.write('a.txt', 'v1'))
+  const { undo } = setup(box)
+
+  assert.ok((await undo.usedBytes()) > 0)
+  assert.equal(await undo.erase(), true)
+  assert.equal(existsSync(path.join(box.base, OWNER)), false)
+  assert.equal(await undo.usedBytes(), 0)
+})

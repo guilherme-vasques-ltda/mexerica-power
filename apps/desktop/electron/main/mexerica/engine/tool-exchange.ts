@@ -34,7 +34,7 @@ type Controls = Readonly<{
   signal: AbortSignal
   current: () => unknown
   authorize: (definition: ToolDefinition, key?: ToolKey) => unknown
-  approval?: (call: ToolDispatch) => ToolApproval | undefined
+  approval?: (call: ToolDispatch) => ToolApproval | undefined | Promise<ToolApproval | undefined>
   tools: readonly NativeTool[]
 }>
 type TurnState = {
@@ -42,6 +42,7 @@ type TurnState = {
   scope: readonly string[]
   request: Controls['request']
   calls: Map<string, ToolRecord>
+  approvals: Set<string>
   closed: boolean
 }
 
@@ -152,7 +153,17 @@ function toolTurn(state: TurnState, controls: Controls, close: () => void) {
         phase,
       } as const
 
-      const proof = controls.approval?.(structuredClone(call))
+      if (state.approvals.has(key.callId)) throw blocked()
+      state.approvals.add(key.callId)
+      let proof: ToolApproval | undefined
+
+      try {
+        const pending = controls.approval?.(structuredClone(call))
+
+        proof = pending instanceof Promise ? await pending : pending
+      } finally {
+        state.approvals.delete(key.callId)
+      }
 
       if (
         proof !== undefined &&
@@ -255,6 +266,7 @@ export class ToolExchange {
       scope: [...controls.scope],
       request: [...controls.request],
       calls: new Map<string, ToolRecord>(),
+      approvals: new Set<string>(),
       closed: false,
     }
 

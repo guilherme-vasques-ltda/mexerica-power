@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">Zapas (opcjonalnie)</string>
+    <string name="mexerica_voice_reserve_help">Jeśli główny dostawca zawiedzie, zanim cokolwiek wyśle, inny wybrany przez Ciebie dostawca może obsłużyć prośbę. Wyłączony, dopóki go nie włączysz.</string>
+    <string name="mexerica_voice_reserve_off">Zapas wyłączony</string>
+    <string name="mexerica_voice_reserve_on">Zapas włączony: %1$s przejmuje, jeśli %2$s zawiedzie przed wysłaniem.</string>
+    <string name="mexerica_voice_reserve_inactive">Zapas z %1$s wstrzymany: zmienił się główny głos lub informacja. Autoryzuj go ponownie, aby go używać.</string>
+    <string name="mexerica_voice_reserve_none">Połącz konto innego dostawcy, aby używać zapasu.</string>
+    <string name="mexerica_voice_reserve_setup">Skonfiguruj zapas</string>
+    <string name="mexerica_voice_reserve_change">Zmień zapas</string>
+    <string name="mexerica_voice_reserve_again">Autoryzuj ponownie</string>
+    <string name="mexerica_voice_reserve_turn_off">Wyłącz zapas</string>
+    <string name="mexerica_voice_reserve_destination">Dostawca zapasowy</string>
+    <string name="mexerica_voice_reserve_activate">Włącz zapas</string>
+    <string name="mexerica_voice_reserve_save_first">Zapisz główny głos przed skonfigurowaniem zapasu.</string>
+    <string name="mexerica_voice_reserve_all_help">Dotyczy tylko Botów, których zapisany główny głos to %1$s; pozostałe zawodzą osobno i zostają bez zmian.</string>
+    <string name="mexerica_voice_reserve_undo_note">Poprzedni zapas nie wraca sam: skonfiguruj go i autoryzuj ponownie, jeśli chcesz.</string>
+    <string name="mexerica_voice_reserve_notice_title">Włączyć zapas?</string>
+    <string name="mexerica_voice_reserve_notice_primary">Główny dostawca: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">Kto otrzyma dane w razie awarii: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">Co jest wysyłane: tekst czytanej odpowiedzi.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">Co jest wysyłane: nagranie z mikrofonu oraz, jeśli są używane, podpowiedzi terminów dyktowania.</string>
+    <string name="mexerica_voice_reserve_notice_cost">Użycie może być naliczane na Twój klucz %1$s.</string>
+    <string name="mexerica_voice_reserve_notice_when">Przełączenie następuje tylko wtedy, gdy da się potwierdzić, że pierwsza próba nie wysłała żadnych danych. Każdy dostawca przechowuje dane według własnych zasad.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Boty: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">Autoryzuj i włącz</string>
+    <string name="mexerica_voice_reserve_problem_invalid">Ten zapas nie pasuje do głównego głosu. Wybierz ponownie.</string>
+    <string name="mexerica_voice_reserve_problem_notice">Informację trzeba autoryzować ponownie.</string>
+    <string name="mexerica_voice_reserve_used_read">Przeczytane przez zapas (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">Dyktowanie wykonane przez zapas (%1$s).</string>
+</resources>

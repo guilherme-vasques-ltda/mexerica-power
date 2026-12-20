@@ -210,7 +210,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift",
-          "version": "repo-file-v1:sha256:144027116a981793cc12a07efce51c0b765b74ad6174079d11568dc1ec878613"
+          "version": "repo-file-v1:sha256:de8d49c335da478d61b8528e68b3726282cd8b5b53a0d0323c60ef3d7089a9ed"
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift",

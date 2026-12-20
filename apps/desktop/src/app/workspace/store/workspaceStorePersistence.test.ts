@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 
 import { emptyNavigation } from '../../../lib/app-routes/parseShared.ts'
+import {
+  browserAudioPreferences,
+  getBrowserAudio,
+  markBrowserAudioAgent,
+  toggleBrowserAudio,
+} from '../../../mexerica/browser-audio/store.ts'
 import { serializeWorkspace } from '../../workspacePersistence.ts'
 import { createWorkspaceTab, createWorkspaceTabFromNavigation } from '../../workspaceTabFactory.ts'
 import {
@@ -194,6 +200,48 @@ test('round-trips through the per-session storage key', () => {
 
   assert.equal(reloaded.buckets['session-a'].tabs.length, 2)
   assert.equal(reloaded.buckets['session-a'].activeTabId, reloaded.buckets['session-a'].tabs[1].id)
+})
+
+test('restores browser tab audio after restart without saving the Bot connection token', () => {
+  const browser = () =>
+    createWorkspaceTabFromNavigation(
+      emptyNavigation({ kind: 'team', teamId: TEAM }, 'team.browser'),
+    )
+  const [bot, defaultBot, personal, defaultPersonal] = Array.from({ length: 4 }, browser)
+  const strip = serializeWorkspace([bot, defaultBot, personal, defaultPersonal], bot.id)
+
+  assert.ok(strip)
+  const store = createWorkspaceStore(hydrateWorkspaceState({ s: strip }))
+  const stop = persistWorkspaceStore(store)
+  const tabs = store.getState().buckets.s.tabs
+
+  markBrowserAudioAgent(tabs[0].id, 'active-bot-connection')
+  markBrowserAudioAgent(tabs[1].id, 'other-bot-connection')
+  toggleBrowserAudio(tabs[0].id)
+  toggleBrowserAudio(tabs[2].id)
+  const disk = storage.get(WORKSPACE_TABS_STORAGE_KEY)
+
+  assert.ok(disk)
+  assert.doesNotMatch(disk, /bot-connection/)
+  const restored = hydrateWorkspaceState().buckets.s.tabs
+  const state = restored.map(({ id }) => getBrowserAudio(id))
+
+  assert.deepEqual(
+    state.map(({ muted }) => muted),
+    [false, true, true, false],
+  )
+  assert.deepEqual(
+    state.map(({ userOverride }) => userOverride),
+    [true, false, true, false],
+  )
+  assert.match(browserAudioPreferences(restored[0].id, 'sandbox=yes'), /mexericaTabMuted=no/)
+  assert.match(browserAudioPreferences(restored[1].id, 'sandbox=yes'), /mexericaAgentTab=/)
+  store.actions.closeTab(tabs[0].id)
+  const remaining = hydrateWorkspaceState().buckets.s.tabs
+
+  assert.equal(remaining.length, 3)
+  assert.equal(getBrowserAudio(remaining[0].id).muted, true)
+  stop()
 })
 
 const desktopTab = (options: { filter?: string; browserUrl?: string }) =>
