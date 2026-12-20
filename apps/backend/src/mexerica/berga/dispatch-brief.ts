@@ -1,5 +1,7 @@
 import { config } from '@/config'
 
+import { agentCalendarEnabled } from '../google-calendar/agent-auth'
+
 import { clip, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
@@ -54,7 +56,9 @@ export function stepBrief(
         ]
       : []),
     `## ${inert(step.title)}\n\n${inert(step.prompt)}`,
-    ...(voice && config.mexericaVoice.bergaActs === true ? [VOICE_STEP] : []),
+    ...(voice && config.mexericaVoice.bergaActs === true && !agentCalendarEnabled()
+      ? [VOICE_STEP]
+      : []),
     ...(after.length
       ? [
           `Earlier steps this one waits on have finished. Read one of those Tasks only if you need its result:\n${after
