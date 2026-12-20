@@ -355,6 +355,8 @@
   "GET /auth/ai-consent": "user",
   "GET /auth/cli-tokens": "user",
   "GET /auth/device/approve": "user",
+  "GET /auth/legal-consent": "user",
+  "GET /auth/legal-consent/document/:doc": "user",
   "GET /auth/me": "user",
   "GET /auth/mfa": "user",
   "GET /auth/sessions": "user",
@@ -1317,6 +1319,7 @@
   "PUT /auth/agent-profile/avatar": "user",
   "PUT /auth/ai-consent": "user",
   "PUT /auth/cli-tokens/:id/avatar": "user",
+  "PUT /auth/legal-consent": "user",
   "PUT /auth/me/avatar": "user",
   "PUT /lark/mappings": "user",
   "POST /connection-policies/:teamId/chat-answer": "user",
@@ -1647,5 +1650,11 @@
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/decide": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/pause": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/resume": "member",
-  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel": "member"
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel": "member",
+  "DELETE /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member"
 }

@@ -6,7 +6,7 @@ response ID; they cannot submit work, choose a credential or deliver content.
 
 ## Deployment
 
-Off by default (`MEXERICA_OPENAI_ASYNC`). New jobs also require the Redis-backed
+On by default; set `MEXERICA_OPENAI_ASYNC=false` to opt out. New jobs also require the Redis-backed
 agenda and the existing Linode BYOK envelope key. Keep the previous envelope
 key during rotation until these short-lived jobs expire. Disabling new jobs does
 not disable result reads, cancellation, deletion or background cleanup.

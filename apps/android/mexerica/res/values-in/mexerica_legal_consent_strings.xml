@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">Sebelum memulai, tinjau dan setujui</string>
+    <string name="mexerica_legal_lead">Untuk menggunakan akun Mexerica Anda, tinjau dan setujui kedua dokumen di bawah ini. Anda dapat membaca masing-masing di sini.</string>
+    <string name="mexerica_legal_terms">Ketentuan Layanan</string>
+    <string name="mexerica_legal_privacy">Kebijakan Privasi</string>
+    <string name="mexerica_legal_read">Baca</string>
+    <string name="mexerica_legal_accepted">Menerima</string>
+    <string name="mexerica_legal_pending">Tertunda</string>
+    <string name="mexerica_legal_accept_continue">Setuju dan lanjutkan</string>
+    <string name="mexerica_legal_saving">Menyimpan…</string>
+    <string name="mexerica_legal_check_both_hint">Centang Ketentuan Layanan dan Kebijakan Privasi untuk melanjutkan.</string>
+    <string name="mexerica_legal_try_again">Coba lagi</string>
+    <string name="mexerica_legal_close">Tutup</string>
+    <string name="mexerica_legal_open_site">Buka di mexerica.app</string>
+    <string name="mexerica_legal_unavailable">Tidak dapat memuat dokumen resmi saat ini. Anda dapat membukanya di peramban.</string>
+    <string name="mexerica_legal_section_title">Ketentuan dan Privasi</string>
+    <string name="mexerica_legal_section_sub">Catatan persetujuan tersimpan di akun Mexerica Anda.</string>
+    <string name="mexerica_legal_version_accepted">Versi %1$s · Disetujui pada %2$s</string>
+    <string name="mexerica_legal_version_pending">Versi %1$s · Belum disetujui</string>
+</resources>

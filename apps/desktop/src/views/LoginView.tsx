@@ -16,6 +16,7 @@ import { cssDurationMs, prefersReducedMotion } from '../lib/motion'
 import { mfaChallenge } from '../lib/stepUp'
 import { BRAND_NAME } from '../mexerica/brand'
 import { brandLogo } from '../mexerica/brandAssets'
+import { MadeInBrazilFooter } from '../mexerica/MadeInBrazilFooter'
 
 import { LoginAccounts } from './LoginAccounts'
 import { LoginApiEndpoint, LoginServerMenu } from './LoginApiEndpoint'
@@ -163,7 +164,14 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
         {/* Scrolls from the top, with my-auto centering when space allows, so a long account list never clips out of reach. */}
         <div className="flex flex-1 min-h-0 items-start justify-center overflow-y-auto px-8 py-8">
           <div className="my-auto flex w-full max-w-[380px] flex-col items-start text-left">
-            <div className="mb-5 lg:hidden">{lockup}</div>
+            <div className="mb-5 flex items-center gap-3 lg:hidden">
+              <img
+                src="/mexerica/login/mexeriquinha-feliz.png"
+                alt=""
+                className="size-10 shrink-0 object-contain"
+              />
+              {lockup}
+            </div>
             <h1 className="mb-1.5 text-[22px] font-semibold leading-tight text-primary">
               {heading}
             </h1>
@@ -261,6 +269,10 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
             )}
           </div>
         </div>
+
+        <footer className="flex-shrink-0 border-t border-line-control/70 px-6 py-3">
+          <MadeInBrazilFooter />
+        </footer>
       </div>
     </div>
   )

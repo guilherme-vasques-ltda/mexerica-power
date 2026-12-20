@@ -1,5 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, HardDrive, ListChecks, NotebookPen, Plug, Puzzle, Users } from 'lucide-react'
+import {
+  Activity,
+  CalendarDays,
+  HardDrive,
+  ListChecks,
+  NotebookPen,
+  Plug,
+  Puzzle,
+  Users,
+} from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -52,6 +61,7 @@ export type AppRailProps = SettingsMenuProps &
     people?: { active: boolean; onOpen: () => void }
     notes?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
+    resourceMonitor?: { active: boolean; onOpen: () => void }
     /** The Connectors page: whether it is shown, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
   }
@@ -74,6 +84,7 @@ export function AppRail({
   drive,
   connectors,
   plugins,
+  resourceMonitor,
   user,
   onOpenUserSettings,
   onLogout,
@@ -112,6 +123,7 @@ export function AppRail({
             people?.active ||
             notes?.active ||
             plugins?.active ||
+            resourceMonitor?.active ||
             connectors?.open ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
@@ -163,6 +175,14 @@ export function AppRail({
       )}
       <div className="flex-1" />
       <SkybergaRailToggle />
+      {resourceMonitor && (
+        <RailButton
+          label={t('Bot resource use')}
+          icon={<Activity strokeWidth={1.8} aria-hidden />}
+          aria-pressed={resourceMonitor.active}
+          onClick={resourceMonitor.onOpen}
+        />
+      )}
       {plugins && (
         <RailButton
           label={t('Plugins')}

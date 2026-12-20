@@ -32,6 +32,8 @@ export const porcelain: Theme = {
   'status.warning': '#7A4F00',
   'status.danger': '#A83245',
   'status.attention': '#274982',
+  'diff.added': '#1F5AA6',
+  'diff.removed': '#8A4B00',
   'data.1': '#315A9F',
   ...avatars(themes.light),
 }
@@ -59,6 +61,8 @@ export const graphite: Theme = {
   'status.warning': '#E8C57A',
   'status.danger': '#FFA7AB',
   'status.attention': '#B6E8D4',
+  'diff.added': '#8FBEFF',
+  'diff.removed': '#F0B36A',
   'data.1': '#A5C5F4',
   ...avatars(themes.dark),
 }

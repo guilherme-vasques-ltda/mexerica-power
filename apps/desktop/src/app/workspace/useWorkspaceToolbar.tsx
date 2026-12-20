@@ -6,6 +6,7 @@ import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract'
+import { RESOURCE_MONITOR_PAGE } from '../../mexerica/resource-monitor/contract'
 
 import { computeIdentitySegment } from './identitySegment'
 import { computeRootIntegrations } from './rootIntegrations'
@@ -72,6 +73,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   'team.personalTasks',
   PERSONAL_PEOPLE_PAGE,
   PERSONAL_NOTES_PAGE,
+  RESOURCE_MONITOR_PAGE,
   BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   // Cloudflare IAM is a status panel: summary card, warnings and granted-scope

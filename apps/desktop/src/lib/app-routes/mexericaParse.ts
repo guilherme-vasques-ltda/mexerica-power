@@ -3,6 +3,7 @@
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page.ts'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract.ts'
+import { RESOURCE_MONITOR_PAGE } from '../../mexerica/resource-monitor/contract.ts'
 import { SHARED_TASKS_PAGE } from '../../mexerica/shared-tasks/contract.ts'
 import { PERSONAL_TASKS_PAGE } from '../../mexerica/personal-tasks/contract.ts'
 
@@ -20,9 +21,12 @@ export const MEXERICA_PAGES = new Set([
   'personal-tasks',
   'people',
   'notes',
+  'bot-resource-use',
 ])
 
 export function mexericaNavigation(teamScope: Scope, rest: string[]): NavigationSnapshot | null {
+  if (rest[0] === 'bot-resource-use')
+    return rest.length === 1 ? emptyNavigation(teamScope, RESOURCE_MONITOR_PAGE) : null
   if (rest[0] === 'berga') return emptyNavigation(teamScope, BERGA_TOWER_PAGE)
   if (rest[0] === 'people')
     return rest.length === 1 ? emptyNavigation(teamScope, PERSONAL_PEOPLE_PAGE) : null
