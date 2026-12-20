@@ -8,6 +8,11 @@
   "exports": {
     "./tasks": "./src/tasks.ts",
     "./people": "./src/people.ts",
-    "./notes": "./src/notes.ts"
+    "./notes": "./src/notes.ts",
+    "./meeting-note": "./src/meeting-note.ts",
+    "./people-enrich": "./src/people-enrich.ts",
+    "./insights": "./src/insights.ts",
+    "./local-meeting": "./src/local-meeting.ts",
+    "./global-dictation": "./src/global-dictation.ts"
   }
 }

@@ -11,4 +11,14 @@
     <string name="mexerica_tool_running_subtask">하위 작업 실행 중</string>
     <string name="mexerica_tool_updating_todos">할 일 목록 업데이트 중</string>
     <string name="mexerica_tool_using_tool">도구 사용 중</string>
+
+    <string name="mexerica_tool_linear_accounts">Linear 계정 보기</string>
+    <string name="mexerica_tool_linear_search_issues">Linear 이슈 검색</string>
+    <string name="mexerica_tool_linear_get_issue">Linear 이슈 읽기</string>
+    <string name="mexerica_tool_linear_list_comments">Linear 댓글 읽기</string>
+    <string name="mexerica_tool_linear_my_issues">내 Linear 이슈 보기</string>
+    <string name="mexerica_tool_linear_team_context">Linear 팀 읽기</string>
+    <string name="mexerica_tool_linear_list_projects">Linear 프로젝트 목록</string>
+    <string name="mexerica_tool_linear_get_project">Linear 프로젝트 읽기</string>
+    <string name="mexerica_tool_linear_list_cycles">Linear 사이클 목록</string>
 </resources>

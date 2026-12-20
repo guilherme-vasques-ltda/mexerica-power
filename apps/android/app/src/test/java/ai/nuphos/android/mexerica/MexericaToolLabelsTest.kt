@@ -119,6 +119,24 @@ class MexericaToolLabelsTest {
             tool("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read").displayLabel)
     }
 
+    @Test fun nativeLinearReadToolsHaveLabels() {
+        val cases = mapOf(
+            "linear_accounts" to R.string.mexerica_tool_linear_accounts,
+            "linear_search_issues" to R.string.mexerica_tool_linear_search_issues,
+            "linear_get_issue" to R.string.mexerica_tool_linear_get_issue,
+            "linear_list_comments" to R.string.mexerica_tool_linear_list_comments,
+            "linear_my_issues" to R.string.mexerica_tool_linear_my_issues,
+            "linear_team_context" to R.string.mexerica_tool_linear_team_context,
+            "linear_list_projects" to R.string.mexerica_tool_linear_list_projects,
+            "linear_get_project" to R.string.mexerica_tool_linear_get_project,
+            "linear_list_cycles" to R.string.mexerica_tool_linear_list_cycles,
+        )
+        for ((tool, res) in cases) {
+            assertEquals(res, MexericaToolLabels.labelRes("mcp__nuphos-tools__$tool"))
+            assertEquals(res, ToolLabels.knownResources("mcp__nuphos-tools__$tool")?.single())
+        }
+    }
+
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")

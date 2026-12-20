@@ -11,4 +11,14 @@
     <string name="mexerica_tool_running_subtask">กำลังเรียกใช้งานย่อย</string>
     <string name="mexerica_tool_updating_todos">กำลังอัปเดตรายการสิ่งที่ต้องทำ</string>
     <string name="mexerica_tool_using_tool">กำลังใช้เครื่องมือ</string>
+
+    <string name="mexerica_tool_linear_accounts">ดูบัญชี Linear</string>
+    <string name="mexerica_tool_linear_search_issues">ค้นหา issue ของ Linear</string>
+    <string name="mexerica_tool_linear_get_issue">อ่าน issue ของ Linear</string>
+    <string name="mexerica_tool_linear_list_comments">อ่านความคิดเห็นของ Linear</string>
+    <string name="mexerica_tool_linear_my_issues">ดู issue ของฉันใน Linear</string>
+    <string name="mexerica_tool_linear_team_context">อ่านทีมของ Linear</string>
+    <string name="mexerica_tool_linear_list_projects">แสดงรายการโปรเจกต์ Linear</string>
+    <string name="mexerica_tool_linear_get_project">อ่านโปรเจกต์ Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">แสดงรายการรอบของ Linear</string>
 </resources>

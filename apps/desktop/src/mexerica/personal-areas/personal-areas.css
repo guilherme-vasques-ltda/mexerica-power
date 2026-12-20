@@ -118,7 +118,7 @@
 }
 
 .personal-area-chips button small {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--pa-faint);
 }
 
@@ -336,6 +336,36 @@
   overflow-wrap: anywhere;
 }
 
+.personal-area-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--pa-faint);
+}
+
+.personal-area-card-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.personal-area-rows.is-notes button > span.personal-area-card-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--pa-line);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--pa-muted);
+  overflow-wrap: anywhere;
+}
+
 .personal-area-card-meta {
   display: flex;
   flex-wrap: wrap;
@@ -348,12 +378,12 @@
   border-radius: 999px;
   background: var(--pa-fill);
   font-style: normal;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--pa-muted);
 }
 
 .personal-area-card-meta small {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--pa-faint);
 }
 
@@ -471,7 +501,7 @@ html.light .personal-area-vars {
 
 .personal-area-board-heading {
   margin-block: 0.25rem -0.25rem;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;

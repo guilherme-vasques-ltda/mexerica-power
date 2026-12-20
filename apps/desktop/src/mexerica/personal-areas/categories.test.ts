@@ -40,7 +40,7 @@ test('the list shows every default in order, then the person own categories in u
   )
   assert.deepEqual(
     categoriesFor('notes', []).map(({ value }) => value),
-    ['personal', 'work', 'remember', 'interesting'],
+    ['meetings', 'personal', 'work', 'remember', 'interesting'],
   )
 })
 
