@@ -11,13 +11,14 @@ export function decisionKey(
   >,
   mac: boolean,
   typing: boolean,
+  composerOwnsEnter = false,
 ): DecisionKey | null {
   if (event.isComposing || event.shiftKey) return null
   const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
 
   if (!mod) return null
   if (!event.altKey) {
-    if (event.key === 'Enter') return { kind: 'approve' }
+    if (event.key === 'Enter' && !composerOwnsEnter) return { kind: 'approve' }
     if (event.key === 'Backspace' && !typing) return { kind: 'deny' }
 
     return null

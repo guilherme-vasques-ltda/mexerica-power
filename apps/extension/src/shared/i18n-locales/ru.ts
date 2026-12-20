@@ -128,6 +128,8 @@ export const RU: Record<MessageKey, string> = {
   bgModeLabel: 'Фоновые вкладки',
   notifyLabel: 'Уведомлять, когда нужно одобрение',
   notifyDesc: 'Показывает системное уведомление, если панель не на переднем плане.',
+  composerNewlineLabel: 'Enter начинает новую строку',
+  composerNewlineDesc: 'Отправка — {keys}. Это сочетание никогда не останавливает текущий ответ.',
   openSettings: 'Настройки',
   emptyChatTitle: 'Чем помочь на этой вкладке?',
   emptyChatBody:

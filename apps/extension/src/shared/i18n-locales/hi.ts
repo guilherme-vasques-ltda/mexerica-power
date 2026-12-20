@@ -127,6 +127,8 @@ export const HI: Record<MessageKey, string> = {
   bgModeLabel: 'बैकग्राउंड टैब',
   notifyLabel: 'मंज़ूरी ज़रूरी होने पर सूचना दें',
   notifyDesc: 'अगर पैनल पीछे है तो सिस्टम सूचना दिखाता है।',
+  composerNewlineLabel: 'Enter से नई लाइन',
+  composerNewlineDesc: '{keys} से भेजें। यह शॉर्टकट चल रहे जवाब को कभी नहीं रोकता।',
   openSettings: 'सेटिंग्स',
   emptyChatTitle: 'इस टैब में मैं कैसे मदद करूँ?',
   emptyChatBody:

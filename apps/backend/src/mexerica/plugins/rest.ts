@@ -7,6 +7,7 @@ import {
 
 import { Rejected } from './adapter'
 import { createCapy } from './rest-capy'
+import { cloudroomTransport, createCloudroom } from './rest-cloudroom'
 import { createCursor } from './rest-cursor'
 import { createDevin } from './rest-devin'
 import { origins, requireValid } from './rest-shared'
@@ -15,17 +16,37 @@ import type { Adapter } from './adapter'
 
 export type RestTransport = (url: string, init: RequestInit) => Promise<Response>
 
-/** Injectable transport for offline tests; production hosts and timeouts cannot be overridden. */
-export function createRestAdapters(transport: RestTransport = (url, init) => fetch(url, init)): {
+/**
+ * Injectable transports for offline tests; production hosts and timeouts cannot be overridden.
+ * A person-typed address goes through `endpoint`, which refuses private hosts and redirects.
+ */
+export function createRestAdapters(
+  transport?: RestTransport,
+  endpoint: RestTransport = transport ?? cloudroomTransport(),
+): {
   capy: Adapter
   devin: Adapter
   cursor: Adapter
+  cloudroom: Adapter
 } {
-  async function request(
+  const fixed: RestTransport = transport ?? ((url, init) => fetch(url, init))
+
+  function request(
     provider: keyof typeof origins,
     token: string,
     path: string,
     method = 'GET',
+    body?: unknown,
+    organization?: string,
+  ): Promise<unknown> {
+    return send(fixed, `${origins[provider]}${path}`, token, method, body, organization)
+  }
+
+  async function send(
+    via: RestTransport,
+    url: string,
+    token: string,
+    method: string,
     body?: unknown,
     organization?: string,
   ): Promise<unknown> {
@@ -38,7 +59,7 @@ export function createRestAdapters(transport: RestTransport = (url, init) => fet
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     const operation = async () => {
-      const response = await transport(`${origins[provider]}${path}`, {
+      const response = await via(url, {
         method,
         redirect: 'error',
         signal: controller.signal,
@@ -134,7 +155,14 @@ export function createRestAdapters(transport: RestTransport = (url, init) => fet
     }
   }
 
-  return { capy: createCapy(request), devin: createDevin(request), cursor: createCursor(request) }
+  return {
+    capy: createCapy(request),
+    devin: createDevin(request),
+    cursor: createCursor(request),
+    cloudroom: createCloudroom((base, token, path, method = 'GET', body) =>
+      send(endpoint, `${base}${path}`, token, method, body),
+    ),
+  }
 }
 
-export const { capy, devin, cursor } = createRestAdapters()
+export const { capy, devin, cursor, cloudroom } = createRestAdapters()

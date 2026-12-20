@@ -118,6 +118,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                             })
                     }
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
+                    ai.nuphos.android.mexerica.compose.ComposerSendKeySetting()
                 },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
                 legalSettings = if (auth.legalConsentStatus != null) ({
