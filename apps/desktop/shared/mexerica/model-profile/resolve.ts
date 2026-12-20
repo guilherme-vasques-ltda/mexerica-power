@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { hasValidEvidence, normalizeEvidence } from './evidence.ts'
 import {
   instant,
   isCurrent,
@@ -21,6 +22,10 @@ import type {
 
 const required = ['account', 'implementation', 'policy', 'choice'] as const
 const gates = ['published', ...required, 'advertised'] as const
+const unknownReason = {
+  published: 'publication-unknown',
+  advertised: 'advertised-unknown',
+} as const
 
 type Gate = (typeof gates)[number]
 type Claims = Record<Gate, CapabilityClaim | undefined>
@@ -62,11 +67,10 @@ function distinctEvidence(entries: readonly Evidence[]): Evidence[] {
   })
 }
 
-function matchingProfile({ identity, profile }: CapabilityInput, now: number) {
+function matchingProfile({ identity, profile }: CapabilityInput) {
   if (
     profile?.schemaVersion === MODEL_PROFILE_SCHEMA_VERSION &&
-    sameIdentity(identity, profile.identity) &&
-    instant(profile.reviewedAt) <= now
+    sameIdentity(identity, profile.identity)
   )
     return profile
 }
@@ -81,15 +85,18 @@ function matchingObservation({ identity, scope, observation }: CapabilityInput) 
 }
 
 function retirement(profile: ModelProfile | undefined, region: string | undefined, now: number) {
-  const withdrawals = profile?.withdrawals?.filter((item) => instant(item.effectiveAt) <= now) ?? []
+  const withdrawals = profile?.withdrawals ?? []
+  const reviewed = profile !== undefined && instant(profile.reviewedAt) <= now
+  const active = reviewed ? withdrawals.filter((item) => instant(item.effectiveAt) <= now) : []
   const retired =
-    profile?.stage === 'retired' ||
-    withdrawals.some((item) => item.region === undefined || item.region === region)
+    (reviewed && profile.stage === 'retired') ||
+    active.some((item) => item.region === undefined || item.region === region)
 
   return {
     retired,
-    unknownRegion: region === undefined && withdrawals.length > 0,
-    evidence: withdrawals.length ? (profile?.fieldSources?.withdrawals ?? []) : [],
+    invalidDate: withdrawals.some((item) => !Number.isFinite(instant(item.effectiveAt))),
+    unknownRegion: region === undefined && active.length > 0,
+    evidence: active.length ? profile?.fieldSources?.withdrawals : undefined,
   }
 }
 
@@ -108,8 +115,11 @@ function hardDenial(
     return { status: 'no', reason: 'unlisted' }
 }
 
-function missing(claim: CapabilityClaim | undefined): boolean {
-  return !claim || claim.status === 'unknown' || (claim.status === 'yes' && !claim.evidence.length)
+function canConsider(claim: CapabilityClaim | undefined, now: number): boolean {
+  return (
+    (claim?.status === 'yes' || claim?.status === 'conditional') &&
+    hasValidEvidence(claim.evidence, now)
+  )
 }
 
 function evaluateClaims(
@@ -117,13 +127,24 @@ function evaluateClaims(
   legacy: boolean,
   missingProof: boolean,
   consentRequired: boolean,
+  now: number,
 ): Decision {
-  if (missing(claims.published) && !legacy)
-    return { status: 'unknown', reason: 'publication-unknown' }
+  const incomplete = gates.find((gate) => {
+    const claim = claims[gate]
 
-  const unknown = required.find((gate) => missing(claims[gate]))
+    if (claim === undefined) return gate !== 'advertised' && !(gate === 'published' && legacy)
 
-  if (unknown) return { status: 'unknown', reason: `${unknown}-unknown` }
+    return !canConsider(claim, now)
+  })
+
+  if (incomplete)
+    return {
+      status: 'unknown',
+      reason:
+        incomplete === 'published' || incomplete === 'advertised'
+          ? unknownReason[incomplete]
+          : `${incomplete}-unknown`,
+    }
   if (missingProof) return { status: 'unknown', reason: 'proof-required' }
 
   const conditional = gates.find((gate) => claims[gate]?.status === 'conditional')
@@ -131,33 +152,50 @@ function evaluateClaims(
   if (consentRequired) return { status: 'conditional', reason: 'consent-required' }
   if (conditional) return { status: 'conditional', reason: `${conditional}-conditional` }
 
-  return { status: 'yes', reason: missing(claims.published) ? 'legacy-text-proven' : 'supported' }
+  return { status: 'yes', reason: claims.published ? 'supported' : 'legacy-text-proven' }
+}
+
+function revocation(scoped: ModelObservation | undefined, now: number) {
+  const date = scoped?.revokedAt
+  const timestamp = instant(date)
+
+  return {
+    revoked: scoped !== undefined && instant(scoped.observedAt) <= now && timestamp <= now,
+    invalidDate: date !== undefined && !Number.isFinite(timestamp),
+  }
+}
+
+function publication(
+  matching: ModelProfile | undefined,
+  current: ModelProfile | undefined,
+): CapabilityClaim | undefined {
+  if (matching) return current?.published ?? { status: 'unknown', evidence: [] }
 }
 
 function observationState(input: CapabilityInput) {
   const now = instant(input.now)
-  const profile = matchingProfile(input, now)
+  const matching = matchingProfile(input)
+  const profile = matching && instant(matching.reviewedAt) <= now ? matching : undefined
   const scoped = matchingObservation(input)
   const observation =
     scoped && isCurrent(scoped.observedAt, scoped.expiresAt, now) ? scoped : undefined
   const claims: Claims = {
-    published: profile?.published,
+    published: publication(matching, profile),
     account: observation?.authorization,
     implementation: input.implementation,
     policy: input.policy,
     choice: input.choice,
     advertised: observation?.advertised,
   }
-  const withdrawn = retirement(profile, observation?.access?.region, now)
-  const revoked =
-    scoped !== undefined && instant(scoped.observedAt) <= now && instant(scoped.revokedAt) <= now
+  const withdrawn = retirement(matching, observation?.access?.region, now)
+  const revoked = revocation(scoped, now)
   const consentRequired = gates.some((gate) => claims[gate]?.consentRequired === true)
   const evidence = [
-    ...gates.flatMap((gate) => claims[gate]?.evidence ?? []),
-    ...(observation?.catalog?.evidence ?? []),
-    ...withdrawn.evidence,
-    ...(revoked && !observation ? scoped.authorization.evidence : []),
-  ]
+    ...gates.map((gate) => claims[gate]?.evidence),
+    observation?.catalog?.evidence,
+    withdrawn.evidence,
+    revoked.revoked && !observation ? scoped?.authorization.evidence : undefined,
+  ].flatMap((source) => normalizeEvidence(source, now))
 
   return { now, profile, observation, claims, withdrawn, revoked, consentRequired, evidence }
 }
@@ -173,7 +211,7 @@ function resolve(input: CapabilityInput): EffectiveCapability {
     evidence: distinctEvidence(evidence),
     consentRequired,
   })
-  const denial = hardDenial(claims, observation?.catalog, withdrawn.retired, revoked)
+  const denial = hardDenial(claims, observation?.catalog, withdrawn.retired, revoked.revoked)
 
   if (denial) return verdict(denial)
 
@@ -188,6 +226,9 @@ function resolve(input: CapabilityInput): EffectiveCapability {
 
     return verdict({ status: 'no', reason: 'proof-denied' })
   }
+  if (revoked.invalidDate) return verdict({ status: 'unknown', reason: 'revocation-date-invalid' })
+  if (withdrawn.invalidDate)
+    return verdict({ status: 'unknown', reason: 'retirement-date-invalid' })
   if (hasIdentityConflict({ ...input, profile }, observation, now))
     return verdict({ status: 'unknown', reason: 'identity-conflict' })
   if (withdrawn.unknownRegion)
@@ -203,6 +244,7 @@ function resolve(input: CapabilityInput): EffectiveCapability {
       legacy,
       identity.operation === 'tools' && !proofs.length,
       consentRequired,
+      now,
     ),
   )
 }

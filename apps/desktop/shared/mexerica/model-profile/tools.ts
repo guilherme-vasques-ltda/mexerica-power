@@ -5,6 +5,8 @@ import type { ExecutionFeature, ModelExecution } from './types.ts'
 
 type Reason =
   | 'invalid-call'
+  | 'invalid-phase'
+  | 'invalid-consent-policy'
   | 'library-changed'
   | 'request-changed'
   | 'consent-required'
@@ -69,12 +71,10 @@ function invalid(reason: Reason): ToolValidation {
   return { valid: false, reason }
 }
 
-function dispatchBlocker(
-  phase: ToolCallInput['phase'],
-  state: ToolDispatch['state'],
-): Reason | undefined {
+function dispatchBlocker(phase: unknown, state: ToolDispatch['state']): Reason | undefined {
   if (phase === 'paused') return 'paused'
   if (phase === 'interrupted') return 'interrupted'
+  if (phase !== 'ready' && phase !== 'resumed') return 'invalid-phase'
   if (state === 'uncertain') return 'dispatch-uncertain'
   if (state !== 'unsent') return 'already-dispatched'
 }
@@ -86,6 +86,12 @@ function approvalFor({ call, approval, definition }: ToolCallInput) {
     approval.requestRevision === call.requestRevision
   )
     return approval.decision
+}
+
+function consentBlocker(required: unknown, decision: unknown): Reason | undefined {
+  if (typeof required !== 'boolean') return 'invalid-consent-policy'
+  if (decision === 'refused') return 'refused'
+  if (required && decision !== 'granted') return 'consent-required'
 }
 
 export function validateToolCall(input: ToolCallInput): ToolValidation {
@@ -101,10 +107,9 @@ export function validateToolCall(input: ToolCallInput): ToolValidation {
 
   if (blocked) return invalid(blocked)
 
-  const decision = approvalFor(input)
+  const consent = consentBlocker(definition.consentRequired, approvalFor(input))
 
-  if (decision === 'refused') return invalid('refused')
-  if (definition.consentRequired && decision !== 'granted') return invalid('consent-required')
+  if (consent) return invalid(consent)
 
   const checked = validateToolSchema(definition.inputSchema, call.arguments, 'object')
 
@@ -125,7 +130,10 @@ export function validateToolResult(input: ToolResultInput): ToolValidation {
     return invalid('request-changed')
   if (dispatch.state === 'completed') return invalid('already-dispatched')
   if (dispatch.state !== 'sent' && dispatch.state !== 'uncertain') return invalid('not-dispatched')
-  if (result.outcome === 'refused') return invalid('refused')
+  const outcome: unknown = result.outcome
+
+  if (outcome === 'refused') return invalid('refused')
+  if (outcome !== 'returned') return invalid('invalid-result')
 
   const checked = validateToolSchema(definition.outputSchema, result.value, 'any')
 

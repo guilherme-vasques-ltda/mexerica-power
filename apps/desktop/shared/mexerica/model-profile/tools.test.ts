@@ -196,6 +196,42 @@ test('a result is validated against the matching call, dispatch and schema, not 
   )
 })
 
+test('malformed call phase, consent policy or result outcome cannot validate', () => {
+  for (const phase of ['running', undefined] as unknown as (typeof request.phase)[]) {
+    assert.deepEqual(validateToolCall({ ...request, phase }), {
+      valid: false,
+      reason: 'invalid-phase',
+    })
+  }
+  for (const consentRequired of [undefined, null, 'false'] as unknown as boolean[]) {
+    assert.deepEqual(
+      validateToolCall({ ...request, definition: { ...definition, consentRequired } }),
+      {
+        valid: false,
+        reason: 'invalid-consent-policy',
+      },
+    )
+  }
+  for (const outcome of ['unknown', undefined] as unknown as 'returned'[]) {
+    assert.deepEqual(
+      validateToolResult({
+        definition,
+        dispatch: { ...dispatch, state: 'sent' },
+        result: { callId, name, requestRevision, outcome, value: 'synthetic' },
+      }),
+      { valid: false, reason: 'invalid-result' },
+    )
+  }
+  assert.deepEqual(
+    validateToolCall({
+      ...request,
+      approval: undefined,
+      definition: { ...definition, consentRequired: false },
+    }),
+    { valid: true },
+  )
+})
+
 test('effort follows the profile and explicit citations/strict-schema incompatibility', () => {
   const execution = {
     protocol: 'sample-protocol',

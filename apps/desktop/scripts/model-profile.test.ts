@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import '../shared/mexerica/model-profile/proof.test.ts'
+import '../shared/mexerica/model-profile/resolve-input.test.ts'
 import '../shared/mexerica/model-profile/resolve.test.ts'
 import '../shared/mexerica/model-profile/tools.test.ts'
 import '../shared/mexerica/model-profile/variants/lookup.test.ts'
@@ -25,7 +26,10 @@ test('comparing a saved selection with current published evidence never rewrites
     })
   })
 
-  assert.deepEqual(comparison.map((item) => item.identity.model), selection)
+  assert.deepEqual(
+    comparison.map((item) => item.identity.model),
+    selection,
+  )
   assert.deepEqual(
     comparison.map((item) => item.reason),
     ['published-denied', 'account-unknown', 'publication-unknown'],
