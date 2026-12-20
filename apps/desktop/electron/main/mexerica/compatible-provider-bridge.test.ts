@@ -157,6 +157,8 @@ test('only the official Responses bridge can count the approved input with its l
     { max_output_tokens: 10 },
     { input: [{ type: 'item_reference', id: 'msg_fixture' }] },
     { input: [{ role: 'user', content: [{ type: 'input_video', video_url: 'demo' }] }] },
+    { input: [{ role: 'user', content: [{ type: 'input_file', file_data: 'synthetic' }] }] },
+    { input: [{ role: 'user', content: [{ type: 'input_audio', audio_url: 'synthetic' }] }] },
     { tools: [{ type: 'web_search' }] },
   ])
     assert.equal((await post({ ...body, ...patch })).status, 400)

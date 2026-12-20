@@ -13,7 +13,7 @@ import {
 import { SettingsCard, SettingsRow } from '../SettingsCard'
 
 import { shownLiveCallProvider } from './voice-blocks'
-import { ProviderTag, VoiceTag } from './VoiceTag'
+import { ProviderTag } from './VoiceTag'
 
 import type { VoiceCapabilities, VoiceKey } from '../contract'
 
@@ -24,10 +24,12 @@ export function LiveCallBlock({
   userId,
   voice,
   keys,
+  active,
 }: {
   userId: string
   voice: VoiceCapabilities
   keys: VoiceKey[] | undefined
+  active: boolean
 }) {
   const offered = (voice.relay?.providers ?? []).filter((provider) =>
     LIVE_CALL_PROVIDERS.includes(provider),
@@ -46,8 +48,9 @@ export function LiveCallBlock({
   return (
     <SettingsCard
       title={t('Live conversation')}
-      tag={<VoiceTag tone="attention">{t('costs more')}</VoiceTag>}
-      description={t('A call with the Bot: you talk and it answers out loud right away.')}
+      description={t(
+        'Use the phone beside the chat microphone for a more natural conversation: speak and hear the Bot answer right away.',
+      )}
     >
       {!shown ? (
         <p role="status" className="px-4 py-3 text-[12px] text-tertiary">
@@ -75,7 +78,14 @@ export function LiveCallBlock({
               </div>
             }
           />
-          <LiveCallSetting key={shown} userId={userId} voice={voice} keys={keys} engine={shown} />
+          <LiveCallSetting
+            key={shown}
+            userId={userId}
+            voice={voice}
+            keys={keys}
+            engine={shown}
+            active={active}
+          />
           <div className="space-y-1 px-4 py-3 text-[12px] text-tertiary">
             <p>
               {t(

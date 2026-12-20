@@ -489,10 +489,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       onStop={stopActive}
                       onSendFirstQueued={sendFirstQueued}
                       promptSuggestion={
-                        shown.streaming || runtimeIsExecuting(shown.runtimeState)
+                        shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
                           ? null
                           : shown.promptSuggestion
                       }
+                      promptSuggestionId={
+                        shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id
+                      }
+                      nextPrompt={shown.isBot ? undefined : shown.nextPrompt}
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
                       queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}

@@ -119,6 +119,7 @@ export type WindowAgentApi = AgentDecisionApi & {
       search?: string
       archived?: 'exclude' | 'only'
       lifecycle?: 'active' | 'settled' | 'snoozed'
+      taskCompletion?: boolean
       sort?: 'activity' | 'created' | 'archived'
       pendingDecision?: boolean
       includeOnboarding?: boolean

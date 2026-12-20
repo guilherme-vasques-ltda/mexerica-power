@@ -65,11 +65,13 @@ export function LiveCallSetting({
   voice,
   keys,
   engine,
+  active = true,
 }: {
   userId: string
   voice: VoiceCapabilities
   keys: VoiceKey[] | undefined
   engine: VoiceProvider
+  active?: boolean
 }) {
   const [picks, setPicks] = useState<LiveCallPicks>(() => savedLiveCallPicks(userId))
   const [previewing, setPreviewing] = useState(false)
@@ -79,6 +81,7 @@ export function LiveCallSetting({
   const provider = liveCallProviders(voice, keys).includes(engine) ? engine : undefined
 
   useEffect(() => {
+    if (!active) return
     const current = previewPlayer()
     const stopRequest = () => {
       if (request.current) void window.api.mexericaStopLiveCallPreview(request.current)
@@ -99,12 +102,12 @@ export function LiveCallSetting({
       turn.current = null
       stopRequest()
     }
-  }, [])
+  }, [active])
   const options = useQuery(
     {
       queryKey: liveCallOptionsKey(voiceKey(userId), provider, liveCallKeyRevision(keys, provider)),
       queryFn: () => (provider ? window.api.mexericaLiveCallOptions(provider) : undefined),
-      enabled: Boolean(provider),
+      enabled: active && Boolean(provider),
       staleTime: 24 * 60 * 60 * 1000,
       retry: false,
     },

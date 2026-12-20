@@ -417,7 +417,7 @@ test('a GPT-Live preview starts an unstored session, listens to silence and come
       input: [
         {
           role: 'developer',
-          content: [{ type: 'input_text', text: expect.stringContaining('Olá') }],
+          content: [{ type: 'input_text', text: expect.stringContaining('Oi, sou o Mexerica!') }],
         },
       ],
       store: false,
@@ -491,7 +491,9 @@ test('a Gemini Live preview sends the key only in its header and says the senten
     },
     {
       clientContent: {
-        turns: [{ role: 'user', parts: [{ text: expect.stringContaining('Olá') }] }],
+        turns: [
+          { role: 'user', parts: [{ text: expect.stringContaining('Oi, sou o Mexerica!') }] },
+        ],
         turnComplete: true,
       },
     },

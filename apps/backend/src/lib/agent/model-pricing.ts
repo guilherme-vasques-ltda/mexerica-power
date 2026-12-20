@@ -1,4 +1,8 @@
-import type { AgentTokenUsageProviderTotal, AgentTokenUsageSummary } from '@/lib/agent/token-usage'
+import type {
+  AgentTokenUsageProviderTotal,
+  AgentTokenUsageSummary,
+  ModelCallCostRollup,
+} from './token-usage-db'
 
 // USD price per 1M tokens. cacheRead is the cache-read (cached input) rate —
 // ~10% of the input rate. cacheWrite is the 5-minute-TTL cache-write rate —
@@ -60,7 +64,7 @@ function priceForModel(modelId: string): ModelPrice | undefined {
 
 // The token fields cost is derived from — any rollup carrying a model id and
 // per-kind token counts works (a full provider total, or an ad-hoc group row).
-type PriceableUsage = {
+type PriceableUsage = ModelCallCostRollup & {
   modelId: string
   inputTokens?: number
   outputTokens?: number
@@ -83,6 +87,10 @@ type PriceableUsage = {
 // record subsets (and legacy rows with no cacheWriteTokens, which simply fall
 // back to the pre-split behaviour of pricing writes as plain input).
 export function providerCostUsd(provider: PriceableUsage): number | undefined {
+  if (provider.nativeCallCount)
+    return !provider.otherCallCount && provider.nativeCallCount === provider.pricedNativeCallCount
+      ? provider.nativeCostUsd
+      : undefined
   const price = priceForModel(provider.modelId)
 
   if (!price) return undefined
@@ -101,14 +109,21 @@ export function providerCostUsd(provider: PriceableUsage): number | undefined {
   )
 }
 
-// Total cost across all priced models. Returns undefined only when no model in
-// the conversation has a known price.
+// Subtotals include frozen prices even when other requests in the same group
+// have unknown cost. The exact usage query still requires the whole group.
+export function knownProviderCostUsd(provider: PriceableUsage): number | undefined {
+  if (provider.nativeCallCount)
+    return provider.pricedNativeCallCount ? provider.nativeCostUsd : undefined
+
+  return providerCostUsd(provider)
+}
+
 export function totalCostUsd(providers: AgentTokenUsageProviderTotal[]): number | undefined {
   let total = 0
   let priced = false
 
   for (const provider of providers) {
-    const cost = providerCostUsd(provider)
+    const cost = knownProviderCostUsd(provider)
 
     if (cost != null) {
       total += cost
@@ -119,14 +134,20 @@ export function totalCostUsd(providers: AgentTokenUsageProviderTotal[]): number 
   return priced ? total : undefined
 }
 
-// Recompute costs from the token breakdown that is already persisted on every
-// conversation, so all history (not just new turns) shows a price, and a change
-// to the pricing table above takes effect immediately without a backfill.
+// Legacy costs still use the stored token breakdown; native costs are frozen per request.
 export function withCostUsd(summary: AgentTokenUsageSummary): AgentTokenUsageSummary {
-  const providers = summary.providers.map((provider) => ({
-    ...provider,
-    costUsd: providerCostUsd(provider),
-  }))
+  const providers = summary.providers.map(
+    ({ nativeCallCount, pricedNativeCallCount, nativeCostUsd, otherCallCount, ...provider }) => ({
+      ...provider,
+      costUsd: providerCostUsd({
+        ...provider,
+        nativeCallCount,
+        pricedNativeCallCount,
+        nativeCostUsd,
+        otherCallCount,
+      }),
+    }),
+  )
 
-  return { ...summary, providers, costUsd: totalCostUsd(providers) }
+  return { ...summary, providers, costUsd: totalCostUsd(summary.providers) }
 }

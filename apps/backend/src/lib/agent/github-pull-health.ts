@@ -48,9 +48,10 @@ export function pullHealth(input: PullHealthInput): PullHealth | null {
   return null
 }
 
-async function getJson<T>(token: string, path: string): Promise<T | null> {
+async function getJson<T>(token: string, path: string, signal?: AbortSignal): Promise<T | null> {
   const response = await githubFetch(`${GITHUB_API}${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+    ...(signal ? { signal } : {}),
   })
 
   if (!response.ok) {
@@ -65,11 +66,11 @@ async function getJson<T>(token: string, path: string): Promise<T | null> {
 const REVIEW_PAGES = 20
 
 /** Every page of a 100-per-page list, in order; null when a page is unreadable. */
-async function getPages<T>(token: string, path: string): Promise<T[] | null> {
+async function getPages<T>(token: string, path: string, signal?: AbortSignal): Promise<T[] | null> {
   const items: T[] = []
 
   for (let page = 1; page <= REVIEW_PAGES; page++) {
-    const batch = await getJson<T[]>(token, `${path}?per_page=100&page=${String(page)}`)
+    const batch = await getJson<T[]>(token, `${path}?per_page=100&page=${String(page)}`, signal)
 
     if (!batch) return null
     items.push(...batch)
@@ -80,6 +81,69 @@ async function getPages<T>(token: string, path: string): Promise<T[] | null> {
 }
 
 type PullSummary = { state: string; mergeable_state?: string | null; head: { sha: string } }
+
+export async function verifiedMergedPull(
+  installationId: number,
+  repository: string,
+  number: number,
+  resourceId: string,
+  mergedAt: Date,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const { token } = await getInstallationToken(installationId)
+  const path = `/repos/${repository}/pulls/${String(number)}`
+  const pull = await getJson<
+    PullSummary & {
+      merged?: boolean
+      merged_at?: string
+      draft?: boolean
+      base?: { repo?: { id?: number } }
+      requested_reviewers?: unknown[]
+      requested_teams?: unknown[]
+    }
+  >(token, path, signal)
+
+  if (
+    pull?.state !== 'closed' ||
+    !pull.merged ||
+    pull.draft !== false ||
+    Date.parse(pull.merged_at ?? '') !== +mergedAt ||
+    `${String(pull.base?.repo?.id)}/${String(number)}` !== resourceId ||
+    pull.requested_reviewers?.length !== 0 ||
+    pull.requested_teams?.length !== 0 ||
+    !/^[0-9a-f]{40}$/.test(pull.head?.sha ?? '')
+  )
+    return false
+  const commit = `/repos/${repository}/commits/${pull.head.sha}`
+  const [checks, status, reviews] = await Promise.all([
+    getJson<{ check_runs: CheckRun[]; total_count: number }>(
+      token,
+      `${commit}/check-runs?filter=latest&per_page=100`,
+      signal,
+    ),
+    getJson<{ state: string; total_count: number }>(token, `${commit}/status`, signal),
+    getPages<{ user: { login: string } | null; state: string }>(token, `${path}/reviews`, signal),
+  ])
+
+  return Boolean(
+    checks &&
+    Array.isArray(checks.check_runs) &&
+    checks.total_count === checks.check_runs.length &&
+    checks.check_runs.every(
+      (run) =>
+        run.status === 'completed' &&
+        ['success', 'neutral', 'skipped'].includes(run.conclusion ?? ''),
+    ) &&
+    status &&
+    (status.total_count === 0 || status.state === 'success') &&
+    reviews &&
+    reviews.length < REVIEW_PAGES * 100 &&
+    !pullHealth({
+      checkConclusions: [],
+      reviews: reviews.map((review) => ({ user: review.user?.login ?? '', state: review.state })),
+    }),
+  )
+}
 
 /**
  * The head commit's CI once nothing in it is queued, running or pending, else
