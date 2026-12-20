@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   LINEAR_AUTHORIZE_URL,
   LINEAR_TOKEN_URL,
@@ -5,6 +6,10 @@ import {
   linearFetch,
   USER_AGENT,
 } from '@/lib/byos/linear-http'
+import {
+  extractOAuthErrorCode,
+  extractOAuthErrorDescription,
+} from '@/mexerica/oauth-refresh-errors'
 
 // ── OAuth: authorize URL + code exchange ──
 
@@ -99,7 +104,12 @@ export async function exchangeCodeForTokens(
   if (!res.ok) {
     const text = await res.text().catch(() => '')
 
-    throw new LinearApiError(res.status, `Linear oauth/token failed: ${String(res.status)} ${text}`)
+    throw new LinearApiError(
+      res.status,
+      `Linear oauth/token failed: ${String(res.status)} ${text}`,
+      extractOAuthErrorCode(text),
+      extractOAuthErrorDescription(text),
+    )
   }
 
   return parseTokenResponse((await res.json()) as RawTokenResponse)
@@ -131,6 +141,8 @@ export async function refreshTokens(
     throw new LinearApiError(
       res.status,
       `Linear oauth/token (refresh) failed: ${String(res.status)} ${text}`,
+      extractOAuthErrorCode(text),
+      extractOAuthErrorDescription(text),
     )
   }
 

@@ -380,3 +380,11 @@ O banco não muda de formato com a troca. Só use a restauração do backup se o
 ## Verificação completa
 
 A verificação do upstream (`smoke.py`) espera a pilha sem Redis e falha no perfil de produção. Use os passos 6 a 8 acima.
+
+## Endereço privado dos Bots de fora
+
+Apps que só aceitam conector sem login (Muse por link, Dots no ChatGPT) chamam o servidor num endereço que leva a chave da conexão no caminho (`/mexerica-bot-bridge/k/…/mcp`). O servidor mascara esse caminho em todo log e trace. Na frente dele:
+
+- o túnel fica em `--loglevel info` (fixo no `docker-compose.override.yml`); em `debug` ele grava o endereço de cada pedido;
+- nenhum proxy, WAF ou coletor na frente do servidor pode gravar o caminho dos pedidos; se gravar, desligue com `MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS=false` (o Muse volta ao cabeçalho e o Dots some do menu);
+- um endereço que vazou se troca na página da conexão ("Gerar novo endereço") ou some ao desconectar.

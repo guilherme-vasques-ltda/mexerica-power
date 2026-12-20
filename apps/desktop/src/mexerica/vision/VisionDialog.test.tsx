@@ -4,8 +4,12 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
-import type { VisionProvider, VisionRequest, VisionResult } from './types'
+import { cleanVisionImage } from '../../../electron/main/mexerica/vision/image'
+
+import { MAX_RAW_PICK_BYTES } from './resize'
+
 import type { AppSelectOption } from '../../components/ui/select'
+import type { VisionProvider, VisionRequest, VisionResult } from './types'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -27,8 +31,65 @@ const requests: VisionRequest[] = []
 const cancellations: string[] = []
 const errors: string[] = []
 const drafts: string[] = []
-const image = new File([Uint8Array.of(0xff, 0xd8, 0xff)], 'private.jpg', { type: 'image/jpeg' })
 const send = 'Send for analysis'
+const MB = 1024 * 1024
+const smallJpeg = Buffer.from(
+  '/9j/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCLAGVxf//Z',
+  'base64',
+)
+const image = new File([smallJpeg], 'private.jpg', { type: 'image/jpeg' })
+
+function picture(name: string, width: number, height: number, bytes: number) {
+  const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg'
+  const view = new DataView(new ArrayBuffer(24))
+
+  view.setUint32(16, width)
+  view.setUint32(20, height)
+  const top =
+    type === 'image/png'
+      ? [
+          0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52,
+        ].concat([...new Uint8Array(view.buffer, 16, 8)])
+      : [0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255]
+
+  return new File([Uint8Array.from(top), new Uint8Array(bytes - top.length)], name, { type })
+}
+
+const sizes = new Map<
+  File,
+  { width: number; height: number } | Promise<{ width: number; height: number }>
+>()
+const released: string[] = []
+const canvases: number[][] = []
+const decoding = { order: [] as string[], now: 0, most: 0 }
+
+// Decoding and canvas encoding are simulated here; scripts/mexerica/vision-resize-chromium.mjs runs them in Chromium.
+Object.assign(globalThis, {
+  createImageBitmap: async (file: File) => {
+    decoding.order.push(file.name)
+    decoding.most = Math.max(decoding.most, ++decoding.now)
+    try {
+      const size = await (sizes.get(file) ?? { width: 2, height: 2 })
+
+      return { ...size, close: () => released.push(file.name) }
+    } finally {
+      decoding.now--
+    }
+  },
+  OffscreenCanvas: class {
+    constructor(width: number, height: number) {
+      canvases.push([width, height])
+    }
+
+    getContext() {
+      return { drawImage: () => true, fillRect: () => true }
+    }
+
+    async convertToBlob({ type }: { type: string }) {
+      return new Blob([smallJpeg], { type })
+    }
+  },
+})
 
 mock.module('../../components/ui/toast', () => ({
   toast: {
@@ -101,7 +162,9 @@ async function show(available = providers) {
 
 afterEach(async () => {
   await act(async () => root.unmount())
-  for (const list of [requests, cancellations, errors, drafts]) list.length = 0
+  for (const list of [requests, cancellations, errors, drafts, released, canvases]) list.length = 0
+  sizes.clear()
+  Object.assign(decoding, { order: [], now: 0, most: 0 })
 })
 
 function button(label: string) {
@@ -190,7 +253,7 @@ test('changing provider requires choosing a model again, sending and inserting n
     model: 'shared',
     instruction: 'Read the sign',
     mime: 'image/jpeg',
-    image: Uint8Array.of(0xff, 0xd8, 0xff),
+    image: new Uint8Array(smallJpeg),
     confirmed: true,
   })
   assert.equal(button('Sending…')?.disabled, true)
@@ -240,7 +303,7 @@ test('stopping an analysis cancels its request and ignores a late error', async 
 })
 
 test('stopping during a slow image read prevents the upload', async () => {
-  const file = new File(['pending'], 'pending.jpg', { type: 'image/jpeg' })
+  const file = new File([smallJpeg], 'pending.jpg', { type: 'image/jpeg' })
   let release!: () => void
   const read = new Promise<ArrayBuffer>((resolve) => {
     release = () => resolve(new ArrayBuffer(3))
@@ -261,18 +324,38 @@ test('stopping during a slow image read prevents the upload', async () => {
 })
 
 test('an invalid replacement clears the previously selected image', async () => {
+  const corrupted = picture('broken.png', 640, 480, 4096)
+  const disguised = new File(
+    [Uint8Array.of(0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 8, 7, 132, 3, 0x80, 0, 0)],
+    'green.png',
+    { type: 'image/png' },
+  )
+
+  const failure = Promise.reject(new Error('The source image could not be decoded.'))
+
+  failure.catch(() => 'handled when awaited')
+  sizes.set(corrupted, failure)
   await show()
   await prepare()
   for (const file of [
     new File(['text'], 'image.svg', { type: 'image/svg+xml' }),
     new File([], 'empty.png', { type: 'image/png' }),
-    new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }),
+    new File([new Uint8Array(MAX_RAW_PICK_BYTES + 1)], 'big.png', { type: 'image/png' }),
+    disguised,
+    corrupted,
   ]) {
     await attach(file)
     assert.equal(button(send)?.disabled, true)
     assert.doesNotMatch(body.textContent, /private\.jpg/)
   }
-  assert.equal(errors.length, 3)
+  assert.deepEqual(errors, [
+    'Choose a PNG, JPEG or WebP image up to 25 MB.',
+    'Choose a PNG, JPEG or WebP image up to 25 MB.',
+    'Choose a PNG, JPEG or WebP image up to 25 MB.',
+    'Choose a PNG, JPEG or WebP image up to 25 MB.',
+    'Could not read this image. Choose another PNG, JPEG or WebP file.',
+  ])
+  assert.equal(button('Choose')?.disabled, false)
   assert.deepEqual(requests, [])
 })
 
@@ -300,13 +383,121 @@ test('only the current file draws a thumbnail and both decoded images are releas
     await attach(image)
     await attach(new File([image], 'next.jpg', { type: 'image/jpeg' }))
     await act(async () => release())
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
     assert.deepEqual(drawn, [48])
-    assert.deepEqual(closed, [48, 96])
+    assert.deepEqual(closed, [96, 48, 48])
     assert.equal(requests.length, 0)
   } finally {
     Reflect.set(surface, 'getContext', saved)
     Reflect.set(globalThis, 'createImageBitmap', decode)
   }
+})
+
+test('a phone photo over 5 MB is reduced before sending and passes the main-process check', async () => {
+  const photo = picture('phone.jpg', 4032, 3024, 12 * MB)
+  let decode!: (size: { width: number; height: number }) => void
+
+  sizes.set(
+    photo,
+    new Promise((resolve) => {
+      decode = resolve
+    }),
+  )
+  const reply = await show()
+
+  await attach(photo)
+  assert.match(body.textContent, /Preparing image…/)
+  assert.equal(button(send)?.disabled, true)
+  await act(async () => decode({ width: 4032, height: 3024 }))
+  assert.doesNotMatch(body.textContent, /Preparing image…/)
+  assert.match(body.textContent, /phone\.jpg/)
+  assert.deepEqual(canvases, [[1568, 1176]])
+  assert.deepEqual(released, ['phone.jpg'])
+  await pick('Provider', 'one')
+  await pick('Model', 'shared')
+  await confirmDestination()
+  await click(send)
+  const [request] = requests
+
+  assert.equal(request.mime, 'image/jpeg')
+  assert.deepEqual(request.image, new Uint8Array(smallJpeg))
+  assert.ok(request.image.length <= 5 * MB)
+  assert.ok(cleanVisionImage(request.image, request.mime))
+  await reply({ ok: true, text: 'Simulated answer' })
+  assert.equal(body.querySelector('textarea')?.value, 'Simulated answer')
+  assert.deepEqual(errors, [])
+})
+
+test('a slower earlier pick never replaces the latest one', async () => {
+  const slow = picture('slow.png', 5000, 3000, 8 * MB)
+  let decode!: (size: { width: number; height: number }) => void
+
+  sizes.set(
+    slow,
+    new Promise((resolve) => {
+      decode = resolve
+    }),
+  )
+  await show()
+  await attach(slow)
+  await attach(image)
+  assert.match(body.textContent, /Preparing image…/)
+  await act(async () => decode({ width: 5000, height: 3000 }))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+  assert.match(body.textContent, /private\.jpg/)
+  assert.doesNotMatch(body.textContent, /slow\.png/)
+  assert.ok(released.includes('slow.png'))
+  assert.deepEqual(errors, [])
+})
+
+test('one image is prepared at a time and only the latest waiting choice runs', async () => {
+  const first = picture('first.jpg', 4032, 3024, 12 * MB)
+  const second = picture('second.jpg', 4032, 3024, 12 * MB)
+  const third = picture('third.jpg', 4032, 3024, 12 * MB)
+  let decode!: (size: { width: number; height: number }) => void
+
+  sizes.set(
+    first,
+    new Promise((resolve) => {
+      decode = resolve
+    }),
+  )
+  sizes.set(second, { width: 4032, height: 3024 })
+  sizes.set(third, { width: 4032, height: 3024 })
+  await show()
+  await attach(first)
+  await attach(second)
+  await attach(third)
+  assert.deepEqual(decoding.order, ['first.jpg'])
+  assert.match(body.textContent, /Preparing image…/)
+  await act(async () => decode({ width: 4032, height: 3024 }))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+  assert.deepEqual(decoding.order, ['first.jpg', 'third.jpg'])
+  assert.equal(decoding.most, 1)
+  assert.deepEqual(canvases, [[1568, 1176]])
+  assert.ok(released.includes('first.jpg'))
+  assert.match(body.textContent, /third\.jpg/)
+  assert.doesNotMatch(body.textContent, /second\.jpg|first\.jpg|Preparing image…/)
+  assert.deepEqual(errors, [])
+})
+
+test('closing the dialog while preparing drops the result', async () => {
+  const photo = picture('late.jpg', 4032, 3024, 12 * MB)
+  let decode!: (size: { width: number; height: number }) => void
+
+  sizes.set(
+    photo,
+    new Promise((resolve) => {
+      decode = resolve
+    }),
+  )
+  await show()
+  await attach(photo)
+  await click('Cancel')
+  await act(async () => decode({ width: 4032, height: 3024 }))
+  assert.deepEqual(released, ['late.jpg'])
+  assert.deepEqual(canvases, [])
+  assert.deepEqual(errors, [])
 })
 
 test('no saved provider means no image picker or analysis request', async () => {

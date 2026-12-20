@@ -1020,3 +1020,51 @@ describe('deleteSkillByName', () => {
     })
   })
 })
+
+describe('skill readiness warnings', () => {
+  test('putSkillObject and skill tools surface non-blocking readiness warnings while still saving', async () => {
+    const scope = `teams/${TEAM_ID}`
+    const actor = { actor: { userId: EDITOR_USER, source: 'desktop' as const } }
+    const saved = await putSkillObject(
+      scope,
+      'skills/upload-warn/SKILL.md',
+      Buffer.from(
+        `---\nname: wrong-name\ndescription: ${'a'.repeat(101)}\n---\n\nRun scripts/missing.sh\n`,
+      ),
+      'text/markdown',
+      actor,
+    )
+
+    expect(saved.warnings.map((w) => w.code)).toEqual([
+      'name_mismatch',
+      'description_too_long',
+      'missing_script',
+    ])
+
+    const { skill_create, skill_upsert } = requireTeamSkillTools(
+      createTeamSkillTools(EDITOR_USER, TEAM_ID),
+    )
+    const created = await execTool(skill_create, {
+      label: 'Create skill with warnings',
+      name: 'warn-skill',
+      description: 'x'.repeat(101),
+      body: 'Run scripts/absent.py',
+    })
+
+    expect(created.ok).toBe(true)
+    expect((created.warnings as { code: string }[]).map((w) => w.code)).toEqual([
+      'description_too_long',
+      'missing_script',
+    ])
+
+    const upserted = await execTool(skill_upsert, {
+      label: 'Upsert skill without frontmatter',
+      files: [{ key: 'skills/warn-skill/SKILL.md', content: '# No frontmatter\n' }],
+    })
+
+    expect(upserted.ok).toBe(true)
+    expect((upserted.warnings as { code: string }[]).map((w) => w.code)).toEqual([
+      'missing_frontmatter',
+    ])
+  })
+})

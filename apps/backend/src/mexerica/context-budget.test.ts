@@ -126,7 +126,6 @@ describe('L2 payload preparation', () => {
   test.each([
     ['orphan', [result('orphan', LARGE)]],
     ['missing result ID', [{ role: 'tool', content: LARGE }]],
-    ['pending', [assistant(call('pending'))]],
     ['wrong pairing', [assistant(call('x')), result('y', LARGE)]],
     ['noncontiguous', [assistant(call('x')), user(), result('x', LARGE)]],
     ['wrong name', [assistant(call('x')), result('x', LARGE, { name: 'wrong' })]],
@@ -171,6 +170,112 @@ describe('L2 payload preparation', () => {
 
     expect(sentContent(input)).toContain(MARKER)
     expect(sentMessages(input).at(-1)).toBe(external)
+  })
+
+  test.each([
+    ['at end of conversation', [assistant(call('stopped'))]],
+    ['followed by user', [assistant(call('stopped')), user('para por aqui')]],
+    ['followed by assistant', [assistant(call('stopped')), { role: 'assistant', content: 'ok' }]],
+    ['partial results at end', [assistant(call('p1'), call('p2')), result('p1', LARGE)]],
+    [
+      'partial results followed by user',
+      [assistant(call('p1'), call('p2')), result('p1', LARGE), user('para por aqui')],
+    ],
+  ] as const)(
+    'skips a stopped tool turn (%s) and still prunes older complete steps',
+    (_label, tail) => {
+      const base = old(LARGE).messages
+      const input = payload([...base, ...tail])
+      const output = prepare(input)
+
+      expect(output.stats).toMatchObject({
+        reason: 'pruned',
+        steps: 3,
+        changed_results: 1,
+        batches: 1,
+      })
+      expect(output.payload.messages[2]?.content).toContain(MARKER)
+      expect(output.payload.messages.slice(base.length)).toEqual([...tail])
+      for (let i = base.length; i < input.messages.length; i++) {
+        expect(output.payload.messages[i]).toBe(input.messages[i])
+      }
+    },
+  )
+
+  test('skips a stopped tool turn in the middle and protects the last two complete steps', () => {
+    const stopped = assistant(call('stopped-mid'))
+    const resume = user('continua com outra coisa')
+    const input = payload([filler, ...step('a', LARGE), stopped, resume, ...recent])
+    const output = prepare(input)
+
+    expect(output.stats).toMatchObject({
+      reason: 'pruned',
+      steps: 3,
+      changed_results: 1,
+      batches: 1,
+    })
+    expect(output.payload.messages[2]?.content).toContain(MARKER)
+    expect(output.payload.messages[3]).toBe(stopped)
+    expect(output.payload.messages[4]).toBe(resume)
+    expect(output.payload.messages.slice(5)).toEqual(input.messages.slice(5))
+  })
+
+  test('does not count stopped turns toward the protected step window', () => {
+    const input = payload([
+      filler,
+      ...step('a', LARGE),
+      ...step('b', LARGE),
+      assistant(call('stopped')),
+      user('para'),
+    ])
+    const output = prepare(input)
+
+    expect(output.payload).toBe(input)
+    expect(output.stats).toMatchObject({ reason: 'protected', steps: 2, saved_bytes: 0 })
+  })
+
+  test.each([
+    ['reusing earlier ID in stopped turn', [assistant(call('a')), user('stop')]],
+    [
+      'reusing stopped ID in later step',
+      [assistant(call('dup')), user('stop'), ...step('dup', 'ok')],
+    ],
+    ['duplicate ID inside stopped turn', [assistant(call('dup'), call('dup')), user('stop')]],
+    [
+      'partial stopped turn followed by wrong tool result',
+      [assistant(call('p1'), call('p2')), result('p1', 'ok'), result('other', 'bad')],
+    ],
+    [
+      'partial stopped turn followed by late noncontiguous result',
+      [assistant(call('p1'), call('p2')), result('p1', 'ok'), user('stop'), result('p2', 'late')],
+    ],
+    [
+      'stopped turn followed by unknown role',
+      [assistant(call('stopped')), { role: 'other', content: 'x' }],
+    ],
+  ] as const)('still rejects %s as ambiguous_history', (_label, tail) => {
+    expectOriginal(payload([...old(LARGE).messages, ...tail]), 'ambiguous_history')
+  })
+
+  test('keeps cache prefix bytes stable when history grows past a stopped or completing turn', () => {
+    const base = [
+      filler,
+      ...step('A', withGain(10 * 1_024)),
+      ...step('B', withGain(7 * 1_024)),
+      ...step('C', withGain(2 * 1_024)),
+      ...step('D', 'oi'),
+    ]
+    const withPending = payload([...base, assistant(call('E'))])
+    const afterUserStop = payload([...withPending.messages, user('para')])
+    const afterToolResult = payload([...withPending.messages, result('E', 'oi')])
+
+    const pendingOut = sentMessages(withPending).map(serialized)
+    const stoppedOut = sentMessages(afterUserStop).map(serialized)
+    const completedOut = sentMessages(afterToolResult).map(serialized)
+
+    expect(prepare(withPending).stats).toMatchObject({ reason: 'pruned', steps: 4, batches: 1 })
+    expect(stoppedOut.slice(0, pendingOut.length)).toEqual(pendingOut)
+    expect(completedOut.slice(0, pendingOut.length)).toEqual(pendingOut)
   })
 
   test.each([-1, 0, 1])('uses original UTF-8 bytes at the 96 KiB boundary (%i)', (delta) => {

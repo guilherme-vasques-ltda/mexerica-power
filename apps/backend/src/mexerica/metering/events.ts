@@ -84,6 +84,11 @@ export function costOf(
   settings: MeteringSettings,
 ): { costUsd: number | null; priceVersion: string | null } {
   if (input.keySource === 'own') return { costUsd: null, priceVersion: null }
+  // Free websearch recipes (e.g. DuckDuckGo, Exa public, direct fetch) explicitly report $0 and
+  // must not be priced by a paid `web-search.queries` table entry.
+  if (input.service === 'web-search' && input.estimatedCostUsd === 0) {
+    return { costUsd: 0, priceVersion: null }
+  }
   const table = settings.prices[input.service]
 
   const priced = table ? Object.entries(input.units).filter(([unit]) => unit in table) : []

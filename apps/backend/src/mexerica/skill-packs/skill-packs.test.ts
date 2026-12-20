@@ -283,6 +283,7 @@ function deps(
             totalBytes: 10,
             skipped: [],
             problem: null,
+            warnings: [],
           },
         ],
         truncated: false,
@@ -310,6 +311,7 @@ function deps(
         totalBytes: 1,
         skipped: [],
         problem: null,
+        warnings: [],
       }))
     },
     checkUpdates: async (_scope, download) => {

@@ -1,9 +1,10 @@
 // Baixa (e, só com --criar, cria) os perfis App Store do Mexerica iOS pela API do App Store Connect.
 // Uso: node perfis.mjs <pasta-de-saída> <serial-do-certificado> [--criar]
 // Variáveis: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64.
-import { createPrivateKey, sign } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { api } from "./asc.mjs";
 
 const PROFILES = {
   "computer.mexerica.appios": "Mexerica iOS App Store",
@@ -11,27 +12,6 @@ const PROFILES = {
   "computer.mexerica.appios.notifications": "Mexerica Notifications App Store",
   "computer.mexerica.appios.share": "Mexerica Share App Store",
 };
-
-const b64url = (value) => Buffer.from(value).toString("base64url");
-
-function token() {
-  const key = createPrivateKey(Buffer.from(process.env.ASC_KEY_P8_BASE64 ?? "", "base64").toString("utf8"));
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64url(JSON.stringify({ alg: "ES256", kid: process.env.ASC_KEY_ID, typ: "JWT" }));
-  const body = b64url(JSON.stringify({ iss: process.env.ASC_ISSUER_ID, iat: now, exp: now + 900, aud: "appstoreconnect-v1" }));
-  const signature = sign("sha256", Buffer.from(`${head}.${body}`), { key, dsaEncoding: "ieee-p1363" });
-  return `${head}.${body}.${b64url(signature)}`;
-}
-
-async function api(path, init = {}) {
-  const response = await fetch(`https://api.appstoreconnect.apple.com${path}`, {
-    ...init,
-    headers: { authorization: `Bearer ${token()}`, "content-type": "application/json" },
-  });
-  const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`App Store Connect ${response.status} em ${path.split("?")[0]}: ${json.errors?.[0]?.detail ?? ""}`);
-  return json;
-}
 
 const normalize = (serial) => serial.replace(/^0+/, "").toUpperCase();
 

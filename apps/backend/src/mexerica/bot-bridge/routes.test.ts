@@ -124,3 +124,58 @@ test('management is POST-only and rejects browser Origin, basic auth and an unli
     (await app.request(`${GROK_BRIDGE_PATH}/owner/${'c'.repeat(24)}`, { method: 'POST' })).status,
   ).toBe(404)
 })
+
+test('the private address takes only a well-formed secret, and its lane is that secret', async () => {
+  const secret = 'p'.repeat(43)
+  const seen: (string | undefined)[] = []
+  const takeSlot = mock(async (lane?: string) => {
+    seen.push(lane)
+
+    return 'limited' as const
+  })
+  const app = new Hono().route(GROK_BRIDGE_PATH, createBotBridge({ allowed, takeSlot }))
+  const address = `${GROK_BRIDGE_PATH}/k/${secret}/mcp`
+
+  for (const path of [
+    `${GROK_BRIDGE_PATH}/k/short/mcp`,
+    `${GROK_BRIDGE_PATH}/k/${'p'.repeat(44)}/mcp`,
+    `${address}/`,
+    `${address}?x=1`,
+    `${GROK_BRIDGE_PATH}/k/${secret}`,
+  ])
+    expect((await app.request(path, { method: 'POST' })).status).toBe(404)
+  expect((await app.request(address, { method: 'GET' })).status).toBe(404)
+  expect((await app.request(address, { method: 'POST', headers: { Origin: '' } })).status).toBe(403)
+  expect(takeSlot).not.toHaveBeenCalled()
+  const limited = await app.request(address, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${'h'.repeat(43)}` },
+  })
+
+  expect(limited.status).toBe(429)
+  expect(await limited.text()).not.toContain(secret)
+  expect(seen).toEqual([secret])
+})
+
+test('a disabled bridge hides the private address too', async () => {
+  const takeSlot = mock(async () => 'allowed' as const)
+  const app = new Hono().route(GROK_BRIDGE_PATH, createBotBridge({ allowed: [], takeSlot }))
+
+  expect(
+    (await app.request(`${GROK_BRIDGE_PATH}/k/${'p'.repeat(43)}/mcp`, { method: 'POST' })).status,
+  ).toBe(404)
+  expect(takeSlot).not.toHaveBeenCalled()
+})
+
+test('switched off, the private address is a 404 before any quota call', async () => {
+  const takeSlot = mock(async () => 'allowed' as const)
+  const app = new Hono().route(
+    GROK_BRIDGE_PATH,
+    createBotBridge({ allowed, takeSlot, privateAddress: false }),
+  )
+
+  expect(
+    (await app.request(`${GROK_BRIDGE_PATH}/k/${'p'.repeat(43)}/mcp`, { method: 'POST' })).status,
+  ).toBe(404)
+  expect(takeSlot).not.toHaveBeenCalled()
+})
