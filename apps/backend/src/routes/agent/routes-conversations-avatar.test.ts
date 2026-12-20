@@ -232,6 +232,7 @@ test('advertises support for role avatars', async () => {
     teamDefaultModel: 1,
     botResourceMonitor: 1,
     turnUndo: 2,
+    catastropheGuard: 1,
   })
 })
 
