@@ -133,11 +133,14 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
         accumulator.observer.fetched(event)
         publishActivity('fetched', event)
       },
+      // Search telemetry has no turn-finalizer state; record it once on the
+      // MCP replica rather than relaying and duplicating the event.
       searched: (event) => {
         accumulator.observer.searched(event)
       },
     },
   })
+
   const context: MemoryToolContext = {
     userId: ctx.userId,
     teamId: ctx.teamId,
