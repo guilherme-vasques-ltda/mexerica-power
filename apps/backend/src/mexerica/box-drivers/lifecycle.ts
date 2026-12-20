@@ -1,26 +1,26 @@
-// The end of a cloud machine's life: when it expires or is destroyed, the machine goes first, then the
-// computer it joined as, with its credential, join tokens and shares, and last its record. Anything
-// that fails before the provider confirms the machine gone keeps the rest, so it can be tried again.
-import {
-  AGENT_COMMAND,
-  downloadEnv,
-  requireBackendUrl,
-} from '@/lib/agent/devices/box-instabox-client'
+// The end of a cloud machine's life: when it expires or is destroyed, its record is marked ending
+// first, so no computer joins through it any more, and read again, so a computer that joined in
+// the meantime is seen. Then its join token goes, the machine, the computer it joined as with its
+// credential and shares, and last the record. Anything that fails before the provider confirms the
+// machine gone keeps the rest, marked, for the sweep to try again.
 import { deleteDeviceJoinTokens } from '@/lib/agent/devices/join-tokens'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { forgetDeviceShares } from '@/lib/agent/devices/local-share-revoke'
+import { downloadEnv, requireBackendUrl } from '@/lib/agent/devices/box-instabox-client'
 import { deleteAgentDevice, revokeAgentDeviceCredential } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { protectBox } from '@/mexerica/vault-readers'
 
+import { hostStartFor } from './host-start'
+import { revokeJoinToken } from './join-token-ref'
 import { mongoCloudMachineStore } from './machines'
 import { BOX_DRIVERS } from './registry'
 
 import type { CloudMachine, CloudMachineStore } from './machines'
 import type { BoxDriverRegistry } from './registry'
-import type { BoxDriver, HostStart } from './types'
+import type { BoxDriver } from './types'
 
 export type CloudMachineLifecycleDeps = {
   machines: CloudMachineStore
@@ -30,9 +30,11 @@ export type CloudMachineLifecycleDeps = {
   revokeCredential: (userId: string, deviceId: string) => Promise<boolean>
   disconnect: (userId: string, deviceId: string) => Promise<void>
   deleteJoinTokens: (deviceId: string) => Promise<void>
+  revokeJoinToken: (ref: string) => Promise<void>
   forgetDeviceShares: (userId: string, deviceId: string) => Promise<void>
   deleteDevice: (userId: string, deviceId: string) => Promise<boolean>
-  hostStart: () => HostStart
+  /** What the host needs in its environment, whatever the machine's platform. */
+  hostEnv: () => Record<string, string>
   log: (event: string, error: unknown, fields: Record<string, unknown>) => void
 }
 
@@ -69,10 +71,13 @@ async function removeComputer(deps: CloudMachineLifecycleDeps, userId: string, d
 
 export async function endCloudMachine(
   deps: CloudMachineLifecycleDeps,
-  machine: CloudMachine,
+  read: CloudMachine,
 ): Promise<void> {
-  const driver = requireDriver(deps, machine)
+  const driver = requireDriver(deps, read)
+  const machine = await deps.machines.markEnding(read._id, new Date())
 
+  if (!machine) return
+  if (machine.joinTokenRef) await deps.revokeJoinToken(machine.joinTokenRef)
   if (machine.deviceId) await deps.protect(machine.userId, machine.deviceId)
   if (!(await driver.destroy(ref(machine))))
     throw new AppError(
@@ -84,18 +89,34 @@ export async function endCloudMachine(
   await deps.machines.remove(machine._id)
 }
 
-/** Ends every machine past its expiry; one that fails is logged and tried again on the next sweep. */
-export async function sweepExpiredCloudMachines(
+/**
+ * Called once a machine's computer joined. False when the machine is ending or gone: the computer
+ * that joined is removed then, so a late join leaves no credential behind.
+ */
+export async function linkJoinedDevice(
   deps: CloudMachineLifecycleDeps,
-  now: Date,
-): Promise<number> {
-  let ended = 0
+  id: string,
+  userId: string,
+  deviceId: string,
+): Promise<boolean> {
+  if (await deps.machines.setDevice(id, userId, deviceId)) return true
+  await removeComputer(deps, userId, deviceId)
 
-  for (const machine of await deps.machines.listExpired(now, SWEEP_BATCH)) {
+  return false
+}
+
+/** Ends each machine, one failure not stopping the rest; the failures come back. */
+export async function endCloudMachines(
+  deps: CloudMachineLifecycleDeps,
+  machines: CloudMachine[],
+): Promise<unknown[]> {
+  const failures: unknown[] = []
+
+  for (const machine of machines) {
     try {
       await endCloudMachine(deps, machine)
-      ended++
     } catch (error) {
+      failures.push(error)
       deps.log('mexerica.cloud_machine.end_failed', error, {
         team_id: machine.teamId,
         provider: machine.provider,
@@ -104,7 +125,28 @@ export async function sweepExpiredCloudMachines(
     }
   }
 
-  return ended
+  return failures
+}
+
+/**
+ * Ends every expired machine and every one whose end failed before, page by page, so machines that
+ * keep failing never hold back the ones after them.
+ */
+export async function sweepExpiredCloudMachines(
+  deps: CloudMachineLifecycleDeps,
+  now: Date,
+  batch = SWEEP_BATCH,
+): Promise<number> {
+  let ended = 0
+  let afterId: string | undefined
+
+  for (;;) {
+    const page = await deps.machines.listDue(now, batch, afterId)
+
+    ended += page.length - (await endCloudMachines(deps, page)).length
+    if (page.length < batch) return ended
+    afterId = page.at(-1)?._id
+  }
 }
 
 /** Starts the machine and its host again; an expired one is ended instead. */
@@ -117,14 +159,15 @@ export async function resumeCloudMachine(
     await endCloudMachine(deps, machine)
     throw new AppError(410, 'box_expired', 'This computer has expired.')
   }
-  await requireDriver(deps, machine).resume(ref(machine), deps.hostStart())
+  const driver = requireDriver(deps, machine)
+
+  if (!driver.resume)
+    throw new AppError(409, 'box_action_unsupported', 'This computer cannot be started again.')
+  await driver.resume(ref(machine), hostStartFor(driver, deps.hostEnv()))
 }
 
-/** The same start a resumed Box gets: the host, pointed at this server. */
-const hostStart = (): HostStart => ({
-  command: AGENT_COMMAND,
-  envs: { ...downloadEnv(), NUPHOS_API_URL: requireBackendUrl() },
-})
+/** The same environment a resumed Box's host gets: this server's URL and where the CLI comes from. */
+const hostEnv = () => ({ ...downloadEnv(), NUPHOS_API_URL: requireBackendUrl() })
 
 export function cloudMachineLifecycleDeps(): CloudMachineLifecycleDeps {
   return {
@@ -136,9 +179,10 @@ export function cloudMachineLifecycleDeps(): CloudMachineLifecycleDeps {
       await tunnelBus().publish(holderChannel(userId, deviceId), JSON.stringify({ t: 'revoke' }))
     },
     deleteJoinTokens: deleteDeviceJoinTokens,
+    revokeJoinToken,
     forgetDeviceShares,
     deleteDevice: deleteAgentDevice,
-    hostStart,
+    hostEnv,
     log: logError,
   }
 }

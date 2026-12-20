@@ -4,10 +4,12 @@ import type { FakeProviderServer } from './driver-contract'
 import type { CloudMachine, CloudMachineStore } from './machines'
 import type { BoxDriver, CloudMachineState } from './types'
 
-type FakeOptions = { ephemeral?: boolean; macos?: boolean; desktop?: boolean }
+type FakeOptions = { ephemeral?: boolean; macos?: boolean; desktop?: boolean; pausable?: boolean }
+
+type FakeMachine = { state: CloudMachineState; hostRunning: boolean }
 
 export function fakeBoxDriver(provider: string, options: FakeOptions = {}) {
-  const machines = new Map<string, { state: CloudMachineState; hostStarts: number }>()
+  const machines = new Map<string, FakeMachine>()
   let next = 0
   const known = (machineId: string) => {
     const machine = machines.get(machineId)
@@ -15,6 +17,14 @@ export function fakeBoxDriver(provider: string, options: FakeOptions = {}) {
     if (!machine || machine.state === 'gone') throw new Error(`No machine ${machineId}`)
 
     return machine
+  }
+  const pausing: Pick<BoxDriver, 'pause' | 'resume'> = {
+    pause: async ({ machineId }) => {
+      Object.assign(known(machineId), { state: 'paused', hostRunning: false })
+    },
+    resume: async ({ machineId }) => {
+      Object.assign(known(machineId), { state: 'running', hostRunning: true })
+    },
   }
   const driver: BoxDriver = {
     provider,
@@ -25,31 +35,23 @@ export function fakeBoxDriver(provider: string, options: FakeOptions = {}) {
       next += 1
       const machineId = `${provider}-${String(next)}`
 
-      machines.set(machineId, { state: 'running', hostStarts: 1 })
+      machines.set(machineId, { state: 'running', hostRunning: true })
 
       return { machineId, ...(input.accountId ? { accountId: input.accountId } : {}) }
-    },
-    pause: async ({ machineId }) => {
-      known(machineId).state = 'paused'
-    },
-    resume: async ({ machineId }) => {
-      const machine = known(machineId)
-
-      machine.state = 'running'
-      machine.hostStarts++
     },
     destroy: async ({ machineId }) => {
       const machine = machines.get(machineId)
 
-      if (machine) machine.state = 'gone'
+      if (machine) Object.assign(machine, { state: 'gone', hostRunning: false })
 
       return true
     },
     state: async ({ machineId }) => machines.get(machineId)?.state ?? 'gone',
+    ...(options.pausable === false ? {} : pausing),
   }
   const server: FakeProviderServer = {
     machineState: (machineId) => machines.get(machineId)?.state,
-    hostStarts: (machineId) => machines.get(machineId)?.hostStarts ?? 0,
+    hostRunning: (machineId) => machines.get(machineId)?.hostRunning ?? false,
   }
 
   return { driver, server }
@@ -57,30 +59,36 @@ export function fakeBoxDriver(provider: string, options: FakeOptions = {}) {
 
 export function memoryCloudMachineStore(): CloudMachineStore {
   const rows = new Map<string, CloudMachine>()
+  const copy = (row: CloudMachine | undefined) => (row ? { ...row } : null)
 
   return {
     insert: async (machine) => {
       if (rows.has(machine._id)) throw new Error('duplicate')
       rows.set(machine._id, { ...machine })
     },
-    setDevice: async (id, deviceId) => {
+    setDevice: async (id, userId, deviceId) => {
       const row = rows.get(id)
 
-      if (!row || row.deviceId) return false
+      if (!row || row.userId !== userId || row.deviceId || row.endingAt) return false
       row.deviceId = deviceId
 
       return true
     },
+    markEnding: async (id, now) => {
+      const row = rows.get(id)
+
+      if (row) row.endingAt ??= now
+
+      return copy(row)
+    },
     findByDevice: async (userId, deviceId) =>
-      [...rows.values()].find((row) => row.userId === userId && row.deviceId === deviceId) ?? null,
+      copy([...rows.values()].find((row) => row.userId === userId && row.deviceId === deviceId)),
     listTeam: async (teamId) => [...rows.values()].filter((row) => row.teamId === teamId),
-    listExpired: async (now, limit) =>
+    listDue: async (now, limit, afterId) =>
       [...rows.values()]
-        .flatMap((row) =>
-          row.expiresAt && row.expiresAt <= now ? [{ row, at: row.expiresAt }] : [],
-        )
-        .sort((a, b) => a.at.getTime() - b.at.getTime())
-        .map(({ row }) => row)
+        .filter((row) => (row.expiresAt && row.expiresAt <= now) || row.endingAt)
+        .filter((row) => !afterId || row._id > afterId)
+        .sort((a, b) => a._id.localeCompare(b._id))
         .slice(0, limit),
     remove: async (id) => {
       rows.delete(id)

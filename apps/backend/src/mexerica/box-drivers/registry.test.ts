@@ -5,7 +5,7 @@ import { fakeBoxDriver } from './testing'
 
 describe('box driver registry', () => {
   test('finds a driver by provider and lists what each one declares', () => {
-    const plain = fakeBoxDriver('plain').driver
+    const plain = fakeBoxDriver('plain', { pausable: false }).driver
     const rich = {
       ...fakeBoxDriver('rich', { ephemeral: true }).driver,
       snapshot: async () => ({ snapshotId: 's' }),
@@ -19,7 +19,7 @@ describe('box driver registry', () => {
       { id: 'plain', actions: [], ephemeral: false, macos: false, desktop: false },
       {
         id: 'rich',
-        actions: ['snapshot', 'resize'],
+        actions: ['pause', 'resume', 'snapshot', 'resize'],
         ephemeral: true,
         macos: false,
         desktop: false,

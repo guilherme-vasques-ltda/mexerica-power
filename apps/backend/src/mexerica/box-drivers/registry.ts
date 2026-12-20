@@ -2,7 +2,7 @@
 // one here, so a provider listed below can never fall into an instabox code path.
 import type { BoxDriver, BoxDriverAction, BoxProviderSummary } from './types'
 
-const ACTIONS: BoxDriverAction[] = ['snapshot', 'restore', 'resize', 'extend']
+const ACTIONS: BoxDriverAction[] = ['pause', 'resume', 'snapshot', 'restore', 'resize', 'extend']
 const OWN_PATH = new Set(['instabox', 'k8s'])
 
 export type BoxDriverRegistry = {

@@ -17,6 +17,10 @@ export type CloudMachine = {
   createdBy: string
   /** Set once the machine joined. */
   deviceId?: string
+  /** The id of the join token issued for it, never the token, so it can be revoked before it is used. */
+  joinTokenRef?: string
+  /** Set once its end began; from then on no computer may join through it. */
+  endingAt?: Date
   ephemeral: boolean
   /** When the machine and its computer are removed; none for a machine that lasts. */
   expiresAt?: Date
@@ -25,10 +29,14 @@ export type CloudMachine = {
 
 export type CloudMachineStore = {
   insert: (machine: CloudMachine) => Promise<void>
-  setDevice: (id: string, deviceId: string) => Promise<boolean>
+  /** Links the computer that joined; false once the machine is ending, gone or already linked. */
+  setDevice: (id: string, userId: string, deviceId: string) => Promise<boolean>
+  /** Marks the machine ending, keeping the first time, and returns it as it is now; null when gone. */
+  markEnding: (id: string, now: Date) => Promise<CloudMachine | null>
   findByDevice: (userId: string, deviceId: string) => Promise<CloudMachine | null>
   listTeam: (teamId: string) => Promise<CloudMachine[]>
-  listExpired: (now: Date, limit: number) => Promise<CloudMachine[]>
+  /** Expired or ending machines, by id, after `afterId`. */
+  listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
   remove: (id: string) => Promise<void>
 }
 
@@ -44,6 +52,7 @@ function ensureIndexes(): Promise<unknown> {
     cloudMachines().createIndex({ teamId: 1 }),
     cloudMachines().createIndex({ userId: 1, deviceId: 1 }),
     cloudMachines().createIndex({ expiresAt: 1 }),
+    cloudMachines().createIndex({ endingAt: 1 }),
   ]).catch((error: unknown) => {
     indexed = null
     throw error
@@ -58,19 +67,28 @@ export function mongoCloudMachineStore(): CloudMachineStore {
       await ensureIndexes()
       await cloudMachines().insertOne(machine)
     },
-    setDevice: async (id, deviceId) =>
+    setDevice: async (id, userId, deviceId) =>
       (
         await cloudMachines().updateOne(
-          { _id: id, deviceId: { $exists: false } },
+          { _id: id, userId, deviceId: { $exists: false }, endingAt: { $exists: false } },
           { $set: { deviceId } },
         )
       ).modifiedCount > 0,
+    markEnding: (id, now) =>
+      cloudMachines().findOneAndUpdate(
+        { _id: id },
+        [{ $set: { endingAt: { $ifNull: ['$endingAt', now] } } }],
+        { returnDocument: 'after' },
+      ),
     findByDevice: (userId, deviceId) => cloudMachines().findOne({ userId, deviceId }),
     listTeam: (teamId) => cloudMachines().find({ teamId }).toArray(),
-    listExpired: (now, limit) =>
+    listDue: (now, limit, afterId) =>
       cloudMachines()
-        .find({ expiresAt: { $lte: now } })
-        .sort({ expiresAt: 1 })
+        .find({
+          $or: [{ expiresAt: { $lte: now } }, { endingAt: { $exists: true } }],
+          ...(afterId ? { _id: { $gt: afterId } } : {}),
+        })
+        .sort({ _id: 1 })
         .limit(limit)
         .toArray(),
     remove: async (id) => {

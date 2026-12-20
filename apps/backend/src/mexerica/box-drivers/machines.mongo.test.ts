@@ -38,14 +38,27 @@ describe.skipIf(!mongoEnabled)('cloud machine records with MongoDB', () => {
 
   test('keeps a machine, links its computer once and removes it', async () => {
     await store.insert(machine('a'))
-    expect(await store.setDevice(`${teamId}-a`, 'd1')).toBe(true)
-    expect(await store.setDevice(`${teamId}-a`, 'd2')).toBe(false)
+    expect(await store.setDevice(`${teamId}-a`, 'u2', 'd1')).toBe(false)
+    expect(await store.setDevice(`${teamId}-a`, 'u1', 'd1')).toBe(true)
+    expect(await store.setDevice(`${teamId}-a`, 'u1', 'd2')).toBe(false)
     expect((await store.findByDevice('u1', 'd1'))?.machineId).toBe('a')
     await store.remove(`${teamId}-a`)
     expect(await store.findByDevice('u1', 'd1')).toBeNull()
   })
 
-  test('lists the expired machines, oldest first, and leaves lasting ones', async () => {
+  test('marks a machine ending once, returns it as it is now and refuses its join', async () => {
+    await store.insert(machine('b'))
+    const first = await store.markEnding(`${teamId}-b`, now)
+    const again = await store.markEnding(`${teamId}-b`, new Date(now.getTime() + 1000))
+
+    expect(first?.endingAt).toEqual(now)
+    expect(again?.endingAt).toEqual(now)
+    expect(await store.setDevice(`${teamId}-b`, 'u1', 'd3')).toBe(false)
+    expect(await store.markEnding(`${teamId}-none`, now)).toBeNull()
+    await store.remove(`${teamId}-b`)
+  })
+
+  test('lists the due machines page by page and leaves lasting ones', async () => {
     await store.insert(machine('late', { ephemeral: true, expiresAt: new Date(now.getTime() - 1) }))
     await store.insert(
       machine('early', { ephemeral: true, expiresAt: new Date(now.getTime() - 60_000) }),
@@ -55,9 +68,14 @@ describe.skipIf(!mongoEnabled)('cloud machine records with MongoDB', () => {
     )
     await store.insert(machine('lasting'))
 
-    const expired = (await store.listExpired(now, 50)).filter((row) => row.teamId === teamId)
+    await store.insert(machine('ending'))
+    await store.markEnding(`${teamId}-ending`, now)
+    const mine = async (after?: string) =>
+      (await store.listDue(now, 2, after)).filter((row) => row.teamId === teamId)
+    const page = await mine()
+    const next = await mine(page.at(-1)?._id)
 
-    expect(expired.map((row) => row.machineId)).toEqual(['early', 'late'])
-    expect(await store.listTeam(teamId)).toHaveLength(4)
+    expect([...page, ...next].map((row) => row.machineId)).toEqual(['early', 'ending', 'late'])
+    expect(await store.listTeam(teamId)).toHaveLength(5)
   })
 })

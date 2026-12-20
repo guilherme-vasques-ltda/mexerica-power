@@ -5,7 +5,7 @@
 export type CloudMachineState = 'running' | 'paused' | 'gone'
 
 /** Optional actions a driver may declare; the Bot is offered only the ones its driver has. */
-export type BoxDriverAction = 'snapshot' | 'restore' | 'resize' | 'extend'
+export type BoxDriverAction = 'pause' | 'resume' | 'snapshot' | 'restore' | 'resize' | 'extend'
 
 /** Which machine, on which of the team's accounts with the provider. */
 export type CloudMachineRef = { machineId: string; accountId?: string }
@@ -28,9 +28,10 @@ export type BoxDriver = {
   macos: boolean
   desktop: boolean
   create: (input: CreateCloudMachine) => Promise<CloudMachineRef>
-  pause: (machine: CloudMachineRef) => Promise<void>
-  /** Starts the machine again and then its host, which a stop may have ended. */
-  resume: (machine: CloudMachineRef, host: HostStart) => Promise<void>
+  /** Only a provider that keeps the machine while it is stopped has these. */
+  pause?: (machine: CloudMachineRef) => Promise<void>
+  /** Starts the machine again and makes sure its host runs, which a stop may have ended. */
+  resume?: (machine: CloudMachineRef, host: HostStart) => Promise<void>
   /** True once the machine is gone, also when it already was; false when it may still run. */
   destroy: (machine: CloudMachineRef) => Promise<boolean>
   state: (machine: CloudMachineRef) => Promise<CloudMachineState>

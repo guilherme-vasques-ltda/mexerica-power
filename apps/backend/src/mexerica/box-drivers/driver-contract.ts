@@ -1,5 +1,6 @@
 // The suite every box driver passes against a fake of its provider's API (E1..E6): the machine's
-// life as the provider sees it, with no real machine ever ordered.
+// life as the provider sees it, with no real machine ever ordered. Pause and resume are checked
+// only on a driver that declares them.
 import { describe, expect, test } from 'bun:test'
 
 import type { BoxDriver, CloudMachineState } from './types'
@@ -8,42 +9,45 @@ import type { BoxDriver, CloudMachineState } from './types'
 export type FakeProviderServer = {
   /** Undefined for a machine it never had. */
   machineState: (machineId: string) => CloudMachineState | undefined
-  /** How many times the computer's host was started on the machine. */
-  hostStarts: (machineId: string) => number
+  /** Whether the computer's host is running on the machine. */
+  hostRunning: (machineId: string) => boolean
 }
 
 const host = { command: 'start-host', envs: { NUPHOS_API_URL: 'https://backend.example.test' } }
 
 export function driverContract(driver: BoxDriver, server: FakeProviderServer): void {
   describe(`box driver contract: ${driver.provider}`, () => {
-    test('declares its provider and flags', () => {
+    test('declares its provider and flags, and pause only with resume', () => {
       expect(driver.provider).toMatch(/^[a-z0-9-]+$/)
       expect(['instabox', 'k8s']).not.toContain(driver.provider)
       for (const flag of [driver.ephemeral, driver.macos, driver.desktop])
         expect(typeof flag).toBe('boolean')
+      if (driver.pause) expect(driver.resume).toBeDefined()
     })
 
-    test('creates a running machine whose host starts', async () => {
+    test('creates a running machine whose host runs', async () => {
       const machine = await driver.create({ label: 'Contract', host })
 
       expect(machine.machineId).toBeTruthy()
       expect(server.machineState(machine.machineId)).toBe('running')
       expect(await driver.state(machine)).toBe('running')
-      expect(server.hostStarts(machine.machineId)).toBeGreaterThanOrEqual(1)
+      expect(server.hostRunning(machine.machineId)).toBe(true)
     })
 
-    test('pauses, then resumes with the host started again', async () => {
-      const machine = await driver.create({ label: 'Contract', host })
-      const started = server.hostStarts(machine.machineId)
+    test.if(Boolean(driver.pause && driver.resume))(
+      'pauses, then resumes with its host running',
+      async () => {
+        const machine = await driver.create({ label: 'Contract', host })
 
-      await driver.pause(machine)
-      expect(server.machineState(machine.machineId)).toBe('paused')
-      expect(await driver.state(machine)).toBe('paused')
-      await driver.resume(machine, host)
-      expect(server.machineState(machine.machineId)).toBe('running')
-      expect(await driver.state(machine)).toBe('running')
-      expect(server.hostStarts(machine.machineId)).toBeGreaterThan(started)
-    })
+        await driver.pause?.(machine)
+        expect(server.machineState(machine.machineId)).toBe('paused')
+        expect(await driver.state(machine)).toBe('paused')
+        await driver.resume?.(machine, host)
+        expect(server.machineState(machine.machineId)).toBe('running')
+        expect(await driver.state(machine)).toBe('running')
+        expect(server.hostRunning(machine.machineId)).toBe(true)
+      },
+    )
 
     test('destroys a machine, and destroying it again still says it is gone', async () => {
       const machine = await driver.create({ label: 'Contract', host })
