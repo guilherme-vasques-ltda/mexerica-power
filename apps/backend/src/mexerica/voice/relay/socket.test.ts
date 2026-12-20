@@ -732,7 +732,7 @@ describe('relay routes', () => {
           : gptLiveEcho(event),
       {
         chat: () => bridge,
-        upstream: () => Promise.resolve(Response.json({ output: [proposal] })),
+        upstream: () => Promise.resolve(Response.json({ status: 'completed', output: [proposal] })),
       },
     )
     const toProvider = () => JSON.stringify(h.provider.opened.sent)
@@ -744,6 +744,8 @@ describe('relay routes', () => {
     type: 'function_call',
     name,
     arguments: JSON.stringify(args),
+    call_id: 'call_fixture',
+    status: 'completed',
   })
 
   test('access to the conversation lost mid-call: nothing reaches the Bot and the call ends', async () => {
@@ -1050,7 +1052,7 @@ describe('a call continues the conversation with the same Bot', () => {
   }
 
   /** The person says each of `words` on one app frame; the provider repeats every event once. */
-  function liveCall(w: ReturnType<typeof world>, words: string[]) {
+  function liveCall(w: ReturnType<typeof world>, words: string[], firstResponse?: () => Response) {
     let frames = 0
     const routed: string[] = []
     const h = harness(
@@ -1087,14 +1089,25 @@ describe('a call continues the conversation with the same Bot', () => {
           const yes = /^sim\b/iu.test(said)
 
           routed.push(said)
+          if (firstResponse && routed.length === 1) return Promise.resolve(firstResponse())
 
           return Promise.resolve(
             Response.json({
+              status: 'completed',
+              usage: {
+                input_tokens: 500,
+                input_tokens_details: { cached_tokens: 0 },
+                output_tokens: 25,
+                output_tokens_details: { reasoning_tokens: 12 },
+                total_tokens: 525,
+              },
               output: [
                 {
                   type: 'function_call',
                   name: yes ? 'answer_approval' : 'send_to_bot',
                   arguments: JSON.stringify(yes ? { card: 'card-1' } : { text: said }),
+                  call_id: `call-${routed.length}`,
+                  status: 'completed',
                 },
               ],
             }),
@@ -1149,6 +1162,14 @@ describe('a call continues the conversation with the same Bot', () => {
     await until(() => c.notes().some((note) => note.includes('Anotei o pedido PX-4471.')))
     expect(w.notes).toEqual(['pedido PX-4471'])
     await hangUp(app)
+    await until(() => c.h.metered.length === 1)
+    expect(c.h.metered).toMatchObject([
+      {
+        ticket: { provider: 'openai', model: 'gpt-live-1.2' },
+        summary: { reason: 'hangup', usageSeconds: 3 },
+      },
+    ])
+    expect(c.h.metered[0]?.summary).not.toHaveProperty('inputTokens')
     await w.type('conv-1', 'qual pedido ficou registrado?', 'text')
     expect(w.chats['conv-1']?.map((line) => `${line.by}: ${line.text}`)).toEqual([
       'text: O código do pedido é PX-4471.',
@@ -1163,6 +1184,59 @@ describe('a call continues the conversation with the same Bot', () => {
     expect(w.notes).toEqual(['pedido PX-4471'])
     expect(c.routed).toEqual(['qual é o código do pedido?', 'anota esse pedido'])
   }, 20_000)
+
+  test.each([
+    ['unclear speech', 'talvez, não sei', () => Response.json({ status: 'completed', output: [] })],
+    [
+      'provider refusal',
+      'talvez, não sei',
+      () =>
+        Response.json({
+          status: 'completed',
+          output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'No' }] }],
+        }),
+    ],
+    ['provider failure', 'talvez, não sei', () => new Response(null, { status: 503 })],
+    [
+      'an approval without an announced card',
+      'sim',
+      () =>
+        Response.json({
+          status: 'completed',
+          output: [
+            {
+              type: 'function_call',
+              name: 'answer_approval',
+              arguments: '{"card":"card-1"}',
+              call_id: 'call_fixture',
+              status: 'completed',
+            },
+          ],
+        }),
+    ],
+  ])(
+    '%s sends nothing, and the next valid request still goes through',
+    async (_label, said, response) => {
+      const w = world()
+      const next = 'qual é o código do pedido?'
+      const c = liveCall(w, [said, next], response)
+
+      await c.h.saveKey()
+      const app = await c.open('conv-1')
+
+      app.socket.send(new Uint8Array(1920))
+      await until(() => c.routed.length === 1)
+      app.socket.send(new Uint8Array(1920))
+      await until(() => c.notes().some((note) => note.includes('Não há pedido nesta conversa.')))
+      expect(c.routed).toEqual([said, next])
+      expect(w.decisions).toEqual([])
+      expect(
+        w.chats['conv-1']?.filter((line) => line.by === 'voice').map((line) => line.text),
+      ).toEqual([next])
+      await hangUp(app)
+    },
+    20_000,
+  )
 
   test('a tool that needs approval waits in the app: a spoken yes allows nothing, and the refusal is told', async () => {
     const w = world()
@@ -1182,6 +1256,7 @@ describe('a call continues the conversation with the same Bot', () => {
     expect(c.toProvider()).not.toContain('rm notes')
     app.socket.send(new Uint8Array(1920))
     await until(() => c.notes().some((note) => note.includes('Voice did not allow it')), 600)
+    expect(c.routed).toEqual(['apaga as anotações', 'sim'])
     expect(w.decisions).toEqual([])
     expect(w.notes).toEqual(['pedido PX-4471'])
     const [wait] = w.waits['conv-1'] ?? []

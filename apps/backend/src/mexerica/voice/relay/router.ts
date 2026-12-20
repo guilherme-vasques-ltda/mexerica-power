@@ -12,7 +12,7 @@ type Fetcher = (input: string, init: RequestInit) => Promise<Response>
  * result, so nothing the Bot says can steer it. What it proposes is only a proposal.
  */
 
-export const ROUTER_MODEL = 'gpt-5-mini'
+export const ROUTER_MODEL = 'gpt-6.1-terra'
 const ROUTER_URL = 'https://api.openai.com/v1/responses'
 const ROUTER_TIMEOUT_MS = 10_000
 const SEND_MAX = 4_000
@@ -72,7 +72,7 @@ const INSTRUCTIONS = [
   'answers with the conversation, its memory and its tools, so a question about what was written or',
   "done before goes to it too, in the person's own words. Call bot_status only to answer whether the",
   'Bot is working, answer_approval only for a clear yes or no to the announced card, end_call only',
-  'for a clear goodbye. Call nothing for a greeting, thanks or small talk.',
+  'for a clear goodbye. Call nothing for a greeting, thanks, small talk or unclear intent.',
 ].join(' ')
 
 /**
@@ -115,29 +115,66 @@ const record = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : undefined
 
+function completedCall(body: unknown) {
+  const response = record(body)
+
+  if (response?.status !== 'completed' || !Array.isArray(response.output)) return
+  if (response.error != null || response.incomplete_details != null) return
+  const output = (response.output as unknown[]).map(record)
+
+  if (output.some(refused)) return
+  const [call, extra] = output.filter((item) => item?.type === 'function_call')
+
+  if (!call || extra || (call.status !== undefined && call.status !== 'completed')) return
+
+  return call
+}
+
 /** The one function the router called, checked against the four; anything else is nothing. */
 export function proposalOf(body: unknown): Proposal | null {
-  const calls = (Array.isArray(record(body)?.output) ? (record(body)?.output as unknown[]) : [])
-    .map(record)
-    .filter((item) => item?.type === 'function_call')
+  const call = completedCall(body)
 
-  if (calls.length !== 1) return null
-  const call = calls[0] ?? {}
-  let args: Record<string, unknown> | undefined
+  if (!call) return null
+  const args = argumentsOf(call.arguments)
 
-  try {
-    args = record(JSON.parse(String(call.arguments)))
-  } catch {
-    return null
-  }
   if (!args) return null
-  if (call.name === 'send_to_bot' && typeof args.text === 'string' && args.text.trim())
+  const fields = Object.keys(args).length
+
+  if (
+    call.name === 'send_to_bot' &&
+    fields === 1 &&
+    typeof args.text === 'string' &&
+    args.text.trim()
+  )
     return { name: 'send_to_bot', text: args.text.trim().slice(0, SEND_MAX) }
-  if (call.name === 'bot_status' || call.name === 'end_call') return { name: call.name }
-  if (call.name === 'answer_approval' && typeof args.card === 'string')
+  if ((call.name === 'bot_status' || call.name === 'end_call') && fields === 0)
+    return { name: call.name }
+  if (
+    call.name === 'answer_approval' &&
+    fields === 1 &&
+    typeof args.card === 'string' &&
+    args.card.trim()
+  )
     return { name: 'answer_approval', card: args.card }
 
   return null
+}
+
+function refused(item: Record<string, unknown> | undefined) {
+  return (
+    item?.type === 'message' &&
+    Array.isArray(item.content) &&
+    (item.content as unknown[]).some((part) => record(part)?.type === 'refusal')
+  )
+}
+
+function argumentsOf(value: unknown) {
+  if (typeof value !== 'string') return undefined
+  try {
+    return record(JSON.parse(value))
+  } catch {
+    return undefined
+  }
 }
 
 /** The router on the person's key. Its errors are codes only; the key is in the header alone. */
