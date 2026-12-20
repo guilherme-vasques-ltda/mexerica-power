@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- PDF, WAV and video share the same issue and claim path. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -434,4 +435,3 @@ export class ResponsesAttachmentHost {
     this.pending.clear()
   }
 }
-/* eslint-disable max-lines -- PDF, WAV and video share the same issue and claim path. */

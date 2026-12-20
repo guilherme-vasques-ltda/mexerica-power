@@ -1,4 +1,4 @@
-import { videoModeLabel, videoTimeLine } from '../../shared/mexerica/video-attachments.ts'
+import { videoModeLabel, videoTimeLine } from '../../src/mexerica/video-attachments/copy.ts'
 import { requireMainProcessConsent } from '../consent.ts'
 import { activeLocaleCode, t } from '../main/i18n.ts'
 import { attachmentError } from '../main/mexerica/engine/responses-attachment-bytes.ts'

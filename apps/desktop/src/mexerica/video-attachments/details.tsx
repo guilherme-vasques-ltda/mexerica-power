@@ -1,6 +1,6 @@
 import { Film } from 'lucide-react'
 
-import { videoModeLabel, videoTimeLine } from '../../../shared/mexerica/video-attachments'
+import { videoModeLabel, videoTimeLine } from './copy'
 import { locale, t } from '../../i18n'
 import { formatSize } from '../files/contract'
 

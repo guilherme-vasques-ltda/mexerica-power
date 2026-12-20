@@ -68,7 +68,20 @@ export async function sampleClip(times, maxEdge, seek) {
 
   try {
     for (const atMs of times) {
-      await seek(video, atMs / 1000)
+      const seconds = atMs / 1000
+
+      if (video.currentTime !== seconds) {
+        let callback
+        const fresh = new Promise((resolve) => {
+          callback = video.requestVideoFrameCallback(resolve)
+        })
+
+        try {
+          await Promise.all([fresh, seek(video, seconds)])
+        } finally {
+          video.cancelVideoFrameCallback(callback)
+        }
+      }
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
       frames.push(canvas.toDataURL('image/jpeg', 0.72))
