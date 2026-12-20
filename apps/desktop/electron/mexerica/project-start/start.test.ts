@@ -290,6 +290,26 @@ test('publishes a local folder, commits pending changes and keeps the token out 
   assert.ok(!(await readFile(path.join(dest, '.git', 'config'), 'utf8')).includes(TOKEN))
 })
 
+test('refuses a folder with an unsafe hook before running status', async (t) => {
+  const { temp, root } = await workspace(t)
+  const dest = await localRepo(root, 'hooked')
+  const marker = path.join(temp, 'marker')
+  const { fetchImpl } = fakeGithub(201, 'acme/hooked')
+
+  git(dest, 'config', 'hook.post-index-change.command', `touch '${marker}'`)
+  await assert.rejects(
+    () =>
+      publishLocal(
+        'team',
+        { name: 'hooked', owner: 'acme', isPublic: false },
+        context(root, { remoteUrl: remoteUrl(temp), fetch: fetchImpl }),
+      ),
+    (error: unknown) => error instanceof GithubGitError && error.kind === 'unsafe-config',
+  )
+  assert.equal(await exists(marker), false)
+  assert.equal(await exists(path.join(temp, 'remotes', 'acme', 'hooked.git')), false)
+})
+
 test('refuses secret files in the working tree, in a new commit and in history', async (t) => {
   const { temp, root } = await workspace(t)
   const { fetchImpl } = fakeGithub(201, 'acme/secret-app')
@@ -435,20 +455,24 @@ test('refuses a folder with an origin, a rebase in progress, bad names and folde
 })
 
 test('lists only immediate Git folders that are not on GitHub', async (t) => {
-  const { root } = await workspace(t)
+  const { temp, root } = await workspace(t)
+  const marker = path.join(temp, 'unsafe-marker')
 
   await localRepo(root, 'local')
   const remote = await localRepo(root, 'remote')
   const otherRemote = await localRepo(root, 'other-remote')
+  const unsafe = await localRepo(root, 'unsafe')
   const plain = path.join(root, 'plain')
 
   await mkdir(plain, { recursive: true })
   git(remote, 'remote', 'add', 'origin', 'https://github.com/acme/remote.git')
   git(otherRemote, 'remote', 'add', 'origin', 'https://gitlab.com/acme/other.git')
+  git(unsafe, 'config', 'hook.post-index-change.command', `touch '${marker}'`)
 
   assert.deepEqual(await listLocalRepos(root), [
     { name: 'local', branch: 'main' },
     { name: 'other-remote', branch: 'main' },
   ])
+  assert.equal(await exists(marker), false)
   assert.deepEqual(await listLocalRepos(path.join(root, 'missing')), [])
 })

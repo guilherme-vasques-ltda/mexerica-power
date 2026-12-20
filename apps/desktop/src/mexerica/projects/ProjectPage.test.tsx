@@ -404,11 +404,12 @@ test('Start from scratch creates the folder and a private GitHub repository by d
     (body.querySelector('input[aria-label="Repository name"]') as HTMLInputElement).value,
     'loja-nova',
   )
-  const privateBox = checkbox('Create a private repository on GitHub').querySelector(
+  const privateBox = checkbox('Create a repository on GitHub').querySelector(
     'input[type="checkbox"]',
   ) as HTMLInputElement
 
   assert.equal(privateBox.checked, true)
+  assert.match(body.textContent ?? '', /It stays private unless you choose Public\./)
   await click('Create project')
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
   const start = calls.find((op) => op.kind === 'startFromScratch')
@@ -445,6 +446,11 @@ test('a public repository needs the second confirmation', async () => {
   await settle()
   assert.match(body.textContent ?? '', /Anyone on the internet will see this repository\./)
   assert.equal(button('Create project').disabled, true)
+  const createBox = checkbox('Create a repository on GitHub').querySelector(
+    'input[type="checkbox"]',
+  ) as HTMLInputElement
+
+  assert.equal(createBox.checked, true)
   await act(async () => checkbox('I understand').click())
   assert.equal(button('Create project').disabled, false)
   await click('Create project')

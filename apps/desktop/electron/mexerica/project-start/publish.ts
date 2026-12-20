@@ -3,10 +3,11 @@ import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 
 import { gitMarker } from '../../project-memory/sources-git.ts'
-import { inspectGit, repository } from '../../project-workspaces/git.ts'
+import { inspectGit, repository, verifyGitConfig } from '../../project-workspaces/git.ts'
 import { createRepository } from '../github-git/github-api.ts'
 import { GithubGitError, localGit } from '../github-git/network.ts'
 import { githubHttpsUrl, parseGithubRemote } from '../github-git/remote.ts'
+import { assertPublishConfig } from '../github-git/safe-config.ts'
 import { blockedSecretPaths } from '../github-git/secrets.ts'
 
 import {
@@ -35,6 +36,8 @@ export async function publishLocal(
 
   checkedOwner(input.owner)
   const dest = await preparePublishFolder(root, name)
+
+  assertPublishConfig(await verifyGitConfig(dest))
   const origin = (
     await inspectGit(dest, 'config', '--get', 'remote.origin.url').catch(() => '')
   ).trim()
@@ -115,6 +118,7 @@ export async function listLocalRepos(root: string): Promise<LocalRepo[]> {
     let info
 
     try {
+      assertPublishConfig(await verifyGitConfig(dir))
       info = await repository(dir)
     } catch {
       continue

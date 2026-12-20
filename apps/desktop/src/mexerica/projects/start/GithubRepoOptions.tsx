@@ -36,19 +36,24 @@ export function GithubRepoOptions({
   return (
     <div className="space-y-2">
       {mode === 'start' && (
-        <label className="flex items-center gap-2">
-          <Checkbox
-            checked={createGithub && !isPublic}
-            onCheckedChange={(checked) => {
-              onCreateGithubChange?.(checked)
-              if (checked) {
-                onPublicChange(false)
-                onUnderstoodChange(false)
-              } else onPublicChange(false)
-            }}
-          />
-          <span>{t('Create a private repository on GitHub')}</span>
-        </label>
+        <div className="space-y-1">
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={createGithub}
+              onCheckedChange={(checked) => {
+                onCreateGithubChange?.(checked)
+                if (checked) {
+                  onPublicChange(false)
+                  onUnderstoodChange(false)
+                } else onPublicChange(false)
+              }}
+            />
+            <span>{t('Create a repository on GitHub')}</span>
+          </label>
+          <p className="text-[12px] text-tertiary">
+            {t('It stays private unless you choose Public.')}
+          </p>
+        </div>
       )}
       {shown && (
         <>
@@ -78,15 +83,15 @@ export function GithubRepoOptions({
             <span>{t('Public')}</span>
           </label>
           {isPublic && (
-            <div className="space-y-1.5 rounded-lg border border-line-control bg-surface-sunken p-2.5 text-[12px]">
-              <p className="text-status-warning">
+            <>
+              <p className="text-[12px] text-status-warning">
                 {t('Anyone on the internet will see this repository.')}
               </p>
               <label className="flex items-center gap-2">
                 <Checkbox checked={understood} onCheckedChange={onUnderstoodChange} />
                 <span>{t('I understand')}</span>
               </label>
-            </div>
+            </>
           )}
         </>
       )}
