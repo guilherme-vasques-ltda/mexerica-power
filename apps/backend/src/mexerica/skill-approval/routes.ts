@@ -1,4 +1,4 @@
-// New team skill approval (MEP-1310), mounted at /teams/:teamId/mexerica-skill-approval. On
+// Team skill approval (MEP-1310), mounted at /teams/:teamId/mexerica-skill-approval. On
 // unless MEXERICA_SKILL_APPROVAL=false; announced on /capabilities, so an app asks before
 // showing it and a server without it answers 404. Any member reads the policy and the queue;
 // only an administrator in the app changes the policy, approves or declines: a CLI token, a
@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import {
   deleteSkillByName,
+  putSkillObjects,
   skillObjectKeyForName,
   teamSkillsScope,
 } from '@/lib/agent/skill-store/service'
@@ -24,10 +25,12 @@ import { requireTeamRole } from '@/middleware/auth'
 import { appSessionGate } from '../skill-packs/scope-gates'
 import { holdLocalSkillEdit } from '../skill-packs/stored-origins'
 
+import { dropKept, editView, keptKey } from './edits'
 import { skillApprovalEnabled, skillApprovalStore } from './gate'
 import { SKILL_POLICIES, skillRevision } from './policy'
 
 import type { ScopeContext, ScopeVariables as Variables } from '../skill-packs/scope-gates'
+import type { HeldEdit } from './policy'
 import type { SkillApprovalStore } from './store'
 
 /** What this server supports, the key present only when on: an old app reads nothing. */
@@ -49,9 +52,18 @@ export type SkillApprovalRouteDeps = {
     userId: string,
     expectedEtags: Record<string, string>,
   ) => Promise<unknown>
+  /** Writes a held change over the approved files it was reviewed against. */
+  applyEdit: (
+    scope: string,
+    edit: HeldEdit,
+    userId: string,
+    expectedEtags: Record<string, string>,
+  ) => Promise<unknown>
+  /** Deletes the kept files of a held change once it is decided. */
+  dropEdit: (scope: string, edit: HeldEdit) => Promise<void>
 }
 
-const defaults: SkillApprovalRouteDeps = {
+export const skillApprovalRouteDeps: SkillApprovalRouteDeps = {
   enabled: skillApprovalEnabled,
   store: skillApprovalStore,
   files: async (scope, name) =>
@@ -67,6 +79,25 @@ const defaults: SkillApprovalRouteDeps = {
     ),
   remove: (scope, name, userId, expectedEtags) =>
     deleteSkillByName(scope, name, { actor: { userId, source: 'desktop' } }, { expectedEtags }),
+  applyEdit: async (scope, edit, userId, expectedEtags) => {
+    const s3 = requireSkillsStore(scope)
+    const writes = []
+
+    for (const file of edit.changed)
+      writes.push({ key: file.key, body: await s3.getObjectBody(keptKey(scope, file.key)) })
+
+    return putSkillObjects(
+      scope,
+      writes,
+      { actor: { userId, source: 'desktop' } },
+      { expectedEtags, removeKeys: edit.removed.filter((key) => key in expectedEtags) },
+    )
+  },
+  dropEdit: (scope, edit) =>
+    dropKept(
+      scope,
+      edit.changed.map((file) => file.key),
+    ),
 }
 
 const policySchema = z.object({ policy: z.enum(SKILL_POLICIES) })
@@ -85,7 +116,7 @@ const teamScopeOf = (c: ScopeContext) => teamSkillsScope(teamIdOf(c))
 const etagsOf = (files: SkillPackageFile[]) =>
   Object.fromEntries(files.map((file) => [file.key, file.etag]))
 
-export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = defaults) {
+export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = skillApprovalRouteDeps) {
   const app = new Hono<{ Variables: Variables }>()
 
   app.get('/capabilities', (c) => c.json(skillApprovalCapabilities(deps.enabled())))
@@ -110,14 +141,23 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = default
 
       // Deleted while it waited: nothing is left to decide.
       if (files.length === 0) continue
-      pending.push({
+      const entry = {
         name: skill.name,
         requestedBy: skill.requestedBy,
         byBot: skill.source === 'agent',
         requestedAt: skill.requestedAt.toISOString(),
-        files: files.map(({ key, size }) => ({ key, size })),
-        revision: skillRevision(etagsOf(files)),
-      })
+      }
+
+      pending.push(
+        skill.edit
+          ? { ...entry, kind: 'edit', ...editView(skill.edit, files) }
+          : {
+              ...entry,
+              kind: 'new',
+              files: files.map(({ key, size }) => ({ key, size })),
+              revision: skillRevision(etagsOf(files)),
+            },
+      )
     }
 
     return c.json({
@@ -147,19 +187,22 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = default
         const store = deps.store()
 
         await using _hold = await deps.hold(scope, name, deleting)
-        const waiting = (await store.held(scope)).some((skill) => skill.name === name)
+        const waiting = (await store.held(scope)).find((skill) => skill.name === name)
+        const edit = waiting?.edit
         const files = waiting ? await deps.files(scope, name) : []
 
         if (files.length === 0)
           throw new AppError(404, 'skill_not_pending', 'This skill is no longer waiting')
-        if (skillRevision(etagsOf(files)) !== revision)
+        if ((edit ? editView(edit, files).revision : skillRevision(etagsOf(files))) !== revision)
           throw new AppError(
             409,
             'skill_changed_since_review',
             'This skill changed; review it again',
           )
-        if (deleting) await deps.remove(scope, name, c.get('userId'), etagsOf(files))
+        if (edit && !deleting) await deps.applyEdit(scope, edit, c.get('userId'), etagsOf(files))
+        if (!edit && deleting) await deps.remove(scope, name, c.get('userId'), etagsOf(files))
         await store.release(scope, name)
+        if (edit) await deps.dropEdit(scope, edit)
 
         return c.json({ name, decision: deleting ? 'declined' : 'approved' })
       },

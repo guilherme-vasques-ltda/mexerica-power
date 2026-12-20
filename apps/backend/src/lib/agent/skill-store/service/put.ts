@@ -8,7 +8,7 @@ import {
   sameSkillEtags,
   skillSnapshotChanged,
 } from '@/mexerica/skill-validation/store-snapshot'
-import { gateNewTeamSkill } from '@/mexerica/skill-approval/gate'
+import { gateTeamSkillWrite } from '@/mexerica/skill-approval/gate'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -214,7 +214,15 @@ export async function putSkillObjects(
     etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName))
 
   if (!sameSkillEtags(beforeEtags, await listEtags())) throw skillSnapshotChanged()
-  await gateNewTeamSkill(normalized, skillName, beforeObjects.length === 0, context.actor)
+  const held = await gateTeamSkillWrite(
+    normalized,
+    skillName,
+    beforeEtags,
+    { writes: normalizedWrites, removeKeys },
+    context.actor,
+  )
+
+  if (held) return held
   await repository.begin(mutation)
 
   const saved: SkillObject[] = []

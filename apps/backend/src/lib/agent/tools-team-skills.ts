@@ -3,7 +3,8 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
-import { listedSkillManifest } from '@/mexerica/skill-approval/listed'
+import { heldForApproval } from '@/mexerica/skill-approval/edits'
+import { HELD_EDIT_NOTE, listedSkillManifest } from '@/mexerica/skill-approval/listed'
 import { deleteSkillByName, putSkillObjects } from '@/mexerica/skill-packs/agent-writes'
 
 import {
@@ -255,13 +256,15 @@ export function createTeamSkillTools(
           pending.push({ key, body, contentType: skillFileContentType(file.encoding) })
         }
 
-        await putSkillObjects(scope, pending, mutationContext(toolCallId))
+        const saved = await putSkillObjects(scope, pending, mutationContext(toolCallId))
 
         return {
           ok: true,
           scope,
           files: pending.map((file) => file.key),
-          note: 'Files saved. Updated skills appear in the registry on the next agent turn.',
+          note: heldForApproval(saved)
+            ? HELD_EDIT_NOTE
+            : 'Files saved. Updated skills appear in the registry on the next agent turn.',
         }
       }),
   })

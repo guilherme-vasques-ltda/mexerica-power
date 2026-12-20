@@ -1,4 +1,6 @@
-// The skills waiting for an administrator (MEP-1310), one at a time with "1 of N".
+// The skills waiting for an administrator (MEP-1310), one at a time with "1 of N": a new skill,
+// or a new version of an approved one with what it adds, changes and removes.
+import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
@@ -6,9 +8,10 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { FileStatusIcon } from '../../views/github-repo/FileStatusIcon'
 import { SkillFileList } from '../../views/skills/SkillFilesReview'
 
-import type { PendingSkill, SkillApprovalQueue } from './contract'
+import type { PendingSkill, SkillApprovalQueue, SkillFileChange } from './contract'
 import type { TeamMember } from '../../types'
 
 export function WaitingSkills({
@@ -43,10 +46,16 @@ export function WaitingSkills({
       onFailed()
       throw err
     }
+    const edit = skill.kind === 'edit'
+
     toast.success(
       decision === 'approve'
-        ? t('{name} approved', { name: skill.name })
-        : t('{name} declined and removed', { name: skill.name }),
+        ? edit
+          ? t('New version of {name} approved', { name: skill.name })
+          : t('{name} approved', { name: skill.name })
+        : edit
+          ? t('New version of {name} declined', { name: skill.name })
+          : t('{name} declined and removed', { name: skill.name }),
     )
     onDecided()
   }
@@ -65,6 +74,11 @@ export function WaitingSkills({
     <section className="mt-3">
       <div className="flex items-center gap-2">
         <h3 className="min-w-0 flex-1 truncate text-[13px] font-medium text-main">{skill.name}</h3>
+        {skill.kind === 'edit' && (
+          <span className="shrink-0 rounded-full bg-status-warning/10 px-1.5 py-0.5 text-[11px] text-secondary">
+            {t('New version')}
+          </span>
+        )}
         {total > 1 && (
           <div className="flex items-center gap-1 text-[12px] text-tertiary tabular-nums">
             <Button
@@ -93,11 +107,15 @@ export function WaitingSkills({
       </div>
       <p className="mt-0.5 text-[12px] text-tertiary">{addedBy(skill, members)}</p>
       <div className="mt-3 max-h-56 overflow-auto scrollbar-thin">
-        <SkillFileList
-          files={skill.files.map((file) => ({
-            relPath: file.key.replace(`skills/${skill.name}/`, ''),
-          }))}
-        />
+        {skill.kind === 'edit' && skill.changes.length > 0 ? (
+          <ChangedFiles name={skill.name} changes={skill.changes} />
+        ) : (
+          <SkillFileList
+            files={skill.files.map((file) => ({
+              relPath: file.key.replace(`skills/${skill.name}/`, ''),
+            }))}
+          />
+        )}
       </div>
       <div className="mt-3 flex items-center gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={() => onView(skill.name)}>
@@ -126,13 +144,46 @@ export function WaitingSkills({
       <AppAlertDialog
         open={declining}
         title={t('Decline {name}?', { name: skill.name })}
-        description={t('The skill and its files are deleted. This cannot be undone.')}
+        description={
+          skill.kind === 'edit'
+            ? t('The new version is discarded. The approved version keeps working.')
+            : t('The skill and its files are deleted. This cannot be undone.')
+        }
         confirmLabel={t('Decline')}
         destructive
         onConfirm={() => decide('decline')}
         onClose={() => setDeclining(false)}
       />
     </section>
+  )
+}
+
+const CHANGE_LABEL: Record<SkillFileChange['change'], string> = {
+  added: t('Added|skillFile'),
+  changed: t('Changed|skillFile'),
+  removed: t('Removed|skillFile'),
+}
+const CHANGE_STATUS = { added: 'added', changed: 'modified', removed: 'removed' } as const
+
+/** The files a new version touches, each with what it does to the file. */
+function ChangedFiles({ name, changes }: { name: string; changes: SkillFileChange[] }) {
+  return (
+    <ul className="rounded-md border border-line-control px-2 py-1.5 font-mono text-[11.5px]">
+      {changes.map((file) => (
+        <li key={file.key} className="flex items-center gap-1.5" title={CHANGE_LABEL[file.change]}>
+          <FileStatusIcon status={CHANGE_STATUS[file.change]} />
+          <span className="sr-only">{CHANGE_LABEL[file.change]}</span>
+          <span
+            className={clsx(
+              'min-w-0 truncate',
+              file.change === 'removed' && 'line-through text-tertiary',
+            )}
+          >
+            {file.key.replace(`skills/${name}/`, '')}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -145,6 +196,11 @@ function addedBy(skill: PendingSkill, members: TeamMember[]): string {
         timeStyle: 'short',
       })
     : ''
+
+  if (skill.kind === 'edit')
+    return skill.byBot
+      ? t('Changed by a Bot for {name} · {when}', { name, when })
+      : t('Changed by {name} · {when}', { name, when })
 
   return skill.byBot
     ? t('Added by a Bot for {name} · {when}', { name, when })

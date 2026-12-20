@@ -1,5 +1,6 @@
-// New team skill approval (MEP-1310): the Skills toolbar's button with the waiting count, the
-// "Waiting for approval" mark on the list, and the page the button opens in place of the list.
+// Team skill approval (MEP-1310): the Skills toolbar's button with the waiting count, the
+// "Waiting for approval" or "New version waiting" mark on the list, and the page the button
+// opens in place of the list.
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
@@ -57,7 +58,7 @@ export function useSkillApproval(
 
   if (offered === null) return { button: null, page: null, columns: (columns) => columns }
   const waiting = queue.data?.pending.length ?? 0
-  const held = new Set(queue.data?.pending.map((skill) => skill.name))
+  const held = new Map(queue.data?.pending.map((skill) => [skill.name, skill.kind]))
 
   return {
     button: showButton && (
@@ -65,7 +66,7 @@ export function useSkillApproval(
         type="button"
         onClick={() => setOpen(true)}
         className="relative h-7 px-2 flex items-center gap-1.5 rounded-md text-[12px] text-secondary hover:text-main hover:bg-state-hover"
-        title={t('Choose how new team skills are added')}
+        title={t('Choose how team skills are added and changed')}
       >
         <ShieldCheck className="w-3.5 h-3.5" strokeWidth={2} />
         <span>{t('Approval')}</span>
@@ -105,7 +106,9 @@ export function useSkillApproval(
                       {column.render(row)}
                       {held.has(row.name) && (
                         <span className="mt-1 inline-flex rounded-full bg-status-warning/10 px-1.5 py-0.5 text-[11px]">
-                          {t('Waiting for approval')}
+                          {held.get(row.name) === 'edit'
+                            ? t('New version waiting')
+                            : t('Waiting for approval')}
                         </span>
                       )}
                     </>

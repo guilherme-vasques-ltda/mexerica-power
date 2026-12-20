@@ -10,6 +10,20 @@ export type SkillPolicy = (typeof SKILL_POLICIES)[number]
 
 export const DEFAULT_SKILL_POLICY: SkillPolicy = 'allow'
 
+/** A kept file of a held edit: the bytes stay out of the skill until it is approved. */
+export type HeldEditFile = { key: string; size: number; etag: string }
+
+/**
+ * A member's change to an approved team skill. The approved files keep running and reaching
+ * Bots; the changed ones wait aside until an administrator approves the edit.
+ */
+export type HeldEdit = {
+  /** The approved files the edit was made on, keys relative to the scope. */
+  base: { key: string; etag: string }[]
+  changed: HeldEditFile[]
+  removed: string[]
+}
+
 /** A skill waiting for an administrator; it never runs and never reaches a Bot meanwhile. */
 export type HeldSkill = {
   scope: string
@@ -19,6 +33,8 @@ export type HeldSkill = {
   requestedBy: string | null
   source: string
   requestedAt: Date
+  /** Set when an approved skill was changed; a new skill has none. */
+  edit?: HeldEdit
 }
 
 export const isSkillPolicy = (value: unknown): value is SkillPolicy =>

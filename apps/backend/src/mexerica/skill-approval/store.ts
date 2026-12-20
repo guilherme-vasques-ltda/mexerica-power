@@ -41,11 +41,9 @@ export const mongoSkillApprovalStore: SkillApprovalStore = {
     )
   },
   async hold(skill) {
-    await heldSkills().updateOne(
-      { _id: heldId(skill.scope, skill.name) },
-      { $set: skill },
-      { upsert: true },
-    )
+    await heldSkills().replaceOne({ _id: heldId(skill.scope, skill.name) }, skill, {
+      upsert: true,
+    })
   },
   async release(scope, name) {
     await heldSkills().deleteOne({ _id: heldId(scope, name) })

@@ -4,11 +4,13 @@ import { Hono } from 'hono'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { errorHandler } from '@/lib/errors'
 
-import { gateNewTeamSkill, heldSkillNames, useSkillApproval } from './gate'
+import { editView } from './edits'
+import { gateNewTeamSkill, gateTeamSkillWrite, heldSkillNames, useSkillApproval } from './gate'
 import { skillRevision, teamOfSkillScope } from './policy'
 import { createSkillApprovalRoutes, skillApprovalCapabilities } from './routes'
 import { memorySkillApprovalStore } from './store'
 
+import type { HeldEdit } from './policy'
 import type { SkillApprovalRouteDeps, SkillPackageFile } from './routes'
 
 const TEAM = '64f1a2b3c4d5e6f7a8b9c0d1'
@@ -19,7 +21,11 @@ const desktop = (userId: string) => ({ userId, source: 'desktop' })
 
 const store = memorySkillApprovalStore()
 let enabled = true
-const restore = useSkillApproval({ enabled: () => enabled, store })
+const restore = useSkillApproval({
+  enabled: () => enabled,
+  store,
+  isAdmin: async (_teamId, userId) => userId === ADMIN,
+})
 
 afterAll(restore)
 
@@ -59,7 +65,7 @@ describe('the three policies on a new team skill', () => {
     expect(await held()).toEqual([])
   })
 
-  test('a change to a skill that exists passes under every policy', async () => {
+  test('gateNewTeamSkill leaves a change to a skill that exists to gateTeamSkillWrite', async () => {
     for (const policy of ['require_approval', 'block'] as const) {
       store.policies.set(TEAM, policy)
       await gateNewTeamSkill(SCOPE, 'notes', false, desktop(MEMBER))
@@ -99,8 +105,117 @@ describe('the three policies on a new team skill', () => {
   })
 })
 
+describe('a change to a team skill that exists', () => {
+  const approved = { 'skills/notes/SKILL.md': 'e1' }
+  const change = {
+    writes: [{ key: 'skills/notes/SKILL.md', body: Buffer.from('# Two') }],
+    removeKeys: new Set<string>(),
+  }
+  const edit = (actor: { userId: string | null; source: string }) =>
+    gateTeamSkillWrite(SCOPE, 'notes', approved, change, actor)
+
+  test('allow lets anyone change it, as before', async () => {
+    expect(await edit(desktop(MEMBER))).toBeNull()
+    expect(await edit({ userId: MEMBER, source: 'agent' })).toBeNull()
+    expect(store.skills.size).toBe(0)
+  })
+
+  test('an administrator in the app changes it directly under every policy', async () => {
+    for (const policy of ['require_approval', 'block'] as const) {
+      store.policies.set(TEAM, policy)
+      expect(await edit(desktop(ADMIN))).toBeNull()
+      expect(await edit({ userId: null, source: 'admin' })).toBeNull()
+    }
+    expect(store.skills.size).toBe(0)
+  })
+
+  test('block refuses a member, and a Bot even for an administrator', async () => {
+    store.policies.set(TEAM, 'block')
+    for (const actor of [
+      desktop(MEMBER),
+      { userId: ADMIN, source: 'agent' },
+      { userId: MEMBER, source: 'import' },
+    ])
+      await expect(edit(actor)).rejects.toMatchObject({ status: 403, code: 'skill_edit_blocked' })
+    expect(store.skills.size).toBe(0)
+  })
+
+  test('a skill still waiting as new changes in place and is reviewed again', async () => {
+    store.policies.set(TEAM, 'require_approval')
+    waitingAsNew('notes')
+    expect(await edit(desktop(MEMBER))).toBeNull()
+    store.policies.set(TEAM, 'block')
+    expect(await edit(desktop(MEMBER))).toBeNull()
+    expect(store.skills.get(`${SCOPE}|notes`)?.edit).toBeUndefined()
+  })
+
+  test('personal skills and the switch off are not affected', async () => {
+    store.policies.set(TEAM, 'block')
+    expect(
+      await gateTeamSkillWrite(
+        `${SCOPE}/users/${MEMBER}`,
+        'notes',
+        approved,
+        change,
+        desktop(MEMBER),
+      ),
+    ).toBeNull()
+    enabled = false
+    expect(await edit(desktop(MEMBER))).toBeNull()
+  })
+
+  test('the review view marks what the change adds, changes and removes, and names that version', () => {
+    const held: HeldEdit = {
+      base: [],
+      changed: [
+        { key: 'skills/notes/SKILL.md', size: 7, etag: 'k1' },
+        { key: 'skills/notes/new.md', size: 3, etag: 'k2' },
+      ],
+      removed: ['skills/notes/old.md'],
+    }
+    const live = [
+      { key: 'skills/notes/SKILL.md', size: 5, etag: 'e1' },
+      { key: 'skills/notes/old.md', size: 4, etag: 'e2' },
+      { key: 'skills/notes/same.md', size: 2, etag: 'e3' },
+    ]
+    const view = editView(held, live)
+
+    expect(view.files).toEqual([
+      { key: 'skills/notes/SKILL.md', size: 7 },
+      { key: 'skills/notes/new.md', size: 3 },
+      { key: 'skills/notes/same.md', size: 2 },
+    ])
+    expect(view.changes).toEqual([
+      { key: 'skills/notes/SKILL.md', change: 'changed' },
+      { key: 'skills/notes/new.md', change: 'added' },
+      { key: 'skills/notes/old.md', change: 'removed' },
+    ])
+    expect(editView(held, live).revision).toBe(view.revision)
+    expect(editView(held, [...live.slice(0, 2), { ...live[2]!, etag: 'e4' }]).revision).not.toBe(
+      view.revision,
+    )
+    expect(
+      editView({ ...held, changed: [{ ...held.changed[0]!, etag: 'k9' }, held.changed[1]!] }, live)
+        .revision,
+    ).not.toBe(view.revision)
+  })
+})
+
+function waitingAsNew(name: string) {
+  store.skills.set(`${SCOPE}|${name}`, {
+    scope: SCOPE,
+    teamId: TEAM,
+    name,
+    requestedBy: MEMBER,
+    source: 'desktop',
+    requestedAt: new Date(),
+  })
+}
+
 const files: Record<string, SkillPackageFile[]> = {}
 const removed: { name: string; userId: string; etags: Record<string, string> }[] = []
+const applied: { edit: HeldEdit; userId: string; etags: Record<string, string> }[] = []
+const dropped: HeldEdit[] = []
 
 type Caller = {
   role: 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER'
@@ -119,6 +234,12 @@ function server(caller: Caller, on = true) {
     remove: async (_scope, name, userId, etags) => {
       removed.push({ name, userId, etags })
       delete files[name]
+    },
+    applyEdit: async (_scope, edit, userId, etags) => {
+      applied.push({ edit, userId, etags })
+    },
+    dropEdit: async (_scope, edit) => {
+      dropped.push(edit)
     },
   }
   const app = new Hono()
@@ -165,6 +286,8 @@ describe('the approval routes', () => {
   beforeEach(() => {
     for (const name of Object.keys(files)) delete files[name]
     removed.length = 0
+    applied.length = 0
+    dropped.length = 0
   })
 
   test('capabilities: announced when on; an old app reads nothing new and an off server is 404', async () => {
@@ -297,5 +420,88 @@ describe('the approval routes', () => {
     })
 
     expect(res.status).toBe(404)
+  })
+  const heldEdit: HeldEdit = {
+    base: [{ key: 'skills/notes/SKILL.md', etag: 'e1' }],
+    changed: [{ key: 'skills/notes/SKILL.md', size: 12, etag: 'k1' }],
+    removed: [],
+  }
+
+  function editWaiting() {
+    files.notes = [{ key: 'skills/notes/SKILL.md', size: 10, etag: 'e1' }]
+    store.skills.set(`${SCOPE}|notes`, {
+      scope: SCOPE,
+      teamId: TEAM,
+      name: 'notes',
+      requestedBy: MEMBER,
+      source: 'desktop',
+      requestedAt: new Date(),
+      edit: heldEdit,
+    })
+  }
+
+  const editRevision = () => editView(heldEdit, files.notes ?? []).revision
+
+  test('the queue lists a held change as a new version of the skill, with what it changes', async () => {
+    editWaiting()
+    waiting('fresh', 'e9', 5)
+    const body = (await (await send(admin(), 'GET', '')).json()) as {
+      pending: { name: string; kind: string; changes?: unknown; files: unknown; revision: string }[]
+    }
+
+    expect(body.pending.map((p) => [p.name, p.kind])).toEqual([
+      ['fresh', 'new'],
+      ['notes', 'edit'],
+    ])
+    expect(body.pending[1]).toMatchObject({
+      files: [{ key: 'skills/notes/SKILL.md', size: 12 }],
+      changes: [{ key: 'skills/notes/SKILL.md', change: 'changed' }],
+      revision: editRevision(),
+    })
+    expect(await held()).toEqual(['fresh'])
+  })
+
+  test('approving a held change writes it over the approved version it was reviewed against', async () => {
+    editWaiting()
+    const res = await send(admin(), 'POST', '/approve', { name: 'notes', revision: editRevision() })
+
+    expect(res.status).toBe(200)
+    expect(applied).toEqual([
+      { edit: heldEdit, userId: ADMIN, etags: { 'skills/notes/SKILL.md': 'e1' } },
+    ])
+    expect(dropped).toEqual([heldEdit])
+    expect(store.skills.size).toBe(0)
+  })
+
+  test('declining a held change keeps the approved version and drops the change', async () => {
+    editWaiting()
+    const res = await send(admin(), 'POST', '/decline', { name: 'notes', revision: editRevision() })
+
+    expect(res.status).toBe(200)
+    expect(removed).toEqual([])
+    expect(applied).toEqual([])
+    expect(dropped).toEqual([heldEdit])
+    expect(files.notes).toHaveLength(1)
+    expect(store.skills.size).toBe(0)
+  })
+
+  test('a held change whose approved version moved must be reviewed again; an editor cannot decide', async () => {
+    editWaiting()
+    const reviewed = editRevision()
+
+    expect(
+      (
+        await send(server({ role: 'EDITOR', userId: MEMBER }), 'POST', '/approve', {
+          name: 'notes',
+          revision: reviewed,
+        })
+      ).status,
+    ).toBe(403)
+    files.notes = [{ key: 'skills/notes/SKILL.md', size: 10, etag: 'e2' }]
+    expect(
+      (await send(admin(), 'POST', '/approve', { name: 'notes', revision: reviewed })).status,
+    ).toBe(409)
+    expect(applied).toEqual([])
+    expect(store.skills.size).toBe(1)
   })
 })

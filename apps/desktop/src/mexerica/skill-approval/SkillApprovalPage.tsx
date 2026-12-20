@@ -1,5 +1,5 @@
-// The page Skills › Team › Approval opens (MEP-1310): the team's policy for new skills and the
-// skills waiting for an administrator, one at a time.
+// The page Skills › Team › Approval opens (MEP-1310): the team's policy for new skills and
+// members' changes, and what waits for an administrator, one at a time.
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { useQueryClient } from '@tanstack/react-query'
@@ -23,11 +23,15 @@ const POLICY_TEXT: Record<SkillPolicy, { label: string; help: string }> = {
   },
   require_approval: {
     label: t('Ask for approval'),
-    help: t('New skills wait here and only work once an administrator approves them.'),
+    help: t(
+      'New skills, and members’ changes to existing ones, wait here and only work once an administrator approves them.',
+    ),
   },
   block: {
     label: t('Block|skillPolicy'),
-    help: t('No one can add a new skill to the team. Existing skills can still be changed.'),
+    help: t(
+      'No one can add a new skill to the team, and only an administrator can change existing ones.',
+    ),
   },
 }
 
@@ -64,9 +68,9 @@ export function SkillApprovalPage({
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="mx-auto w-full max-w-[640px] px-6 pt-6 pb-10">
         <PageCrumbs home={t('Skills')} onHome={onClose} trail={[{ label: t('Approval') }]} />
-        <h1 className="text-[18px] font-semibold text-main">{t('Approval of new skills')}</h1>
+        <h1 className="text-[18px] font-semibold text-main">{t('Approval of team skills')}</h1>
         <p id="skill-policy-label" className="mt-1 text-[13px] text-secondary">
-          {t('Choose what happens when someone, or a Bot, adds a new skill to the team.')}
+          {t('Choose what happens when someone, or a Bot, adds or changes a team skill.')}
         </p>
         {queue.failed && !data && (
           <div role="status" className="mt-4 space-y-2">

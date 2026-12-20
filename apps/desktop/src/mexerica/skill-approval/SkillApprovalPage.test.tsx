@@ -15,6 +15,23 @@ mock.module('../../components/ui/toast', () => ({
   },
 }))
 
+mock.module('../../components/ui/alert-dialog', () => ({
+  AppAlertDialog: (props: {
+    open: boolean
+    description: string
+    confirmLabel: string
+    onConfirm: () => Promise<void>
+  }) =>
+    props.open
+      ? createElement(
+          'div',
+          { role: 'alertdialog' },
+          props.description,
+          createElement('button', { onClick: () => void props.onConfirm() }, 'Confirm decline'),
+        )
+      : null,
+}))
+
 let decideError: unknown = null
 const windowApi = {
   mexericaSkillApprovalPolicy: async (...args: unknown[]) => {
@@ -32,10 +49,12 @@ const queue = (extra: Partial<SkillApprovalQueue> = {}): SkillApprovalQueue => (
   pending: [
     {
       name: 'planilhas',
+      kind: 'new',
       requestedBy: 'u1',
       byBot: false,
       requestedAt: '2026-12-19T10:00:00.000Z',
       files: [{ key: 'skills/planilhas/SKILL.md', size: 10 }],
+      changes: [],
       revision: 'r1',
     },
   ],
@@ -135,7 +154,7 @@ test('while the queue loads, the page shows its shape and no choices yet', async
   const view = await render({ data: null })
 
   assert.ok(view.dom.document.querySelector('[aria-busy="true"]'))
-  assert.ok(view.text().includes('Approval of new skills'))
+  assert.ok(view.text().includes('Approval of team skills'))
   assert.ok(!view.text().includes('Waiting for approval'))
   await view.unmount()
 })
@@ -194,5 +213,74 @@ test('a failed approval reads the queue again, so the next try sees the new vers
   assert.equal(view.seen.changed, 0)
   assert.equal(view.invalidated.length, 1)
   decideError = null
+  await view.unmount()
+})
+
+const heldChange = (): SkillApprovalQueue =>
+  queue({
+    pending: [
+      {
+        name: 'planilhas',
+        kind: 'edit',
+        requestedBy: 'u1',
+        byBot: false,
+        requestedAt: '2026-12-19T10:00:00.000Z',
+        files: [{ key: 'skills/planilhas/SKILL.md', size: 12 }],
+        changes: [
+          { key: 'skills/planilhas/SKILL.md', change: 'changed' },
+          { key: 'skills/planilhas/old.md', change: 'removed' },
+        ],
+        revision: 'r2',
+      },
+    ],
+  })
+
+test('a held change shows as a new version with the files it changes', async () => {
+  const view = await render({ data: heldChange() })
+
+  assert.ok(view.text().includes('New version'))
+  assert.ok(view.text().includes('Changed by Ana'))
+  assert.ok(view.text().includes('SKILL.md'))
+  assert.ok(view.text().includes('Changed'))
+  assert.ok(view.text().includes('old.md'))
+  assert.ok(view.text().includes('Removed'))
+  await view.unmount()
+})
+
+test('approving a new version says the new version was approved', async () => {
+  decideError = null
+  const view = await render({ data: heldChange() })
+
+  await view.click(view.button('Approve'))
+  assert.deepEqual(calls.find((call) => call.name === 'decide')?.args, [
+    'team',
+    'approve',
+    'planilhas',
+    'r2',
+  ])
+  assert.deepEqual(calls.find((call) => call.name === 'success')?.args, [
+    'New version of planilhas approved',
+  ])
+  await view.unmount()
+})
+
+test('declining a new version says the approved one keeps working', async () => {
+  decideError = null
+  const view = await render({ data: heldChange() })
+
+  await view.click(view.button('Decline'))
+  assert.ok(
+    view.text().includes('The new version is discarded. The approved version keeps working.'),
+  )
+  await view.click(view.button('Confirm decline'))
+  assert.deepEqual(calls.find((call) => call.name === 'decide')?.args, [
+    'team',
+    'decline',
+    'planilhas',
+    'r2',
+  ])
+  assert.deepEqual(calls.find((call) => call.name === 'success')?.args, [
+    'New version of planilhas declined',
+  ])
   await view.unmount()
 })
