@@ -938,6 +938,10 @@ impl App {
                 self.open_conversation_picker();
             };
         }
+        if key.code == KeyCode::Esc && self.cancel_confirming() {
+            self.picker = None;
+            return;
+        }
         if self.picker.is_some() {
             return self.on_picker_key(key).await;
         }
@@ -1110,6 +1114,7 @@ impl App {
         self.runtime = self.default_runtime();
         self.model_label = None;
         self.new_pick = json!({});
+        self.forget_confirming();
         self.full_access = self.default_full_access();
     }
 

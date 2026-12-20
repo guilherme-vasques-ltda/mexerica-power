@@ -29,6 +29,7 @@ import org.junit.Test
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class FirstTurnModeTest {
     private val posts = mutableListOf<String>()
+    private val transcripts = mutableListOf<List<ai.nuphos.android.model.ChatMessage>>()
 
     @Suppress("UNCHECKED_CAST")
     private fun state(session: ChatSession, name: String, value: Any?) {
@@ -41,14 +42,14 @@ class FirstTurnModeTest {
     @Before fun reset() { Dispatchers.setMain(Dispatchers.Unconfined) }
     @After fun clean() { Dispatchers.resetMain() }
 
-    private fun chat(confirm: suspend () -> PermissionMode): ChatSession {
+    private fun chat(runtime: String? = "openab", confirm: suspend () -> PermissionMode): ChatSession {
         val observation = """{"schemaVersion":2,"phase":"idle","actions":{"send":true,"reply":false,"steer":false}}"""
-        val detail = AgentConversationDetail(agentRuntime = "openab", isOwner = true, runtimeState = JsonValue.parse(observation))
+        val detail = AgentConversationDetail(agentRuntime = runtime, isOwner = true, runtimeState = JsonValue.parse(observation))
         val chat = ChatSession("synthetic-token", "team", aiAllowed = { true }, readDetail = { _, _, _ -> detail }, readEvents = { request ->
             synchronized(posts) { posts += okio.Buffer().also { request.body!!.writeTo(it) }.readUtf8() }
             flow<SseEvent> { awaitCancellation() }
-        })
-        state(chat, "loaded", true); state(chat, "agentRuntime", "openab")
+        }, writeTranscript = { _, _, _, _, messages, _ -> synchronized(transcripts) { transcripts += messages }; null })
+        state(chat, "loaded", true); state(chat, "agentRuntime", runtime)
         state(chat, "runtimeObservation", RuntimeObservation(JsonValue.parse(observation)!!, RuntimeObservation.now()))
         chat.presetPermissionMode(PermissionMode.Bypass)
         chat.confirmFirstMode = confirm
@@ -69,6 +70,22 @@ class FirstTurnModeTest {
             assertTrue(chat.messages.isEmpty())
             assertNotNull(chat.rejectedSubmission)
             assertTrue(!chat.isStreaming)
+        } finally { chat.disposeForConsent() }
+    }
+
+    @Test fun stopInANewConversationWritesNothingToTheServer() = runBlocking {
+        val answer = CompletableDeferred<PermissionMode>()
+        val chat = chat(runtime = null) { answer.await() }
+        try {
+            assertTrue(send(chat, "oi"))
+            withTimeout(5_000) { while (!chat.canCancel) delay(10) }
+            chat.stop()
+            answer.complete(PermissionMode.Bypass)
+            withTimeout(5_000) { while (chat.rejectedSubmission == null) delay(10) }
+            delay(100)
+            assertEquals(emptyList<List<ai.nuphos.android.model.ChatMessage>>(), transcripts)
+            assertEquals(emptyList<String>(), posts)
+            assertTrue(chat.messages.isEmpty())
         } finally { chat.disposeForConsent() }
     }
 

@@ -64,3 +64,32 @@ enum ApprovalDefault {
         return saved(storage, keys) ?? (guarded ? .bypass : .auto)
     }
 }
+
+/// The first turn while the server is asked again. Stop takes it out of the transcript at once and
+/// hands it back to edit or send again, so a later send starts the conversation afresh and never
+/// carries it; the answer that comes back after Stop sends nothing.
+struct FirstTurnHold<Submission> {
+    private var held: (id: String, submission: Submission?)?
+
+    var active: Bool { held != nil }
+
+    mutating func start(id: String, submission: Submission?) {
+        held = (id, submission)
+    }
+
+    /// Stop while the server is asked: false when nothing was waiting.
+    mutating func stop<Message: Identifiable>(messages: inout [Message], failed: inout Submission?) -> Bool where Message.ID == String {
+        guard let turn = held else { return false }
+        held = nil
+        messages.removeAll { $0.id == turn.id }
+        failed = turn.submission
+        return true
+    }
+
+    /// The server answered: true only when this turn still waits to go out.
+    mutating func finish(id: String) -> Bool {
+        guard held?.id == id else { return false }
+        held = nil
+        return true
+    }
+}

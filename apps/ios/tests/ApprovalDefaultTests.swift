@@ -80,6 +80,24 @@ struct ApprovalDefaultTests {
         await again.load()
         check(again.mode == .auto && !again.noticeDue, "the pick holds for the next store")
 
+        // Stop while the server is asked: the message leaves the transcript at once and comes back to edit or resend.
+        struct Message: Identifiable { let id: String }
+        var hold = FirstTurnHold<String>()
+        var messages = [Message(id: "m1")]
+        var failed: String?
+        hold.start(id: "m1", submission: "hi")
+        check(hold.active, "the first turn waits for the server")
+        check(hold.stop(messages: &messages, failed: &failed), "Stop catches the waiting turn")
+        check(!hold.active, "the composer opens again")
+        check(messages.isEmpty, "the stopped message is not left for the next send")
+        check(failed == "hi", "the stopped message comes back to edit or resend")
+        check(!hold.finish(id: "m1"), "the answer after Stop sends nothing")
+        messages.append(Message(id: "m2"))
+        hold.start(id: "m2", submission: "hi again")
+        check(!hold.finish(id: "m1") && hold.active, "a late answer for the stopped turn does not release the new one")
+        check(hold.finish(id: "m2") && messages.map(\.id) == ["m2"], "the new first turn goes out alone")
+        check(!hold.stop(messages: &messages, failed: &failed) && messages.count == 1, "Stop with nothing waiting leaves the transcript")
+
         if failures > 0 { print("ApprovalDefaultTests: \(failures) failed"); exit(1) }
         print("ApprovalDefaultTests: passed")
     }

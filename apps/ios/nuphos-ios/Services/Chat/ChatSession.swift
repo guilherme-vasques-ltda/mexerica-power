@@ -57,7 +57,8 @@ final class ChatSession {
     private(set) var permissionMode: PermissionMode = .auto
     /// Mexerica (MEP-1429): asks again, right before a first turn in Full Access nobody picked, which mode it starts in.
     @ObservationIgnored var confirmFirstMode: (() async -> PermissionMode)?
-    private var confirmingFirstMode = false
+    private var firstTurn = FirstTurnHold<ComposerSubmission>()
+    private var confirmingFirstMode: Bool { firstTurn.active }
     /// Mexerica: why Full Access is on and not in effect, when the server says so (Mexerica/Voice/VoiceMark.swift).
     private(set) var voiceSuspension: MexericaVoiceSuspension?
     /// Sent with each turn; nil keeps the conversation's stored choice.
@@ -904,11 +905,7 @@ final class ChatSession {
         error = nil
         stoppedByUser = false
 
-        if wasEmpty, !(await confirmedFirstMode()) {
-            messages.removeAll { $0.id == message.id }
-            failedSubmission = submission
-            return
-        }
+        if wasEmpty, !(await confirmedFirstMode(message.id, submission)) { return }
 
         // The chat endpoint persists the user message after admission. Avoid
         // writing an optimistic row that a size check or proxy can reject.
@@ -980,18 +977,17 @@ final class ChatSession {
     /// the turn with its own terminal frames (and persists what it did). If
     /// those never come, the turn is closed locally after the last probe.
     /// Mexerica (MEP-1429): the first turn's mode, asked again; false when Stop came meanwhile, and the turn does not go out.
-    private func confirmedFirstMode() async -> Bool {
+    private func confirmedFirstMode(_ id: String, _ submission: ComposerSubmission?) async -> Bool {
         guard permissionMode == .bypass, let confirm = confirmFirstMode else { return true }
-        confirmingFirstMode = true
+        firstTurn.start(id: id, submission: submission)
         let mode = await confirm()
-        guard confirmingFirstMode else { return false }
-        confirmingFirstMode = false
+        guard firstTurn.finish(id: id) else { return false }
         permissionMode = mode
         return true
     }
 
     func stop() {
-        if confirmingFirstMode { confirmingFirstMode = false; stoppedByUser = true; return }
+        if firstTurn.stop(messages: &messages, failed: &failedSubmission) { stoppedByUser = true; return }
         if isNativeRuntime {
             // The button showed for a status that may be seconds old; the
             // server decides from the live one, and its refusal (a turn that

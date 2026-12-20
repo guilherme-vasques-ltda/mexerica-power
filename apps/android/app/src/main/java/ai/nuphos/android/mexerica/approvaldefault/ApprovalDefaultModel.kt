@@ -8,10 +8,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 
-/** The app's preferences; `commit` so a write reports whether it reached the disk. */
+/**
+ * The app's preferences; `commit` so a write reports whether it reached the disk. A failed `commit`
+ * still changes the copy in memory, so it is put back: what is read is only what was saved.
+ */
 class PrefsModeStorage(private val prefs: SharedPreferences) : ModeStorage {
     override fun read(key: String): String? = prefs.getString(key, null)
-    override fun write(key: String, value: String): Boolean = prefs.edit().putString(key, value).commit()
+    override fun write(key: String, value: String): Boolean {
+        val before = prefs.getString(key, null)
+        if (prefs.edit().putString(key, value).commit()) return true
+        prefs.edit().apply { if (before == null) remove(key) else putString(key, before) }.apply()
+        return false
+    }
 }
 
 /** One per signed-in store: what the server announced, the notice once, and every pick made anywhere. */
@@ -21,9 +29,12 @@ class ApprovalDefaultModel(private val storage: ModeStorage, private val capabil
     var noticeDue by mutableStateOf(false)
         private set
 
-    /** Bumps on every pick, from Settings or from a composer, so each follows. */
+    /** Bumps on every pick, from Settings or from a composer, and when the server's answer changes, so each follows. */
     var revision by mutableIntStateOf(0)
         private set
+
+    /** A pick that could not be saved: it still applies until the app closes. */
+    private var unsaved: PermissionMode? = null
 
     /** Asks the server; no answer counts as no check. */
     suspend fun revalidate(): Boolean {
@@ -34,6 +45,7 @@ class ApprovalDefaultModel(private val storage: ModeStorage, private val capabil
         } catch (_: Exception) {
             false
         }
+        if (answer != guarded) revision += 1
         guarded = answer
         return answer
     }
@@ -45,16 +57,18 @@ class ApprovalDefaultModel(private val storage: ModeStorage, private val capabil
         return current()
     }
 
-    fun current(): PermissionMode = ApprovalDefault.resolve(storage, guarded)
+    fun current(): PermissionMode = unsaved ?: ApprovalDefault.resolve(storage, guarded)
 
-    suspend fun confirm(): PermissionMode = ApprovalDefault.confirm(storage, ::revalidate)
+    suspend fun confirm(): PermissionMode = unsaved ?: ApprovalDefault.confirm(storage, ::revalidate)
 
     /** Best effort: the pick applies for this session even when it cannot be saved. */
     fun save(mode: PermissionMode) {
-        try {
+        val saved = try {
             storage.write(ApprovalDefault.MODE_KEY, mode.raw)
         } catch (_: Exception) {
+            false
         }
+        unsaved = if (saved) null else mode
         revision += 1
     }
 

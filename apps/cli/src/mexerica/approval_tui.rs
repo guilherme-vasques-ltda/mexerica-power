@@ -5,14 +5,20 @@
 use serde_json::{json, Value};
 
 use super::{App, Apply};
-use crate::mexerica::approval_default::{guarded, resolve, take_notice, NOTICE};
+use crate::mexerica::approval_default::{decide, guarded, reread, take_notice, NOTICE};
 use crate::mexerica::lang::tr;
 
 #[derive(Default)]
 pub(super) struct Approval {
     guarded: bool,
-    /// The first turn waiting for the server: its stream id and the text to give back on esc.
-    confirming: Option<(String, String)>,
+    /// The first turn waiting for the server: its conversation, its stream id and the text to give back on esc.
+    confirming: Option<Confirming>,
+}
+
+struct Confirming {
+    session: String,
+    stream: String,
+    text: String,
 }
 
 impl App {
@@ -33,8 +39,8 @@ impl App {
         });
     }
 
-    pub(super) fn default_full_access(&self) -> bool {
-        resolve(&self.prefs, self.approval.guarded)
+    pub(super) fn default_full_access(&mut self) -> bool {
+        decide(&mut self.prefs, self.approval.guarded)
     }
 
     pub(super) fn confirming(&self) -> bool {
@@ -43,16 +49,26 @@ impl App {
 
     /// Sends `body`; a first turn in Full Access nobody picked waits for the server's answer.
     pub(super) fn start_first_stream(&mut self, mut body: Value, text: &str) {
-        if self.prefs.full_access.is_some() || body["permissionMode"] != "bypass" {
+        if body.get("permissionMode").is_none() {
             return self.start_stream(body);
         }
-        let id = body["streamId"].as_str().unwrap_or_default().to_string();
-        self.approval.confirming = Some((id.clone(), text.to_string()));
+        let readable = reread(&mut self.prefs);
+        if !readable || self.prefs.full_access.is_some() || body["permissionMode"] != "bypass" {
+            self.full_access = readable && self.prefs.full_access.unwrap_or(self.full_access);
+            body["permissionMode"] = json!(if self.full_access { "bypass" } else { "auto" });
+            return self.start_stream(body);
+        }
+        let session = self.session_id.clone();
+        let stream = body["streamId"].as_str().unwrap_or_default().to_string();
+        self.approval.confirming =
+            Some(Confirming { session: session.clone(), stream: stream.clone(), text: text.to_string() });
         let api = self.api.clone();
         self.background(true, async move {
             let answer = guarded(&api).await;
             Box::new(move |app: &mut App| {
-                if app.approval.confirming.as_ref().is_none_or(|(waiting, _)| *waiting != id) {
+                let current =
+                    app.approval.confirming.as_ref().is_some_and(|c| c.stream == stream && c.session == session);
+                if !current || app.session_id != session {
                     return;
                 }
                 app.approval.confirming = None;
@@ -64,9 +80,14 @@ impl App {
         });
     }
 
+    /// Another task on screen: the first turn still waiting is not sent.
+    pub(super) fn forget_confirming(&mut self) {
+        self.approval.confirming = None;
+    }
+
     /// Esc while the first turn waits: it is not sent and its text goes back to the composer.
     pub(super) fn cancel_confirming(&mut self) -> bool {
-        let Some((_, text)) = self.approval.confirming.take() else { return false };
+        let Some(Confirming { text, .. }) = self.approval.confirming.take() else { return false };
         self.messages.pop();
         self.is_new = true;
         self.set_input(text);
@@ -79,17 +100,37 @@ impl App {
 mod tests {
     use serde_json::json;
 
-    use super::super::App;
-    use crate::{api::Api, config::Prefs};
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+    use super::super::{App, PickAction, Picker};
+    use crate::config::tests::CONFIG_ENV;
+    use crate::{api::Api, config, config::Prefs};
+
+    /// The prefs file holds `prefs` too, as it would after a pick or the notice.
     fn app(prefs: Prefs) -> App {
+        config::write_prefs(&prefs);
         let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), prefs);
         app.team = json!({ "id": "t1" });
         app
     }
 
+    fn config_dir() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
+        dir
+    }
+
+    fn waiting(app: &mut App) {
+        app.is_new = false;
+        app.messages.push(crate::transcript::user_message("hi"));
+        app.start_first_stream(json!({ "streamId": "s1", "permissionMode": "bypass" }), "hi");
+        assert!(app.confirming());
+    }
+
     #[tokio::test]
     async fn a_saved_pick_is_sent_without_asking_again() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
         let mut app = app(Prefs { full_access: Some(true), ..Prefs::default() });
         app.start_first_stream(json!({ "streamId": "s1", "permissionMode": "bypass" }), "hi");
         assert!(!app.confirming());
@@ -98,6 +139,8 @@ mod tests {
 
     #[tokio::test]
     async fn esc_while_the_server_is_asked_keeps_the_first_turn_from_going_out() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
         let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
         app.is_new = false;
         app.messages.push(crate::transcript::user_message("hi"));
@@ -114,6 +157,8 @@ mod tests {
 
     #[tokio::test]
     async fn no_answer_from_the_server_starts_the_first_turn_asking_first() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
         let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
         app.full_access = true;
         app.start_first_stream(json!({ "streamId": "s1", "permissionMode": "bypass" }), "hi");
@@ -122,5 +167,48 @@ mod tests {
         assert!(!app.confirming());
         assert!(!app.full_access);
         assert!(app.stream.is_some());
+    }
+
+    #[tokio::test]
+    async fn a_pick_saved_by_another_terminal_is_the_one_sent() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
+        let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
+        app.full_access = true;
+        config::write_prefs(&Prefs { full_access: Some(false), approval_notice: true, ..Prefs::default() });
+        app.start_first_stream(json!({ "streamId": "s1", "permissionMode": "bypass" }), "hi");
+        assert!(!app.confirming(), "a saved pick needs no second ask");
+        assert!(!app.full_access, "the other terminal's ask first wins");
+        assert!(app.stream.is_some());
+        assert_eq!(config::read_prefs().full_access, Some(false));
+    }
+
+    #[tokio::test]
+    async fn esc_cancels_the_first_turn_even_with_the_task_list_open() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
+        let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
+        waiting(&mut app);
+        app.picker =
+            Some(Picker { title: "Tasks".into(), items: vec![], selected: 0, action: PickAction::Conversation });
+        app.on_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)).await;
+        assert!(!app.confirming() && app.picker.is_none());
+        assert_eq!(app.input, "hi");
+        let apply = app.apply_rx.recv().await.unwrap();
+        apply(&mut app);
+        assert!(app.stream.is_none());
+    }
+
+    #[tokio::test]
+    async fn switching_tasks_while_waiting_sends_nothing() {
+        let _env = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let _dir = config_dir();
+        let mut app = app(Prefs { approval_notice: true, ..Prefs::default() });
+        waiting(&mut app);
+        app.new_conversation();
+        assert!(!app.confirming(), "a new task drops the wait");
+        let apply = app.apply_rx.recv().await.unwrap();
+        apply(&mut app);
+        assert!(app.stream.is_none(), "the old answer does not send the abandoned turn");
     }
 }

@@ -780,9 +780,10 @@ class ChatSession(
         error = null
         stoppedByUser = false
         scrollToLatestRevision += 1
+        val firstMode = if (wasEmpty && hasAiAccess) confirmedFirstMode() ?: return else null
         syncTranscriptNow()
         if (!hasAiAccess) return
-        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = if (wasEmpty) (confirmedFirstMode() ?: return).raw else null, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 

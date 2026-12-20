@@ -233,7 +233,7 @@ fn api_url_path() -> PathBuf {
     session_path().with_extension("api-url")
 }
 
-fn prefs_path() -> PathBuf {
+pub(crate) fn prefs_path() -> PathBuf {
     session_path().with_extension("tui.json")
 }
 
