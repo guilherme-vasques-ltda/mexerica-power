@@ -77,13 +77,13 @@ export function startIdleReplaySweeper() {
   if (!minutes) return
   let cursor = agentRuns.values()
   let sweeping = false
-  let stopped = false
+  const stop = new AbortController()
   const deps = {
     ...defaults,
-    current: (run: AgentRun) => !stopped && defaults.current(run),
+    current: (run: AgentRun) => !stop.signal.aborted && defaults.current(run),
   }
   const sweep = async () => {
-    if (sweeping || stopped) return
+    if (sweeping || stop.signal.aborted) return
     sweeping = true
     const cutoff = Date.now() - minutes * 60_000
     const sessions = new Set<string>()
@@ -94,7 +94,7 @@ export function startIdleReplaySweeper() {
 
     try {
       for (let i = 0; i < SCAN_LIMIT && checked < CHECK_LIMIT; i++) {
-        if (stopped) break
+        if (stop.signal.aborted) break
         const next = cursor.next()
 
         if (next.done) {
@@ -130,7 +130,7 @@ export function startIdleReplaySweeper() {
   timer.unref()
 
   return () => {
-    stopped = true
+    stop.abort()
     clearInterval(timer)
   }
 }

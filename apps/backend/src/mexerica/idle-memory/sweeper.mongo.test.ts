@@ -95,7 +95,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle replay with a saved convers
       done: true,
       abortController: new AbortController(),
       subscribers: new Set(),
-      releaseOwnership: () => {},
+      releaseOwnership: () => undefined,
       idleReplay,
       get frames() {
         return idleReplay.read()
@@ -103,8 +103,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle replay with a saved convers
     }
     const result = await relieveIdleRun(run, cutoff, {
       idle: conversationIdle,
-      clear: async () => true,
-      waiting: async () => false,
+      clear: () => Promise.resolve(true),
+      waiting: () => Promise.resolve(false),
       current: () => true,
     })
 

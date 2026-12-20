@@ -8,7 +8,7 @@ test('leaves small and oversized replays as they were', async () => {
   const large = createIdleReplay()
   const highlyEscaped = createIdleReplay()
 
-  small.persisted = large.persisted = highlyEscaped.persisted = true
+  for (const replay of [small, large, highlyEscaped]) replay.persisted = true
   small.read().push('small')
   large.read().push('L'.repeat(4 * 1024 * 1024 + 1))
   highlyEscaped.read().push('\n'.repeat(3 * 1024 * 1024))

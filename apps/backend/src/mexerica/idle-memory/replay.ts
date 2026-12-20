@@ -42,14 +42,17 @@ export function createIdleReplay() {
 
       if (size > MAX_BYTES) {
         tooLittleSaved = true
+
         return
       }
       const zipped = await zip(raw, { level: 1 })
 
       if (zipped.length >= size * 0.75) {
         tooLittleSaved = true
+
         return
       }
+
       return () => {
         if (frames !== original) return
         const result = { items: original.length, estimatedBytes: size - zipped.length }

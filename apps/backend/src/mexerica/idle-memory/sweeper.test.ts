@@ -31,16 +31,16 @@ function setup() {
     lastFrameAt: 10,
     subscribers: new Set(),
     abortController: new AbortController(),
-    releaseOwnership: () => {},
+    releaseOwnership: () => undefined,
     idleReplay,
     get frames() {
       return idleReplay.read()
     },
   }
   const deps = {
-    idle: mock(async () => true),
-    clear: mock(async () => true),
-    waiting: mock(async () => false),
+    idle: mock(() => Promise.resolve(true)),
+    clear: mock(() => Promise.resolve(true)),
+    waiting: mock(() => Promise.resolve(false)),
     current: mock(() => true),
   }
 
@@ -78,7 +78,7 @@ test('leaves active, recently accessed, unsaved, subscribed, or decision-pending
   idleReplay.persisted = false
   expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
   idleReplay.persisted = true
-  run.subscribers.add({ poke() {} })
+  run.subscribers.add({ poke: () => undefined })
   expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
   run.subscribers.clear()
   run.awaitingDecision = 'approval'
@@ -112,10 +112,10 @@ test('skips if shared admission is busy or a move starts during compression', as
 test('does not cool again after a reader attaches while admission is checked', async () => {
   const { run, deps } = setup()
 
-  deps.clear.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+  deps.clear.mockResolvedValueOnce(true).mockImplementationOnce(() => {
     run.lastAccessAt = cutoff + 1
 
-    return true
+    return Promise.resolve(true)
   })
   expect(await relieveIdleRun(run, cutoff, deps)).toBeUndefined()
   expect(run.idleReplay?.candidate()).toBe(true)
