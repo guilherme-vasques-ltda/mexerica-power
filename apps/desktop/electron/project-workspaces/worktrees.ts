@@ -24,8 +24,7 @@ import { repositoryLocks, sessionLocks } from './worktree-locks.ts'
 import { createWorkspaceSet, requireWorkspaceSet } from './worktree-sets.ts'
 import { WorktreeStatusCache, gitOperation, verifiedWorktreeStatus } from './worktree-status.ts'
 
-import type { WorkspaceSetRecord } from '../../src/mexerica/project-workspaces/contract.ts'
-import type { Registry, StoredWorktree } from './registry.ts'
+import type { Registry, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
 import type { CreateSetInput } from './worktree-sets.ts'
 
 const emptyRegistry = (): Registry => ({ version: 1, projects: [], worktrees: [], bindings: [] })

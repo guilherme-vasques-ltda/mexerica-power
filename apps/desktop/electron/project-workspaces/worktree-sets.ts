@@ -8,8 +8,7 @@ import { checkoutWorktree } from './worktree-checkout.ts'
 import { rollbackCheckout } from './worktree-cleanup.ts'
 import { repositoryLocks, sessionLocks } from './worktree-locks.ts'
 
-import type { WorkspaceSetRecord } from '../../src/mexerica/project-workspaces/contract.ts'
-import type { Registry, StoredSet, StoredWorktree } from './registry.ts'
+import type { Registry, StoredSet, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
 
 export type CreateSetInput = {

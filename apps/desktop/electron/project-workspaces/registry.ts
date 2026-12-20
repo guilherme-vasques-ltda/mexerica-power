@@ -9,6 +9,8 @@ import type {
   WorktreeRecord,
 } from '../../src/mexerica/project-workspaces/contract.ts'
 
+export type { WorkspaceSetRecord }
+
 type ProjectGrant = { id: string; path: string; identity: string; revoked?: boolean }
 export type StoredWorktree = WorktreeRecord & { identity: string | null }
 type Binding = { id: string; sessionId: string }
