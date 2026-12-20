@@ -275,6 +275,10 @@ test('an open detail sits in the center, keeps the request rail clickable and re
   const view = await render()
 
   assert.ok(view.container.querySelector('[data-tower-overview]'))
+  assert.equal(
+    view.container.querySelector('h1')?.nextElementSibling?.textContent,
+    '1 waiting for you · 1 in progress · 2 blocked',
+  )
   assert.match(view.button('Chat with Berga')?.getAttribute('class') ?? '', /bg-action-primary/)
   await view.click('Contrato da Aurora')
   const work = view.container.querySelector<HTMLElement>('[data-tower-work]')
@@ -290,6 +294,7 @@ test('an open detail sits in the center, keeps the request rail clickable and re
   assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:w-72/)
   assert.match(work.getAttribute('class') ?? '', /@\[56rem\]:bg-surface-panel/)
   assert.match(detail.getAttribute('class') ?? '', /flex-1/)
+  assert.match(content.getAttribute('class') ?? '', /mx-auto/)
   assert.match(content.getAttribute('class') ?? '', /max-w-\[54rem\]/)
   assert.equal(view.container.querySelector('[data-tower-overview]'), null)
   assert.equal(detail.querySelector('aside'), null)
@@ -427,6 +432,20 @@ test('the narrow rail folds executor and origin into Filters with an active coun
   } finally {
     await act(() => root.unmount())
   }
+})
+
+test('the tower header omits zero counts and keeps only the singular waiting count', async () => {
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, items: [tower.items[0]], requests: [] } }
+      : serve(op)
+  const view = await render()
+
+  assert.equal(
+    view.container.querySelector('h1')?.nextElementSibling?.textContent,
+    '1 waiting for you',
+  )
+  await act(() => view.root.unmount())
 })
 
 test('an available meeting opens the specialist chat without starting a handoff', async () => {
@@ -1968,7 +1987,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.match(icon('Blocked'), /lucide-triangle-alert/)
   assert.match(icon('Blocked'), /text-status-danger/)
   assert.match(icon('Needs handoff'), /lucide-forward/)
-  assert.match(icon('Needs handoff'), /text-secondary/)
+  assert.match(icon('Needs handoff'), /text-status-attention/)
   assert.match(icon('Completed'), /lucide-circle-check/)
   assert.match(icon('Completed'), /text-status-success/)
   assert.match(icon('Ready for review'), /lucide-clock-3/)
@@ -1983,7 +2002,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
 
   assert.match(stepWord('Incomplete') ?? '', /text-status-warning/)
   assert.match(stepWord('Blocked') ?? '', /text-status-danger/)
-  assert.match(stepWord('Needs handoff') ?? '', /text-secondary/)
+  assert.match(stepWord('Needs handoff') ?? '', /text-status-attention/)
   assert.match(stepWord('Completed') ?? '', /text-status-success/)
   assert.match(stepWord('Ready for review') ?? '', /text-status-warning/)
   await act(() => view.root.unmount())
@@ -2029,6 +2048,10 @@ test('a failed request paused by outcomes shows needs you in the list and header
 
   assert.doesNotMatch(view.text(), /Needs you ·/)
   assert.doesNotMatch(view.text(), /Failed/)
+  assert.equal(
+    view.container.querySelector('h1')?.nextElementSibling?.textContent,
+    '2 waiting for you · 1 blocked',
+  )
   assert.match(row()?.textContent ?? '', /1 of 3 steps/)
   assert.match(row()?.textContent ?? '', /Needs you/)
   await view.click('Contrato da Aurora')

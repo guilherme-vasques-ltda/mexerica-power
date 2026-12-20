@@ -248,7 +248,7 @@ export function outcomeTone(kind: BergaOutcomeKind): string {
     case 'incomplete':
       return 'text-status-warning'
     case 'handoff_needed':
-      return 'text-secondary'
+      return 'text-status-attention'
   }
 }
 

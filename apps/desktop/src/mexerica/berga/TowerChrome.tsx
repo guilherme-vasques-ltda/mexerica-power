@@ -52,10 +52,21 @@ export function TowerHeader({
         </h1>
         <p className="mt-0.5 text-[12.5px] text-secondary">
           {[
-            t('{n} need you', { n: counts.needs }),
-            t('{n} in progress', { n: counts.active }),
-            t('{n} blocked', { n: counts.blocked }),
-          ].join(' · ')}
+            counts.needs > 0 &&
+              (counts.needs === 1
+                ? t('1 waiting for you|tower')
+                : t('{n} waiting for you|tower', { n: counts.needs })),
+            counts.active > 0 &&
+              (counts.active === 1
+                ? t('1 in progress|tower')
+                : t('{n} in progress|tower', { n: counts.active })),
+            counts.blocked > 0 &&
+              (counts.blocked === 1
+                ? t('1 blocked|tower')
+                : t('{n} blocked|tower', { n: counts.blocked })),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
       <span className="text-[12px] text-tertiary" aria-live="polite">

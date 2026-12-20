@@ -131,7 +131,7 @@ test('step outcomes get clear labels and old requests fall back to the status', 
   )
   assert.equal(
     stepTone({ status: 'blocked', outcome: { ...outcome, kind: 'handoff_needed' } }),
-    'text-secondary',
+    'text-status-attention',
   )
   assert.equal(stepTone({ status: 'ready' }), 'text-status-warning')
 })
