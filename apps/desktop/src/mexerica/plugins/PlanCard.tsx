@@ -196,7 +196,8 @@ export function PluginPlanCard({
                       !(permanent && saved.status === 'stopped') &&
                       !(
                         destination.target.provider === 'cursor' &&
-                        ['running', 'waiting'].includes(saved.status)
+                        ['running', 'waiting'].includes(saved.status) &&
+                        !destination.actions.includes('steer')
                       ) && (
                         <button
                           disabled={busy || stale}
