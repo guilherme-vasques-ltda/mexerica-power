@@ -12,6 +12,7 @@ import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
+import { requireMuseDictationVersion } from './muse-dictation-consent.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
 import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
@@ -91,9 +92,12 @@ async function dictate(
   if (accountOf(current) !== account) throw new AccountChangedError()
   if (!voiceOriginIsSafe(current.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  const museVersion =
+    fields.provider === 'meta' ? await requireMuseDictationVersion(current) : undefined
   const form = new FormData()
 
   for (const [key, value] of Object.entries(fields)) form.append(key, value)
+  if (museVersion !== undefined) form.append('museTermsVersion', String(museVersion))
   if (prompt) form.append('prompt', prompt)
   form.append(
     'file',
