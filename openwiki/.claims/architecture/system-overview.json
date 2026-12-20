@@ -540,7 +540,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
-          "version": "repo-file-v1:sha256:019897a127a202e7bd50b0af712148a3b7e845805c5e8cfc5017db7c38e89128"
+          "version": "repo-file-v1:sha256:caa5043309ff98ffdb644ae862ad9d955795d36b233bb8b976e1097f45a7edfc"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chrome-extension/hub.ts",
