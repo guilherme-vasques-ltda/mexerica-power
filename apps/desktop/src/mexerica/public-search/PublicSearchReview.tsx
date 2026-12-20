@@ -106,13 +106,13 @@ export function PublicSearchReview({
           >
             {ceilingText(offer.maxCostMicros)}
           </Row>
-          <Row label={t('Reserved now')} note={t('Rounded up to the cent.')}>
+          <Row label={t('Expected reserve')} note={t('Not a charge. Rounded up to the cent.')}>
             {reserveText(offer.reservedCostMicros)}
           </Row>
           <Row label={t('Actual cost')}>{t('Not known yet')}</Row>
         </dl>
         <div className="space-y-1 rounded-lg bg-surface-sunken p-3">
-          <p className="text-[12px] text-tertiary">{t('Sent to the web search')}</p>
+          <p className="text-[12px] text-tertiary">{t('What will be sent')}</p>
           <p className="line-clamp-4 whitespace-pre-wrap break-words text-[12.5px] text-main">
             {offer.query}
           </p>
