@@ -24,7 +24,7 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     interruptionText(
       'The Mexerica tools could not start: the MCP bridge exited (1): Error: boom. If this computer reaches other computers through HTTPS_PROXY, set it here or in your shell profile. For a private certificate authority, point NODE_EXTRA_CA_CERTS at its PEM file.',
     ),
-    'As ferramentas da Mexerica não conseguiram iniciar. Verifique as configurações de proxy (HTTPS_PROXY) e certificado (NODE_EXTRA_CA_CERTS) da IA e tente de novo.',
+    'As ferramentas do Mexerica não conseguiram iniciar. Verifique as configurações de proxy (HTTPS_PROXY) e certificado (NODE_EXTRA_CA_CERTS) da IA e tente de novo.',
   )
   assert.equal(
     interruptionText('Loading the session…'),
