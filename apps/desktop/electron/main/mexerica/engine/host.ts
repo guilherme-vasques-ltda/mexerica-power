@@ -8,6 +8,7 @@ import {
   claimToolCall,
   encode,
   isManaged,
+  liveBoundKey,
   readBinding,
   resolveBinding,
   runtimeBinding,
@@ -16,18 +17,21 @@ import {
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
+import { attachmentIngress, runSelectedTurn } from './responses-attachment-host.ts'
 import { turnHistory } from './responses-history.ts'
-import { inspectWorker, runTurn } from './turn.ts'
+import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
 import type { Identity } from './profile.ts'
+import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
 type Options = Sources & {
   root: string
   file: string
   identity: () => Identity | null
+  responsesAttachments?: ResponsesAttachmentHost
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
 }
@@ -38,9 +42,15 @@ export class EngineHost {
   private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
   private epoch = 0
-
+  readonly attachmentIngress = attachmentIngress(
+    () => this.options.responsesAttachments,
+    (id, model) => this.ready(id, { model, conversation: '', prompt: '', text: () => {} }),
+  )
   constructor(options: Options) {
     this.options = options
+  }
+  installResponsesAttachments(value: ResponsesAttachmentHost) {
+    this.options.responsesAttachments ??= value
   }
 
   create() {
@@ -230,9 +240,8 @@ export class EngineHost {
   private async execute(id: string, turn: Turn) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const ready = await this.ready(id, turn)
-    const { account, home, bytes, connection, binding, check, session, tools } = ready
-
+    const profile = await this.ready(id, turn)
+    const { account, home, bytes, connection, binding, check, session, tools } = profile
     const slot = turn.revision ? turn.conversation : ''
 
     if (session.active.has(slot)) throw unavailable()
@@ -246,25 +255,16 @@ export class EngineHost {
       signal.throwIfAborted()
       check()
     }
-    const key = async () => {
-      current()
-      const saved = await readBinding(this.options.keys, account)
-
-      current()
-      if (saved.revision !== binding.revision) return null
-      const value = await connection.key()
-
-      current()
-
-      return value
-    }
+    const key = liveBoundKey(this.options.keys, account, binding.revision, current, connection.key)
     const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
-    const history = turnHistory(ready, turn, allowedTools)
+    const history = turnHistory(profile, turn, allowedTools)
 
     session.active.set(slot, controller)
     try {
       current()
-      const reply = await runTurn(
+      const reply = await runSelectedTurn(
+        this.options.responsesAttachments,
+        profile,
         {
           protocol: connection.protocol,
           model: connection.model,
@@ -277,14 +277,13 @@ export class EngineHost {
           claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
           check: current,
         },
-        connection.baseUrl,
         turn,
       )
 
       current()
       session.tokens += reply.tokens
 
-      return history.finish(reply)
+      return { coverage: reply.coverage, usage: history.finish(reply) }
     } finally {
       session.active.delete(slot)
       controller.abort()
@@ -293,6 +292,7 @@ export class EngineHost {
 
   close() {
     this.epoch++
+    this.options.responsesAttachments?.clear()
     for (const { active } of this.sessions.values())
       for (const controller of active.values()) controller.abort()
     this.sessions.clear()

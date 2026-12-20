@@ -245,11 +245,15 @@ export function attachmentPrompt(
   meta: Record<string, unknown>,
   lead = '',
 ) {
+  const current = (meta._meta as Record<string, unknown> | undefined)?.[
+    'mexerica/responsesAttachments'
+  ]
+
   return {
     sessionId,
     prompt: [
       ...(lead ? [{ type: 'text', text: lead }] : []),
-      ...attachments.flatMap(({ description, ...link }) =>
+      ...(current ? [] : attachments).flatMap(({ description, ...link }) =>
         description ? [link, { type: 'text', text: `${link.uri}: ${description}` }] : [link],
       ),
       ...(text ? [{ type: 'text', text }] : []),

@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { resolveDownloads } from '@/lib/file-transfer/service'
+import { responsesAttachmentTurn } from '@/mexerica/engine/responses-attachments'
 
 import { controlRegistry } from './agent-chat-registry'
 import { attachmentFileUrl } from './attachment-path'
@@ -29,6 +30,7 @@ export async function runtimeAttachments(
   parts: readonly unknown[],
   scope: { teamId: string; userId: string; sessionId: string },
 ): Promise<RuntimeAttachment[]> {
+  if (responsesAttachmentTurn()) return []
   const files: RuntimeAttachment[] = []
 
   for (const raw of parts) {

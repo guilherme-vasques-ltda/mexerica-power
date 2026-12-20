@@ -59,6 +59,7 @@ export const CHAT_STREAM_IDLE_MAX_ATTEMPTS = 3
 export type StartChatArgs = {
   decisionReplyTo?: string
   attachmentScope?: string
+  responsesAttachments?: { version: 1; receipt: string; turnId: string }
   noFreshReplay?: boolean
   streamId: string
   sessionId: string

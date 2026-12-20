@@ -15,21 +15,49 @@ export const fixture = Buffer.from(`
   if (realpathSync(process.env.HOME) !== realpathSync(home)) process.exit(1)
   process.once('message', ({ origin, model, tools, protocol, ticket: early, prompt: text }) => {
     if (early || text) process.exit(1)
-    const settings = { provider: 'mexerica-engine', baseUrl: origin, model, api: protocol === 'openai-chat' ? 'openai-completions' : 'anthropic-messages', tools: tools.map(t => t.name) }
+    const api = protocol === 'openai-chat' ? 'openai-completions' : protocol === 'openai-responses' ? 'openai-responses' : 'anthropic-messages'
+    const provider = protocol === 'openai-responses' ? 'openai' : 'mexerica-engine'
+    const settings = { provider, baseUrl: origin, model, api, tools: tools.map(t => t.name) }
     if (model === 'altered') settings.tools.push('extra')
     if (model === 'substitute') settings.model = 'other'
     if (model === 'redirect') settings.baseUrl = 'https://example.invalid'
     if (model === 'provider') settings.provider = 'other'
     process.send({ kind: 'settings', settings })
-    process.once('message', ({ prompt, history = [], ticket }) => {
+    process.once('message', async ({ prompt, history = [], ticket }) => {
       if (!ticket) process.exit(1)
+      if (protocol === 'openai-responses' && prompt === 'Check page') {
+        const user = { role: 'user', content: [{ type: 'input_text', text: prompt }] }
+        const post = (route, body) => fetch(origin + route, {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + ticket, 'content-type': 'application/json' },
+          body: JSON.stringify({ model, ...body }),
+        })
+        const measure = await post('/responses/input_tokens', { input: [user], truncation: 'disabled' })
+        if (!measure.ok) return process.send({ kind: 'error' })
+        const call = (input) => post('/responses', {
+          store: false, input,
+          context_management: [{ type: 'compaction', compact_threshold: 1000 }],
+        })
+        const response = await call([user])
+        if (!response.ok) return process.send({ kind: 'error' })
+        let result = await response.json()
+        if (result.continue) {
+          const next = await call([user, { type: 'function_call_output', call_id: 'call_1', output: 'done' }])
+          if (!next.ok) return process.send({ kind: 'error' })
+          result = await next.json()
+        }
+        return process.send({
+          kind: 'done', history: result.history ?? [...history, prompt], tokens: 7,
+          operations: [{ inputTokens: 4, outputTokens: 3, totalTokens: 7 }],
+        })
+      }
       process.send({ kind: 'text', text: JSON.stringify(history) })
       if (prompt === 'stall') {
         process.on('message', () => {})
         return
       }
       process.send({ kind: 'text', text: prompt })
-      process.send({ kind: 'done', history: [...history, prompt], tokens: 7 })
+      process.send({ kind: 'done', history: [...history, prompt], tokens: 7, operations: [] })
     })
   })
   process.send({ kind: 'ready', executable: process.execPath, home, version: '${engineVersion}' })

@@ -3,13 +3,13 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
 
-import type { CardBinding, EngineCards } from './card.ts'
-import type { EngineManaged } from './managed.ts'
-import type { ResponsesHistory } from './responses-history.ts'
-import type { Turn } from './turn.ts'
-import type { Identity } from './profile.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
+import type { CardBinding, EngineCards } from './card.ts'
+import type { EngineManaged } from './managed.ts'
+import type { Identity } from './profile.ts'
+import type { ResponsesHistory } from './responses-history.ts'
+import type { Turn } from './turn.ts'
 
 export type Connection = {
   protocol: CompatibleProtocol
@@ -116,6 +116,27 @@ export async function readBinding(keys: KeyStore, account: string) {
     // A locked or unreadable credential store has no fallback.
   }
   throw unavailable()
+}
+
+export function liveBoundKey(
+  keys: KeyStore,
+  account: string,
+  revision: string,
+  check: () => void,
+  key: () => Promise<string | null>,
+) {
+  return async () => {
+    check()
+    const saved = await readBinding(keys, account)
+
+    check()
+    if (saved.revision !== revision) return null
+    const value = await key()
+
+    check()
+
+    return value
+  }
 }
 
 export async function resolveBinding(

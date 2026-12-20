@@ -43,6 +43,7 @@ import { pluginComponentChannels } from './plugin-components-electron'
 import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
+import { responsesAttachmentChannels } from './responses-attachment-channels'
 import { terminalBrowserChannels } from './terminal-browser-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
@@ -112,6 +113,7 @@ export const mexericaAppChannels = {
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
+  ...responsesAttachmentChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),

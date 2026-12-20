@@ -18,6 +18,7 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { useResponsesAttachmentsSend } from '../../../mexerica/responses-attachments/useResponsesAttachmentsSend'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { AttachmentChips } from './composerAttachments'
@@ -204,6 +205,10 @@ export function Composer({
   )
   const activeDraftKey = readOnly ? undefined : draftKey
   const citations = useDraftCitations(activeDraftKey)
+  const attachments = useResponsesAttachmentsSend({
+    ...modelSession,
+    options: modelControl.data?.options,
+  })
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
@@ -217,7 +222,7 @@ export function Composer({
       citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
     onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
-    onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
+    onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
     onSendFirstQueued,
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
@@ -233,6 +238,7 @@ export function Composer({
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
       <div className="relative w-full">
         {queued}
+        {attachments.ui}
         {memoryHold.notice}
         {pressureHandoff.banner}
         {!readOnly && (

@@ -10,6 +10,35 @@ const countFields = new Set([
   'truncation',
 ])
 
+export function containsResponsesMedia(input: unknown) {
+  const pending: unknown[] = [input]
+  const seen = new WeakSet<object>()
+
+  while (pending.length) {
+    const value = pending.pop()
+
+    if (
+      typeof value === 'string' &&
+      /data:(?:application\/pdf|audio\/[^;,]+);base64,/iu.test(value)
+    )
+      return true
+    if (!value || typeof value !== 'object' || seen.has(value)) continue
+    seen.add(value)
+    const fields = value as Record<string, unknown>
+
+    if (
+      fields.type === 'input_file' ||
+      fields.type === 'input_audio' ||
+      'file_data' in fields ||
+      'audio_url' in fields
+    )
+      return true
+    for (const field of Object.values(fields)) pending.push(field)
+  }
+
+  return false
+}
+
 function functionTools(tools: unknown) {
   return (
     tools === undefined ||

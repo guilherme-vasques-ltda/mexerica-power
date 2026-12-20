@@ -225,6 +225,7 @@ test('advertises support for role avatars', async () => {
     mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
     mexericaEngineProfileSwitch: 1,
     mexericaEngineModelList: 1,
+    mexericaResponsesAttachments: 1,
     channelReplyFailures: true,
     equivalentFallbackModels: 1,
     teamDefaultModel: 1,

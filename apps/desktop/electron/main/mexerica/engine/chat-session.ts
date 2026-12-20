@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
 import { chatTurn } from './chat-turn.ts'
+import { responsesAttachmentMeta } from './responses-attachment-host.ts'
 
 import type { Runtime } from './chat-turn.ts'
 import type { EngineHost } from './host.ts'
@@ -86,11 +87,14 @@ export async function prompt({
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
-    const usage = await host.turn(instanceId, { ...turn.request, text })
+    const { coverage, usage } = await host.turn(instanceId, { ...turn.request, text })
 
     if (usage) send({ sessionUpdate: 'turn_usage', usage, stopReason: 'end_turn' })
+    const result = finish('end_turn')
 
-    return finish('end_turn')
+    return coverage
+      ? { ...result, _meta: { [responsesAttachmentMeta]: { version: 1, coverage } } }
+      : result
   } catch {
     if (turn.request.signal.aborted) return finish('cancelled')
     session.lastOutcome = { error: { message: 'Request failed' } }
