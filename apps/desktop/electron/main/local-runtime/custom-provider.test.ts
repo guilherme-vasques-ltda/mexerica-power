@@ -202,7 +202,10 @@ test('revoking a compatible connection invalidates a credential read already in 
 
   assert.ok(isCompatibleConnection(saved))
   const get = store.get
-  const { promise, resolve } = Promise.withResolvers<void>()
+  let resolve!: () => void
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
 
   store.get = async (account) => {
     const key = await get(account)
