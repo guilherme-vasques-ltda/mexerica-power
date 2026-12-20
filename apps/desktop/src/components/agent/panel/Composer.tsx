@@ -20,6 +20,7 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { useResponsesAttachmentsSend } from '../../../mexerica/responses-attachments/useResponsesAttachmentsSend'
 import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { AttachmentChips } from './composerAttachments'
@@ -40,6 +41,7 @@ import { useComposerSlashCommands } from './useComposerSlashCommands'
 import { useComposerState } from './useComposerState'
 import { useSessionConfig } from './useSessionConfig'
 
+import type { ChatImageScope } from '../../../../shared/mexerica/chat-images'
 import type { AgentConversation, AgentSlackThread, LocalAgentSessionInfo } from '../../../api'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution'
 import type { ComposerSend } from './composerMentionChips'
@@ -84,6 +86,7 @@ export function Composer({
   onOpenConversation,
   onImportSession,
   mentionScope,
+  imageScope,
   placeholder,
   promptSuggestion,
   promptSuggestionId,
@@ -138,6 +141,8 @@ export function Composer({
   /** Turns on @teammate mentions; with a session, mentioned outsiders get an
    *  invite prompt after sending. */
   mentionScope?: Parameters<typeof useComposerMentions>[2]
+  /** Mexerica: the person's own saved conversation, for Create or edit images. */
+  imageScope?: ChatImageScope
   placeholder?: string
   promptSuggestion?: string | null
   promptSuggestionId?: string
@@ -193,7 +198,7 @@ export function Composer({
     outbox?.isOffline === true
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
-  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
+  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const slash = useComposerSlashCommands(
     state.ref,
@@ -213,6 +218,10 @@ export function Composer({
   )
   const activeDraftKey = readOnly ? undefined : draftKey
   const citations = useDraftCitations(activeDraftKey)
+  const attachments = useResponsesAttachmentsSend({
+    ...modelSession,
+    options: modelControl.data?.options,
+  })
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
@@ -226,7 +235,7 @@ export function Composer({
       citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
     onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
-    onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
+    onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
     onSendFirstQueued,
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
@@ -244,6 +253,7 @@ export function Composer({
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
       <div className="relative w-full">
         {queued}
+        {attachments.ui}
         {memoryHold.notice}
         {retirement.notice}
         {pressureHandoff.banner}

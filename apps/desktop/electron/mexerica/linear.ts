@@ -1,4 +1,8 @@
 import {
+  parseLinearTaskConfirmation,
+  parseLinearTaskPreview,
+} from '../../shared/mexerica/linear-task.ts'
+import {
   LINEAR_KEY_PREFIX,
   LINEAR_VERBS,
   linearMissing,
@@ -8,6 +12,10 @@ import {
 import { call } from '../atlas/client.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 
+import type {
+  LinearTaskConfirmInput,
+  LinearTaskPreviewInput,
+} from '../../shared/mexerica/linear-task.ts'
 import type { LinearAccountView, LinearStatus, LinearVerb } from '../../shared/mexerica/linear.ts'
 
 const WRITE = { retry: false, noRedirect: true } as const
@@ -125,4 +133,24 @@ export const linearChannels = {
     accountId: string,
     verbs: LinearVerb[],
   ) => setLinearNewBots(teamId, accountId, verbs),
+  'mexerica:linearTaskPreview': async (
+    _e: unknown,
+    teamId: string,
+    input: LinearTaskPreviewInput,
+  ) =>
+    parsed(
+      parseLinearTaskPreview(
+        await call('POST', linearPath(teamId, 'task', 'preview'), input, WRITE),
+      ),
+    ),
+  'mexerica:linearTaskConfirm': async (
+    _e: unknown,
+    teamId: string,
+    input: LinearTaskConfirmInput,
+  ) =>
+    parsed(
+      parseLinearTaskConfirmation(
+        await call('POST', linearPath(teamId, 'task', 'confirm'), input, WRITE),
+      ),
+    ),
 }

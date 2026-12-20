@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { responsesHistory } from './responses-history.ts'
+import { responsesHistory, turnHistory } from './responses-history.ts'
 import { turnUsage } from './responses-turn-usage.ts'
 
 const request = {
@@ -66,4 +66,38 @@ test('turn accounting sums each Responses operation without treating missing fie
     cachedReadTokens: 3072,
   })
   assert.equal(turnUsage([]), undefined)
+})
+
+test('an attachment turn keeps an earlier text-only checkpoint, never a checkpoint from the media response', () => {
+  const createTurn = {
+    conversation: request.conversation,
+    prompt: 'Read this page',
+    text: () => {},
+  }
+  const profile = {
+    account: request.account,
+    binding: { revision: request.revision },
+    connection: {
+      protocol: 'openai-responses',
+      model: request.model,
+      baseUrl: request.baseUrl,
+    },
+    session: { histories: new Map() },
+  }
+  const previous = turnHistory(profile, createTurn, [])
+  const priorCheckpoint = { item: 'text-only' }
+
+  previous.finish({ history: ['plain chat'], checkpoint: priorCheckpoint })
+  const withMedia = turnHistory(
+    profile,
+    { ...createTurn, attachments: { version: 1, receipt: 'fixture', turnId: 'turn' } },
+    [],
+  )
+
+  assert.equal(withMedia.launch.responses?.checkpoint, priorCheckpoint)
+  withMedia.finish({ history: ['answer about attachments'], checkpoint: { item: 'media' } })
+  const next = turnHistory(profile, createTurn, [])
+
+  assert.deepEqual(next.launch.history, ['answer about attachments'])
+  assert.equal(next.launch.responses?.checkpoint, priorCheckpoint)
 })

@@ -120,6 +120,7 @@ export function parseGeminiBot(value: unknown): GeminiBotChoice {
 export type RelayCallRequest = {
   sessionId: string
   teamId?: string
+  useBotSettings?: true
   provider: VoiceProvider
   model?: string
   voice?: string

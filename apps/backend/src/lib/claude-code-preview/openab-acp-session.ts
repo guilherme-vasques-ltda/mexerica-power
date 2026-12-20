@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Wire-level types for the OpenAB ACP client and the session-creation
 // options it forwards to the runtime's inner claude-agent-acp session.
+import { takeResponsesAttachmentMeta } from '@/mexerica/engine/responses-attachments'
+
 import { runsBehindAcpShim } from './runtime-provider'
 import { turnUndoMeta } from '@/mexerica/turn-undo/meta'
 
@@ -218,6 +220,7 @@ export function promptMeta(
   context: PromptSessionContext | undefined,
 ): Record<string, unknown> {
   const meta = {
+    ...takeResponsesAttachmentMeta(context?.runtime?.provider),
     ...(acknowledge ? { 'ai.nuphos/acknowledgePrompt': true } : {}),
     ...(context
       ? {

@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { responsesAttachmentsEnabled } from './responses-attachments'
+
 import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
 import type { LocalAgentStatus } from '@/lib/agent/devices/local-runtime/protocol'
 
@@ -21,6 +23,7 @@ export const engineCapabilities = () =>
         mexericaEnginePlatforms,
         mexericaEngineProfileSwitch: 1,
         mexericaEngineModelList: 1,
+        ...(responsesAttachmentsEnabled() && { mexericaResponsesAttachments: 1 }),
         ...(cardsOff().length && { mexericaEngineCardsOff: cardsOff() }),
       }
     : {}

@@ -3,7 +3,11 @@ import { fetchDirectoryTeams, fetchDirectoryUsers } from '@/lib/agent/directory'
 import { foldByKey, foldTotals } from '@/lib/agent/finops-fold'
 import { rangeFilter } from '@/lib/agent/finops-range'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
-import { KIND_TOKEN_SUMS } from '@/lib/agent/usage-aggregation'
+import {
+  KIND_TOKEN_SUMS,
+  MODEL_CALL_COST_FIELDS,
+  MODEL_CALL_COST_SUMS,
+} from '@/lib/agent/usage-aggregation'
 
 import type { FinopsRow, FinopsTotals, KeyedUsageTokenRow } from '@/lib/agent/finops-fold'
 import type { FinopsRange } from '@/lib/agent/finops-range'
@@ -59,6 +63,7 @@ function tokenPipeline(keyExpr: unknown, match: Document): Document[] {
       $group: {
         _id: { key: keyExpr, provider: '$provider', modelId: '$modelId' },
         ...KIND_TOKEN_SUMS,
+        ...MODEL_CALL_COST_SUMS,
       },
     },
     {
@@ -72,6 +77,7 @@ function tokenPipeline(keyExpr: unknown, match: Document): Document[] {
         cacheWriteTokens: 1,
         outputTokens: 1,
         totalTokens: 1,
+        ...MODEL_CALL_COST_FIELDS,
       },
     },
   ]

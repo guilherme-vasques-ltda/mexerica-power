@@ -5,6 +5,7 @@ import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
@@ -44,6 +45,7 @@ import { pluginComponentChannels } from './plugin-components-electron'
 import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
+import { responsesAttachmentChannels } from './responses-attachment-channels'
 import { terminalBrowserChannels } from './terminal-browser-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
@@ -64,6 +66,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...approvalDefaultChannels,
   ...equivalentModelChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
@@ -116,6 +119,7 @@ export const mexericaAppChannels = {
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
+  ...responsesAttachmentChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),

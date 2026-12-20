@@ -435,6 +435,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
         tools: true,
         projectLinks: false,
         links: true,
+        linkedTask: 1,
       },
       accounts: [expect.objectContaining({ source: 'key' })],
     })
@@ -442,6 +443,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
       'accounts',
       'grants',
       'keys',
+      'linkedTask',
       'links',
       'oauth',
       'projectLinks',

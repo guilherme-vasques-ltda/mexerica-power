@@ -2,13 +2,14 @@ import { claimToolCall, isManaged, unavailable } from './bindings.ts'
 import { runNativeToolTurn } from './native-tool-turn.ts'
 import { checkedTools } from './policy.ts'
 import { publicSearch, turnPublicSearch } from './public-search.ts'
+import { runSelectedTurn } from './responses-attachment-host.ts'
 import { turnHistory } from './responses-history.ts'
-import { runTurn } from './turn.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { Identity } from './profile.ts'
+import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
 type Ready = {
@@ -29,6 +30,7 @@ type Ready = {
 }
 type Hooks = {
   adapter?: NativeToolAdapter
+  responsesAttachments?: ResponsesAttachmentHost
   currentBinding: () => Promise<{ revision: string }>
   monitorAccount: () => AbortSignal | undefined
 }
@@ -107,7 +109,7 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
       return
     }
     if (adapter) {
-      if (isManaged(binding)) throw unavailable()
+      if (turn.attachments || isManaged(binding)) throw unavailable()
       await runNativeToolTurn(
         adapter,
         {
@@ -123,11 +125,13 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         turn,
       )
 
-      return
+      return { coverage: undefined, usage: undefined }
     }
     const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
     const history = turnHistory(ready, turn, allowedTools)
-    const reply = await runTurn(
+    const reply = await runSelectedTurn(
+      hooks.responsesAttachments,
+      ready,
       {
         protocol: connection.protocol,
         model: connection.model,
@@ -141,14 +145,13 @@ export async function executeTurn(ready: Ready, turn: Turn, hooks: Hooks) {
         claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
         check: current,
       },
-      connection.baseUrl,
       turn,
     )
 
     current()
     session.tokens += reply.tokens
 
-    return history.finish(reply)
+    return { coverage: reply.coverage, usage: history.finish(reply) }
   } finally {
     session.active.delete(slot)
     controller.abort()
