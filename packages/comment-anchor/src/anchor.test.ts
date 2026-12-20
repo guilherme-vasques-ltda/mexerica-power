@@ -82,9 +82,7 @@ test('reads Markdown the way it renders: link targets and image addresses are hi
   const markdown = 'Veja [o guia](https://exemplo.com/guia) e ![logo](a.png) <https://x.com> agora.'
   const plain = markdownText(markdown)
 
-  assert.ok(!plain.includes('exemplo.com'))
-  assert.ok(!plain.includes('a.png'))
-  assert.ok(!plain.includes('x.com'))
+  assert.equal(plain, 'Veja [o guia] e logo  agora.')
   assert.ok(locate(plain, { quote: 'o guia e logo agora', prefix: 'Veja ', suffix: '.' }))
 })
 
