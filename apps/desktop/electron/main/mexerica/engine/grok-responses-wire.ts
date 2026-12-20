@@ -29,13 +29,14 @@ function counts(usage: Record<string, unknown> | null) {
     cacheReadTokens: metric(input?.cached_tokens),
     cacheWriteTokens: metric(input?.cache_write_tokens),
     reasoningTokens: metric(record(usage?.output_tokens_details)?.reasoning_tokens),
+    costInUsdTicks: metric(usage?.cost_in_usd_ticks),
   }
 }
 
 export type GrokModelCallUsage = ReturnType<typeof counts> & {
   id: string
   route: typeof GROK_RESPONSES_ROUTE
-  modelId: string
+  modelId?: string
   dispatchedAt: number
   outcome: (typeof outcomes)[number]
 }
@@ -79,6 +80,7 @@ export async function postGrokResponse({
   const dispatchedAt = now()
   let terminal: GrokModelCallUsage['outcome'] | undefined
   let usage: Record<string, unknown> | null = null
+  let modelId: string | undefined
 
   signal.throwIfAborted()
   try {
@@ -94,9 +96,14 @@ export async function postGrokResponse({
     })
     const reply = await readResponse(response, deadline, key)
 
+    if (
+      typeof reply?.model === 'string' &&
+      /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u.test(reply.model)
+    )
+      modelId = reply.model
+    usage = record(reply?.usage)
     if (reply?.model !== model || !oneOf(reply.status, outcomes)) throw failed()
     terminal = reply.status
-    usage = record(reply.usage)
     if (terminal !== 'completed' || reply.error) throw failed()
     deadline.throwIfAborted()
 
@@ -107,7 +114,7 @@ export async function postGrokResponse({
     report({
       id,
       route: GROK_RESPONSES_ROUTE,
-      modelId: model,
+      ...(modelId !== undefined && { modelId }),
       dispatchedAt,
       outcome: terminal ?? (signal.aborted ? 'cancelled' : 'failed'),
       ...counts(usage),

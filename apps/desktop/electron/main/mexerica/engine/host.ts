@@ -14,12 +14,14 @@ import {
 } from './bindings.ts'
 import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
+import { nativeProviderAdapter } from './native-provider-selection.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
@@ -31,6 +33,7 @@ type Options = Sources & {
   monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
+  nativeProviders?: NativeProviderSource
 }
 
 /** Main-process API only. No CLI, shell, remote create request or default account. */
@@ -241,10 +244,50 @@ export class EngineHost {
     const ready = await this.ready(id, turn)
 
     return executeTurn(ready, turn, {
-      adapter,
+      adapter: adapter ?? (await this.nativeAdapter(id, turn, ready)),
       currentBinding: () => readBinding(this.options.keys, ready.account),
       monitorAccount: () => this.options.monitorAccount?.(),
     })
+  }
+
+  private async nativeAdapter(
+    id: string,
+    turn: Turn,
+    ready: Awaited<ReturnType<EngineHost['ready']>>,
+  ) {
+    const source = this.options.nativeProviders
+    const { binding, connection, identity, session, check } = ready
+    const { access, conversation } = turn
+
+    if (session.nativeTurns.has(conversation)) throw unavailable()
+    if (
+      !source?.observe ||
+      access?.instanceId !== id ||
+      turn.revision !== binding.revision ||
+      binding.kind !== undefined
+    )
+      return
+    if (session.histories.has(JSON.stringify([binding.revision, conversation]))) return
+    const adapter = await nativeProviderAdapter(source, {
+      id,
+      identity,
+      revision: binding.revision,
+      connection,
+      turn: { ...turn, access },
+      tools: turn.tools ?? ready.tools,
+      check,
+    })
+
+    if (!adapter) return
+
+    return {
+      ...adapter,
+      run: async (input) => {
+        if (session.nativeTurns.has(conversation)) throw unavailable()
+        session.nativeTurns.add(conversation)
+        await adapter.run(input)
+      },
+    } satisfies NativeToolAdapter
   }
 
   close() {

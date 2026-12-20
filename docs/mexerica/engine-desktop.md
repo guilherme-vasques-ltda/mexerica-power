@@ -28,6 +28,16 @@ unchanged. To turn the guard off without editing preferences, set
 `MEXERICA_ENGINE_CHAT_MODEL_GUARD=0` in the Desktop or embedded Linux host
 process environment and restart that host; unset it to restore the guard.
 
+The native Grok Responses and Gemini GenerateContent adapters are wired into
+Desktop chat but are not enabled in production without a trusted source of live
+operation observations and tool approvals. Only a locally created direct card
+can be selected. Discovery and the compatible tool test do not prove native
+operation on the current binding. For private Gemini requests the Google
+declaration is also required; it authorizes the project but does not prove an
+operation. Existing conversations on the compatible path stay there. The native
+path does not yet restore conversation history, or retry a POST or tool through
+the compatible worker after starting a turn.
+
 Each direct provider can have several numbered connections. Existing direct
 profiles appear as connection 1 without changing their stored credentials or
 runtime IDs. Renaming changes only the profile label. Rotating a key keeps the

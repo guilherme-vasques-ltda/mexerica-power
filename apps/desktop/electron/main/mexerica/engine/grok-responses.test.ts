@@ -47,6 +47,7 @@ const terminal = (output: unknown[], extra: Record<string, unknown> = {}) =>
       total_tokens: 25,
       input_tokens_details: { cached_tokens: 3 },
       output_tokens_details: { reasoning_tokens: 0 },
+      cost_in_usd_ticks: 0,
     },
     output,
     ...extra,
@@ -273,6 +274,7 @@ test('Grok replays locally validated results for two same-name calls, with usage
       cacheReadTokens: 3,
       cacheWriteTokens: null,
       reasoningTokens: 0,
+      costInUsdTicks: 0,
     })
   }
   assert.equal(ids.size, 2)
@@ -486,7 +488,7 @@ test('records terminal counters without forwarding failed output or inventing ab
   f.outcomes.push(() =>
     terminal([call('first', 1)], {
       status: 'incomplete',
-      usage: { input_tokens: 0, output_tokens: -1, total_tokens: '25' },
+      usage: { input_tokens: 0, output_tokens: -1, total_tokens: '25', cost_in_usd_ticks: 73 },
     }),
   )
   await assert.rejects(f.host.turnWithToolExchange(f.id, f.turn, f.adapter.start))
@@ -505,6 +507,7 @@ test('records terminal counters without forwarding failed output or inventing ab
     cacheReadTokens: null,
     cacheWriteTokens: null,
     reasoningTokens: null,
+    costInUsdTicks: 73,
   })
 })
 

@@ -7,7 +7,10 @@ export type Credentials = { NUPHOS_TOKEN: string; MEXERICA_AI_TOKEN?: string }
 type Reply = { id: number; result?: Fields; error?: Fields }
 type Update = {
   method: string
-  params: { sessionId: string; update?: { content?: { text?: string }; snapshot?: Fields } }
+  params: {
+    sessionId: string
+    update?: { content?: { text?: string }; snapshot?: Fields; usage?: Fields }
+  }
 }
 
 export function metadata(credentials: Credentials, team = 'team') {

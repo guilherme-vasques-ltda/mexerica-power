@@ -31,6 +31,7 @@ export function bindingSession() {
   return {
     histories: new Map<string, unknown[] | ResponsesHistory>(),
     toolCalls: new Map<string, Set<string>>(),
+    nativeTurns: new Set<string>(),
     exchanges: new ToolExchange(),
     tokens: 0,
     active: new Map<string, AbortController>(),
@@ -186,6 +187,7 @@ export function runtimeBinding(
     session: {
       histories: Pick<Map<string, unknown>, 'has' | 'delete'>
       toolCalls: Map<string, Set<string>>
+      nativeTurns: Set<string>
     }
   },
   sources: Pick<Sources, 'modelList' | 'cards' | 'vault'>,
@@ -229,6 +231,7 @@ export function runtimeBinding(
 
       session.histories.delete(id)
       session.toolCalls.delete(id)
+      session.nativeTurns.delete(name)
     },
   }
 }

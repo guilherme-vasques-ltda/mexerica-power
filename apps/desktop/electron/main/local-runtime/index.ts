@@ -283,7 +283,7 @@ const legacyCards =
       )
     : undefined
 
-export const embeddedEngine =
+export const embeddedEngine: EngineHost | undefined =
   !engineFile || engineIssue
     ? undefined
     : new EngineHost({
@@ -295,8 +295,18 @@ export const embeddedEngine =
         identity: engineIdentity,
         monitorAccount: () => authSession.context().signal,
         modelList,
+        nativeProviders: {
+          card: (id) => {
+            const off = engineCardsOff(authSession.context().signal)
+
+            return engineCatalog
+              ?.current()
+              ?.profiles.find((row) => row.instanceId === id && row.ready && !off.has(row.card))
+          },
+          googleAuthority: (context, id) => googleAccess.authority(context, id),
+        },
       })
-export const engineCatalog =
+export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
     ? selectionCatalog({
         connections: imageConnections,
