@@ -342,6 +342,18 @@ enum LiveCallModelTests {
         check(LiveCallModel.blocker(offer: noTerms, keys: .read([google])) == .key, "Gemini without geminiTerms asks for a key that can call")
         let insecure = offer?.forOrigin(URL(string: "http://api.example.test")!)
         check(LiveCallModel.blocker(offer: insecure, keys: .read([working])) == .insecure, "a plain-HTTP server says why voice is off")
+        // The car's audio: the default mode without the system's echo cancellation, and the microphone waits while the Bot speaks.
+        check(LiveCallAudioProfile.pick(fromCar: false, routeIsCar: false) == .phone, "a call on the iPhone alone is a phone call")
+        check(LiveCallAudioProfile.pick(fromCar: true, routeIsCar: false) == .car, "the car's own call uses the car's audio")
+        check(LiveCallAudioProfile.pick(fromCar: false, routeIsCar: true) == .car, "a call from the iPhone while its audio goes to the car uses the car's audio")
+        check(LiveCallAudioProfile.phone.voiceChat && LiveCallAudioProfile.phone.voiceProcessing, "the iPhone keeps voice chat and echo cancellation")
+        check(!LiveCallAudioProfile.car.voiceChat && !LiveCallAudioProfile.car.voiceProcessing,
+              "the car never asks for voice chat, directly or through echo cancellation")
+        check(LiveCallAudioProfile.phone.listens(speaking: true, msSinceVoice: 0), "the iPhone hears the person over the Bot's voice")
+        check(LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: nil), "the car hears the person before the Bot ever spoke")
+        check(!LiveCallAudioProfile.car.listens(speaking: true, msSinceVoice: nil), "the car's microphone waits while the Bot speaks")
+        check(!LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: LiveCallAudioProfile.carEchoTailMs - 1), "and a moment after, for the echo")
+        check(LiveCallAudioProfile.car.listens(speaking: false, msSinceVoice: LiveCallAudioProfile.carEchoTailMs), "then it hears again")
         print("live-call-model-tests: ok")
     }
 }

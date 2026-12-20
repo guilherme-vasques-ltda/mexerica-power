@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
 
 import { draftPreloadApi } from './mexerica/draft-preload'
+import { windowCaptureApi } from './mexerica/window-capture-preload'
 import { agentApi } from './preload-parts/api-agent'
 import { appConfigApi } from './preload-parts/api-app-config'
 import { awsApi } from './preload-parts/api-aws'
@@ -53,6 +54,7 @@ const api = {
   ...k8sAppApi,
   ...teamApi,
   ...voiceApi,
+  ...windowCaptureApi,
   ...cloudflareApi,
   ...cloudAccountsApi,
   ...databasesApi,
