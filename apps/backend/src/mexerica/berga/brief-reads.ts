@@ -9,8 +9,18 @@ import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { personalCredentials } from '@/models'
 
+import { config } from '@/config'
+import { db } from '@/lib/db'
+import { ownerKey } from '@/mexerica/personal-notes/store'
 import { DAY } from './brief-policy'
+import {
+  buildRecentMeetingNotesRecap,
+  MAX_PAST_NOTES,
+  MAX_SOURCE_LENGTH,
+} from './brief-meeting-prep'
 import { readDirectorDraft } from './director-brief'
+
+import type { PreMeetingPrep } from './brief-meeting-prep'
 
 import type { BriefPreferences } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
@@ -222,6 +232,37 @@ async function readSources(
   return { calendar, email, git }
 }
 
+async function readMeetingPrep(scope: BriefScope): Promise<PreMeetingPrep> {
+  const server = config.auth.publicBaseUrl
+
+  if (!server) return { bullets: [], sourceNoteIds: [], truncated: false }
+  const owner = ownerKey({ server, teamId: scope.teamId, userId: scope.userId })
+  const rows = await db()
+    .collection<{
+      noteId: string
+      title: string
+      body: string
+      updatedAt: Date
+    }>('mexerica_personal_notes_v1')
+    .find(
+      { owner, category: 'meetings', archived: { $ne: true } },
+      { projection: { _id: 0, noteId: 1, title: 1, body: 1, updatedAt: 1 } },
+    )
+    .sort({ updatedAt: -1 })
+    .limit(MAX_PAST_NOTES)
+    .toArray()
+
+  return buildRecentMeetingNotesRecap(
+    rows.map((row) => ({
+      id: row.noteId,
+      title: row.title,
+      body: row.body.slice(0, MAX_SOURCE_LENGTH),
+      updatedAt:
+        row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
+    })),
+  )
+}
+
 export const defaultDeps: BriefDeps = {
   trigger: checkTrigger,
   gitResource: readGitResource,
@@ -230,4 +271,5 @@ export const defaultDeps: BriefDeps = {
   decisions: countDecisions,
   sources: readSources,
   director: readDirectorDraft,
+  meetingPrep: readMeetingPrep,
 }
