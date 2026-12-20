@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">ব্যাকআপ (ঐচ্ছিক)</string>
+    <string name="mexerica_voice_reserve_help">মূল প্রদানকারী কিছু পাঠানোর আগেই ব্যর্থ হলে, আপনার বেছে নেওয়া অন্য প্রদানকারী অনুরোধটি সামলাতে পারে। আপনি চালু না করা পর্যন্ত বন্ধ থাকে।</string>
+    <string name="mexerica_voice_reserve_off">ব্যাকআপ বন্ধ</string>
+    <string name="mexerica_voice_reserve_on">ব্যাকআপ চালু: %2$s পাঠানোর আগে ব্যর্থ হলে %1$s দায়িত্ব নেবে।</string>
+    <string name="mexerica_voice_reserve_inactive">%1$s দিয়ে ব্যাকআপ বিরতিতে: মূল ভয়েস বা নোটিশ বদলেছে। ব্যবহার করতে আবার অনুমোদন দিন।</string>
+    <string name="mexerica_voice_reserve_none">ব্যাকআপ ব্যবহার করতে অন্য প্রদানকারীর অ্যাকাউন্ট যুক্ত করুন।</string>
+    <string name="mexerica_voice_reserve_setup">ব্যাকআপ সেট করুন</string>
+    <string name="mexerica_voice_reserve_change">ব্যাকআপ বদলান</string>
+    <string name="mexerica_voice_reserve_again">আবার অনুমোদন দিন</string>
+    <string name="mexerica_voice_reserve_turn_off">ব্যাকআপ বন্ধ করুন</string>
+    <string name="mexerica_voice_reserve_destination">ব্যাকআপ প্রদানকারী</string>
+    <string name="mexerica_voice_reserve_activate">ব্যাকআপ চালু করুন</string>
+    <string name="mexerica_voice_reserve_save_first">ব্যাকআপ সেট করার আগে মূল ভয়েস সংরক্ষণ করুন।</string>
+    <string name="mexerica_voice_reserve_all_help">শুধু সেই Bots-এ প্রযোজ্য যাদের সংরক্ষিত মূল ভয়েস %1$s; বাকিগুলো আলাদাভাবে ব্যর্থ হয় এবং যেমন আছে তেমনই থাকে।</string>
+    <string name="mexerica_voice_reserve_undo_note">আগের ব্যাকআপ নিজে থেকে ফিরে আসে না: চাইলে সেট করে আবার অনুমোদন দিন।</string>
+    <string name="mexerica_voice_reserve_notice_title">ব্যাকআপ চালু করবেন?</string>
+    <string name="mexerica_voice_reserve_notice_primary">মূল প্রদানকারী: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">ব্যর্থ হলে ডেটা কে পাবে: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">কী পাঠানো হয়: পড়া হচ্ছে এমন উত্তরের লেখা।</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">কী পাঠানো হয়: মাইক্রোফোনের রেকর্ডিং এবং, ব্যবহার করলে, ডিক্টেশনের শব্দ-ইঙ্গিত।</string>
+    <string name="mexerica_voice_reserve_notice_cost">ব্যবহারের খরচ আপনার %1$s কী-তে নেওয়া হতে পারে।</string>
+    <string name="mexerica_voice_reserve_notice_when">প্রথম চেষ্টায় কোনো ডেটা পাঠানো হয়নি তা নিশ্চিত করা গেলেই কেবল বদল হয়। প্রতিটি প্রদানকারী নিজের নিয়মে ডেটা রাখে।</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">অনুমোদন দিন ও চালু করুন</string>
+    <string name="mexerica_voice_reserve_problem_invalid">এই ব্যাকআপ মূল ভয়েসের সাথে মেলে না। আবার বেছে নিন।</string>
+    <string name="mexerica_voice_reserve_problem_notice">নোটিশটি আবার অনুমোদন করতে হবে।</string>
+    <string name="mexerica_voice_reserve_used_read">ব্যাকআপ পড়েছে (%1$s)।</string>
+    <string name="mexerica_voice_reserve_used_dictation">ব্যাকআপ ডিক্টেশন করেছে (%1$s)।</string>
+</resources>

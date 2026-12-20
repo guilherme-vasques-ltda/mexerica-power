@@ -26,4 +26,9 @@
     <string name="mexerica_voice_used_nowhere">Nada neste servidor usa esta chave ainda.</string>
     <string name="mexerica_voice_use_dictation">Ditado</string>
     <string name="mexerica_voice_use_bot_voice">Voz dos Bots</string>
+    <string name="mexerica_voice_area_speech_title">Fala e texto</string>
+    <string name="mexerica_voice_area_files_title">Transcrição e tradução</string>
+    <string name="mexerica_voice_add_provider">Adicionar um provedor</string>
+    <string name="mexerica_voice_advanced">Avançado</string>
+    <string name="mexerica_voice_advanced_settings">Ajustes avançados</string>
 </resources>

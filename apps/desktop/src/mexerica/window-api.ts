@@ -134,6 +134,8 @@ export type MexericaWindowApi = SealedWindowApi &
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
+  mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void
+  onMexericaBrowserAudibility?(callback: (guestId: number, audible: boolean) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>

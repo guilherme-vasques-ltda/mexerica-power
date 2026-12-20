@@ -31,7 +31,7 @@ struct SpeechVoicePicker: View {
                 .disabled(saving)
                 Button(ReadAloud.shared.readingID == Self.previewID ? String(localized: "Stop preview") : String(localized: "Listen to a preview")) {
                     failure = nil
-                    ReadAloud.shared.toggle(id: Self.previewID, text: String(localized: "Hi! This is the voice that will read the replies to you."),
+                    ReadAloud.shared.toggle(id: Self.previewID, text: String(localized: "Hi, I'm Mexerica! I'm here to help you organize your day and bring your ideas to life."),
                                             session: session, preview: (provider, offer.chosen)) { _ in
                         failure = String(localized: "Could not play the preview")
                     }

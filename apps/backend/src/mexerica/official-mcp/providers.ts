@@ -1,49 +1,19 @@
+import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import titanosReadTools from './titanos-read-tools.json'
+
+import type { OfficialMcpProvider, OfficialMcpProviderId } from './provider-types'
+
+export type { OfficialMcpProvider, OfficialMcpProviderId } from './provider-types'
+
+const TITANOS_ORIGIN = 'https://www.titanos.com.br'
+const HELIUM10_ISSUER = 'https://h10api.pacvue.com/authhub/api/scenarios/mcp'
+const HELIUM10_AUTH = 'https://members.helium10.com/authhub/api/scenarios/mcp'
 
 /**
  * The official remote MCP servers a person can sign in to with their own account (MEP-1032).
  * Every address and endpoint is fixed here: discovery at sign-in only confirms the provider still
  * publishes exactly these, and nothing a client sends can point the flow anywhere else.
  */
-export type OfficialMcpProviderId =
-  'titanos' | 'otto' | 'visor' | 'higgsfield' | 'helium10' | 'junglescout'
-
-export type OfficialMcpProvider = {
-  id: OfficialMcpProviderId
-  name: string
-  /** The MCP endpoint (RFC 8707 resource); the only address the proxy dials for this provider. */
-  resource: string
-  /** Where the provider publishes its RFC 9728 protected resource metadata. */
-  protectedResourceMetadata: string
-  /** Where the provider publishes its RFC 8414 authorization server metadata. */
-  authorizationServerMetadata: string
-  issuer: string
-  authorize: string
-  token: string
-  register: string
-  revoke: string
-  /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
-  issInResponse: boolean
-  /** What is asked for at sign-in: read access only. */
-  scopes: readonly string[]
-  /**
-   * The provider offers only one broad permission, so its read limit is ours alone: the person
-   * accepts that before signing in, and every call stays inside `readTools`.
-   */
-  broadOnly: boolean
-  /**
-   * Tools classified as reading data, from the provider's own documentation or contract. Anything
-   * else is refused until it is classified here; remote annotations are never trusted for this.
-   */
-  readTools: ReadonlySet<string>
-  /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
-  dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
-}
-
-const TITANOS_ORIGIN = 'https://www.titanos.com.br'
-const HELIUM10_ISSUER = 'https://h10api.pacvue.com/authhub/api/scenarios/mcp'
-const HELIUM10_AUTH = 'https://members.helium10.com/authhub/api/scenarios/mcp'
-
 export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, OfficialMcpProvider>> =
   {
     titanos: {
@@ -282,6 +252,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
         'query_org_performance',
       ]),
     },
+    ...contyHimetricaDinzoProviders,
   }
 
 export const OFFICIAL_MCP_PROVIDER_IDS = Object.keys(
