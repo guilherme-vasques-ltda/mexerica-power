@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">झपकी लेना</string>
     <string name="chats_question_dismiss">ख़ारिज करें</string>
     <string name="chats_question_snooze_hour">1 घंटा</string>
-    <string name="chats_question_snooze_tomorrow">कल, 9:00 बजे</string>
-    <string name="chats_question_snooze_monday">अगले सोमवार, 9:00 बजे</string>
+    <string name="chats_question_snooze_tomorrow">कल, %1$s</string>
+    <string name="chats_question_snooze_monday">अगले सोमवार, %1$s</string>
     <string name="chats_question_dismiss_reason">कारण (वैकल्पिक)</string>
     <string name="chats_empty_bot_body">यहीं पर आप और %1$s काम पूरा करते हैं। इस बारे में बात करें कि आप किसमें मदद चाहते हैं, और आप एक साथ कैसे काम करते हैं उसे आकार दें।</string>
     <string name="chats_empty_bot_start">आप %1$s को यह बताकर शुरुआत कर सकते हैं कि आप क्या करना चाहते हैं।</string>
