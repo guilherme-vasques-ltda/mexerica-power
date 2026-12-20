@@ -51,6 +51,7 @@ const TITLE: Record<CalendlyNoticeKind, string> = {
 
 function noticeWhen(notice: CalendlyNotice, language: string | null) {
   const when = noticeTime(notice.start, language, notice.timezone)
+
   return notice.previousStart
     ? `${noticeTime(notice.previousStart, language, notice.timezone)} → ${when}`
     : when
