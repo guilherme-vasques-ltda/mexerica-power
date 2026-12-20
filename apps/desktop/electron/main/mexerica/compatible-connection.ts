@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 
+import { isClaudeCodeSignIn } from './claude-credential.ts'
 import { startCompatibleProviderBridge } from './compatible-provider-bridge.ts'
 
 import type {
@@ -30,6 +31,14 @@ export const typedKey = (value: unknown) => {
   const raw = (value as { apiKey?: unknown }).apiKey
 
   return typeof raw === 'string' ? raw.trim() : ''
+}
+
+export function typedCompatibleKey(value: unknown) {
+  const key = typedKey(value)
+
+  if (isClaudeCodeSignIn(key)) throw new Error('Enter the API key.')
+
+  return key
 }
 
 export const keyFor = async (
@@ -146,8 +155,18 @@ export function compatibleCredentials(
       if (saved?.type !== expected.type || saved.baseUrl !== expected.baseUrl) return null
       if (expected[credentialRef] && saved[credentialRef] !== expected[credentialRef]) return null
       const key = attached(saved, await bindings())?.key
+      const current = savedConnection()
 
-      return typeof key === 'string' && PROVIDER_KEY_PATTERN.test(key) ? key : null
+      if (
+        current?.type !== saved.type ||
+        current.baseUrl !== saved.baseUrl ||
+        current[credentialRef] !== saved[credentialRef]
+      )
+        return null
+
+      return typeof key === 'string' && PROVIDER_KEY_PATTERN.test(key) && !isClaudeCodeSignIn(key)
+        ? key
+        : null
     } catch {
       return null
     }
@@ -168,6 +187,7 @@ export function compatibleCredentials(
 
         return
       }
+      if (isClaudeCodeSignIn(key)) throw new Error('Enter the API key.')
       const { type, baseUrl } = connection
       const ref = randomUUID()
       const previous = attached(saved, await bindings())
