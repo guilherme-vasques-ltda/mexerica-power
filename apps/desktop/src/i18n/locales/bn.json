@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "এই কী কাজ করেনি। এটি পরীক্ষা করুন এবং আবার চেষ্টা করুন.",
   "This key is missing permissions": "এই কীতে অনুমতি কম আছে",
   "This key is not complete.": "এই কী সম্পূর্ণ নয়।",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "এই কী-টি {issuer}-এর বলে মনে হচ্ছে, আর এই ঘরটি {provider}-এর জন্য। সঠিক কী পেস্ট করুন অথবা প্রদানকারী বদলান।",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "এই কী Vercel Token Pass-এর জন্য এবং Vercel-এর পুরো ক্যাটালগের জন্য কাজ করে, যার বিল আলাদাভাবে হয়। অতিরিক্ত চার্জ এড়াতে “Restrict to Token Pass only” অপশন দিয়ে কী তৈরি করুন।",
   "This key works.": "এই কী কাজ করে।",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "এই উত্তরাধিকার ভূমিকা সংযোগ অবসরপ্রাপ্ত এবং Bots এবং কার্য দ্বারা ব্যবহার করা যাবে না৷ আপনার এই ক্লাউড অ্যাকাউন্টে অ্যাক্সেসের প্রয়োজন হলে এটি সরান এবং একটি নিয়মিত ভূমিকা সংযুক্ত করুন।",

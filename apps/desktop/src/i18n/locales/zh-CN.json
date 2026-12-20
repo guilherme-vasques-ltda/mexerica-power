@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "此密钥无法使用。请检查后重试。",
   "This key is missing permissions": "此密钥缺少权限",
   "This key is not complete.": "此密钥不完整。",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "这个密钥看起来来自 {issuer}，而此栏用于 {provider}。请粘贴正确的密钥，或切换提供商。",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "此密钥同时用于 Vercel Token Pass 和 Vercel 的完整目录（单独计费）。为避免额外费用，创建密钥时请选择“Restrict to Token Pass only”选项。",
   "This key works.": "此密钥可用。",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "此旧版角色连接已失效，Bot 和任务无法使用。如需访问此云账号，请将其移除并连接普通角色。",

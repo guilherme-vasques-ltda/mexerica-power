@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "Этот ключ не работал. Проверьте это и попробуйте еще раз.",
   "This key is missing permissions": "У ключа не хватает прав",
   "This key is not complete.": "Этот ключ неполный.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Похоже, этот ключ от {issuer}, а это поле для {provider}. Вставьте нужный ключ или выберите другого поставщика.",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "Этот ключ подходит для Vercel Token Pass и для всего каталога Vercel, который оплачивается отдельно. Чтобы не было лишних списаний, создайте ключ с опцией «Restrict to Token Pass only».",
   "This key works.": "Этот ключ работает.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Это устаревшее ролевое соединение устарело и не может использоваться Bots и задачами. Удалите ее и подключите обычную роль, если вам нужен доступ к этому облачному аккаунту.",

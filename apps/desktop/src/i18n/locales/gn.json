@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "Ko llave ndoikói. Ehecháke ha eñeha’ã jey.",
   "This key is missing permissions": "Ko clave-pe oñeñoty permiso-kuéra",
   "This key is not complete.": "Ko clave ndaha’éi completa.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Ko llave ha’etévaicha {issuer} mba’e, ha ko kuadro {provider}-pe guarã. Emoĩ llave hekopete térã emoambue proveedor.",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "Ko clave oservi Vercel Token Pass-pe ha Vercel catálogo completo-pe, oñemboja’o ambue. Ndaijesyaꞌéi cargo ambue, emoĩ clave “Restrict to Token Pass only” opción-gui.",
   "This key works.": "Ko clave omba’apo.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Ko joaju rol legado ojeretira ha ndaikatúi oipuru Bots ha tembiaporã. Eipe’a ha embojoaju peteĩ tembiapo jepivegua reikotevẽramo jeike ko cuenta arai rehegua.",

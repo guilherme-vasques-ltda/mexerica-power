@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "Dieser Schlüssel hat nicht funktioniert. Überprüfe es und versuche es erneut.",
   "This key is missing permissions": "Diesem Schlüssel fehlen Berechtigungen",
   "This key is not complete.": "Dieser Schlüssel ist nicht vollständig.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Dieser Schlüssel scheint von {issuer} zu sein, und dieses Feld ist für {provider}. Füge den richtigen Schlüssel ein oder wechsle den Anbieter.",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "Dieser Schlüssel gilt für den Vercel Token Pass und für den vollständigen Vercel-Katalog, der separat abgerechnet wird. Um Zusatzkosten zu vermeiden, erstelle den Schlüssel mit der Option „Restrict to Token Pass only“.",
   "This key works.": "Dieser Schlüssel funktioniert.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Diese Legacy-Rollenverbindung wurde eingestellt und kann von Bots und Aufgaben nicht verwendet werden. Entferne es und verbindest du eine reguläre Rolle, wenn du Zugriff auf dieses Cloud-Konto benötigen.",

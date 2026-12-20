@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "यह कुंजी काम नहीं करती. इसकी जांच करें और पुनः प्रयास करें.",
   "This key is missing permissions": "इस कुंजी में अनुमतियाँ कम हैं",
   "This key is not complete.": "यह कुंजी पूर्ण नहीं है.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "यह कुंजी {issuer} की लगती है, और यह फ़ील्ड {provider} के लिए है। सही कुंजी चिपकाएँ या प्रदाता बदलें।",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "यह कुंजी Vercel Token Pass और Vercel के पूरे कैटलॉग के लिए काम करती है, जिसका शुल्क अलग से लगता है। अतिरिक्त शुल्क से बचने के लिए, कुंजी “Restrict to Token Pass only” विकल्प के साथ बनाएँ।",
   "This key works.": "यह कुंजी काम करती है.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "यह लीगेसी भूमिका कनेक्शन समाप्त हो गया है और Bots और कार्यों द्वारा इसका उपयोग नहीं किया जा सकता है। यदि आपको इस क्लाउड खाते तक पहुंच की आवश्यकता है तो इसे हटाएं और एक नियमित भूमिका कनेक्ट करें।",

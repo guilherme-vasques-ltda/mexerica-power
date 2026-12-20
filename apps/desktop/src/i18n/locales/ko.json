@@ -8488,6 +8488,7 @@
   "This key did not work. Check it and try again.": "이 키가 작동하지 않았습니다. 확인 후 다시 시도하세요.",
   "This key is missing permissions": "이 키에 권한이 부족합니다",
   "This key is not complete.": "이 키가 완전하지 않습니다.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "이 키는 {issuer}의 키로 보이지만, 이 칸은 {provider}용입니다. 올바른 키를 붙여 넣거나 제공업체를 바꾸세요.",
   "This key works for the Vercel Token Pass and for Vercel's full catalog, which is billed separately. To avoid extra charges, create the key with “Restrict to Token Pass only”.": "이 키는 Vercel Token Pass와 별도로 청구되는 Vercel 전체 카탈로그에 모두 사용됩니다. 추가 요금을 피하려면 키를 만들 때 “Restrict to Token Pass only” 옵션을 선택하세요.",
   "This key works.": "이 키는 정상입니다.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "이 레거시 역할 연결은 폐기되어 봇과 작업이 사용할 수 없습니다. 이 클라우드 계정에 접근해야 한다면 제거한 후 일반 역할을 연결하세요.",
