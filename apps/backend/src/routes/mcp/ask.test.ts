@@ -275,27 +275,42 @@ describe('nuphos_ask on a teammate’s session', () => {
   })
 })
 
-describe('nuphos_ask with a Bot’s agent token', () => {
-  test('the message is the Bot’s, and the run keeps the agent token', async () => {
+describe('nuphos_ask with a Bot’s or personal CLI token', () => {
+  test('the message is the Bot’s without passing its agent bearer to the run', async () => {
     const principal = { id: 'bot-1', kind: 'agent', userId: ME, teamId: 't1', name: 'Deploy Bot' }
     const bot = { userId: ME, cliToken: { principal, token: 'nup_bot' } } as never
     const sent = nuphosAsk({ prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false }, bot)
 
     expect(body(await sent).status).toBe('running')
-    expect(runs[0]).toMatchObject({ userId: ME, nuphosToken: 'nup_bot' })
+    expect(runs[0]).toMatchObject({ userId: ME })
+    expect(runs[0]).not.toHaveProperty('nuphosToken')
     expect((runs[0]!.messages as { metadata: unknown }[]).at(-1)!.metadata).toMatchObject({
       sender: { type: 'agent', id: 'bot-1', displayName: 'Deploy Bot' },
     })
     finishRun()
   })
 
-  test('a token bound to a Bot starts its run under the person’s run token, not the token itself', async () => {
+  test('the tool handoff does not include a Bot-bound bearer', async () => {
     const principal = { id: 'bot-1', kind: 'agent', teamId: 't1', botSessionId: 'b1', name: 'Bot' }
     const bound = { userId: ME, cliToken: { principal, token: 'nup_bound' } } as never
 
     await nuphosAsk({ prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false }, bound)
 
-    expect(runs[0]!.nuphosToken).not.toBe('nup_bound')
+    expect(runs[0]).not.toHaveProperty('nuphosToken')
+    finishRun()
+  })
+
+  test('a personal CLI token does not pass its bearer to the run', async () => {
+    const personal = {
+      userId: ME,
+      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' }, token: 'nup_me' },
+    } as never
+
+    await nuphosAsk({ prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false }, personal)
+
+    expect(runs[0]).toMatchObject({ userId: ME })
+    expect(runs[0]).not.toHaveProperty('nuphosToken')
+    expect(JSON.stringify(runs[0])).not.toContain('nup_me')
     finishRun()
   })
 })
@@ -541,7 +556,7 @@ const ask = (args: Record<string, unknown>, caller: McpCallContext) =>
 describe('nuphos_ask request_id from a task or an agent token', () => {
   const agentToken = {
     userId: ME,
-    cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' }, token: 'nup_agent' },
+    cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' } },
   } as never
   const callers = [
     ['a task', { userId: ME, agentRun: true } as const],
@@ -592,7 +607,7 @@ describe('nuphos_ask request_id from a task or an agent token', () => {
   test('a personal token answers as its person does', async () => {
     const personal = {
       userId: ME,
-      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' }, token: 'nup_me' },
+      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } },
     } as never
 
     expect(body(await ask(answer, personal))).toMatchObject({ status: 'running' })
@@ -603,7 +618,7 @@ describe('nuphos_ask request_id from a task or an agent token', () => {
 describe('nuphos_ask starting a session from a task or an agent token', () => {
   const agentToken = {
     userId: ME,
-    cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' }, token: 'nup_agent' },
+    cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' } },
   } as never
   const callers = [
     ['a task', { userId: ME, agentRun: true } as const],
@@ -636,7 +651,7 @@ describe('nuphos_ask starting a session from a task or an agent token', () => {
   test('a personal token starts it with Full Access, as its person does', async () => {
     const personal = {
       userId: ME,
-      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' }, token: 'nup_me' },
+      cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } },
     } as never
     const { id } = await startNew({}, personal)
 

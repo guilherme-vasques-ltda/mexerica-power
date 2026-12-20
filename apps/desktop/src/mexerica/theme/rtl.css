@@ -1,0 +1,40 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/*
+ * Right-to-left languages (Urdu) read the other way, so arrows and chevrons that mean
+ * "back", "forward" or "next" point the other way too. `scale` composes with any rotate
+ * a disclosure chevron already has in `transform`.
+ */
+[dir='rtl']
+  :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right) {
+  scale: -1 1;
+}
+
+/* The selected sidebar row's brand line sits on the inline-start edge, as in
+   ardosia.css, classic.css and index.css. */
+html[dir='rtl']:not(.light) [data-sidebar-row][data-selected-row],
+html[dir='rtl']:not(.light) [data-sidebar-row]:not([data-selected-row]) [aria-current='page'] {
+  box-shadow: inset -3px 0 0 rgb(var(--color-line-brand));
+}
+html[dir='rtl'][data-mexerica-style='classic'] [data-sidebar-row][data-selected-row],
+html[dir='rtl'][data-mexerica-style='classic']
+  [data-sidebar-row]:not([data-selected-row])
+  [aria-current='page'] {
+  box-shadow: inset -3px 0 0 rgb(var(--color-action-primary));
+}
+html[dir='rtl'].light:not([data-mexerica-style='classic'])
+  [data-sidebar-row][data-selected-row]:not(.theme-dark, .theme-dark *),
+html[dir='rtl'].light:not([data-mexerica-style='classic'])
+  [data-sidebar-row]:not([data-selected-row])
+  [aria-current='page']:not(.theme-dark, .theme-dark *) {
+  box-shadow: inset -3px 0 0 rgb(var(--color-action-primary));
+}
+
+/* What people and Bots write, and a service's own name, take the direction of their
+   first letter, so Latin text inside Urdu keeps its punctuation and clips at its end. */
+[dir='rtl'] .message-response :is(p, li, h1, h2, h3, h4, h5, h6, blockquote) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+[dir='rtl'] .plugin-tile-name {
+  unicode-bidi: plaintext;
+}

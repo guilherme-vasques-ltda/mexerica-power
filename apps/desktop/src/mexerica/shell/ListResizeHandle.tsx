@@ -18,7 +18,7 @@ export function ListResizeHandle({
     <div
       onMouseDown={onStart}
       data-list-resize-handle=""
-      className="list-card-resize group absolute -right-2 z-10 flex w-2.5 cursor-col-resize items-center justify-center"
+      className="list-card-resize group absolute -end-2 z-10 flex w-2.5 cursor-col-resize items-center justify-center"
     >
       <div
         aria-hidden

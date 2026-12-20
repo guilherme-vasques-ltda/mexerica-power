@@ -27,7 +27,7 @@ fun StatusBadge(status: String, modifier: Modifier = Modifier) {
     }
     val tint = when (status) {
         "proposed", "approved", "executing" -> MaterialTheme.colorScheme.primary
-        "completed" -> Color(0xFF2E7D32)
+        "completed" -> if (ai.nuphos.android.ui.theme.LocalDarkTheme.current) ai.nuphos.android.ui.theme.SuccessDark else ai.nuphos.android.ui.theme.SuccessLight
         "failed" -> MaterialTheme.colorScheme.error
         "rejected", "cancelled" -> MaterialTheme.colorScheme.outline
         else -> MaterialTheme.colorScheme.tertiary

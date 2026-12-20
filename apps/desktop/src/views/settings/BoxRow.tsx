@@ -44,6 +44,7 @@ import { useComputerUpdate } from './useComputerUpdate'
 import type { AgentDevice } from '../../api'
 import type { LocalAgentProvider } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
+import { friendlyComputerName } from '../../mexerica/computers/computer-name'
 
 /** One machine in the Boxes list: its state, its agents and what can be done to it. */
 export function BoxRow({
@@ -142,7 +143,7 @@ export function BoxRow({
         <div className="min-w-0 flex-[1_1_13rem] space-y-1">
           <ComputerName here={thisComputer}>
             <InlineRename
-              value={device.label}
+              value={friendlyComputerName(device.label)}
               canEdit={manage}
               editing={renaming}
               onEditingChange={setRenaming}

@@ -16,7 +16,7 @@ test('reads each offered provider with its models, voices and the person’s cho
 })
 
 test('a provider this app does not know is left out, and a broken entry fails the answer', () => {
-  assert.deepEqual(parseSpeechVoices({ voices: { xai, elevenlabs: { voices: 1 } } }), { xai })
+  assert.deepEqual(parseSpeechVoices({ voices: { xai, deepgram: { voices: 1 } } }), { xai })
   for (const broken of [
     null,
     { voices: [] },
@@ -26,6 +26,37 @@ test('a provider this app does not know is left out, and a broken entry fails th
     { voices: { openai: { ...openai, chosen: { model: 4, voice: 'marin' } } } },
   ])
     assert.throws(() => parseSpeechVoices(broken), JSON.stringify(broken))
+})
+
+const elevenlabs = {
+  models: ['eleven_v4_turbo', 'eleven_v4'],
+  voices: ['AccountVoice0001', 'AccountVoice0002'],
+  chosen: { model: 'eleven_v4_turbo', voice: 'AccountVoice0001' },
+}
+
+test('voices of the person’s own account come with their names; a server before them has none', () => {
+  const named = { ...elevenlabs, labels: { AccountVoice0001: 'Rachel', AccountVoice0002: 'Adam' } }
+
+  assert.deepEqual(parseSpeechVoices({ voices: { elevenlabs: named } }), { elevenlabs: named })
+  assert.deepEqual(parseSpeechVoices({ voices: { elevenlabs, xai } }), { elevenlabs, xai })
+  assert.equal(voiceLabel('AccountVoice0002', named.labels), 'Adam')
+})
+
+test('a name for a voice not listed, or not plain short text, is left out', () => {
+  const labels = {
+    AccountVoice0001: 'Rachel',
+    AccountVoice0002: 'x'.repeat(81),
+    Elsewhere000001: 'Other',
+    AccountVoice0003: 4,
+  }
+
+  assert.deepEqual(parseSpeechVoices({ voices: { elevenlabs: { ...elevenlabs, labels } } }), {
+    elevenlabs: { ...elevenlabs, labels: { AccountVoice0001: 'Rachel' } },
+  })
+  assert.deepEqual(
+    parseSpeechVoices({ voices: { elevenlabs: { ...elevenlabs, labels: ['Rachel'] } } }),
+    { elevenlabs },
+  )
 })
 
 test('a saved choice is read as the server confirms it', () => {

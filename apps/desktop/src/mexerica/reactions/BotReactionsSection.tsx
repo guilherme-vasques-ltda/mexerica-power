@@ -5,7 +5,7 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { useBotReactionsPreference, useReactionCapabilities, useSetBotReactions } from './state'
 
 /** The person's switch for the bot's reactions and emoji. People's own reactions stay on. */
-export function BotReactionsSection({ userId }: { userId: string }) {
+export function BotReactionsSection({ userId, sub }: { userId: string; sub?: boolean }) {
   const { botReactionsSetting } = useReactionCapabilities()
   const preference = useBotReactionsPreference(userId, botReactionsSetting)
   const save = useSetBotReactions(userId)
@@ -15,6 +15,7 @@ export function BotReactionsSection({ userId }: { userId: string }) {
   return (
     <div>
       <SectionHeader
+        sub={sub}
         title={t('Bot reactions and emoji')}
         description={t(
           'Bots react to your messages with emoji, use emoji in their replies and see how you reacted to theirs. Turn it off for plain-text replies with no reactions from bots. You can still react to messages.',

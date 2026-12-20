@@ -3,6 +3,7 @@ package ai.nuphos.android.model
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.ui.agent.ResetsIn
 import kotlinx.serialization.Serializable
@@ -119,6 +120,8 @@ data class ChannelPost(
     val reactions: List<MessageReaction> = emptyList(),
     /** The Nuphos objects it names, as cards under its words (#6602). */
     val refs: List<EntityRef> = emptyList(),
+    /** Posted by a removed person (MEP-1272). */
+    val removed: Boolean = false,
 ) {
     fun isMine(viewerId: String?): Boolean = !isAgent && viewerId != null && senderId == viewerId
 
@@ -139,7 +142,8 @@ data class ChannelPost(
             if (type != "user" && type != "agent" && !record) return null
             val senderId = sender["id"]?.stringValue
                 ?.takeIf { it.isNotEmpty() } ?: return null
-            val name = sender["displayName"]?.stringValue?.takeIf { it.isNotBlank() } ?: return null
+            val name = RemovedPerson.name(sender)?.takeIf { it.isNotBlank() } ?: return null
+            val removed = RemovedPerson.isRemoved(sender)
             val display = TransferUpload.display(message.parts)
             val attached = message.parts.mapNotNull { part ->
                 (part as? ChatPart.Other)?.value?.takeIf { it["type"]?.stringValue == "transfer-download" }
@@ -160,10 +164,10 @@ data class ChannelPost(
                 reply["text"]?.stringValue?.takeIf { it.isNotEmpty() }?.let { ChannelReply(reply["id"]?.stringValue, author, it) }
             }
             return ChannelPost(message.id, senderId, type == "agent", name,
-                SenderAvatar.trusted(sender["avatarURL"]?.stringValue), text, display.uploads, downloads, sentAt, replyTo = replyTo, runtime = sender["agentRuntime"]?.stringValue,
+                SenderAvatar.trusted(sender["avatarURL"]?.stringValue)?.takeUnless { removed }, text, display.uploads, downloads, sentAt, replyTo = replyTo, runtime = sender["agentRuntime"]?.stringValue,
                 isRecord = record,
                 inboxRequest = metadata["requestId"]?.stringValue?.takeIf { metadata["answeredIn"]?.stringValue == "inbox" && it.isNotEmpty() },
-                reactions = message.reactions, refs = refs)
+                reactions = message.reactions, refs = refs, removed = removed)
         }
 
         /** The posts still on their way: the chat has not returned them yet. */
@@ -180,7 +184,8 @@ data class ChannelPost(
         /** Posts, the loop guard's lines and the typing bubble, in the order they happened. */
         fun items(posts: List<ChannelPost>, events: List<AgentConversationDetail.TimelineEvent>,
                   typing: List<ChannelAgent>, questions: List<BotQuestion> = emptyList(),
-                  cards: List<Pair<Instant, ToolCard>> = emptyList()): List<ChannelItem> {
+                  cards: List<Pair<Instant, ToolCard>> = emptyList(),
+                  fallback: ChannelAgent? = null): List<ChannelItem> {
             data class Timed(val at: Instant, val order: Int, val item: ChannelItem)
             val rows = mutableListOf<Timed>()
             var previous: Instant? = null
@@ -217,7 +222,11 @@ data class ChannelPost(
             }
             cards.forEach { (at, card) -> rows += Timed(at, rows.size, ChannelItem.Card(card)) }
             val sorted = rows.sortedWith(compareBy<Timed>({ it.at }, { it.order })).map { it.item }
-            return if (typing.isEmpty()) sorted else sorted + ChannelItem.Typing(typing)
+            return when {
+                typing.isNotEmpty() -> sorted + ChannelItem.Typing(typing)
+                fallback != null -> sorted + ChannelItem.Typing(listOf(fallback), fallback = true)
+                else -> sorted
+            }
         }
     }
 }
@@ -246,8 +255,8 @@ sealed class ChannelItem {
     data class AnsweredInInbox(val post: ChannelPost) : ChannelItem() { override val key get() = "answered.${post.id}" }
     /** A record Nuphos left in the chat: an answer to a question, or a new owner. */
     data class Record(override val key: String, val text: String) : ChannelItem()
-    /** Agents in a turn right now. */
-    data class Typing(val agents: List<ChannelAgent>) : ChannelItem() { override val key get() = "typing" }
+    /** Agents in a turn right now, or a 1:1 Bot working without a live typing line. */
+    data class Typing(val agents: List<ChannelAgent>, val fallback: Boolean = false) : ChannelItem() { override val key get() = "typing" }
     /** In a Bot's chat: a question the Bot or an agent under it waits on. */
     data class Question(val question: BotQuestion) : ChannelItem() { override val key get() = "question.${question.id}" }
     /** In a Bot's chat: an artifact or chart the Bot made in its own conversation, for a viewer who may open it. */

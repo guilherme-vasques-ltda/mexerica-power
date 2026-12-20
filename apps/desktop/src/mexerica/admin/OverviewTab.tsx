@@ -1,6 +1,7 @@
 import { Block, Loaded, Stat, StatGrid } from './parts'
 import { adminText } from './text'
 import { useAdminOverview, useAdminSummary } from './use-admin'
+import { XBotBlock } from './XBotBlock'
 
 const ratio = (part: number, whole: number) =>
   whole > 0 ? `${String(Math.round((part / whole) * 100))}%` : '—'
@@ -68,6 +69,7 @@ export function OverviewTab() {
           )}
         </Loaded>
       </Block>
+      <XBotBlock />
     </>
   )
 }

@@ -1,0 +1,91 @@
+// What skill packs and skill links keep, for the registry.
+import { db } from '@/lib/db'
+
+import { sweepSkillNotices } from '../live-teams'
+
+import { escape, sameTeam } from './sign-in-erasure'
+
+import type { TeamDataEntry } from './registry'
+
+const collection = (name: string) =>
+  db().collection<{ _id: string } & Record<string, unknown>>(name)
+
+/** A skill scope's own id prefix: the team's (`teams/<team>`) or one person's in any team. */
+const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`, 'i')
+const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
+
+const PUBLIC_PACK = 'It holds only a public pack id and what its source repository showed'
+
+export const SKILLS_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_skill_pack_installs',
+    holds: 'Which skill pack and commit each installed skill came from',
+    exported: false,
+    why: 'Skills travel in the ZIP without their pack record',
+    eraseTeam: (teamId) =>
+      collection('mexerica_skill_pack_installs').deleteMany({ _id: teamScope(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_skill_pack_installs').deleteMany({ _id: personScope(userId) }),
+  },
+  {
+    collection: 'mexerica_skill_pack_updates',
+    holds: 'Pack updates waiting for a team or a person, and who saw them',
+    exported: false,
+    why: 'A notice of this server',
+    eraseTeam: (teamId) =>
+      collection('mexerica_skill_pack_updates').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: async (userId) => {
+      await collection('mexerica_skill_pack_updates').deleteMany({ _id: personScope(userId) })
+      await collection('mexerica_skill_pack_updates').updateMany(
+        { $or: [{ userIds: userId }, { seenBy: userId }] },
+        { $pull: { userIds: userId, seenBy: userId } } as never,
+      )
+    },
+    sweep: sweepSkillNotices,
+  },
+  {
+    collection: 'mexerica_skill_pack_reviews',
+    holds: 'A pack install or update a person is reviewing',
+    exported: false,
+    why: 'A short-lived request',
+    expiresWithin: '30 minutes',
+  },
+  {
+    collection: 'mexerica_skill_pack_locks',
+    holds: 'Which skills a pack write holds',
+    exported: false,
+    why: 'A short-lived lock',
+    expiresWithin: 'its lease, 10 minutes',
+  },
+  {
+    collection: 'mexerica_skill_pack_commits',
+    holds: 'Which commits of each pack were offered',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: PUBLIC_PACK,
+  },
+  {
+    collection: 'mexerica_skill_pack_checks',
+    holds: "When each pack's source was last checked",
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: PUBLIC_PACK,
+  },
+  {
+    collection: 'mexerica_skill_links',
+    holds: 'How each skill linked to GitHub takes new versions, and the newest one found',
+    exported: false,
+    why: 'Skills travel in the ZIP without their GitHub link',
+    eraseTeam: (teamId) =>
+      collection('mexerica_skill_links').deleteMany({ _id: teamScope(teamId) }),
+    eraseAccount: (userId) =>
+      collection('mexerica_skill_links').deleteMany({ _id: personScope(userId) }),
+  },
+  {
+    collection: 'mexerica_skill_link_checks',
+    holds: 'When each public GitHub source of linked skills was last checked',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only a public repository, branch and commit',
+  },
+]

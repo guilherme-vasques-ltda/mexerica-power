@@ -27,9 +27,9 @@ test('the Voice screen of every app says what the spoken answers may carry, in e
     (entry) => entry.stringUnit.value,
   )
 
-  assert.equal(desktop.length, 9)
-  assert.equal(android.length, 11)
-  assert.equal(ios.length, 9)
+  assert.equal(desktop.length, 20)
+  assert.equal(android.length, 22)
+  assert.equal(ios.length, 20)
   for (const text of [...desktop, ...android, ...ios]) assert.ok(text && text.length > 40)
   assert.ok(read('desktop/src/mexerica/voice/VoiceSettingsSection.tsx').includes(NOTICE))
   assert.ok(read('ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift').includes(NOTICE))

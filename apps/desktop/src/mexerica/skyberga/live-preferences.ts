@@ -1,5 +1,9 @@
 // Live permission belongs to one fully specified provider, source and media selection.
-import { isLiveConfig, resolveLiveConfig } from '../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  isLiveCapCents,
+  isLiveConfig,
+  resolveLiveConfig,
+} from '../../../../../packages/skyberga/src/v1.4.ts'
 
 export function sameLiveConfig(left: unknown, right: unknown) {
   const a = resolveLiveConfig(left)
@@ -20,6 +24,7 @@ export function sameLiveConfig(left: unknown, right: unknown) {
 export function validLivePatch(patch: Record<string, unknown>) {
   if (Object.hasOwn(patch, 'liveConfig') && !isLiveConfig(patch.liveConfig)) return false
   if (Object.hasOwn(patch, 'liveConsent') && typeof patch.liveConsent !== 'boolean') return false
+  if (Object.hasOwn(patch, 'liveCapCents') && !isLiveCapCents(patch.liveCapCents)) return false
   if (patch.liveConsent === true)
     return (
       Reflect.ownKeys(patch).length === 2 &&

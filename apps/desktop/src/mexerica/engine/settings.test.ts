@@ -13,7 +13,7 @@ test('a bundled engine remains read-only even when its installation report is in
 
   assert.deepEqual(engineDetails(instance), {
     embedded: true,
-    description: 'Mexerica Engine — included and tested',
+    description: 'Built-in AI — included and tested',
   })
 })
 

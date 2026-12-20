@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">ভল্ট</string>
+    <string name="vault_intro">গোপন তথ্য রাখুন যা শুধু অনুমোদিত ডিভাইস পড়তে পারবে।</string>
+    <string name="vault_load_failed">আপনার ভল্ট লোড করা যায়নি।</string>
+    <string name="vault_failed">কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="vault_changed">অন্য ডিভাইসে বদলেছে। আবার চেষ্টা করুন।</string>
+    <string name="vault_unlock">ভল্ট আনলক করুন</string>
+    <string name="vault_set_up">এই ফোন সেট করুন</string>
+    <string name="vault_set_up_body">এই ফোন ভল্টে যোগ করুন।</string>
+    <string name="vault_needs_lock">ভল্টের জন্য স্ক্রিন লক সেট করুন।</string>
+    <string name="vault_devices">ডিভাইস</string>
+    <string name="vault_this_device">%1$s (এই ফোন)</string>
+    <string name="vault_waiting">অনুমোদনের অপেক্ষায়</string>
+    <string name="vault_waiting_note">ভল্টে থাকা ডিভাইস থেকে এই ফোন অনুমোদন করুন।</string>
+    <string name="vault_approve">অনুমোদন করুন</string>
+    <string name="vault_approve_title">%1$s অনুমোদন করবেন?</string>
+    <string name="vault_approve_body">কোডটি অন্য ডিভাইসের সাথে মিললেই অনুমোদন করুন:\n\n%1$s</string>
+    <string name="vault_remove">সরান</string>
+    <string name="vault_remove_title">আপনার ভল্ট থেকে %1$s সরাবেন?</string>
+    <string name="vault_remove_body">এটি আর নতুন আইটেম পাবে না।</string>
+    <string name="vault_items">আইটেম</string>
+    <string name="vault_empty">তোমার ভল্ট খালি।</string>
+    <string name="vault_shared_with">%1$s এর সাথে শেয়ার করা হয়েছে</string>
+    <string name="vault_add">আইটেম যোগ করুন</string>
+    <string name="vault_edit">সম্পাদনা করুন</string>
+    <string name="vault_save">সংরক্ষণ করুন</string>
+    <string name="vault_show">দেখান</string>
+    <string name="vault_hide">লুকান</string>
+    <string name="vault_copy">কপি</string>
+    <string name="vault_delete">মুছে দিন</string>
+    <string name="vault_delete_title">%1$s মুছবেন?</string>
+    <string name="vault_delete_body">প্রতিটি ডিভাইস এটি হারায়। এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
+    <string name="vault_name">নাম</string>
+    <string name="vault_name_rules">অক্ষর, সংখ্যা, “.”, “_” বা “-”, সর্বোচ্চ 128।</string>
+    <string name="vault_value">মান</string>
+    <string name="vault_too_large">সর্বোচ্চ 64 KiB।</string>
+    <string name="vault_key_lost">এই ফোনের কী আর কাজ করছে না। সরিয়ে আবার সেট করুন।</string>
+    <string name="vault_backend_old">আপনার Nuphos সার্ভার এখনো ফোন থেকে যোগ করা সমর্থন করে না।</string>
+</resources>

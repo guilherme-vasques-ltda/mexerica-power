@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { Shield } from 'lucide-react'
+
 import { filterSettingsNavGroups, settingsNavGroups } from '../../views/settings/settingsNav.ts'
 import { withManagementSettings } from '../admin/settings-nav.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
-import { withReactionSettings } from '../reactions/settings-nav.ts'
+import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {
+  APPEARANCE_PARTS,
+  APPEARANCE_SECTION,
   APPROVALS_SECTION,
   BOTS_SECTION,
   CONNECTORS_SECTION,
@@ -16,6 +20,8 @@ import {
   FILES_SECTION,
   HELP_SECTION,
   NOTICES_SECTION,
+  PROJECTS_SECTION,
+  resolveSection,
   unifiedSettingsGroups,
 } from './catalog.ts'
 
@@ -48,7 +54,8 @@ test('one Settings list holds every section of User and Team settings, each once
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const keys = keysOf(groups)
 
-  for (const key of old) assert.ok(keys.includes(key), `${key} is still in Settings`)
+  for (const key of old.filter((oldKey) => !(oldKey in APPEARANCE_PARTS)))
+    assert.ok(keys.includes(key), `${key} is still in Settings`)
   assert.equal(new Set(keys).size, keys.length)
   assert.ok(!groups.some((group) => group.title === 'More'), 'nothing falls outside the layout')
 })
@@ -60,7 +67,7 @@ test('the sections come in plain words, in the agreed order', () => {
       'You',
       'Team',
       'Bots',
-      'AI and engines',
+      'AI and voice',
       'Computers',
       'Connections',
       'Privacy and security',
@@ -71,17 +78,18 @@ test('the sections come in plain words, in the agreed order', () => {
   )
 })
 
-test('what moved: preferences into You, engines into AI, the computers together', () => {
+test('what moved: preferences into You, AI for Bots with voice, the computers together', () => {
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
   assert.equal(groupOf('preferences.instructions'), 'You')
-  assert.equal(groupOf(NOTICES_SECTION), 'You')
-  assert.equal(groupOf(ENGINES_SECTION), 'AI and engines')
-  assert.equal(groupOf('account.voice'), 'AI and engines')
+  assert.equal(groupOf(APPEARANCE_SECTION), 'You')
+  assert.equal(groupOf('device.connectAi'), 'AI and voice')
+  assert.equal(groupOf('account.voice'), 'AI and voice')
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
-  assert.equal(groupOf(CONNECTORS_SECTION), 'Connections')
+  assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')
+  assert.equal(groupOf('workspace.webhooks'), 'Connections')
   assert.equal(groupOf('account.vault'), 'Privacy and security')
   assert.equal(groupOf(APPROVALS_SECTION), 'Bots')
   assert.equal(groupOf(HELP_SECTION), 'Help')
@@ -90,9 +98,9 @@ test('what moved: preferences into You, engines into AI, the computers together'
 test("BERGA's sections and Files show only when the server offers them", () => {
   const none = keysOf(unifiedSettingsGroups(everything(), { berga: false, files: false }))
 
-  for (const key of [NOTICES_SECTION, APPROVALS_SECTION, FILES_SECTION])
+  for (const key of [APPROVALS_SECTION, FILES_SECTION])
     assert.ok(!none.includes(key), `${key} hidden`)
-  for (const key of [BOTS_SECTION, ENGINES_SECTION, CONNECTORS_SECTION, HELP_SECTION])
+  for (const key of [BOTS_SECTION, 'device.connectAi', HELP_SECTION])
     assert.ok(none.includes(key), `${key} always there`)
 })
 
@@ -103,8 +111,11 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('my preferences').includes('preferences.instructions'))
   assert.ok(found('local exec').includes('device.localExec'))
   assert.ok(found('terminal').includes('workspace.computers'))
-  assert.ok(found('quiet hours').includes(NOTICES_SECTION))
-  assert.ok(found('claude code').includes(ENGINES_SECTION))
+  assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
+  assert.ok(found('emoji').includes(APPEARANCE_SECTION))
+  assert.ok(found('claude code').includes('device.connectAi'))
+  assert.ok(found('engines').includes('device.connectAi'))
+  assert.ok(found('connect your ai').includes('device.connectAi'))
   assert.ok(found('keyboard').includes(HELP_SECTION))
   assert.deepEqual(found('privacy and security'), [
     'account.authentication',
@@ -121,4 +132,62 @@ test('a word typed without its accents finds the accented one', () => {
   const unified = unifiedSettingsGroups(groups, { berga: false, files: false })
 
   assert.ok(keysOf(filterSettingsNavGroups(unified, 'aparencia')).includes('device.appearance'))
+})
+
+test('Notices and focus and Bot reactions are no longer in the list, and nothing falls under More', () => {
+  const keys = keysOf(unifiedSettingsGroups(everything(), ALL_OFFERS))
+
+  for (const key of [NOTICES_SECTION, BOT_REACTIONS_SECTION])
+    assert.ok(!keys.includes(key), `${key} left the list`)
+})
+
+test('an old link to those sections lands on Appearance, at the right part', () => {
+  assert.deepEqual(resolveSection(NOTICES_SECTION), {
+    section: APPEARANCE_SECTION,
+    anchor: 'settings-notices',
+  })
+  assert.deepEqual(resolveSection(BOT_REACTIONS_SECTION), {
+    section: APPEARANCE_SECTION,
+    anchor: 'settings-bot-reactions',
+  })
+  assert.deepEqual(resolveSection(HELP_SECTION), { section: HELP_SECTION })
+})
+
+test('Connect your AI and Engines are one screen, AI for Bots', () => {
+  const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
+  const items = groups.flatMap((group) => group.items)
+
+  assert.equal(items.find((item) => item.key === 'device.connectAi')?.label, 'AI for Bots')
+  assert.ok(!items.some((item) => item.key === ENGINES_SECTION))
+})
+
+test('Authentication is now Security, with a shield, and the old words still find it', () => {
+  const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
+  const item = groups
+    .flatMap((group) => group.items)
+    .find((i) => i.key === 'account.authentication')
+
+  assert.equal(item?.label, 'Security')
+  assert.equal(item?.icon, Shield)
+  for (const query of ['security', 'authentication', 'passkeys', 'recovery codes', 'two-factor'])
+    assert.ok(
+      keysOf(filterSettingsNavGroups(groups, query)).includes('account.authentication'),
+      query,
+    )
+})
+
+test('Projects shows under Team only where the server has the management page', () => {
+  const keys = (projects: boolean) =>
+    unifiedSettingsGroups(everything(), { berga: false, files: false, projects })
+      .find((group) => group.title === 'Team')
+      ?.items.map((item) => item.key) ?? []
+
+  assert.equal(keys(false).includes(PROJECTS_SECTION), false)
+  assert.equal(keys(true).includes(PROJECTS_SECTION), true)
+  const found = filterSettingsNavGroups(
+    unifiedSettingsGroups(everything(), { berga: false, files: false, projects: true }),
+    'reposit',
+  ).flatMap((group) => group.items.map((item) => item.key))
+
+  assert.equal(found.includes(PROJECTS_SECTION), true)
 })

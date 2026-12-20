@@ -7,6 +7,7 @@ import { backendFailure, tagRequest } from '../fetch-error.ts'
 
 import { activeLocaleCode } from '../main/i18n.ts'
 import { buildAtlasError } from './error.ts'
+import { assertSafeRequestRoute } from './request-path.ts'
 
 import type { SignedIn } from '../account-request.ts'
 
@@ -27,6 +28,7 @@ export async function fetchWithRetry(
   init: RequestInit,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<Response> {
+  assertSafeRequestRoute(route)
   const attempts = 3
   const backoffMs = [500, 1500]
   let lastErr: unknown
@@ -64,6 +66,7 @@ export async function call<T>(
   body?: unknown,
   opts?: { retry?: boolean; timeoutMs?: number; account?: SignedIn; noRedirect?: boolean },
 ): Promise<T> {
+  assertSafeRequestRoute(route)
   const account = opts?.account ?? (await signedIn())
 
   stillCurrent(account)
@@ -136,6 +139,7 @@ export async function call<T>(
 }
 
 export async function callText(method: string, route: string): Promise<string> {
+  assertSafeRequestRoute(route)
   const account = await signedIn()
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
@@ -164,6 +168,7 @@ export async function callMultipart<T>(
   file: { filename: string; bytes: Uint8Array; contentType?: string },
   opts?: { timeoutMs?: number },
 ): Promise<T> {
+  assertSafeRequestRoute(route)
   const account = await signedIn()
   const form = new FormData()
 

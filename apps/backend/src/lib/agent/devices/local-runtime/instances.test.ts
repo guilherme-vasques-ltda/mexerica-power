@@ -1,6 +1,7 @@
 import { expect, spyOn, test } from 'bun:test'
 
 import { setLocalMemoryProtection } from '@/lib/claude-code-preview/computer-app-update'
+import { setLocalComputerAccess } from '@/mexerica/computer-access/instances-access'
 
 import { createLocalTunnelBus } from './bus'
 import { attachRuntimeTunnel } from './holder'
@@ -310,6 +311,22 @@ test('the card’s switch reaches the computer, and its answer comes back throug
     { method: 'autoInstall', enabled: false },
     { method: 'memoryProtection', enabled: true, stopDocker: false },
   ])
+})
+
+test('the computer access switches and the resume come back through the tunnel (MEP-1241)', async () => {
+  const { deps, requests } = await answering(() => ({
+    ok: true,
+    computerAccess: { screen: true, apps: false, terminal: true },
+    computerPreferences: { avoidBrowsers: false, askEachApp: false, phoneResume: true },
+    computerPaused: false,
+  }))
+
+  expect(await setLocalComputerAccess(target, { paused: false }, { deps })).toEqual({
+    screen: true,
+    apps: false,
+    terminal: true,
+  })
+  expect(requests).toEqual([{ method: 'computerAccess', paused: false }])
 })
 
 test('a computer that answers without the switch is an invalid answer', async () => {

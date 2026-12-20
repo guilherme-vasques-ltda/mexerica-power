@@ -21,7 +21,7 @@ import { readProject } from './service'
 
 import type { OwnsThread } from './area-refs'
 import type { ProjectDeps } from './service'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from './route-env'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }

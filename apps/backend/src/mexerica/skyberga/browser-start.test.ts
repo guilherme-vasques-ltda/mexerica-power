@@ -78,6 +78,9 @@ async function setup(
         }
       },
     }),
+    async () => {
+      ops.push('mark')
+    },
   )[0]!()
 
   return { run: module.handlers(ctx).skyberga_browser!, grant, ops, checks }
@@ -90,6 +93,7 @@ test('provision from the owner grant, check the exact empty tab twice and verify
 
   expect(reply.structuredContent).toMatchObject({ status: 'completed', target, browser: page })
   expect(ops.filter((op) => op !== 'status')).toEqual([
+    'mark',
     'prepareBrowser',
     'browser',
     'gate',

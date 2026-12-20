@@ -11,4 +11,25 @@
     <string name="mexerica_tool_running_subtask">กำลังเรียกใช้งานย่อย</string>
     <string name="mexerica_tool_updating_todos">กำลังอัปเดตรายการสิ่งที่ต้องทำ</string>
     <string name="mexerica_tool_using_tool">กำลังใช้เครื่องมือ</string>
+
+    <string name="mexerica_tool_linear_accounts">ดูบัญชี Linear</string>
+    <string name="mexerica_tool_linear_search_issues">ค้นหา issue ของ Linear</string>
+    <string name="mexerica_tool_linear_get_issue">อ่าน issue ของ Linear</string>
+    <string name="mexerica_tool_linear_list_comments">อ่านความคิดเห็นของ Linear</string>
+    <string name="mexerica_tool_linear_my_issues">ดู issue ของฉันใน Linear</string>
+    <string name="mexerica_tool_linear_team_context">อ่านทีมของ Linear</string>
+    <string name="mexerica_tool_linear_list_projects">แสดงรายการโปรเจกต์ Linear</string>
+    <string name="mexerica_tool_linear_get_project">อ่านโปรเจกต์ Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">แสดงรายการรอบของ Linear</string>
+    <string name="mexerica_tool_linear_create_issue">สร้าง issue ใน Linear</string>
+    <string name="mexerica_tool_linear_create_label">สร้างป้ายใน Linear</string>
+    <string name="mexerica_tool_linear_project_update">โพสต์อัปเดตโปรเจกต์ Linear</string>
+    <string name="mexerica_tool_linear_comment">แสดงความคิดเห็นใน issue ของ Linear</string>
+    <string name="mexerica_tool_linear_update_issue">แก้ไข issue ของ Linear</string>
+    <string name="mexerica_tool_linear_set_status">เปลี่ยนสถานะ issue ของ Linear</string>
+    <string name="mexerica_tool_linear_set_labels">เปลี่ยนป้ายของ issue Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">ย้าย issue ของ Linear</string>
+    <string name="mexerica_tool_linear_link_pr">เชื่อม pull request กับ Linear</string>
+    <string name="mexerica_tool_linear_relate_issues">เชื่อมโยง issue ของ Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">เชื่อม issue ของ Linear กับบทสนทนา</string>
 </resources>

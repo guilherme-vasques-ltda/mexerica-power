@@ -91,4 +91,17 @@ describe('vendored prompt files', () => {
     expect(prompt).toContain('Never ask them to send the code to you in chat or on a decision card')
     expect(prompt).toContain('## Writing for others')
   })
+
+  // A Bot that does not know it can reach a teammate's Bot pretends it did (#7312).
+  it('tells the agent it can reach a teammate or their Bot', async () => {
+    const { prompt } = await getSystemPrompt('en')
+
+    expect(prompt).toContain('`team_directory`')
+    expect(prompt).toContain('`channel_create`')
+    expect(prompt).toContain(
+      'If you already share a chat with them, post there with `channel_post`',
+    )
+    expect(prompt).toContain('when your owner asks')
+    expect(prompt).toContain('Never say a message was delivered unless a tool call sent it')
+  })
 })

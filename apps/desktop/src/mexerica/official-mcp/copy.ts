@@ -1,0 +1,77 @@
+import { t } from '../../i18n/index.ts'
+
+import type {
+  OfficialMcpError,
+  OfficialMcpId,
+  OfficialMcpProvider,
+} from '../../../shared/mexerica/official-mcp.ts'
+
+/** The card's line, in the app's language. */
+export function officialMcpDescription(id: OfficialMcpId): string {
+  switch (id) {
+    case 'titanos':
+      return t(
+        'Ads, product research, Amazon, Mercado Livre, Shopee and the Titanos ERP. Read only.',
+      )
+    case 'otto':
+      return t('Content and drafts from Otto Doti. Read only.')
+    case 'visor':
+      return t('Your accounts, cards, spending and budgets through Open Finance. Read only.')
+    case 'higgsfield':
+      return t('Your projects and image and video generations on Higgsfield. Read only.')
+    case 'helium10':
+      return t('Amazon keywords, products, competitors and profits on Helium 10. Read only.')
+    case 'junglescout':
+      return t('Amazon categories, brands, sales and keywords on Jungle Scout. Read only.')
+  }
+}
+
+/** What the card says about the person's connection; null when there is none. */
+export function officialMcpSummary(
+  provider: Pick<OfficialMcpProvider, 'connection' | 'connections'>,
+): { text: string; attention: boolean } | null {
+  const accounts = provider.connections ?? (provider.connection ? [provider.connection] : [])
+
+  if (accounts.length === 0) return null
+  if (accounts.some(({ status }) => status === 'reconnect')) {
+    return { text: t('Sign in again'), attention: true }
+  }
+  const bots = new Set(accounts.flatMap(({ botIds }) => botIds)).size
+  const n = accounts.length
+
+  if (n > 1) {
+    return {
+      text:
+        bots === 0
+          ? t('{n} accounts · no Bot allowed', { n })
+          : t('{n} accounts · Bots allowed: {bots}', { n, bots }),
+      attention: false,
+    }
+  }
+
+  return {
+    text:
+      bots === 0
+        ? t('Connected · no Bot allowed')
+        : t('Connected · Bots allowed: {n}', { n: bots }),
+    attention: false,
+  }
+}
+
+/** Why a sign-in did not finish, in the app's language. */
+export function officialMcpErrorText(reason: OfficialMcpError): string {
+  switch (reason) {
+    case 'cancelled':
+      return t('The sign-in was cancelled.')
+    case 'expired':
+      return t('This sign-in expired or was started elsewhere. Start it again.')
+    case 'broad_consent':
+      return t('Accept the broad permission before signing in.')
+    case 'unavailable':
+      return t('Not available on this server yet')
+    case 'too_many':
+      return t('You can connect up to 10 accounts of each service.')
+    case 'failed':
+      return t('Try again in a moment.')
+  }
+}

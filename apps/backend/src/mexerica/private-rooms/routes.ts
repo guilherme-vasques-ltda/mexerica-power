@@ -7,12 +7,14 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
+import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 import { listVaultDevices } from '@/lib/vault'
+import { botLike } from '@/mexerica/berga/full-access'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { dispatchPrivatePacket } from './dispatch'
 import {
   appendPacket,
   createPrivateRoom,
@@ -22,6 +24,7 @@ import {
   roomView,
 } from './store'
 
+import type { PrivateRoomDoc } from './store'
 import type { MexericaPrivateRoomsSettings } from '@/config/mexerica-private-rooms'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -37,6 +40,8 @@ export type PrivateRoomDeps = {
   vaultDevices: (
     userId: string,
   ) => Promise<{ id: string; state: string; computer?: { userId: string; deviceId: string } }[]>
+  /** Hands the person's sealed packet to the bot's computer and returns its sealed answer. */
+  deliver: (room: PrivateRoomDoc, packet: string) => Promise<string>
 }
 
 /** What this server supports, present only when on: an old app reads none of it. */
@@ -115,7 +120,7 @@ const liveBot: PrivateRoomDeps['bot'] = async (sessionId, userId) => {
 
   // The bot itself and its team: a bot is its owner's alone, so a team admin
   // opening another person's bot gets the same answer as a missing one.
-  if (!bot?.teamId || !isBot(bot) || bot.userId !== userId) return null
+  if (!bot?.teamId || !botLike(bot) || bot.userId !== userId) return null
   // No computer on the bot, or one that is not the owner's own, means no host can
   // ever open a packet; it is no room. The runtime's owner is part of its id.
   const ref = bot.runtimeId ? parseLocalRuntimeId(bot.runtimeId) : undefined
@@ -127,6 +132,8 @@ const liveBot: PrivateRoomDeps['bot'] = async (sessionId, userId) => {
 const liveDeps: PrivateRoomDeps = {
   settings: () => config.mexericaPrivateRooms,
   bot: liveBot,
+  deliver: (room, packet) =>
+    dispatchPrivatePacket(room.ownerId, room.teamId, room.hostDeviceId, room.roomId, packet),
   vaultDevices: async (userId) =>
     (await listVaultDevices(userId)).map(({ id, state, computerLink }) => ({
       id,
@@ -137,8 +144,27 @@ const liveDeps: PrivateRoomDeps = {
 
 /** The signed-in routes, mounted under /mexerica-private. */
 export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
-  const { settings, bot, vaultDevices } = { ...liveDeps, ...deps }
+  const { settings, bot, vaultDevices, deliver } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
+
+  // The person's packet goes to the bot's computer, and its sealed answer is
+  // kept as the host's packet, read back like any other. An answer that does
+  // not come, or does not fit, leaves nothing: the app tells the person.
+  const relay = async (room: PrivateRoomDoc, packet: string) => {
+    try {
+      const answer = await deliver(room, packet)
+      const current = settings()
+
+      if (!answer || answer.length > current.maxPacketKb * 1024) return
+      await appendPacket(
+        room,
+        { senderDeviceId: room.hostVaultDeviceId, packet: answer, kind: 'host' },
+        current.maxPackets,
+      )
+    } catch (error) {
+      logEvent('warn', 'mexerica.private_room.relay_failed', errorTelemetryProperties(error))
+    }
+  }
 
   app.use('*', requireAuth)
 
@@ -224,6 +250,8 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
       { senderDeviceId: body.senderDeviceId, packet: body.packet, kind: body.kind ?? 'user' },
       current.maxPackets,
     )
+
+    if (doc.kind === 'user') void relay(room, doc.packet)
 
     return c.json(
       {

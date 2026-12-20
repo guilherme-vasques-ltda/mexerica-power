@@ -4,6 +4,12 @@
 import { JEV_MODELS, keyPromptSource } from '../../../../../packages/skyberga/src/v1.3.ts'
 
 import { sourceKeyMissing } from './jev-view.ts'
+import {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
+  DEFAULT_QUICK_SETTINGS,
+  validQuickPatch,
+} from './quick-preferences.ts'
 import { DEFAULT_SHORTCUTS } from './shortcut-rules.ts'
 
 import type {
@@ -94,6 +100,7 @@ export function createMemorySettingsBridge(
     update(patch) {
       const {
         shortcuts,
+        quick,
         source: _source,
         consent: _consent,
         liveConsentFor: _expected,
@@ -101,6 +108,15 @@ export function createMemorySettingsBridge(
       } = patch
       const mandatory = new Set(state.mandatoryApps.map((app) => app.bundleId))
 
+      if (!validQuickPatch(patch)) return Promise.reject(new TypeError('Invalid Quick settings'))
+      const nextEnabled = plain.enabled ?? state.enabled
+      const prevQuick = state.quick ?? { ...DEFAULT_QUICK_SETTINGS }
+      const nextQuickEnabled = quick?.enabled ?? prevQuick.enabled
+
+      if (quick && !nextEnabled && asksAnyQuickEnable(quick))
+        return Promise.reject(new TypeError('Skyberga is disabled'))
+      if (quick && !nextQuickEnabled && asksChildQuickEnable(quick))
+        return Promise.reject(new TypeError('Skyberga Quick is disabled'))
       // As in main: Mexerica's key is asked for only with consent given.
       const asks = plain.geminiReuseMexericaKey === true || plain.openaiReuseMexericaKey === true
 
@@ -119,6 +135,7 @@ export function createMemorySettingsBridge(
         // The person's list only adds: an app that is always protected is never repeated in it.
         userApps: (plain.userApps ?? state.userApps).filter((app) => !mandatory.has(app.bundleId)),
         shortcuts: { ...state.shortcuts, ...shortcuts },
+        ...(quick || state.quick ? { quick: { ...prevQuick, ...quick } } : {}),
       }
       // Read after the rest was applied: the key in use may have just changed.
       state = { ...state, decision: decisionOf(state, patch) }

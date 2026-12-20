@@ -2,7 +2,8 @@
 import { CircleAlert, Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
-import { chatRowIndicator, runtimeStateLabel } from '../../lib/runtimeExecution'
+import { chatRowIndicator } from '../../lib/runtimeExecution'
+import { shownRuntimeStateLabel } from '../../mexerica/chat/runtime-labels'
 import { failureText, runtimeFailureReason } from '../../mexerica/turn-failure/reason'
 import { StatusDot } from '../ui/status-dot'
 
@@ -24,7 +25,7 @@ export function ChatRowStatus({
     const Icon = indicator === 'turn' ? Loader2 : CircleAlert
     // Mexerica: the alert says why in the person's language, never the run's raw label.
     const reason = runtimeFailureReason(state)
-    const label = reason ? failureText(reason) : runtimeStateLabel(state)
+    const label = reason ? failureText(reason) : shownRuntimeStateLabel(state)
 
     return (
       <span title={label} className="flex-shrink-0 flex items-center text-tertiary">

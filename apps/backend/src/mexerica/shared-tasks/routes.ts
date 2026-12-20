@@ -9,7 +9,7 @@ import { authenticateSession } from '@/lib/identity/auth'
 import { zv } from '@/lib/validate'
 import { metricsRegistry } from '@/otel/metrics'
 
-import { absent, pilotCounterpart, taskAccess } from './access'
+import { absent, taskAccess, taskAudience } from './access'
 import { taskDetail, taskList, taskRecipients } from './reads'
 import { changeSharedTask, createSharedTask, seeSharedTask } from './store'
 
@@ -55,7 +55,7 @@ export function createSharedTaskRoutes(revalidate = authenticateSession) {
     c.header('Cache-Control', 'private, no-store')
     if (!config.mexericaSharedTasks.read) throw absent()
     human(c)
-    pilotCounterpart(actor(c))
+    taskAudience(actor(c))
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && !config.mexericaSharedTasks.write)
       throw absent()
     await next()
@@ -72,7 +72,7 @@ export function createSharedTaskRoutes(revalidate = authenticateSession) {
   async function confirmSession(c: Context<Env>) {
     const participant = actor(c)
 
-    pilotCounterpart(participant)
+    taskAudience(participant)
     const fresh = await revalidate(c.get('authToken'))
 
     if (

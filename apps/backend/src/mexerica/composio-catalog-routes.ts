@@ -2,19 +2,26 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
+import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
+import { createCatalogIndex } from './composio-catalog-index'
+import { keptLogoResponse } from './composio-catalog-logos'
+import { catalogCounts, catalogPage, catalogPageQuery } from './composio-catalog-pages'
+import { mongoCatalogStore } from './composio-catalog-store'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
-import { teamConnectionsOn } from './composio-team-connections'
 import { requestedToolkits } from './composio-setup-requests'
+import { teamConnectionsOn } from './composio-team-connections'
 import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
+import { officialMcpProviders } from './official-mcp/availability'
 
+import type { CatalogStore } from './composio-catalog-store'
 import type { PersonalKeyConfigs } from './composio-personal-key'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -28,6 +35,9 @@ const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(asy
 export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
+    mexericaComposioCatalogIndex?: boolean
+    mexericaComposioCatalogLogos?: boolean
+    mexericaComposioCustomToolkits?: boolean
     mexericaComposioCatalogGoogledrive?: boolean
     mexericaComposioCatalogGooglecalendar?: boolean
     mexericaComposioCatalogGmail?: boolean
@@ -50,6 +60,12 @@ export function createComposioCatalogRoutes(
     migrated: () => migratedCatalogToolkits(flags),
   }),
   requested: typeof requestedToolkits = requestedToolkits,
+  listIndex = createCatalogIndex(undefined, {
+    genericKeys: () => genericKeysEnabled(flags),
+    migrated: () => migratedCatalogToolkits(flags),
+    logoBase: () => (flags.mexericaComposioCatalogLogos ? publicBackendUrl() : undefined),
+  }),
+  store: CatalogStore = mongoCatalogStore(),
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const available = () => flags.mexericaComposioCatalog && Boolean(flags.composio.apiKey?.trim())
@@ -77,7 +93,13 @@ export function createComposioCatalogRoutes(
       ...(available()
         ? {
             composioCatalog: true,
+            ...(flags.mexericaComposioCatalogIndex
+              ? { composioCatalogIndex: 1, composioCatalogPages: 1, composioCatalogPreview: 1 }
+              : {}),
             ...(connections ? { composioConnections: true } : {}),
+            ...(connections && flags.mexericaComposioCustomToolkits
+              ? { composioCustomToolkits: 1 }
+              : {}),
             ...(connections && genericKeysEnabled(flags) ? { composioGenericKeys: true } : {}),
             ...(connections && flags.mexericaComposioProjectConnectors
               ? { composioProjectConnectors: true }
@@ -101,6 +123,7 @@ export function createComposioCatalogRoutes(
           }
         : {}),
       ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
+      ...(officialMcpProviders().length ? { officialMcp: officialMcpProviders() } : {}),
     })
   })
 
@@ -110,7 +133,10 @@ export function createComposioCatalogRoutes(
     }
 
     const query = catalogQuery.parse(c.req.query())
-    const page = await catalog.listServices(query)
+    const page =
+      query.all && flags.mexericaComposioCatalogIndex
+        ? await listIndex()
+        : await catalog.listServices(query)
 
     if (!connections() || !genericKeysEnabled(flags) || !query.team) return c.json(page)
     const asked = await requested(
@@ -125,6 +151,39 @@ export function createComposioCatalogRoutes(
         asked.has(item.slug) ? { ...item, setupRequested: true } : item,
       ),
     })
+  })
+
+  const keptCatalog = async () => {
+    if (!available() || !flags.mexericaComposioCatalogIndex) {
+      throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
+    }
+
+    return (await listIndex()).items
+  }
+
+  app.get('/counts', requireAuth, requireCatalogSession, async (c) => {
+    const query = catalogPageQuery.parse(c.req.query())
+
+    return c.json(catalogCounts(await keptCatalog(), query, genericKeysEnabled(flags)))
+  })
+
+  app.get('/pages', requireAuth, requireCatalogSession, async (c) => {
+    const query = catalogPageQuery.parse(c.req.query())
+
+    return c.json(catalogPage(await keptCatalog(), query, genericKeysEnabled(flags)))
+  })
+
+  // A kept logo, public like the provider's own logo address it stands in for: an image tag
+  // loads it without a session. Its address carries the version, so it is cached for good.
+  app.get('/logos/:slug', async (c) => {
+    const slug = toolkitSlug.safeParse(c.req.param('slug'))
+    const on =
+      available() && flags.mexericaComposioCatalogIndex && flags.mexericaComposioCatalogLogos
+    const logo = on && slug.success ? await store.readLogo(slug.data) : null
+
+    if (!logo) throw new AppError(404, 'composio_catalog_logo_not_found', 'Logo not found')
+
+    return keptLogoResponse(logo)
   })
 
   app.get('/services/:slug/actions', requireAuth, requireCatalogSession, async (c) => {

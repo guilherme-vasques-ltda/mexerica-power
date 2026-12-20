@@ -6,7 +6,7 @@ import { engineProvider } from './inventory.ts'
 import type { EngineTool } from './turn.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 
-const invalid = () => new Error('Mexerica Engine cannot use this project configuration.')
+const invalid = () => new Error('The built-in engine cannot use this project configuration.')
 
 // The host supplies a local directory, never a path from the model or the server.
 // Refuse overrides without opening them, including dangling links.

@@ -1,5 +1,6 @@
 import { describe, expect, setSystemTime, test } from 'bun:test'
 
+import { verifyNuphosToken } from '@/lib/identity/token'
 import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-listing'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
@@ -9,7 +10,7 @@ import {
   previewSessionAccess,
   previewSessionEnv,
 } from './credentials-mcp'
-import { verifyPreviewMcpToken } from './mcp-token'
+import { scopedPathAllowed, verifyPreviewMcpToken } from './mcp-token'
 
 import type { ClaudeCodeCredentialEntry, UnselectedCredentialEntry } from './credential-listing'
 
@@ -57,6 +58,63 @@ useTokenRevocation({
 })
 
 describe('credentialsMcpTools', () => {
+  test.each([
+    ['human', { humanTurn: true }],
+    ['bot', { bot: true }],
+    ['private coordination', { bot: true, coordinationOnly: true }],
+  ])(
+    'the %s runtime bearer stays in its conversation and keeps its legacy lifetime until renewal',
+    async (_, options) => {
+      const access = await previewSessionAccess('conv-1', 'team-1', 'actor', 'owner', {
+        ...options,
+        backendUrl: 'https://backend.example',
+      })
+      const token = access.runtimeEnv?.NUPHOS_TOKEN
+
+      expect(token).toBeDefined()
+      const path = '/agent-sessions/conv-1/teams/team-1/mcp-tools'
+      const claims = verifyPreviewMcpToken(token!, path)
+
+      expect(claims).toMatchObject({ sid: 'conv-1', tid: 'team-1', sub: 'actor', own: 'owner' })
+      expect(scopedPathAllowed(path, claims!)).toBe(true)
+      expect(scopedPathAllowed('/agent-sessions/conv-1/teams/team-2/mcp-tools', claims!)).toBe(
+        false,
+      )
+      expect(scopedPathAllowed('/agent-sessions/conv-2/teams/team-1/mcp-tools', claims!)).toBe(
+        false,
+      )
+      expect(verifyNuphosToken(token!)).toBeNull()
+      if ('coordinationOnly' in options)
+        expect(verifyPreviewMcpToken(token!, '/agent-sessions/conv-1/teams/team-1/mcp')).toBeNull()
+      expect(claims!.exp - claims!.iat).toBe(24 * 60 * 60)
+      const renewed = await previewSessionAccess('conv-1', 'team-1', 'actor', 'owner', {
+        ...options,
+        backendUrl: 'https://backend.example',
+        renewal: true,
+      })
+      const renewedToken = renewed.runtimeEnv?.NUPHOS_TOKEN
+
+      expect(renewedToken).toBeDefined()
+      const renewal = verifyPreviewMcpToken(renewedToken!, path)
+
+      expect(renewal).toMatchObject({
+        aud: claims!.aud,
+        sid: claims!.sid,
+        tid: claims!.tid,
+        sub: claims!.sub,
+        own: claims!.own,
+      })
+      expect(renewal!.exp - renewal!.iat).toBe(8 * 60 * 60)
+      try {
+        setSystemTime(new Date((renewal!.exp + 1) * 1000))
+        expect(verifyPreviewMcpToken(renewedToken!, path)).toBeNull()
+        expect(verifyPreviewMcpToken(token!, path)).not.toBeNull()
+      } finally {
+        setSystemTime()
+      }
+    },
+  )
+
   test('session environment gives provider scripts one scoped token', () => {
     expect(
       previewSessionEnv({

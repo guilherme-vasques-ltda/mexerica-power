@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Компьютер Mexerica</string>
+    <string name="box_setup">Настройка движка ИИ</string>
+    <string name="box_connect">Подключите компьютер</string>
+    <string name="box_guide_body">Вашим Bot и задачам нужен движок ИИ. Подключите компьютер через Mexerica Desktop или попросите администратора команды поделиться им.</string>
+    <string name="box_description">Компьютер Linux, который Mexerica запускает для вас, с Claude Code, Codex, Mexerica и другими инструментами ИИ. Войдите под своим аккаунтом.</string>
+    <string name="box_description_opencode">Компьютер Linux, который Mexerica запускает для вас, с Claude Code, Codex, OpenCode и другими инструментами ИИ. Войдите под своим аккаунтом.</string>
+    <string name="box_step1">1. Откройте Mexerica на компьютере.</string>
+    <string name="box_step2">2. Войдите и выберите эту команду.</string>
+    <string name="box_step3">3. Подключите компьютер и добавьте движок ИИ.</string>
+    <string name="box_body">Компьютер Linux с Claude Code, Codex, Mexerica и другими инструментами ИИ. Работающие компьютеры учитываются в vCPU тарифа; приостановленные — нет.</string>
+    <string name="box_body_opencode">Компьютер Linux с Claude Code, Codex, OpenCode и другими инструментами ИИ. Работающие компьютеры учитываются в vCPU тарифа; приостановленные — нет.</string>
+    <string name="box_name_help">Оставьте это поле пустым, чтобы назвать его %1$s.</string>
+    <string name="box_create">Создать компьютер</string>
+    <string name="box_creating">Создание…</string>
+    <string name="box_starting">Запуск компьютера и его инструментов искусственного интеллекта обычно занимает от 10 до 30 секунд…</string>
+    <string name="box_ready">Ваш компьютер работает. Выберите инструмент искусственного интеллекта для входа.</string>
+    <string name="box_failed">Не удалось запустить компьютер.</string>
+    <string name="box_timeout">Компьютер не запустился за 5 минут.</string>
+    <string name="box_plan">Выберите тариф в Mexerica на компьютере.</string>
+    <string name="box_state_starting">Начало</string>
+    <string name="box_state_connecting">Подключение</string>
+    <string name="box_state_paused">Приостановлено</string>
+    <string name="box_state_error">Не началось</string>
+    <string name="box_resume">Резюме</string>
+    <string name="box_create_failed">Не удалось создать компьютер</string>
+    <string name="box_refresh_failed">Не удалось обновить компьютеры. Попробуйте ещё раз.</string>
+    <string name="box_resume_failed">Не удалось возобновить компьютер. Попробуйте ещё раз.</string>
+    <string name="box_uncertain">Запрос мог выполниться. Проверьте «Компьютеры и ИИ» перед созданием нового.</string>
+    <string name="box_visit">Открыть Mexerica</string>
+    <string name="box_name">Имя</string>
+    <string name="box_not_available">Создание компьютера Mexerica больше недоступно для этой команды.</string>
+</resources>

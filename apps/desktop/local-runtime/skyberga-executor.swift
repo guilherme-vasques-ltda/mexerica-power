@@ -40,7 +40,7 @@ private struct Request: Decodable {
     let bounds: Bounds
     let controlIdentity: ControlIdentity?
     let eventTag: Int64
-    let button, text, direction: String?
+    let button, text, direction, keys: String?
     let amount: Double?
 }
 
@@ -111,7 +111,11 @@ private func secure(_ item: AXUIElement) -> Bool {
 private func allowedProcess(_ request: Request) -> Bool {
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-    guard request.pid > 1, AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
+    guard request.pid > 1, request.pid != getppid(),
+          let bundle = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier, !bundle.isEmpty,
+          bundle.lowercased() != "computer.mexerica.desktop",
+          !bundle.lowercased().hasPrefix("computer.mexerica.desktop."),
+          AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
           proc_pidinfo(request.pid, PROC_PIDTBSDINFO, 0, &info, size) == size,
           info.pbi_status != SZOMB else { return false }
     return request.startTime == "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)"
@@ -230,6 +234,134 @@ private func pidEvents(_ request: Request) -> Bool {
     }
 }
 
+private struct Shortcut {
+    let character: String?
+    let code: CGKeyCode
+    let flags: CGEventFlags
+
+    // Closed list: navigation, tabs, zoom, find and undo only. Quit, close, delete and confirm keys are absent.
+    static let allowed: [String: Shortcut] = [
+        "cmd+f": Shortcut(character: "f", code: 3, flags: .maskCommand),
+        "cmd+l": Shortcut(character: "l", code: 37, flags: .maskCommand),
+        "cmd+t": Shortcut(character: "t", code: 17, flags: .maskCommand),
+        "cmd+r": Shortcut(character: "r", code: 15, flags: .maskCommand),
+        "cmd+z": Shortcut(character: "z", code: 6, flags: .maskCommand),
+        "cmd+[": Shortcut(character: "[", code: 33, flags: .maskCommand),
+        "cmd+]": Shortcut(character: "]", code: 30, flags: .maskCommand),
+        "cmd+=": Shortcut(character: "=", code: 24, flags: .maskCommand),
+        "cmd+-": Shortcut(character: "-", code: 27, flags: .maskCommand),
+        "cmd+0": Shortcut(character: "0", code: 29, flags: .maskCommand),
+        "ctrl+tab": Shortcut(character: nil, code: 48, flags: .maskControl),
+        "ctrl+shift+tab": Shortcut(character: nil, code: 48, flags: [.maskControl, .maskShift]),
+        "up": Shortcut(character: nil, code: 126, flags: [.maskNumericPad, .maskSecondaryFn]),
+        "down": Shortcut(character: nil, code: 125, flags: [.maskNumericPad, .maskSecondaryFn]),
+        "left": Shortcut(character: nil, code: 123, flags: [.maskNumericPad, .maskSecondaryFn]),
+        "right": Shortcut(character: nil, code: 124, flags: [.maskNumericPad, .maskSecondaryFn]),
+        "pageup": Shortcut(character: nil, code: 116, flags: .maskSecondaryFn),
+        "pagedown": Shortcut(character: nil, code: 121, flags: .maskSecondaryFn),
+        "escape": Shortcut(character: nil, code: 53, flags: []),
+    ]
+}
+
+/// Live keys: any letter, digit or named key with ⌘/⌥/⌃/⇧. Lock, logout and force-quit combos are refused.
+private enum LiveKeys {
+    static let characters: [String: CGKeyCode] = [
+        "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11,
+        "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21,
+        "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31,
+        "u": 32, "[": 33, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, ",": 43, "/": 44, "n": 45,
+        "m": 46, ".": 47,
+    ]
+    static let named: [String: (code: CGKeyCode, flags: CGEventFlags)] = [
+        "return": (36, []), "enter": (76, []), "tab": (48, []), "space": (49, []),
+        "delete": (51, []), "backspace": (51, []), "forwarddelete": (117, .maskSecondaryFn),
+        "escape": (53, []), "home": (115, .maskSecondaryFn), "end": (119, .maskSecondaryFn),
+        "pageup": (116, .maskSecondaryFn), "pagedown": (121, .maskSecondaryFn),
+        "up": (126, [.maskNumericPad, .maskSecondaryFn]), "down": (125, [.maskNumericPad, .maskSecondaryFn]),
+        "left": (123, [.maskNumericPad, .maskSecondaryFn]), "right": (124, [.maskNumericPad, .maskSecondaryFn]),
+        "f1": (122, .maskSecondaryFn), "f2": (120, .maskSecondaryFn), "f3": (99, .maskSecondaryFn),
+        "f4": (118, .maskSecondaryFn), "f5": (96, .maskSecondaryFn), "f6": (97, .maskSecondaryFn),
+        "f7": (98, .maskSecondaryFn), "f8": (100, .maskSecondaryFn), "f9": (101, .maskSecondaryFn),
+        "f10": (109, .maskSecondaryFn), "f11": (103, .maskSecondaryFn), "f12": (111, .maskSecondaryFn),
+    ]
+    static let modifiers: [String: CGEventFlags] = [
+        "cmd": .maskCommand, "opt": .maskAlternate, "ctrl": .maskControl, "shift": .maskShift,
+    ]
+    // Lock screen, log out and force quit stay out even in Live.
+    static let blocked: [Set<String>] = [
+        ["ctrl", "cmd", "q"], ["shift", "cmd", "q"], ["opt", "shift", "cmd", "q"], ["opt", "cmd", "escape"],
+    ]
+
+    static func shortcut(_ keys: String) -> Shortcut? {
+        let parts = keys.split(separator: "+", omittingEmptySubsequences: false).map(String.init)
+        guard let last = parts.last, parts.count <= 5, Set(parts).count == parts.count,
+              !blocked.contains(Set(parts)) else { return nil }
+        var flags: CGEventFlags = []
+        for part in parts.dropLast() {
+            guard let flag = modifiers[part] else { return nil }
+            flags.insert(flag)
+        }
+        if let code = characters[last] { return Shortcut(character: last, code: code, flags: flags) }
+        guard let key = named[last] else { return nil }
+        return Shortcut(character: nil, code: key.code, flags: flags.union(key.flags))
+    }
+}
+
+private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
+    let source = CGEventSource(stateID: .privateState)
+    switch request.action {
+    case "keys", "live_keys":
+        guard let keys = request.keys,
+              let shortcut = request.action == "keys" ? Shortcut.allowed[keys] : LiveKeys.shortcut(keys)
+        else { return false }
+        let key = shortcut.character.flatMap { KeyboardLayout.key(for: $0) } ?? shortcut.code
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
+        else { return false }
+        down.flags = shortcut.flags
+        up.flags = shortcut.flags
+        post(down, request: request)
+        post(up, request: request)
+        return true
+    case "window_scroll":
+        guard let amount = request.amount, amount.isFinite, amount >= 1, amount <= 10,
+              amount == amount.rounded() else { return false }
+        let lines: Int32
+        switch request.direction {
+        case "up": lines = Int32(amount)
+        case "down": lines = -Int32(amount)
+        default: return false
+        }
+        guard let event = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1,
+                                  wheel1: lines, wheel2: 0, wheel3: 0) else { return false }
+        event.location = CGPoint(x: window.midX, y: window.midY)
+        post(event, request: request)
+        return true
+    default: return false
+    }
+}
+
+/// Keys and window scrolling act on the admitted front window itself, never on a located control.
+private func performFrontWindow(_ request: Request) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    guard request.mode == "act", request.eventTag > 0, request.bounds.valid,
+          let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
+          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+    let app = AXUIElementCreateApplication(request.pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    guard let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
+          let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
+    if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
+    guard allowedProcess(request), windowFrame(request) == window,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+          DispatchTime.now().uptimeNanoseconds < deadline,
+          frontWindowEvents(request, window) else { return refused }
+    // Let posted events drain before main disarms the watchdog for this tag.
+    Thread.sleep(forTimeInterval: 0.08)
+    return Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
+}
+
 private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request) -> AXUIElement? {
     guard let candidates = attr(app, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
     let matching = candidates.filter { candidate in
@@ -257,6 +389,7 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
 }
 
 private func perform(_ request: Request) -> Evidence {
+    if ["keys", "live_keys", "window_scroll"].contains(request.action) { return performFrontWindow(request) }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
     guard request.mode == "act" || request.mode == "background",
           request.action != "paste" || request.mode == "act",
@@ -384,7 +517,31 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         "eventTag": 1, "bounds": ["x": 0, "y": 0, "width": 20, "height": 20]]
     let request = try JSONDecoder().decode(Request.self, from: JSONSerialization.data(withJSONObject: state))
     precondition(perform(request).via == nil)
-    print("Skyberga executor keyboard and background paste checks passed")
+    for keys in ["cmd+q", "cmd+w", "cmd+backspace", "return", "enter", "delete", "cmd+a", "space"] {
+        precondition(Shortcut.allowed[keys] == nil)
+    }
+    precondition(Shortcut.allowed.count == 19)
+    for keys in ["return", "enter", "cmd+a", "cmd+v", "cmd+c", "delete", "backspace", "tab", "cmd+w", "cmd+q",
+                 "shift+tab", "cmd+shift+z", "ctrl+opt+shift+cmd+k", "opt+left", "home", "end", "f1", "f12",
+                 "space", "cmd+return", "cmd+["] {
+        precondition(LiveKeys.shortcut(keys) != nil, keys)
+    }
+    for keys in ["ctrl+cmd+q", "cmd+ctrl+q", "cmd+shift+q", "shift+cmd+q", "cmd+opt+shift+q", "cmd+opt+escape",
+                 "opt+cmd+escape", "cmd+cmd+q", "cmd+", "+q", "", "hyper+q", "cmd+f13", "cmd+Q", "power",
+                 "ctrl+opt+cmd+eject", "a+b", "cmd+shift+opt+ctrl+cmd+q"] {
+        precondition(LiveKeys.shortcut(keys) == nil, keys)
+    }
+    for action in ["keys", "live_keys", "window_scroll"] {
+        var front = state
+        front["mode"] = "act"
+        front["action"] = action
+        front["keys"] = "cmd+f"
+        front["direction"] = "down"
+        front["amount"] = 3
+        let refused = try JSONDecoder().decode(Request.self, from: JSONSerialization.data(withJSONObject: front))
+        precondition(perform(refused).via == nil)
+    }
+    print("Skyberga executor keyboard, shortcut lists, front window and background paste checks passed")
 } else {
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
     guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }

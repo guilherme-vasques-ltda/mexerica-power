@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Pin Bot</string>
+    <string name="pins_unpin_bot">Löse Bot</string>
+    <string name="pins_pin">Anheften</string>
+    <string name="pins_unpin">Lösen</string>
+    <string name="pins_no_messages">Noch keine Nachrichten</string>
+    <string name="pins_needs_input">Benötigt deinen Input</string>
+    <string name="pins_running">Laufen</string>
+    <string name="pins_unread">Ungelesene Beiträge</string>
+</resources>

@@ -5,6 +5,7 @@ import type { OpenRouterDecisionModel } from '../../../../../packages/skyberga/s
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
+import { LearnMore } from './LearnMore'
 import { FOUND_COPY, isDirectSource } from './jev-view.ts'
 
 import type { JevKeySource } from './bridge.ts'
@@ -141,22 +142,7 @@ export function JevKey(props: JevKeyProps) {
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 text-[12px]">
-          <p className="font-semibold text-main">
-            {sky(copy.title)}
-            {copy.slot && (
-              <code className="ml-1.5 font-mono text-[11.5px] font-normal text-tertiary">
-                {copy.slot}
-              </code>
-            )}
-          </p>
-          <p className="mt-0.5 text-tertiary">
-            {sky('Model')}{' '}
-            <code className="font-mono text-[11.5px] text-main">
-              {props.openrouterModel && props.openrouterModel !== JEV_MODELS.openrouter
-                ? sky('Gemini Decision 2')
-                : JEV_MODELS[source]}
-            </code>
-          </p>
+          <p className="font-semibold text-main">{sky(copy.title)}</p>
           <p
             data-key-status={KEY_STATUS[view.kind]}
             data-key-view={view.kind}
@@ -178,15 +164,31 @@ export function JevKey(props: JevKeyProps) {
         )}
       </div>
       <MexericaKey {...props} />
-      {ownKey && (
-        <p role={asking ? 'status' : undefined} className="text-[12px] text-tertiary">
-          {asking
-            ? sky('Type the key in the Mexerica window that opened.')
-            : sky(
-                'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.',
-              )}
+      {asking && (
+        <p role="status" className="text-[12px] text-tertiary">
+          {sky('Type the key in the Mexerica window that opened.')}
         </p>
       )}
+      <LearnMore>
+        {ownKey && (
+          <p>
+            {sky(
+              'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.',
+            )}
+          </p>
+        )}
+        <p>
+          {sky('Model')}{' '}
+          <code className="font-mono text-[12px] text-secondary">
+            {props.openrouterModel && props.openrouterModel !== JEV_MODELS.openrouter
+              ? sky('Gemini Decision 2')
+              : JEV_MODELS[source]}
+          </code>
+          {copy.slot && (
+            <code className="ml-1.5 font-mono text-[12px] text-tertiary">{copy.slot}</code>
+          )}
+        </p>
+      </LearnMore>
     </div>
   )
 }

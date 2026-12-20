@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_live_voice_button">Ñe’ẽ oikovéva</string>
+    <string name="mexerica_live_voice_off">Ñe’ẽ en vivo ndojeguerekói ko servidor-pe.</string>
+    <string name="mexerica_live_voice_needs_key">Oñeñe’ẽ hag̃ua en vivo, eñongatu peteĩ tecla OpenAI térã Google Ñemboheko &gt; Ñe’ẽme.</string>
+</resources>

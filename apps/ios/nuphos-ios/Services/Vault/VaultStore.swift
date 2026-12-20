@@ -64,6 +64,7 @@ final class VaultStore {
             // Removed from the vault elsewhere: the key is of no use, start over with a new one.
             if let mine, !devices.contains(where: { $0.id == mine.deviceId }) {
                 VaultDeviceKey.delete(for: userId)
+                VaultPasswordKey.delete(for: userId) // Mexerica: MEP-1017
                 self.mine = nil
             }
             // Mexerica: a compared device the whole list no longer has is forgotten here (MEP-697).
@@ -112,6 +113,7 @@ final class VaultStore {
         let removal = try await approver().remove(device.id)
         if device.id == mine?.deviceId {
             VaultDeviceKey.delete(for: userId)
+            VaultPasswordKey.delete(for: userId) // Mexerica: MEP-1017
             mine = nil
         }
         await load()

@@ -41,6 +41,8 @@
     <string name="chat_trigger_edit">편집</string>
     <string name="chat_trigger_edit_draft">"트리거 “%1$s” 수정: "</string>
     <string name="chat_trigger_ask_to_change">이 트리거를 바꾸려면 여기에서 요청하세요.</string>
+    <string name="chat_trigger_event_only_hint">이 자동화는 들어온 텍스트만 사용합니다. Bot이 동작하려면 해야 할 일을 적어 주세요. 예: 아래 텍스트가 요청하는 대로 하세요.</string>
+    <string name="chat_trigger_event_only_short">들어온 텍스트만</string>
     <string name="chat_image_preparing">이미지 준비 중…</string>
     <string name="chat_image_share">이미지 공유</string>
     <string name="chat_image_saved">Pictures/Nuphos에 저장됨</string>
@@ -133,7 +135,7 @@
     <string name="chat_upload_cancel">업로드 취소</string>
     <string name="chat_upload_retry">첨부 파일 메시지 다시 시도</string>
     <string name="chat_upload_remove">첨부 파일 메시지 제거</string>
-    <string name="chat_computers_and_runtimes">컴퓨터 및 런타임</string>
+    <string name="chat_computers_and_runtimes">컴퓨터 및 AI</string>
     <string name="chat_agent_fallback_title">작업</string>
     <string name="chat_memory_updated">메모리 업데이트됨</string>
     <string name="chat_reasoning_thinking">생각 중…</string>

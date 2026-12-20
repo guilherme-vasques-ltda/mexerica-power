@@ -21,6 +21,9 @@ export const STAMP_SOURCES = [
   'prepare.mjs',
   'computer-use-permission.swift',
   'mac-screen-host.swift',
+  'rtc-host/main.go',
+  'rtc-host/go.mod',
+  'rtc-host/go.sum',
   'desktop-session.mjs',
   ...PATCH_SOURCES,
 ]
@@ -53,6 +56,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
+  'mexerica/voice-turn-profile.mjs',
   'dsh-login.mjs',
   'dsh-sign-in.mjs',
   'hermes-login.mjs',

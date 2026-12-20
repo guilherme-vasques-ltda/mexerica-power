@@ -41,6 +41,7 @@ export class RuntimeDesktopSessions {
 
     if (target.deviceId) url.searchParams.set('device', target.deviceId)
     url.searchParams.set('binary', '1')
+    url.searchParams.set('rtc', '1')
 
     let refused: number | undefined
     const socket = dialBackend(url, { authorization: `Bearer ${account.token}` }, (status) => {

@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Columns3, GripVertical, LayoutGrid, Rows3 } from 'lucide-react'
 import { useState } from 'react'
-import type { ReactNode } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
+import { TaskDeliverySummary } from './deliverables/DeliverySummary'
 import { countText } from './labels'
 import { cardActionLabel, sinceLabel, stateLabel } from './model'
 import { StateWord, WhoCell } from './parts'
@@ -13,6 +13,7 @@ import { boardStates, dragHintSeen, markDragHintSeen } from './view-state'
 
 import type { AreaGroupView, AreaTask } from './model'
 import type { AreaView, BoardBy } from './view-state'
+import type { ReactNode } from 'react'
 
 /** Which way the person looks at the tasks; the list opens first. */
 export function ViewSwitch({
@@ -58,6 +59,8 @@ export function BoardBySwitch({ by, onChange }: { by: BoardBy; onChange: (b: Boa
   )
 }
 
+type SummaryProps = { teamId: string; projectId: string }
+
 type CardProps = {
   task: AreaTask
   now: number
@@ -71,9 +74,11 @@ type CardProps = {
   draggable?: boolean
   /** In a column of its state, the card does not repeat it; its name still says it. */
   inStateColumn?: boolean
+  /** Where a done task offers its delivery summary, when the page knows the project. */
+  summary?: SummaryProps
 }
 
-export function TaskCard({ task, now, onAct, move, draggable, inStateColumn }: CardProps) {
+export function TaskCard({ task, now, onAct, move, draggable, inStateColumn, summary }: CardProps) {
   return (
     <article
       className="projects-taskcard"
@@ -107,13 +112,16 @@ export function TaskCard({ task, now, onAct, move, draggable, inStateColumn }: C
             }))}
           />
         )}
-        <button
-          type="button"
-          className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}
-          onClick={() => onAct(task)}
-        >
-          {cardActionLabel(task)}
-        </button>
+        <span className="flex items-center gap-2">
+          {summary && <TaskDeliverySummary task={task} summary={summary} />}
+          <button
+            type="button"
+            className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}
+            onClick={() => onAct(task)}
+          >
+            {cardActionLabel(task)}
+          </button>
+        </span>
       </span>
     </article>
   )
@@ -144,11 +152,12 @@ export function TaskCards({
   now,
   onAct,
   move,
+  summary,
 }: Omit<CardProps, 'task'> & { tasks: AreaTask[] }) {
   return (
     <div className="projects-cards">
       {tasks.map((task) => (
-        <TaskCard key={task.ref} task={task} now={now} onAct={onAct} move={move} />
+        <TaskCard key={task.ref} {...{ task, now, onAct, move, summary }} />
       ))}
     </div>
   )
@@ -159,10 +168,12 @@ export function StateBoard({
   tasks,
   now,
   onAct,
+  summary,
 }: {
   tasks: AreaTask[]
   now: number
   onAct: (task: AreaTask) => void
+  summary?: SummaryProps
 }) {
   return (
     <div className="projects-board">
@@ -183,7 +194,14 @@ export function StateBoard({
             <ColumnCards
               tasks={column}
               card={(task) => (
-                <TaskCard key={task.ref} task={task} now={now} onAct={onAct} inStateColumn />
+                <TaskCard
+                  key={task.ref}
+                  task={task}
+                  now={now}
+                  onAct={onAct}
+                  inStateColumn
+                  summary={summary}
+                />
               )}
             />
           </section>
@@ -199,11 +217,13 @@ export function GroupBoard({
   now,
   onAct,
   onMove,
+  summary,
 }: {
   views: AreaGroupView[]
   now: number
   onAct: (task: AreaTask) => void
   onMove: (task: AreaTask, to: string | null) => void
+  summary?: SummaryProps
 }) {
   const [over, setOver] = useState<string | null>(null)
   const [hint, setHint] = useState(() => !dragHintSeen())
@@ -262,6 +282,7 @@ export function GroupBoard({
                     onAct={onAct}
                     draggable
                     move={{ groups: views, current: view.id, onMove }}
+                    summary={summary}
                   />
                 )}
               />

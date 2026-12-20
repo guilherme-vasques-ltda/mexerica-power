@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_add">प्रतिक्रिया जोड़ें</string>
+    <string name="reactions_save_failed">प्रतिक्रिया सहेजी नहीं जा सकी</string>
+    <string name="reactions_search">इमोजी खोजें</string>
+    <string name="reactions_empty">कोई इमोजी नहीं मिला</string>
+    <string name="reactions_you">आप</string>
+    <string name="reactions_by">%1$s ने %2$s के साथ प्रतिक्रिया की</string>
+    <string name="reactions_names_two">%1$s और %2$s</string>
+    <plurals name="reactions_names_more">
+        <item quantity="one">%1$s, %2$s और %3$d अन्य</item>
+        <item quantity="other">%1$s, %2$s और %3$d अन्य</item>
+    </plurals>
+</resources>

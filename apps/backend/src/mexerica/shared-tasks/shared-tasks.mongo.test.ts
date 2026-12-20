@@ -647,4 +647,244 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('human shared tasks against a rep
       }
     }
   })
+
+  test('eligible team members can assign without pairs, but each task still belongs to two people', async () => {
+    const [a, b, c, d, viewer, outsider] = await Promise.all([
+      person('Alfa'),
+      person('Beta'),
+      person('Gama'),
+      person('Delta'),
+      person('Observador'),
+      person('Outra equipe'),
+    ])
+    const first = await team(a, [
+      { userId: b.userId, role: 'EDITOR' },
+      { userId: c.userId, role: 'EDITOR' },
+      { userId: d.userId, role: 'ADMINISTRATOR' },
+      { userId: viewer.userId, role: 'VIEWER' },
+    ])
+    const second = await team(outsider, [{ userId: b.userId, role: 'EDITOR' }])
+    const original = input(b.id, first.joinedAt)
+    const subsequent = input(c.id, first.joinedAt)
+    const modeBefore = config.mexericaSharedTasks.teamMembers
+
+    try {
+      expect((await invoke(first.id, a.token, '/capability')).status).toBe(404)
+      config.mexericaSharedTasks.teamMembers = true
+
+      expect((await invoke(first.id, a.token, '/capability')).status).toBe(200)
+      const roster = await (await invoke(first.id, a.token, '/recipients')).json()
+
+      expect(roster).toEqual({
+        recipients: [
+          { id: b.id, name: 'Beta', joinedAt: first.joinedAt },
+          { id: d.id, name: 'Delta', joinedAt: first.joinedAt },
+          { id: c.id, name: 'Gama', joinedAt: first.joinedAt },
+        ],
+      })
+      expect((await invoke(first.id, viewer.token)).status).toBe(404)
+      expect((await invoke(first.id, viewer.token, '/recipients')).status).toBe(404)
+      expect((await invoke(first.id, outsider.token)).status).toBe(403)
+      expect((await invoke(first.id, signNuphosToken(a.id, 60), '/capability')).status).toBe(403)
+      for (const forbidden of [a, viewer, outsider])
+        expect(
+          (await invoke(first.id, a.token, '', input(forbidden.id, first.joinedAt))).status,
+        ).toBe(404)
+
+      const [one, two] = await Promise.all([
+        assignment(first.id, a.token, original),
+        assignment(first.id, a.token, subsequent),
+      ])
+      const hidden = `/${one.receipt.id}`
+
+      expect((await assignment(first.id, a.token, original)).receipt).toEqual(one.receipt)
+      expect(
+        (await invoke(first.id, a.token, '', { ...subsequent, key: original.key })).status,
+      ).toBe(409)
+      for (const unassigned of [c, d]) {
+        expect((await invoke(first.id, unassigned.token, hidden)).status).toBe(404)
+        expect(
+          (await invoke(first.id, unassigned.token, `${hidden}/change`, command('start', 1)))
+            .status,
+        ).toBe(404)
+        expect(
+          (await invoke(first.id, unassigned.token, `${hidden}/seen`, { version: 1 })).status,
+        ).toBe(404)
+      }
+      expect((await invoke(second.id, b.token, hidden)).status).toBe(404)
+      expect((await invoke(second.id, b.token, `${hidden}/seen`, { version: 1 })).status).toBe(404)
+      expect(await (await invoke(first.id, d.token)).json()).toEqual({ items: [] })
+      expect(await (await invoke(first.id, c.token)).json()).toMatchObject({
+        items: [{ id: two.receipt.id }],
+      })
+      expect(
+        (await invoke(first.id, b.token, `${hidden}/change`, command('start', 1))).status,
+      ).toBe(200)
+      await assignment(first.id, c.token, input(d.id, first.joinedAt))
+      const at = (await db().command({ hello: 1 })).localTime as Date
+
+      await db()
+        .collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
+        .insertOne({ _id: b.id, dueAt: at })
+      expect((await invoke(first.id, a.token, hidden)).status).toBe(404)
+      expect((await invoke(first.id, b.token, hidden)).status).toBe(404)
+      expect(await (await invoke(first.id, b.token)).json()).toEqual({ items: [] })
+      expect(await (await invoke(first.id, a.token)).json()).toMatchObject({
+        items: [{ id: two.receipt.id }],
+      })
+      expect(await (await invoke(first.id, a.token, '/recipients')).json()).toMatchObject({
+        recipients: [{ id: d.id }, { id: c.id }],
+      })
+      expect((await invoke(first.id, a.token, '', original)).status).toBe(404)
+      const [, denied, unrelated] = await Promise.all([
+        eraseDueMexericaData(at, [SHARED_TASK_DATA]),
+        invoke(first.id, b.token, hidden),
+        invoke(first.id, c.token, `/${two.receipt.id}/change`, command('complete', 1)),
+      ])
+
+      expect([denied.status, unrelated.status]).toEqual([404, 200])
+      expect(await sharedTasks().countDocuments({ teamId: first.oid })).toBe(2)
+      expect(await sharedTasks().countDocuments({ _id: new ObjectId(one.receipt.id) })).toBe(0)
+      expect((await updateTeamMemberRole(first.id, c.id, 'VIEWER', a.id)).kind).toBe('updated')
+      expect((await invoke(first.id, c.token)).status).toBe(404)
+      expect(await (await invoke(first.id, d.token)).json()).toMatchObject({
+        items: [{ status: 'cancelled' }],
+      })
+      expect(await (await invoke(first.id, a.token, `/${two.receipt.id}`)).json()).toMatchObject({
+        status: 'done',
+      })
+    } finally {
+      config.mexericaSharedTasks.teamMembers = modeBefore
+    }
+  })
+
+  test('team-wide registration keeps capacity per participant, not per team', async () => {
+    const [a, b, c, d] = await Promise.all([person('A'), person('B'), person('C'), person('D')])
+    const one = await team(
+      a,
+      [b, c, d].map(({ userId }) => ({ userId, role: 'EDITOR' })),
+    )
+    const formerMode = config.mexericaSharedTasks.teamMembers
+
+    try {
+      config.mexericaSharedTasks.teamMembers = true
+      const { receipt } = await assignment(one.id, a.token, input(b.id, one.joinedAt))
+      const row = await sharedTasks().findOne({ _id: new ObjectId(receipt.id) })
+
+      expect(row).not.toBeNull()
+      await sharedTasks().insertMany(
+        Array.from({ length: 198 }, () => ({ ...row!, _id: new ObjectId(), receipts: [] })),
+      )
+      const next = await Promise.all([
+        invoke(one.id, c.token, '', input(b.id, one.joinedAt)),
+        invoke(one.id, d.token, '', input(b.id, one.joinedAt)),
+      ])
+
+      expect(next.map(({ status }) => status).sort((x, y) => x - y)).toEqual([200, 409])
+      expect(await sharedTasks().countDocuments({ teamId: one.oid })).toBe(200)
+      await assignment(one.id, c.token, input(d.id, one.joinedAt))
+      expect(await sharedTasks().countDocuments({ teamId: one.oid })).toBe(201)
+    } finally {
+      config.mexericaSharedTasks.teamMembers = formerMode
+    }
+  })
+
+  test('homonyms use existing team usernames without showing emails or private ids as labels', async () => {
+    const [a, b, c, d, named] = await Promise.all([
+      person('Remetente'),
+      person('Pessoa'),
+      person('Pessoa'),
+      person('Pessoa'),
+      person('Nome único'),
+    ])
+    const one = await team(
+      a,
+      [b, c, d, named].map(({ userId }) => ({ userId, role: 'EDITOR' })),
+    )
+
+    await users().updateOne({ _id: b.userId }, { $set: { username: 'pessoa-norte' } })
+    await users().updateOne({ _id: c.userId }, { $set: { username: 'pessoa-sul' } })
+    await users().updateOne({ _id: d.userId }, { $set: { username: 'invalid@example.invalid' } })
+    const formerMode = config.mexericaSharedTasks.teamMembers
+
+    try {
+      config.mexericaSharedTasks.teamMembers = true
+      const roster = await (await invoke(one.id, a.token, '/recipients')).json()
+
+      expect(roster).toEqual({
+        recipients: [
+          { id: named.id, name: 'Nome único', joinedAt: one.joinedAt },
+          { id: b.id, name: 'Pessoa (@pessoa-norte)', joinedAt: one.joinedAt },
+          { id: c.id, name: 'Pessoa (@pessoa-sul)', joinedAt: one.joinedAt },
+        ],
+      })
+      const item = await assignment(one.id, a.token, input(c.id, one.joinedAt))
+
+      expect((await invoke(one.id, b.token, `/${item.receipt.id}`)).status).toBe(404)
+      expect((await invoke(one.id, c.token, `/${item.receipt.id}`)).status).toBe(200)
+    } finally {
+      config.mexericaSharedTasks.teamMembers = formerMode
+    }
+  })
+
+  test('the list and detail use safe per-participant labels without changing visibility', async () => {
+    const [a, b, c, d, third] = await Promise.all([
+      person('Pessoa'),
+      person('Pessoa'),
+      person('private@example.invalid'),
+      person('Name <other@example.invalid>'),
+      person('Terceiro'),
+    ])
+    const one = await team(
+      a,
+      [b, c, d, third].map(({ userId }) => ({ userId, role: 'EDITOR' })),
+    )
+
+    await users().updateOne({ _id: a.userId }, { $set: { username: 'pessoa-norte' } })
+    await users().updateOne({ _id: b.userId }, { $set: { username: 'pessoa-sul' } })
+    await users().updateOne({ _id: c.userId }, { $set: { username: 'equipe-c' } })
+    await users().updateOne({ _id: d.userId }, { $set: { username: d.id } })
+    const formerMode = config.mexericaSharedTasks.teamMembers
+
+    try {
+      config.mexericaSharedTasks.teamMembers = true
+      const same = (await assignment(one.id, a.token, input(b.id, one.joinedAt))).receipt.id
+      const email = (await assignment(one.id, a.token, input(c.id, one.joinedAt))).receipt.id
+      const unsafe = (await assignment(one.id, a.token, input(d.id, one.joinedAt))).receipt.id
+      const details = [
+        {
+          id: same,
+          recipient: b,
+          sender: 'Pessoa (@pessoa-norte)',
+          assignee: 'Pessoa (@pessoa-sul)',
+        },
+        { id: email, recipient: c, sender: 'Pessoa', assignee: 'equipe-c' },
+        { id: unsafe, recipient: d, sender: 'Pessoa', assignee: null },
+      ]
+      const list = (await (await invoke(one.id, a.token)).json()) as {
+        items: { id: string; sender: string | null; assignee: string | null }[]
+      }
+
+      for (const { id, recipient, sender, assignee } of details) {
+        const labels = { id, assignee }
+
+        expect(list.items.find((item) => item.id === id)).toMatchObject(labels)
+        for (const participant of [a, recipient]) {
+          const detail = await (await invoke(one.id, participant.token, `/${id}`)).json()
+
+          expect(detail).toMatchObject({ ...labels, sender })
+          expect(JSON.stringify(detail)).not.toMatch(/@example\.invalid/)
+        }
+        expect((await invoke(one.id, third.token, `/${id}`)).status).toBe(404)
+      }
+
+      expect(list.items.find((item) => item.id === same)).toMatchObject({
+        sender: 'Pessoa (@pessoa-norte)',
+      })
+      expect(JSON.stringify(list)).not.toMatch(/@example\.invalid/)
+      expect(await (await invoke(one.id, third.token)).json()).toEqual({ items: [] })
+    } finally {
+      config.mexericaSharedTasks.teamMembers = formerMode
+    }
+  })
 })

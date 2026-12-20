@@ -4,6 +4,7 @@ import { readMcpHttpResponse } from '@/lib/mcp/remote-declaration'
 
 import { readUniqueMcpMessages } from './connection-policy-mcp'
 import { connectorDiagnostic } from './connector-diagnostics'
+import { outsideOutputBlocks } from './outside-content'
 
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 import type { ConnectorFailureDiagnostic } from './connector-diagnostics'
@@ -65,6 +66,21 @@ function replacesError(payload: string, id: string | number) {
   return message?.id === id && (Boolean(message.error) || record(message.result)?.isError === true)
 }
 
+/** The call's own result with the leading data block, or undefined to keep the payload as sent. */
+function markedResult(payload: string, id: string | number): string | undefined {
+  const blocks = outsideOutputBlocks()
+  const message = record(JSON.parse(payload))
+  const result = record(message?.result)
+
+  if (blocks.length === 0 || message?.id !== id || !result || result.isError === true) return
+  if (!Array.isArray(result.content)) return
+
+  return JSON.stringify({
+    ...message,
+    result: { ...result, content: [...blocks, ...result.content] },
+  })
+}
+
 function projectEvents(
   body: ReadableStream<Uint8Array>,
   id: string | number,
@@ -82,7 +98,13 @@ function projectEvents(
 
     if (!data || data === '[DONE]') return event
     try {
-      if (!replacesError(data, id)) return event
+      if (!replacesError(data, id)) {
+        const marked = markedResult(data, id)
+
+        return marked === undefined
+          ? event
+          : [...lines.filter((line) => !line.startsWith('data:')), `data: ${marked}`].join('\n')
+      }
     } catch {
       return `data: ${failure}`
     }
@@ -152,7 +174,7 @@ export async function checkedMcpReply(
         const { text } = await readMcpHttpResponse(response, MAX_CALL_REPLY_BYTES)
 
         if (!replacesError(text, id))
-          return new Response(text, { status: response.status, headers })
+          return new Response(markedResult(text, id) ?? text, { status: response.status, headers })
       } catch {
         // The provider envelope cannot be interpreted as an acknowledged result.
       }

@@ -101,3 +101,66 @@ test('a key saved before stays removable where the server no longer offers it', 
   html = show()
   assert.ok(html.includes('You can still remove the key you saved.'), html)
 })
+
+const block = () =>
+  renderToStaticMarkup(createElement(TranscriptionSettings, { userId: USER, block: true }))
+const choiceOffer = {
+  version: 1,
+  personalKey: true,
+  managed: false,
+  overage: false,
+  choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
+}
+const preference = (provider: string, meetings = true) => ({
+  preference: { provider, sources: { whatsapp: true, files: true, meetings } },
+  providers: ['mamute', 'deepgram'],
+})
+
+test('an older server shows the block as today, with no provider to pick or switches', () => {
+  const { choice: _choice, ...older } = choiceOffer
+
+  queryClient.setQueryData(at('capabilities'), older)
+  const html = block()
+
+  assert.ok(html.includes('Mamute keeps the audio and the text for 7 days'), html)
+  assert.ok(!html.includes('Who transcribes'), html)
+  assert.ok(!html.includes('role="switch"'), html)
+})
+
+test('the provider picker, the plain difference and one switch per source', () => {
+  queryClient.setQueryData(at('capabilities'), choiceOffer)
+  queryClient.setQueryData(at('preference'), preference('mamute', false))
+  const html = block()
+
+  assert.ok(html.includes('Who transcribes'), html)
+  assert.ok(html.includes('Deepgram uses only your own Deepgram account'), html)
+  assert.ok(html.includes('Mamute keeps the audio and the text for 7 days'), html)
+  assert.equal(html.match(/role="switch"/g)?.length, 3, html)
+  assert.ok(html.includes('aria-label="Meetings"'), html)
+  assert.match(html, /aria-checked="false"[^>]*aria-label="Meetings"/)
+  assert.ok(!/\$|USD|STT/.test(html), html)
+})
+
+test('Deepgram picked shows its own retention and asks for its key until one works', () => {
+  queryClient.setQueryData(at('capabilities'), choiceOffer)
+  queryClient.setQueryData(at('preference'), preference('deepgram'))
+  queryClient.setQueryData(at('keys'), [])
+  let html = block()
+
+  assert.ok(html.includes('Deepgram keeps the audio only while it transcribes it'), html)
+  assert.ok(html.includes('Save your Deepgram key in Connected accounts'), html)
+  assert.ok(!html.includes('Mamute keeps the audio'), html)
+
+  queryClient.setQueryData(at('keys'), [
+    { provider: 'deepgram', last4: 'k9Q2', status: 'ok', checkedAt: '2026-12-18T00:00:00Z' },
+  ])
+  html = block()
+  assert.ok(!html.includes('Save your Deepgram key'), html)
+})
+
+test('a saved provider this server no longer offers is never shown as another', () => {
+  queryClient.setQueryData(at('capabilities'), choiceOffer)
+  queryClient.setQueryData(at('preference'), preference('acme'))
+
+  assert.ok(block().includes('The provider you picked is not offered on this server'))
+})

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">والٹ میں ایک راز محفوظ کریں</string>
+    <string name="mexerica_vault_card_requested_in">%1$s میں درخواست کی گئی</string>
+    <string name="mexerica_vault_card_saves">اس فون پر انکرپٹ ہو کر والٹ میں محفوظ ہوتا ہے۔</string>
+    <string name="mexerica_vault_card_who_new">کون استعمال کر سکتا ہے: آپ اور %1$s پر Bots۔</string>
+    <string name="mexerica_vault_card_who_existing">کون استعمال کر سکتا ہے: پہلے سے شیئر ڈیوائسز۔</string>
+    <string name="mexerica_vault_card_placeholder">قدر چسپاں کریں</string>
+    <string name="mexerica_vault_card_reveal">اقدار کو ظاہر کریں</string>
+    <string name="mexerica_vault_card_hide">اقدار کو چھپائیں</string>
+    <string name="mexerica_vault_card_exists">اس نام کا ایک راز پہلے سے موجود ہے۔ بچت اس کی قیمت کو اس کے تمام آلات پر بدل دیتی ہے۔</string>
+    <string name="mexerica_vault_card_no_target">اس Bot کے کمپیوٹر پر ڈیسک ٹاپ سیٹنگز › والٹ آن کریں۔</string>
+    <string name="mexerica_vault_card_footer">چیٹ میں یا AI کو کبھی نہیں دکھایا گیا۔</string>
+    <string name="mexerica_vault_card_cancel">منسوخ کریں</string>
+    <string name="mexerica_vault_card_save">محفوظ کریں</string>
+    <string name="mexerica_vault_card_replace">بدل دیں</string>
+    <string name="mexerica_vault_card_saving">محفوظ ہو رہا ہے…</string>
+    <string name="mexerica_vault_card_failed">والٹ میں محفوظ نہیں ہو سکا: %1$s</string>
+    <string name="mexerica_vault_card_saved">والٹ میں محفوظ کر لیا گیا۔</string>
+    <string name="mexerica_vault_card_dismissed">برطرف یہ بغیر کسی جواب کے جاری رہتا ہے۔</string>
+    <string name="mexerica_vault_card_closed">یہ درخواست بند ہے۔ چیٹ میں دوبارہ راز پوچھیں۔</string>
+    <string name="mexerica_vault_card_confirm_first">محفوظ کرنے کے لیے اس فون پر والٹ کھول کر %1$s کی تصدیق کریں۔</string>
+</resources>

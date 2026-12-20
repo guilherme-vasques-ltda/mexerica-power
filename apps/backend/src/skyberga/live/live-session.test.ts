@@ -107,3 +107,34 @@ for (const provider of ['gemini_live', 'openai_realtime'] as const) {
     },
   )
 }
+
+test('the Gemini token locks the stable model, compression, resumption and transcription for the whole session', async () => {
+  let body: Record<string, unknown> = {}
+  const before = Date.now()
+  const route = createLiveSessionHandler({
+    enabled: () => true,
+    key: () => 'cloud-key',
+    authorize: async () => true,
+    fetch: async (_url, init) => {
+      body = JSON.parse(init.body as string) as Record<string, unknown>
+
+      return Response.json({ name: 'auth_tokens/temp' })
+    },
+  })
+
+  expect((await route(request('gemini_live'))).status).toBe(200)
+  expect(body.uses).toBe(1)
+  expect(body.bidiGenerateContentSetup).toEqual({
+    model: 'models/gemini-live-1',
+    generationConfig: { responseModalities: ['AUDIO'] },
+    contextWindowCompression: { slidingWindow: {} },
+    sessionResumption: {},
+    inputAudioTranscription: {},
+    outputAudioTranscription: {},
+  })
+  const expires = Date.parse(String(body.expireTime)) - before
+
+  expect(expires).toBeGreaterThanOrEqual(2 * 60 * 60_000 - 1000)
+  expect(expires).toBeLessThanOrEqual(2 * 60 * 60_000 + 5000)
+  expect(Date.parse(String(body.newSessionExpireTime)) - before).toBeLessThanOrEqual(65_000)
+})

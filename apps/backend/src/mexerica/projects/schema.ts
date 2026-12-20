@@ -12,7 +12,8 @@ export const PROJECT_LIMITS = {
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 
-export type ProjectRepo = { fullName: string; branch: string }
+/** `useWithBots: false` keeps a repository linked while its tasks and Bots stop getting it. */
+export type ProjectRepo = { fullName: string; branch: string; useWithBots?: false }
 
 /** One project of one team. `folder` is fixed when it is made, so a rename never moves a clone. */
 export type ProjectDoc = {
@@ -55,6 +56,7 @@ const repo = z
   .object({
     fullName: z.string().regex(REPO),
     branch: z.string().refine(isBranchName, 'Invalid branch name'),
+    useWithBots: z.boolean().optional(),
   })
   .strict()
 
@@ -96,6 +98,7 @@ export const linkBotSchema = z
   .object({ projectId: z.string().regex(PROJECT_ID).nullable() })
   .strict()
 
+export type RepoInput = z.infer<typeof repo>
 export type CreateProject = z.infer<typeof createProjectSchema>
 export type UpdateProject = z.infer<typeof updateProjectSchema>
 
@@ -115,6 +118,26 @@ export function folderFor(projectName: string): string {
 
   return slug || 'projeto'
 }
+
+/**
+ * The repositories to keep: off only when asked, and an app that does not send the choice (one
+ * version behind) leaves each linked repository as it was, so an old save never turns one back on.
+ */
+export function keptRepos(input: RepoInput[], current: ProjectRepo[] = []): ProjectRepo[] {
+  const off = new Set(
+    current.filter((item) => item.useWithBots === false).map((item) => item.fullName.toLowerCase()),
+  )
+
+  return input.map(({ fullName, branch, useWithBots }) =>
+    (useWithBots ?? !off.has(fullName.toLowerCase()))
+      ? { fullName, branch }
+      : { fullName, branch, useWithBots: false },
+  )
+}
+
+/** The repositories a project's tasks and Bots get. */
+export const reposForBots = (repos: ProjectRepo[]) =>
+  repos.filter((item) => item.useWithBots !== false)
 
 /** Where a project's repositories live on a computer, under its home folder. */
 export const homeFolder = (folder: string) => `Mexerica/${folder}`

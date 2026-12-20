@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">प्रशासक</string>
+    <string name="team_role_editor">संपादक</string>
+    <string name="team_role_viewer">दर्शक</string>
+    <string name="team_role_summary_administrator">वह सब कुछ जो एक संपादक कर सकता है, साथ ही सदस्य, एकीकरण और टीम सेटिंग्स।</string>
+    <string name="team_role_summary_editor">टीम के साझा कार्य को संपादित करता है और उसके क्रेडेंशियल्स का उपयोग करता है, लेकिन एकीकरण को कनेक्ट नहीं कर सकता या सदस्यों को प्रबंधित नहीं कर सकता।</string>
+    <string name="team_role_summary_viewer">टीम का काम देखता है, Bots के साथ चैट करता है और केवल-पढ़ने के लिए डेटाबेस क्वेरी चलाता है, लेकिन साझा कार्य को संपादित नहीं कर सकता या क्लाउड, Kubernetes या Git क्रेडेंशियल का उपयोग नहीं कर सकता।</string>
+    <string name="team_role_can">कर सकते हैं</string>
+    <string name="team_role_cannot">नहीं कर सकते</string>
+    <string name="team_capability_view_team">टीम के सदस्यों, बोर्डों, डैशबोर्ड और जुड़े खातों को देखें</string>
+    <string name="team_capability_chat">Bots के साथ चैट करें और कार्यों में काम करें</string>
+    <string name="team_capability_query_databases">टीम के डेटाबेस पर केवल पढ़ने योग्य क्वेरी चलाएँ</string>
+    <string name="team_capability_use_credentials">टीम के क्लाउड, Kubernetes और Git क्रेडेंशियल का उपयोग करें</string>
+    <string name="team_capability_edit_shared_work">बोर्ड, डिज़ाइन, आर्किटेक्चर आरेख और टीम डैशबोर्ड बनाएं और संपादित करें</string>
+    <string name="team_capability_change_databases">डेटाबेस परिवर्तनों का मसौदा तैयार करें, अनुमोदन करें और चलाएँ</string>
+    <string name="team_capability_change_monitors">अपटाइम मॉनिटर जोड़ें, बदलें और रोकें</string>
+    <string name="team_capability_write_team_knowledge">टीम के skills, निर्देश और यादें लिखें</string>
+    <string name="team_capability_create_triggers">ऐसे ट्रिगर बनाएं जो किसी शेड्यूल या इवेंट पर काम शुरू करें</string>
+    <string name="team_capability_rename_team">टीम का नाम बदलें और उसकी तस्वीर बदलें</string>
+    <string name="team_capability_connect_integrations">क्लाउड खाते, क्लस्टर, डेटाबेस और अन्य एकीकरण कनेक्ट करें या हटाएं</string>
+    <string name="team_capability_manage_members">लोगों को आमंत्रित करें, भूमिकाएँ बदलें और सदस्यों को हटाएँ</string>
+    <string name="team_capability_manage_team_settings">webhooks, MCP सर्वर, AI और अनुमत ईमेल डोमेन प्रबंधित करें</string>
+    <string name="team_role_change_confirm">%1$s को %2$s में बदलें? %3$s</string>
+</resources>

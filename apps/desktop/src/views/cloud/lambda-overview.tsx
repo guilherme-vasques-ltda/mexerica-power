@@ -25,7 +25,7 @@ export function LambdaOverviewPanel({ detail }: { detail: AwsLambdaFunctionDetai
         </dt>
         <dd className="text-secondary">{detail.lastUpdateStatus ?? '—'}</dd>
         <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Runtime')}
+          {t('Runtime|cloud')}
         </dt>
         <dd className="font-mono text-secondary">
           {detail.runtime ?? (detail.packageType === 'Image' ? t('container image') : '—')}

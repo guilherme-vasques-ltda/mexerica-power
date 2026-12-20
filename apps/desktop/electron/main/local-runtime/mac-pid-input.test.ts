@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { registerBrowserAccess } from '../../mexerica/cua-policy.ts'
+
 import { MacPidInput } from './mac-pid-input.ts'
 
 const identity = {
@@ -82,6 +84,8 @@ test('unknown, sensitive, restricted and browser targets never reach input', asy
   for (const target of [
     null,
     { ...identity, pid: 43 },
+    { ...identity, bundleId: 'computer.mexerica.desktop' },
+    { ...identity, bundleId: 'computer.mexerica.desktop.helper' },
     { ...identity, bundleId: 'com.apple.Passwords' },
     { ...identity, bundleId: 'com.google.Chrome' },
     { ...identity, bundleId: 'com.duckduckgo.macos.browser' },
@@ -201,4 +205,32 @@ test('long text receives a bounded delivery budget and keeps the short handshake
   assert.equal(requests.find((request) => request.operation === 'identify')?.deadline, 6100)
   assert.ok(Number(inputs()[0].deadline) > 6100)
   assert.equal(inputs()[1].deadline, 30100)
+})
+
+test("with the owner's browser switch on, a browser takes input and the helper is told so (MEP-1241)", async () => {
+  registerBrowserAccess(() => true)
+  try {
+    const chrome = adapter({
+      target: { ...identity, bundleId: 'com.google.Chrome', name: 'Chrome' },
+    })
+
+    assert.equal((await chrome.device.run(call, signal(), () => true)).isError, undefined)
+    assert.equal(chrome.inputs().length, 1)
+    assert.equal(chrome.inputs()[0].allowBrowsers, true)
+    for (const target of [
+      { ...identity, bundleId: 'computer.mexerica.desktop' },
+      { ...identity, bundleId: 'com.apple.Passwords' },
+    ]) {
+      const blocked = adapter({ target })
+
+      assert.equal((await blocked.device.run(call, signal(), () => true)).isError, true)
+      assert.equal(blocked.inputs().length, 0)
+    }
+  } finally {
+    registerBrowserAccess(() => false)
+  }
+  const off = adapter({ target: { ...identity, bundleId: 'com.google.Chrome', name: 'Chrome' } })
+
+  assert.equal((await off.device.run(call, signal(), () => true)).isError, true)
+  assert.equal(off.inputs().length, 0)
 })

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">キーの取得方法</string>
+    <string name="mexerica_connector_get_setup">設定方法</string>
+    <string name="mexerica_connector_help_label">このアカウントを見分けるための名前（例：「本番」）。</string>
+    <string name="mexerica_connector_help_url">%1$s にログインするときにブラウザで開くアドレス。</string>
+    <string name="mexerica_connector_help_secret">キーとパスワードはサーバーに保存され、アプリに再び表示されることはありません。</string>
+    <string name="mexerica_connector_summary_aws">ボットがこの AWS アカウントのリソースを扱えるようにします。</string>
+    <string name="mexerica_connector_summary_azure">ボットがこの Azure サブスクリプションのリソースを扱えるようにします。</string>
+    <string name="mexerica_connector_summary_linode">ボットが Linode のサーバーを扱えるようにします。</string>
+    <string name="mexerica_connector_summary_hetzner">ボットが Hetzner Cloud のサーバーを扱えるようにします。</string>
+    <string name="mexerica_connector_summary_zeabur">ボットが Zeabur のプロジェクトを扱えるようにします。</string>
+    <string name="mexerica_connector_summary_betterstack">ボットが Better Stack のモニター、インシデント、ログを見られるようにします。</string>
+    <string name="mexerica_connector_summary_uptime_kuma">ボットが Uptime Kuma のモニターを見られるようにします。</string>
+    <string name="mexerica_connector_summary_grafana">ボットが Grafana のダッシュボードとアラートを読めるようにします。</string>
+    <string name="mexerica_connector_summary_tailscale">ボットが Tailscale ネットワークのデバイスを見られるようにします。</string>
+    <string name="mexerica_connector_summary_vanta">ボットが Vanta のコンプライアンステストとコントロールを追えるようにします。</string>
+    <string name="mexerica_connector_summary_secureframe">ボットが Secureframe のコンプライアンステストとコントロールを追えるようにします。</string>
+    <string name="mexerica_connector_summary_sonarqube">ボットが SonarQube のコード品質とセキュリティの問題を読めるようにします。</string>
+    <string name="mexerica_connector_summary_notion">ボットが連携に共有した Notion ページを読み書きできるようにします。</string>
+    <string name="mexerica_connector_summary_upstash">ボットが Upstash のデータベースを扱えるようにします。</string>
+    <string name="mexerica_connector_summary_resend">ボットが Resend でメールを送り、配信状況を追えるようにします。</string>
+    <string name="mexerica_connector_either_betterstack">2つのキーのうち、少なくとも1つを入力してください。</string>
+    <string name="mexerica_connector_either_uptime_kuma">キー、またはユーザー名とパスワードを使います。</string>
+</resources>

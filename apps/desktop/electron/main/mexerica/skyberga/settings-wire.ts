@@ -14,6 +14,10 @@ import {
   sameLiveConfig,
 } from '../../../../src/mexerica/skyberga/live-preferences.ts'
 import {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
+  DEFAULT_QUICK_SETTINGS,
+  effectiveQuickSettings,
   fields,
   isShortcut,
   liveKeyFields,
@@ -25,6 +29,7 @@ import {
   selectedOpenRouterModel,
   reuseField,
   reuseFields,
+  validQuickPatch,
 } from '../../../../src/mexerica/skyberga/settings-shape.ts'
 import type {
   ConnectionTest,
@@ -42,7 +47,17 @@ export type {
   SkybergaSettingsPatch,
   SkybergaSettingsState,
 }
-export { selectedOpenRouterModel, fields, reuseFields, liveKeyFields, sameLiveConfig }
+export {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
+  DEFAULT_QUICK_SETTINGS,
+  effectiveQuickSettings,
+  selectedOpenRouterModel,
+  fields,
+  reuseFields,
+  liveKeyFields,
+  sameLiveConfig,
+}
 export const keyStatusFields = [
   'keySaved',
   ...optionalKeyFields,
@@ -105,6 +120,7 @@ export const SETTINGS_IPC = {
   pickApp: 'skyberga:v2:settings:pickApp',
   openKeyPrompt: 'skyberga:v2:settings:openKeyPrompt',
   testConnection: 'skyberga:v2:settings:testConnection',
+  engine: 'skyberga:v2:settings:engine',
   crop: 'skyberga:v2:getCropPreviewSrc',
   focus: 'skyberga:v2:focusRequest',
   resize: 'skyberga:v2:resizeContent',
@@ -128,6 +144,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'liveConfig',
         'liveConsent',
         'liveConsentFor',
+        'liveCapCents',
         'enabled',
         'allowAct',
         'listenWhilePointing',
@@ -136,6 +153,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'source',
         'openrouterModel',
         'consent',
+        'quick',
         ...reuseFields,
       ],
       false,
@@ -145,6 +163,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
   if (Object.hasOwn(v, 'openrouterModel') && !isOpenRouterDecisionModel(v.openrouterModel))
     return false
   if (!validLivePatch(v)) return false
+  if (!validQuickPatch(v)) return false
   for (const key of ['enabled', 'allowAct', 'listenWhilePointing', 'consent', ...reuseFields]) {
     if (Object.hasOwn(v, key) && typeof v[key] !== 'boolean') return false
   }
