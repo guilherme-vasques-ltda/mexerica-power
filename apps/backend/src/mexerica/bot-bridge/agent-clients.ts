@@ -121,13 +121,16 @@ const capy: AgentClient = {
     let last = page.items.at(-1)?.id
 
     // Reading starts after the newest message: a Captain's history is not copied into the chat.
+    // Without reaching the end, the chat is not opened, so no older answer is taken as new.
     for (let step = 0; page.cursor && step < 25; step++) {
       last = page.cursor
       page = await call<CapyPage>(`${base}&after=${segment(page.cursor)}`, key)
       last = page.items.at(-1)?.id ?? last
     }
 
-    return page.cursor ?? last
+    if (page.cursor) throw new AgentApiError('unavailable')
+
+    return last
   },
   async send({ key }, { remoteId }, text, clientKey) {
     if (!remoteId) throw new AgentApiError('rejected')

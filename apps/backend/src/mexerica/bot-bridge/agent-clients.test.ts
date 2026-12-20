@@ -189,3 +189,22 @@ test('a key is tried with one light read before it is saved', async () => {
       .catch((error: unknown) => (error as AgentApiError).kind),
   ).toBe('rejected')
 })
+
+test('a Captain history too long to reach the end is not opened, so old answers never come in as new', async () => {
+  let pages = 0
+  const seen = serve(({ url }) => {
+    pages++
+    const id = `m${String(pages)}`
+
+    return url.includes('after=') || url.endsWith('limit=200')
+      ? json({ items: [{ id, source: 'assistant', text: 'old' }], cursor: id })
+      : json({ items: [], cursor: null })
+  })
+
+  expect(
+    await agentClients.capy
+      .start({ key }, 'th-long')
+      .catch((error: unknown) => (error as AgentApiError).kind),
+  ).toBe('unavailable')
+  expect(seen).toHaveLength(26)
+})
