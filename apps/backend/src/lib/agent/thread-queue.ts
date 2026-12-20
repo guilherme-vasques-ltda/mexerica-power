@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { Queue } from 'bullmq'
 
 import { redisEnabled } from '@/lib/redis'
+import { holdMergeDelivery, releaseMergeDeliveries } from '@/mexerica/task-completion/delivery'
 import {
   DeterministicPreEnqueueError,
   enqueueVerifiedJobOnQueue,
@@ -71,6 +72,7 @@ export async function enqueueAnswerDelivery(
 export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
   if (!redisEnabled())
     throw new DeterministicPreEnqueueError('Resource event queue requires Redis.')
+  await holdMergeDelivery(data)
   queue ??= new Queue(AGENT_TRIGGER_QUEUE, { connection: buildBullMQConnection() })
   await enqueueVerifiedJobOnQueue(
     queue,
@@ -85,6 +87,12 @@ export async function enqueueResourceTurn(data: ResourceTurn): Promise<void> {
     },
     'resource_webhook',
   )
+  if (data.mergedAt) {
+    const queued = await inspectQueuedJobOnQueue(queue, data.messageId)
+
+    if (queued.kind === 'admitted' && queued.state === 'completed')
+      await releaseMergeDeliveries([data])
+  }
 }
 
 export type BotDispatchExternalActor =

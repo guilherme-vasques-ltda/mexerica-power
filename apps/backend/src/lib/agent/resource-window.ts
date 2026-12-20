@@ -3,6 +3,7 @@ import { DelayedError } from 'bullmq'
 
 import { withRedis } from '@/lib/redis'
 import { TurnRequeueDeferredError } from '@/mexerica/bot-dispatch/deferred-requeue'
+import { releaseMergeDeliveries } from '@/mexerica/task-completion/delivery'
 
 import type { ResourceTurn } from './resource-webhook'
 import type { QueuedJobExecutionResult } from '@/mexerica/bot-dispatch/bullmq-job-guard'
@@ -93,6 +94,7 @@ export async function runResourceJob(
     }
     throw error
   }
+  await releaseMergeDeliveries(events)
   // Only after successful delivery. On failure the next attempt rereads the full list.
   await withRedis((redis) => redis.del(prefix(job.data.sessionId) + 'batch:' + job.data.messageId))
   if (ran === false) {

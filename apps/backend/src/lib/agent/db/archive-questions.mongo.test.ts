@@ -69,8 +69,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archiving withdraws questions ab
       'no-about',
     ])
   })
-  // #3760: archived by idleness or by a Bot leaving its chats, not by setConversationArchived.
-  test('an idle Task archived by the sweep takes the questions about it along', async () => {
+  test('the idle sweep keeps a Task with a pending question visible', async () => {
     const longAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000)
 
     await seed(idle, { parentSessionId: parent, lastActiveAt: longAgo })
@@ -82,8 +81,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archiving withdraws questions ab
     await archiveIdleConversations()
     const kept = await agentConversations().findOne({ sessionId: parent })
 
-    expect((await agentConversations().findOne({ sessionId: idle }))?.archivedAt).toBeDefined()
-    expect(kept?.inputRequests?.map((request) => request.id)).not.toContain('idle-only')
+    expect((await agentConversations().findOne({ sessionId: idle }))?.archivedAt).toBeUndefined()
+    expect(kept?.inputRequests).toContainEqual(
+      expect.objectContaining({ id: 'idle-only', status: 'open' }),
+    )
   })
 
   test('a Bot made a Task again takes the questions about its chat along', async () => {

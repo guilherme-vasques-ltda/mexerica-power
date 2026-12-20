@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
+import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
 import { checkedProviderResponse } from './compatible-provider-response.ts'
 import { statelessResponses, statelessResponsesCount } from './engine/responses-request.ts'
 
@@ -16,6 +17,7 @@ export type ProviderProtocol = CompatibleProtocol | 'openai-responses'
 
 type Connection = {
   protocol: ProviderProtocol
+  operation?: 'chat' | 'tools'
   baseUrl: string
   models: readonly string[]
   key: () => Promise<string | null>
@@ -25,6 +27,7 @@ const LOOPBACK = '127.0.0.1'
 const MAX_BODY = 32 * 1024 * 1024
 const token = () => randomBytes(32).toString('base64url')
 const OPENAI_API = 'https://api.openai.com/v1'
+const ANTHROPIC_API = 'https://api.anthropic.com/v1'
 const RESPONSES_COUNT = '/responses/input_tokens'
 
 export function compatibleBaseUrl(baseUrl: string): string {
@@ -94,9 +97,9 @@ async function providerReason(upstream: Response, key: string): Promise<string> 
   }
 }
 
-function fail(response: ServerResponse, status: number) {
+function fail(response: ServerResponse, status: number, code?: 'model_retired') {
   response.writeHead(status, { 'content-type': 'application/json', connection: 'close' })
-  response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.' } }))
+  response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.', code } }))
 }
 
 async function requestBody(request: IncomingMessage): Promise<Record<string, unknown> | null> {
@@ -126,6 +129,10 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     throw new Error('Invalid provider destination.')
   const route = providerRoute(protocol)
   const upstreamBase = compatibleBaseUrl(connection.baseUrl)
+  const directAnthropicChat =
+    protocol === 'anthropic-messages' &&
+    upstreamBase === ANTHROPIC_API &&
+    connection.operation !== 'tools'
   const sessions = new Map<string, AbortController>()
   const control = token()
   let origin: string
@@ -191,13 +198,18 @@ export async function startCompatibleProviderBridge(connection: Connection) {
 
     if (!key || (responses && !key.startsWith('sk-')) || session.signal.aborted)
       return fail(response, 403)
+    if (directAnthropicChat && isRetiredAnthropicChat(body.model, new Date().toISOString()))
+      return fail(response, 410, 'model_retired')
     const abort = new AbortController()
+    const payload = JSON.stringify(body)
 
     response.once('close', () => abort.abort())
+    const modelCall = responses && !count ? randomUUID() : undefined
+    const dispatchedAt = modelCall ? Date.now() : undefined
     const upstream = await fetch(upstreamBase + (count ? RESPONSES_COUNT : route), {
       method: 'POST',
       headers: { ...headersForKey(key), 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: payload,
       redirect: 'manual',
       signal: AbortSignal.any([session.signal, abort.signal, AbortSignal.timeout(300_000)]),
     })
@@ -218,7 +230,14 @@ export async function startCompatibleProviderBridge(connection: Connection) {
 
       return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)
     }
-    response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
+    response.writeHead(200, {
+      'content-type': type,
+      'cache-control': 'no-store',
+      ...(modelCall && {
+        'x-model-call-id': modelCall,
+        'x-model-call-dispatched-at': String(dispatchedAt),
+      }),
+    })
     const stream = Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>)
 
     await pipeline(checkedProviderResponse(stream, type, key), response)

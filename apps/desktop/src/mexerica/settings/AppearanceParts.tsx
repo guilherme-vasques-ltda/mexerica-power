@@ -5,12 +5,14 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
+import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
+import { BotFixPreference } from './BotFixPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
@@ -80,7 +82,9 @@ export function AppearanceWithParts({
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
+        <NextPromptPreference />
         <WindowCapturePreference />
+        <BotFixPreference />
         <PromptLinkPreference />
       </div>
       {teamId && berga && (

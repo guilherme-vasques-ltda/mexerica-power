@@ -1,0 +1,95 @@
+// The structured verdict a workflow run stores: its snapshot, items and changes, kept only
+// when every field fits what the server sends.
+import type {
+  WorkflowVerdict,
+  WorkflowVerdictChange,
+  WorkflowVerdictItem,
+  WorkflowVerdictSnapshot,
+} from './model.ts'
+
+const RECORD = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+const text = (value: unknown): value is string => typeof value === 'string'
+const nonEmpty = (value: unknown): value is string => text(value) && value.trim().length > 0
+
+function parseItem(value: unknown): WorkflowVerdictItem | null {
+  const item = RECORD(value)
+
+  if (!item || !nonEmpty(item.item) || !nonEmpty(item.state)) return null
+
+  return text(item.reason)
+    ? { item: item.item, state: item.state, reason: item.reason }
+    : { item: item.item, state: item.state }
+}
+
+function parseSnapshot(value: unknown): WorkflowVerdictSnapshot | null {
+  const snapshot = RECORD(value)
+
+  if (
+    !snapshot ||
+    !text(snapshot.recordedAt) ||
+    (snapshot.parse !== 'ok' && snapshot.parse !== 'contract_violation') ||
+    !text(snapshot.outcome) ||
+    !Array.isArray(snapshot.items)
+  )
+    return null
+  const items = snapshot.items.flatMap((entry: unknown) => {
+    const item = parseItem(entry)
+
+    return item ? [item] : []
+  })
+
+  if (items.length !== snapshot.items.length) return null
+
+  return {
+    recordedAt: snapshot.recordedAt,
+    parse: snapshot.parse,
+    outcome: snapshot.outcome,
+    items,
+  }
+}
+
+const CHANGE_KINDS = new Set(['added', 'removed', 'changed', 'unchanged'])
+
+function parseChange(value: unknown): WorkflowVerdictChange | null {
+  const change = RECORD(value)
+
+  if (
+    !change ||
+    !nonEmpty(change.item) ||
+    !(change.from === null || text(change.from)) ||
+    !(change.to === null || text(change.to)) ||
+    !text(change.kind) ||
+    !CHANGE_KINDS.has(change.kind)
+  )
+    return null
+
+  return {
+    item: change.item,
+    from: change.from,
+    to: change.to,
+    kind: change.kind as WorkflowVerdictChange['kind'],
+  }
+}
+
+export function parseVerdict(value: unknown): WorkflowVerdict | null {
+  if (value === null || value === undefined) return null
+  const record = RECORD(value)
+
+  if (!record || !Array.isArray(record.changes)) return null
+  const snapshot = parseSnapshot(record)
+  const changes = record.changes.flatMap((entry: unknown) => {
+    const change = parseChange(entry)
+
+    return change ? [change] : []
+  })
+
+  if (!snapshot || changes.length !== record.changes.length) return null
+  const previous = record.previous === undefined ? undefined : parseSnapshot(record.previous)
+
+  if (record.previous !== undefined && !previous) return null
+
+  return { ...snapshot, changes, ...(previous ? { previous } : {}) }
+}

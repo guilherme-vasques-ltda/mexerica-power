@@ -22,6 +22,13 @@ function agentRunSessionReservationKey(userId: string, sessionId: string): strin
   return `${userId}:${sessionId}`
 }
 
+export function localSessionHasWork(userId: string, sessionId: string): boolean {
+  return (
+    agentRunSessionReservations.has(agentRunSessionReservationKey(userId, sessionId)) ||
+    conversationTurnInFlight(sessionId)
+  )
+}
+
 export function getLocalActiveAgentRun(
   userId: string,
   sessionId: string,

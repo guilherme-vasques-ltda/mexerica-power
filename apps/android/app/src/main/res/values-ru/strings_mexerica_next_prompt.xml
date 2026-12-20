@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">Использование</string>
+    <string name="mexerica_next_prompt_dismiss">Уволить</string>
+    <string name="mexerica_next_prompt_options">Параметры подсказки</string>
+    <string name="mexerica_next_prompt_show_here">Показывать на этом устройстве</string>
+    <string name="mexerica_next_prompt_generate_here">Создавать в этой задаче</string>
+    <string name="mexerica_next_prompt_hide_hint">Скрытие действует только для вас на этом устройстве. Оно не меняет то, что видят другие, и не сокращает использование ИИ.</string>
+    <string name="mexerica_next_prompt_off_hint">Если отключить создание, новые подсказки перестанут появляться у всех в этой задаче.</string>
+    <string name="mexerica_next_prompt_off">В этой задаче подсказки следующего сообщения отключены.</string>
+    <string name="mexerica_next_prompt_turn_on">Включи</string>
+    <string name="mexerica_next_prompt_saving">Сохранение…</string>
+    <string name="mexerica_next_prompt_dismissed">Предложение отклонено.</string>
+    <string name="mexerica_next_prompt_hidden">Подсказки скрыты на этом устройстве. Их можно снова включить в настройках.</string>
+    <string name="mexerica_next_prompt_turned_on">Подсказки для этой задачи включены.</string>
+    <string name="mexerica_next_prompt_turned_off">Подсказки для этой задачи отключены.</string>
+    <string name="mexerica_next_prompt_failed">Не удалось изменить подсказки этой задачи. Попробуйте ещё раз.</string>
+    <string name="mexerica_next_prompt_setting">Показывать предлагаемое следующее сообщение в задачах на этом устройстве.</string>
+</resources>

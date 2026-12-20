@@ -1,9 +1,15 @@
 import { getReadableConversation } from '@/lib/agent/db'
+import { loadLinks } from '@/lib/agent/db/resource-links'
 import { AppError } from '@/lib/errors'
+import {
+  parseTaskCompletionAction,
+  updateAutomaticCompletion,
+} from '@/mexerica/task-completion/member'
 import { Hono } from 'hono'
 
-import { ConversationLifecycleInputError, lifecycleOf, planLifecycleUpdate } from './lifecycle'
+import { ConversationLifecycleInputError, planLifecycleUpdate } from './lifecycle'
 import { activeAutomationsForConversation, setConversationLifecycle } from './store'
+import { viewerLifecycle } from './view'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { Context } from 'hono'
@@ -42,7 +48,11 @@ export function createConversationLifecycleRoutes(resolveTeam: ResolveLifecycleT
     const activeAutomations = await activeAutomationsForConversation(conversation.sessionId)
 
     return c.json({
-      lifecycle: lifecycleOf(conversation, userId),
+      lifecycle: await viewerLifecycle(
+        conversation,
+        userId,
+        c.req.query('taskCompletion') === 'true',
+      ),
       activeAutomations,
     })
   })
@@ -50,6 +60,17 @@ export function createConversationLifecycleRoutes(resolveTeam: ResolveLifecycleT
   routes.put('/conversations/:sessionId/lifecycle', async (c) => {
     const raw: unknown = await c.req.json().catch(() => null)
     const now = new Date()
+    const body = raw as { teamId?: unknown } | null
+    const automatic = parseTaskCompletionAction(raw)
+
+    if (automatic) {
+      const { conversation, userId } = await lifecycleConversation(c, resolveTeam, body?.teamId)
+      const updated = await updateAutomaticCompletion(conversation, userId, automatic)
+
+      await loadLinks([updated])
+
+      return c.json({ lifecycle: await viewerLifecycle(updated, userId, true) })
+    }
     let planned
 
     try {
@@ -59,8 +80,7 @@ export function createConversationLifecycleRoutes(resolveTeam: ResolveLifecycleT
         throw new AppError(400, 'invalid_request', err.message)
       throw err
     }
-    const body = raw as { teamId?: unknown }
-    const { conversation, userId } = await lifecycleConversation(c, resolveTeam, body.teamId)
+    const { conversation, userId } = await lifecycleConversation(c, resolveTeam, body?.teamId)
     const lifecycle = await setConversationLifecycle(conversation.sessionId, userId, planned, now)
 
     if (!lifecycle) throw new AppError(404, 'not_found', 'Conversation not found')

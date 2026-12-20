@@ -266,3 +266,45 @@ test('tracks each provider operation, including an interruption after a metered 
     ],
   )
 })
+
+test('closes a dispatched POST once on the first terminal event, even if the turn fails', () => {
+  const seen = []
+  const usage = responsesUsage(
+    () => 10,
+    (call) => seen.push(call),
+  )
+  const at = Date.UTC(2027, 0, 1) - 1
+  const incomplete = {
+    type: 'response.incomplete',
+    response: {
+      model: 'gpt-6.3-astra-snapshot',
+      status: 'incomplete',
+      usage: { input_tokens: 20, output_tokens: 5, output_tokens_details: { reasoning_tokens: 2 } },
+    },
+  }
+
+  usage.start()
+  usage.dispatched('first', String(at), 'gpt-6.3-astra')
+  usage.observe(incomplete)
+  usage.observe(incomplete)
+  usage.finish('error')
+  assert.equal(usage.records().length, 1)
+  assert.deepEqual(
+    seen.map(({ durationMs, firstTextMs, ...call }) => call),
+    [
+      {
+        id: 'first',
+        dispatchedAt: at,
+        route: 'openai-responses',
+        modelId: 'gpt-6.3-astra-snapshot',
+        outcome: 'incomplete',
+        inputTokens: 20,
+        outputTokens: 5,
+        reasoningTokens: 2,
+        totalTokens: null,
+        cacheReadTokens: null,
+        cacheWriteTokens: null,
+      },
+    ],
+  )
+})
