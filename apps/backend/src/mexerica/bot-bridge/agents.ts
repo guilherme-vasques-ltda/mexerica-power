@@ -44,6 +44,8 @@ export type AgentState = {
   claimUntil?: Date
   idle?: number
   failed?: 'unauthorized' | 'unavailable' | 'rejected'
+  /** The Captain or the Devin session itself stopped with an error; cleared once it works again. */
+  stopped?: boolean
 }
 
 export const agentProviders = ['capy', 'devin'] as const satisfies readonly AgentProvider[]
@@ -172,11 +174,6 @@ export async function openAgent(
   const remote = remotes.find((item) => item.id === remoteId)
 
   if (!remote) throw unavailable()
-  const cursor = await agentClients[provider]
-    .start(saved, provider === 'capy' ? remote.id : undefined)
-    .catch((error: unknown) => {
-      throw apiFailure(error)
-    })
   const id = randomUUID()
 
   if ((await bridgeLinks().countDocuments(live(scope), { limit: 12 })) >= 12) throw conflict()
@@ -197,7 +194,6 @@ export async function openAgent(
           agent: {
             $literal: {
               ...(provider === 'capy' ? { remoteId: remote.id } : {}),
-              ...(cursor ? { cursor } : {}),
             },
           },
         },
@@ -237,6 +233,7 @@ export async function agentDue(id: string) {
 export function agentView(link: Pick<Link, 'agent'>) {
   return {
     ...(link.agent?.failed ? { failed: link.agent.failed } : {}),
+    ...(link.agent?.stopped ? { stopped: true } : {}),
     // Which Captain, so the app can open the chat that already exists instead of a second one.
     ...(link.agent?.remoteId && !link.agent.remoteId.startsWith('devin-')
       ? { remote: link.agent.remoteId }

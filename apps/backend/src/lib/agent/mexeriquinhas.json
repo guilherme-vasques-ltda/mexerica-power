@@ -353,6 +353,7 @@
       "id": "vendoca",
       "name": "Vendoca",
       "en": "Sales",
+      "context": "role",
       "pt": "Vendas",
       "category": "vendas-atendimento",
       "art": "vendas",
@@ -524,6 +525,7 @@
       "id": "gritamelo",
       "name": "Gritamelo",
       "en": "Marketing",
+      "context": "role",
       "pt": "Marketing",
       "category": "marketing-redes",
       "art": "marketing"
@@ -859,6 +861,7 @@
       "id": "agendrica",
       "name": "Agendrica",
       "en": "Calendar",
+      "context": "role",
       "pt": "Agenda",
       "category": "produtividade",
       "art": "assistente"
@@ -875,6 +878,7 @@
       "id": "pautinha",
       "name": "Pautinha",
       "en": "Meetings",
+      "context": "role",
       "pt": "Reuniões",
       "category": "produtividade",
       "art": "assistente"

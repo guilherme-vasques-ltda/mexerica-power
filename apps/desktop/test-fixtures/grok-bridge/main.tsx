@@ -3,7 +3,7 @@
 // ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired,
 // and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
 // Capy and Devin: capy-key | capy-refused | capy-pick | devin-key (the dialog), capy-page | capy-failed
-// (the page) | capy-chat (the chat); Muse: muse-setup | muse-seen (the page) | muse-chat; ?style=classic for the Classic style.
+// (the page) | capy-chat | capy-stopped-chat (the chat) | capy-stopped (the page); Muse: muse-setup | muse-seen (the page) | muse-chat; ?style=classic for the Classic style.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -77,8 +77,9 @@ const agentLink: BridgeLink = {
   wake: 'api',
   bell: undefined,
   agent: {
-    reading: state === 'capy-chat',
+    reading: state === 'capy-chat' || state === 'capy-stopped-chat',
     ...(state === 'capy-failed' ? { failed: 'unauthorized' as const } : {}),
+    ...(state.startsWith('capy-stopped') ? { stopped: true } : {}),
   },
   conversations: [{ channel, kind: 'direct' as const, waiting: false }],
 }

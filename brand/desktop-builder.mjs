@@ -12,8 +12,30 @@ const installerArt = (file) =>
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 
 // Chromium's own UI strings (context menus, dialogs) in the languages the app offers
-// (apps/desktop/src/i18n/languages.ts); any other system language falls back to English.
-const appLanguages = ['en-US', 'zh-TW', 'zh-CN', 'ja', 'ko', 'th', 'id', 'es', 'pt-BR', 'fr']
+// (apps/desktop/src/i18n/languages.ts), by Chromium's names (es-AR is es-419); Guarani has
+// none, and it and any other system language fall back to English.
+const appLanguages = [
+  'en-US',
+  'zh-TW',
+  'zh-CN',
+  'ja',
+  'ko',
+  'th',
+  'id',
+  'es',
+  'es-419',
+  'pt-BR',
+  'pt-PT',
+  'fr',
+  'hi',
+  'it',
+  'bn',
+  'ru',
+  'ur',
+  'de',
+  'pl',
+  'uk',
+]
 
 // What the app's node_modules carry that it never loads: source maps, type declarations,
 // release notes, node-pty's C sources and build leftovers, and native binaries built for

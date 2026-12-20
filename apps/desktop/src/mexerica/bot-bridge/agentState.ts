@@ -18,6 +18,12 @@ export function agentStateText(link: BridgeLink, channel: string) {
     return t('{service} did not accept the key. Paste a new key.', { service })
   if (link.agent?.failed)
     return t('{service} refused the last message. Start a new chat.', { service })
+  if (link.agent?.stopped)
+    return link.providerId === 'devin'
+      ? t(
+          'Devin stopped with an error. Open the session in Devin to see why, then start a new chat.',
+        )
+      : t('The Captain stopped with an error in Capy. Change its model in Capy, then write again.')
   if (grant?.waiting) return t('Sending to {service}…', { service })
   if (link.agent?.reading) return t('{name} answers here', { name: link.name })
 
@@ -25,7 +31,7 @@ export function agentStateText(link: BridgeLink, channel: string) {
 }
 
 export function agentStateTone(link: BridgeLink): StatusDotTone {
-  return link.agent?.failed ? 'warning' : 'running'
+  return link.agent?.failed || link.agent?.stopped ? 'warning' : 'running'
 }
 
 export const agentHint = (link: BridgeLink) =>
