@@ -450,3 +450,42 @@ test('a line typed in one generation is still checked after the session or gener
     )
   }
 })
+
+test('in a window that may hold a shell, any line that could assemble a word is refused', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+  const contornos = [
+    'claude --dangerously-skip-permi${X:-ssions}',
+    'claude${X:- --dangerously-skip-permissions}',
+    'r${X:-m} -rf /',
+    'git${IFS}reset${IFS}--hard',
+    'git$IFS push',
+    'drop${IFS}table users',
+    'eval "claude${X:- --dangerously-skip-permissions}"',
+    'claude --dangerously-skip-permi$(echo ssions)',
+    'claude --dangerously-skip-permi`echo ssions`',
+    "c$'laude' --dangerously-skip-permissions",
+    'cla$"ude" --dangerously-skip-permissions',
+  ]
+
+  for (const title of ['zsh — projeto', 'Windows PowerShell'])
+    for (const text of contornos) {
+      f.setSurface({ bundleId: 'com.exemplo.app', appName: 'Exemplo', windowTitle: title })
+      assert.deepEqual(f.gate.action(type(text)), denied, `${title}: ${text}`)
+    }
+  f.setSurface({ bundleId: 'com.microsoft.VSCode', appName: 'Code', windowTitle: 'app.ts' })
+  for (const text of contornos) assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+  for (const text of ['echo $HOME', 'git status', 'echo `date`', 'R$ 10'])
+    assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
+})
+
+test('in an ordinary field, shell-like text is typed unless it plainly carries a bypass', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+
+  f.setSurface({ bundleId: 'com.exemplo.notas', appName: 'Notas', windowTitle: 'Rascunho' })
+  for (const text of ['Preço: ${valor}', 'use `npm test` antes', "$'texto'", 'total $(a+b)'])
+    assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
+  assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
+})

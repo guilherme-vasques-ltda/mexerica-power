@@ -68,6 +68,44 @@ export function isTerminal(surface: Surface): boolean {
   return matchesProtectedApp(terminals, surface)
 }
 
+// Apps that embed a shell (IDE terminals, terminals outside macOS), and windows titled like one.
+const shellHosts = Object.freeze([
+  'com.microsoft.vscode',
+  'com.microsoft.vscodeinsiders',
+  'code',
+  'cursor',
+  'com.todesktop.230313mzl4w4u92',
+  'windsurf',
+  'dev.zed.zed',
+  'zed',
+  'com.jetbrains',
+  'com.google.android.studio',
+  'windowsterminal',
+  'windows terminal',
+  'powershell',
+  'cmd',
+  'wezterm',
+  'com.github.wez.wezterm',
+  'hyper',
+  'co.zeit.hyper',
+  'tabby',
+  'konsole',
+  'gnome-terminal',
+  'xterm',
+  'tilix',
+  'terminator',
+])
+const shellTitle = /\b(?:terminal|shell|bash|zsh|fish|powershell|pwsh|cmd\.exe|ssh|console)\b/iu
+
+/** A surface where typed text may reach a shell. */
+export function isShellSurface(surface: Surface): boolean {
+  return (
+    isTerminal(surface) ||
+    matchesProtectedApp(shellHosts, surface) ||
+    shellTitle.test(surface.windowTitle)
+  )
+}
+
 // Shell syntax and unknown programs have no trustworthy destructive/not-destructive classification.
 const safeCommands = [
   /^pwd$/u,

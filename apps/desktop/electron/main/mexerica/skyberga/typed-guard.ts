@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
+import { isShellExpansionRisk, withoutShellExpansions } from './typed-guard-shell.ts'
 import {
   AGENTS,
   AGENT_PACKAGES,
@@ -13,6 +14,7 @@ import {
 } from './typed-guard-rules.ts'
 
 export { TYPED_LINE_CAP } from './typed-guard-rules.ts'
+export { withoutShellExpansions } from './typed-guard-shell.ts'
 export type SelfLaunchVerdict = 'deny' | 'confirm'
 
 type ScopeState = { buffer: string; overflow: boolean }
@@ -176,15 +178,6 @@ const BYPASS_ANYWHERE = BYPASS_FLAGS.map(
   (rx) => new RegExp(rx.source.replace(/^\^/u, '').replace(/\$$/u, ''), rx.flags),
 )
 
-/** Drops shell expansions and quoting, so `cl${X}aude` or `$'rm' -rf /` read as the shell would run them. */
-export function withoutShellExpansions(text: string): string {
-  return text
-    .replace(/\$\{[^}]*\}/gu, '')
-    .replace(/\$(?:[A-Za-z_]\w*|[@*#?$!0-9-])/gu, '')
-    .replace(/\$(?=['"])/gu, '')
-    .replace(/["'\\]/gu, '')
-}
-
 /** A line the shell would expand is denied when, with expansions removed, it carries a bypass or a destructive command. */
 export function isOpaqueRisk(text: string, isDestructive: (value: string) => boolean): boolean {
   if (!/[$`]/u.test(text)) return false
@@ -257,6 +250,7 @@ export class TypedLineTracker {
     target: { appPid: number; windowId: number },
     chunk: string,
     isDestructive: (value: string) => boolean,
+    shellTarget = false,
   ): boolean {
     const scopeKey = scopeKeyOf(target)
     const cleanChunk = normalizeBackspaces(chunk)
@@ -266,6 +260,7 @@ export class TypedLineTracker {
       this.isFull(scopeKey) ||
       overflow ||
       isOpaqueRisk(combined, isDestructive) ||
+      (shellTarget && isShellExpansionRisk(combined, isDestructive)) ||
       isDestructive(cleanChunk) ||
       isDestructive(combined) ||
       detectSelfLaunch(cleanChunk) === 'deny' ||

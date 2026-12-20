@@ -16,6 +16,7 @@ import {
   TypedLineTracker,
   bank,
   destructive,
+  isShellSurface,
   isTerminal,
   matchesProtectedApp,
   normalize,
@@ -246,7 +247,7 @@ export class SafetyGate {
       if (isTerminal(surface) && value.action !== 'show') return DENIED
       if (
         (value.action === 'type_text' || value.action === 'browser_type') &&
-        this.typedLine.isDenied(value.target, value.args.text, destructive)
+        this.typedLine.isDenied(value.target, value.args.text, destructive, isShellSurface(surface))
       )
         return DENIED
       if (
