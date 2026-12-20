@@ -755,6 +755,7 @@ fun HomeScreen(
     }
     if (showInvitations) InvitationsSheet(invitations) { showInvitations = false }
     if (showSetup) WorkspaceSetupSheet(setup, invitations) { showSetup = false }
+    ai.nuphos.android.mexerica.approvaldefault.ApprovalNotice(store.approvalDefault) { showProfile = true }
     if (showProfile) {
         val membersTeam = store.selectedTeam?.takeIf { auth.aiAllowed }
         ProfileSheet(

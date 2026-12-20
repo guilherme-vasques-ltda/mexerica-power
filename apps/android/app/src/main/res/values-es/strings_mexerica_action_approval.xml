@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Aprobación de acciones</string>
+    <string name="mexerica_action_approval_help">Cómo empiezan las conversaciones nuevas en este dispositivo. Cada conversación puede cambiarlo en su campo de mensaje.</string>
+    <string name="mexerica_approve_automatically">Aprobar automáticamente</string>
+    <string name="mexerica_approve_automatically_help">Los Bots actúan sin preguntar. Los comandos peligrosos siguen pidiendo confirmación.</string>
+    <string name="mexerica_ask_first">Preguntar antes</string>
+    <string name="mexerica_ask_first_help">Los Bots preguntan antes de acciones que cambian algo.</string>
+    <string name="mexerica_approval_notice_title">Ahora las acciones se aprueban automáticamente</string>
+    <string name="mexerica_approval_notice_body">Los comandos peligrosos siguen pidiendo confirmación. Puedes cambiarlo en Ajustes.</string>
+    <string name="mexerica_open_settings">Abrir Ajustes</string>
+</resources>

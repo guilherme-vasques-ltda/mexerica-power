@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">操作の承認</string>
+    <string name="mexerica_action_approval_help">このデバイスで新しい会話をどう始めるかを決めます。会話ごとにメッセージ欄から変更できます。</string>
+    <string name="mexerica_approve_automatically">自動で承認</string>
+    <string name="mexerica_approve_automatically_help">Bot は確認せずに操作します。危険なコマンドは引き続き確認を求めます。</string>
+    <string name="mexerica_ask_first">先に確認する</string>
+    <string name="mexerica_ask_first_help">Bot は何かを変更する操作の前に確認します。</string>
+    <string name="mexerica_approval_notice_title">操作が自動で承認されるようになりました</string>
+    <string name="mexerica_approval_notice_body">危険なコマンドは引き続き確認を求めます。設定で変更できます。</string>
+    <string name="mexerica_open_settings">設定を開く</string>
+</resources>

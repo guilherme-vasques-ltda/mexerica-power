@@ -55,6 +55,9 @@ final class ChatSession {
     /// New conversation: sent on the first POST. Existing: mirrors the
     /// server's bypass flag — change it with `setPermissionMode`.
     private(set) var permissionMode: PermissionMode = .auto
+    /// Mexerica (MEP-1429): asks again, right before a first turn in Full Access nobody picked, which mode it starts in.
+    @ObservationIgnored var confirmFirstMode: (() async -> PermissionMode)?
+    private var confirmingFirstMode = false
     /// Mexerica: why Full Access is on and not in effect, when the server says so (Mexerica/Voice/VoiceMark.swift).
     private(set) var voiceSuspension: MexericaVoiceSuspension?
     /// Sent with each turn; nil keeps the conversation's stored choice.
@@ -120,7 +123,7 @@ final class ChatSession {
 
     private let observations: RuntimeObservations
     var runtimeObservation: RuntimeObservation? { observations.value(team: teamId, session: sessionId) }
-    var isStreaming: Bool { isNativeRuntime ? runtimeObservation?.executing == true : transportStreaming }
+    var isStreaming: Bool { confirmingFirstMode || (isNativeRuntime ? runtimeObservation?.executing == true : transportStreaming) }
     /// The owner can open this conversation's desktop: its runtime is a Box or a
     /// Mac, and says it can show one or already does.
     var canOpenDesktop: Bool { ownsChat && runtimeObservation?.canOpenDesktop == true }
@@ -185,8 +188,8 @@ final class ChatSession {
     private var awaitingAdmission = false
     var canSteer: Bool { !readOnly && isNativeRuntime && allows("steer") && !allows("reply") && !steeringPending }
     var canReply: Bool { !readOnly && (!isNativeRuntime || allows("reply")) }
-    var canCancel: Bool { !readOnly && !isStopping && (isNativeRuntime ? allows("cancel") : transportStreaming) }
-    var canSubmit: Bool { loaded && !fromDevice && loadError == nil && !readOnly && failedSubmission == nil && !submitting && !awaitingAdmission && !steeringPending && (!isNativeRuntime || isNew || allows("send") || canReply || canSteer || runtimeMayAcceptLater) }
+    var canCancel: Bool { confirmingFirstMode || !readOnly && !isStopping && (isNativeRuntime ? allows("cancel") : transportStreaming) }
+    var canSubmit: Bool { !confirmingFirstMode && loaded && !fromDevice && loadError == nil && !readOnly && failedSubmission == nil && !submitting && !awaitingAdmission && !steeringPending && (!isNativeRuntime || isNew || allows("send") || canReply || canSteer || runtimeMayAcceptLater) }
     /// A message the agent cannot take now still goes: it waits in the
     /// session queue, as on Desktop.
     private var runtimeMayAcceptLater: Bool { runtimeObservation?.mayAcceptLater ?? true }
@@ -220,6 +223,7 @@ final class ChatSession {
         let held = voiceSuspension
         let sent = MexericaVoiceSwitch.sent(picking: mode == .bypass, bypass: previous == .bypass, suspended: held != nil, empty: isNew)
         if held == nil { permissionMode = mode }
+        if isNew { confirmFirstMode = nil }
         guard let sent else { return }
         voiceSuspension = nil
         Task {
@@ -900,6 +904,12 @@ final class ChatSession {
         error = nil
         stoppedByUser = false
 
+        if wasEmpty, !(await confirmedFirstMode()) {
+            messages.removeAll { $0.id == message.id }
+            failedSubmission = submission
+            return
+        }
+
         // The chat endpoint persists the user message after admission. Avoid
         // writing an optimistic row that a size check or proxy can reject.
         startTurn(TurnOptions(
@@ -969,7 +979,19 @@ final class ChatSession {
     /// Asks the runtime to stop. The stream stays open: the runtime closes
     /// the turn with its own terminal frames (and persists what it did). If
     /// those never come, the turn is closed locally after the last probe.
+    /// Mexerica (MEP-1429): the first turn's mode, asked again; false when Stop came meanwhile, and the turn does not go out.
+    private func confirmedFirstMode() async -> Bool {
+        guard permissionMode == .bypass, let confirm = confirmFirstMode else { return true }
+        confirmingFirstMode = true
+        let mode = await confirm()
+        guard confirmingFirstMode else { return false }
+        confirmingFirstMode = false
+        permissionMode = mode
+        return true
+    }
+
     func stop() {
+        if confirmingFirstMode { confirmingFirstMode = false; stoppedByUser = true; return }
         if isNativeRuntime {
             // The button showed for a status that may be seconds old; the
             // server decides from the live one, and its refusal (a turn that

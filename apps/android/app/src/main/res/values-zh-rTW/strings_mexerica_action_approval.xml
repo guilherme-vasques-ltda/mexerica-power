@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">操作核准</string>
+    <string name="mexerica_action_approval_help">這台裝置上新對話的開始方式。每個對話仍可在訊息框中變更。</string>
+    <string name="mexerica_approve_automatically">自動核准</string>
+    <string name="mexerica_approve_automatically_help">Bot 不需詢問即可操作。危險指令仍會要求確認。</string>
+    <string name="mexerica_ask_first">先詢問</string>
+    <string name="mexerica_ask_first_help">Bot 會在變更內容的操作前詢問。</string>
+    <string name="mexerica_approval_notice_title">操作現在會自動核准</string>
+    <string name="mexerica_approval_notice_body">危險指令仍會要求確認。你可以在設定中變更。</string>
+    <string name="mexerica_open_settings">打開設定</string>
+</resources>

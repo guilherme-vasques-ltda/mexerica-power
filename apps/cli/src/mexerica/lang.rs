@@ -7,10 +7,12 @@ const LANGS: [&str; 20] = [
     "it", "bn", "ru", "ur", "gn", "de", "pl", "uk",
 ];
 
+pub const WAIT_FOR_REPLY: &str = "Wait for the reply to start, or press esc to stop it.";
+
 const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose another model.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 129] = [
+static TEXTS: [(&str, [&str; 20]); 131] = [
     (CHAT_MODEL_INCOMPATIBLE, [
         "Este modelo não serve para conversar. Escolha outro modelo.",
         "Este modelo não permite conversar. Escolha outro modelo.",
@@ -2848,6 +2850,50 @@ static TEXTS: [(&str, [&str; 20]); 129] = [
         "Entfernte Person",
         "Usunięta osoba",
         "Видалена людина",
+    ]),
+    (super::approval_default::NOTICE, [
+        "As ações agora são aprovadas automaticamente. Comandos perigosos continuam pedindo confirmação. Digite /full-access para perguntar antes.",
+        "As ações agora são aprovadas automaticamente. Os comandos perigosos continuam a pedir confirmação. Escreva /full-access para perguntar antes.",
+        "Las acciones ahora se aprueban automáticamente. Los comandos peligrosos siguen pidiendo confirmación. Escribe /full-access para preguntar antes.",
+        "Las acciones ahora se aprueban automáticamente. Los comandos peligrosos siguen pidiendo confirmación. Escribí /full-access para preguntar antes.",
+        "Les actions sont désormais approuvées automatiquement. Les commandes dangereuses demandent toujours une confirmation. Tapez /full-access pour demander d’abord.",
+        "Tindakan kini disetujui otomatis. Perintah berbahaya tetap meminta konfirmasi. Ketik /full-access untuk bertanya dulu.",
+        "操作は自動で承認されるようになりました。危険なコマンドは引き続き確認を求めます。先に確認するには /full-access と入力してください。",
+        "이제 작업이 자동으로 승인됩니다. 위험한 명령은 여전히 확인을 요청합니다. 먼저 묻게 하려면 /full-access를 입력하세요.",
+        "ตอนนี้การกระทำจะได้รับการอนุมัติโดยอัตโนมัติ คำสั่งที่อันตรายยังคงขอการยืนยัน พิมพ์ /full-access เพื่อให้ถามก่อน",
+        "操作现在会自动批准。危险命令仍会请求确认。输入 /full-access 改为先询问。",
+        "操作現在會自動核准。危險指令仍會要求確認。輸入 /full-access 改為先詢問。",
+        "अब कार्य अपने-आप स्वीकृत होते हैं। खतरनाक कमांड अब भी पुष्टि माँगते हैं। पहले पूछने के लिए /full-access लिखें।",
+        "Ora le azioni vengono approvate automaticamente. I comandi pericolosi chiedono ancora conferma. Scrivi /full-access per chiedere prima.",
+        "এখন কাজগুলো স্বয়ংক্রিয়ভাবে অনুমোদিত হয়। বিপজ্জনক কমান্ড এখনও নিশ্চিতকরণ চায়। আগে জিজ্ঞেস করাতে /full-access লিখুন।",
+        "Теперь действия одобряются автоматически. Опасные команды по-прежнему требуют подтверждения. Введите /full-access, чтобы сначала спрашивать.",
+        "اب کام خودکار طور پر منظور ہوتے ہیں۔ خطرناک کمانڈز اب بھی تصدیق مانگتی ہیں۔ پہلے پوچھنے کے لیے /full-access لکھیں۔",
+        "Ko’ágã umi tembiapo oñemoneĩ ijeheguiete. Umi comando ipeligróva oporandu gueteri jeikuaa. Ehai /full-access eporandu hag̃ua raẽ.",
+        "Aktionen werden jetzt automatisch freigegeben. Gefährliche Befehle verlangen weiterhin eine Bestätigung. Gib /full-access ein, um vorher zu fragen.",
+        "Działania są teraz zatwierdzane automatycznie. Niebezpieczne polecenia nadal wymagają potwierdzenia. Wpisz /full-access, aby najpierw pytać.",
+        "Тепер дії схвалюються автоматично. Небезпечні команди й далі потребують підтвердження. Введіть /full-access, щоб спершу питати.",
+    ]),
+    (WAIT_FOR_REPLY, [
+        "Espere a resposta começar ou aperte esc para pará-la.",
+        "Aguarde que a resposta comece ou prima esc para a parar.",
+        "Espera a que empiece la respuesta o pulsa esc para detenerla.",
+        "Esperá a que empiece la respuesta o apretá esc para detenerla.",
+        "Attendez que la réponse commence ou appuyez sur esc pour l’arrêter.",
+        "Tunggu balasan dimulai, atau tekan esc untuk menghentikannya.",
+        "返信が始まるまで待つか、esc を押して止めてください。",
+        "답변이 시작될 때까지 기다리거나 esc를 눌러 멈추세요.",
+        "รอให้คำตอบเริ่ม หรือกด esc เพื่อหยุด",
+        "请等待回复开始，或按 esc 停止。",
+        "請等待回覆開始，或按 esc 停止。",
+        "जवाब शुरू होने तक रुकें, या उसे रोकने के लिए esc दबाएँ।",
+        "Aspetta che la risposta inizi o premi esc per fermarla.",
+        "উত্তর শুরু হওয়া পর্যন্ত অপেক্ষা করুন, বা থামাতে esc চাপুন।",
+        "Дождитесь начала ответа или нажмите esc, чтобы остановить его.",
+        "جواب شروع ہونے کا انتظار کریں، یا اسے روکنے کے لیے esc دبائیں۔",
+        "Eha’arõ ñembohovái oñepyrũ peve, térã eñemi esc ejoko hag̃ua.",
+        "Warte, bis die Antwort beginnt, oder drücke esc, um sie zu stoppen.",
+        "Poczekaj, aż odpowiedź się zacznie, albo naciśnij esc, aby ją zatrzymać.",
+        "Зачекайте, доки почнеться відповідь, або натисніть esc, щоб зупинити її.",
     ]),
 ];
 

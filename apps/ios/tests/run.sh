@@ -98,6 +98,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailabi
 swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
 "$test_dir/next-prompt-tests"
+# Approve automatically by default only on a server that announces the destructive command check (MEP-1429).
+swiftc -parse-as-library nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
+  tests/ApprovalDefaultTests.swift -o "$test_dir/approval-default-tests"
+"$test_dir/approval-default-tests" ../..
 "$test_dir/conversation-swipe-preference-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"

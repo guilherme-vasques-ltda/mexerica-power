@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_action_approval">Persetujuan tindakan</string>
+    <string name="mexerica_action_approval_help">Cara percakapan baru dimulai di perangkat ini. Setiap percakapan tetap bisa mengubahnya di kolom pesan.</string>
+    <string name="mexerica_approve_automatically">Setujui otomatis</string>
+    <string name="mexerica_approve_automatically_help">Bot bertindak tanpa bertanya. Perintah berbahaya tetap meminta konfirmasi.</string>
+    <string name="mexerica_ask_first">Tanya dulu</string>
+    <string name="mexerica_ask_first_help">Bot bertanya sebelum tindakan yang mengubah sesuatu.</string>
+    <string name="mexerica_approval_notice_title">Tindakan sekarang disetujui otomatis</string>
+    <string name="mexerica_approval_notice_body">Perintah berbahaya tetap meminta konfirmasi. Anda bisa mengubahnya di Pengaturan.</string>
+    <string name="mexerica_open_settings">Buka Pengaturan</string>
+</resources>
