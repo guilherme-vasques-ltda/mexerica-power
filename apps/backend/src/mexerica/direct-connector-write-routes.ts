@@ -29,12 +29,15 @@ import {
   stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
+import { ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
 
 import type { GetDirectConnectorCredentialAccess } from './direct-connector-team-bindings'
 
 const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,100}$/u
+/** A GitHub owner or repository name: never `.` or `..`, which the URL would resolve away. */
+const GITHUB_SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/u
 
 const notConnected = (name: string) =>
   new AppError(
@@ -84,8 +87,8 @@ const linearGraphqlSchema = z
 
 const githubWriteSchema = z
   .object({
-    owner: z.string().regex(SAFE_SEGMENT),
-    repo: z.string().regex(SAFE_SEGMENT),
+    owner: z.string().regex(GITHUB_SEGMENT),
+    repo: z.string().regex(GITHUB_SEGMENT),
     target: z.enum(['issue', 'issue_comment', 'pull_request', 'pull_review', 'pull_comment']),
     number: z.number().int().positive().optional(),
     method: z.enum(['POST', 'PATCH']).default('POST'),
@@ -253,7 +256,13 @@ export function createDirectConnectorWriteRoutes(deps: {
         })
       : await (async () => {
           const claims = await ownerClaims(authorization, 'github', input.connectionId)
-          const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
+          const connectionId =
+            (input.connectionId === '' ? undefined : input.connectionId) ??
+            (await ruleConnectionId(claims.tid, claims.own, {
+              owner: input.owner,
+              repo: input.repo,
+            }))
+          const personal = await personalOwnToken(claims.own, 'github', connectionId)
 
           if (!personal) throw notConnected(NAMES.github)
 
