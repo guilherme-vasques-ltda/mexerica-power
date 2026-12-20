@@ -45,3 +45,9 @@ export const DECISION_FILES_ENABLED = false as boolean
 
 export const MEXERICA_ENGINE_ENABLED = true as boolean
 export const MEXERICA_ENGINE_VPS_ENABLED = false as boolean
+
+/**
+ * Keeps the files of each round a Bot runs on this computer, to undo it (MEP-1305). Off until
+ * the card and the undo exist, so no copy is kept that the person cannot see or erase.
+ */
+export const TURN_UNDO_ENABLED = false as boolean

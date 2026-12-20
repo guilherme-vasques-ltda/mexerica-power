@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { turnUndoContext } from '@/mexerica/turn-undo/meta'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
@@ -278,6 +279,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           computerWaitDelivery,
           ...(args.executionId ? { executionId: args.executionId } : {}),
           onWatchdog: conversationWatchdogs(session),
+          turn: turnUndoContext(args),
         },
         attachments,
         personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,
