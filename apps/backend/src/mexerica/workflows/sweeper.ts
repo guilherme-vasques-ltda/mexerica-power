@@ -5,7 +5,8 @@ import { logError } from '@/lib/observability'
 
 import { applyStageOutcome, enterApproval } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
-import { getStageRunners } from './ports'
+import { getStageRunners, setStageRunners } from './ports'
+import { workflowStageRunners } from './runners'
 import { applyTransition, reportAgentResult } from './service'
 import { workflowRuns, workflows } from './store'
 
@@ -214,6 +215,7 @@ export async function sweepWorkflows(now = new Date()): Promise<void> {
 /** Starts the sweep unless Workflows are switched off: then every run waits where it is. */
 export function startWorkflowSweeper(enabled = config.mexericaWorkflows): void {
   if (timer || !enabled) return
+  setStageRunners(workflowStageRunners())
   const sweep = () => {
     if (sweeping) return
     sweeping = true
