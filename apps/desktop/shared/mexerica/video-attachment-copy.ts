@@ -1,6 +1,6 @@
-import { formatVideoTime } from '../../../shared/mexerica/video-attachments.ts'
+import { formatVideoTime } from './video-attachments.ts'
 
-import type { VideoMode, VideoReview } from '../../../shared/mexerica/video-attachments.ts'
+import type { VideoMode, VideoReview } from './video-attachments.ts'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 

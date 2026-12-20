@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { videoConsentNotice } from './copy.ts'
+import { videoConsentNotice } from '../../../shared/mexerica/video-attachment-copy.ts'
 
 const translate = (key: string, vars?: Record<string, string | number>) =>
   key.replace('{provider}', String(vars?.provider ?? ''))

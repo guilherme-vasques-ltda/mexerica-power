@@ -3,7 +3,11 @@ import { Film } from 'lucide-react'
 import { locale, t } from '../../i18n'
 import { formatSize } from '../files/contract'
 
-import { videoConsentNotice, videoModeLabel, videoTimeLine } from './copy'
+import {
+  videoConsentNotice,
+  videoModeLabel,
+  videoTimeLine,
+} from '../../../shared/mexerica/video-attachment-copy'
 
 import type { VideoReview } from '../../../shared/mexerica/video-attachments'
 
