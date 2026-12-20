@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">Benenne das Team um und änderst du sein Bild</string>
     <string name="team_capability_connect_integrations">Verbinden oder entfernst du Cloud-Konten, Cluster, Datenbanken und andere Integrationen</string>
     <string name="team_capability_manage_members">Lade Personen ein, änderst du Rollen und entfernst du Mitglieder</string>
-    <string name="team_capability_manage_team_settings">Verwalte webhooks-, MCP-Server, Laufzeiten und zulässige E-Mail-Domänen</string>
+    <string name="team_capability_manage_team_settings">Verwalte webhooks-, MCP-Server, KIs und zulässige E-Mail-Domänen</string>
     <string name="team_role_change_confirm">%1$s in %2$s ändern? %3$s</string>
 </resources>
