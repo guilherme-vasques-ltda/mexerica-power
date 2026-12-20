@@ -7,15 +7,15 @@ import type {
   MetaPdfDestination,
   MetaPdfIssue,
   MetaPdfOffer,
+  MetaPdfReply,
   MetaPdfResult,
   MetaPdfWindowApi,
 } from '../../../shared/mexerica/meta-pdf'
 
 export type { MetaPdfAvailability, MetaPdfWindowApi }
 export type MetaPdfConfigured = Extract<MetaPdfConnectionView, { status: 'configured' }>
-/** The host's issues plus `delivery_unknown`: a failure after the request may have left for Meta. */
-export type MetaPdfShownIssue = MetaPdfIssue | 'delivery_unknown'
-export type MetaPdfAnswer<T> = { ok: true; value: T } | { ok: false; issue: MetaPdfShownIssue }
+export type MetaPdfShownIssue = MetaPdfIssue
+export type MetaPdfAnswer<T> = MetaPdfReply<T>
 
 const METHODS = [
   'connection',
