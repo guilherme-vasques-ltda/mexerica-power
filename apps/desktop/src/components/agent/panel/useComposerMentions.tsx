@@ -6,6 +6,9 @@ import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
 import { supportReady } from '../../../../shared/mexerica/support'
+import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
+import { useMentionModelsEnabled } from '../../../mexerica/mention/preference'
+import { useMentionModels } from '../../../mexerica/mention/useMentionModels'
 import { offersDevMention } from '../../../mexerica/support/dev-mention'
 import { useSupportCapabilities } from '../../../mexerica/support/use-support'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
@@ -13,7 +16,13 @@ import { AppAlertDialog } from '../../ui/alert-dialog'
 import { computerUseNeeded, needsComputerUse } from '../computerUse'
 import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
-import { matchDevices, matchMembers, matchSessions, mentionQuery } from './composerMention'
+import {
+  matchDevices,
+  matchMembers,
+  matchModels,
+  matchSessions,
+  mentionQuery,
+} from './composerMention'
 import { mentionedChipOffsetsFor } from './draftMentionSpans'
 import { optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
@@ -95,6 +104,8 @@ export function useComposerMentions(
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
   const reports = supportReady(useSupportCapabilities())
+  const modelsEnabled = useMentionModelsEnabled()
+  const models = useMentionModels(scope?.teamId, modelsEnabled)
   const matches: MentionOption[] =
     query === null || loading
       ? []
@@ -110,6 +121,9 @@ export function useComposerMentions(
             kind: 'session',
             session,
           })),
+          ...(modelsEnabled
+            ? matchModels(models, query).map((model): MentionOption => ({ kind: 'model', model }))
+            : []),
           ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),
         ]
 
@@ -133,6 +147,11 @@ export function useComposerMentions(
     const caret = el && caretText(el)
 
     if (!caret || query === null || !scope) return
+    if (option.kind === 'model' && el) {
+      // One turn asks for one model: a new pick replaces the earlier chip.
+      for (const previous of el.querySelectorAll<HTMLElement>(`[${MODEL_HINT_ATTR}]`))
+        previous.remove()
+    }
     const range = document.createRange()
 
     range.setStart(caret.node, caret.offset - query.length - 1)
@@ -203,8 +222,12 @@ export function useComposerMentions(
   function wrapSend(send: ComposerSend): ComposerSend {
     return (text, filePaths, _mentions, options) => {
       const mentions = mentionedChipOffsetsFor(editorRef.current, text)
+      const modelHint = modelsEnabled ? mentionedModelHint(editorRef.current, text) : undefined
       const ids = [...new Set(mentions.map((mention) => mention.id))]
-      const accepted = send(text, filePaths, mentions, options)
+      const accepted = send(text, filePaths, mentions, {
+        ...options,
+        ...(modelHint ? { modelHint } : {}),
+      })
 
       setQuery(null)
       // Only a message that went out addresses anyone; a refused send leaves

@@ -15,6 +15,7 @@ import { t } from '../../i18n'
 import { ComputerFreedomCard } from '../../mexerica/computers/ComputerFreedomCard'
 import { LocalPortsPanel } from '../../mexerica/computers/LocalPortsPanel'
 import { MemoryLimitCard } from '../../mexerica/machine-memory/MemoryLimitCard'
+import { TerminalLinksSetting } from '../../mexerica/terminal-links/TerminalLinksSetting'
 
 import { OpenAtLoginSettings } from './OpenAtLoginSettings'
 import { SleepPreventionSettings } from './SleepPreventionSettings'
@@ -321,6 +322,7 @@ export function ComputerSettingsDialog({
         {here && (
           <>
             <SleepPreventionSettings />
+            <TerminalLinksSetting />
             <WorkspaceFolder />
             {open && <LocalPortsPanel />}
           </>

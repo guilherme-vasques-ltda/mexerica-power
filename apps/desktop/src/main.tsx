@@ -24,6 +24,7 @@ import { LocalMeetingIndicator } from './mexerica/meetings/LocalMeetingIndicator
 import { GlobalDictationHost } from './mexerica/voice/GlobalDictationHost'
 import { GlobalVoiceInputIndicator } from './mexerica/voice/GlobalVoiceInputIndicator'
 import { installChunkPreloadRecovery } from './mexerica/error-recovery/chunkReload'
+import { WindowCaptureHost } from './mexerica/window-capture/WindowCaptureHost'
 
 initAnalytics()
 track('app_ready')
@@ -82,6 +83,7 @@ createRoot(document.getElementById('root')!).render(
             <App />
             <GlobalVoiceInputIndicator />
             <GlobalDictationHost />
+            <WindowCaptureHost />
             <LocalMeetingIndicator />
             <EngineUpdateNotice />
             <BroadcastModeHost />

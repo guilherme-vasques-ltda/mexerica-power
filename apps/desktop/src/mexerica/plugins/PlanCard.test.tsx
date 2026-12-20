@@ -221,6 +221,47 @@ test('Devin stop clearly warns of permanent termination and only prepares a conf
     await view.close()
   }
 })
+test('a busy Cursor agent offers a new instruction only when the server announces steering', async () => {
+  const busy: Plan = {
+    ...plan,
+    state: 'active',
+    steps: [
+      {
+        ...plan.steps[0]!,
+        destination: 'cursor',
+        status: 'running',
+        remote: { id: 'bc-1', runId: 'run-1', status: 'running' },
+      },
+    ],
+  }
+  const cursor = (actions: Destination['actions']): Destination => ({
+    id: 'cursor',
+    name: 'Checkout',
+    target: { provider: 'cursor', project: 'https://github.com/o/r' },
+    detail: 'Cursor',
+    grants: { bot: 'approve' },
+    actions,
+  })
+  const labels = async (actions: Destination['actions']) => {
+    const view = await render(
+      createElement(PluginPlanCard, {
+        plan: busy,
+        destinations: [cursor(actions)],
+        busy: false,
+        onOperation: async () => {},
+      }),
+    )
+
+    try {
+      return [...view.container.querySelectorAll('button')].map((item) => item.textContent)
+    } finally {
+      await view.close()
+    }
+  }
+
+  assert.equal((await labels(['followUp', 'stop'])).includes('New instruction'), false)
+  assert.equal((await labels(['followUp', 'stop', 'steer'])).includes('New instruction'), true)
+})
 test('T3 form uses OAuth, never asks for pasted tokens or an agent', async () => {
   const view = await render(
     createElement(ConnectForm, {

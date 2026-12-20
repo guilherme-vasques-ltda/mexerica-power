@@ -106,6 +106,8 @@ export default defineConfig(({ command }) => ({
           'browser-preload': 'electron/browser-preload.ts',
           'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
           'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
+          // Not a preload: the worker that keeps a round's files (MEP-1305), built on its own like these.
+          'checkpoints-worker': 'electron/mexerica/checkpoints/worker.ts',
         },
         vite: {
           build: {

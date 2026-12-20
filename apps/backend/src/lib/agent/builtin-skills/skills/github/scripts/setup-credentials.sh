@@ -24,7 +24,9 @@ Environment:
   GH_CONFIG_DIR     Optional. Defaults to \$XDG_CONFIG_HOME/gh or \$HOME/.config/gh.
   GIT_CONFIG_GLOBAL Optional. Respected by git when supplied.
   GITHUB_CONNECTION_ID Optional, with \`personal\`. The connectionId of the account
-                    to pass to the server-side GitHub read/write proxies.
+                    to pass to the server-side GitHub read/write proxies. When the
+                    member set account rules, omit it and the server picks the account
+                    for that owner or repository; name it only to override.
   NUPHOS_TOKEN       Required. Already exported in the Nuphos agent sandbox.
   NUPHOS_BACKEND_URL Required. Base URL of the Nuphos backend API.
 
@@ -74,7 +76,7 @@ export GH_CONFIG_DIR="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}"
 if [ "$installation_id" = personal ]; then
   python3 "$script_dir/write-auth.py" --purge "$GH_CONFIG_DIR"
   echo "Personal GitHub bearer tokens are never persisted in the runtime (MEP-900)." >&2
-  echo "Use the server-side proxies instead (pass connectionId if multiple accounts are connected):" >&2
+  echo "Use the server-side proxies instead. When the member set account rules, connectionId may be omitted and the server picks the account for that owner or repository; name connectionId only to override." >&2
   echo "  Read:  POST ${base%/}/teams/$team_id/personal-credentials/github/read  {\"path\":\"/repos/OWNER/REPO\"}" >&2
   echo "  Write: POST ${base%/}/teams/$team_id/personal-credentials/github/write {\"owner\":\"...\",\"repo\":\"...\",\"target\":\"issue_comment\",\"number\":1,\"payload\":{\"body\":\"...\"}}" >&2
   exit 1

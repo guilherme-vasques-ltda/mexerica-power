@@ -6,6 +6,7 @@ import {
   deviceDetail,
   matchDevices,
   matchMembers,
+  matchModels,
   matchSessions,
   mentionQuery,
   sessionMentionUrl,
@@ -102,4 +103,23 @@ test('chats match by title, first message or linked PR, never a channel or the c
     ['a', 'b', 'c'],
   )
   assert.equal(matchSessions(chats, '', undefined, 2).length, 2)
+})
+
+test('models match partially by display name, value or provider, case-insensitively', () => {
+  const models = [
+    { value: 'anthropic/claude-sonnet-5', label: 'Claude Sonnet 5', provider: 'Anthropic' },
+    { value: 'openai/gpt-5', label: 'GPT-5', provider: 'OpenAI' },
+    { value: 'anthropic/claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'Anthropic' },
+  ]
+
+  assert.deepEqual(
+    matchModels(models, 'SON').map((model) => model.label),
+    ['Claude Sonnet 5'],
+  )
+  assert.deepEqual(
+    matchModels(models, 'openai').map((model) => model.label),
+    ['GPT-5'],
+  )
+  assert.equal(matchModels(models, '', 2).length, 2)
+  assert.deepEqual(matchModels(models, 'missing'), [])
 })

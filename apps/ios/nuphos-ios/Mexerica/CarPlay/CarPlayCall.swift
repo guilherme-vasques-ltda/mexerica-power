@@ -83,7 +83,7 @@ final class CarPlayCall {
         Task { await chat.load() }
         let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: account.userID), offer: offer?.relay)
         let call = LiveCall(chat: chat, token: token, provider: provider, userID: account.userID, silenceSeconds: silence,
-                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay))
+                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), fromCar: true)
         live = call
         call.start()
         watch(call)
