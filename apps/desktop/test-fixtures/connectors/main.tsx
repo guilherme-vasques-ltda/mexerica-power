@@ -7,6 +7,7 @@ import { accountMocks } from './accounts'
 import { calendlyMocks } from './calendly'
 import { linearMocks } from './linear'
 import { bots, officialMocks } from './official'
+import { ottoMocks } from './otto'
 import { catalogServices } from './services'
 
 const params = new URLSearchParams(location.search)
@@ -141,6 +142,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
     }),
   ...officialMocks(params),
   ...accountMocks,
+  ...ottoMocks(params),
   ...calendlyMocks(params),
   ...linearMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
