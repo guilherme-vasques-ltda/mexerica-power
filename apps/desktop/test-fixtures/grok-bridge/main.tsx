@@ -141,6 +141,7 @@ if (params.get('style') === 'classic')
 const { queryClient } = await import('../../src/lib/query/client')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { Preview } = await import('./Preview')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { keepFreshCredential } = await import('../../src/mexerica/bot-bridge/freshCredential')
 
 if (['setup', 'muse-setup', 'muse-link', 'dots-setup'].includes(state))
@@ -148,20 +149,22 @@ if (['setup', 'muse-setup', 'muse-link', 'dots-setup'].includes(state))
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
-    <ToastProvider>
-      <Preview
-        channel={channel}
-        link={
-          agent
-            ? agentLink
-            : state.startsWith('muse-')
-              ? museLink
-              : state.startsWith('dots-')
-                ? dotsLink
-                : link
-        }
-        state={view}
-      />
-    </ToastProvider>
+    <CurrentUserContext.Provider value={{ id: 'b'.repeat(24) } as never}>
+      <ToastProvider>
+        <Preview
+          channel={channel}
+          link={
+            agent
+              ? agentLink
+              : state.startsWith('muse-')
+                ? museLink
+                : state.startsWith('dots-')
+                  ? dotsLink
+                  : link
+          }
+          state={view}
+        />
+      </ToastProvider>
+    </CurrentUserContext.Provider>
   </QueryClientProvider>,
 )

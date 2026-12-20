@@ -63,6 +63,7 @@ export function PrivateAddress({
           { service },
         )}
         confirmLabel={t('Make a new address')}
+        icon={null}
         onConfirm={async () => {
           try {
             const next = await bridgeCall<{ credential: string }>(teamId, { kind: 'rotate', id })

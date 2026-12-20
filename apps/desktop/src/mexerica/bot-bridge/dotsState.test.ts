@@ -41,7 +41,7 @@ test('the default check-in is every hour from 9 to 17 in São Paulo, with its sc
   const words = checkInWords(DEFAULT_CHECK_IN)
 
   assert.equal(words.cron, '0 9-17 * * *')
-  assert.match(words.text, /Sao Paulo/u)
+  assert.match(words.text, /São Paulo/u)
 })
 
 test('the message for Dots says who it is for, who decides and how to check in, never an address', () => {
