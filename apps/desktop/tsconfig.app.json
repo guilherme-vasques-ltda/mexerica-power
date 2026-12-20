@@ -36,6 +36,7 @@
     "test-fixtures/local-activity/*.tsx",
     "test-fixtures/machine-memory/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
+    "test-fixtures/linear-task/*.tsx",
     "test-fixtures/connectors/*.tsx",
     "test-fixtures/connectors/*.ts",
     "test-fixtures/plugins/*.tsx",
