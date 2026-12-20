@@ -175,6 +175,7 @@ export const permit = (connection: Connection, botId: string) =>
 export type StepErrorCode =
   'reauthorization_required' | 'insufficient_scope' | 'spend_limit' | 'spend_unread'
 export type Step = StepInput & {
+  stopRequested?: boolean
   label: string
   status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
   localStartedAt?: number
@@ -253,7 +254,7 @@ export const publicPlan = ({
   botId,
   project,
   state,
-  steps,
+  steps: steps.map(({ stopRequested: _stopRequested, ...step }) => step),
   createdAt,
   ...(action ? { action } : {}),
   ...(readOverview ? { readOverview } : {}),

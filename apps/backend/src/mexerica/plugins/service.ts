@@ -19,6 +19,7 @@ import {
 import { draftSteps } from './draft'
 import { forgetConnection } from './overview-cursors'
 import { markBots } from './private-bots'
+import { holdStopSource } from './stop-source'
 import { connectQuota, tooFast, verificationError } from './verification'
 
 import type { Adapter, Provider } from './adapter'
@@ -249,9 +250,9 @@ async function updateDraft(
   }
   const { versions } = draftSteps(connections, who.botId, plan.project, plan.steps)
 
-  if (versions.some((v, i) => v !== plan.versions[i])) throw conflict()
   const now = Date.now()
-
+  if (versions.some((v, i) => v !== plan.versions[i])) throw conflict()
+  if (plan.action === 'stop') await holdStopSource(deps.store, scope, plan, now)
   await deps.store.save(
     scope,
     {
@@ -293,7 +294,6 @@ export async function change(deps: Services, scope: Scope, op: ChangeOp) {
 
   if (op.kind === 'followUp' || op.kind === 'stop') {
     await actionDraft(deps, await resolveOwner(deps, scope, plan), plan, op)
-
     return
   }
   await updateDraft(deps, scope, plan, op)

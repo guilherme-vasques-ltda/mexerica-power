@@ -5,20 +5,16 @@ import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
 import { autoStore } from './auto-store'
 import { watched, watchSpend } from './auto-watch'
 import { permit, conflict, day, missing } from './contract'
+import { blocked, pending, reserve, settled, stale, uncertain } from './dispatch-queue'
 import { resolveOwner } from './service'
 
 import type { Remote } from './adapter'
 import type { Audience, RecordPlan, Scope, Step } from './contract'
 import type { Services } from './service'
 
-const pending = (s: Step) => ['queued', 'sending', 'running', 'waiting'].includes(s.status)
-const uncertain = 'Entrega não confirmada. Confira no serviço antes de iniciar outro pedido.'
-const revoked = 'Acesso indisponível. O trabalho já enviado pode continuar no serviço.'
-const stale = 'A confirmação venceu. Crie outro pedido.'
 const reauthorizationError =
   'Credencial recusada ou revogada. Reautorize a conexão nas configurações de Plugins.'
 const insufficientScopeError = 'Permissão ou escopo insuficiente no serviço para esta operação.'
-const lease = 180_000
 const interval = 30_000
 /** A task the rule sent with a spending cap is read as often as the worker runs. */
 const watching = 5_000
@@ -37,7 +33,6 @@ function captured(step: Step, remote: Remote): Step {
     errorCode: undefined,
   }
 }
-const blocked = (step: Step, error = revoked): Step => ({ ...step, status: 'cancelled', error })
 const daily = 'O limite de envios do dia foi atingido. Crie outro pedido depois.'
 
 /** A refused key, kept on the connection until it is replaced, or a missing permission. */
@@ -98,7 +93,12 @@ async function request(
   const key = `${plan.id}-${index}`
 
   try {
-    if (!plan.action) return captured(step, await adapter.launch(target, token, step.prompt, key))
+    if (!plan.action) {
+      const started = captured(step, await adapter.launch(target, token, step.prompt, key))
+      return started.status === 'completed'
+        ? await watchSpend(adapter, target, token, plan, index, step, started)
+        : started
+    }
     const receipt = plan.source?.remote
 
     if (receipt && plan.action === 'followUp' && adapter.followUp)
@@ -156,35 +156,6 @@ async function execute(
   }
 }
 
-// Only queued steps are eligible for a first delivery. A crashed lease is never a retry token.
-function reserve(plan: RecordPlan, now: number) {
-  const steps = plan.steps.map((s): Step => {
-    if (s.status === 'sending') return { ...s, status: 'unknown', error: uncertain }
-    if (!pending(s)) return s
-    if (!plan.approvedAt || (s.status === 'queued' && now - plan.approvedAt >= day))
-      return blocked(s, stale)
-    if (
-      s.destination === 'local' &&
-      s.status === 'running' &&
-      now - (s.localStartedAt ?? plan.approvedAt) > 2 * 60 * 60 * 1000
-    )
-      return {
-        ...s,
-        status: 'failed',
-        error: 'O Bot não confirmou a conclusão da etapa local a tempo.',
-      }
-    if (s.status !== 'queued') return s
-    const prior = s.after === undefined ? undefined : plan.steps[s.after]
-
-    if (prior && prior.status !== 'completed')
-      return pending(prior) ? s : blocked(s, 'Etapa anterior sem conclusão confirmada.')
-
-    return { ...s, status: 'sending' }
-  })
-
-  return { ...plan, steps, busyUntil: now + lease }
-}
-
 async function conclude(deps: Services, scope: Scope, plan: RecordPlan) {
   if (plan.notified) return
   const claimed = await deps.store.save(scope, { ...plan, notified: true })
@@ -230,7 +201,7 @@ export async function advance(deps: Services, scope: Scope, id: string) {
   const steps = await Promise.all(plan.steps.map((step, i) => execute(deps, scope, plan, i, step)))
   const active = steps.some(pending)
   const immediate = steps.some(
-    (s) => s.status === 'queued' && s.after !== undefined && !pending(steps[s.after]!),
+    (s) => s.status === 'queued' && s.after !== undefined && settled(steps[s.after]!),
   )
   const fast = steps.some((s, i) => pending(s) && watched(plan, i, s))
   const next = active ? Date.now() + (immediate ? 0 : fast ? watching : interval) : undefined

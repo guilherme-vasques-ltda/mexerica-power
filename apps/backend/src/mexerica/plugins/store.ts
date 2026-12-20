@@ -14,6 +14,7 @@ type ConnectionRow = PrivateRow & {
   connection: Connection
   alias: string
   autoSent?: Record<string, number[]>
+  autoRevision?: string
   refused?: boolean
 }
 type PlanRow = PrivateRow & {
@@ -151,7 +152,11 @@ export const mongoStore = {
       ]),
     )
     const result = await pluginConnections().updateOne(
-      { ...audience(scope, id), 'connection.version': previous.version },
+      {
+        ...audience(scope, id),
+        'connection.version': previous.version,
+        autoRevision: row.autoRevision ?? { $exists: false },
+      },
       {
         $set: {
           'connection.grants': grants,

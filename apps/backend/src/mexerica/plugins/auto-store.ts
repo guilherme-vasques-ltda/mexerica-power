@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The connection rule that sends without the card, and what it already sent (MEP-1421).
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
 
@@ -13,6 +13,10 @@ import type { Scope } from './contract'
 const owner = ({ teamId, userId }: Scope) => ({ teamId, userId })
 /** Each send is one step, kept on the connection for the sliding window of 24 hours. */
 const sentField = (botId: string) => `autoSent.${botId}`
+const currentRule = (botId: string, max: number) => ({
+  [`connection.grants.${botId}`]: 'approve',
+  [`connection.auto.${botId}.maxPerDay`]: max,
+})
 const recent = (
   botId: string,
   since: number,
@@ -36,7 +40,10 @@ export const autoStore = {
       rule
         ? { ...owner(scope), _id: id, [`connection.grants.${botId}`]: 'approve' }
         : { ...owner(scope), _id: id },
-      rule ? { $set: { [field]: rule } } : { $unset: { [field]: '' } },
+      {
+        $set: { autoRevision: randomUUID(), ...(rule ? { [field]: rule } : {}) },
+        ...(rule ? {} : { $unset: { [field]: '' } }),
+      },
     )
 
     if (!result.matchedCount) throw missing()
@@ -68,6 +75,7 @@ export const autoStore = {
       {
         ...owner(scope),
         _id: connectionId,
+        ...currentRule(botId, max),
         $expr: { $lte: [{ $size: recent(botId, since) }, max - count] },
       },
       [
@@ -96,7 +104,7 @@ export const autoStore = {
     now = Date.now(),
   ) {
     const moved = await pluginConnections().updateOne(
-      { ...owner(scope), _id: connectionId, [sentField(botId)]: from },
+      { ...owner(scope), _id: connectionId, ...currentRule(botId, max), [sentField(botId)]: from },
       [
         {
           $set: {
