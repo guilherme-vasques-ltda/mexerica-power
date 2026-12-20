@@ -60,7 +60,7 @@ jobs:
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
           on_branch=""
           while read -r ref; do
-            if git rev-list --first-parent "$ref" | grep -qx "$COMMIT"; then on_branch="$ref"; break; fi
+            if git rev-list --first-parent "$ref" | grep -Fx "$COMMIT" > /dev/null; then on_branch="$ref"; break; fi
           done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
           [ -n "$on_branch" ] || { echo '::error::commit is not a first-parent commit of main or a release/* branch'; exit 1; }
           version=$(git show "$COMMIT:apps/desktop/package.json" | jq -r .version)
