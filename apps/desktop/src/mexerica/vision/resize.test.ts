@@ -164,8 +164,8 @@ function photo(name: string, type: string, bytes: number, width: number, height:
   return file
 }
 
-async function rejection(file: File) {
-  const error = await prepareVisionImage(file).then(
+async function rejection(file: File, options?: { reduce?: boolean }) {
+  const error = await prepareVisionImage(file, () => false, options).then(
     () => assert.fail('The image should have been rejected'),
     (problem: unknown) => problem,
   )
@@ -551,6 +551,84 @@ test('a failing or format-changing encoder is refused and the bitmap released', 
     FakeCanvas.prototype.convertToBlob = convert
   }
   assert.deepEqual(log.closed, [other])
+})
+
+test('a tall screenshot keeps its original bytes and dimensions when reduction is off', async () => {
+  const file = photo('long.png', 'image/png', 2 * MB, 1080, 8000)
+  const reduced = await prepareVisionImage(file)
+
+  assert.notEqual(reduced, file)
+  assert.deepEqual(log.canvases, [{ width: 212, height: 1568 }])
+  log.canvases.length = 0
+  log.encodes.length = 0
+  log.closed.length = 0
+  const original = await prepareVisionImage(file, () => false, { reduce: false })
+
+  assert.ok(original)
+  assert.equal(original, file)
+  assert.equal(original.type, 'image/png')
+  assert.deepEqual(await readImageHeader(original), {
+    type: 'image/png',
+    width: 1080,
+    height: 8000,
+  })
+  assert.deepEqual(
+    new Uint8Array(await original.arrayBuffer()),
+    new Uint8Array(await file.arrayBuffer()),
+  )
+  assert.deepEqual(log.canvases, [])
+  assert.deepEqual(log.encodes, [])
+  assert.deepEqual(log.closed, [file])
+})
+
+test('an original over 5 MB is refused without reduction instead of being shrunk', async () => {
+  const file = photo('huge.png', 'image/png', MAX_VISION_BYTES + 1, 1080, 8000)
+
+  assert.equal(await rejection(file, { reduce: false }), 'too-large-original')
+  assert.deepEqual(log.canvases, [])
+  assert.deepEqual(log.encodes, [])
+  assert.deepEqual(log.decodes, [])
+})
+
+test('invalid and unsupported images are refused with reduction on and off', async () => {
+  const unsupported = new File(['<svg/>'], 'vector.svg', { type: 'image/svg+xml' })
+  const disguised = new File(
+    [Uint8Array.from([...ascii('GIF89a'), 8, 7, 132, 3, 0x80, 0, 0])],
+    'green.png',
+    { type: 'image/png' },
+  )
+  const corrupted = photo('broken.png', 'image/png', 4096, 640, 480)
+  const zero = new File([Uint8Array.from(header('image/png', 0, 900))], 'zero.png', {
+    type: 'image/png',
+  })
+  const side = Math.ceil(Math.sqrt(MAX_VISION_PIXELS)) + 1
+  const giant = photo('giant.png', 'image/png', 5 * MB, side, side)
+
+  decoded.set(corrupted, new Error('The source image could not be decoded.'))
+  for (const reduce of [true, false]) {
+    assert.equal(await rejection(unsupported, { reduce }), 'unsupported')
+    assert.equal(await rejection(disguised, { reduce }), 'unsupported')
+    assert.equal(await rejection(corrupted, { reduce }), 'unreadable')
+    assert.equal(await rejection(zero, { reduce }), 'unreadable')
+    assert.equal(await rejection(giant, { reduce }), 'too-large')
+  }
+})
+
+test('the preparer passes the reduction option through', async () => {
+  const calls: { name: string; options?: { reduce?: boolean } }[] = []
+  const preparer = createVisionPreparer(async (file, _stale, options) => {
+    calls.push({ name: file.name, options })
+
+    return file as never
+  })
+  const file = new File(['x'], 'long.png', { type: 'image/png' })
+
+  await preparer.choose(file, { reduce: false })
+  await preparer.choose(file)
+  assert.deepEqual(calls, [
+    { name: 'long.png', options: { reduce: false } },
+    { name: 'long.png', options: undefined },
+  ])
 })
 
 test('the preparer runs one image at a time and skips superseded choices', async () => {
