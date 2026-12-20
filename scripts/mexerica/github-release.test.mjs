@@ -135,6 +135,25 @@ test('without a curated summary, features and fixes come from the pull request t
   )
 })
 
+test('pull request titles never become markup in the notes or the docs entry', () => {
+  const title = 'feat: </Update><script>alert(1)</script> {process.env.X}'
+  const summary = autoSummary([{ number: 9, title }])
+  const notes = renderNotes({
+    component: 'desktop',
+    version: '0.173.1',
+    sourceSha: B,
+    previousSha: A,
+    prs: [{ number: 9, title }],
+    downloads: [],
+  })
+  const entry = renderChangelog({ version: '0.173.1', summary, date: new Date('2026-12-20') })
+
+  for (const text of [summary, notes, entry.replace(/^<Update [^>]*>|<\/Update>\n$/gu, '')])
+    assert.doesNotMatch(text, /<\/?(?:Update|script)|\{process/u)
+  assert.match(summary, /&#60;\/Update&#62;&#60;script&#62;/u)
+  assert.equal(entry.match(/<\/Update>/gu).length, 1)
+})
+
 const repo = mkdtempSync(join(tmpdir(), 'github-release-'))
 
 after(() => rmSync(repo, { recursive: true, force: true }))

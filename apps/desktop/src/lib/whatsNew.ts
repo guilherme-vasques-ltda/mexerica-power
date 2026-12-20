@@ -1,7 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { locale } from '../i18n/index.ts'
+import { changelogIndexUrl } from '../mexerica/product-urls.ts'
+
 import type { ChangelogEntry } from '../types/team'
 
-export { CHANGELOG_INDEX_URL } from '../mexerica/product-urls.ts'
+/** The full "What's new" page, in the app's language when the site has it. */
+export const CHANGELOG_INDEX_URL = `${changelogIndexUrl(locale)}/`
 
 export const LAST_SEEN_KEY = 'nuphos.whats-new.last-seen-slug'
 

@@ -556,11 +556,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/context-budget.ts",
-          "version": "repo-file-v1:sha256:c90d12a1eb60b346e20cbdd5cf485b60d1ef519a738a28725a77de2252284414"
+          "version": "repo-file-v1:sha256:36a74eb41ce007684598d6a30c48c4346734d9f7a35dc6e0849122b4fd77a20f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/context-budget.test.ts",
-          "version": "repo-file-v1:sha256:c59524199e551ea213954e1ada6df6b5493181d15674fce78348d178f1589e2c"
+          "version": "repo-file-v1:sha256:67b8edd0a514cdc583ace0c7bcf05a71fd3cd5f9dc4f37f1afd1010ffced3f54"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts",
@@ -624,7 +624,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:4422fd934062db30e2ec64a0c214df218d29f44b6bf7214d45d6d49338bd51cd"
+          "version": "repo-file-v1:sha256:7a3af408e02c4713d905716507534015a48e7d60489533dc33dd2c51282e577a"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
@@ -660,7 +660,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
-          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+          "version": "repo-file-v1:sha256:91ae799163f4960182ed22d070df5f9d610d0ad05aff2542b571cf85a02186f0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/instructions.ts",

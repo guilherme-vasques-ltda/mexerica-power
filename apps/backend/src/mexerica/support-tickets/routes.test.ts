@@ -87,7 +87,7 @@ function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
 describe('capabilities', () => {
   test('announced only where the server takes reports', async () => {
     expect(await (await setup().root.request('/mexerica-support/capabilities')).json()).toEqual({
-      supportTickets: 3,
+      supportTickets: 4,
     })
     const off = setup({ available: () => false })
 
@@ -167,6 +167,80 @@ describe('the person sends their card', () => {
 
     await post(`/mexerica-support/reports/${id}/send`, {}, { 'X-Atlas-Client': '<script>' })
     expect(docs[0]?.client).toBeUndefined()
+  })
+})
+
+describe('the person edits the card before sending', () => {
+  const EDITS = {
+    title: 'Chat froze after update',
+    description: 'After the update, a message from ana.silva@example.com left the chat stuck.',
+    steps: '1. Open the chat',
+  }
+
+  test('edited text is cleaned again before it is kept', async () => {
+    const { post, propose, docs, root } = setup()
+    const id = await propose()
+    const response = await post(`/mexerica-support/reports/${id}/send`, EDITS)
+
+    expect(response.status).toBe(200)
+    expect(docs[0]?.title).toBe(EDITS.title)
+    expect(docs[0]?.description).not.toContain('ana.silva@example.com')
+    expect(docs[0]?.description).toMatch(/\[(•••|e-mail)\]/u)
+    expect(docs[0]?.steps).toBe(EDITS.steps)
+    expect(await response.json()).toMatchObject({ id, title: EDITS.title })
+    expect(await (await root.request(`/mexerica-support/reports/${id}`)).json()).toMatchObject({
+      title: EDITS.title,
+      steps: EDITS.steps,
+    })
+  })
+
+  test('edits out of the limits are refused and nothing is stored', async () => {
+    const { post, propose, docs, store, clock } = setup()
+    const id = await propose()
+
+    for (const edits of [
+      { title: 'abc', description: 'x'.repeat(30), steps: '' },
+      { title: 'Valid title', description: 'short', steps: '' },
+      { title: 'Valid title', description: 'x'.repeat(30), steps: 'x'.repeat(10_001) },
+      { title: 'Valid title', description: 'x'.repeat(30), steps: 7 },
+    ])
+      expect((await post(`/mexerica-support/reports/${id}/send`, edits)).status).toBe(400)
+    expect(docs[0]?.title).toBe('The chat froze')
+    expect(docs[0]?.status).toBe('proposed')
+    expect((await store.consumeQuota(ANA, new Date(clock.at))).ok).toBe(true)
+  })
+
+  test('empty steps removes steps', async () => {
+    const { post, store, docs, clock, root } = setup()
+    const id = (
+      await store.create({ ...draft(), steps: '1. Old step' }, new Date(clock.at), 60 * MIN)
+    )._id.toHexString()
+    const response = await post(`/mexerica-support/reports/${id}/send`, { steps: '' })
+
+    expect(response.status).toBe(200)
+    expect(docs[0]?.steps).toBeUndefined()
+    expect(await response.json()).not.toHaveProperty('steps')
+    expect(await (await root.request(`/mexerica-support/reports/${id}`)).json()).not.toHaveProperty(
+      'steps',
+    )
+  })
+
+  test('a CLI token cannot send edited text', async () => {
+    const { post, propose, docs } = setup({}, { cliToken: true })
+    const id = await propose()
+
+    expect((await post(`/mexerica-support/reports/${id}/send`, EDITS)).status).toBe(403)
+    expect(docs[0]?.title).toBe('The chat froze')
+  })
+
+  test('dismiss ignores edits and sends nothing', async () => {
+    const { post, propose, docs, issues } = setup()
+    const id = await propose()
+
+    expect((await post(`/mexerica-support/reports/${id}/dismiss`, EDITS)).status).toBe(200)
+    expect(docs[0]?.status).toBe('dismissed')
+    expect(docs[0]?.title).toBe('The chat froze')
+    expect(issues).toEqual([])
   })
 })
 

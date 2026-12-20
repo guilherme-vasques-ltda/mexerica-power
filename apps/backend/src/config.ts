@@ -58,6 +58,7 @@ import { mexericaLinearConfig } from './config/mexerica-linear'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
+import { mexericaWebsearchConfig } from './config/mexerica-websearch'
 import { mexericaWhatsappConfig } from './config/mexerica-whatsapp'
 import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
@@ -139,6 +140,7 @@ export const config = {
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
+  mexericaWebsearch: mexericaWebsearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.
     teams: optionalList('MEXERICA_CODING_PLUGIN_TEAMS'),

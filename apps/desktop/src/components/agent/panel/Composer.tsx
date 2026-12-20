@@ -191,7 +191,14 @@ export function Composer({
     modelSession && modelControl.data?.status !== 'unsupported'
       ? () => modelControl.setOpen(true)
       : undefined,
-    { commands: runtimeState?.commands, runtimeId: runtimeControl?.value?.id },
+    {
+      commands: runtimeState?.commands,
+      runtimeId: runtimeControl?.value?.id,
+      teamId: modelSession?.teamId,
+      sessionId: modelSession?.sessionId,
+      mcpServerIds: credentialSelector?.value.mcpServerIds,
+      readOnly,
+    },
   )
   const activeDraftKey = readOnly ? undefined : draftKey
   const citations = useDraftCitations(activeDraftKey)
@@ -221,13 +228,7 @@ export function Composer({
   const sendDisabled = sendBlocked || !hasPayload || readOnly
 
   return (
-    <div
-      className={clsx(
-        // The hero clears the status banner. Docked, match the main pane's bottom gap.
-        hero && 'pt-5',
-        !hero && (sidebar ? 'pb-2' : 'pb-3'),
-      )}
-    >
+    <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}

@@ -89,10 +89,12 @@ describe('the Berga core', () => {
       'berga_stop',
       'berga_director_settings',
       'berga_director_lessons',
+      'berga_propose_loop_action',
       'list_agent_runtimes',
       'request_user_decision',
       'loop_schedule',
       'loop_list',
+      'loop_report',
       'loop_resolve',
     ])
     const docNames = new Set<string>(BUNDLED_DOCS)

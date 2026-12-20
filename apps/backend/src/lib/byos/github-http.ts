@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export const GITHUB_API = 'https://api.github.com'
 export const USER_AGENT = 'mexerica-backend'
 const GITHUB_FETCH_TIMEOUT_MS = 30_000
@@ -6,6 +7,8 @@ export class GithubApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
+    public errorDescription?: string,
   ) {
     super(message)
   }

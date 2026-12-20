@@ -21,6 +21,7 @@ const configSchema = z
     expiresAt: z.string().optional(),
     minIntervalSeconds: z.number().optional(),
     payloadFilters: z.unknown().optional(),
+    webhookAuthMode: z.string().optional(),
     credentialMode: z.string().optional(),
     executionCredentialAccess: z.unknown().optional(),
     source: z.string().optional(),
