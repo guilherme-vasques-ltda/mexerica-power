@@ -36,6 +36,9 @@ const saved: ServerProject = {
 const calls: ProjectOperation[] = []
 let listed: ServerProject[] = [saved]
 let capabilities: Record<string, number> = { projects: 1 }
+let startResult: { fullName: string | null; error?: { kind: string } } = {
+  fullName: 'acme/loja-nova',
+}
 const opened: string[] = []
 /** What the page asked of the server, past the reads every screen makes. */
 const sent = () => calls.filter((op) => op.kind !== 'capabilities' && op.kind !== 'list')
@@ -47,12 +50,32 @@ Object.assign(dom, {
       calls.push(op)
       if (op.kind === 'capabilities') return { ok: true, value: capabilities }
       if (op.kind === 'list') return { ok: true, value: { projects: listed } }
+      if (op.kind === 'create') {
+        const draft = op.project as {
+          name: string
+          repos: ServerProject['repos']
+          instructions: string
+          visibility: ServerProject['visibility']
+          memberIds: string[]
+        }
+
+        return { ok: true, value: { ...saved, ...draft, revision: saved.revision } }
+      }
+      if (op.kind === 'startFromScratch')
+        return {
+          ok: true,
+          value: startResult.error
+            ? { fullName: null, branch: 'main', error: startResult.error }
+            : { fullName: startResult.fullName, branch: 'main' },
+        }
       if (op.kind === 'update' && op.expectedRevision !== (listed[0]?.revision ?? 0))
         return { ok: false, status: 409, message: 'The project changed elsewhere' }
 
       return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
     },
-    atlasListGithubInstallations: async () => [{ installationId: 1 }],
+    atlasListGithubInstallations: async () => [
+      { installationId: 1, accountLogin: 'acme', accountType: 'Organization' },
+    ],
     atlasListGithubRepositories: async () => [
       { fullName: 'acme/loja', defaultBranch: 'main', archived: false },
       { fullName: 'acme/site', defaultBranch: 'dev', archived: false },
@@ -77,6 +100,7 @@ mock.module('../../components/ui/toast', () => ({
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { ProjectPage } = await import('./ProjectPage')
+const { resetProjectClonePreference } = await import('./clone/projectClonePref')
 const { isProjectListPage, projectPageFilter, projectPageOf } = await import('./project-page')
 const container = dom.document.createElement('div')
 const body = dom.document.body
@@ -99,9 +123,11 @@ afterEach(async () => {
   queryClient.clear()
   listed = [saved]
   capabilities = { projects: 1 }
+  startResult = { fullName: 'acme/loja-nova' }
   opened.length = 0
   calls.length = 0
   messages.length = 0
+  resetProjectClonePreference()
 })
 
 function button(label: string) {
@@ -359,4 +385,103 @@ test('a new project has no sections yet', async () => {
   await render()
   assert.equal(body.querySelector('nav[aria-label="Project sections"]'), null)
   assert.equal(body.querySelector('section#project-section-folders'), null)
+})
+
+function checkbox(label: string) {
+  const item = [...body.querySelectorAll('label')].find((node) => node.textContent?.includes(label))
+
+  assert.ok(item, `Missing ${label} in ${body.textContent}`)
+
+  return item as HTMLElement
+}
+
+test('Start from scratch creates the folder and a private GitHub repository by default', async () => {
+  await render()
+  await type('input', 'Loja nova')
+  await act(async () => checkbox('Start from scratch').click())
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.equal(
+    (body.querySelector('input[aria-label="Repository name"]') as HTMLInputElement).value,
+    'loja-nova',
+  )
+  const privateBox = checkbox('Create a repository on GitHub').querySelector(
+    'input[type="checkbox"]',
+  ) as HTMLInputElement
+
+  assert.equal(privateBox.checked, true)
+  assert.match(body.textContent ?? '', /It stays private unless you choose Public\./)
+  await click('Create project')
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  const start = calls.find((op) => op.kind === 'startFromScratch')
+
+  assert.deepEqual(start, {
+    kind: 'startFromScratch',
+    projectId: saved.id,
+    repoName: 'loja-nova',
+    github: { owner: 'acme', isPublic: false },
+  })
+  const update = calls.find((op) => op.kind === 'update')
+
+  assert.deepEqual(update, {
+    kind: 'update',
+    id: saved.id,
+    expectedRevision: saved.revision,
+    project: {
+      name: 'Loja nova',
+      repos: [{ fullName: 'acme/loja-nova', branch: 'main' }],
+      instructions: '',
+      visibility: 'team',
+      memberIds: [],
+    },
+  })
+  assert.equal(left(), true)
+  assert.deepEqual(messages, ['Project created'])
+})
+
+test('a public repository needs the second confirmation', async () => {
+  await render()
+  await type('input', 'Loja nova')
+  await act(async () => checkbox('Start from scratch').click())
+  await act(async () => checkbox('Public').click())
+  await settle()
+  assert.match(body.textContent ?? '', /Anyone on the internet will see this repository\./)
+  assert.equal(button('Create project').disabled, true)
+  const createBox = checkbox('Create a repository on GitHub').querySelector(
+    'input[type="checkbox"]',
+  ) as HTMLInputElement
+
+  assert.equal(createBox.checked, true)
+  await act(async () => checkbox('I understand').click())
+  assert.equal(button('Create project').disabled, false)
+  await click('Create project')
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  const start = calls.find((op) => op.kind === 'startFromScratch') as
+    { github?: { isPublic?: boolean } } | undefined
+
+  assert.equal(start?.github?.isPublic, true)
+})
+
+test('a GitHub failure keeps the project and says the folder is ready', async () => {
+  startResult = { fullName: null, error: { kind: 'auth' } }
+  await render()
+  await type('input', 'Loja nova')
+  await act(async () => checkbox('Start from scratch').click())
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  await click('Create project')
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.equal(
+    calls.some((op) => op.kind === 'update'),
+    false,
+  )
+  assert.match(
+    messages[0] ?? '',
+    /The folder is ready on this computer\. Your GitHub account can't create repositories here\./,
+  )
+  assert.equal(left(), true)
+})
+
+test('Git from the app off hides Start from scratch', async () => {
+  dom.localStorage.setItem('mexerica.projectClone', '0')
+  await render()
+  assert.doesNotMatch(body.textContent ?? '', /Start from scratch/)
 })

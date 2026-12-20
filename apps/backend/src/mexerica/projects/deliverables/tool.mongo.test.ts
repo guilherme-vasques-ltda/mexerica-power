@@ -9,6 +9,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { mongoProjectStore, projects } from '../store'
 
+import { deliverableVersions } from './history'
 import { deliverables } from './store'
 import { DELIVERABLES_TOOL, projectDeliverablesToolModule } from './tool'
 
@@ -95,6 +96,7 @@ describe.skipIf(!database)('the deliverables tool in Mongo', () => {
   afterAll(async () => {
     await projects().deleteMany({ teamId: team })
     await deliverables().deleteMany({ teamId: team })
+    await deliverableVersions().deleteMany({ teamId: team })
     await agentConversations().deleteMany({ teamId: team })
     await closeDb()
   })
@@ -135,6 +137,31 @@ describe.skipIf(!database)('the deliverables tool in Mongo', () => {
       (await call(ctx, { action: 'create', kind: 'plan', title: 'P' }, 'VIEWER')).isError,
     ).toBe(true)
     expect(await deliverables().countDocuments({ teamId: team })).toBe(1)
+  })
+
+  test('a Task under a Bot writes with the Bot’s id and keeps its own conversation', async () => {
+    const own = await made()
+    const lume = await bot(own._id)
+    const task = await bot(own._id, { avatar: undefined, parentSessionId: lume.sessionId })
+    const author = {
+      by: 'bot' as const,
+      userId: ana,
+      botId: lume.sessionId,
+      sessionId: task.sessionId,
+    }
+
+    expect(
+      (await call(task, { action: 'create', kind: 'plan', title: 'Plano' })).isError,
+    ).toBeUndefined()
+    const row = await deliverables().findOne({ teamId: team, title: 'Plano' })
+
+    expect(row?.source).toEqual(author)
+    await call(task, { action: 'update', id: row?._id, expectedRevision: 1, content: 'v2' })
+    expect(
+      (await deliverableVersions().find({ deliverableId: row?._id }).toArray()).map(
+        (version) => version.author,
+      ),
+    ).toEqual([author, author])
   })
 
   test('a Bot others talk to in a project not everyone sees gets no tool', async () => {

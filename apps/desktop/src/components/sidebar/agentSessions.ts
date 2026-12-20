@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
@@ -7,33 +8,50 @@ import { loadSidebarChats } from './load-sidebar-chats.ts'
 import { AGENT_SESSIONS_POLL_MS } from './state.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
+import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
 import type { QueryClient } from '@tanstack/react-query'
 
 type Rows = AgentConversation[]
 
-/** The team's Chats, newest activity first. */
-export const agentSessionsQuery = (teamId: string) =>
+/** The team's Chats, newest activity first; an optional lifecycle filter is asked of the server. */
+export const agentSessionsQuery = (teamId: string, lifecycle?: ConversationLifecycleFilter) =>
   queryOptions({
-    queryKey: queryKeys.agentSessions(teamId),
+    queryKey: lifecycle
+      ? ([...queryKeys.agentSessions(teamId), 'lifecycle', lifecycle] as const)
+      : queryKeys.agentSessions(teamId),
     queryFn: async ({ client, queryKey, signal }) => {
       // The poll reads first pages only; a first listing or an invalidated one reads them all.
       const state = client.getQueryState<Rows>(queryKey)
       const listed = state?.isInvalidated ? undefined : state?.data
-      // A cancelled listing (an archive, Undo or rename replaced it) stops paging.
-      const rows = await loadSidebarChats(
-        (options) => api.agentListConversations(teamId, options),
-        () => !signal.aborted,
-        listed,
-      )
+      const load = (filter?: ConversationLifecycleFilter) =>
+        // A cancelled listing (an archive, Undo or rename replaced it) stops paging.
+        loadSidebarChats(
+          (options) =>
+            api.agentListConversations(
+              teamId,
+              filter ? { ...options, lifecycle: filter } : options,
+            ),
+          () => !signal.aborted,
+          listed,
+        )
+      let rows: Rows | null
+
+      try {
+        rows = await load(lifecycle)
+      } catch (err) {
+        if (!lifecycle) throw err
+        // A server without the lifecycle filter ignores it; one that refuses it still lists.
+        rows = await load()
+      }
 
       return (rows ?? []).filter((row) => !row.archivedAt)
     },
   })
 
 /** {@link agentSessionsQuery}, polled; undefined until listed once. */
-export function useAgentSessions(teamId: string) {
+export function useAgentSessions(teamId: string, lifecycle?: ConversationLifecycleFilter) {
   return useQuery({
-    ...agentSessionsQuery(teamId),
+    ...agentSessionsQuery(teamId, lifecycle),
     refetchInterval: AGENT_SESSIONS_POLL_MS,
   })
 }
@@ -44,7 +62,7 @@ async function relist(client: QueryClient, teamId: string, change: (rows: Rows) 
   const queryKey = queryKeys.agentSessions(teamId)
 
   await client.cancelQueries({ queryKey })
-  client.setQueryData<Rows>(queryKey, (rows) => rows && change(rows))
+  client.setQueriesData<Rows>({ queryKey }, (rows) => rows && change(rows))
   // Not awaited: the archive receipt and Undo follow the change, not the next listing.
   void client.invalidateQueries({ queryKey })
 }

@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:e034778f2a0f5fb1724ee631918b2dbf3bd5451ac1928fd0d7ca5704a7a9e37c"
+          "version": "repo-file-v1:sha256:764a4c6a7842ec497f345b77cd465ff0b68c88763392a836dabb72b6fe8a3690"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:e034778f2a0f5fb1724ee631918b2dbf3bd5451ac1928fd0d7ca5704a7a9e37c"
+          "version": "repo-file-v1:sha256:764a4c6a7842ec497f345b77cd465ff0b68c88763392a836dabb72b6fe8a3690"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
+          "version": "repo-file-v1:sha256:7b519d6c4fadd5de4c0bbda4e31fa45a3b433886496940cc109366f578f9a77e"
         },
         {
           "resource": "repo://.github/workflows/ci.yml",
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
+          "version": "repo-file-v1:sha256:aecfcb86d92eace9984886066b637262b9e9cde4967cea08ee043e0cd50513f6"
         }
       ]
     },

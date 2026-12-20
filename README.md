@@ -279,6 +279,14 @@ bun run dev:instances           # nome, estado, portas, uso de disco e worktree 
 bun run dev:instances rm <name> # para e apaga o perfil, o login, os logs e o worktree limpo dessa instância
 ```
 
+## Tarefas privadas de texto na OpenAI
+
+A prévia no servidor vem ligada por padrão, mas só aceita novas tarefas com a
+agenda Redis e a chave de cifragem configuradas. Cada envio exige a chave OpenAI
+da própria pessoa, consentimento e limite de gasto. Ainda não está disponível
+nos aplicativos. Para desligar novos envios, configure `MEXERICA_OPENAI_ASYNC=false`;
+leitura e exclusão de tarefas existentes continuam disponíveis.
+
 ## Working Guidelines
 
 `AGENTS.md` and `CLAUDE.md` point coding agents here, so this section is the

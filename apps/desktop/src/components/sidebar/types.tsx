@@ -6,6 +6,10 @@ import { HREF_FAVORITE_PREFIX } from '../../lib/sidebarFavorites'
 import { teamOverviewNavItemFor } from '../../lib/teamOverviewNav'
 
 import type { AgentConversation } from '../../api'
+import type {
+  ConversationLifecycle,
+  ConversationLifecycleFilter,
+} from '../../mexerica/conversation-lifecycle/contract'
 import type { RowDot } from '../../lib/subAgentState'
 import type { Scope, TeamInvitation, UserInfo } from '../../types'
 import type { AgentProvider } from '../../types/runtime'
@@ -94,6 +98,8 @@ export type Item = {
   mexericaProjectId?: string
   /** A project's row, which folds its tasks. */
   project?: boolean
+  /** Per-viewer lifecycle; absent from an older server. */
+  lifecycle?: ConversationLifecycle
 }
 
 /** A right-click or More button asking for a row's menu, where it should open. */
@@ -186,6 +192,13 @@ export function favoriteFallbackIcon(identity: string, href?: string): LucideIco
   if (identity.startsWith(HREF_FAVORITE_PREFIX)) return Compass
 
   return Star
+}
+
+/** The status filter the sidebar shows over its chats and tasks. */
+export type SidebarLifecycle = {
+  enabled: boolean
+  filter: ConversationLifecycleFilter
+  setFilter: (filter: ConversationLifecycleFilter) => void
 }
 
 export type SidebarProps = {

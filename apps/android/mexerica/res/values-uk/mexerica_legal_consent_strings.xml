@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">Перед початком ознайомтеся та прийміть</string>
+    <string name="mexerica_legal_lead">Щоб користуватися обліковим записом Mexerica, ознайомтеся з обома документами нижче та прийміть їх. Кожен із них можна прочитати прямо тут.</string>
+    <string name="mexerica_legal_terms">Умови використання</string>
+    <string name="mexerica_legal_privacy">Політика конфіденційності</string>
+    <string name="mexerica_legal_read">Прочитайте</string>
+    <string name="mexerica_legal_accepted">прийнято</string>
+    <string name="mexerica_legal_pending">В очікуванні</string>
+    <string name="mexerica_legal_accept_continue">Прийняти й продовжити</string>
+    <string name="mexerica_legal_saving">Збереження…</string>
+    <string name="mexerica_legal_check_both_hint">Позначте Умови використання та Політику конфіденційності, щоб продовжити.</string>
+    <string name="mexerica_legal_try_again">Спробуйте знову</string>
+    <string name="mexerica_legal_close">Закрити</string>
+    <string name="mexerica_legal_open_site">Відкрити на mexerica.app</string>
+    <string name="mexerica_legal_unavailable">Не вдалося завантажити офіційний документ зараз. Ви можете відкрити його в браузері.</string>
+    <string name="mexerica_legal_section_title">Умови та конфіденційність</string>
+    <string name="mexerica_legal_section_sub">Запис про згоду збережено у вашому обліковому записі Mexerica.</string>
+    <string name="mexerica_legal_version_accepted">Версія %1$s · Прийнято %2$s</string>
+    <string name="mexerica_legal_version_pending">Версія %1$s · Ще не прийнято</string>
+</resources>

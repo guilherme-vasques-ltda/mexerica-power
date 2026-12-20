@@ -74,6 +74,34 @@ describe('the estimate', () => {
   test('with no use at all there is no estimate', () => {
     expect(costSummary('2026-12', []).estimateUsd).toBeNull()
   })
+
+  test.each([
+    ['gemini-3.8-flash-tts', 0.0095, 0.019],
+    ['gemini-3.8-flash-lite-tts', 0.0065, 0.013],
+  ])('prices %s by reported tokens in the month of use', (model, december, january) => {
+    const rows = [
+      {
+        block: 'readAloud' as const,
+        provider: 'google',
+        model,
+        amount: 50,
+        uses: 2,
+        speechTokens: { input: 1000, output: 1000, uses: 1 },
+      },
+    ]
+
+    expect(costSummary('2026-12', rows).blocks.readAloud).toMatchObject({
+      estimateUsd: december,
+      chars: 50,
+      uses: 2,
+      partial: true,
+    })
+    expect(costSummary('2027-01', rows).estimateUsd).toBe(january)
+    expect(costSummary('2026-12', rows).estimateUsd).toBe(december)
+    expect(
+      costSummary('2027-01', [{ ...rows[0]!, model: 'gemini-other-tts' }]).estimateUsd,
+    ).toBeNull()
+  })
 })
 
 describe('the monthly cap', () => {
