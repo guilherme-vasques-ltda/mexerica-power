@@ -182,4 +182,5 @@
     <string name="agent_signin_paste_code">Dopo l’accesso copia il codice mostrato sulla pagina e incollalo qui.</string>
     <string name="agent_signin_paste_address">Dopo l’accesso il browser aprirà una pagina che non si carica. Copia l’indirizzo completo e incollalo qui.</string>
     <string name="agent_signin_model_provider">fornitore del modello</string>
+    <string name="agent_signin_select_model">Seleziona modello</string>
 </resources>

@@ -179,4 +179,5 @@
     <string name="agent_signin_paste_code">登录后，复制页面上显示的代码并粘贴到这里。</string>
     <string name="agent_signin_paste_address">登录后，浏览器会打开一个无法加载的页面。请复制它的完整网址并粘贴到这里。</string>
     <string name="agent_signin_model_provider">模型提供商</string>
+    <string name="agent_signin_select_model">选择模型</string>
 </resources>

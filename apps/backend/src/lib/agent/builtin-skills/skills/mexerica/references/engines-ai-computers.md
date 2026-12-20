@@ -20,7 +20,7 @@ Connect and manage all AI sources in one screen:
 
 ### When a model changes or is retired
 
-- When signing in to a computer that asks you to choose a Google Gemini model, choose an available model. This sign-in does not offer Argon or Carbon: a list on the computer alone does not prove that your Google project has paid access to Carbon. If there is no choice, sign-in does not finish and leaves the previous connection intact.
+- When signing in to a computer that asks you to choose a Google Gemini model, choose an available model. On Desktop, iOS and Android the question reads **Select model** in the app's language; the model names stay as the provider lists them. This sign-in does not offer Argon or Carbon: a list on the computer alone does not prove that your Google project has paid access to Carbon. If there is no choice, sign-in does not finish and leaves the previous connection intact.
 - In this sign-in, reconnecting to the same provider with a Google Gemini, Anthropic or xAI key does not replace the saved starting model. A provider may redirect or retire it even though its old name still appears. This sign-in does not block requests on saved choices or apply the same rules to gateways. Choose a replacement explicitly before sending again; your conversation history does not change.
 - January 22, 2027 is the earliest retirement date listed for Opus 4.5 on Anthropic's direct API. This sign-in does not use Opus 4.5 as a new starting model. Opus 5.5 is an option if it is listed; it is not an automatic switch for a saved model. New direct xAI sign-ins also skip old Grok names that the provider redirects or no longer supports for chat; Grok 4.6 can still be used when listed.
 

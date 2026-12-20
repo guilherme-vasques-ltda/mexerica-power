@@ -207,6 +207,12 @@ private fun RuntimeSignIn(store: RuntimeSetupStore, runtime: AgentRuntime, code:
     }
 }
 
+/** The text resource for a question a runtime asks in fixed English words, or null to show its own. */
+internal fun runtimeStepTitleRes(message: String?): Int? = if (message == "Choose a model") R.string.agent_signin_select_model else null
+
+@Composable
+private fun runtimeStepTitle(step: RuntimeLoginStep): String? = runtimeStepTitleRes(step.message)?.let { stringResource(it) } ?: step.message
+
 @Composable
 private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: String, vendor: String, code: String, onCode: (String) -> Unit,
     browserError: Boolean, onOpen: (String, String) -> Unit) {
@@ -218,7 +224,7 @@ private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: S
         attempt.codeSubmitted -> SignInProgress(stringResource(R.string.agent_continuing_sign_in))
         step?.kind == "choose" -> {
             ai.nuphos.android.mexerica.ConnectAiAutoAnswer(store, attempt.attemptId, step.options.map { it.value }) { onCode(""); store.submitCode(it) }
-            step.message?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            runtimeStepTitle(step)?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
             step.options.forEach { option ->
                 OutlinedButton(onClick = { onCode(""); store.submitCode(option.value) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     ai.nuphos.android.mexerica.SignInOptionLabel(option.value, option.label, option.hint)
@@ -226,7 +232,7 @@ private fun SignInSteps(store: RuntimeSetupStore, attempt: RuntimeLogin, name: S
             }
         }
         step?.kind == "input" -> {
-            step.message?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            runtimeStepTitle(step)?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
             // The heading above already names the answer; the placeholder alone hints its format.
             SignInAnswer(attempt, step, code, onCode, null, !busy)
             if (step.secret == true) Text(stringResource(R.string.agent_signin_secret_footer),

@@ -13,6 +13,7 @@ import {
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { stepTitle } from './runtimeLogin'
 import { inputClasses } from './styles'
 
 import type { RuntimeLoginStep as Step } from '../../types/runtime'
@@ -48,7 +49,7 @@ function Choose({
       itemToStringLabel={(option: Option) => option.label}
       autoHighlight
     >
-      <ComboboxInput aria-label={step.message} placeholder={t('Search…')} className="h-10" />
+      <ComboboxInput aria-label={stepTitle(step)} placeholder={t('Search…')} className="h-10" />
       <ComboboxContent className="max-h-[340px] w-[var(--anchor-width)] p-0 [padding-block:0]">
         <ComboboxList className="max-h-[300px] overflow-auto p-0 [padding-block:0]">
           {(option: Option) => (
@@ -200,7 +201,7 @@ function Answer({ step, onSubmit }: { step: Step; onSubmit: (answer: string) => 
       ) : (
         <span className="relative block w-full">
           <input
-            aria-label={step.kind === 'input' ? step.message : t('Code or address')}
+            aria-label={step.kind === 'input' ? stepTitle(step) : t('Code or address')}
             className={secret ? `${inputClasses} pr-10` : inputClasses}
             type={secret && !shown ? 'password' : 'text'}
             value={answer}
@@ -251,7 +252,7 @@ export function RuntimeLoginStep({
   if (step.kind !== 'browser')
     return (
       <>
-        <p className="text-[13px] leading-5 text-secondary">{step.message}</p>
+        <p className="text-[13px] leading-5 text-secondary">{stepTitle(step)}</p>
         {step.kind === 'choose' && step.options.length <= PICK_LIMIT ? (
           <Pick step={step} onSubmit={onSubmit} />
         ) : (

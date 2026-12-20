@@ -49,6 +49,8 @@ enum WorkspaceAPI {
             let instructions: String?
             /// `code` or `address` when the page hands something back.
             let paste: String?
+            /// The question as the person reads it: the app words the runtime's fixed English ones.
+            var title: String? { message == "Choose a model" ? String(localized: "Select model") : message }
         }
     }
 

@@ -198,4 +198,5 @@
     <string name="agent_signin_paste_code">After signing in, copy the code shown on the page and paste it here.</string>
     <string name="agent_signin_paste_address">After signing in, your browser opens a page that won\'t load. Copy its full address and paste it here.</string>
     <string name="agent_signin_model_provider">model provider</string>
+    <string name="agent_signin_select_model">Select model</string>
 </resources>

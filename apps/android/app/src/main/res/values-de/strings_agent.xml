@@ -182,4 +182,5 @@
     <string name="agent_signin_paste_code">Kopiere nach der Anmeldung den auf der Seite angezeigten Code und füge ihn hier ein.</string>
     <string name="agent_signin_paste_address">Nach der Anmeldung öffnet dein Browser eine Seite, die nicht geladen wird. Kopiere die vollständige Adresse und füge sie hier ein.</string>
     <string name="agent_signin_model_provider">Modellanbieter</string>
+    <string name="agent_signin_select_model">Modell auswählen</string>
 </resources>

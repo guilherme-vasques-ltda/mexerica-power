@@ -188,4 +188,5 @@
     <string name="agent_signin_paste_code">Po zalogowaniu skopiuj kod ze strony i wklej go tutaj.</string>
     <string name="agent_signin_paste_address">Po zalogowaniu przeglądarka otworzy stronę, która się nie ładuje. Skopiuj jej pełny adres i wklej tutaj.</string>
     <string name="agent_signin_model_provider">dostawca modelu</string>
+    <string name="agent_signin_select_model">Wybierz model</string>
 </resources>

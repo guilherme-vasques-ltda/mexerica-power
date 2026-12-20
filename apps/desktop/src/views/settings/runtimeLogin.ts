@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.ts'
+
 import type { AgentProvider, RuntimeLoginStep } from '../../types/runtime.ts'
 
 /** The pages each agent's sign-in may send the user to, and nothing a runtime could substitute. */
@@ -77,12 +79,20 @@ export function timeLeft(expiresAt: string, now: number): string | null {
 /** A question the sign-in already asked, and how it was answered. */
 export type Answered = { question: string; answer: string }
 
+/** The questions a runtime asks in fixed English words that the app words in the person's language. */
+const STEP_TITLES = new Map([['Choose a model', () => t('Select model')]])
+
+/** A step's question as the person reads it. */
+export function stepTitle(step: Exclude<RuntimeLoginStep, { kind: 'browser' }>): string {
+  return STEP_TITLES.get(step.message)?.() ?? step.message
+}
+
 /** How an answer reads back: a picked option's name, and never a secret. */
 export function answered(step: RuntimeLoginStep, answer: string): Answered | null {
   if (step.kind === 'browser') return null
   if (step.kind === 'input')
-    return { question: step.message, answer: step.secret ? '••••' : answer }
+    return { question: stepTitle(step), answer: step.secret ? '••••' : answer }
   const option = step.options.find((candidate) => candidate.value === answer)
 
-  return { question: step.message, answer: option?.label ?? answer }
+  return { question: stepTitle(step), answer: option?.label ?? answer }
 }

@@ -182,4 +182,5 @@
     <string name="agent_signin_paste_code">Después de iniciar sesión, copia el código que aparece en la página y pégalo aquí.</string>
     <string name="agent_signin_paste_address">Después de iniciar sesión, el navegador abre una página que no carga. Copia su dirección completa y pégala aquí.</string>
     <string name="agent_signin_model_provider">proveedor de modelos</string>
+    <string name="agent_signin_select_model">Seleccionar modelo</string>
 </resources>

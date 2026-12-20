@@ -275,7 +275,7 @@ struct AgentSetupView: View {
                     .disabled(busy)
                 }
             } header: {
-                Text(step.message ?? String(localized: "Choose"))
+                Text(step.title ?? String(localized: "Choose"))
             }
             // A card's own runtime picks its card by itself; the list stays for a retry.
             .task(id: login.attemptId) {
@@ -298,7 +298,7 @@ struct AgentSetupView: View {
                 .submitLabel(.continue)
                 .onSubmit(submitCode)
             } header: {
-                Text(step.message ?? "")
+                Text(step.title ?? "")
             } footer: {
                 if step.secret == true { Text("Mexerica encrypts it on its way to the runtime, which keeps it; Mexerica does not keep a copy.") }
             }

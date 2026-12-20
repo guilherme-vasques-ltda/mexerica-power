@@ -182,4 +182,5 @@
     <string name="agent_signin_paste_code">سائن ان کے بعد صفحے پر دکھائی دینے والا کوڈ کاپی کر کے یہاں پیسٹ کریں۔</string>
     <string name="agent_signin_paste_address">سائن ان کے بعد براؤزر ایک ایسا صفحہ کھولے گا جو لوڈ نہیں ہوگا۔ اس کا پورا پتہ کاپی کر کے یہاں پیسٹ کریں۔</string>
     <string name="agent_signin_model_provider">ماڈل فراہم کنندہ</string>
+    <string name="agent_signin_select_model">ماڈل منتخب کریں</string>
 </resources>

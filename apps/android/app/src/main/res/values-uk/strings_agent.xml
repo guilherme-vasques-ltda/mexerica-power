@@ -188,4 +188,5 @@
     <string name="agent_signin_paste_code">Після входу скопіюйте код зі сторінки та вставте сюди.</string>
     <string name="agent_signin_paste_address">Після входу браузер відкриє сторінку, що не завантажується. Скопіюйте її повну адресу та вставте сюди.</string>
     <string name="agent_signin_model_provider">постачальник моделей</string>
+    <string name="agent_signin_select_model">Виберіть модель</string>
 </resources>
