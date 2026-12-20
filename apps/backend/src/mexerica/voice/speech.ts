@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 
+import { pcmToWav } from './pcm-to-wav'
 import { defaultSpeechChoice } from './speech-voices'
 import { deliveryText, elevenVoiceSettings, googleSpeechInput } from './voice-tuning'
 
@@ -70,6 +71,7 @@ export const SPEECH: Record<
           text,
           voice_id: choice.voice,
           language: 'auto',
+          text_normalization: true,
           output_format: { codec: 'mp3' },
           ...(choice.tuning?.speed === undefined ? {} : { speed: choice.tuning.speed }),
         }),
@@ -106,32 +108,7 @@ export function speechText(value: unknown): string {
   return text
 }
 
-/** A 16-bit mono PCM buffer with the WAV header players need. */
-export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array<ArrayBuffer> {
-  const header = new DataView(new ArrayBuffer(44))
-  const ascii = (offset: number, text: string) =>
-    Array.from(text).forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
-
-  ascii(0, 'RIFF')
-  header.setUint32(4, 36 + pcm.length, true)
-  ascii(8, 'WAVE')
-  ascii(12, 'fmt ')
-  header.setUint32(16, 16, true)
-  header.setUint16(20, 1, true)
-  header.setUint16(22, 1, true)
-  header.setUint32(24, sampleRate, true)
-  header.setUint32(28, sampleRate * 2, true)
-  header.setUint16(32, 2, true)
-  header.setUint16(34, 16, true)
-  ascii(36, 'data')
-  header.setUint32(40, pcm.length, true)
-  const wav = new Uint8Array(44 + pcm.length)
-
-  wav.set(new Uint8Array(header.buffer), 0)
-  wav.set(pcm, 44)
-
-  return wav
-}
+export { pcmToWav }
 
 const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
@@ -141,6 +118,8 @@ const tooLarge = () =>
 
 /** What a provider's refusal means, in our own codes; the provider's own text is never read. */
 export function providerRefusal(status: number, provider: VoiceProvider): AppError {
+  if (status === 403 && provider === 'xai')
+    return new AppError(422, 'voice_voice_unavailable', 'This voice is not available')
   if (status === 401 || status === 403)
     return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
   if (status === 402)
@@ -240,19 +219,25 @@ export async function synthesize(
 }> {
   if (provider === 'meta') throw new AppError(404, 'not_found', 'Unknown voice provider')
   const { url, init } = SPEECH[provider].request(key, text, choice)
+  const timeout = AbortSignal.timeout(SPEECH_TIMEOUT_MS)
+  const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout
   let response: Response
 
+  signal?.throwIfAborted()
   try {
     response = await upstream(url, {
       ...init,
       redirect: 'error',
       // As long as the apps wait, so audio still on its way is never thrown away.
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(SPEECH_TIMEOUT_MS)])
-        : AbortSignal.timeout(SPEECH_TIMEOUT_MS),
+      signal: deadline,
     })
   } catch {
+    signal?.throwIfAborted()
     throw unreachable()
+  }
+  if (signal?.aborted) {
+    await response.body?.cancel().catch(() => undefined)
+    signal.throwIfAborted()
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
@@ -268,6 +253,8 @@ export async function synthesize(
   }
   if (provider !== 'google') return { body: capped(response.body, maxBytes), type: 'audio/mpeg' }
   const raw = await readCapped(response.body, maxBody)
+
+  signal?.throwIfAborted()
   const json = (() => {
     try {
       return JSON.parse(Buffer.from(raw).toString('utf8')) as unknown

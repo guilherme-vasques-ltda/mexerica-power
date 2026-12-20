@@ -239,6 +239,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       prompt?: string,
       reserveRevision?: string,
       requestId?: string,
+      language?: string,
     ) =>
       ipcRenderer.invoke(
         'mexerica:transcribe',
@@ -248,13 +249,16 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
         prompt,
         reserveRevision,
         requestId,
+        language,
       ),
     mexericaTranscribeOnServer: (
       account: string,
       teamId: string,
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
-    ) => ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt),
+      requestId?: string,
+    ) =>
+      ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt, requestId),
     mexericaTranscribeAsNuphos: (
       account: string,
       teamId: string,
