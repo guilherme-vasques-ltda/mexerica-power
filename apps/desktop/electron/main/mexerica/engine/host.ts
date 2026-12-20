@@ -16,6 +16,7 @@ import {
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
+import { turnHistory } from './responses-history.ts'
 import { inspectWorker, runTurn } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
@@ -220,7 +221,7 @@ export class EngineHost {
     try {
       const permission = grant?.claim(this.options.identity(), id, turn.conversation)
 
-      await this.execute(id, { ...request, grant: permission })
+      return await this.execute(id, { ...request, grant: permission })
     } finally {
       grant?.revoke()
     }
@@ -229,10 +230,8 @@ export class EngineHost {
   private async execute(id: string, turn: Turn) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const { account, home, bytes, connection, binding, check, session, tools } = await this.ready(
-      id,
-      turn,
-    )
+    const ready = await this.ready(id, turn)
+    const { account, home, bytes, connection, binding, check, session, tools } = ready
 
     const slot = turn.revision ? turn.conversation : ''
 
@@ -259,8 +258,8 @@ export class EngineHost {
 
       return value
     }
-    const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories, toolCalls } = session
+    const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
+    const history = turnHistory(ready, turn, allowedTools)
 
     session.active.set(slot, controller)
     try {
@@ -273,9 +272,9 @@ export class EngineHost {
           bytes,
           signal,
           key,
-          tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: histories.get(historyId),
-          claimToolCall: (callId) => claimToolCall(toolCalls, historyId, callId),
+          tools: allowedTools,
+          ...history.launch,
+          claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
           check: current,
         },
         connection.baseUrl,
@@ -283,8 +282,9 @@ export class EngineHost {
       )
 
       current()
-      histories.set(historyId, reply.history)
       session.tokens += reply.tokens
+
+      return history.finish(reply)
     } finally {
       session.active.delete(slot)
       controller.abort()

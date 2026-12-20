@@ -13,6 +13,7 @@ import { WindowCapturePreference } from '../window-capture/WindowCapturePreferen
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
+import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
 
 import type { ReactNode } from 'react'
@@ -76,6 +77,7 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <ContentMinimapPreference />
+        <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
         <WindowCapturePreference />
