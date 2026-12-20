@@ -95,7 +95,8 @@ export const minConfidence = 0.7
 export const geminiBase = () => process.env.GOOGLE_GEMINI_BASE_URL
 
 export const personalConnectionTests = {
-  byokTest: testTypeSafeConnection,
+  byokTest: (key: string, signal: AbortSignal) =>
+    testTypeSafeConnection(key, fetch, 'byok', { signal }),
   openrouterTest: (key: string, openrouterModel: OpenRouterDecisionModel, signal: AbortSignal) =>
     testTypeSafeConnection(key, fetch, 'openrouter', { openrouterModel, signal }),
   directTest: (source: DirectSource, key: string, signal: AbortSignal) =>
