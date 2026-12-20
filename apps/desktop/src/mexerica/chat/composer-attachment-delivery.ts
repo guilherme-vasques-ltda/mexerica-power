@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useId, useRef } from 'react'
 
-import { loadComposerDraft, saveComposerDraft } from './composerDrafts'
+import { loadComposerDraft, saveComposerDraft } from '../../components/agent/panel/composerDrafts'
 
 type ComposerAttachmentTarget = {
   draftKey: string

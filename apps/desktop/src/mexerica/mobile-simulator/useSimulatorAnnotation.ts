@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { composerDraftKey } from '../../components/agent/panel/composerDrafts.ts'
-import { deliverComposerAttachment } from '../../components/agent/panel/composerAttachmentDelivery.ts'
+import { deliverComposerAttachment } from '../chat/composer-attachment-delivery.ts'
 import { toast } from '../../components/ui/toast.ts'
 import { t } from '../../i18n/index.ts'
 import { saveAnnotatedAttachment } from '../image-annotation/saveAnnotatedAttachment.ts'
