@@ -37,10 +37,17 @@ export async function setConversationLifecycle(
   else if (planned.state === 'settled')
     change = { $set: { [settled]: now }, $unset: { [snoozed]: '', [woke]: '' } }
   else change = { $set: { [snoozed]: planned.until }, $unset: { [settled]: '', [woke]: '' } }
-  const updated = await agentConversations().findOneAndUpdate({ sessionId }, change, {
-    returnDocument: 'after',
-    projection: lifecycleFields,
-  })
+  const updated = await agentConversations().findOneAndUpdate(
+    {
+      sessionId,
+      $or: [{ userId }, { kind: { $ne: 'channel' }, participantIds: userId }],
+    },
+    { ...change, $pull: { 'taskCompletion.members': userId } },
+    {
+      returnDocument: 'after',
+      projection: lifecycleFields,
+    },
+  )
 
   return updated ? lifecycleOf(updated as LifecycleProjection, userId, now) : null
 }
@@ -62,9 +69,13 @@ export async function clearMemberLifecycleOnMessage(
           { [settled]: { $exists: true } },
           { [snoozed]: { $exists: true } },
           { [woke]: { $exists: true } },
+          { 'taskCompletion.members': userId },
         ],
       },
-      { $unset: { [settled]: '', [snoozed]: '', [woke]: '' } },
+      {
+        $unset: { [settled]: '', [snoozed]: '', [woke]: '' },
+        $pull: { 'taskCompletion.members': userId },
+      },
     )
   } catch (err) {
     logError('mexerica.conversation_lifecycle.clear_failed', err, { session_id: sessionId })

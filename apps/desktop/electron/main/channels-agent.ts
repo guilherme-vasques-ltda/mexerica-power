@@ -122,8 +122,12 @@ export const agentChannels = {
     change: import('../../shared/mexerica/conversation-lifecycle.ts').ConversationLifecycleChange,
     teamId?: string,
   ) => agent.setConversationLifecycle(sessionId, change, teamId),
-  'agent:getConversationLifecycle': (_e: unknown, sessionId: string, teamId?: string) =>
-    agent.getConversationLifecycle(sessionId, teamId),
+  'agent:getConversationLifecycle': (
+    _e: unknown,
+    sessionId: string,
+    teamId?: string,
+    taskCompletion?: boolean,
+  ) => agent.getConversationLifecycle(sessionId, teamId, taskCompletion),
   'agent:setConversationWatched': (
     _e: unknown,
     sessionId: string,

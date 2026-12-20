@@ -36,6 +36,7 @@
     "test-fixtures/local-activity/*.tsx",
     "test-fixtures/machine-memory/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
+    "test-fixtures/linear-task/*.tsx",
     "test-fixtures/connectors/*.tsx",
     "test-fixtures/connectors/*.ts",
     "test-fixtures/plugins/*.tsx",
@@ -61,6 +62,7 @@
     "test-fixtures/effort-shortcuts/*.tsx",
     "test-fixtures/composer-send/*.tsx",
     "test-fixtures/window-capture/*.tsx",
+    "test-fixtures/next-prompt/*.tsx",
     "test-fixtures/responses-attachments/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and

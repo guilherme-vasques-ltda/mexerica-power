@@ -32,7 +32,7 @@ fun ComposerSendKeySetting() {
         }
         Switch(
             checked = preference.mode == ComposerSendKeyMode.EnterForNewline,
-            onCheckedChange = { on -> preference.setMode(if (on) ComposerSendKeyMode.EnterForNewline else ComposerSendKeyMode.EnterToSend) },
+            onCheckedChange = { on -> preference.updateMode(if (on) ComposerSendKeyMode.EnterForNewline else ComposerSendKeyMode.EnterToSend) },
             modifier = Modifier.testTag("mexerica-composer-send-newline").semantics { contentDescription = label },
         )
     }

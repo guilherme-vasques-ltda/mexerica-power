@@ -14,6 +14,7 @@ const ACTIONS: Record<LiveAction, SkyKey> = {
   continue: 'Continue Live',
   unmute: 'Unmute microphone',
   openSettings: 'Open Settings',
+  openScreenSettings: 'Open Screen Recording',
   end: 'End Live',
 }
 
@@ -92,7 +93,13 @@ export function LivePaused({ live }: { live: HudLive }) {
         <p data-live-paused-media className="font-semibold text-status-warning">
           {sky('Microphone and screen are paused. Nothing is being sent.')}
         </p>
-        <p>{sky('Live does not come back on its own.')}</p>
+        <p>
+          {sky(
+            pause.reason === 'screen_permission'
+              ? 'Live comes back on its own once you allow it.'
+              : 'Live does not come back on its own.',
+          )}
+        </p>
         {changed && (
           <p data-live-resume-changed>
             {sky('The Live choice or its permission changed in Settings. Check it there first.')}

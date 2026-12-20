@@ -16,7 +16,7 @@ import {
   turnActive,
   unavailable,
 } from './store'
-import { privateAddressProviderIds } from './providers'
+import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
 import { append, touch } from './turns'
 
 import type { Grant, Link, Scope, Turn } from './store'
@@ -50,10 +50,11 @@ export async function connector(
   if (!binding) return
   const scope = { teamId: binding.teamId, userId: binding.userId }
   const owner = await member(scope)
+  const track = supportsDelivery(linkProvider(binding))
 
   await bridgeLinks().updateOne({ _id: binding._id, bearer: binding.bearer }, [
     { $set: { seenAt: '$$NOW', expiresAt: linkLife() } },
-    { $unset: 'bell.missedAt' },
+    ...(!track ? [{ $unset: 'bell.missedAt' }] : []),
   ])
   const grant = binding.grants.find(
     (item) =>
@@ -79,56 +80,78 @@ export async function connector(
     ...filter(),
     $expr: { $and: [activeClock, turnActive(id, grant.epoch)] },
   })
+  const recordFetched = async (ids: string[]) => {
+    if (!track || !ids.length) return true
+    const saved = await bridgeLinks().updateOne(
+      {
+        ...filter(),
+        $expr: { $and: [activeClock, ...ids.map((id) => turnActive(id, grant.epoch, 'claimed'))] },
+      },
+      { $currentDate: { 'turns.$[target].fetchedAt': true } },
+      {
+        arrayFilters: [
+          { 'target.id': { $in: ids }, 'target.epoch': grant.epoch, 'target.state': 'claimed' },
+        ],
+      },
+    )
 
+    return saved.modifiedCount > 0
+  }
+
+  const claim = async () => {
+    const guard = await channelGuard(scope, grant.channel)
+    let job: Turn | undefined
+
+    await withTransaction(async (session) => {
+      job = undefined
+      await member(scope, session)
+      await touch(guard, session)
+      const current = await bridgeLinks()
+        .aggregate<Link & { mongoNow: Date }>(
+          [{ $match: filter() }, { $set: { mongoNow: '$$NOW' } }],
+          { session },
+        )
+        .next()
+
+      if (!current) return
+      const turn = current.turns.find(
+        (item) =>
+          item.epoch === grant.epoch &&
+          item.state === 'pending' &&
+          item.expiresAt > current.mongoNow,
+      )
+
+      if (!turn) return
+      const claimed = await bridgeLinks().updateOne(
+        {
+          ...validTurn(turn.id),
+          turns: {
+            $elemMatch: { id: turn.id, state: 'pending' },
+          },
+        },
+        { $set: { 'turns.$[target].state': 'claimed' } },
+        {
+          session,
+          arrayFilters: [
+            { 'target.id': turn.id, 'target.epoch': grant.epoch, 'target.state': 'pending' },
+          ],
+        },
+      )
+
+      if (claimed.matchedCount) job = turn
+    })
+    const opened = job
+
+    if (!opened || !(await bridgeLinks().findOne(validTurn(opened.id)))) return null
+    await member(scope)
+
+    return { id: opened.id, question: opened.text }
+  }
   const inbox = {
     async pull() {
-      const guard = await channelGuard(scope, grant.channel)
-      let job: Turn | undefined
+      const job = await claim()
 
-      await withTransaction(async (session) => {
-        job = undefined
-        await member(scope, session)
-        await touch(guard, session)
-        const current = await bridgeLinks()
-          .aggregate<Link & { mongoNow: Date }>(
-            [{ $match: filter() }, { $set: { mongoNow: '$$NOW' } }],
-            { session },
-          )
-          .next()
-
-        if (!current) return
-        const turn = current.turns.find(
-          (item) =>
-            item.epoch === grant.epoch &&
-            item.state === 'pending' &&
-            item.expiresAt > current.mongoNow,
-        )
-
-        if (!turn) return
-        const claimed = await bridgeLinks().updateOne(
-          {
-            ...validTurn(turn.id),
-            turns: {
-              $elemMatch: { id: turn.id, state: 'pending' },
-            },
-          },
-          { $set: { 'turns.$[target].state': 'claimed' } },
-          {
-            session,
-            arrayFilters: [
-              { 'target.id': turn.id, 'target.epoch': grant.epoch, 'target.state': 'pending' },
-            ],
-          },
-        )
-
-        if (claimed.matchedCount) job = turn
-      })
-      const opened = job
-
-      if (!opened || !(await bridgeLinks().findOne(validTurn(opened.id)))) return null
-      await member(scope)
-
-      return { id: opened.id, question: opened.text }
+      return job && (await recordFetched([job.id])) ? job : null
     },
     async reply(id: string, text: string) {
       const guard = await channelGuard(scope, grant.channel)
@@ -176,6 +199,7 @@ export async function connector(
               },
               {
                 $set: { 'turns.$[target].state': 'answered', 'turns.$[target].answerHash': digest },
+                ...(track && { $currentDate: { 'turns.$[target].answeredAt': true } }),
               },
               {
                 session,
@@ -209,13 +233,15 @@ export async function connector(
       const waiting: { id: string; question: string }[] = []
 
       while (waiting.length < CHECK_IN_LIMIT) {
-        const next = await inbox.pull()
+        const next = await claim()
 
         if (!next) break
         waiting.push(next)
       }
 
-      return checkInView(binding.name, owner, grant.kind, waiting)
+      const handedOver = await recordFetched(waiting.map(({ id }) => id))
+
+      return checkInView(binding.name, owner, grant.kind, handedOver ? waiting : [])
     },
   }
 

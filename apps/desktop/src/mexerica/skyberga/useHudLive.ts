@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { LIVE_PAUSE_ERRORS } from '../../../../../packages/skyberga/src/v1.4.ts'
+
 import { sameLiveConfig } from './live-preferences.ts'
 import { sky } from './copy.ts'
 import { LIVE_ERROR_COPY, liveErrorFor, liveQuestion, liveView } from './live-view.ts'
@@ -9,7 +11,13 @@ import { useSkybergaLive } from './useSkybergaLive.ts'
 import type { SessionSnapshot } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 import type { HudLiveSettings } from './hud-shell-hooks.ts'
-import type { LiveBargeInCause, LiveCommand, LiveConfig, SkybergaLiveFeed } from './live-bridge.ts'
+import type {
+  LiveBargeInCause,
+  LiveCommand,
+  LiveConfig,
+  LiveError,
+  SkybergaLiveFeed,
+} from './live-bridge.ts'
 import type { LiveAction, LiveView } from './live-view.ts'
 import type { LiveCaptions } from './useLiveCaptions.ts'
 
@@ -72,9 +80,23 @@ function stands(asked: Asked, place: string, settings: HudLiveSettings | null): 
   return asked.setup === 'config' ? !settings.config : !settings.consent
 }
 
-function errorOf(refused: Refused): HudLive['error'] {
+const PAUSE_ECHOES = new Set<string>(Object.values(LIVE_PAUSE_ERRORS))
+
+/**
+ * A start a pause stopped answers with that pause's error. While the pause notice shows, or once
+ * the stream runs again, that error says nothing new, so only the pause notice speaks.
+ */
+function echoesPause(code: LiveError, view: LiveView): boolean {
+  if (view.pause) return code === (LIVE_PAUSE_ERRORS[view.pause.reason] ?? 'live_policy_denied')
+
+  return PAUSE_ECHOES.has(code) && (view.phase === 'listening' || view.phase === 'speaking')
+}
+
+function errorOf(refused: Refused, view: LiveView): HudLive['error'] {
   if (!refused) return null
   const code = liveErrorFor(refused.config, refused.error)
+
+  if (echoesPause(code, view)) return null
   const copy = LIVE_ERROR_COPY[code]
 
   return {
@@ -210,7 +232,7 @@ export function useHudLive(options: {
         .filter(Boolean)
         .join(' '),
     setup: setupOf(kept),
-    error: errorOf(live.refused),
+    error: errorOf(live.refused, view),
     busy: live.pending,
     canEnd: scope !== null,
     resume,
@@ -240,6 +262,7 @@ export function useHudLive(options: {
     onAction: (action) => {
       if (action === 'end') end()
       else if (action === 'openSettings') options.onOpenSettings()
+      else if (action === 'openScreenSettings') feed?.openScreenSettings()
       else if (action === 'unmute') send({ type: 'unmuteMic' })
       // A paused stream goes on only by this click, as a new start of what was running, and
       // only while Settings still allows exactly that.

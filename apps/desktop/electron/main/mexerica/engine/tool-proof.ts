@@ -121,6 +121,7 @@ export async function proveTool(input: Input, signal: AbortSignal): Promise<Outc
     bridge = await startCompatibleProviderBridge({
       baseUrl,
       protocol,
+      operation: 'tools',
       models: [model],
       key: () => {
         if (used || deadline.aborted) return Promise.resolve(null)

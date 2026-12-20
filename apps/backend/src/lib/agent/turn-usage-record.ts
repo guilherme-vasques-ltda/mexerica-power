@@ -4,17 +4,17 @@ import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logError } from '@/lib/observability'
 
 import { getConversationPreviewAttachment } from './db'
-import { readModelCalls } from './model-call-usage'
+import { isNativeModelCall, modelCallProvider, readModelCalls } from './model-call-usage'
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
 import { refreshConversationTokenUsageSummary } from './token-usage-summary'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
-import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
 import type {
   AgentTokenUsageKind,
   AgentTokenUsageRecord,
   AgentTokenUsageTokens,
 } from './token-usage-db'
+import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
 
 export type RuntimeTurnUsage = {
   sessionId: string
@@ -219,7 +219,7 @@ function turnUsageRows(
     source: 'agent-runtime',
     kind,
     accounting: 'upstream_reported',
-    provider: turn.provider,
+    provider: modelCallProvider(modelCall?.route) ?? turn.provider,
     modelId,
     tokens: part,
     createdAt,
@@ -233,12 +233,23 @@ function turnUsageRows(
       deviceId: turn.deviceId,
     }),
   })
-  const prompt = pickTokens(tokens, ['inputTokens', 'cachedInputTokens', 'cacheWriteTokens'])
+  const prompt = pickTokens(tokens, [
+    'inputTokens',
+    'cachedInputTokens',
+    'cacheWriteTokens',
+    'newInputTokens',
+    'toolInputTokens',
+  ])
   const output = pickTokens(tokens, ['outputTokens'])
   const thinking = pickTokens(tokens, ['reasoningTokens'])
 
   return [
-    row('step_total', cleanRecord({ ...tokens, totalTokens: turnTotalTokens(tokens) })),
+    row(
+      'step_total',
+      isNativeModelCall(modelCall?.route)
+        ? tokens
+        : cleanRecord({ ...tokens, totalTokens: turnTotalTokens(tokens) }),
+    ),
     ...(Object.keys(prompt).length ? [row('input', prompt)] : []),
     ...(Object.keys(output).length ? [row('output', output)] : []),
     ...(Object.keys(thinking).length ? [row('thinking', thinking)] : []),

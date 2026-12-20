@@ -264,8 +264,8 @@ export const cloudOpsApi = {
     change: import('../../shared/mexerica/conversation-lifecycle.ts').ConversationLifecycleChange,
     teamId?: string,
   ) => ipcRenderer.invoke('agent:setConversationLifecycle', sessionId, change, teamId),
-  agentGetConversationLifecycle: (sessionId: string, teamId?: string) =>
-    ipcRenderer.invoke('agent:getConversationLifecycle', sessionId, teamId),
+  agentGetConversationLifecycle: (sessionId: string, teamId?: string, taskCompletion?: boolean) =>
+    ipcRenderer.invoke('agent:getConversationLifecycle', sessionId, teamId, taskCompletion),
   agentSetConversationWatched: (sessionId: string, watching: boolean, teamId?: string) =>
     ipcRenderer.invoke('agent:setConversationWatched', sessionId, watching, teamId),
   agentUnlinkConversationParent: (sessionId: string, teamId?: string) =>

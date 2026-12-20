@@ -2,12 +2,23 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
 import type { ConversationTriggerRunKind } from './conversation-trigger-run'
+import type { ModelCallCost } from './native-model-pricing'
 import type { Collection } from 'mongodb'
 
 export type AgentTokenUsageKind =
   'turn_total' | 'step_total' | 'input' | 'output' | 'thinking' | 'tool_call'
 
 export type AgentTokenUsageAccounting = 'upstream_reported'
+
+export type NativeModelCallRoute = 'google-generate-content' | 'xai-responses'
+export type ModelCallRoute = 'openai-responses' | NativeModelCallRoute
+
+export type ModelCallCostRollup = {
+  nativeCallCount?: number
+  pricedNativeCallCount?: number
+  nativeCostUsd?: number
+  otherCallCount?: number
+}
 
 export type AgentTokenUsageTokens = {
   // The TOTAL prompt count: uncached + cacheRead + cacheWrite (this is what the
@@ -25,14 +36,17 @@ export type AgentTokenUsageTokens = {
   // Absent on rows written before cache-write accounting shipped — those rows
   // under-bill their cache writes at the plain input rate.
   cacheWriteTokens?: number
+  newInputTokens?: number
+  toolInputTokens?: number
 }
 
-export type AgentTokenUsageProviderTotal = AgentTokenUsageTokens & {
-  provider: string
-  modelId: string
-  recordCount: number
-  costUsd?: number
-}
+export type AgentTokenUsageProviderTotal = AgentTokenUsageTokens &
+  ModelCallCostRollup & {
+    provider: string
+    modelId: string
+    recordCount: number
+    costUsd?: number
+  }
 
 export type AgentTokenUsageSummary = AgentTokenUsageTokens & {
   recordCount: number
@@ -74,7 +88,7 @@ export type AgentTokenUsageRecord = {
   providerCostUsd?: number
   provider: string
   modelId: string
-  modelCall?: { id: string; route: string; dispatchedAt: Date }
+  modelCall?: { id: string; route: ModelCallRoute; dispatchedAt: Date; cost?: ModelCallCost }
   region?: string
   // Vertex only: the GCP project the request was billed to, so a row can be
   // reconciled one-for-one against the BigQuery billing export (which keys on

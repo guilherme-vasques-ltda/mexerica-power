@@ -42,6 +42,7 @@ export async function linearStatus(owner: Owner): Promise<LinearStatus> {
       tools: true,
       projectLinks: false,
       links: true,
+      linkedTask: 1,
     },
     accounts: await listAccounts(owner),
   }

@@ -17,6 +17,7 @@ export type Bell = {
   notifiedAt?: Date
   /** Rings sent for the messages waiting now; reset by a new message after Grok came. */
   attempts?: number
+  lastAttemptIds?: string[]
   /** Grok was rung every time and still did not come. */
   missedAt?: Date
   /** Why the last ring was not accepted, in a word. */
@@ -89,14 +90,16 @@ export function bellView(link: Pick<Link, 'bell'>) {
   }
 }
 
-/** What to do with a bell whose time came, given whether Grok came since the last ring. */
-export function nextStep(bell: Bell, waiting: number, seenAt: Date | undefined, now: Date) {
+/** What to do with a bell whose time came, based on the requests still waiting. */
+export function nextStep(bell: Bell, waitingIds: readonly string[], now: Date) {
   const hour = bell.hour && now.getTime() - bell.hour.start.getTime() < 3_600_000 ? bell.hour : null
 
-  if (!bell.test && !waiting) return 'settle' as const
+  if (!bell.test && !waitingIds.length) return 'settle' as const
   if (hour && hour.count >= RINGS_PER_HOUR) return 'later' as const
-  // Grok came after the last ring and a message still waits: a newer one, so start over.
-  if (bell.notifiedAt && seenAt && seenAt >= bell.notifiedAt) return 'again' as const
+  const previous = bell.lastAttemptIds
+
+  if (previous && waitingIds.length && waitingIds.every((id) => !previous.includes(id)))
+    return 'again' as const
   if (!bell.test && (bell.attempts ?? 0) >= RING_CHECKS.length) return 'missed' as const
 
   return 'ring' as const

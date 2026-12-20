@@ -833,3 +833,65 @@ test('Quick input with an uncertain executor outcome interrupts the driver inste
     f.runtime.dispose()
   }
 })
+
+test('Live sight admits the window in front without admitting any action on it', async () => {
+  const f = runtimeFixture({ surface: () => null, sightSurface: () => surface })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.checkSight(grant).kind, 'allowed')
+    assert.notEqual(f.runtime.checkCapture(grant).kind, 'allowed')
+    assert.notEqual(f.runtime.checkAction(f.intent('show')).kind, 'allowed')
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('without its own sight surface, Live sees exactly what acting may see', async () => {
+  const f = runtimeFixture({ surface: () => null })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.checkSight(grant).kind, f.runtime.checkCapture(grant).kind)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('Live sight is blocked by a lost connection, a held grant or an input cleanup, never by the apps switch', async () => {
+  let online = true
+  let allowed = true
+  const inputCleanup = new CuaInputCleanup()
+  const f = runtimeFixture({
+    surface: () => null,
+    sightSurface: () => surface,
+    connected: () => online,
+    grantAllowed: () => allowed,
+    inputCleanup,
+  })
+
+  try {
+    assert.ok((await f.start()).ok)
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    assert.equal(f.runtime.sightBlocked(grant), false)
+    online = false
+    assert.equal(f.runtime.sightBlocked(grant), true)
+    online = true
+    allowed = false
+    assert.equal(f.runtime.sightBlocked(grant), true)
+    allowed = true
+    inputCleanup.begin()
+    assert.equal(inputCleanup.blocked, true)
+    assert.equal(f.runtime.sightBlocked(grant), true)
+  } finally {
+    f.runtime.dispose()
+  }
+})
