@@ -128,10 +128,10 @@ export function createCursor(request: ApiRequest): Adapter {
                 await request('cursor', token, path, 'POST', { ...body, delivery: 'steer' }),
               )
 
-              if (response.delivery !== 'steered' || response.runId !== remote.runId)
+              if (response.delivery !== 'steered' || !response.runId)
                 return { id: remote.id, status: 'unknown' }
 
-              return { id: remote.id, runId: remote.runId, status: 'running' }
+              return { id: remote.id, runId: response.runId, status: 'running' }
             }
             const response = parse(
               z.object({ run: cursorRun }),

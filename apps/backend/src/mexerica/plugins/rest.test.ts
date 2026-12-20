@@ -634,8 +634,17 @@ describe('Cursor v1 REST', () => {
       status: 'unknown',
     })
   })
-  test('steer answering for another run is not trusted', async () => {
+  test('steer that lands in a newer run makes the receipt follow that run', async () => {
     const h = harness(agent, Response.json({ delivery: 'steered', runId: 'run-999' }))
+
+    expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
+      id: 'bc-123',
+      runId: 'run-999',
+      status: 'running',
+    })
+  })
+  test('steer answering without a run ID is not confirmed', async () => {
+    const h = harness(agent, Response.json({ delivery: 'steered' }))
 
     expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
       id: 'bc-123',

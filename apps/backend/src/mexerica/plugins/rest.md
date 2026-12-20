@@ -138,9 +138,11 @@ compartilhado entre runs: o PR não prova autoria exclusiva da execução consul
 
 Follow-up consulta primeiro o agente. `IDLE` envia `POST /v1/agents/{id}/runs`
 (nova execução). `ACTIVE` envia o mesmo POST com `delivery: "steer"` e só
-`prompt`: a instrução entra na execução atual. Só `steered` com o mesmo `runId`
-do recibo conta como entregue; `queued` (virou a próxima instrução) ou outro
-`runId` voltam como `unknown`, sem trocar o recibo. Outros estados recusam sem
+`prompt`: a instrução entra na execução atual. Só `steered` com `runId` conta como
+entregue, e o recibo passa a seguir esse `runId` (a instrução pode cair num turno
+iniciado depois da consulta); `queued` (virou a próxima instrução) volta como `unknown`.
+O servidor anuncia a capacidade com a ação `steer` no destino Cursor; o app só
+oferece "Nova instrução" com o agente ocupado quando ela existe. Outros estados recusam sem
 escrever. 409/422 viram uma recusa com mensagem clara, sem nova tentativa.
 Não presume idempotência: um steer com falha de rede pode ter chegado. Stop usa `POST .../runs/{runId}/cancel`; cancela a
 execução indicada, permitindo uma nova execução futura no mesmo agente.
