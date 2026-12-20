@@ -2,6 +2,10 @@
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
+import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract'
+import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract'
+import { SHARED_TASKS_PAGE } from '../../mexerica/shared-tasks/contract'
+import { PERSONAL_TASKS_PAGE } from '../../mexerica/personal-tasks/contract'
 
 import type { ScopeRenderContext } from './context'
 
@@ -24,9 +28,15 @@ export type ScopeSectionKey =
 const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.home',
   'team.schedule',
+  PERSONAL_TASKS_PAGE,
   'team.plugins',
+  'team.integrations',
+  'team.accounts',
   'team.projects',
   BERGA_TOWER_PAGE,
+  SHARED_TASKS_PAGE,
+  PERSONAL_PEOPLE_PAGE,
+  PERSONAL_NOTES_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   'team.files',
   'team.artifact',

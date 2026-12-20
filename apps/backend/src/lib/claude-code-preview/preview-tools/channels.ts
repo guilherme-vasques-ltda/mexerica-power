@@ -153,7 +153,8 @@ async function createChannel(ctx: PreviewToolContext, input: z.infer<typeof crea
   }
 }
 
-export function channelToolModule(): PreviewToolModule {
+/** `inChat`: the conversation is in a chat, so its replies go out with channel_post. */
+export function channelToolModule(inChat = false): PreviewToolModule {
   return {
     definitions: [
       {
@@ -193,6 +194,9 @@ export function channelToolModule(): PreviewToolModule {
           'other members in a post. In Slack, pass inThread with replyTo to answer in a thread ' +
           'instead of posting in the channel.',
         inputSchema: toolInputJsonSchema(post),
+        // Claude Code defers MCP tools behind ToolSearch; a Bot woken in a chat replies
+        // with this one, so only a chat loads it up front and elsewhere it stays deferred.
+        ...(inChat ? { _meta: { 'anthropic/alwaysLoad': true } } : {}),
       },
       {
         name: 'channel_create',

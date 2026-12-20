@@ -63,7 +63,12 @@ export function requireEmbedded(target: RuntimeInstance, owner: string) {
   return engine
 }
 
-/** Moves are limited to the two installations that share this one connection. */
+export function engineDefaultModel(engine: ReturnType<typeof requireEmbedded>) {
+  const { model, models } = engine
+
+  return models === undefined || (model && models.includes(model)) ? model : models[0]
+}
+
 export function chooseEngine(
   bot: AgentConversation,
   source: RuntimeInstance | undefined,
@@ -84,6 +89,33 @@ export function chooseEngine(
     source.local.instanceId !== from.instanceId
   )
     throw unavailable()
+
+  if (source.provider === ENGINE && target.provider === ENGINE) {
+    const current = requireEmbedded(source, bot.userId)
+    const next = requireEmbedded(target, bot.userId)
+    const model = engineDefaultModel(next)
+
+    if (
+      source.id === target.id ||
+      current.vps ||
+      next.vps ||
+      current.kind !== 'card' ||
+      next.kind !== 'card' ||
+      !model ||
+      current.sourceInstanceId ||
+      next.sourceInstanceId
+    )
+      throw unavailable()
+
+    return {
+      selection: {
+        runtimeId: target.id,
+        runtimeLabel: target.label,
+        agentRuntime: target.provider,
+      },
+      config: { model },
+    }
+  }
 
   const entering = target.provider === ENGINE
   const embedded = entering ? local.engine : source.local.engine

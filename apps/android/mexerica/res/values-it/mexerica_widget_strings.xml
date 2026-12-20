@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Stato di un Bot. Mostra il Bot che ha bisogno di te o scegline uno.</string>
+    <string name="widget_bots_description">Stato dei tuoi Bot, prima quelli che hanno bisogno di te.</string>
+    <string name="widget_signed_out_message">I tuoi Bot e il loro stato appaiono qui.</string>
+</resources>

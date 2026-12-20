@@ -86,7 +86,7 @@ enum BotStorageTests {
         ]
         StubServer.seen = []
         let on = await BotStorageAPI.capabilities(token: "tok", base: base, consentVersion: "v1", session: session)
-        check(on == StorageCapabilities(botStorage: true, shared: false, quota: true), "a new server shows the files")
+        check(on == StorageCapabilities(botStorage: true, shared: false, quota: true, s3: true), "a new server shows the files")
         check(StubServer.seen.first?.value(forHTTPHeaderField: "x-nuphos-ai-consent-version") == "v1", "the capabilities call carries the consent version")
         let quota = await BotStorageAPI.quota(token: "tok", base: base, capabilities: on, session: session)
         check(quota == StorageQuota(bytes: 900, limitBytes: 1000, freeBytes: 100), "the quota of a server that announces it")
@@ -103,7 +103,7 @@ enum BotStorageTests {
             let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
             check(!text.isEmpty && text.range(of: "managed", options: .caseInsensitive) == nil, "\(path) offers no managed space")
         }
-        check(sources.count == 5, "the screen's five files are checked")
+        check(sources.count == 7, "the screen's seven files are checked")
 
         // A bucket of the person's own: every confirmation and card that deletes for good says what stays with its owner.
         let note = "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket."
@@ -122,7 +122,7 @@ enum BotStorageTests {
         check(card.lost == "What will be lost: 2 files, 3 B. This cannot be undone." && card.note == note, "the Bot's deletion card shows the bucket note")
         let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
         let noted = ((catalog?["strings"] as? [String: Any])?[note] as? [String: Any])?["localizations"] as? [String: [String: [String: String]]]
-        check(Set(noted?.keys.map { $0 } ?? []) == ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-Hans", "zh-Hant"], "the bucket note in every language")
+        check(Set(noted?.keys.map { $0 } ?? []) == ["bn", "de", "es", "es-AR", "fr", "gn", "hi", "id", "it", "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "uk", "ur", "zh-Hans", "zh-Hant"], "the bucket note in every language")
         check(noted?["pt-BR"]?["stringUnit"]?["value"] == "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
               "the bucket note in Portuguese")
 

@@ -1,5 +1,7 @@
+/* eslint-disable max-lines -- the file was at the limit; the official connectors add their lines */
 import { useState } from 'react'
 
+import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { searchTerms } from '../../views/cloud/connector-suggestions'
@@ -7,8 +9,13 @@ import { usePersonalCredentials } from '../../views/cloud/use-personal-credentia
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
+import { useAgendasCard } from '../agendas/use-agendas-card'
+import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
+import { useOttoCard } from '../otto/use-otto-card'
 
-import { catalogCardState, accountsLines } from './catalog-card'
+import { catalogCardState } from './catalog-card'
+import { catalogFeed, remoteQuery } from './catalog-feed'
+import { categoryFilter } from './catalog-pick'
 import { categoryOf, categoryOrder } from './catalog-categories'
 import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
@@ -16,17 +23,20 @@ import { ConnectionLogo } from './ConnectionLogo'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 import { SHOW_SETUP_SERVICES } from './setup-services'
+import { connectable, useCatalogSource } from './use-catalog-source'
 import {
   useCatalogCapabilities,
   useCatalogConnections,
-  useCatalogServicePages,
-  useCatalogServices,
   useStartCatalogConnection,
 } from './use-catalog'
+import { useCardView } from './use-card-view'
+import { useTeamConnections } from './use-team-connections'
 
+import type { CardView } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
+import type { CategoryPick } from './catalog-pick'
 import type { QueryCardId } from './catalog-text'
-import type { CatalogAuthState, CatalogCapabilities, CatalogService } from './contract'
+import type { CatalogAuthState, CatalogService } from './contract'
 import type { PersonalCredentialProvider } from '../../types'
 import type {
   AddIntegrationKey,
@@ -35,34 +45,19 @@ import type {
 } from '../../views/addIntegrationCatalog'
 import type { ExtraSuggestion } from '../../views/cloud/connector-search'
 import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
-import type { PersonalConnector } from '../../views/settings/personalCredentials'
 
-type Service = Pick<CatalogService, 'slug' | 'name' | 'logoUrl' | 'authState'> & {
+type Service = Pick<CatalogService, 'slug' | 'name' | 'authState'> & {
+  logoUrl?: string | null
   text: string
   category: PluginCategoryId | null
 }
-type Visible = CatalogCategory & { personalItems: PersonalConnector[] }
 type Detail = { slug: string; name: string; key: boolean; native?: () => void }
+
+export type { CategoryPick } from './catalog-pick'
+export { useGoogleService } from './use-catalog-source'
 
 const MCP_CARDS: ReadonlySet<QueryCardId> = new Set(['context7', 'firecrawl'])
 const SUGGESTION_LIMIT = 5
-
-const connectable = (service: CatalogService, caps: CatalogCapabilities | undefined) =>
-  service.authState === 'composio_managed' ||
-  (caps?.genericKeys === true && service.authState === 'personal_key')
-
-export function useGoogleService(
-  teamId: string,
-  slug: string,
-  enabled: boolean,
-  caps?: CatalogCapabilities,
-) {
-  const found = useCatalogServices(teamId, slug, undefined, enabled).data?.items.find(
-    (service) => service.slug === slug,
-  )
-
-  return found && connectable(found, caps) ? found : null
-}
 
 /**
  * The Mexerica Plugins catalog inside the Connectors grid: each service the grid has no card for,
@@ -92,23 +87,40 @@ export function useCatalogGrid({
   const enabled = caps?.connections === true
   const isAdmin = useTeamRole(teamId) === 'ADMINISTRATOR'
   const terms = searchTerms(filter)
-  const pages = useCatalogServicePages(teamId, filter.trim(), enabled)
+  const query = filter.trim()
+  const debouncedQuery = useDebouncedValue(query, 120)
+  const waitingToSearch = query !== '' && query !== debouncedQuery
   const connections = useCatalogConnections(teamId, enabled) ?? []
+  const team = (useTeamConnections(teamId, caps?.teamConnections === true) ?? []).filter(
+    ({ stopped }) => !stopped,
+  )
+  const [view, setView] = useState<CardView>('all')
+  const [picked, setPicked] = useState<CategoryPick | null>(null)
+  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
+  const order = categoryOrder(catalog)
+  const source = useCatalogSource({
+    teamId,
+    caps,
+    search: query && debouncedQuery,
+    waitingToSearch,
+    remote: remoteQuery({ order, notReady, picked, view, connections, team }),
+  })
+  const { indexed, complete, searching, all, google } = source
   const start = useStartCatalogConnection(teamId)
   const { credentials } = usePersonalCredentials(teamId)
-  const google = {
-    gmail: useGoogleService(teamId, 'gmail', enabled, caps),
-    googlecalendar: useGoogleService(teamId, 'googlecalendar', enabled, caps),
-    googledrive: useGoogleService(teamId, 'googledrive', enabled, caps),
-  } as Record<string, CatalogService | null>
   const [detail, setDetail] = useState<Detail | null>(null)
-
-  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
-  const all = pages.data?.pages.flatMap((page) => page.items) ?? []
-  const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl ?? null
-  const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug, notReady))
+  const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
+  const otto = useOttoCard(teamId, matches)
+  const official = useOfficialMcpCards(teamId, matches, otto.offered ? ['otto'] : [])
+  const agendas = useAgendasCard(teamId, matches)
+  const loaded = all.filter(
+    ({ slug, name }) =>
+      !isQueryCatalogCard(slug) &&
+      !nativeKeyOf(slug, notReady) &&
+      (!indexed || matches(`${name} ${slug}`)),
+  )
   const cards = caps ? queryCatalogCards.filter(({ id, name }) => matches(`${name} ${id}`)) : []
   const startable = queryCatalogCards.filter(
     ({ id }) => enabled && !MCP_CARDS.has(id) && catalogStartRoute(id, caps),
@@ -117,6 +129,7 @@ export function useCatalogGrid({
   const listed = new Set(loaded.map(({ slug }) => slug))
   const connectedOnly = [...new Map(connections.map((row) => [row.toolkit, row])).values()].filter(
     ({ toolkit, serviceName }) =>
+      !source.paging &&
       !listed.has(toolkit) &&
       !isQueryCatalogCard(toolkit) &&
       !nativeKeyOf(toolkit, notReady) &&
@@ -143,7 +156,6 @@ export function useCatalogGrid({
           return filed({
             slug: toolkit,
             name: serviceName,
-            logoUrl: null,
             authState,
             text: catalogServiceText({ slug: toolkit, authState }),
           })
@@ -153,17 +165,21 @@ export function useCatalogGrid({
           .map((service) => filed({ ...service, text: catalogServiceText(service) })),
       ]
     : []
+  const popular = enabled
+    ? source.popular
+        .filter((service) => connectable(service, caps) && !nativeKeyOf(service.slug, notReady))
+        .map((service) => filed({ ...service, text: catalogServiceText(service) }))
+    : []
   const admin = enabled && isAdmin && showSetup
   const pending = admin ? loaded.filter((service) => !connectable(service, caps)) : []
   const adminCards = admin
     ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id)
     : []
-  const order = categoryOrder(catalog)
   const placed = new Set<PluginCategoryId | null>(order.map(({ id }) => id))
-  const byName = (a: Service, b: Service) => a.name.localeCompare(b.name)
-  const inCategory = (id: PluginCategoryId) =>
-    services.filter(({ category }) => category === id).sort(byName)
-  const rest = services.filter(({ category }) => !placed.has(category))
+  const tabs = useCardView({ view, setView, connections, team, services, placed })
+  const { inCategory, rest } = tabs
+  const filterState = categoryFilter({ picked, rest, inCategory })
+  const feed = catalogFeed({ source, services, ...tabs, order, picked })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
   const connect = (slug: string, authState: CatalogAuthState) =>
@@ -199,13 +215,13 @@ export function useCatalogGrid({
 
   /** A native card's state, counting the accounts connected through Mexerica Plugins too. */
   const summary = (key: string, base: { text: string; attention: boolean } | null) =>
-    base ?? (enabled ? catalogCardState(accountsLines(accountsOf(key))).summary : null)
+    base ?? (enabled ? catalogCardState(tabs.linesOf(key)).summary : null)
   /** A Google service connects through Mexerica Plugins unless only the direct path can. */
   const googleRoute = (provider: PersonalCredentialProvider) => {
     const slug = googleSlugOf(provider)
 
     if (!enabled || !slug) return null
-    const service = google[slug]
+    const service = google(slug)
     const plugin = accountsOf(slug)
 
     if (!service && plugin.length === 0) return null
@@ -252,11 +268,21 @@ export function useCatalogGrid({
     caps,
     enabled,
     services,
-    rest,
-    inCategory,
+    complete,
+    picked,
+    pick: setPicked,
+    ...tabs,
+    ...filterState,
     pending,
     adminCards,
-    pages,
+    /** The official connectors the person signs in to with their own account (MEP-1032). */
+    official,
+    /** The Calendars card: Google accounts and calendars by link (MEP-1073, MEP-1074). */
+    agendas,
+    /** The Otto card: posts for X, LinkedIn and Threads with the person's key (MEP-1289). */
+    otto,
+    searching,
+    waitingToSearch,
     detail,
     busy: start.isPending,
     closeDetail: () => setDetail(null),
@@ -269,18 +295,32 @@ export function useCatalogGrid({
     googleRoute,
     hasRows: services.length > 0 || pending.length > 0 || adminCards.length > 0,
     pickPersonal,
-    /** The grid's categories, with ours and the native ones only Mexerica Plugins fills. */
-    categories: (visible: readonly Visible[]) =>
-      order.flatMap(({ id, title }): (Omit<Visible, 'id'> & { id: PluginCategoryId })[] => {
-        const shown = visible.find((category) => category.id === id)
+    ...feed,
+    /** The grid's categories, also the ones only official connectors fill. */
+    categories: (visible: Parameters<typeof feed.categories>[0]) => {
+      const listed = feed.categories(visible)
 
-        if (shown) return [{ ...shown, id }]
+      return order.flatMap(({ id, title }) => {
+        const found = listed.find((category) => category.id === id)
 
-        return inCategory(id).length > 0 ? [{ id, title, items: [], personalItems: [] }] : []
-      }),
+        if (found) return [found]
+
+        return official.inCategory(id).length > 0 ||
+          agendas.inCategory(id).length > 0 ||
+          otto.inCategory(id).length > 0
+          ? [{ id, title, items: [], personalItems: [] }]
+          : []
+      })
+    },
+    stream: source.stream,
+    /** The first look: each category's first few cards, with "See all" for the rest. */
+    firstLook: source.firstLook,
+    /** The popular Mexerica Plugins services, for the row before the categories. */
+    popular,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
       extra: suggestions,
+      searching,
       onPickPersonal: (provider: PersonalCredentialProvider) => {
         if (!pickPersonal(provider)) fallback(provider)
       },

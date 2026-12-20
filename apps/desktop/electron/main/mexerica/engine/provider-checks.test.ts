@@ -3,7 +3,11 @@ import { EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
-import { CONNECT_AI_PROVIDERS } from '../../../../src/mexerica/connect-ai/catalog.ts'
+import {
+  CONNECT_AI_PROVIDERS,
+  keyProofUrl,
+  providerModelList,
+} from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { authSession } from '../../../auth-session.ts'
 
 import { providerChecks } from './provider-checks.ts'
@@ -180,6 +184,131 @@ test('a provider error returned with HTTP success cannot validate a key', async 
   assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'api' })
 })
 
+test('Impossibl proves the key on its account route and lists only chat models', async (t) => {
+  const baseUrl = 'https://api.impossibl.com/v1'
+  const input = { baseUrl, protocol, apiKey } as const
+  const calls: string[] = []
+  let list: () => Response = () =>
+    Response.json({
+      data: [
+        { id: 'vendor/chat', endpoints: ['/v1/chat/completions'] },
+        { id: 'impossibl/chat-abliterated', endpoints: ['/v1/chat/completions'] },
+        { id: 'vendor/embedding', endpoints: ['/v1/embeddings'] },
+        { id: 'vendor/image', endpoints: ['/v1/images/generations'] },
+        { id: 'vendor/unknown' },
+      ],
+    })
+  let account = 401
+
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    calls.push(url)
+    assert.equal(init.redirect, 'manual')
+    assert.equal(new Headers(init.headers).get('authorization'), `Bearer ${apiKey}`)
+    if (url === 'https://api.impossibl.com/v1/models') return list()
+    assert.equal(url, 'https://api.impossibl.com/v1/account')
+
+    return new Response(null, { status: account })
+  })
+
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'key' })
+  account = 200
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'ok' })
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: ['vendor/chat', 'impossibl/chat-abliterated'],
+  })
+  const fallback = CONNECT_AI_PROVIDERS.find(({ id }) => id === 'impossibl')?.fallbackModels
+
+  assert.ok(fallback?.length)
+  list = () => new Response('not json')
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: [...fallback],
+  })
+  list = () => new Response(null, { status: 502 })
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: [...fallback],
+  })
+  list = () => new Response(null, { status: 401 })
+  assert.deepEqual(await providerChecks('list', input, t.signal), { status: 'key' })
+  list = () => {
+    throw new Error('offline')
+  }
+  assert.deepEqual(await providerChecks('list', input, t.signal), { status: 'unreached' })
+  assert.equal(calls.filter((url) => url.endsWith('/v1/account')).length, 2)
+})
+
+test('Vercel AI Gateway reads the public list without the key when a restricted key gets 403', async (t) => {
+  const baseUrl = 'https://ai-gateway.vercel.sh/v1'
+  const input = { baseUrl, protocol, apiKey } as const
+  const calls: { url: string; authorization?: string }[] = []
+  let proofKeyed = 401
+  let proofAnonymous = 401
+
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    const headers = new Headers(init.headers)
+    const authorization = headers.get('authorization') ?? undefined
+
+    calls.push({ url, authorization })
+    assert.equal(init.redirect, 'manual')
+    if (url === `${baseUrl}/models`) {
+      return authorization
+        ? new Response(null, { status: 403 })
+        : Response.json({ data: [{ id: 'zai/glm-5.3' }, { id: 'openai/gpt-6' }] })
+    }
+    assert.equal(url, `${baseUrl}/credits`)
+
+    return new Response(null, { status: authorization ? proofKeyed : proofAnonymous })
+  })
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: ['zai/glm-5.3', 'openai/gpt-6'],
+  })
+  assert.deepEqual(calls, [
+    { url: `${baseUrl}/models`, authorization: `Bearer ${apiKey}` },
+    { url: `${baseUrl}/models`, authorization: undefined },
+  ])
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'key' })
+  assert.deepEqual(calls.slice(2), [
+    { url: `${baseUrl}/credits`, authorization: `Bearer ${apiKey}` },
+  ])
+  proofKeyed = 403
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'ok' })
+  assert.deepEqual(calls.slice(3), [
+    { url: `${baseUrl}/credits`, authorization: `Bearer ${apiKey}` },
+    { url: `${baseUrl}/credits`, authorization: undefined },
+  ])
+  proofAnonymous = 200
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'api' })
+})
+
+test('Concentrate AI reads its chat list up to 4 MB and falls back past it', async (t) => {
+  const input = { baseUrl: 'https://api.concentrate.ai/v1', protocol, apiKey } as const
+  const padding = 'x'.repeat(1024)
+  let rows = 1500
+
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, 'https://api.concentrate.ai/v1/models?supports.endpoint.chat=true')
+
+    return Response.json({
+      data: Array.from({ length: rows }, (_, index) => ({ id: `vendor/model-${index}`, padding })),
+    })
+  })
+  const listed = await providerChecks('list', input, t.signal)
+
+  assert.equal(listed.status, 'ok')
+  assert.equal(listed.models?.length, 1000)
+  assert.equal(listed.models?.[0], 'vendor/model-0')
+  rows = 4500
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: [
+      ...(CONNECT_AI_PROVIDERS.find(({ id }) => id === 'concentrate')?.fallbackModels ?? []),
+    ],
+  })
+})
+
 class CheckWindow extends EventEmitter {
   mainFrame = { url: 'app://./index.html#/settings' }
   approved = false
@@ -208,13 +337,17 @@ mock.module('../../../app-dialog.ts', {
 })
 const { modelCheck } = await import('../../../mexerica/model-check.ts')
 
-function proofReply(body: string, messages: boolean) {
+function proofReply(
+  body: string,
+  messages: boolean,
+  limit: 'max_tokens' | 'max_completion_tokens',
+) {
   const input = JSON.parse(body)
   const code = /"([0-9a-f]{16})"/u.exec(input.messages[0].content)?.[1]
   const tool = { name: 'confirm_sample', id: 'fixture-call' }
 
   assert.ok(code)
-  assert.equal(input.max_tokens, 128)
+  assert.equal(input[limit], 128)
   assert.equal(input.stream, false)
   assert.equal(input.tools.length, 1)
   assert.equal((messages ? input.tools[0] : input.tools[0].function).name, tool.name)
@@ -264,6 +397,8 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
     const run = (action: 'list' | 'key' | 'tools') => modelCheck(event, { ...input, action })
     const messages = shape === 'anthropic-messages'
     const route = messages ? '/messages' : '/chat/completions'
+    const list = providerModelList(baseUrl)
+    const proof = keyProofUrl(baseUrl)
     const calls: string[] = []
     const originalFetch = globalThis.fetch
     let refused = false
@@ -273,17 +408,29 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
     t.after(() => authSession.set(null, null))
     t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
       if (new URL(url).hostname === '127.0.0.1') return originalFetch(url, init)
-      const actualRoute = url.startsWith(baseUrl) ? url.slice(baseUrl.length) : 'unexpected'
+      const actualRoute =
+        url === list.url
+          ? 'list'
+          : url === proof
+            ? 'proof'
+            : url === baseUrl + route
+              ? route
+              : 'unexpected'
       const header = new Headers(init.headers)
-      const hasKey = header.has(messages ? 'x-api-key' : 'authorization')
+      const credential =
+        list.format === 'google' && actualRoute === 'list'
+          ? 'x-goog-api-key'
+          : messages
+            ? 'x-api-key'
+            : 'authorization'
+      const hasKey = header.has(credential)
 
-      assert.ok(actualRoute === '/models' || actualRoute === '/key' || actualRoute === route)
+      assert.notEqual(actualRoute, 'unexpected')
       assert.equal(header.has(messages ? 'authorization' : 'x-api-key'), false)
       if (messages) assert.equal(header.get('anthropic-version'), '2023-06-01')
       if (hasKey) {
         assert.ok(
-          header.get(messages ? 'x-api-key' : 'authorization') ===
-            (messages ? apiKey : `Bearer ${apiKey}`),
+          header.get(credential) === (credential === 'authorization' ? `Bearer ${apiKey}` : apiKey),
         )
       }
       calls.push(`${init.method ?? 'GET'} ${actualRoute} ${hasKey ? 'keyed' : 'anonymous'}`)
@@ -293,17 +440,39 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
         assert.ok(hasKey && typeof init.body === 'string' && !init.body.includes(apiKey))
         assert.equal(JSON.parse(init.body).model, model)
 
-        return proofReply(init.body, messages)
+        return proofReply(
+          init.body,
+          messages,
+          id === 'openai' ? 'max_completion_tokens' : 'max_tokens',
+        )
       }
-      if (refused || (!hasKey && id !== 'openrouter')) return new Response(null, { status: 401 })
-      if (actualRoute === '/key') return Response.json({ data: { label: 'fixture' } })
+      if (refused || (!hasKey && !proof)) return new Response(null, { status: 401 })
+      if (actualRoute === 'proof') return Response.json({ data: { label: 'fixture' } })
+      const ids = ['fixture-alternate', model]
 
-      return Response.json({ data: [{ id: 'fixture-alternate' }, { id: model }] })
+      if (list.format === 'workers')
+        return Response.json({
+          result: ids.map((name) => ({ name, task: { name: 'Text Generation' } })),
+        })
+      if (list.format === 'google')
+        return Response.json({
+          models: ids.map((name) => ({
+            name: `models/${name}`,
+            supportedGenerationMethods: ['generateContent'],
+          })),
+        })
+
+      return Response.json({
+        data: ids.map((id) => ({
+          id,
+          api: { 'chat-completions': {} },
+          endpoints: ['/v1/chat/completions'],
+        })),
+      })
     })
     assert.deepEqual(await run('list'), { status: 'ok', models: ['fixture-alternate', model] })
-    const proofCalls =
-      id === 'openrouter' ? ['GET /key keyed'] : ['GET /models keyed', 'GET /models anonymous']
-    const beforeTools = ['GET /models keyed', ...proofCalls]
+    const proofCalls = proof ? ['GET proof keyed'] : ['GET list keyed', 'GET list anonymous']
+    const beforeTools = ['GET list keyed', ...proofCalls]
 
     assert.deepEqual(await run('key'), { status: 'ok' })
     assert.deepEqual(calls, beforeTools)
@@ -324,3 +493,25 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
     assert.deepEqual(await run('list'), { status: 'unreached' })
   })
 }
+
+test('a listed output type that is not text comes back with the model', async (t) => {
+  const baseUrl = await local(t, (_, response) =>
+    response.end(
+      JSON.stringify({
+        data: [
+          { id: 'lab/chat', architecture: { output_modalities: ['text'] } },
+          { id: 'lab/picture', architecture: { output_modalities: ['image', 'text'] } },
+          { id: 'lab/film', architecture: { output_modalities: ['video'] } },
+          { id: 'lab/voice', architecture: { output_modalities: ['audio'] } },
+          { id: 'lab/plain' },
+        ],
+      }),
+    ),
+  )
+
+  assert.deepEqual(await providerChecks('list', { baseUrl, protocol, apiKey }, t.signal), {
+    status: 'ok',
+    models: ['lab/chat', 'lab/picture', 'lab/film', 'lab/voice', 'lab/plain'],
+    kinds: { 'lab/picture': 'image', 'lab/film': 'video', 'lab/voice': 'audio' },
+  })
+})

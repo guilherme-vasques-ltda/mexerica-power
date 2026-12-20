@@ -48,18 +48,25 @@ function WorkList({
   selected,
   onSelect,
   onOpenSession,
+  compact,
 }: {
   state: TowerState
   page: TowerPage
   selected: Selection
   onSelect: (selection: Selection) => void
   onOpenSession: (sessionId: string) => void
+  compact: boolean
 }) {
   const { tower, rows, groups, requests, names, setFilter } = state
   const nothing = !rows.length && !page.requests.length
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 @[40rem]:px-3">
+    <div
+      className={clsx(
+        'min-h-0 flex-1 overflow-y-auto pb-4',
+        compact ? 'px-2' : 'px-2 @[40rem]:px-3',
+      )}
+    >
       {nothing && (
         <TowerNotice>
           {t('Nothing here yet. Work you start with Berga, Bots and tasks shows up here.')}
@@ -80,6 +87,7 @@ function WorkList({
         botName={(botId) => names.get(botId)}
         onSelect={onSelect}
         onOpenSession={onOpenSession}
+        compact={compact}
       />
       {tower.hasNextPage && (
         <div className="flex justify-center pt-3">
@@ -148,6 +156,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
         asOf={page.asOf}
         fetching={tower.isFetching}
         chatPending={chat.pending}
+        chatVariant={open ? 'secondary' : 'primary'}
         onRefresh={() => void refresh()}
         onChat={openChat}
       />
@@ -162,7 +171,13 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
       <div className="flex min-h-0 flex-1 flex-col @[56rem]:flex-row">
         <section
           aria-label={t('Work')}
-          className={clsx('flex min-h-0 min-w-0 flex-1 flex-col', open && 'hidden @[56rem]:flex')}
+          data-tower-work=""
+          className={clsx(
+            'flex min-h-0 min-w-0 flex-col',
+            open
+              ? 'hidden @[56rem]:flex @[56rem]:w-72 @[56rem]:shrink-0 @[56rem]:bg-surface-panel'
+              : 'flex-1',
+          )}
         >
           <TowerFilters
             filter={state.filter}
@@ -170,6 +185,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
             names={state.names}
             change={state.change}
             setFilter={state.setFilter}
+            compact={open}
           />
           <WorkList
             state={state}
@@ -177,19 +193,33 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
             selected={selected}
             onSelect={setSelected}
             onOpenSession={onOpenConversation}
+            compact={open}
           />
         </section>
-        <aside
-          aria-label={open ? t('Details') : t('Overview')}
-          className="min-h-0 overflow-y-auto border-t border-line-control/60 p-4 @[56rem]:w-[360px] @[56rem]:shrink-0 @[56rem]:border-l @[56rem]:border-t-0 @[56rem]:p-5"
-        >
-          {item && (
-            <ItemDetail row={item} onOpenInbox={() => state.answerInInbox(item)} {...common} />
-          )}
-          {request && (
-            <RequestDetail request={request} teamId={teamId} refresh={refresh} {...common} />
-          )}
-          {!open && (
+        {open ? (
+          <section
+            aria-label={t('Details')}
+            data-tower-detail=""
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-sheet"
+          >
+            <div
+              data-tower-detail-content=""
+              className="mx-auto w-full max-w-[54rem] p-4 @[56rem]:p-8"
+            >
+              {item && (
+                <ItemDetail row={item} onOpenInbox={() => state.answerInInbox(item)} {...common} />
+              )}
+              {request && (
+                <RequestDetail request={request} teamId={teamId} refresh={refresh} {...common} />
+              )}
+            </div>
+          </section>
+        ) : (
+          <aside
+            aria-label={t('Overview')}
+            data-tower-overview=""
+            className="min-h-0 overflow-y-auto border-t border-line-control/60 p-4 @[56rem]:w-[360px] @[56rem]:shrink-0 @[56rem]:border-l @[56rem]:border-t-0 @[56rem]:p-5"
+          >
             <TowerOverview
               teamId={teamId}
               userId={userId}
@@ -200,8 +230,8 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
               onOpenSession={onOpenConversation}
               onShowWork={(botId) => state.change({ botId, tab: 'all' })}
             />
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   )

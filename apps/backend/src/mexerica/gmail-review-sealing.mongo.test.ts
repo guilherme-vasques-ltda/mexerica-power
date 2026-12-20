@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { MongoClient } from 'mongodb'
 
@@ -24,7 +25,9 @@ const content = {
   subject: 'Assunto-secreto-7f3a',
   body: 'Corpo-secreto-9c1e\ncom duas linhas',
 }
-const words = [content.to, content.subject, 'Corpo-secreto-9c1e']
+const provenanceStamp =
+  '---\nRequested by Solicitante-Secreto-4b2d (secreto@exemplo.test) via Mexerica bot "bot:s1"'
+const words = [content.to, content.subject, 'Corpo-secreto-9c1e', 'Solicitante-Secreto-4b2d']
 
 function review(id: string, overrides: Partial<GmailReview> = {}): GmailReview {
   const now = Date.now()
@@ -54,6 +57,7 @@ function review(id: string, overrides: Partial<GmailReview> = {}): GmailReview {
     },
     from: 'owner@example.test',
     content,
+    provenanceStamp,
     createdAt: new Date(now),
     expiresAt: new Date(now + 10 * 60_000),
     purgeAt: new Date(now + 24 * 3_600_000),
@@ -89,11 +93,13 @@ describe.skipIf(!mongoEnabled)('Gmail review content at rest', () => {
 
     for (const word of words) expect(bytes).not.toContain(word)
     expect(bytes).not.toContain('content')
+    expect(bytes).not.toContain('provenanceStamp')
     expect(bytes).toContain('sealed')
   })
 
   test('every read opens it back byte for byte', async () => {
     expect((await store.get(scope, 'seal-1'))?.content).toEqual(content)
+    expect((await store.get(scope, 'seal-1'))?.provenanceStamp).toBe(provenanceStamp)
     expect((await store.findRequest(scope, 'request-seal-1'))?.content).toEqual(content)
     expect((await store.listPending(scope, { limit: 5 })).items[0]?.content).toEqual(content)
     const replay = await store.create(review('seal-other-id', { requestId: 'request-seal-1' }))

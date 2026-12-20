@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Надішліть зараз</string>
+    <string name="mexerica_queue_send_now_hint">Надіслати зараз приєднається до поточного ходу та може перервати інструмент.</string>
+    <string name="mexerica_queue_reorder_failed">Не вдалося змінити порядок. Чергу повернуто до порядку сервера.</string>
+    <string name="mexerica_queue_drag">Натисніть, утримуйте та перетягніть для сортування</string>
+    <string name="mexerica_queue_edit">Редагувати</string>
+</resources>

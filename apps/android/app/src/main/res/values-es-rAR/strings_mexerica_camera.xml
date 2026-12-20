@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">Sacar foto</string>
+    <string name="mx_composer_no_camera">No hay ninguna app de cámara en este dispositivo. Elegí una foto de Fotos.</string>
+</resources>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:832d674d9b3e06034f9700e3b89631030e39abb9f5b241d9ca187857c1af8a73",
+  "pageVersion": "sha256:650535bcde9a91f907242375db12896c83e18558ab0a23620dd08a81421796c4",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:27b4c9459c807c9d77a0d87190efc558233465a5f3bfb28a6b46facad6709769"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:d75b8e5930f93e8c792247e2a0e355c08f3961f574f28dd3a5aa21db37fb3a3d"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://scripts/check-dco.sh#L1-L20",
@@ -100,7 +100,99 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/package.json",
-          "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
+          "version": "repo-file-v1:sha256:e44b5d8080cc8546eab45297b74af88002330a875810f9c3640f43270772338b"
+        }
+      ]
+    },
+    {
+      "id": "claim_483e9b10fc790d6f9810f5db3fc232de",
+      "statement": "The layer check enforces import count ceilings per boundary, reports possible reductions and runs alongside its unit tests in PR checks.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check-layer-imports.mjs",
+          "version": "repo-file-v1:sha256:1a4e9648db1c9c7c8b542ce6825bdcea6a32a17fd3cb825cdc9136f1ba30b639"
+        },
+        {
+          "resource": "repo://scripts/check-layer-imports.test.mjs",
+          "version": "repo-file-v1:sha256:c43d5666b558d91c3d19bacb404e201edf3bb563198970d66187205a181b5452"
+        },
+        {
+          "resource": "repo://scripts/layer-imports.baseline.json",
+          "version": "repo-file-v1:sha256:9bc74e416bd219213bde5e51630c3c8a21087cf331ca0a95e71cd95b4f3cf513"
+        },
+        {
+          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
+          "version": "repo-file-v1:sha256:af6b0520b48da32c5e8efd0625c0a168d2f337e27e5ba1aaca7e4debb5ff6dc6"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e8b863cf1ab70029a7c420d699412ef",
+      "statement": "The path check normalizes tracked names and detects collisions across script extensions and directory index modules.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check-path-case.mjs",
+          "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
+        },
+        {
+          "resource": "repo://scripts/check-path-case.test.mjs",
+          "version": "repo-file-v1:sha256:f29773a3db7fd66044130fcd90d36c705da7ffb68d3fb4a216e307d957648c27"
+        },
+        {
+          "resource": "repo://scripts/mexerica/pr-checks.test.sh",
+          "version": "repo-file-v1:sha256:af6b0520b48da32c5e8efd0625c0a168d2f337e27e5ba1aaca7e4debb5ff6dc6"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f38f48d14d348a83669a7c04fdb9405",
+      "statement": "The fork selects PR checks by changed paths; the heavy suites are separate from the required verdict.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a63ab700e602a2e3925803a59efa7da",
+      "statement": "Every non-merge commit must carry a DCO sign-off matching its author, checked by scripts/check-dco.sh in the `dco` CI job.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
+        },
+        {
+          "resource": "repo://scripts/check-dco.sh#L1-L20",
+          "version": "repo-lines-v1:sha256:10bcfdb6eaacdeecc72712e8ce756b28bb3a5f0df573e7496bbf172793b1af4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1ZTVjZmE0ODc4MDM2YTlhNmE1ZmMwNGVkNjlhMGJjN2I3ODY2MDZkZjdmNThmZWVjMmJkMTcxMzE4NzJjZWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9457834ad450df11e2f3f126e9adf7d6",
+      "statement": "Backend tooling and the runtime image run on Node 26 and Bun 1.4.5, while the Desktop build keeps Node 24 for Electron.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/Dockerfile",
+          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
+        },
+        {
+          "resource": "repo://apps/desktop/package.json",
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0111ae894ca1946d30ff7d38240ebb6",
+      "statement": "Root scripts use Bun for development and Playwright for end-to-end chain tests.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         }
       ]
     }

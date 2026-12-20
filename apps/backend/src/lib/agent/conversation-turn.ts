@@ -1,10 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import {
+  claimOrDeferTurn,
+  throwDeferredRefusal,
+  TurnRequeueDeferredError,
+} from '@/mexerica/bot-dispatch/deferred-requeue'
+import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -37,6 +44,8 @@ type ConversationTurn = {
   locale: string
   /** The Trigger fire this turn answers, when it came from one. */
   trigger?: ConversationTriggerRun
+  deferRequeue?: true
+  beforeRun?: () => Promise<void>
   // `answers`: the question this message answers, when it carries a person's answer to one.
 } & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor'>
 
@@ -60,9 +69,7 @@ export async function startConversationTurn(
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
 
-  // A stalled queue delivery may have reached an active turn before its ACK.
   if (await hasPendingUserMessage(data.userId, data.targetSessionId, data.messageId)) return queued
-
   if (
     await agentMessages().findOne(
       { sessionId: data.targetSessionId, userId: data.userId, messageId: data.messageId },
@@ -76,6 +83,14 @@ export async function startConversationTurn(
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
+  }
+
+  if (data.deferRequeue) {
+    return await claimOrDeferTurn(
+      () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
+      () => runTurn(data, target, source, [message]),
+      data.beforeRun,
+    )
   }
   const claim = await turnRunner.claimAgentRunOrEnqueue({
     userId: data.userId,
@@ -101,6 +116,7 @@ export async function startConversationTurn(
 
 type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
   locale?: string
+  deferRequeue?: true
 }
 
 /**
@@ -140,6 +156,8 @@ export async function runTurn(
       .filter((message): message is UIMessage => message !== null)
 
     started = true
+    const turnStartedAt = new Date()
+    const scheduledTriggerId = scheduledTriggerOf(fresh)
     const outcome = await turnRunner
       .runAgentForTrigger({
         userId: data.userId,
@@ -160,7 +178,7 @@ export async function runTurn(
         ...(data.locale ? { locale: data.locale } : {}),
         // 'user' adds no Full Access default: a thread took its parent's mode at creation.
         origin: source === 'agent.resource' ? 'trigger' : 'user',
-        scheduledTriggerId: scheduledTriggerOf(fresh),
+        scheduledTriggerId,
         // The channels this turn answers, where a question was answered too: they show it typing.
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
@@ -183,6 +201,7 @@ export async function runTurn(
         if (!offline && !draining && !limited && !refusedForNow(error)) throw error
         taken = []
         await unmarkRead?.()
+        if (data.deferRequeue) throwDeferredRefusal(error, usage ? usage.until : undefined)
         await requeueTurnQueue(data.userId, data.targetSessionId, rest, requeued, usage)
         // A channel that woke it says why, once per post, however often it retries.
         if (limited)
@@ -205,9 +224,21 @@ export async function runTurn(
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
       })
+    else if (outcome.status === 'completed')
+      scheduleIdleWarmCompactionAfterTurn({
+        sessionId: data.targetSessionId,
+        userId: data.userId,
+        teamId: data.teamId,
+        turnId: head.id,
+        lastTurnText: head.renderedText,
+        turnStartedAt,
+        scheduledTriggerId,
+        source,
+      })
 
     return outcome.finishReason
   } catch (error) {
+    if (error instanceof TurnRequeueDeferredError) throw error
     await unmarkRead?.()
     await reportUndelivered(
       data,

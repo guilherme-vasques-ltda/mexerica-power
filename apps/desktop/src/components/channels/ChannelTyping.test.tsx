@@ -63,6 +63,13 @@ test('a chat shows the agent typing only for the turn that answers it', () => {
   assert.ok(render().includes('data-open="true"'))
 })
 
+test('the thinking line waits 550 ms before opening, but never delays closing', () => {
+  states.set('bot', running())
+  assert.equal(times(render(), 'transition-delay:550ms'), 2)
+  states.delete('bot')
+  assert.equal(times(render(), 'transition-delay:0ms'), 2)
+})
+
 test('the words of a turn answering elsewhere stay out of this chat', () => {
   states.set('bot', running({ channelIds: ['elsewhere'] }))
   const said = render()
@@ -226,4 +233,28 @@ test("the working line's face cycles its working frames", () => {
   avatars.length = 0
   render()
   assert.ok(avatars.every((props) => !props.looping))
+})
+
+test('fallbackBot reuses the Thinking… row when no live turn is typing and yields to live work', () => {
+  states.set('bot', { state: 'idle' })
+  const fallbackMarkup = renderToStaticMarkup(
+    createElement(Typing, { agents, channelId: 'chat', fallbackBot: agents[0] }),
+  )
+
+  assert.ok(fallbackMarkup.includes('data-open="true"'))
+  assert.ok(fallbackMarkup.includes('data-fallback="true"'))
+  assert.ok(fallbackMarkup.includes('aria-label="Atlas is thinking"'))
+  assert.ok(fallbackMarkup.includes('Thinking…'))
+  assert.ok(fallbackMarkup.includes('codex-shimmer-text'))
+  assert.ok(fallbackMarkup.includes('transition-delay:0ms'))
+
+  // Live typing in this channel takes precedence over the fallback row.
+  states.set('bot', running())
+  const liveMarkup = renderToStaticMarkup(
+    createElement(Typing, { agents, channelId: 'chat', fallbackBot: agents[0] }),
+  )
+
+  assert.ok(liveMarkup.includes('Checking how the Bot list is filtered'))
+  assert.ok(!liveMarkup.includes('data-fallback="true"'))
+  assert.ok(!liveMarkup.includes('Thinking…'))
 })

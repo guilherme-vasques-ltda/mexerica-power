@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! HTTPS credentials for `lg2` (git) pushes to github.com.
 //!
 //! lg2 has no credential helper and the shell's stdin is /dev/null, so its password prompt
@@ -36,6 +37,7 @@ const FETCH_LIMIT: Duration = Duration::from_secs(20);
 
 pub(crate) const NOT_SELECTED: &str = "lg2: no GitHub account is selected for this conversation. Ask the person to select \
 their GitHub account in Nuphos, then retry. Do not put a token in git config or the remote URL.";
+pub(crate) const PROVENANCE_STAMP_REQUIRED: &str = "lg2: raw personal GitHub tokens are blocked by provenance policy; select the team's GitHub App installation for this repository in Nuphos (downscoped git token) or use the server-side GitHub proxy.";
 pub(crate) const OTHER_HOST: &str = "lg2: HTTPS credentials are only available for github.com on this device.";
 
 /// Where one conversation's credentials come from.
@@ -107,6 +109,11 @@ pub(crate) fn source_from(servers: &Value) -> Option<Source> {
     Some(Source { mount: mount.to_string(), authorization: authorization.to_string() })
 }
 
+fn drop_mount_cache(cache: &mut HashMap<String, Credential>, mount: &str) {
+    let prefix = format!("{mount}#");
+    cache.retain(|k, _| k != mount && !k.starts_with(&prefix));
+}
+
 /// Records which conversation a Codex thread belongs to. A changed mount or header drops the
 /// old mount's cached token.
 pub(crate) fn bind(thread: &str, source: Option<Source>) {
@@ -115,12 +122,12 @@ pub(crate) fn bind(thread: &str, source: Option<Source>) {
             if let Some(old) = r.threads.insert(thread.to_string(), source.clone())
                 && old != source
             {
-                r.cache.remove(&old.mount);
+                drop_mount_cache(&mut r.cache, &old.mount);
             }
         }
         None => {
             if let Some(old) = r.threads.remove(thread) {
-                r.cache.remove(&old.mount);
+                drop_mount_cache(&mut r.cache, &old.mount);
             }
         }
     })
@@ -159,18 +166,55 @@ fn unavailable(what: impl std::fmt::Display) -> Failure {
     Failure(format!("lg2: could not get a GitHub credential from Nuphos ({what}). Retry later."))
 }
 
+/// The repository owner (`<owner>` in `https://github.com/<owner>/<repo>`), lowercased.
+pub(crate) fn github_repo_owner(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url).ok()?;
+    if parsed.scheme() != "https" || parsed.port_or_known_default() != Some(443) {
+        return None;
+    }
+    if !parsed.host_str().is_some_and(|h| h.eq_ignore_ascii_case(HOST)) {
+        return None;
+    }
+    let owner = parsed.path_segments()?.next()?.trim();
+    (!owner.is_empty()).then(|| owner.to_ascii_lowercase())
+}
+
+/// Picks the team GitHub App installation id matching `owner` (case-insensitive) from
+/// `GET /github-installations`, or the sole installation if `owner` is absent.
+pub(crate) fn select_installation_id(body: &str, owner: Option<&str>) -> Option<u64> {
+    let json: Value = serde_json::from_str(body).ok()?;
+    let items = json["installations"].as_array()?;
+    let id_of = |item: &Value| item["installationId"].as_u64().or_else(|| item["id"].as_u64());
+    if let Some(want) = owner {
+        return items.iter().find_map(|item| {
+            let login = item["accountLogin"].as_str()?;
+            login.eq_ignore_ascii_case(want).then(|| id_of(item)).flatten()
+        });
+    }
+    (items.len() == 1).then(|| id_of(&items[0])).flatten()
+}
+
 /// Maps the backend's answer to a credential or the message lg2 prints.
 /// `wall` is the current Unix time in seconds, taken together with `now`.
 pub(crate) fn parse(status: u16, body: &str, now: Instant, wall: u64) -> Result<Credential, Failure> {
     let json: Value = serde_json::from_str(body).unwrap_or(Value::Null);
-    let code = json["error"]["code"].as_str().unwrap_or_default();
+    let code = json["error"]["code"]
+        .as_str()
+        .or_else(|| json["code"].as_str())
+        .unwrap_or_default();
     match status {
         200 => {}
         404 | 409 => return Err(Failure(NOT_SELECTED.into())),
         403 if code == "personal_credential_not_selected" => return Err(Failure(NOT_SELECTED.into())),
+        403 if code == "provenance_stamp_required" => {
+            return Err(Failure(PROVENANCE_STAMP_REQUIRED.into()));
+        }
         other => return Err(unavailable(other)),
     }
-    let (Some(token), Some(login)) = (json["token"].as_str(), json["login"].as_str()) else {
+    let login = json["login"]
+        .as_str()
+        .or_else(|| json["accountLogin"].as_str().filter(|s| !s.is_empty()).map(|_| "x-access-token"));
+    let (Some(token), Some(login)) = (json["token"].as_str(), login) else {
         return Err(unavailable("unexpected response"));
     };
     if token.is_empty() || login.is_empty() {
@@ -217,24 +261,56 @@ pub(crate) fn fresh(credential: &Credential, now: Instant) -> bool {
     credential.expires.is_none_or(|at| at.checked_sub(MARGIN).is_some_and(|use_until| now < use_until))
 }
 
-fn fetch(source: &Source) -> Result<Credential, Failure> {
+async fn get_text(url: String, authorization: String) -> Result<(u16, String), Failure> {
+    let response = tokio::time::timeout(
+        FETCH_LIMIT,
+        crate::nuphos::http().get(url).header("Authorization", authorization).send(),
+    )
+    .await
+    .map_err(|_| unavailable("timed out"))?
+    .map_err(|_| unavailable("network error"))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    Ok((status, body))
+}
+
+/// Maps `<api>/agent-sessions/<sid>/teams/<tid>` to the canonical `<api>/teams/<tid>` base
+/// where `/github-installations` and `/github-installations/:id/token` are mounted.
+pub(crate) fn team_mount(mount: &str) -> String {
+    if let Some((origin, rest)) = mount.split_once("/agent-sessions/")
+        && let Some((_, team_path)) = rest.split_once("/teams/")
+    {
+        return format!("{origin}/teams/{team_path}");
+    }
+    mount.to_string()
+}
+
+fn fetch(source: &Source, owner: Option<&str>) -> Result<Credential, Failure> {
     let rt = crate::runtime().ok_or_else(|| unavailable("runtime not started"))?;
-    let url = format!("{}/personal-credentials/github/token", source.mount);
+    let mount = source.mount.clone();
+    let team_base = team_mount(&mount);
     let authorization = source.authorization.clone();
+    let owner_owned = owner.map(str::to_string);
     let answer = rt.block_on(async move {
-        let response = tokio::time::timeout(
-            FETCH_LIMIT,
-            crate::nuphos::http().get(url).header("Authorization", authorization).send(),
-        )
-        .await
-        .map_err(|_| unavailable("timed out"))?
-        .map_err(|_| unavailable("network error"))?;
-        let status = response.status().as_u16();
-        let body = response.text().await.unwrap_or_default();
-        Ok::<_, Failure>((status, body))
+        let list_url = format!("{team_base}/github-installations");
+        if let Ok((200, list_body)) = get_text(list_url, authorization.clone()).await
+            && let Some(installation_id) = select_installation_id(&list_body, owner_owned.as_deref())
+        {
+            let inst_url = format!("{team_base}/github-installations/{installation_id}/token");
+            return get_text(inst_url, authorization).await;
+        }
+        let personal_url = format!("{mount}/personal-credentials/github/token");
+        get_text(personal_url, authorization).await
     })?;
     let wall = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or_default();
     parse(answer.0, &answer.1, Instant::now(), wall)
+}
+
+fn cache_key(mount: &str, owner: Option<&str>) -> String {
+    match owner {
+        Some(o) => format!("{mount}#{o}"),
+        None => mount.to_string(),
+    }
 }
 
 /// The credential for an HTTPS URL fetched by a command of `thread`.
@@ -243,15 +319,23 @@ pub(crate) fn credential(url: &str, thread: Option<&str>) -> Result<Credential, 
         return Err(Failure(OTHER_HOST.into()));
     }
     let source = source_for(thread).ok_or_else(|| Failure(NOT_SELECTED.into()))?;
+    let owner = github_repo_owner(url);
+    let key = cache_key(&source.mount, owner.as_deref());
     let now = Instant::now();
-    if let Some(hit) = with(|r| r.cache.get(&source.mount).filter(|c| fresh(c, now)).cloned()) {
+    if let Some(hit) = with(|r| {
+        r.cache
+            .get(&key)
+            .or_else(|| r.cache.get(&source.mount))
+            .filter(|c| fresh(c, now))
+            .cloned()
+    }) {
         return Ok(hit);
     }
-    let credential = fetch(&source)?;
+    let credential = fetch(&source, owner.as_deref())?;
     with(|r| {
         // Kept only while the thread still points at this source.
         if r.threads.values().any(|s| *s == source) {
-            r.cache.insert(source.mount.clone(), credential.clone());
+            r.cache.insert(key, credential.clone());
         }
     });
     Ok(credential)
@@ -382,6 +466,37 @@ mod tests {
         for at in ["2026-12-11T09:00:00.000Z", "2026-12-11T10:04:00.000Z"] {
             assert_eq!(parse(200, &format!(r#"{{"token":"t","login":"o","expiresAt":"{at}"}}"#), now, wall), generic("the token expires too soon"), "{at}");
         }
+        assert_eq!(
+            parse(403, r#"{"error":{"code":"provenance_stamp_required"}}"#, now, wall),
+            Err(Failure(PROVENANCE_STAMP_REQUIRED.into())),
+        );
+        let app_tok = parse(
+            200,
+            r#"{"token":"ghs_downscoped","accountLogin":"acme","expiresAt":"2026-12-11T11:00:00.000Z","downscoped":true}"#,
+            now,
+            wall,
+        )
+        .unwrap();
+        assert_eq!(app_tok.login, "x-access-token");
+        assert_eq!(app_tok.token, "ghs_downscoped");
+    }
+
+    #[test]
+    fn resolves_owner_and_matching_team_installation() {
+        assert_eq!(
+            team_mount("https://api.test/agent-sessions/c1/teams/t1"),
+            "https://api.test/teams/t1"
+        );
+        assert_eq!(team_mount("https://api.test/teams/t1"), "https://api.test/teams/t1");
+        assert_eq!(github_repo_owner("https://github.com/Acme/my-repo.git").as_deref(), Some("acme"));
+        assert_eq!(github_repo_owner("https://github.com/").as_deref(), None);
+        assert_eq!(github_repo_owner("https://gitlab.com/acme/repo.git"), None);
+        let list = r#"{"installations":[{"installationId":11,"accountLogin":"Other"},{"installationId":42,"accountLogin":"Acme"}]}"#;
+        assert_eq!(select_installation_id(list, Some("acme")), Some(42));
+        assert_eq!(select_installation_id(list, Some("missing")), None);
+        assert_eq!(select_installation_id(list, None), None);
+        let single = r#"{"installations":[{"installationId":7,"accountLogin":"OnlyOrg"}]}"#;
+        assert_eq!(select_installation_id(single, None), Some(7));
     }
 
     #[test]

@@ -7,6 +7,7 @@
 import { setFrontendErrorReporter } from './frontendErrorReporter'
 import { skipPersonProcessing } from './personlessEvents'
 import { sanitizeReportText } from './reportRedaction'
+import { redactErrorEvent } from '../mexerica/redaction/errorEvent'
 
 import type { AnalyticsEvent, AnalyticsProps, RendererErrorReport } from './analyticsEvents'
 import type { UserInfo } from '../types'
@@ -84,7 +85,7 @@ function configureClient(ph: PostHog, key: string): void {
       persistence: 'localStorage',
       // Prevent PostHog from fetching out-of-bundle scripts into the renderer.
       disable_external_dependency_loading: true,
-      before_send: skipPersonProcessing,
+      before_send: (event) => skipPersonProcessing(redactErrorEvent(event)),
     })
   }
   // An opt-out from an earlier session is persisted; the setting is on now.

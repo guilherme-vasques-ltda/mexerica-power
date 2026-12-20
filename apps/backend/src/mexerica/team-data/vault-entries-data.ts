@@ -3,6 +3,7 @@
 import { eraseVaultFiles, sweepPendingFiles } from '../vault-entries/files'
 import { eraseVaultProofs } from '../vault-approval/proof'
 import { eraseVaultEntries } from '../vault-entries/store'
+import { eraseVaultPasswords, eraseVaultRecoveryWraps } from '../vault-password/store'
 import { eraseVaultRestarts } from '../vault-restart/restart'
 
 import type { TeamDataEntry } from './registry'
@@ -41,5 +42,21 @@ export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Sign-in checks and the Vault, which stays sealed on the person’s devices, are not team data',
     eraseAccount: eraseVaultRestarts,
+  },
+  {
+    collection: 'mexerica_vault_passwords',
+    holds:
+      "The Vault password's seal (MEP-1017): the Vault key's private half sealed on the person's device under a key their password derives, the salt and settings to derive it, the key's public half and the devices it endorses; never the password or a key the server can use",
+    exported: false,
+    why: 'A personal vault is not team data, and only the person’s password opens it',
+    eraseAccount: eraseVaultPasswords,
+  },
+  {
+    collection: 'mexerica_vault_recovery_wraps',
+    holds:
+      "Item and entry keys wrapped on the person's devices for the Vault key, with the item name or entry id and revision they were read at",
+    exported: false,
+    why: 'A personal vault is not team data, and only the person’s devices can open it',
+    eraseAccount: eraseVaultRecoveryWraps,
   },
 ]

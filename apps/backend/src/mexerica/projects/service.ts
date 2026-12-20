@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import { canCreateProject, canEditProject, canSeeProject } from './access'
-import { folderFor, homeFolder } from './schema'
+import { folderFor, homeFolder, keptRepos } from './schema'
 
 import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
@@ -28,7 +28,7 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
     id: doc._id,
     name: doc.name,
     folder: homeFolder(doc.folder),
-    repos: doc.repos,
+    repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
     visibility: doc.visibility,
     memberIds: doc.visibility === 'members' ? doc.memberIds : [],
@@ -84,7 +84,7 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
       teamId: actor.teamId,
       name: input.name,
       folder: n === 1 ? base : `${base}-${String(n)}`,
-      repos: input.repos,
+      repos: keptRepos(input.repos),
       instructions: input.instructions,
       visibility: input.visibility,
       memberIds,
@@ -109,7 +109,7 @@ export async function updateProject(
 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator changes a project')
-  const { expectedRevision, memberIds, ...rest } = input
+  const { expectedRevision, memberIds, repos, ...rest } = input
   const visibility = rest.visibility ?? current.visibility
   const members =
     visibility === 'members'
@@ -119,7 +119,11 @@ export async function updateProject(
     actor.teamId,
     id,
     expectedRevision,
-    { ...rest, memberIds: members },
+    {
+      ...rest,
+      ...(repos ? { repos: keptRepos(repos, current.repos) } : {}),
+      memberIds: members,
+    },
     deps.now(),
   )
 

@@ -3,7 +3,7 @@
     <string name="mx_server_error_invalid_credentials">Correo electrónico o contraseña incorrectos.</string>
     <string name="mx_server_error_otp_invalid">Código incorrecto o caducado.</string>
     <string name="mx_server_error_otp_cooldown">Pediste demasiados códigos seguidos. Inténtalo de nuevo más tarde.</string>
-    <string name="mx_server_error_unauthorized">Sesión inválida o caducada. Vuelve a iniciar sesión.</string>
+    <string name="mx_server_error_unauthorized">Se cerró tu sesión. Vuelve a iniciar sesión.</string>
     <string name="mx_server_error_forbidden">No formas parte de este equipo.</string>
     <string name="mx_server_error_validation_error">Datos no válidos. Revisa lo que escribiste e inténtalo de nuevo.</string>
     <string name="mx_server_error_internal_error">Error del servidor. Inténtalo de nuevo más tarde.</string>

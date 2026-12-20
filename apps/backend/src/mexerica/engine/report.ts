@@ -8,8 +8,22 @@ import type { LocalAgentStatus } from '@/lib/agent/devices/local-runtime/protoco
 export const ENGINE = 'mexerica-engine'
 const mexericaEnginePlatforms = ['darwin', 'linux', 'win32']
 
+const cardsOff = () =>
+  [
+    ...(config.mexericaEngineImpossibl ? [] : ['impossibl']),
+    ...(config.mexericaEngineConcentrate ? [] : ['concentrate']),
+  ] as const
+
 export const engineCapabilities = () =>
-  config.mexericaEngineEnabled ? { mexericaEngine: 1, mexericaEnginePlatforms } : {}
+  config.mexericaEngineEnabled
+    ? {
+        mexericaEngine: 1,
+        mexericaEnginePlatforms,
+        mexericaEngineProfileSwitch: 1,
+        mexericaEngineModelList: 1,
+        ...(cardsOff().length && { mexericaEngineCardsOff: cardsOff() }),
+      }
+    : {}
 export const enginePlatform = (platform: string | undefined) =>
   config.mexericaEngineEnabled &&
   platform !== undefined &&
@@ -30,6 +44,7 @@ export const engineReport = z
             instanceId: z.string().regex(ENGINE_INSTANCE),
             label: z.string().trim().min(1).max(200),
             model: z.string().trim().min(1).max(200),
+            models: z.array(z.string().trim().min(1).max(200)).max(1000).optional(),
             sourceInstanceId: z.union([z.string().uuid(), z.literal('default')]).optional(),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
@@ -40,6 +55,14 @@ export const engineReport = z
       .refine((rows) => new Set(rows.map((row) => row.instanceId)).size === rows.length),
   })
   .refine((value) => !value.vps || value.profiles.every((p) => !p.sourceInstanceId))
+  .refine(
+    (value) =>
+      value.profiles.reduce(
+        (total, profile) =>
+          total + (profile.models ?? []).reduce((bytes, id) => bytes + id.length + 4, 0),
+        0,
+      ) <= 400_000,
+  )
   .refine(() => config.mexericaEngineEnabled)
 
 type Report = z.infer<typeof engineReport>
@@ -50,6 +73,7 @@ export type EngineSummary = {
   version: string
   sourceInstanceId?: string
   model?: string
+  models?: string[]
   kind?: 'card' | 'managed'
 }
 
@@ -94,7 +118,8 @@ export function engineStatus(report?: Report, id?: string): LocalAgentStatus | u
 
   if (!config.mexericaEngineEnabled || !report || !profile) return undefined
 
-  const { model, ready } = profile
+  const { model, models = [model], ready } = profile
+  const defaultModel = models.includes(model) ? model : models[0]
 
   return {
     cli: { installed: true, loggedIn: ready, apiKey: true },
@@ -102,9 +127,9 @@ export function engineStatus(report?: Report, id?: string): LocalAgentStatus | u
     ...(ready
       ? {
           models: {
-            models: [{ id: model, name: model }],
-            defaultModel: model,
-            controls: { [model]: { effort: [], fast: [] } },
+            models: models.map((id) => ({ id, name: id })),
+            defaultModel: defaultModel ?? model,
+            controls: Object.fromEntries(models.map((id) => [id, { effort: [], fast: [] }])),
           },
         }
       : {}),

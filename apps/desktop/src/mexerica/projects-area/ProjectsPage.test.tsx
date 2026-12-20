@@ -55,8 +55,11 @@ mock.module('../../components/ui/select', () => ({
       props.options.map((o) => createElement('option', { key: o.value, value: o.value }, o.label)),
     ),
 }))
+let manageOn = false
+
 mock.module('../projects/queries', () => ({
   useProjectsAreaEnabled: () => enabled,
+  useProjectManagementEnabled: () => manageOn,
   useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
 }))
 let chatOffered = true
@@ -178,6 +181,25 @@ test('projects show groups, work going on and what waits for the person', async 
     assert.deepEqual(view.opened, [['filter', P]])
   } finally {
     await view.close()
+  }
+})
+
+test('Manage shows on the list of projects only where the server has the management page', async () => {
+  const before = await render('')
+
+  try {
+    assert.equal(button(before.container, 'Manage'), undefined)
+  } finally {
+    await before.close()
+  }
+  manageOn = true
+  const view = await render('')
+
+  try {
+    assert.ok(button(view.container, 'Manage'))
+  } finally {
+    await view.close()
+    manageOn = false
   }
 })
 

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mexerica_reply_file_unavailable">파일을 사용할 수 없음</string>
+    <string name="mexerica_mfa_verifying">확인 중…</string>
+    <string name="mexerica_mfa_use_authenticator">인증 앱 사용</string>
+    <string name="mexerica_mfa_use_recovery">복구 코드 사용</string>
+    <string name="mexerica_mfa_confirm_title">본인 확인</string>
+    <string name="mexerica_mfa_confirm_body">계속하려면 인증 앱의 코드를 입력하세요.</string>
+    <string name="mexerica_mfa_continue">계속</string>
     <string name="mexerica_github_account_organization">조직</string>
     <string name="mexerica_github_account_user">사용자</string>
 </resources>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4d4241279075aa045e1b4d6f93193ccfcfe2874ab4e845cf944c3c9030115322",
+  "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts",
-          "version": "repo-file-v1:sha256:47b4068a0fcb9c30f351495307d4928dd143784bdb71f2e5e159c9cfb20f7ef9"
+          "version": "repo-file-v1:sha256:78e5457014bf341a0946837aefd17eed7320c7a8e15484ca28f18692251af891"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:10c1acd28c56917858b7fe89f76d9fbd481253dc271f29b0372600bb98920aea"
+          "version": "repo-file-v1:sha256:013ec8de65b2d46376e5f762e38b1339ba658dc1374621616f625785b078128e"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -138,11 +138,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
-          "version": "repo-file-v1:sha256:221cba3b86772341fb6d14fe6a9f8636944031129bcca91d86e79ac674c42de4"
+          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
-          "version": "repo-file-v1:sha256:6b9997b969461faf2b04945e1b9f82978b5ff76bcd270dd91ff65c0043c21799"
+          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
         }
       ]
     },
@@ -156,7 +156,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
-          "version": "repo-file-v1:sha256:653359a119a28a625435585a7a9dbc49adaa00558717ff77adaaf0ffaf8dc222"
+          "version": "repo-file-v1:sha256:99d0bdc1e717543e73a3a387bdc277dfaf1ab3d54aa0166958d48153a79ea76e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
@@ -204,15 +204,15 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts",
-          "version": "repo-file-v1:sha256:56908692dd0fd24b6b5a7a2c7250334b71e7ddaa836dd00296ad737ee595f9b5"
+          "version": "repo-file-v1:sha256:d8fd66ea82b953dcdf0a7ce53a891ed80747525ca8e92fd9b7793669f3144f64"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts",
-          "version": "repo-file-v1:sha256:c0be1314af08ec70a3eeae0933b567279dc5672b0915f9f429f7913a2686af54"
+          "version": "repo-file-v1:sha256:01f6704ae0bb7e8e0776076b7b759bc8528349b36eb660e4fba4366dde89d697"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts",
-          "version": "repo-file-v1:sha256:382f9372a6cce0cac2f36afceccb394c3618b9f6ad240bcd87e850cfb206e794"
+          "version": "repo-file-v1:sha256:f16cc978a5c50845b966295551fa2a49cb9eb73295cc73fff3d44131f5c8be62"
         }
       ]
     },
@@ -222,7 +222,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/protocol.ts",
-          "version": "repo-file-v1:sha256:f6424888aeaad2b70e94ed6f666d9eb7ee3f81f5e62ec95c2efb7e69deaaddf1"
+          "version": "repo-file-v1:sha256:c5e6acfbd918cf86b7b0ba3f46d5b4dc146d3e21576985834221e679dea05bce"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/session-desktops.ts",
@@ -239,6 +239,66 @@
         {
           "resource": "repo://apps/desktop/src/views/settings/computerOutdated.test.ts",
           "version": "repo-file-v1:sha256:d88d86b05a1aac1c33538cac0825f1c62c58b23b7e715002a2b2a9d63579acc7"
+        }
+      ]
+    },
+    {
+      "id": "claim_b96d2acfdb6739cf2360ea0a6860a212",
+      "statement": "Desktop shows the computer memory use in the chat, and the server refuses new sessions on that computer while usage is above its configured limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
+          "version": "repo-file-v1:sha256:e2245f9ec2152273ba98868db98294ae9f944f030650c5cf566741b78bcb1db0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/limit.ts",
+          "version": "repo-file-v1:sha256:2aedd027546177d3026d9cc7ace809445bdd38fe44952800ddc9bf725acfa728"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts",
+          "version": "repo-file-v1:sha256:893dc0e0ba562040dc981a6839349d3e90964c8a6fb02c6ed402bc6a95b62327"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c2417e53268160a8b6b175328a6fac8",
+      "statement": "A Box can update an advertised agent CLI independently, while an update of the Mexerica runtime still uses the configured signed installer and does not install agent CLIs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts",
+          "version": "repo-file-v1:sha256:a97bb95d96349d926b375dbe5f8e0f6ee8c2580bb5fbec6719aa679258a6ed60"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
+          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
+          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c0a3f49342e1ed398abffe0efc20ac5",
+      "statement": "Local device presence exists exactly while a tunnel socket is open, kept alive by the device answering pings.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts#L13-L16",
+          "version": "repo-lines-v1:sha256:73f62c5e84df9654796aa57e7ee1a310eb3db963eeabf624a85097ca60ccf302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzYzY2NkNjdhMGU0NjUyOTgxZDEyNjBkNDA1ZTM0NGM3OTFlMDcxMmY1M2I1M2YzMWFkODRmZDNlOTRkYThiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViY2M2YmI3ZGVjNzA1MDhhMTVmYzZmM2E5NmI3NmVhZmQ4NTdlMDY1NDgwMGVhOTY2NmE4NjFlN2M0ZWIyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dbc189bcc9836ad15de51f476d3441e9",
+      "statement": "Computer grants are distinct from conversation access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/computer-access-grants.ts",
+          "version": "repo-file-v1:sha256:78e5457014bf341a0946837aefd17eed7320c7a8e15484ca28f18692251af891"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/conversation-computer.ts",
+          "version": "repo-file-v1:sha256:b40924f3807bb10a5a8b2771dcaf9c8f60643b6ff6a1b1e3e19a38266e6498c2"
         }
       ]
     }

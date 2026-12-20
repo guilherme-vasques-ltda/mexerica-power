@@ -14,6 +14,7 @@ export * from './v1.2.ts'
 export * as v12 from './v1.2.ts'
 export * as v13 from './v1.3.ts'
 export * as v14 from './v1.4.ts'
+export * as v15 from './v1.5.ts'
 export const SKYBERGA_CONTRACT_VERSION = '1.1'
 export const isMode = literal('show', 'act')
 export const isJevSource = literal('cloud', 'byok')

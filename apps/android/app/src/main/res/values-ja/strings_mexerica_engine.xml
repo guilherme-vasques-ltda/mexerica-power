@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_engine_bundled">Mexerica Engine — 同梱・テスト済み</string>
+    <string name="mexerica_engine_builtin_name">内蔵AI</string>
+    <string name="mexerica_engine_bundled">内蔵AI — 同梱・テスト済み</string>
     <string name="mexerica_external_opencode">OpenCode — このコンピュータにインストール済み</string>
     <string name="mexerica_legacy_opencode">OpenCode — 以前の設定</string>
     <string name="mexerica_external_pi">Pi — このコンピュータにインストール済み</string>

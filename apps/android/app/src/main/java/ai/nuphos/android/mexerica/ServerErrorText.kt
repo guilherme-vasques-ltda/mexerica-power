@@ -76,6 +76,12 @@ object ServerErrorText {
         "vault_proof_limit" -> R.string.vault_error_proof_limit
         "vault_last_enrolled" -> R.string.vault_error_last_enrolled
         "vault_session_required" -> R.string.vault_error_session_required
+        "vault_password_changed" -> R.string.vault_error_password_changed
+        "vault_password_not_set" -> R.string.vault_error_password_not_set
+        "vault_password_proof_failed" -> R.string.vault_error_password_proof_failed
+        "vault_password_device_not_yours" -> R.string.vault_error_password_device_not_yours
+        "vault_password_holder_required" -> R.string.vault_error_password_holder_required
+        "vault_devices_changed" -> R.string.vault_error_devices_changed
         "invalid_handle" -> R.string.mx_server_error_invalid_handle
         "invalid_mfa_code" -> R.string.mx_server_error_invalid_mfa_code
         "mfa_challenge_expired" -> R.string.mx_server_error_mfa_challenge_expired

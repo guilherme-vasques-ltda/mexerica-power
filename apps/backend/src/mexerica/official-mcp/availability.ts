@@ -1,0 +1,45 @@
+import { config } from '@/config'
+import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
+import { AppError } from '@/lib/errors'
+
+import { OFFICIAL_MCP_PROVIDER_IDS, isClassified, officialMcpProvider } from './providers'
+import { sealAvailable } from './seal'
+
+import type { OfficialMcpProvider, OfficialMcpProviderId } from './providers'
+
+/** The callback the provider returns to: one per provider, so issuers never share one. */
+export function callbackUri(provider: OfficialMcpProvider): string | null {
+  const base = publicBackendUrl()
+
+  return base?.startsWith('https://')
+    ? `${base.replace(/\/$/u, '')}/official-mcp/callback/${provider.id}`
+    : null
+}
+
+/** Whether people on this server may sign in to (and use) the provider now. */
+export function providerAvailable(
+  provider: OfficialMcpProvider,
+  settings = config.mexericaOfficialMcp,
+): boolean {
+  return (
+    settings.enabled &&
+    settings.providers.includes(provider.id) &&
+    isClassified(provider) &&
+    sealAvailable(settings) &&
+    callbackUri(provider) !== null
+  )
+}
+
+/** The providers offered on this server now, announced so an app shows only what can connect. */
+export const officialMcpProviders = (): OfficialMcpProviderId[] =>
+  OFFICIAL_MCP_PROVIDER_IDS.filter((id) => providerAvailable(officialMcpProvider(id)!))
+
+export function availableProvider(id: string): OfficialMcpProvider {
+  const provider = officialMcpProvider(id)
+
+  if (!provider || !providerAvailable(provider)) {
+    throw new AppError(404, 'official_mcp_unavailable', 'This connector is not available')
+  }
+
+  return provider
+}

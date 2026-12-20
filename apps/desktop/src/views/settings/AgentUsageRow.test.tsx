@@ -130,12 +130,12 @@ test('a runtime on a Vault token names whose it is, or that it is no longer shar
   }
 
   try {
-    assert.match(await line({ current: token, token }), /Riley Chen’s Vault token/u)
+    assert.match(await line({ current: token, token }), /Riley Chen’s Vault access code/u)
     assert.match(
       await line({ current: token, token: { ...token, owner: 'me' } }),
-      /Your Vault token/u,
+      /Your Vault access code/u,
     )
-    assert.match(await line({ current: token }), /Token no longer shared/u)
+    assert.match(await line({ current: token }), /Access code no longer shared/u)
     assert.doesNotMatch(await line(null), /Vault token|no longer shared/u)
   } finally {
     vault = null

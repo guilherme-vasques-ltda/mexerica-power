@@ -123,7 +123,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24
+          node-version: 26
           package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -168,7 +168,7 @@ jobs:
       # ESLint's plugin set needs Node 22 or later.
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24
+          node-version: 26
           package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -196,7 +196,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 24
+          node-version: 26
           package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -239,6 +239,12 @@ jobs:
             wait "${pids[$i]}" || failed=1
             echo "::group::Unit tests ($((i + 1))/4)"; tail -n 40 "$dir/out-$i.txt"; echo "::endgroup::"
             grep -E '^\(fail\)' "$dir/out-$i.txt" | sort -u || true
+            # bun prints a failure's error above its (fail) line, past the tail above.
+            if grep -qE '^\(fail\)' "$dir/out-$i.txt"; then
+              echo "::group::Failures ($((i + 1))/4)"
+              grep -B 30 -E '^\(fail\)' "$dir/out-$i.txt" || true
+              echo "::endgroup::"
+            fi
           done
           for suite in $isolated; do
             echo "::group::$suite"
@@ -288,6 +294,17 @@ jobs:
       - name: Component tests
         working-directory: apps/desktop
         run: pnpm test:ui
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      # The Mac screen's WebRTC peer, which prepare.mjs builds for the Mac.
+      - name: Test rtc-host
+        working-directory: apps/desktop/local-runtime/rtc-host
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race ./...
 
   # The one check to require on main. It passes only when changes, dco, format
   # and scripts succeeded, each changed area succeeded, and only unchanged areas

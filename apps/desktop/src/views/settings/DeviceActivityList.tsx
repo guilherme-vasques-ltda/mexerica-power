@@ -1,102 +1,23 @@
-import { Collapsible } from '@base-ui/react/collapsible'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { RotateCw as RotateCwIcon, ChevronRight as ChevronRightIcon } from 'lucide-react'
+import { RotateCw as RotateCwIcon } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { useDeviceAuditQuery } from '../../lib/query/account'
+import { ActivityRow } from '../../mexerica/local-activity/ActivityRow'
+import { useBotNames } from '../../mexerica/local-activity/use-bot-names'
 
-import {
-  commandPreview,
-  formatActivityTime,
-  formatDuration,
-  originLabel,
-  outcomeSummary,
-} from './deviceActivity'
 import { LoadFailed } from './shared'
 
-import type { OutcomeTone } from './deviceActivity'
-import type { DeviceExecAuditEntry } from '../../api'
 import type { ReactNode } from 'react'
 
 const EMPTY_CLASSES =
   'rounded-lg border border-line-control/60 bg-surface p-4 text-[13px] text-tertiary'
-
-const TONE_CLASSES: Record<OutcomeTone, string> = {
-  success: 'text-success',
-  warning: 'text-warning',
-  error: 'text-error',
-  muted: 'text-tertiary',
-}
-
-function ActivityRow({
-  entry,
-  canOpenConversation,
-  onOpenConversation,
-}: {
-  entry: DeviceExecAuditEntry
-  canOpenConversation: boolean
-  onOpenConversation?: (sessionId: string) => void
-}) {
-  const outcome = outcomeSummary(entry)
-  const preview = commandPreview(entry.command)
-  const title = entry.conversationTitle ?? t('Untitled task')
-
-  return (
-    <div className="border-t border-line-control/60 bg-surface px-4 py-2.5 first:border-t-0">
-      <div className="flex items-center gap-2 text-[11px] text-tertiary">
-        <span title={new Date(entry.requestedAt).toLocaleString()}>
-          {formatActivityTime(entry.requestedAt)}
-        </span>
-        <span>·</span>
-        <span>{originLabel(entry.origin)}</span>
-        <span>·</span>
-        {canOpenConversation && onOpenConversation ? (
-          <button
-            type="button"
-            onClick={() => onOpenConversation(entry.sessionId)}
-            className="min-w-0 truncate text-secondary hover:text-main hover:underline"
-          >
-            {title}
-          </button>
-        ) : (
-          <span className="min-w-0 truncate">{title}</span>
-        )}
-        <span className="ml-auto flex-shrink-0 whitespace-nowrap">
-          <span className={clsx('font-medium', TONE_CLASSES[outcome.tone])}>{outcome.label}</span>
-          {entry.outcome !== 'rejected' && entry.durationMs !== null && (
-            <span> · {formatDuration(entry.durationMs)}</span>
-          )}
-        </span>
-      </div>
-      {preview.truncated ? (
-        <Collapsible.Root className="mt-1">
-          <Collapsible.Trigger className="group flex w-full min-w-0 items-center gap-1.5 text-left font-mono text-[12px] text-main">
-            <UiIcon
-              size={14}
-              icon={ChevronRightIcon}
-              className="h-3.5 w-3.5 flex-shrink-0 text-tertiary transition-transform group-data-[panel-open]:rotate-90"
-            />
-            <span className="truncate group-data-[panel-open]:hidden">{preview.text}</span>
-            <span className="hidden text-tertiary group-data-[panel-open]:inline">
-              {t('Full command')}
-            </span>
-          </Collapsible.Trigger>
-          <Collapsible.Panel className="t-acc-collapsible">
-            <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-md bg-surface px-2.5 py-2 font-mono text-[12px] text-main">
-              {entry.command}
-            </pre>
-          </Collapsible.Panel>
-        </Collapsible.Root>
-      ) : (
-        <div className="mt-1 truncate font-mono text-[12px] text-main">{preview.text}</div>
-      )}
-    </div>
-  )
-}
 
 export function DeviceActivityList({
   currentTeamId,
@@ -106,6 +27,8 @@ export function DeviceActivityList({
   onOpenConversation?: (sessionId: string) => void
 }) {
   const audit = useDeviceAuditQuery()
+  const botName = useBotNames(currentTeamId)
+  const userId = useCurrentUser()?.id
   const entries = audit.data?.pages.flatMap((page) => page.entries) ?? null
   const loading = audit.isFetching
 
@@ -125,7 +48,7 @@ export function DeviceActivityList({
       <p className={EMPTY_CLASSES}>{t('Loading…')}</p>
     )
   } else if (entries.length === 0) {
-    body = <p className={EMPTY_CLASSES}>{t('Nothing has run on this computer yet.')}</p>
+    body = <p className={EMPTY_CLASSES}>{t('No Bot has used this computer yet.')}</p>
   } else {
     body = (
       <>
@@ -134,6 +57,8 @@ export function DeviceActivityList({
             <ActivityRow
               key={entry.id}
               entry={entry}
+              botName={entry.teamId === currentTeamId ? botName(entry.sessionId) : null}
+              askedByYou={entry.actorUserId === userId}
               canOpenConversation={entry.teamId === currentTeamId}
               onOpenConversation={onOpenConversation}
             />
@@ -176,7 +101,7 @@ export function DeviceActivityList({
       {body}
       <p className="mt-2 text-[11px] text-tertiary">
         {t(
-          "Kept for 90 days. Command output isn't recorded here; obvious tokens are masked on a best-effort basis.",
+          'Kept for 90 days. What came back is not saved, and passwords in the details are hidden when spotted.',
         )}
       </p>
     </div>

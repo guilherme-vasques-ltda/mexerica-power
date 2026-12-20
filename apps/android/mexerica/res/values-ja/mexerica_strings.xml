@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mexerica_reply_file_unavailable">ファイルを表示できません</string>
+    <string name="mexerica_mfa_verifying">確認中…</string>
+    <string name="mexerica_mfa_use_authenticator">認証アプリを使う</string>
+    <string name="mexerica_mfa_use_recovery">リカバリーコードを使う</string>
+    <string name="mexerica_mfa_confirm_title">本人確認</string>
+    <string name="mexerica_mfa_confirm_body">続行するには認証アプリのコードを入力してください。</string>
+    <string name="mexerica_mfa_continue">続行</string>
     <string name="mexerica_github_account_organization">組織</string>
     <string name="mexerica_github_account_user">ユーザー</string>
 </resources>

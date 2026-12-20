@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { isRecord, opaque } from '../../../../src/mexerica/chrome-agent/arguments.ts'
 import { MAX_ORIGINS } from '../../../../src/mexerica/chrome-agent/contract.ts'
 import { allowedWebUrl, normalizeOrigin } from '../../../mexerica/cua-browser-policy.ts'
+import { ownOrigins } from '../../../mexerica/own-desktop.ts'
 
 import type {
   BrowserPolicy,
@@ -81,7 +82,7 @@ export class ChromePairing {
   }
 }
 
-function requestedPolicy(value: unknown): BrowserPolicy | undefined {
+export function requestedPolicy(value: unknown): BrowserPolicy | undefined {
   if (!Array.isArray(value) || !value.length || value.length > MAX_ORIGINS) return undefined
   const allowedOrigins = value.map((origin: unknown) =>
     typeof origin === 'string' && origin.length <= 512 ? normalizeOrigin(origin) : undefined,
@@ -92,7 +93,8 @@ function requestedPolicy(value: unknown): BrowserPolicy | undefined {
     allowedOrigins: [
       ...new Set(allowedOrigins.filter((origin): origin is string => Boolean(origin))),
     ],
-    blockedOrigins: [],
+    // The app's own pages (approval pages included) are never the agent's, whatever it asks.
+    blockedOrigins: ownOrigins(),
     allowLocalNetwork: false,
   }
 

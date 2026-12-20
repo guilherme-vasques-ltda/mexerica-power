@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page.ts'
+import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract.ts'
+import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract.ts'
+import { SHARED_TASKS_PAGE } from '../../mexerica/shared-tasks/contract.ts'
 import { LINEAR_PAGE_KEY } from '../linearNav.ts'
 
 import { linearPagePath } from './linearParse.ts'
@@ -211,7 +214,13 @@ export function teamPageLocation(
   if (active === 'team.monitoring') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/monitoring`)
   }
+  if (active === PERSONAL_PEOPLE_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/people`)
+  if (active === PERSONAL_NOTES_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/notes`)
   if (active === BERGA_TOWER_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/berga`)
+  if (active === SHARED_TASKS_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/shared-tasks`)
   if (active === 'team.plugins') return pageLocation(`/teams/${pathSegment(scope.teamId)}/plugins`)
   if (active === 'team.projects') {
     const base = `/teams/${pathSegment(scope.teamId)}/projects`
@@ -224,6 +233,9 @@ export function teamPageLocation(
   }
   if (active === 'team.schedule') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/schedule`)
+  }
+  if (active === 'team.personalTasks') {
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/personal-tasks`)
   }
   if (active === 'team.members') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/settings/members`)

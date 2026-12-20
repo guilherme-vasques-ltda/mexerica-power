@@ -7,6 +7,7 @@ export const engineUpdatesPreloadApi: EngineUpdatesWindowApi = {
   mexericaEngineUpdates: () => ipcRenderer.invoke('mexerica:engineUpdates'),
   mexericaEngineUpdatesEnable: (enabled) =>
     ipcRenderer.invoke('mexerica:engineUpdatesEnable', enabled),
+  mexericaEngineUpdatesScan: () => ipcRenderer.invoke('mexerica:engineUpdatesScan'),
   mexericaEngineUpdatesRetry: (provider) =>
     ipcRenderer.invoke('mexerica:engineUpdatesRetry', provider),
   onMexericaEngineUpdates: (cb) => {

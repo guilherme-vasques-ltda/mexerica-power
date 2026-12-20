@@ -80,6 +80,8 @@ fun ConversationTriggersSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(trigger.name, style = MaterialTheme.typography.titleSmall)
                         Text(trigger.schedule, style = MaterialTheme.typography.bodySmall)
+                        if (trigger.eventOnlyMessage) Text(stringResource(R.string.chat_trigger_event_only_short), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("trigger-event-only-sign"))
                         nextRunLabel(trigger)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     val enableLabel = stringResource(R.string.chat_trigger_enable, trigger.name)
@@ -143,6 +145,8 @@ private fun TriggerDetails(trigger: ConversationTrigger, onBack: () -> Unit, onE
                     SelectionContainer {
                         Text(instruction, Modifier.testTag("trigger-instruction"), style = MaterialTheme.typography.bodyMedium)
                     }
+                    if (trigger.eventOnlyMessage) Text(stringResource(R.string.chat_trigger_event_only_hint), Modifier.testTag("trigger-event-only"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             TriggerGroup {

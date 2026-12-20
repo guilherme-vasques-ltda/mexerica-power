@@ -82,7 +82,7 @@ struct MexericaPrivateRoomView: View {
                     Task { await proceed(myDevice: confirmation.myDevice, host: confirmation.host, fingerprint: confirmation.fingerprint, botId: confirmation.botId) }
                 }
             } message: { confirmation in
-                Text("\(confirmation.host.name)\n\(confirmation.host.id)\n\(confirmation.fingerprint)")
+                Text("\(confirmation.host.name)\n\(confirmation.fingerprint)")
             }
         }
     }
@@ -95,7 +95,7 @@ struct MexericaPrivateRoomView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Button("Entendi") { acknowledged = true }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
@@ -131,7 +131,7 @@ struct MexericaPrivateRoomView: View {
                 Text("Criar conversa privada")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
             .padding()
             .disabled(pickedBotId == nil || busy || !acknowledged)
         }

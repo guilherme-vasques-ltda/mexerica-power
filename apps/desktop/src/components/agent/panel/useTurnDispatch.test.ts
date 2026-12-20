@@ -176,7 +176,7 @@ test('busy without a session: the steer is refused, not dropped, and the draft s
   assert.equal(useTurnDispatch(acc).sendInActive('steer nowhere', []), false)
   assert.deepEqual(sent, [])
   assert.deepEqual(toasts, [
-    { title: "The runtime isn't ready yet", detail: 'Your message was not sent. Send it again.' },
+    { title: "The AI isn't ready yet", detail: 'Your message was not sent. Send it again.' },
   ])
 })
 
@@ -197,7 +197,7 @@ test('a runtime that takes nothing and never will refuses, and says why', () => 
   assert.deepEqual(sent, [])
   // The label an out-of-date runtime reports for itself (runtimeExecution.ts).
   assert.deepEqual(toasts, [
-    { title: 'Runtime status unavailable — runtime update required', detail: undefined },
+    { title: 'AI status unavailable — AI update required', detail: undefined },
   ])
 })
 
@@ -256,8 +256,8 @@ test('a starting runtime that never lists still reports the send held, then toas
   await settle()
   assert.deepEqual(toasts, [
     {
-      title: 'The local runtime is still starting',
-      detail: 'Try again in a moment, or check this computer’s runtime in Settings → Computers.',
+      title: 'The local AI is still starting',
+      detail: 'Try again in a moment, or check this computer’s AI in Settings → Computers.',
     },
   ])
   listed = null

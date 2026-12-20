@@ -34,9 +34,9 @@ type AiSources = {
 /**
  * Whether a Bot has an AI to think with that somebody chose. OpenCode is always signed in, to the
  * free third-party models it ships with, so on its own it never counts: it needs a card's key or
- * IA do Mexerica behind it. Whether the computer is online is a separate question (computerLink).
+ * an existing explicit connection. Managed AI counts only once it has an Engine runtime.
  */
-export function hasAi({ state, instances, cardRuntimeIds, mexericaAi }: AiSources): boolean {
+export function hasAi({ state, instances, cardRuntimeIds }: AiSources): boolean {
   if (readyLocalAgents(state ?? null).length > 0) return true
 
   return instances.some((instance) => {
@@ -44,7 +44,7 @@ export function hasAi({ state, instances, cardRuntimeIds, mexericaAi }: AiSource
     if (instance.local?.signedIn === false) return false
     if (instance.provider !== 'opencode') return true
 
-    return cardRuntimeIds.has(instance.id) || mexericaAi
+    return cardRuntimeIds.has(instance.id)
   })
 }
 

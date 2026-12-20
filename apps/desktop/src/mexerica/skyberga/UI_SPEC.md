@@ -15,9 +15,11 @@ aprovação de 20 s, o overlay nativo, o fluxo Apontar e Pedir e a tela de Confi
 ## 1. Princípios
 
 1. **O controle é da pessoa, e isso se vê.** Parar está sempre no mesmo lugar. Pausa nunca se
-   desfaz sozinha. Nada sensível acontece sem um sim explícito.
-2. **Mostrar antes de agir.** Mostre-me é o padrão de toda sessão. Agir é uma escolha da pessoa,
-   feita a cada sessão.
+   desfaz sozinha. Nada sensível acontece sem um sim explícito: senha, Cofre e pagamento
+   passam pela trava fixa e pedem o cartão de aprovação (seção 5).
+2. **Abrir para agir.** Com “Permitir os modos que agem” ligado, toda sessão abre em Agir:
+   é para isso que a pessoa abre o Skyberga. Mostre-me e Segundo plano ficam no seletor. Com o
+   ajuste desligado, a sessão abre em Mostre-me e só mostra.
 3. **O Laranja é o Skyberga.** Na tela, tudo que é Laranja é algo que o Skyberga vê, aponta ou vai
    tocar. O que ele **não** vê usa Noite e Creme (o escudo), nunca Laranja.
 4. **Contorno mostra, cheio age.** Mostre-me usa contorno e banho de cor. Agir usa preenchimento.
@@ -148,8 +150,10 @@ Regras:
 - Seletor de duas opções (`RadioGroup`), sempre visível no rodapé do composer.
 - **Mostre-me aceso:** banho de Laranja (`state.selected`), ícone `eye`.
   **Agir aceso:** preenchido (`action.primary`), ícone `mouse-pointer-click`.
-- **Toda sessão começa em Mostre-me.** **[congelada]** Agir só liga por clique da pessoa (ou setas,
-  com o HUD em foco). O agente não troca o modo.
+- **A sessão abre em Agir** quando “Permitir os modos que agem” está ligado (e o recurso existe
+  nesta versão); com ele desligado, abre em Mostre-me. Depois disso, o modo só troca por clique da
+  pessoa (ou setas, com o HUD em foco). O agente não troca o modo.
+- Em Agir, o Skyberga age sem perguntar, exceto na trava fixa (seção 5).
 - Se **Permitir o modo Agir** estiver desligado nas Configurações, a opção Agir fica apagada, com a
   dica “Ligue em Configurações › Skyberga”.
 - Na **primeira vez** neste Mac, escolher Agir abre uma confirmação dentro do HUD: “No modo Agir o
@@ -221,11 +225,20 @@ Todos usam o Berga `erro`, a linha em `status.danger` e um aviso com `role="aler
 Aparece no miolo do HUD quando chega um `ApprovalChallenge`. É descartável: vale para **uma** ação,
 com **aqueles** argumentos, naquele alvo, por 20 s.
 
+Fora da trava fixa, o Skyberga age sem cartão. A trava fixa (`confirm-policy.ts`) pede o cartão só
+em três casos, e nenhum ajuste a desliga: **campo de senha** (rótulo de senha), **Cofre** (alvo ou
+janela que nomeia o Cofre ou um código de verificação) e **pagamento** (rótulo de campo de cartão,
+ou app, janela ou site da lista fechada em `payment-surfaces.ts`). O main decide sobre a observação
+local, antes de anonimizar, com o identificador do app vindo do sistema; o cartão recebe só o motivo
+(`lock`), nunca o texto. O painel, o Live e o Rápido passam pela mesma trava. Apps protegidos,
+entrada segura e o próprio campo de entrada segura continuam barrados antes, como sempre.
+
 ### 5.1 Conteúdo
 
 1. **Ação e alvo**, em uma frase: “Clicar em **Enviar pedido**”. O alvo vem numa etiqueta Laranja
    com um quadradinho de contorno, o mesmo desenho do anel na tela.
 2. **Grade de fatos** (`dl`, como em `DeviceAppCard`):
+   - **Por quê:** o motivo da trava: “Campo de senha”, “Cofre” ou “Pagamento”.
    - **App:** ícone + nome.
    - **Janela:** título, com o meio cortado em 48 caracteres.
    - **Alvo:** papel + rótulo + onde fica (“Botão ‘Enviar pedido’, no rodapé do formulário”).
@@ -496,11 +509,11 @@ deixar, age por você neste Mac. O controle é sempre seu.”
 
 ### 8.1 Geral
 
-| Linha                      | Controle    | Padrão    | Texto de apoio                                                                                                    |
-| -------------------------- | ----------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| Usar o Skyberga neste Mac  | Interruptor | Desligado | Liga o painel flutuante e o atalho de apontar.                                                                    |
-| Permitir o modo Agir       | Interruptor | Desligado | Desligado, o Skyberga só mostra. Ligado, você ainda escolhe Agir em cada sessão: toda sessão começa em Mostre-me. |
-| Ouvir enquanto você aponta | Interruptor | Ligado    | Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.        |
+| Linha                      | Controle    | Padrão    | Texto de apoio                                                                                                           |
+| -------------------------- | ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Usar o Skyberga neste Mac  | Interruptor | Desligado | Liga o painel flutuante e o atalho de apontar.                                                                           |
+| Permitir o modo Agir       | Interruptor | Desligado | Desligado, o Skyberga só mostra. Ligado, as sessões começam em Agir, e você pode trocar para Mostre-me ou Segundo plano. |
+| Ouvir enquanto você aponta | Interruptor | Ligado    | Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.               |
 
 - Ligar a primeira linha pede as permissões do macOS que faltarem, no padrão de
   `device-apps/AppRowView.tsx` (faixa com **Permitir no macOS** ou **Abrir os ajustes do macOS**).
@@ -1122,8 +1135,8 @@ seções anteriores mudou de regra.
 
 ### 20.1 Seletor de três modos
 
-- **Mostre-me** (`show`, padrão), **Segundo plano** (`background`) e **Agir** (`act`), nessa
-  ordem, num só grupo de rádio.
+- **Mostre-me** (`show`), **Segundo plano** (`background`) e **Agir** (`act`), nessa
+  ordem, num só grupo de rádio. A sessão abre em Agir com `allowAct` ligado e em Mostre-me sem ele.
 - O seletor tem linha própria no composer, da largura do painel, e os nomes nunca quebram nem
   são cortados. Cabe de 320 a 480 pt.
 - Embaixo dele, uma linha diz o que o modo escolhido faz:
@@ -1375,6 +1388,14 @@ e 1.3 fica como estava: sem a ponte Live no preload, o painel é o do 1.3, igual
   com a configuração e a permissão que as Configurações têm naquele instante.
   - A pergunta vale só onde foi feita: fecha se a sessão, a geração, a configuração ou a
     permissão mudarem, e enquanto as Configurações são relidas.
+  - Com a sessão em Agir (ou em Mostre-me com “Permitir os modos que agem” ligado) e um provedor
+    que pede ações (Gemini Live ou OpenAI Realtime), a pergunta acrescenta “Aqui o Live age
+    direto: clica, digita e troca de app por você. Ele para e pede você só em campo de senha, no
+    Cofre e em pagamento.” Se a sessão ainda estiver em Mostre-me, o **Ligar o Live** manda
+    primeiro `setMode` para Agir e, se o main aceitar, `startLive` na geração nova. Se o main
+    recusar, o Live não liga. Com a sessão já em Agir, vai direto o `startLive`.
+  - Quando a tela vai ao vivo, a pergunta também diz “Se você trocar de janela ou app, o Live passa
+    a ver a nova e mandá-la ao provedor, sem perguntar de novo.”
   - Sem configuração escolhida: “O Modo Live ainda não está configurado”. Sem a permissão do
     Live: “O Modo Live precisa da sua permissão”. Os dois levam às Configurações.
   - Enquanto as Configurações são lidas, o botão fica desligado (“Lendo as configurações do
@@ -1403,6 +1424,24 @@ Faixa entre o corpo e o composer, com borda Laranja:
   existir transmissão, o cabeçalho mostra **Parar** mesmo com a sessão encerrada. `Esc` `Esc`
   continua sendo do processo principal e para tudo.
 - Conectando: “Conectando ao Gemini Live… Nada está sendo enviado ainda.” e **Cancelar**.
+- **Medidor** (`data-live-meter`), logo abaixo da origem: “01:05 · cerca de US$ 0,12 de US$ 1,00”,
+  em números tabulares. Tempo no ar e custo estimado da sessão, vindos do snapshot
+  (`liveMs`, `spentMicroUsd`, `capMicroUsd`); sem esses campos, não aparece nada inventado. A
+  partir de 80% do teto, o texto fica âmbar (`text-status-warning`) e ganha “Perto do teto”.
+  A dica diz “Estimativa. O provedor cobra na sua conta.”
+
+### 22.3.1 Fora do painel: barra de menus do Mac
+
+- Enquanto o microfone ou a tela estão **de fato** no ar (`micLive` ou `screenLive`), aparece um
+  item na barra de menus: “● AO VIVO 01:05”. Conectando, pausado ou desligado: o item some na
+  mesma atualização do snapshot.
+- Menu: “Enviando o seu microfone e a sua tela para o Gemini Live” (ou só o microfone, ou só
+  a tela), o medidor “01:05 · cerca de US$ 0,12 de US$ 1,00” e **Parar o Live** (`stopLive`).
+- Bloquear a tela ou pôr o Mac para dormir manda `stopLive`.
+- Textos nos 21 idiomas, em `live-indicator-copy.ts`, pela língua escolhida no app.
+- O que vai ao provedor continua sendo só a janela admitida: o próprio Mexerica (app, painel,
+  auxiliares e páginas do app no navegador) e os apps protegidos nunca são admitidos (trava
+  MEP-1076 em `safety-gate.ts`), e a captura é refeita a cada quadro.
 
 ### 22.4 Pausas (`live_paused`)
 
@@ -1418,6 +1457,7 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
 | `window_lost`           | Live pausado: perdi a janela         | Continuar o Live, Encerrar o Live    |
 | `provider_disconnected` | Live pausado: {provedor} desconectou | Continuar o Live, Encerrar o Live    |
 | `consent_revoked`       | Live pausado: permissão retirada     | Abrir Configurações, Encerrar o Live |
+| `cost_cap`              | Live pausado: teto de custo atingido | Abrir Configurações, Encerrar o Live |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some.
@@ -1426,18 +1466,23 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
   Live ou a permissão mudou nas Configurações. Confira lá primeiro.”
 - Pausa por privacidade nunca oferece **Reativar microfone**.
 - `provider_disconnected` diz “Não troquei de provedor.”
+- `cost_cap`: o Main fecha a conexão, o microfone e a tela quando o custo estimado da sessão
+  chega ao teto. Continuar e Reativar microfone recusam com `live_cost_cap` enquanto o teto não
+  subir; uma sessão nova do Skyberga começa do zero.
 
-### 22.5 Os 14 erros
+### 22.5 Os 21 erros
 
 Aviso vermelho com `role="alert"`, o código em `data-live-error` e **Entendi**. Nenhum botão e
 nenhuma frase leva a outro provedor ou a outra credencial.
 
-- `gemini_live_*` e `openai_realtime_*` (`missing_key`, `invalid_key`, `disconnected`): nomeiam
+- `gemini_live_*`, `openai_realtime_*`, `gemini_duplex_*` e `openai_live_*` (`missing_key`,
+  `invalid_key`, `disconnected`): nomeiam
   só aquele provedor e dizem “Não troquei de provedor nem de chave: essa escolha é só sua.”
   Chave ausente ou recusada leva às Configurações.
 - `live_mic_permission_denied`, `live_screen_unavailable`: apontam a permissão do macOS.
 - `live_protected_app`, `live_secure_input`: “Nada foi enviado.”
 - `live_consent_revoked`: “A permissão do Jev não vale aqui.”
+- `live_cost_cap`: “Esta sessão chegou ao teto de custo” e leva às Configurações.
 - `live_stale_generation`, `live_policy_denied`, `live_comm_error`: dizem que nada foi feito,
   ou que não se sabe se o pedido chegou.
 - Um erro que não cabe na transmissão pedida (`isLiveErrorFor`: outro provedor, ou chave numa
@@ -1445,11 +1490,26 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 
 ### 22.6 Configurações: cartão “Modo Live”
 
-- **Linha de estado:** “Ainda não configurado. Falta: …”, “Escolhido, sem permissão: …”,
+- **Linha de estado:** “Skyberga desligado”, “Disponível · falta configurar” com “Falta: …”, “Escolhido, sem permissão: …”,
   “Falta a chave. O Live não começa sem ela, e nenhuma outra credencial é usada.” ou “Pronto:
   Gemini Live pelo Mexerica Cloud, com microfone e tela.”
-- **Provedor do Live:** Gemini Live ou OpenAI Realtime. **Credencial do Live:** Mexerica Cloud
-  ou Chave própria. Nada vem escolhido. Não existe opção de login de assinatura.
+- **Provedor do Live:** Gemini Live, OpenAI Realtime, Conversa natural (beta) ou GPT-Live 1.2.
+  **Credencial do Live:** Mexerica Cloud ou Chave própria. Nada vem escolhido. Não existe opção
+  de login de assinatura.
+  - **Conversa natural (beta)** (Gemini Live Duplex): ouve, vê e fala ao mesmo tempo. O texto diz
+    que é otimizada para inglês e custa mais. Só com a chave própria do Google: no lugar da
+    escolha de credencial aparece “Só com a sua chave.”, e a Voz fica ligada.
+  - **GPT-Live 1.2**: só voz (a tela só vai a ele por WebRTC, que o app não usa). Só com a chave
+    própria da OpenAI; a Tela fica desligada e travada.
+  - As duas usam a mesma chave já guardada do provedor (Gemini Live e OpenAI Realtime). O
+    Mexerica Cloud nunca cria sessão para elas.
+  - O servidor anuncia em `/skyberga/status` a lista `liveProviders`
+    (`MEXERICA_SKYBERGA_LIVE_PROVIDERS`, vazia = todos). Um provedor fora da lista não começa
+    (`live_policy_denied`); um servidor antigo, sem a lista, não muda nada.
+  - Conversa natural: as ferramentas são só as de leitura (mostrar, achar, conferir). O provedor
+    não cancela uma ferramenta: cada chamada recebe uma resposta em até 15 s
+    (`done`, `failed`, `timed_out` ou `cancelled` depois de Esc), e o modelo é instruído a não
+    dizer que algo deu certo antes de `ok: true`. Aprovação de clique continua só no app.
 - **Voz** e **Tela:** dois interruptores. O último ligado fica travado (“Pelo menos um dos dois
   fica ligado.”). A tela vai a `maxFps = LIVE_MAX_FPS` (1); desligada, `0`.
 - **Nada é salvo pela metade.** A página guarda um rascunho local até haver provedor,
@@ -1461,9 +1521,20 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   - Ligar tem dois passos, e a pergunta diz o que vai ao vivo, para quem e por qual credencial.
   - Vale só para a configuração que estava na tela. Qualquer mudança manda
     `{ liveConfig, liveConsent: false }` no mesmo pedido.
+  - Chave própria do Google (Gemini Live ou Conversa natural): a pergunta traz um aviso em
+    `status.warning` (`data-live-free-key`): “Se a sua chave do Google é do nível gratuito, o
+    Google pode usar o que vai ao vivo (a sua voz e a sua tela) para melhorar os produtos dele, e
+    pessoas podem revisar esse conteúdo.” e “Use uma chave de um projeto do Google com
+    faturamento ativo…”. **Permitir** fica travado até a pessoa marcar “Entendi. A minha chave é
+    paga, ou eu aceito isso.” Nada diz de que nível a chave é, por isso o aviso vale sempre. A
+    marca vale só para aquela pergunta; nada é guardado.
   - A confirmação envia `{ liveConsent: true, liveConsentFor: liveConfig }`. O Main compara
     a configuração confirmada com a salva e recusa confirmações de outra configuração.
 - Aviso fixo: “Sem troca silenciosa. Se o provedor escolhido falhar, o Live para e avisa.”
+- Cartão próprio **Teto de custo por sessão**: botões com `aria-pressed` para US$ 0,50, 1, 2, 5,
+  10 e 20 (padrão US$ 1; `liveCapCents` de 10 a 2000). Sem campo de texto. A estimativa usa o
+  preço de tabela do provedor por minuto de sessão aberta, arredondada para cima; a cobrança é
+  do provedor. Nada é guardado no servidor.
 
 ### 22.7 Acessibilidade
 
@@ -1487,3 +1558,61 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - **Arquivos:** `live-bridge.ts`, `live-tracker.ts`, `live-view.ts`, `live-copy.ts`,
   `live-settings.ts`, `memory-live.ts`, `useSkybergaLive.ts`, `useHudLive.ts`, `LiveStrip.tsx`,
   `LiveNotices.tsx`, `LiveSettings.tsx`, `LiveSettingsParts.tsx`, `copy.live.ts`.
+
+---
+
+## 23. Configurações: cartão “Skyberga Rápido” (Fase 0)
+
+- **Chave pai ligada por padrão:** `quick.enabled` fica em `true`. As chaves filhas
+  `ink` (Anotar na tela), `instant` (Comandos rápidos), `voiceLocalOnly` (Voz local) e `verify`
+  (Verificar resultado) começam todas em `false`.
+- **Hierarquia da chave principal:** desligar o Skyberga (`enabled: false`) desativa e esmaece
+  imediatamente todo o cartão do Skyberga Rápido. Com `quick.enabled: false`, as opções filhas
+  permanecem desabilitadas tanto na UI quanto na validação do processo principal.
+- **Retrocompatibilidade:** arquivos de preferências salvos antes desta mudança (sem o campo
+  `quick`) continuam válidos. A chave pai aparece ligada, sem ativar as capacidades filhas.
+- **Idiomas:** os textos do cartão têm tradução nos 21 idiomas suportados pelo aplicativo
+  (`copy.quick.ts` + `copy.ts`).
+- **Arquivos:** `quick-preferences.ts`, `QuickSettings.tsx`, `copy.quick.ts`.
+
+---
+
+## 24. Anotações livres na tela (`ink`, contrato 1.5 — Fase 1)
+
+- **Botão no cabeçalho do HUD:** quando a sessão está ativa e há anotações desenhadas na tela
+  (`inkCount > 0`), o cabeçalho exibe o botão secundário **Limpar desenhos** ao lado de **Parar**.
+  Clicar envia `clearInk`, limpa imediatamente o overlay e notifica o modelo.
+- **Pass-through e privacidade:** a camada `inkLayer` do overlay Swift mantém
+  `ignoresMouseEvents = true` e `sharingType = .none` (cliques atravessam; desenhos não aparecem
+  na captura enviada ao modelo). Com `reduce motion`, tinta e traços aparecem sem animação.
+- **Segurança:** pedidos de senha/código são recusados com `ink_secret_request`; HTML e links
+  clicáveis viram texto puro; apps protegidos, HUD próprio e tela bloqueada são recusados.
+
+---
+
+## 25. Comandos rápidos (Fase 2)
+
+- **Configurações › Skyberga Rápido › Comandos rápidos** (`quick.instant`): permite limpar
+  desenhos, pausar, parar ou cancelar sem chamar o modelo. Abrir um endereço web exige modo Agir
+  e que a janela, a sessão e as preferências continuem autorizadas no momento da abertura.
+- **Interceptação no processo principal:** quando `quick.enabled` e `quick.instant` estão ligados,
+  mensagens curtas do compositor do HUD que casam por frase inteira na gramática fechada (pt-BR/en)
+  são resolvidas localmente em `host-ipc.ts` → `quick-host.ts` → `quick-runner.ts`.
+  Perguntas, condicionais e frases compostas seguem para o fluxo normal.
+- Cliques por rótulo, rolagem, abas, zoom, busca e abertura de apps ainda não estão ligados. Quando um
+  desses comandos é reconhecido, o painel avisa sem enviar o texto ao modelo nem ler a tela. A opção
+  de navegação no Mostre-me não aparece neste corte.
+
+## 26. Bloqueio do Modo Live (Fase 3)
+
+- **Bloquear Modo Live** fica desligado por padrão. Ligar encerra a sessão Live do Skyberga e impede
+  que outra comece; desligar não reinicia a sessão.
+- A mudança não altera o ditado das conversas. Transcrição local, escuta contínua e palavra de
+  ativação ainda não aparecem na interface nem são iniciadas pelo app.
+
+## 27. Base da verificação (Fase 4)
+
+- Os avisos de resultado confirmado e não confirmado são exercitados em simulação. A execução
+  real ainda não produz esses avisos.
+- O painel não oferece verificação automática ou repetição. A etapa não liga captura de
+  verificação, envio ao Jev, gravação de histórico nem novo clique.

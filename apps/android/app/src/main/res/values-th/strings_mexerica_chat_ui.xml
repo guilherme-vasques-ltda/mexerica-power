@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_callout_note">หมายเหตุ</string>
+    <string name="mexerica_callout_tip">เคล็ดลับ</string>
+    <string name="mexerica_callout_important">สำคัญ</string>
+    <string name="mexerica_callout_warning">คำเตือน</string>
+    <string name="mexerica_callout_caution">ระวัง</string>
+    <string name="chat_ui_trend_up">เพิ่มขึ้น</string>
+    <string name="chat_ui_trend_down">ลดลง</string>
+    <string name="chat_ui_trend_flat">ไม่เปลี่ยนแปลง</string>
+</resources>

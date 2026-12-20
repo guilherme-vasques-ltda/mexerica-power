@@ -41,6 +41,8 @@
     <string name="chat_trigger_edit">แก้ไข</string>
     <string name="chat_trigger_edit_draft">"แก้ไขทริกเกอร์ “%1$s”: "</string>
     <string name="chat_trigger_ask_to_change">ขอที่นี่เพื่อเปลี่ยนทริกเกอร์นี้</string>
+    <string name="chat_trigger_event_only_hint">ระบบอัตโนมัตินี้ใช้เฉพาะข้อความที่เข้ามา หากต้องการให้ Bot ทำงาน ให้เขียนสิ่งที่ Bot ต้องทำ เช่น: ทำตามที่ข้อความด้านล่างขอ</string>
+    <string name="chat_trigger_event_only_short">เฉพาะข้อความที่เข้ามา</string>
     <string name="chat_image_preparing">กำลังเตรียมรูปภาพ…</string>
     <string name="chat_image_share">แชร์รูปภาพ</string>
     <string name="chat_image_saved">บันทึกไปที่ Pictures/Nuphos แล้ว</string>
@@ -133,7 +135,7 @@
     <string name="chat_upload_cancel">ยกเลิกการอัปโหลด</string>
     <string name="chat_upload_retry">ลองส่งข้อความพร้อมไฟล์แนบอีกครั้ง</string>
     <string name="chat_upload_remove">นำข้อความพร้อมไฟล์แนบออก</string>
-    <string name="chat_computers_and_runtimes">คอมพิวเตอร์และรันไทม์</string>
+    <string name="chat_computers_and_runtimes">คอมพิวเตอร์และ AI</string>
     <string name="chat_agent_fallback_title">งาน</string>
     <string name="chat_memory_updated">อัปเดตความจำแล้ว</string>
     <string name="chat_reasoning_thinking">กำลังคิด…</string>

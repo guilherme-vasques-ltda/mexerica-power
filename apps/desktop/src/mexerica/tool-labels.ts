@@ -1,9 +1,12 @@
+/* eslint-disable max-lines -- every tool label is listed in one place */
 // What the chat shows for a tool call. The internal tool server keeps its name; the
 // person sees a plain label, in their language, never `mcp__<server>__<tool>`.
 
 import { t } from '../i18n/index.ts'
+
 import { brandText } from './brand.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
+import { integrationToolLabel } from './integration-tool-labels.ts'
 
 const SERVER = /^[\w-]+$/u
 
@@ -49,8 +52,10 @@ function known(tool: string): string | null {
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
+    case 'render_ui':
+      return t('Show a visual block')
     default:
-      return null
+      return integrationToolLabel(tool)
   }
 }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logEvent } from '@/lib/observability'
 import {
   CARDLESS_TOOLS,
@@ -8,6 +9,7 @@ import {
   splitSlackText,
   textDeltaFromPayload,
 } from '@/lib/slack/stream-sink/helpers'
+import { CHANNEL_BLOCK_MAX_CHARS, blocksToText, uiPartText } from '@/mexerica/chat-ui/to-channel'
 import { parseSseDataPayload } from '@/routes/agent-stream-watchdog'
 
 import type { SlackRunTerminal } from '@/lib/slack/stream-sink/helpers'
@@ -52,6 +54,8 @@ export class SlackAgentRunSink {
   private postedAnything = false
   private terminalState: SlackRunTerminal | null = null
   private readonly toolLabels = new Map<string, string>()
+  // render_ui calls: their block is said as text, in line with the reply.
+  private readonly uiCalls = new Set<string>()
 
   constructor(
     private readonly post: SlackUtterancePoster,
@@ -104,6 +108,10 @@ export class SlackAgentRunSink {
           return
         case 'tool-approval-request':
           await this.handleToolApprovalRequest(payload)
+
+          return
+        case 'tool-output-available':
+          this.handleUiOutput(payload)
 
           return
         case 'atlas-turn-complete':
@@ -159,7 +167,7 @@ export class SlackAgentRunSink {
   // to tell an un-mentioned follow-up to the agent from teammates talking to
   // each other, and the closing words are what a follow-up follows on from.
   replyTail(): string {
-    return this.replyText.trim()
+    return blocksToText(this.replyText).trim()
   }
 
   private async handleToolStart(payload: Record<string, unknown>): Promise<void> {
@@ -168,10 +176,29 @@ export class SlackAgentRunSink {
     const label = labelFromToolInput(payload.input) ?? toolName
 
     if (toolCallId && label) this.toolLabels.set(toolCallId, label)
+    if (uiPartText({ toolName }) !== null) {
+      if (toolCallId) this.uiCalls.add(toolCallId)
+
+      return
+    }
 
     if (!toolName || CARDLESS_TOOLS.has(toolName)) return
     await this.postUtterance()
     this.pushStatus(label)
+  }
+
+  private handleUiOutput(payload: Record<string, unknown>): void {
+    const toolCallId = typeof payload.toolCallId === 'string' ? payload.toolCallId : ''
+
+    if (!this.uiCalls.delete(toolCallId)) return
+    const text = uiPartText(
+      { toolName: 'render_ui', output: payload.output },
+      CHANNEL_BLOCK_MAX_CHARS,
+    )
+
+    if (!text) return
+    this.pendingText += this.sawBodyText ? `\n\n${text}` : text
+    this.sawBodyText = true
   }
 
   private async handleToolApprovalRequest(payload: Record<string, unknown>): Promise<void> {
@@ -191,7 +218,7 @@ export class SlackAgentRunSink {
   // Posts the buffered utterance as its own thread reply (split only when it
   // exceeds Slack's per-message ceiling) and resets for the next one.
   private async postUtterance(): Promise<void> {
-    const text = this.pendingText.trim()
+    const text = blocksToText(this.pendingText, CHANNEL_BLOCK_MAX_CHARS).trim()
 
     this.pendingText = ''
     this.sawBodyText = false

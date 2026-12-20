@@ -4,22 +4,22 @@
     <string name="team_role_editor">Editor</string>
     <string name="team_role_viewer">Leitor</string>
     <string name="team_role_summary_administrator">Pode fazer tudo que um editor faz e também gerenciar membros, integrações e configurações da equipe.</string>
-    <string name="team_role_summary_editor">Edita o trabalho compartilhado e usa as credenciais da equipe, mas não pode conectar integrações nem gerenciar membros.</string>
-    <string name="team_role_summary_viewer">Vê o trabalho da equipe, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho compartilhado nem usar credenciais de nuvem, Kubernetes ou Git.</string>
+    <string name="team_role_summary_editor">Edita o trabalho compartilhado e usa os acessos da equipe, mas não pode conectar integrações nem gerenciar membros.</string>
+    <string name="team_role_summary_viewer">Vê o trabalho da equipe, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho compartilhado nem usar os acessos de nuvem, Kubernetes ou Git.</string>
     <string name="team_role_can">Pode</string>
     <string name="team_role_cannot">Não pode</string>
     <string name="team_capability_view_team">Ver membros, quadros, painéis e contas conectadas da equipe</string>
     <string name="team_capability_chat">Conversar com Bots e trabalhar em tarefas</string>
     <string name="team_capability_query_databases">Fazer consultas de leitura nos bancos de dados da equipe</string>
-    <string name="team_capability_use_credentials">Usar as credenciais de nuvem, Kubernetes e Git da equipe</string>
+    <string name="team_capability_use_credentials">Usar os acessos de nuvem, Kubernetes e Git da equipe</string>
     <string name="team_capability_edit_shared_work">Criar e editar quadros, designs, diagramas de arquitetura e painéis da equipe</string>
     <string name="team_capability_change_databases">Preparar, aprovar e executar mudanças em bancos de dados</string>
     <string name="team_capability_change_monitors">Adicionar, alterar e pausar monitores de disponibilidade</string>
     <string name="team_capability_write_team_knowledge">Editar habilidades, instruções e memórias da equipe</string>
-    <string name="team_capability_create_triggers">Criar gatilhos que iniciam trabalho em um horário ou evento</string>
+    <string name="team_capability_create_triggers">Criar inícios automáticos, por horário ou por evento</string>
     <string name="team_capability_rename_team">Renomear a equipe e alterar sua imagem</string>
     <string name="team_capability_connect_integrations">Conectar ou remover contas de nuvem, clusters, bancos de dados e outras integrações</string>
     <string name="team_capability_manage_members">Convidar pessoas, mudar funções e remover membros</string>
-    <string name="team_capability_manage_team_settings">Gerenciar webhooks, servidores MCP, ambientes de execução e domínios de e-mail permitidos</string>
+    <string name="team_capability_manage_team_settings">Gerenciar links de aviso, conectores próprios (MCP), IAs e domínios de e-mail permitidos</string>
     <string name="team_role_change_confirm">Mudar o papel de %1$s para %2$s? %3$s</string>
 </resources>

@@ -59,7 +59,7 @@ export function guardedMemoryTools(
   flush: () => Promise<void>,
   turnKey?: string,
   /** Who started this turn; anything but a person's own turn may not write memory (MEP-716). */
-  turn: { origin?: string; human?: boolean } = {},
+  turn: { origin?: string; human?: boolean; ownerPost?: () => Promise<boolean> } = {},
 ): Record<string, MemoryTool> {
   const audience = async () => {
     if (!ctx.teamId || !(await memoryAllowed(ctx.userId, ctx.teamId, ctx.conversationId)))
@@ -76,8 +76,14 @@ export function guardedMemoryTools(
       {
         ...tool,
         execute: async (input, options) => {
+          const byOwnerPost = name === 'save_memory' && memoryTurnOf(turn) !== 'attended'
+
           if (name === 'save_memory') {
-            const verdict = guardMemoryChange({ turn: memoryTurnOf(turn), action: 'write' })
+            const attended = !byOwnerPost || (await turn.ownerPost?.().catch(() => false))
+            const verdict = guardMemoryChange({
+              turn: attended ? 'attended' : 'unattended',
+              action: 'write',
+            })
 
             if (!verdict.allow) return { ok: false, error: verdict.reason }
           }
@@ -155,6 +161,11 @@ export function guardedMemoryTools(
                 ok: false,
                 error: 'Stop repeating memory lookups. Continue with the available evidence.',
               }
+            if (
+              byOwnerPost &&
+              (!(await allowed()) || !(await turn.ownerPost?.().catch(() => false)))
+            )
+              return denied()
             const output: unknown = await execute(input, options)
             const result = object(output)
 

@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { machineMemoryFields } from '@/mexerica/machine-memory/view'
+
 import { tunnelBus } from './local-runtime/bus'
 import { runtimePresenceStore } from './local-runtime/presence'
 import { holderChannel } from './local-runtime/protocol'
@@ -6,12 +9,13 @@ import type { TunnelBus } from './local-runtime/bus'
 import type { LocalRuntimePresenceStore } from './local-runtime/presence'
 import type { HolderMessage } from './local-runtime/protocol'
 import type { BoxMetrics } from './metrics-schema'
+import type { MachineMemoryFields } from '@/mexerica/machine-memory/view'
 
 export type BoxMetricsReading = {
   metrics: BoxMetrics | null
   metricsStatus: 'offline' | 'unsupported' | 'waiting' | 'stale' | 'live'
   metricsReceivedAt: string | null
-}
+} & Partial<MachineMemoryFields>
 
 /** Reads only reports from an already-connected host. Never reaches the cloud provider. */
 export async function readBoxMetrics(
@@ -40,12 +44,18 @@ export async function readBoxMetrics(
       } satisfies HolderMessage),
     )
   if (!presence.metrics || !presence.metricsReceivedAt)
-    return { ...empty, metricsStatus: 'waiting' }
+    return {
+      ...empty,
+      metricsStatus: 'waiting',
+      ...machineMemoryFields(presence.status?.memoryLimit, undefined, false),
+    }
   const age = (deps.now?.() ?? Date.now()) - presence.metricsReceivedAt
+  const live = age < 12_000 && age >= 0
 
   return {
     metrics: presence.metrics,
     metricsReceivedAt: new Date(presence.metricsReceivedAt).toISOString(),
-    metricsStatus: age >= 12_000 || age < 0 ? 'stale' : 'live',
+    metricsStatus: live ? 'live' : 'stale',
+    ...machineMemoryFields(presence.status?.memoryLimit, presence.metrics.memory, live),
   }
 }

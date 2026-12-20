@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isSupportReportCardPart } from '../../../../shared/mexerica/support.ts'
 import { isPlanProposalToolName } from '../planReference.ts'
 
 import { parseChoiceRequest, parseConnectRequest, parseSecretRequest } from './connectCardModel.ts'
@@ -21,6 +23,7 @@ export type PartSegment =
 // user decision: a Connect card for an integration, a question card otherwise.
 const CARD_TOOL_NAMES = new Set([
   'render_chart',
+  'render_ui',
   'render_artifact',
   'plan',
   'propose_permission_grant',
@@ -59,6 +62,7 @@ export function isPlainToolPart(part: Part): part is ToolPart {
   if (CARD_TOOL_NAMES.has(part.toolName) || isPlanProposalToolName(part.toolName)) return false
   if (isDecisionCardPart(part)) return false
   if (isThreadBadgePart(part) || isTriggerCardPart(part)) return false
+  if (isSupportReportCardPart(part)) return false
 
   return !BOOKKEEPING_TOOL_NAMES.has(part.toolName)
 }

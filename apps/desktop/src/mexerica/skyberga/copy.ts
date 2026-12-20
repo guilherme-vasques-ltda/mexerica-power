@@ -3,14 +3,27 @@
 // merged there. It follows the same rules: the English text is the key, `{name}` marks a
 // placeholder, and a `|context` suffix only tells keys apart.
 import { locale } from '../../i18n/index.ts'
+import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
 
+import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
 import { LIVE_PT_BR } from './copy.live.ts'
+import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
+import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
+import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
+import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
+import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
+import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
 import { POINT_PT_BR } from './copy.point.ts'
+import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
+import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { V12_PT_BR } from './copy.v12.ts'
 import { V13_PT_BR } from './copy.v13.ts'
+
+import type { Locale } from '../../i18n/languages.ts'
+import type { QuickKey } from './copy.quick.ts'
 
 export const SKY_PT_BR = {
   ...HUD_PT_BR,
@@ -19,16 +32,48 @@ export const SKY_PT_BR = {
   ...V12_PT_BR,
   ...V13_PT_BR,
   ...LIVE_PT_BR,
+  ...LIVE_ACT_PT_BR,
+  ...LOCK_PT_BR,
+  ...LIVE_COST_PT_BR,
+  ...LIVE_PROVIDERS_PT_BR,
+  ...LIVE_FREE_KEY_PT_BR,
+  ...LIVE_CAPTION_PT_BR,
+  ...QUICK_PT_BR,
+  ...ENGINE_PT_BR,
 }
 
 export type SkyKey = keyof typeof SKY_PT_BR
-export type SkyLanguage = 'en' | 'pt-BR'
+export type SkyLanguage = Locale
 export type SkyVars = Record<string, string | number>
 
-/** Portuguese for the Brazilian locale, English for every other one. */
-export const skyLanguage = (): SkyLanguage => (locale === 'pt-BR' ? 'pt-BR' : 'en')
+/** Active app locale. Quick and Settings strings translate in all 21 locales; the rest fall back to en/pt-BR. */
+export const skyLanguage = (): SkyLanguage => locale
 
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
+  if (
+    key === 'Open Skyberga' ||
+    key === 'Ready' ||
+    key === 'Thinking' ||
+    key === 'Change or remove key' ||
+    key === 'Only filtered screen labels go to TypeSafe. Never what you typed.'
+  )
+    return launchText(language, key)
+  if (language === 'en') return fillText(englishText(key), vars)
+  const quickTable = QUICK_LOCALES[language]
+
+  if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)
+  for (const table of [
+    LIVE_ACT_LOCALES[language],
+    LOCK_LOCALES[language],
+    LIVE_COST_LOCALES[language],
+    LIVE_PROVIDERS_LOCALES[language],
+    LIVE_FREE_KEY_LOCALES[language],
+    LIVE_CAPTION_LOCALES[language],
+    ENGINE_LOCALES[language],
+    language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
+  ] as Record<string, string>[])
+    if (Object.hasOwn(table, key)) return fillText(table[key]!, vars)
+
   return fillText(language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key), vars)
 }
 

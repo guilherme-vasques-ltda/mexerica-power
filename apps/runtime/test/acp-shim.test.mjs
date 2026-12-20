@@ -10,8 +10,15 @@ import { PassThrough } from 'node:stream'
 import { syncBuiltinESMExports } from 'node:module'
 import { createInterface } from 'node:readline'
 import { mock, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-import { SESSION_META, SPAWN_ENV_META, processTree, runShim } from '../image/acp-shim.mjs'
+import {
+  SESSION_META,
+  SPAWN_ENV_META,
+  nuphosToolsProblem,
+  processTree,
+  runShim,
+} from '../image/acp-shim.mjs'
 
 // A native ACP agent stand-in: answers every request with what it was asked and
 // the env it runs under, so the test can see exactly what reached the agent.
@@ -100,6 +107,67 @@ const session = (systemPrompt) => ({
       env: { NUPHOS_SESSION_ID: 'conversation-1', NUPHOS_TOKEN: 'token', EXTRA: 'dropped' },
     },
   },
+})
+
+test('the bridged tools check passes only when the bridge lists the tools', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'mexerica-tools-check-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  fs.writeFileSync(join(dir, 'NUPHOS_TOKEN'), 'token')
+  const backend = createServer((request, response) => {
+    let body = ''
+    request.on('data', (chunk) => (body += chunk))
+    request.on('end', () => {
+      const { id } = JSON.parse(body)
+      response.setHeader('content-type', 'application/json')
+      response.end(JSON.stringify({ jsonrpc: '2.0', id, result: { tools: [] } }))
+    })
+  })
+  await new Promise((resolve) => backend.listen(0, '127.0.0.1', resolve))
+  t.after(() => backend.close())
+  const tools = (url) => [
+    {
+      name: 'nuphos-tools',
+      command: process.execPath,
+      args: [fileURLToPath(new URL('../image/mcp-http-bridge.mjs', import.meta.url)), url],
+      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],
+    },
+  ]
+
+  assert.equal(await nuphosToolsProblem([]), undefined)
+  assert.equal(
+    await nuphosToolsProblem(tools(`http://127.0.0.1:${backend.address().port}/mcp`)),
+    undefined,
+  )
+  assert.match(await nuphosToolsProblem(tools('http://nuphos-backend.invalid/mcp')), /ENOTFOUND/u)
+  const missing = tools('http://127.0.0.1:9/mcp')
+  missing[0].args[0] = join(dir, 'no-bridge.mjs')
+  assert.match(await nuphosToolsProblem(missing), /the MCP bridge exited \(1\)/u)
+})
+
+test('a session whose bridged tools cannot start fails to open, saying why', async () => {
+  await withShim(
+    'antigravity',
+    async ({ call, home }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const reply = await call('session/new', {
+        cwd: home,
+        mcpServers: [
+          {
+            type: 'http',
+            name: 'nuphos-tools',
+            url: 'http://127.0.0.1:9/mcp',
+            headers: [{ name: 'Authorization', value: 'Bearer token' }],
+          },
+        ],
+      })
+
+      assert.equal(reply.result, undefined)
+      assert.match(reply.error.message, /^The Mexerica tools could not start: .+HTTPS_PROXY/u)
+    },
+    FAKE_AGENT,
+    undefined,
+    { runtimeEnv: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
+  )
 })
 
 const CACHED_OPEN_CODE = FAKE_AGENT.replace(

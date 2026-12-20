@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">Melde dich an oder erstelle ein Konto.</string>
+    <string name="sign_in">Anmelden</string>
+    <string name="signing_in">Anmeldung läuft…</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="account">Konto</string>
+    <string name="profile_close_account">Konto schließen</string>
+    <string name="done">Fertig</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="try_again">Versuche es erneut</string>
+    <string name="search_plans">Pläne suchen</string>
+    <string name="filter_chats">Aufgaben filtern</string>
+    <string name="filter_plans">Pläne filtern</string>
+    <string name="team_chats">Teamaufgaben</string>
+    <string name="show_dismissed">Ausgeblendete anzeigen</string>
+    <string name="ask_nuphos">Frag Nuphos etwas…</string>
+    <string name="queue_message">Nachricht einreihen…</string>
+    <string name="send">Senden</string>
+    <string name="stop">Stopp</string>
+    <string name="no_chats">Noch keine Aufgaben</string>
+    <string name="no_chats_body">Gestartete Aufgaben erscheinen hier. Tippe auf +, um eine zu starten.</string>
+    <string name="couldnt_load_chats">Aufgaben konnten nicht geladen werden</string>
+    <string name="couldnt_load_plans">Pläne konnten nicht geladen werden</string>
+    <string name="couldnt_load_teams">Teams konnten nicht geladen werden</string>
+    <string name="loading_chats">Aufgaben werden geladen…</string>
+    <string name="page_agent">Aufgaben</string>
+    <string name="page_triggers">Auslöser</string>
+    <string name="switch_page">Seite wechseln</string>
+    <string name="approve">Genehmigen</string>
+    <string name="approve_once">Einmal genehmigen</string>
+    <string name="deny">Leugnen</string>
+    <string name="auto_mode">Auto-Modus</string>
+    <string name="bypass_permissions">Voller Zugriff</string>
+    <string name="shell_desktop_trackpad">Ziehen für den Zeiger. Tippen zum Klicken, zwei Finger zum Scrollen.</string>
+    <string name="reply_failed_tools">Dieses Modell akzeptiert keine Werkzeuge. Wähle ein anderes Modell.</string>
+    <string name="reply_failed_offline">Der Computer des Bots ist ausgeschaltet oder nicht verbunden.</string>
+    <string name="reply_failed_auth">Der Schlüssel oder Anbieter des Bots wurde abgelehnt.</string>
+    <string name="reply_failed_usage">Das Nutzungslimit wurde erreicht.</string>
+    <string name="reply_failed_timeout">Der Bot hat zu lange für die Antwort gebraucht.</string>
+    <string name="reply_failed_opencode_config">Mexerica auf diesem Computer ist veraltet. Aktualisiere die App.</string>
+    <string name="reply_failed_no_model">Kein Modell gewählt. Verbinde eine KI oder wähle ein Modell für diesen Bot.</string>
+    <string name="reply_failed_unknown">Der Bot konnte nicht antworten.</string>
+</resources>

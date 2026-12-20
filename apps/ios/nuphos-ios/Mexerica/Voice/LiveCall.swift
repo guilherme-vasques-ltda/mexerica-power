@@ -55,6 +55,9 @@ final class LiveCall: Identifiable {
     }
 
     var failure: String? { if case .ended(let why) = state.phase { why } else { nil } }
+    /// The code the call ended with, for a screen that words it itself: a refusal of the server, the reason it
+    /// sent, or what failed on this side. nil while the call goes on and when the person hung up.
+    private(set) var endCode: String?
     /// A card the server announced may be allowed by saying so; the chat still shows it.
     var allowByVoice: Bool { shown == .approvalWaiting && state.cardByVoice }
 
@@ -111,6 +114,7 @@ final class LiveCall: Identifiable {
 
     private func open() async {
         guard await AVAudioApplication.requestRecordPermission() else {
+            endCode = "microphone"
             return apply(state.fail(String(localized: "Allow the microphone for Mexerica in the Settings app to call.")))
         }
         let saved = LiveCallChoice(userID: userID, provider: provider)
@@ -149,7 +153,10 @@ final class LiveCall: Identifiable {
             tasks.append(Task { await receive(socket) })
             tasks.append(Task {
                 try? await Task.sleep(for: .seconds(LiveCallState.readySeconds))
-                if !Task.isCancelled, state.phase == .connecting { apply(state.fail(LiveCallWords.ended("unreachable"))) }
+                if !Task.isCancelled, state.phase == .connecting {
+                    endCode = "unreachable"
+                    apply(state.fail(LiveCallWords.ended("unreachable")))
+                }
             })
         } catch {
             fail(error)
@@ -163,6 +170,7 @@ final class LiveCall: Identifiable {
     }
 
     private func fail(_ error: Error) {
+        endCode = (error as? LiveCallRefusal)?.code ?? "unreachable"
         apply(state.fail((error as? LiveCallRefusal)?.errorDescription ?? LiveCallWords.ended("unreachable")))
     }
 
@@ -172,13 +180,19 @@ final class LiveCall: Identifiable {
         while !Task.isCancelled {
             let message: URLSessionWebSocketTask.Message
             do { message = try await socket.receive() } catch {
-                if !Task.isCancelled { apply(state.dropped()) }
+                if !Task.isCancelled {
+                    endCode = "dropped"
+                    apply(state.dropped())
+                }
                 return
             }
             switch message {
             case .string(let text):
                 // A message this app does not know is ignored: a newer server may say more.
-                if let parsed = LiveCallServerMessage.parse(text) { apply(state.receive(parsed, nowMs: nowMs())) }
+                if let parsed = LiveCallServerMessage.parse(text) {
+                    if case .ended(let reason) = parsed, !state.ended { endCode = reason }
+                    apply(state.receive(parsed, nowMs: nowMs()))
+                }
             case .data(let pcm):
                 guard let seq = state.playback.frame() else { continue }
                 audio.play(pcm) { [weak self] ms in
@@ -228,12 +242,14 @@ final class LiveCall: Identifiable {
             }, onFailure: { [weak self] in
                 Task { @MainActor in
                     guard let self else { return }
+                    self.endCode = "audio"
                     self.apply(self.state.fail(LiveCallWords.ended("audio")))
                 }
             })
             audio.setMuted(muted)
             if muted { send(LiveCallAppMessage.mute(true)) }
         } catch {
+            endCode = "audio"
             apply(state.fail(LiveCallWords.ended("audio")))
         }
     }

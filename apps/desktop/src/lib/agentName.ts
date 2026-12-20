@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
+import { shownLocalAgentLabel } from '../mexerica/chat/localAgentLabel.ts'
+import { shownEngineName } from '../mexerica/engine/builtInName.ts'
 
 import type { LocalRuntimeSummary } from '../types/runtime.ts'
 
@@ -45,10 +48,9 @@ export function agentTier(agent: NamedAgent, owner: ThisComputer): AgentTier {
 export function agentName(agent: NamedAgent, owner: ThisComputer): string {
   const tier = agentTier(agent, owner)
 
-  if (tier === 'cloud') return agent.label
-  if (tier === 'local') return agent.label
+  if (tier === 'cloud') return shownEngineName(agent.label)
 
-  return agent.label
+  return shownEngineName(shownLocalAgentLabel(agent.label, agent.local?.deviceLabel))
 }
 
 export type AgentTierGroup<T> = { tier: AgentTier; title: string; agents: T[] }

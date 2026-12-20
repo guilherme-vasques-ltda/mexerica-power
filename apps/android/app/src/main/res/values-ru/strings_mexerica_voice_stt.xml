@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Голос в текст</string>
+    <string name="mexerica_voice_stt_server">Стандартный диктант</string>
+    <string name="mexerica_voice_stt_help">Используется микрофоном в окне сообщений. Провайдер выставляет счет на ваш ключ и получает запись через этот сервер, который ничего не сохраняет.</string>
+    <string name="mexerica_voice_stt_needs_key">Добавьте голосовой ключ в Аккаунт &gt; Голос для микрофона.</string>
+    <string name="mexerica_voice_stt_key_broken">Ваш голосовой ключ перестал работать. Проверьте в Аккаунт &gt; Голос.</string>
+    <string name="mexerica_voice_stt_key_lost">Выбранный голосовой ключ не работает. Измените его в Аккаунт &gt; Голос.</string>
+    <string name="mexerica_voice_stt_limited">Слишком много запросов на преобразование голоса в текст. Повторите попытку позже.</string>
+    <string name="mexerica_voice_stt_audio_invalid">Этот формат записи не поддерживается.</string>
+    <string name="mexerica_voice_stt_too_large">Запись слишком длинная, чтобы ее можно было расшифровать.</string>
+    <string name="mexerica_voice_stt_refused">Этот ключ не может распознавать речь. Выберите другой в Аккаунт &gt; Голос.</string>
+    <string name="mexerica_voice_stt_dictation_note">С голосовым ключом записи идут провайдеру через этот сервер, который ничего не хранит.</string>
+</resources>

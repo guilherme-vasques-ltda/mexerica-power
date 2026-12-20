@@ -29,7 +29,7 @@
     <string name="box_create_failed">Impossible de créer l’ordinateur</string>
     <string name="box_refresh_failed">Impossible d’actualiser les ordinateurs. Réessayez.</string>
     <string name="box_resume_failed">Impossible de reprendre l’ordinateur. Réessayez.</string>
-    <string name="box_uncertain">La requête a peut-être abouti. Vérifiez Ordinateurs et environnements d’exécution avant de créer un autre ordinateur.</string>
+    <string name="box_uncertain">La requête a peut-être abouti. Vérifiez Ordinateurs et IA avant de créer un autre ordinateur.</string>
     <string name="box_visit">Visiter Mexerica</string>
     <string name="box_name">Nom</string>
     <string name="box_not_available">La création d’un ordinateur Mexerica n’est plus disponible pour cette équipe.</string>

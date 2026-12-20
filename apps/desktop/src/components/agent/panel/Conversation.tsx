@@ -5,10 +5,12 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
+import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
-import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
-
+import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
+import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
+import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
@@ -33,6 +35,11 @@ import { useTranscriptPageKeys } from './useTranscriptPageKeys'
 import type { ConversationProps } from './conversationProps'
 import type { Tab } from './model'
 
+const sessionHref = (teamId: string, agentSessionId: string) =>
+  pageLocationForNavigation(
+    emptyNavigation({ kind: 'team', teamId }, 'team.agent', { agentSessionId }),
+  ).href
+
 export function Conversation({
   tab,
   teamId,
@@ -45,6 +52,7 @@ export function Conversation({
   onOpenNuphosLink,
   onOpenAgentSettings,
   onEditMessage,
+  onSendPrompt,
   isTeamAdmin = false,
   onLoadEarlier,
   onMessageFeedback,
@@ -134,6 +142,8 @@ export function Conversation({
 
   // Reserve space above the messages for the floating page-mode controls.
   const hasHeaderOverlay = Boolean(onDockToSidebar)
+  const responseRevision = `${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`
+  const showAddons = Boolean(teamId && visible && !tab.foreign && !tab.readOnly && !tab.unsaved)
 
   return (
     <div className="relative flex-1 min-h-0">
@@ -189,20 +199,36 @@ export function Conversation({
             onMessageFeedback={onMessageFeedback}
             onRequestFeedbackComment={setFeedbackCommentFor}
           />
-          {teamId &&
-            visible &&
-            !tab.foreign &&
-            !tab.readOnly &&
-            !tab.unsaved &&
-            !tab.slackThread && (
-              <DirectBotPluginPlans
-                key={`${teamId}:${tab.sessionId}`}
+          {tab.berga && showAddons && teamId && currentUserId && (
+            <>
+              <BergaInlineProposals
+                key={`proposals:${teamId}:${tab.sessionId}`}
                 teamId={teamId}
+                userId={currentUserId}
                 sessionId={tab.sessionId}
                 visible={visible}
-                responseRevision={`${tab.messages.length}:${lastMsg?.id ?? ''}:${tab.streaming}`}
+                responseRevision={responseRevision}
+                onOpenSession={
+                  onOpenNuphosLink ? (id) => onOpenNuphosLink(sessionHref(teamId, id)) : undefined
+                }
               />
-            )}
+              <BergaVisualGuide
+                teamId={teamId}
+                userId={currentUserId}
+                visible={visible}
+                onAskBerga={onSendPrompt}
+              />
+            </>
+          )}
+          {showAddons && teamId && !tab.slackThread && (
+            <DirectBotPluginPlans
+              key={`${teamId}:${tab.sessionId}`}
+              teamId={teamId}
+              sessionId={tab.sessionId}
+              visible={visible}
+              responseRevision={responseRevision}
+            />
+          )}
         </ChatColumn>
       </div>
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />

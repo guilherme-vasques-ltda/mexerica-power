@@ -351,13 +351,18 @@ describe('Berga autopilot assisted scheduler', () => {
 
   test('disabled process flag prevents creating the scheduler timer', async () => {
     const prevFlag = process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+    const prevDirector = process.env.MEXERICA_BERGA_DIRECTOR
     const previous = config.mexericaBergaAutopilot
     const intervals = spyOn(globalThis, 'setInterval')
 
     try {
       delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+      delete process.env.MEXERICA_BERGA_DIRECTOR
       expect(mexericaBergaAutopilotConfig().schedulerEnabled).toBe(true)
+      expect(mexericaBergaAutopilotConfig().directorEnabled).toBe(true)
       process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = 'false'
+      // The same server loop also wakes the Director mode; both flags off means no timer.
+      process.env.MEXERICA_BERGA_DIRECTOR = 'false'
       config.mexericaBergaAutopilot = mexericaBergaAutopilotConfig()
       startAutopilotScheduler()
       expect(intervals).not.toHaveBeenCalled()
@@ -366,6 +371,8 @@ describe('Berga autopilot assisted scheduler', () => {
       config.mexericaBergaAutopilot = previous
       if (prevFlag === undefined) delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
       else process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = prevFlag
+      if (prevDirector === undefined) delete process.env.MEXERICA_BERGA_DIRECTOR
+      else process.env.MEXERICA_BERGA_DIRECTOR = prevDirector
       await stopAutopilotScheduler()
     }
   })

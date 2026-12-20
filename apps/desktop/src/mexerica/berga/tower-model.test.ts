@@ -6,9 +6,14 @@ import {
   filtered,
   filteredRequests,
   grouped,
+  isConcludedStep,
   liveStatus,
   mergePages,
+  pausedStepCount,
   pendingDecisions,
+  requestDisplayStatus,
+  requestNeedsYou,
+  stepProgress,
   tabCounts,
   towerRows,
   towerStatusOf,
@@ -93,6 +98,114 @@ test('a question counts once, whether the server or the Inbox reports it', () =>
 
   assert.equal(tabCounts(rows).needs, 2)
   assert.equal(tabCounts(rows).all, 2)
+})
+
+test('blocked, incomplete and handoff outcomes stay out of concluded progress', () => {
+  const at = '2026-12-19T12:00:00Z'
+  const outcome = (kind: 'done' | 'blocked' | 'incomplete' | 'handoff_needed') => ({
+    kind,
+    summary: 'Summary',
+    evidence: 'Evidence',
+    remaining: 'Next',
+    at,
+  })
+  const withOutcomes: BergaRequest = {
+    ...request,
+    steps: [
+      { sessionId: 'a', botId: 'b', title: 'Done', status: 'done', outcome: outcome('done') },
+      {
+        sessionId: 'b',
+        botId: 'b',
+        title: 'Blocked',
+        status: 'blocked',
+        outcome: outcome('blocked'),
+      },
+      {
+        sessionId: 'c',
+        botId: 'b',
+        title: 'Incomplete',
+        status: 'blocked',
+        outcome: outcome('incomplete'),
+      },
+      {
+        sessionId: 'd',
+        botId: 'b',
+        title: 'Handoff',
+        status: 'blocked',
+        outcome: outcome('handoff_needed'),
+      },
+      {
+        sessionId: 'e',
+        botId: 'b',
+        title: 'Mismatch',
+        status: 'done',
+        outcome: outcome('incomplete'),
+      },
+    ],
+  }
+
+  assert.deepEqual(
+    withOutcomes.steps.map((step) => isConcludedStep(step)),
+    [true, false, false, false, false],
+  )
+  assert.deepEqual(stepProgress(withOutcomes), { done: 1, total: 5 })
+  assert.deepEqual(stepProgress(request), { done: 1, total: 2 })
+})
+
+test('a failed request paused by outcomes needs the person; a real failure stays failed', () => {
+  const outcome = {
+    summary: 'Summary',
+    evidence: 'Evidence',
+    remaining: 'Next',
+    at: '2026-12-19T12:00:00Z',
+  }
+  const paused: BergaRequest = {
+    ...request,
+    status: 'failed',
+    steps: [
+      { botId: 'b', title: 'Blocked', status: 'blocked', outcome: { ...outcome, kind: 'blocked' } },
+      {
+        botId: 'b',
+        title: 'Incomplete',
+        status: 'blocked',
+        outcome: { ...outcome, kind: 'incomplete' },
+      },
+      {
+        botId: 'b',
+        title: 'Handoff',
+        status: 'blocked',
+        outcome: { ...outcome, kind: 'handoff_needed' },
+      },
+      { botId: 'b', title: 'Ready', status: 'ready', reasonCode: 'missing_outcome' },
+      { botId: 'b', title: 'Done', status: 'done', outcome: { ...outcome, kind: 'done' } },
+    ],
+  }
+
+  assert.equal(pausedStepCount(paused), 4)
+  assert.equal(requestNeedsYou(paused), true)
+  assert.equal(requestDisplayStatus(paused), 'attention')
+  assert.equal(tabCounts([], [paused]).needs, 1)
+  assert.equal(pendingDecisions({ ...page([]), requests: [paused] }), 1)
+
+  const failedStep: BergaRequest = {
+    ...paused,
+    steps: [...paused.steps, { botId: 'b', title: 'Failed', status: 'failed' }],
+  }
+  const stoppedStep: BergaRequest = {
+    ...paused,
+    steps: [...paused.steps, { botId: 'b', title: 'Stopped', status: 'stopped' }],
+  }
+  const noPause: BergaRequest = {
+    ...paused,
+    steps: [{ botId: 'b', title: 'Done', status: 'done' }],
+  }
+
+  assert.equal(requestNeedsYou(failedStep), false)
+  assert.equal(requestDisplayStatus(failedStep), 'failed')
+  assert.equal(requestNeedsYou(stoppedStep), false)
+  assert.equal(requestDisplayStatus(stoppedStep), 'failed')
+  assert.equal(requestNeedsYou(noPause), false)
+  assert.equal(requestDisplayStatus(noPause), 'failed')
 })
 
 test('search ignores accents and filters by executor, origin and tab', () => {

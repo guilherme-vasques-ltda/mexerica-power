@@ -1,10 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { asObject, connectSocket, decodeAudio, openSocket, playbackRate } from './live-transport.ts'
+import {
+  asObject,
+  captionLines,
+  connectSocket,
+  decodeAudio,
+  openSocket,
+  playbackRate,
+} from './live-transport.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
-import { liveInstructions, toolCall, toolSchema } from './live-tools-schema.ts'
+import { liveInstructions, toolCall, toolInstructions, toolSchema } from './live-tools-schema.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 
 const model = 'gpt-realtime-2.1'
+const transcriber = 'gpt-live-transcribe'
 const format = { type: 'audio/pcm', rate: playbackRate }
 
 export async function openaiClientSecret(key: string, signal: AbortSignal, send = fetch) {
@@ -27,7 +35,7 @@ export async function openaiClientSecret(key: string, signal: AbortSignal, send 
 }
 
 // OpenAI only accepts 24 kHz. Resample native 16 kHz PCM at the provider boundary.
-function pcm24(bytes: Uint8Array) {
+export function pcm24(bytes: Uint8Array) {
   const input = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const samples = bytes.length / 2
   const output = Buffer.alloc(Math.floor(samples * 1.5) * 2)
@@ -57,6 +65,7 @@ export async function connectOpenAI(
   let responding = false
   let interrupted = false
   let ready = false
+  const captions = captionLines(events)
   const channel = await connectSocket(
     config,
     socket('wss://api.openai.com/v1/realtime?model=' + model, [
@@ -70,13 +79,14 @@ export async function connectOpenAI(
         type: 'session.update',
         session: {
           type: 'realtime',
-          instructions: liveInstructions,
+          instructions: `${liveInstructions} ${toolInstructions}`,
           output_modalities: [config.voiceEnabled ? 'audio' : 'text'],
           ...(config.voiceEnabled
             ? {
                 audio: {
                   input: {
                     format,
+                    transcription: { model: transcriber },
                     turn_detection: { type: 'server_vad', interrupt_response: true },
                   },
                   output: { format },
@@ -109,7 +119,21 @@ export async function connectOpenAI(
           interrupted = false
         }
         if (message.type === 'input_audio_buffer.speech_started') wire.voice()
+        if (message.type === 'conversation.item.input_audio_transcription.completed')
+          captions.add('user', message.transcript, true)
+        if (!interrupted) {
+          if (
+            message.type === 'response.output_audio_transcript.delta' ||
+            message.type === 'response.output_text.delta'
+          )
+            captions.add('model', message.delta)
+          if (message.type === 'response.output_audio_transcript.done')
+            captions.add('model', message.transcript, true)
+          if (message.type === 'response.output_text.done')
+            captions.add('model', message.text, true)
+        }
         if (message.type === 'response.done') {
+          captions.end()
           responding = false
           interrupted = false
           wire.done()
@@ -135,14 +159,14 @@ export async function connectOpenAI(
         if (call)
           void wire
             .tool(call)
-            .then((ok) => {
+            .then((outcome) => {
               if (
                 wire.send({
                   type: 'conversation.item.create',
                   item: {
                     type: 'function_call_output',
                     call_id: call.id,
-                    output: JSON.stringify({ ok }),
+                    output: JSON.stringify(outcome),
                   },
                 })
               )

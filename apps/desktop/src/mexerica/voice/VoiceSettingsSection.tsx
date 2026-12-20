@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
+import { VoiceBlocksScreen } from './blocks/VoiceBlocksScreen'
 import { keysOnlyToRemove } from './contract'
 import { LiveCallSetting } from './LiveCallSetting'
 import { VOICE_PROVIDER_INFO } from './providers'
@@ -130,7 +131,7 @@ function LiveVoiceRow({
   )
 }
 
-export function VoiceSettingsSection({ userId }: { userId: string }) {
+export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamId?: string }) {
   const voice = useVoiceCapabilities(userId)
   const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
@@ -143,6 +144,18 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
       onRetry={saved.retry}
     />
   )
+
+  if (voice?.settingsV2)
+    return (
+      <VoiceBlocksScreen
+        userId={userId}
+        teamId={teamId}
+        voice={voice}
+        keys={keys}
+        intro={<VoiceIntro voice={voice} />}
+        removable={removable}
+      />
+    )
 
   // A provider picked earlier keeps the choice reachable, so the person can go back to standard
   // dictation even where the server no longer offers voice to text.
