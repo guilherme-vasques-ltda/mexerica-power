@@ -97,8 +97,14 @@ export function mountSpeechRoute(
     const upstream = meteredVoiceUpstream(deps.upstream, () => {
       accepted = true
     })
+    const checkKey = async () => {
+      if ((await workingKey(userId, provider)).revision !== stored.revision)
+        throw new AppError(409, 'voice_key_missing', 'The voice key changed; try again')
+      signal.throwIfAborted()
+    }
 
     await options?.reserve?.()
+    await checkKey()
     const at = deps.now()
 
     try {
@@ -112,6 +118,10 @@ export function mountSpeechRoute(
         choice,
       ).catch(route.markIfRefused(stored))
 
+      await checkKey().catch(async (error: unknown) => {
+        if (audio?.body instanceof ReadableStream) await audio.body.cancel().catch(() => {})
+        throw error
+      })
       return audio
     } finally {
       if (accepted)

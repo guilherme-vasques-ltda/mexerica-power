@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { parseVoiceCapabilities } from './contract.ts'
 import { sendTake, TakeDiscarded } from './dictation-take.ts'
 import { saveVoiceToText, savedVoiceToText, voiceToTextAccount } from './voice-to-text.ts'
 
@@ -103,6 +104,32 @@ test('a take discarded while the offer is read sends nothing', async () => {
 
   await assert.rejects(take, TakeDiscarded)
   assert.deepEqual(sent, [])
+})
+
+test('personal dictation enables hints only when the server offers a known version', async () => {
+  for (const version of [undefined, 1, 2]) {
+    const { deps, release } = harness('https://a.example')
+    const sent: (1 | undefined)[] = []
+
+    release()
+    await sendTake(
+      {
+        ...deps,
+        offer: async () => ({
+          voice: parseVoiceCapabilities({ voice: { ...voice, dictationHints: version } }),
+          keys,
+          unknown: false,
+        }),
+        provider: async (_as, _provider, _file, _prompt, _revision, hints) => void sent.push(hints),
+      },
+      undefined,
+      file,
+      'Mexerica',
+      () => false,
+    )
+
+    assert.deepEqual(sent, [version === 1 ? 1 : undefined])
+  }
 })
 
 test('a window whose account is not the one the app sends under sends nothing', async () => {

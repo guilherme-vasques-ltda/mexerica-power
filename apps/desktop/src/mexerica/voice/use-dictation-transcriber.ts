@@ -4,7 +4,7 @@ import { dictationReserveProvider } from '../../../shared/mexerica/voice/voice-r
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { sendTake, TakeDiscarded } from './dictation-take'
@@ -23,20 +23,15 @@ import {
 } from './voice-to-text'
 
 import type { VoiceCapabilities } from './contract'
-import type { DictationKey, SpeechToText } from './dictation-offer'
+import type { DictationKey } from './dictation-offer'
 import type { Recording } from './dictation-take'
 import type { SavedKey } from './saved-keys'
 
-async function transcribeTake(
-  account: string,
-  provider: SpeechToText,
-  take: Recording,
-  prompt?: string,
-  reserveRevision?: string,
-  signal?: AbortSignal,
+async function interruptibleTake<T>(
+  invoke: (requestId?: string) => Promise<T>,
+  signal: AbortSignal | undefined,
 ) {
-  if (!reserveRevision || !signal)
-    return window.api.mexericaTranscribe(account, provider, take, prompt)
+  if (!signal) return invoke()
   if (signal.aborted) throw new TakeDiscarded()
   const requestId = crypto.randomUUID()
   const stop = () => {
@@ -45,14 +40,10 @@ async function transcribeTake(
 
   signal.addEventListener('abort', stop, { once: true })
   try {
-    return await window.api.mexericaTranscribe(
-      account,
-      provider,
-      take,
-      prompt,
-      reserveRevision,
-      requestId,
-    )
+    const result = await invoke(requestId)
+
+    if (signal.aborted) throw new TakeDiscarded()
+    return result
   } finally {
     signal.removeEventListener('abort', stop)
   }
@@ -137,8 +128,20 @@ export function useDictationTranscriber() {
           nuphos: (team, take, words) => api.voiceTranscribe(team, take, words),
           nuphosAs: (as, team, take, words) =>
             window.api.mexericaTranscribeAsNuphos(as, team, take, words),
-          provider: (as, provider, take, words, reserveRevision) =>
-            transcribeTake(as, provider, take, words, reserveRevision, signal),
+          provider: (as, provider, take, words, reserveRevision, hintsVersion) =>
+            interruptibleTake(
+              (requestId) =>
+                window.api.mexericaTranscribe(
+                  as,
+                  provider,
+                  take,
+                  words,
+                  reserveRevision,
+                  requestId,
+                  hintsVersion === 1 ? locale : undefined,
+                ),
+              signal,
+            ),
           reserve: signal
             ? (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider)
             : undefined,
@@ -151,7 +154,11 @@ export function useDictationTranscriber() {
               )
           },
           server: (as, team, take, words) =>
-            window.api.mexericaTranscribeOnServer(as, team, take, words),
+            interruptibleTake(
+              (requestId) =>
+                window.api.mexericaTranscribeOnServer(as, team, take, words, requestId),
+              signal,
+            ),
           toWav: museWav,
         },
         teamId,

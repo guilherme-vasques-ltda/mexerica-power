@@ -48,6 +48,7 @@ export type VoiceCapabilities = {
   audioTools?: AudioToolsOffer<VoiceProvider>
   /** Dictation providers added later; without it only \`stt\` dictates. */
   dictation?: DictationOffer
+  dictationHints?: 1
   /** The month's use and approximate cost, under /cost; without it no cost shows. */
   cost?: 1
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
@@ -201,6 +202,7 @@ export function offerForOrigin(
   const {
     relay: _relay,
     dictation: _dictation,
+    dictationHints: _dictationHints,
     botVoiceAreas: _botVoiceAreas,
     reserve: _reserve,
     ...rest
@@ -251,6 +253,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(reserve && { reserve }),
     ...(audioTools ? { audioTools } : {}),
     ...(dictation ? { dictation } : {}),
+    ...(voice.dictationHints === 1 ? { dictationHints: 1 as const } : {}),
     ...(voice.cost === 1 ? { cost: 1 as const } : {}),
   }
 }

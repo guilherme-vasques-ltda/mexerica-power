@@ -70,6 +70,7 @@ export const SPEECH: Record<
           text,
           voice_id: choice.voice,
           language: 'auto',
+          text_normalization: true,
           output_format: { codec: 'mp3' },
           ...(choice.tuning?.speed === undefined ? {} : { speed: choice.tuning.speed }),
         }),
@@ -141,6 +142,8 @@ const tooLarge = () =>
 
 /** What a provider's refusal means, in our own codes; the provider's own text is never read. */
 export function providerRefusal(status: number, provider: VoiceProvider): AppError {
+  if (status === 403 && provider === 'xai')
+    return new AppError(422, 'voice_voice_unavailable', 'This voice is not available')
   if (status === 401 || status === 403)
     return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
   if (status === 402)
@@ -240,19 +243,25 @@ export async function synthesize(
 }> {
   if (provider === 'meta') throw new AppError(404, 'not_found', 'Unknown voice provider')
   const { url, init } = SPEECH[provider].request(key, text, choice)
+  const timeout = AbortSignal.timeout(SPEECH_TIMEOUT_MS)
+  const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout
   let response: Response
 
+  signal?.throwIfAborted()
   try {
     response = await upstream(url, {
       ...init,
       redirect: 'error',
       // As long as the apps wait, so audio still on its way is never thrown away.
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(SPEECH_TIMEOUT_MS)])
-        : AbortSignal.timeout(SPEECH_TIMEOUT_MS),
+      signal: deadline,
     })
   } catch {
+    signal?.throwIfAborted()
     throw unreachable()
+  }
+  if (signal?.aborted) {
+    await response.body?.cancel().catch(() => undefined)
+    signal.throwIfAborted()
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
@@ -268,6 +277,7 @@ export async function synthesize(
   }
   if (provider !== 'google') return { body: capped(response.body, maxBytes), type: 'audio/mpeg' }
   const raw = await readCapped(response.body, maxBody)
+  signal?.throwIfAborted()
   const json = (() => {
     try {
       return JSON.parse(Buffer.from(raw).toString('utf8')) as unknown
