@@ -102,8 +102,10 @@ async function fakeScreen(dark: boolean): Promise<Uint8Array<ArrayBuffer>> {
     ['Pão de forma', '1 un.', false],
     ['Café', '250 g', false],
   ] as const
+
   items.forEach(([name, qty, done], index) => {
     const y = 170 + index * 74
+
     ctx.fillStyle = card
     ctx.beginPath()
     ctx.roundRect(16, y, w - 32, 62, 14)
