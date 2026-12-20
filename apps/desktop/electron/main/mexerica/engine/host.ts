@@ -5,7 +5,6 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import {
   bindingSession,
-  claimToolCall,
   encode,
   isManaged,
   readBinding,
@@ -13,14 +12,15 @@ import {
   runtimeBinding,
   unavailable,
 } from './bindings.ts'
+import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { turnHistory } from './responses-history.ts'
-import { inspectWorker, runTurn } from './turn.ts'
+import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
+import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
@@ -227,68 +227,24 @@ export class EngineHost {
     }
   }
 
-  private async execute(id: string, turn: Turn) {
+  async turnWithToolExchange(
+    id: string,
+    turn: Omit<Turn, 'grant' | 'tools'>,
+    adapter: NativeToolAdapter,
+  ) {
+    await this.execute(id, turn, adapter)
+  }
+
+  private async execute(id: string, turn: Turn, adapter?: NativeToolAdapter) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
     const ready = await this.ready(id, turn)
-    const { account, home, bytes, connection, binding, check, session, tools } = ready
-    const slot = turn.revision ? turn.conversation : ''
 
-    if (session.active.has(slot)) throw unavailable()
-    const controller = new AbortController()
-    const signals = [controller.signal]
-
-    if (turn.signal) signals.push(turn.signal)
-    if (turn.grant) signals.push(turn.grant.signal)
-    const signal = AbortSignal.any(signals)
-    const current = () => {
-      signal.throwIfAborted()
-      check()
-    }
-    const key = async () => {
-      current()
-      const saved = await readBinding(this.options.keys, account)
-
-      current()
-      if (saved.revision !== binding.revision) return null
-      const value = await connection.key()
-
-      current()
-
-      return value
-    }
-    const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
-    const history = turnHistory(ready, turn, allowedTools)
-
-    session.active.set(slot, controller)
-    try {
-      current()
-      const reply = await runTurn(
-        {
-          protocol: connection.protocol,
-          model: connection.model,
-          home,
-          bytes,
-          signal,
-          monitorAccount: this.options.monitorAccount?.(),
-          key,
-          tools: allowedTools,
-          ...history.launch,
-          claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
-          check: current,
-        },
-        connection.baseUrl,
-        turn,
-      )
-
-      current()
-      session.tokens += reply.tokens
-
-      return history.finish(reply)
-    } finally {
-      session.active.delete(slot)
-      controller.abort()
-    }
+    return executeTurn(ready, turn, {
+      adapter,
+      currentBinding: () => readBinding(this.options.keys, ready.account),
+      monitorAccount: () => this.options.monitorAccount?.(),
+    })
   }
 
   close() {
