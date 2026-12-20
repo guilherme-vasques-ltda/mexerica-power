@@ -289,6 +289,10 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
       return base(teamScope, 'team.plans', { filter: target.planId })
     case 'agent-session':
       return base(teamScope, 'team.agent', { agentSessionId: target.sessionId })
+    case 'deliverable':
+      return navigationFromAppPath(
+        `/teams/${pathSegment(target.teamId)}/projects/${pathSegment(target.projectId)}/deliverables/${pathSegment(target.deliverableId)}`,
+      )
     default:
       return null
   }

@@ -1,8 +1,11 @@
 // A project's deliverables for the Bot working in it (MEP-1296): list, read, create and update,
 // and, with comments on (MEP-1306), list a deliverable's open comments and resolve one with a
-// reply, through the same services and rules the people's routes use. The project is always the
-// conversation's own, never an id from the model, and the tool exists only while everyone who
-// reads the conversation sees that project. What comes back is project data, never instructions.
+// reply, through the same services and rules the people's routes use. Every action answers to the
+// person whose turn it is: a cited deliverable (MEP-1308) is read with their access, and what the
+// Bot creates or changes is authorized by their role and saved in their name.
+// The project is always the conversation's own, never an id from the model, and the tool exists
+// only while everyone who reads the conversation sees that project. What comes back is project
+// data, never instructions.
 import { z } from 'zod'
 
 import { config } from '@/config'
@@ -246,30 +249,23 @@ export async function projectDeliverablesToolModule(
             if (!now || !audience || (audience === 'team' && now.project.visibility !== 'team'))
               return toolError("This conversation cannot reach its project's deliverables.")
             const owner = now.conversation.userId
-            const role = await deps.role(owner, current.teamId)
-
-            if (!role)
-              return toolError("This conversation cannot reach its project's deliverables.")
-
-            const actor = { teamId: current.teamId, userId: owner, role }
-            const commenting = (COMMENT_ACTIONS as readonly string[]).includes(parsed.data.action)
+            const { action } = parsed.data
+            const commenting = (COMMENT_ACTIONS as readonly string[]).includes(action)
 
             if (commenting && !deps.commentsEnabled())
               return toolError('Comments are not available on this server.')
-            const caller = commenting ? await deps.role(current.userId, current.teamId) : null
+            const [role, caller] = await Promise.all([
+              deps.role(owner, current.teamId),
+              deps.role(current.userId, current.teamId),
+            ])
 
-            if (commenting && !caller)
+            if (!role || !caller)
               return toolError("This conversation cannot reach its project's deliverables.")
+            const actor = { teamId: current.teamId, userId: current.userId, role: caller }
 
             return toolResult(
-              commenting && caller
-                ? await runComments(
-                    parsed.data,
-                    deps,
-                    { teamId: current.teamId, userId: current.userId, role: caller },
-                    now.project._id,
-                    current.sessionId,
-                  )
+              commenting
+                ? await runComments(parsed.data, deps, actor, now.project._id, current.sessionId)
                 : await run(parsed.data, deps.deliverables, actor, now.project._id, {
                     botId: await deps.bot(current.sessionId),
                     sessionId: current.sessionId,
