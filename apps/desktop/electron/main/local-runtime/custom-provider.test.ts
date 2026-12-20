@@ -6,12 +6,15 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { isCompatibleConnection } from '../mexerica/compatible-connection.ts'
+
 import { prepareClaudeHome, prepareIsolatedAgentHome } from './agent-home.ts'
 import { openabConfigToml, openabEnv } from './config.ts'
 import { codexProviderConfig, prepareCodexCatalog } from './custom-provider-codex.ts'
 import { withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import {
   checkCustomProvider,
+  compatibleStore,
   customProviderLaunch,
   parseCustomProvider,
   readCustomProviders,
@@ -152,6 +155,72 @@ globalThis.fetch = (input, init) =>
   String(input).startsWith('http://127.0.0.1:')
     ? realFetch(input, init)
     : Promise.resolve(new Response('{}', { status: 400 }))
+
+test('a Claude sign-in cannot be saved, checked or reused as a compatible API key', async (t) => {
+  const dir = tempDir(t)
+  const store = memoryStore()
+  const base = { ...gateway, type: 'anthropic-messages', name: 'Fixture' }
+  const signIn = 'sk-ant-oat01-fixture-not-a-credential'
+  const rejected = /API key/u
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ data: [] }))
+
+  for (const type of ['anthropic-messages', 'openai-chat']) {
+    const value = { ...base, type, apiKey: signIn }
+
+    await assert.rejects(checkCustomProvider(store, dir, 'opencode', value), rejected)
+    await assert.rejects(saveCustomProvider(store, dir, 'opencode', value), rejected)
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+  assert.equal(store.items.size, 0)
+
+  const apiKey = 'sk-ant-api03-fixture-not-a-credential'
+
+  await saveCustomProvider(store, dir, 'opencode', { ...base, apiKey })
+  const [account, stored] = [...store.items][0]
+
+  store.items.set(account, stored.replace(apiKey, signIn))
+  await assert.rejects(checkCustomProvider(store, dir, 'opencode', base), rejected)
+  await assert.rejects(
+    customProviderLaunch(store, 'opencode', path.join(dir, 'opencode-home')),
+    rejected,
+  )
+  assert.equal(fetch.mock.callCount(), 0)
+  assert.equal(store.items.size, 1)
+})
+
+test('revoking a compatible connection invalidates a credential read already in flight', async (t) => {
+  const dir = tempDir(t)
+  const store = memoryStore()
+
+  await saveCustomProvider(store, dir, 'opencode', {
+    ...gateway,
+    name: 'Fixture',
+    apiKey: 'fixture-compatible-key',
+    type: 'anthropic-messages',
+  })
+  const saved = readCustomProviders(dir).opencode
+
+  assert.ok(isCompatibleConnection(saved))
+  const get = store.get
+  let resolve!: () => void
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+
+  store.get = async (account) => {
+    const key = await get(account)
+
+    await promise
+
+    return key
+  }
+  const reading = compatibleStore(store, dir).read(saved)
+
+  await saveCustomProvider(store, dir, 'opencode', null)
+  resolve()
+
+  assert.equal(await reading, null)
+})
 
 test('Codex refuses a provider that does not serve the Responses API, asked with its key', async (t) => {
   const dir = tempDir(t)
