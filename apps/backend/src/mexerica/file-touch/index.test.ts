@@ -39,6 +39,34 @@ test.each([
   },
 )
 
+test.each([[undefined], [[20, 20]]] satisfies [LineRange | undefined][])(
+  'keeps possible overlap after compacting a recent range %j and expires the summary',
+  (range) => {
+    let now = 1_000_000
+    const index = new FileTouchIndex(() => now)
+    const readerScope = scope('reader')
+    const reader = index.start(readerScope, defer, () => false)
+    const writer = index.start(scope('writer'), defer)
+    const write = { mode: 'write', path: 'a.ts', range: [20, 20] } as const
+
+    reader.record({ mode: 'read', path: 'a.ts', range })
+    now += 1
+    reader.record({ mode: 'read', path: 'a.ts', range: [1, 1] })
+    now += 60_000
+    for (let line = 2; line <= 8; line++)
+      reader.record({ mode: 'read', path: 'a.ts', range: [line, line] })
+    writer.record(write)
+    const pending = index.pending(readerScope)
+
+    expect(pending?.text).toContain('Possible overlap: "a.ts"')
+    pending?.accepted()
+    now += 60_000
+    index.expire()
+    writer.record(write)
+    expect(index.pending(readerScope)?.text).toContain('Different lines in the same file: "a.ts"')
+  },
+)
+
 test('scopes warnings by team, runtime, route, worktree, owner and acting user', () => {
   const index = new FileTouchIndex()
   const variants = [

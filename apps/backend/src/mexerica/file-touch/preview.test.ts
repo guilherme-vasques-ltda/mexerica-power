@@ -149,7 +149,7 @@ test('a completed edit steers the reader’s exact running turn with the file an
   }
 })
 
-test('fallback carries no owner-direct authority and is consumed only when the next prompt is admitted', async () => {
+test.each([false, true])('consumes an accepted fallback (cancelled: %s)', async (cancelled) => {
   const reader = fileTouchIndex.start(
     scope,
     async () => 'discard',
@@ -168,7 +168,8 @@ test('fallback carries no owner-direct authority and is consumed only when the n
     runtime: { workingDirectory: scope.root },
   } as TeamSession
   const revoke = mock(async () => false)
-  const args = { userId: scope.actorId, turnKey: 'next-turn', signal: new AbortController().signal }
+  const controller = new AbortController()
+  const args = { userId: scope.actorId, turnKey: 'next-turn', signal: controller.signal }
 
   try {
     reader.record({ mode: 'read', path: 'sample.ts' })
@@ -193,6 +194,10 @@ test('fallback carries no owner-direct authority and is consumed only when the n
 
     expect(await accepted?.lead()).toContain('"sample.ts"')
     expect(fileTouchIndex.pending(scope)).toBeDefined()
+    if (cancelled) {
+      activeTurn.cancelled = true
+      controller.abort()
+    }
     accepted?.accepted()
     expect(fileTouchIndex.pending(scope)).toBeUndefined()
     accepted?.stop()

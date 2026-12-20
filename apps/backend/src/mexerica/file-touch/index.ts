@@ -206,7 +206,11 @@ export class FileTouchIndex {
         (mode !== touch.mode || range?.[0] !== touch.range?.[0] || range?.[1] !== touch.range?.[1]),
     )
 
-    users.set(session, [...history.slice(1 - MAX_RANGES), { ...touch, at }])
+    const retained = history.slice(1 - MAX_RANGES)
+    const summary = retained[0]
+
+    if (history.length >= MAX_RANGES && summary) retained[0] = { ...summary, range: undefined }
+    users.set(session, [...retained, { ...touch, at }])
     if (touch.mode === 'read') return
     for (const [other, entries] of users) {
       if (other === session || !other.active) continue

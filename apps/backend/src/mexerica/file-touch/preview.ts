@@ -176,8 +176,8 @@ export function prepareFileTouchTurn(
       return notice.text
     },
     accepted() {
-      if (!active()) return
       pending?.accepted()
+      if (!active()) return
       handle = fileTouchIndex.start(
         scope,
         (text) =>
