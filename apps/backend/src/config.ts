@@ -27,11 +27,13 @@ import {
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
+import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
+import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
@@ -118,6 +120,7 @@ export const config = {
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
+  mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
@@ -135,6 +138,7 @@ export const config = {
   mexericaXBot: mexericaXBotConfig(),
   mexericaSupportTickets: mexericaSupportTicketsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),
+  mexericaGithubAccountRules: mexericaGithubAccountRulesConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),

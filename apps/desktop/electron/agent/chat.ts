@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../main/i18n.ts'
+import { rememberConversationFolder } from '../mexerica/checkpoints/electron.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
 import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
 
@@ -136,6 +137,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         runtimeId: args.runtimeId,
         path: args.workspace?.path,
       })
+      rememberConversationFolder(args.workspace?.path)
     } catch {
       emit({
         type: 'error',

@@ -26,7 +26,7 @@
     "src",
     "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
-    "test-fixtures/mobile-simulator/*.tsx",
+    "test-fixtures/activity-detail/*.tsx",
     "test-fixtures/whats-new/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",
@@ -54,6 +54,7 @@
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",
     "test-fixtures/connect-ai/*.tsx",
+    "test-fixtures/mobile-simulator/*.tsx",
     "test-fixtures/effort-shortcuts/*.tsx",
     "test-fixtures/window-capture/*.tsx"
   ],
