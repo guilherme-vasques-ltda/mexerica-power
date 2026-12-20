@@ -3,9 +3,11 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
-import { InboxResults } from '../../mexerica/search/InboxResults'
-import { openInboxQuestion, useInboxMatches } from '../../mexerica/search/inboxSearch'
+import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
 import { filterShows, splitSessions } from '../../mexerica/search/searchFilter'
+import { useInboxMatches } from '../../mexerica/search/inboxSearch'
+import { SearchResultsFooter, UnifiedSearchExtras } from '../../mexerica/search/UnifiedSearchExtras'
+import { useMessageSearch } from '../../mexerica/search/useMessageSearch'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
 import { ChatIcon } from '../channels/channelParts'
@@ -15,7 +17,7 @@ import { searchPreview } from './matchedResource'
 import { PaletteCommandRows } from './PaletteCommandRows'
 import { matchPaletteCommands } from './paletteCommands'
 import { kindOf, metaFor, trackOpened } from './searchResultMeta'
-import { GroupLabel, ResultSkeleton } from './searchResultParts'
+import { GroupLabel } from './searchResultParts'
 import { SearchResultRow } from './SearchResultRow'
 import { useSearchResults } from './useSearchResults'
 
@@ -75,9 +77,17 @@ export function SearchResults({
     query,
     mode === 'sessions' && !owner && filterShows(filter, 'inbox'),
   )
+  const messages = useMessageSearch({
+    teamId,
+    query,
+    ownerId: owner?.id,
+    enabled: mode === 'sessions' && filterShows(filter, 'messages'),
+  })
   const resultCount =
-    mode === 'people' ? results.people.length : sessions.ordered.length + inbox.length
-  const busy = pending || results.loading
+    mode === 'people'
+      ? results.people.length
+      : sessions.ordered.length + inbox.length + messages.hits.length
+  const busy = pending || results.loading || (filter === 'messages' && messages.loading)
   // Commands are local, so they stay usable while only the sessions load.
   const count = commands.length + (busy ? 0 : resultCount)
   const selectedIndex = Math.min(selected, Math.max(0, count - 1))
@@ -105,12 +115,17 @@ export function SearchResults({
         trackOpened('person', selectedIndex, 'keyboard', query)
         onChoosePerson(results.people[selectedIndex])
       } else if (selectedIndex - commands.length >= sessions.ordered.length) {
-        trackOpened('inbox', selectedIndex, 'keyboard', query)
-        openInboxQuestion(
+        openExtraSearchByIndex({
+          extraIndex: selectedIndex - commands.length - sessions.ordered.length,
+          selectedIndex,
           teamId,
-          inbox[selectedIndex - commands.length - sessions.ordered.length],
+          query,
+          beside: action === 'beside',
+          inbox,
+          messageHits: messages.hits,
+          onOpen,
           onCommand,
-        )
+        })
       } else {
         const result = sessions.ordered[selectedIndex - commands.length]
 
@@ -141,6 +156,8 @@ export function SearchResults({
     results.people,
     sessions.ordered,
     inbox,
+    messages.hits,
+    teamId,
     selectedIndex,
   ])
 
@@ -245,55 +262,33 @@ export function SearchResults({
           mode === 'sessions' &&
           sessions.tasks.map((result, index) => sessionRow(result, sessions.chats.length + index))}
         {!busy && (
-          <InboxResults
+          <UnifiedSearchExtras
             listId={listId}
-            questions={inbox}
-            first={commands.length + sessions.ordered.length}
-            selectedIndex={selectedIndex}
+            teamId={teamId}
             query={query}
+            firstIndex={commands.length + sessions.ordered.length}
+            selectedIndex={selectedIndex}
+            inbox={inbox}
+            messages={messages}
             onSelect={setSelected}
-            onOpen={(question, at) => {
-              trackOpened('inbox', at, 'mouse', query)
-              openInboxQuestion(teamId, question, onCommand)
-            }}
+            onOpen={onOpen}
+            onCommand={onCommand}
           />
         )}
       </div>
-      {busy && <ResultSkeleton />}
-      <div role="status" className="px-4 text-sm text-secondary">
-        {busy && <span className="sr-only">{t('Searching…')}</span>}
-        {!busy && !results.error && resultCount === 0 && (
-          <p className="py-5">
-            {results.recent
-              ? t('Bots and tasks you open will appear here. Type to search your team.')
-              : mode === 'people'
-                ? t('No people found. Try another name or email.')
-                : t('No Bots or tasks found. Try another search or clear the person filter.')}
-          </p>
-        )}
-        {!busy && results.error && (
-          <p className="py-4">
-            {t('Some results could not be loaded.')}{' '}
-            <button className="text-main underline" onClick={results.retry}>
-              {t('Retry')}
-            </button>
-          </p>
-        )}
-      </div>
-      {!busy && results.hasMore && (
-        <button
-          className="mb-3 w-full py-2 text-xs text-secondary hover:text-main disabled:opacity-50"
-          disabled={results.loadingMore}
-          onClick={() => void results.loadMore()}
-        >
-          {results.loadingMore ? t('Loading…') : t('Load more Bots and tasks')}
-        </button>
-      )}
-      {!busy && mode === 'people' && count > 0 && (
-        <p className="px-4 pb-3 text-xs text-secondary">
-          {t('Choose a teammate, then search within their Bots and tasks.')}
-        </p>
-      )}
+      <SearchResultsFooter
+        busy={busy}
+        messagesLoading={messages.loading}
+        error={results.error}
+        recent={results.recent}
+        mode={mode}
+        resultCount={resultCount}
+        count={count}
+        hasMore={results.hasMore}
+        loadingMore={results.loadingMore}
+        onRetry={results.retry}
+        onLoadMore={() => void results.loadMore()}
+      />
     </div>
   )
 }
