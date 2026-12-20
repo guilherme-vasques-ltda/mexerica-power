@@ -1,22 +1,15 @@
-import { plainInline, pickRailTurns } from '../../components/agent/panel/railTurns.ts'
+import { plainInline } from '../../components/agent/panel/railTurns.ts'
 
-import type { Message } from '../../components/agent/panel/model.ts'
-
-/** Fewer items than this fit at a glance; the map would only add noise. */
+/** Fewer headings than this fit at a glance; the map would only add noise. */
 export const MIN_MINIMAP_ITEMS = 3
 
 export type MinimapItem = {
   id: string
   title: string
-  level?: 1 | 2 | 3
+  level: 1 | 2 | 3
 }
 
 export type ActiveRect = { top: number; bottom: number } | null
-
-/** One item per user request, in the order the person wrote them. */
-export function extractConversationItems(messages: readonly Message[]): MinimapItem[] {
-  return pickRailTurns([...messages]).map((turn) => ({ id: turn.id, title: turn.title }))
-}
 
 type Fence = { char: string; length: number; rest: string }
 
@@ -77,12 +70,7 @@ export function extractDocumentHeadings(markdown: string): MinimapItem[] {
     const marker = fenceMarker(line)
 
     if (fence) {
-      if (
-        marker &&
-        marker.char === fence.char &&
-        marker.length >= fence.length &&
-        marker.rest.trim() === ''
-      )
+      if (marker?.char === fence.char && marker.length >= fence.length && marker.rest.trim() === '')
         fence = null
       continue
     }

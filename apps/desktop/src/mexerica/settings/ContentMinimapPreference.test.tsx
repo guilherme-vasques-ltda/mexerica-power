@@ -13,10 +13,10 @@ const browser: Record<string, unknown> = {
   IS_REACT_ACT_ENVIRONMENT: true,
 }
 
-for (const key of Object.getOwnPropertyNames(dom))
-  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
-for (const [key, value] of Object.entries(browser))
-  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+for (const name of Object.getOwnPropertyNames(dom))
+  if (!(name in globalThis)) browser[name] = Reflect.get(dom, name)
+for (const [name, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
 
 const { ContentMinimapPreference } = await import('./ContentMinimapPreference')
 const { setContentMinimapEnabled, CONTENT_MINIMAP_KEY } = await import('../minimap/preference')
@@ -36,9 +36,9 @@ test('the Appearance switch starts on and saves the local preference', async () 
 
   await act(() => root.render(createElement(ContentMinimapPreference)))
   const control = container.querySelector('[role="switch"]') as HTMLElement
-  const phrase = 'Shows a map to jump to any part of a long conversation or document.'
+  const phrase = 'Shows a map to jump to any part of a long document.'
 
-  assert.equal(container.querySelector('legend')?.textContent, 'Conversations')
+  assert.equal(container.querySelector('legend')?.textContent, 'Documents')
   assert.ok(container.textContent?.includes(phrase))
   assert.equal(control.getAttribute('aria-label'), phrase)
   assert.equal(control.getAttribute('aria-checked'), 'true')

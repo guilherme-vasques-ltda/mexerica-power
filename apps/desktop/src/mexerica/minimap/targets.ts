@@ -21,22 +21,6 @@ export function findScrollContainer(node: HTMLElement | null): HTMLElement | nul
   return null
 }
 
-export function conversationTargets(
-  root: HTMLElement | null,
-  items: readonly MinimapItem[],
-): (HTMLElement | null)[] {
-  if (!root) return items.map(() => null)
-  const byId = new Map<string, HTMLElement>()
-
-  for (const node of root.querySelectorAll<HTMLElement>('[data-message-id]')) {
-    const id = node.dataset.messageId
-
-    if (id && !byId.has(id)) byId.set(id, node)
-  }
-
-  return items.map((item) => byId.get(item.id) ?? null)
-}
-
 const headingText = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase()
 
 export function documentTargets(
@@ -55,7 +39,7 @@ export function documentTargets(
     for (let at = cursor; at < headings.length; at += 1) {
       const heading = headings.at(at)
 
-      if (heading && headingText(heading.textContent ?? '') === wanted) {
+      if (heading && headingText(heading.textContent) === wanted) {
         cursor = at + 1
 
         return heading

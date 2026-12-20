@@ -1,39 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import {
-  activeIndexAt,
-  extractConversationItems,
-  extractDocumentHeadings,
-  MIN_MINIMAP_ITEMS,
-} from './extract.ts'
-
-import type { Message } from '../../../components/agent/panel/model.ts'
-
-const msg = (id: string, role: Message['role'], text: string, extra: Partial<Message> = {}) =>
-  ({ id, role, parts: text ? [{ type: 'text', text }] : [], ...extra }) as Message
-
-test('conversation items are the user requests, in order, as readable lines', () => {
-  const transcript = [
-    msg('a0', 'assistant', 'Resumed'),
-    msg('u1', 'user', 'Deploy staging\nwith the new chart'),
-    msg('a1', 'assistant', 'Deployed **staging**.'),
-    msg('u2', 'user', '## Why is **prod** down?\n\nMore detail'),
-    msg('u3', 'user', 'approve', { turnKind: 'plan-approval' }),
-    msg('u4', 'user', ''),
-  ]
-
-  assert.deepEqual(
-    extractConversationItems(transcript).map((item) => [item.id, item.title]),
-    [
-      ['u1', 'Deploy staging'],
-      ['u2', 'Why is prod down?'],
-      ['u3', 'Plan approval'],
-      ['u4', 'Attachment'],
-    ],
-  )
-  assert.equal(MIN_MINIMAP_ITEMS, 3)
-})
+import { activeIndexAt, extractDocumentHeadings, MIN_MINIMAP_ITEMS } from './extract.ts'
 
 test('document headings keep h1 to h3 in order and drop code blocks and deeper levels', () => {
   const markdown = [
@@ -86,7 +54,7 @@ test('document heading extraction accepts windows line endings and ignores empty
   )
 })
 
-test('the active index follows the item at the top of what is visible', () => {
+test('the active index follows the heading at the top of what is visible', () => {
   const rects = [
     { top: -120, bottom: -20 },
     { top: 80, bottom: 180 },
@@ -98,4 +66,8 @@ test('the active index follows the item at the top of what is visible', () => {
   assert.equal(activeIndexAt([], 16, 400), 0)
   assert.equal(activeIndexAt([null, { top: 80, bottom: 180 }], 16, 400), 1)
   assert.equal(activeIndexAt([{ top: 500, bottom: 600 }], 16, 400), 0)
+})
+
+test('the document map needs at least three headings', () => {
+  assert.equal(MIN_MINIMAP_ITEMS, 3)
 })

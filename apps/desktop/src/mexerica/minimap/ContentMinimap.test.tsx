@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 
-import { afterEach, beforeEach, test } from 'bun:test'
+import { afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useLayoutEffect, useRef } from 'react'
-
-import type { Message } from '../../components/agent/panel/model'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -27,10 +25,10 @@ Object.defineProperty(dom, 'matchMedia', {
     matches: false,
     media: query,
     onchange: null,
-    addListener() {},
-    removeListener() {},
-    addEventListener() {},
-    removeEventListener() {},
+    addListener: () => false,
+    removeListener: () => false,
+    addEventListener: () => false,
+    removeEventListener: () => false,
     dispatchEvent: () => false,
   }),
 })
@@ -39,8 +37,13 @@ const { ContentMinimap } = await import('./ContentMinimap')
 const { CONTENT_MINIMAP_KEY, setContentMinimapEnabled } = await import('./preference')
 const { createRoot } = await import('react-dom/client')
 
-const msg = (id: string, role: Message['role'], text: string): Message =>
-  ({ id, role, parts: text ? [{ type: 'text', text }] : [] }) as Message
+const MARKDOWN = '# Um\n\nTexto\n\n## Dois\n\nMais\n\n### Três\n'
+const HEADINGS = [
+  { level: 1 as const, text: 'Um' },
+  { level: 2 as const, text: 'Dois' },
+  { level: 3 as const, text: 'Três' },
+]
+const TOPS = [-120, 80, 240, 420]
 
 const rect = (top: number, bottom: number) => ({
   top,
@@ -57,87 +60,69 @@ const rect = (top: number, bottom: number) => ({
 let root: ReturnType<typeof createRoot> | null = null
 let host: HTMLElement | null = null
 
-beforeEach(() => {
-  dom.document.body.innerHTML = ''
-  dom.localStorage.clear()
-  setContentMinimapEnabled(true)
-})
-
-afterEach(async () => {
-  if (root) await act(async () => root?.unmount())
-  root = null
-  host?.remove()
-  host = null
-})
-
 function titleOf(item: Element) {
   return item.textContent?.replace(/\s+/g, ' ').trim()
 }
 
-function placeMessages(pane: HTMLElement, tops: number[]) {
-  const messages = pane.querySelectorAll<HTMLElement>('[data-message-id]')
-
-  messages.forEach((node, index) => {
-    const top = tops[index] ?? 0
-
-    node.getBoundingClientRect = () => rect(top, top + 100) as unknown as DOMRect
-  })
-}
-
-function placeScroll(pane: HTMLElement, height = 400) {
-  pane.getBoundingClientRect = () => rect(0, height) as unknown as DOMRect
-}
-
-type ConversationOptions = {
-  messages: Message[]
+type DocumentOptions = {
+  markdown?: string
+  headings?: { level: 1 | 2 | 3; text: string }[]
   scrollTop?: number
-  onBeforeJump?: () => void
 }
 
-function ConversationHarness({ messages, scrollTop = 0, onBeforeJump }: ConversationOptions) {
+function DocumentHarness({
+  markdown = MARKDOWN,
+  headings = HEADINGS,
+  scrollTop = 0,
+}: DocumentOptions) {
   const ref = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const pane = ref.current
 
     if (!pane) return
-    placeScroll(pane)
-    placeMessages(pane, [-120, 80, 240, 420, 600])
+    pane.getBoundingClientRect = () => rect(0, 400) as unknown as DOMRect
     pane.scrollTop = scrollTop
     Object.defineProperty(pane, 'scrollTo', {
       configurable: true,
-      value: (options: ScrollToOptions | number) => {
-        pane.scrollTop = typeof options === 'number' ? options : (options.top ?? pane.scrollTop)
+      value: (options: ScrollToOptions) => {
+        pane.scrollTop = options.top ?? pane.scrollTop
       },
     })
-  }, [scrollTop, messages.length])
+    pane
+      .querySelectorAll<HTMLElement>('article h1, article h2, article h3')
+      .forEach((node, index) => {
+        const top = TOPS[index] ?? 0
+
+        node.getBoundingClientRect = () => rect(top, top + 100) as unknown as DOMRect
+      })
+  }, [scrollTop, markdown, headings])
 
   return (
-    <div style={{ position: 'relative', height: 400 }}>
-      <div ref={ref} data-testid="pane" style={{ overflowY: 'auto', height: 400 }}>
-        {messages.map((message) => (
-          <div key={message.id} data-message-id={message.id}>
-            {message.id}
-          </div>
-        ))}
-      </div>
-      <ContentMinimap
-        mode="conversation"
-        messages={messages}
-        scrollRef={ref}
-        onBeforeJump={onBeforeJump}
-      />
+    <div ref={ref} data-testid="pane" style={{ overflowY: 'auto', height: 400 }}>
+      <ContentMinimap content={markdown} />
+      <article>
+        {headings.map((heading) => {
+          const Tag = `h${String(heading.level)}` as 'h1' | 'h2' | 'h3'
+
+          return <Tag key={heading.text}>{heading.text}</Tag>
+        })}
+      </article>
     </div>
   )
 }
 
-async function mountConversation(options: ConversationOptions) {
+async function mountDocument(options: DocumentOptions = {}) {
   host = dom.document.createElement('div')
   dom.document.body.append(host)
   root = createRoot(host as unknown as HTMLElement)
-  await act(async () => root?.render(<ConversationHarness {...options} />))
+  await act(async () => root?.render(<DocumentHarness {...options} />))
 
-  return host.querySelector<HTMLElement>('[data-testid="pane"]')!
+  const pane = host.querySelector<HTMLElement>('[data-testid="pane"]')
+
+  assert.ok(pane, 'Missing document pane')
+
+  return pane
 }
 
 function trigger() {
@@ -157,7 +142,9 @@ async function openCard() {
 
   assert.ok(button, 'Missing minimap trigger')
   await act(async () => button.click())
-  await act(async () => {})
+  await act(async () => {
+    await Promise.resolve()
+  })
 }
 
 async function key(keyName: string, target: Element | null = dom.document.activeElement) {
@@ -169,38 +156,38 @@ async function key(keyName: string, target: Element | null = dom.document.active
   })
 }
 
-test('the map stays hidden while there are fewer than three requests', async () => {
-  await mountConversation({
-    messages: [msg('u1', 'user', 'First'), msg('u2', 'user', 'Second')],
+test('the map stays hidden while there are fewer than three headings', async () => {
+  await mountDocument({
+    markdown: '# Um\n\n## Dois\n',
+    headings: [
+      { level: 1, text: 'Um' },
+      { level: 2, text: 'Dois' },
+    ],
   })
 
   assert.equal(trigger(), null)
   assert.equal(card(), null)
 })
 
-test('the button opens the list with the active request highlighted', async () => {
-  await mountConversation({
-    messages: [msg('u1', 'user', 'First'), msg('u2', 'user', 'Second'), msg('u3', 'user', 'Third')],
-  })
+test('the button opens the list with the active heading highlighted', async () => {
+  await mountDocument()
 
   assert.ok(trigger())
   assert.equal(card(), null)
   await openCard()
 
   assert.ok(card())
-  assert.deepEqual(items().map(titleOf), ['First', 'Second', 'Third'])
+  assert.deepEqual(items().map(titleOf), ['Um', 'Dois', 'Três'])
   assert.equal(items()[1]?.getAttribute('aria-current'), 'location')
   assert.equal(items()[0]?.getAttribute('aria-current'), null)
 })
 
 test('the keyboard moves through the map, Enter jumps and Esc returns focus', async () => {
-  const jumped: number[] = []
-  const pane = await mountConversation({
-    messages: [msg('u1', 'user', 'First'), msg('u2', 'user', 'Second'), msg('u3', 'user', 'Third')],
-    onBeforeJump: () => jumped.push(1),
-  })
+  const pane = await mountDocument()
   const scrolls: ScrollToOptions[] = []
+  const third = TOPS[2]
 
+  assert.ok(third !== undefined)
   Object.defineProperty(pane, 'scrollTo', {
     configurable: true,
     value: (options: ScrollToOptions) => {
@@ -217,10 +204,12 @@ test('the keyboard moves through the map, Enter jumps and Esc returns focus', as
   await key('ArrowUp')
   assert.equal(dom.document.activeElement, items()[0])
 
+  await key('ArrowDown')
+  await key('ArrowDown')
   await key('Enter')
-  assert.equal(jumped.length, 1)
   assert.equal(scrolls.length, 1)
   assert.equal(scrolls[0]?.behavior, 'smooth')
+  assert.equal(scrolls[0]?.top, third - 16)
   assert.equal(trigger()?.getAttribute('aria-expanded'), 'false')
   assert.equal(dom.document.activeElement, trigger())
 
@@ -230,14 +219,12 @@ test('the keyboard moves through the map, Enter jumps and Esc returns focus', as
   assert.equal(dom.document.activeElement, trigger())
 })
 
-test('a new message does not pull the transcript or the open map scroll', async () => {
-  const first = [
-    msg('u1', 'user', 'First'),
-    msg('u2', 'user', 'Second'),
-    msg('u3', 'user', 'Third'),
-  ]
-  const pane = await mountConversation({ messages: first, scrollTop: 180 })
+test('clicking a section jumps to its heading', async () => {
+  const pane = await mountDocument()
   const scrolls: ScrollToOptions[] = []
+  const third = TOPS[2]
+
+  assert.ok(third !== undefined)
 
   Object.defineProperty(pane, 'scrollTo', {
     configurable: true,
@@ -246,82 +233,56 @@ test('a new message does not pull the transcript or the open map scroll', async 
     },
   })
   await openCard()
-  const list = dom.document.querySelector<HTMLElement>('[data-minimap-list]')!
+  await act(async () => items()[2]?.click())
 
+  assert.equal(scrolls.length, 1)
+  assert.equal(scrolls[0]?.behavior, 'smooth')
+  assert.equal(scrolls[0]?.top, third - 16)
+  assert.equal(trigger()?.getAttribute('aria-expanded'), 'false')
+})
+
+test('adding a section does not pull the document or the open map scroll', async () => {
+  await mountDocument({ scrollTop: 120 })
+  await openCard()
+  const list = dom.document.querySelector<HTMLElement>('[data-minimap-list]')
+
+  assert.ok(list, 'Missing minimap list')
   list.scrollTop = 40
   await act(async () => {
     root?.render(
-      <ConversationHarness messages={[...first, msg('u4', 'user', 'Fourth')]} scrollTop={180} />,
+      <DocumentHarness
+        markdown={`${MARKDOWN}\n## Quatro\n`}
+        headings={[...HEADINGS, { level: 2, text: 'Quatro' }]}
+        scrollTop={120}
+      />,
     )
   })
-  await act(async () => {})
+  await act(async () => {
+    await Promise.resolve()
+  })
+  const pane = host?.querySelector<HTMLElement>('[data-testid="pane"]')
 
-  assert.equal(pane.scrollTop, 180)
-  assert.equal(scrolls.length, 0)
+  assert.equal(pane?.scrollTop, 120)
   assert.equal(list.scrollTop, 40)
   assert.equal(items().length, 4)
-})
-
-test('document mode lists the h1 to h3 headings and jumps to the chosen section', async () => {
-  const markdown = '# Um\n\nTexto\n\n## Dois\n\nMais\n\n### Três\n'
-  const scrolls: ScrollToOptions[] = []
-
-  function DocumentHarness() {
-    const ref = useRef<HTMLDivElement>(null)
-
-    useLayoutEffect(() => {
-      const pane = ref.current
-
-      if (!pane) return
-      placeScroll(pane)
-      Object.defineProperty(pane, 'scrollTo', {
-        configurable: true,
-        value: (options: ScrollToOptions) => {
-          scrolls.push(options)
-          pane.scrollTop = options.top ?? pane.scrollTop
-        },
-      })
-      pane
-        .querySelectorAll<HTMLElement>('article h1, article h2, article h3')
-        .forEach((node, index) => {
-          node.getBoundingClientRect = () =>
-            rect(120 + index * 180, 260 + index * 180) as unknown as DOMRect
-        })
-    }, [])
-
-    return (
-      <div ref={ref} style={{ overflowY: 'auto', height: 400 }}>
-        <ContentMinimap mode="document" content={markdown} />
-        <article>
-          <h1>Um</h1>
-          <p>Texto</p>
-          <h2>Dois</h2>
-          <h3>Três</h3>
-        </article>
-      </div>
-    )
-  }
-
-  host = dom.document.createElement('div')
-  dom.document.body.append(host)
-  root = createRoot(host as unknown as HTMLElement)
-  await act(async () => root?.render(<DocumentHarness />))
-
-  assert.ok(trigger())
-  await openCard()
-  assert.deepEqual(items().map(titleOf), ['Um', 'Dois', 'Três'])
-
-  await act(async () => items()[2]?.click())
-  assert.equal(scrolls.length, 1)
-  assert.equal(scrolls[0]?.top, 120 + 2 * 180 - 16)
 })
 
 test('the local switch hides the map everywhere', async () => {
   dom.localStorage.setItem(CONTENT_MINIMAP_KEY, 'off')
   setContentMinimapEnabled(false)
-  await mountConversation({
-    messages: [msg('u1', 'user', 'First'), msg('u2', 'user', 'Second'), msg('u3', 'user', 'Third')],
-  })
+  await mountDocument()
 
   assert.equal(trigger(), null)
+})
+
+afterEach(async () => {
+  const mounted = root
+
+  root = null
+  if (mounted) await act(async () => mounted.unmount())
+  host?.remove()
+  host = null
+  dom.document.body.innerHTML = ''
+  dom.localStorage.clear()
+  setContentMinimapEnabled(true)
 })

@@ -10,7 +10,6 @@ import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
-import { ContentMinimap } from '../../../mexerica/minimap/ContentMinimap'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
 import { ChatColumn } from './ChatColumn'
@@ -232,13 +231,6 @@ export function Conversation({
           )}
         </ChatColumn>
       </div>
-      <ContentMinimap
-        mode="conversation"
-        messages={tab.messages}
-        scrollRef={ref}
-        onBeforeJump={lockScrollToHistory}
-        topOffset={hasHeaderOverlay ? 56 : 12}
-      />
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
       <JumpToLatestButton
         unseen={jump.unseen}

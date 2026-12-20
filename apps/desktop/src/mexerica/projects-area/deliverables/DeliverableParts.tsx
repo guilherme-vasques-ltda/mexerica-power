@@ -170,7 +170,7 @@ export function DeliverableBody({ teamId, item }: { teamId: string; item: Delive
 
   return (
     <article className="max-w-[72ch] [&_h1]:!text-[20px]">
-      <ContentMinimap mode="document" content={body} />
+      <ContentMinimap content={body} />
       {body ? (
         <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
           {body}

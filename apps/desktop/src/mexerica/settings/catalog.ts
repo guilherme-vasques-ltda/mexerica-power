@@ -116,8 +116,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Dark'),
     t('Sidebar'),
     t('Shows how many conversations wait for you and how many failed.'),
-    t('Conversation map'),
-    t('Shows a map to jump to any part of a long conversation or document.'),
+    t('Document sections'),
+    t('Shows a map to jump to any part of a long document.'),
   ],
   [NOTICES_SECTION]: [
     t('Focus'),

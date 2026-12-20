@@ -52,8 +52,8 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Vault secret card (`Save secret to Vault`):** when a Bot requests a key, token, or password, you type it directly into the encrypted card — **it never appears in the chat or reaches the AI**. Requires Vault enabled on this computer (`Settings → Vault`).
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
-## Mini-map in long conversations and documents (Desktop)
-Long conversations show a small map button at the top-right: click it to see every request you made and jump to any of them. In long documents and deliverables, the same button lists the headings and jumps to the section you choose. The map appears only when there are 3 or more requests or headings, highlights where you are reading, and never moves your scroll position when new messages arrive. Arrow keys move, Enter jumps and Esc closes. Turn it off in **Settings → Appearance → Conversations** (on by default).
+## Long documents map (Desktop)
+Long conversations already use the marks along the right side: each mark is one of your requests, hovering shows a preview and clicking jumps to it. In long documents and deliverables, a small map button at the top-right lists the headings and jumps to the section you choose. The map appears only when there are 3 or more headings, highlights where you are reading, and never moves your scroll position when new content arrives. Arrow keys move, Enter jumps and Esc closes. Turn it off in **Settings → Appearance → Documents** (on by default).
 
 ## Context Usage & Automatic Pruning
 - When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.

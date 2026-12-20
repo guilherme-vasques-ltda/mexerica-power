@@ -21,7 +21,6 @@ import { MessageResponse } from '../components/agent/MessageResponse'
 import { composerDraftKey } from '../components/agent/panel/composerDrafts'
 import { agentArtifactUrl } from '../components/agent/sessionUrl'
 import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
-import { ContentMinimap } from '../mexerica/minimap/ContentMinimap'
 import { ChartPlot } from '../components/ChartPlot'
 import { EmptyState } from '../components/EmptyState'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
@@ -33,12 +32,14 @@ import {
   subscribeFilePreviews,
 } from '../lib/filePreviews'
 import { ARTIFACT_PAGE, pickArtifactVersion } from '../lib/sessionArtifacts'
+import { DocumentScroll } from '../mexerica/minimap/DocumentScroll'
 
 import { SpreadsheetView } from './SpreadsheetView'
 
 import type { ArtifactKind, ArtifactVersion } from '../components/agent/artifacts/artifactPayload'
 import type { ArtifactViewMode } from '../components/agent/artifacts/ArtifactToolbar'
 import type { LucideIcon } from 'lucide-react'
+
 const KIND_ICONS: Record<ArtifactKind, LucideIcon> = {
   html: AppWindow,
   markdown: FileText,
@@ -258,8 +259,7 @@ function ArtifactBody({
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-      <ContentMinimap mode="document" content={version.content} />
+    <DocumentScroll content={version.content}>
       <article
         ref={(el) => {
           citeRef.current = el
@@ -275,7 +275,7 @@ function ArtifactBody({
         draftKey={draftKey}
         target={{ kind: 'file', filePath: version.title, mode: 'document' }}
       />
-    </div>
+    </DocumentScroll>
   )
 }
 
