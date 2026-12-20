@@ -1,0 +1,42 @@
+export type OfficialMcpProviderId =
+  | 'titanos'
+  | 'otto'
+  | 'visor'
+  | 'higgsfield'
+  | 'helium10'
+  | 'junglescout'
+  | 'conty'
+  | 'himetrica'
+  | 'dinzo'
+
+export type OfficialMcpProvider = {
+  id: OfficialMcpProviderId
+  name: string
+  /** The MCP endpoint (RFC 8707 resource); the only address the proxy dials for this provider. */
+  resource: string
+  /** Where the provider publishes its RFC 9728 protected resource metadata. */
+  protectedResourceMetadata: string
+  /** Where the provider publishes its RFC 8414 authorization server metadata. */
+  authorizationServerMetadata: string
+  issuer: string
+  authorize: string
+  token: string
+  register: string
+  revoke: string | null
+  /** The provider sends `iss` on the authorization response (RFC 9207), so it is required. */
+  issInResponse: boolean
+  /** What is asked for at sign-in: read access only. */
+  scopes: readonly string[]
+  /**
+   * The provider offers only one broad permission, so its read limit is ours alone: the person
+   * accepts that before signing in, and every call stays inside `readTools`.
+   */
+  broadOnly: boolean
+  /**
+   * Tools classified as reading data, from the provider's own documentation or contract. Anything
+   * else is refused until it is classified here; remote annotations are never trusted for this.
+   */
+  readTools: ReadonlySet<string>
+  /** A meta-tool that runs another tool by name: allowed only for a read tool named in `name`. */
+  dispatchTool?: { name: string; argument: string; local: ReadonlySet<string> }
+}
