@@ -37,7 +37,7 @@
       "statement": "claimAgentRunForSession combines an in-process reservation with a Redis reservation so replicas never run the same conversation at once, and refuses runtime moves or deletion without Redis outside development.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L102-L142",
           "version": "repo-lines-v1:sha256:467408cca489bc76177ca345429ac6766edf07d320c55fdfd6062e52644ec146:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDYyYTkyMjQ1NGVhM2YwZjFhNjg4NjY1ZjhhYTE5MWM5YzJlMjRiM2U4Zjc3MmIyYjBiZWNhOTgyNWUxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZGEwYzdhYWE3OTc0NGIzYmI3NmRkNDg0NWM2MGZlMzMxMmFiOGYxYWVmOThjNWE2ZmViYWRiYzhmZjQwN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMDY3M2ZhMDYzYjhhM2M1ZTM1YjU3MmRmYmVmOThhYzc1NDkzMzU5YjMxYjdiMThmOWIxZGYyZjM4MWIzNmEifQ"
         }
       ]
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/conversation-auto-archive.ts",
-          "version": "repo-file-v1:sha256:2c93c3de7ed53f11f3f8744fd3c2cb97e7eeea3b5cce167a219be032426db95f"
+          "version": "repo-file-v1:sha256:204e243111c50ba101535e44f61606a27c4e340496946a91cb04a3a38cc1f84b"
         }
       ]
     },
@@ -196,7 +196,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
-          "version": "repo-file-v1:sha256:1474a3c1f834bfc0bb0989a6291f4e62d912443cecb9d3736f9e2bbf7dcdec8f"
+          "version": "repo-file-v1:sha256:0c8a3a5db162d3070b9ab529c04668ef2a0661d26a0c34df501ee170e1af43c4"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
+          "version": "repo-file-v1:sha256:8ee3beada24f8fdebecdedd0a3b22a177dbebafa0b47bcbb0daca36e844f0b2b"
         }
       ]
     },
@@ -668,7 +668,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
-          "version": "repo-file-v1:sha256:fcfce5d7fa4d72730fae0c356a74bf47c38cafcceb108b7878f0fec10a90f210"
+          "version": "repo-file-v1:sha256:2c3639a886c9ac8dea7b704d0e5ca3b785c7232d93c1580ee9befd739e37d04f"
         }
       ]
     },
@@ -740,7 +740,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
+          "version": "repo-file-v1:sha256:8ee3beada24f8fdebecdedd0a3b22a177dbebafa0b47bcbb0daca36e844f0b2b"
         }
       ]
     },
@@ -835,7 +835,7 @@
       "statement": "claimAgentRunForSession combines an in-process reservation with a Redis reservation so replicas never run the same conversation at once, and refuses runtime moves or deletion without Redis outside development.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L102-L142",
           "version": "repo-lines-v1:sha256:467408cca489bc76177ca345429ac6766edf07d320c55fdfd6062e52644ec146:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDYyYTkyMjQ1NGVhM2YwZjFhNjg4NjY1ZjhhYTE5MWM5YzJlMjRiM2U4Zjc3MmIyYjBiZWNhOTgyNWUxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZGEwYzdhYWE3OTc0NGIzYmI3NmRkNDg0NWM2MGZlMzMxMmFiOGYxYWVmOThjNWE2ZmViYWRiYzhmZjQwN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMDY3M2ZhMDYzYjhhM2M1ZTM1YjU3MmRmYmVmOThhYzc1NDkzMzU5YjMxYjdiMThmOWIxZGYyZjM4MWIzNmEifQ"
         }
       ]
@@ -877,6 +877,16 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
           "version": "repo-file-v1:sha256:1069d78f58841b14956e86afdf0d2c6862bdd659524c2aaf2761f0e2d73c6568"
+        }
+      ]
+    },
+    {
+      "id": "claim_76bc9c9aa0dcf6eb411459c4a4770795",
+      "statement": "The auto-archive sweep runs hourly and archives conversations idle beyond the configured days counted from last activity and last manual restore; Bots never archive themselves unless nobody ever wrote to them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/conversation-auto-archive.ts",
+          "version": "repo-file-v1:sha256:204e243111c50ba101535e44f61606a27c4e340496946a91cb04a3a38cc1f84b"
         }
       ]
     }
