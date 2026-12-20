@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { test } from 'bun:test'
+import { test } from 'node:test'
 
-import { parseAreaBatch, parseAreaResults, parseAreaView } from './bot-voice-areas'
-import { controlsFor, parseBotVoiceAreas } from './bot-voice-area-offer'
-import { offerForOrigin, parseVoiceCapabilities } from './contract'
+import { controlsFor, parseBotVoiceAreas } from './bot-voice-area-offer.ts'
+import { parseAreaBatch, parseAreaResults, parseAreaView } from './bot-voice-areas.ts'
+import { offerForOrigin, parseVoiceCapabilities } from './contract.ts'
 
 test('only discovery version 1 opens the new voice areas; legacy offer remains available', () => {
   const offer = { version: 1, botVoice: 1, limits: { maxCallSeconds: 1800, silenceSeconds: 60 } }
