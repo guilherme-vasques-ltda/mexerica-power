@@ -1446,8 +1446,10 @@ class ChatSession(
                             if (code == "stream_unresumable" && (sawTurnComplete || isNative)) return@collect
                             // Another turn took the runtime mid-start; the server put the message back at the head of the queue.
                             if (code == "message_queued") { queuedByServer = true; throw Terminal() }
-                            lastErrorText = frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
-                            runtimeCannotRun = code == "runtime_auth_required" || code == "runtime_usage_exhausted"
+                            val incompatible = code == "chat_model_incompatible"
+                            lastErrorText = if (incompatible) Words(R.string.reply_failed_chat_model_incompatible)
+                                else frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
+                            runtimeCannotRun = incompatible || code == "runtime_auth_required" || code == "runtime_usage_exhausted"
                             needsFreshRetry = true
                             return@collect
                         }

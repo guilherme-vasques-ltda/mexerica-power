@@ -5,6 +5,7 @@ import path from 'node:path'
 import { deviceCredentialStore } from '../../local-runtime/device-credential.ts'
 
 import { encode, unavailable } from './bindings.ts'
+import { chatModelVeto } from './chat-model.ts'
 import { reserveEngine } from './external.ts'
 import { EngineHost } from './host.ts'
 import { enginePackage, engineProvider, engineVersion } from './inventory.ts'
@@ -192,6 +193,7 @@ export function vpsEngine(settings: Settings) {
               label: offer.kind === 'managed' ? 'Mexerica AI' : offer.model,
               kind: offer.kind,
               model: offer.model,
+              ...(offer.kind === 'card' && chatModelVeto(offer)(offer.model) && { models: [] }),
               ready: true,
             },
           ],

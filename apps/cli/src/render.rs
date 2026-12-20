@@ -11,7 +11,7 @@ use crate::transcript::{tool_name, tool_state};
 
 /// Server text shown with the product name people know.
 pub fn branded(text: &str) -> String {
-    crate::api::plugins_copy::error_message(text)
+    crate::mexerica::lang::chat_failure(text).unwrap_or_else(|| crate::api::plugins_copy::error_message(text))
 }
 
 /// A tool name as people read it: no `select:`, server prefix or product word.

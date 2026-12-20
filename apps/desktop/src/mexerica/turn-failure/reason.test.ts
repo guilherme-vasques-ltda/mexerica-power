@@ -23,6 +23,7 @@ test('each known error is told apart by what the provider or the runtime said', 
   const cases: [string, string][] = [
     ['404 No endpoints found that support tool use. Try disabling "bash".', 'tools'],
     ['400 this model does not support tools', 'tools'],
+    ['This model does not support chat. Choose another model.', 'chat_model_incompatible'],
     ['Internal error: Could not validate the effective OpenCode configuration.', 'opencode_config'],
     [
       'Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',
@@ -63,6 +64,10 @@ test("the server's own classification wins over the words", () => {
 
 test('the reason is said in the language of the app, in plain words', () => {
   assert.equal(failureText('tools'), 'Este modelo não aceita ferramentas. Escolha outro modelo.')
+  assert.equal(
+    failureText('chat_model_incompatible'),
+    'Este modelo não serve para conversar. Escolha outro modelo.',
+  )
   assert.equal(failureText('offline'), 'O computador do bot está desligado ou sem conexão.')
   assert.equal(failureText('unknown'), 'Não foi possível responder à mensagem. Tente de novo.')
 })
@@ -76,6 +81,7 @@ test('every language says every reason, and none shows a raw error', () => {
     'timeout',
     'opencode_config',
     'no_model',
+    'chat_model_incompatible',
     'unknown',
   ] as const
   const source = readFileSync(join(import.meta.dirname, 'reason.ts'), 'utf8')

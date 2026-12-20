@@ -10,7 +10,7 @@ import {
 } from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { authSession } from '../../../auth-session.ts'
 
-import { providerChecks } from './provider-checks.ts'
+import { providerChecks, verifiedCard } from './provider-checks.ts'
 
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 import type { AppDialogOptions } from '../../../app-dialog-html.ts'
@@ -514,4 +514,92 @@ test('a listed output type that is not text comes back with the model', async (t
     models: ['lab/chat', 'lab/picture', 'lab/film', 'lab/voice', 'lab/plain'],
     kinds: { 'lab/picture': 'image', 'lab/film': 'video', 'lab/voice': 'audio' },
   })
+})
+
+test('an OpenAI key without the permission to list models is restricted, not refused', async (t) => {
+  const baseUrl = 'https://api.openai.com/v1'
+  const input = { baseUrl, protocol, apiKey } as const
+  let reply = () =>
+    Response.json(
+      { error: { message: 'Missing scopes: api.model.read', code: null } },
+      { status: 403 },
+    )
+
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, `${baseUrl}/models`)
+    assert.equal(init.method ?? 'GET', 'GET')
+    assert.equal(init.body, undefined)
+
+    return reply()
+  })
+  assert.deepEqual(await providerChecks('list', input, t.signal), { status: 'restricted' })
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'restricted' })
+  reply = () =>
+    Response.json({ error: { code: 'unsupported_country_region_territory' } }, { status: 403 })
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'api' })
+  reply = () => Response.json({ error: { code: 'invalid_api_key' } }, { status: 401 })
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'key' })
+  for (const opaque of [
+    () => new Response(null, { status: 403 }),
+    () => new Response('<html>Forbidden</html>', { status: 403 }),
+    () => new Response('{"error":', { status: 403 }),
+    () => Response.json({ error: { message: 'Forbidden', code: null } }, { status: 403 }),
+    () => Response.json({ message: 'Missing scopes' }, { status: 403 }),
+  ]) {
+    reply = opaque
+    assert.deepEqual(await providerChecks('list', input, t.signal), { status: 'key' })
+    assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'key' })
+  }
+})
+
+test('a 403 stays a refused key where keys carry no permissions', async (t) => {
+  const baseUrl = await local(t, (_request, response) => {
+    response.writeHead(403).end(JSON.stringify({ error: { message: 'Missing scopes' } }))
+  })
+
+  assert.deepEqual(await providerChecks('key', { baseUrl, protocol, apiKey }, t.signal), {
+    status: 'key',
+  })
+})
+
+test('listing and checking a key never send a request that could be charged, on any card', async (t) => {
+  const methods = new Set<string>()
+
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    methods.add(init.method ?? 'GET')
+    assert.equal(init.body, undefined)
+
+    return new Response(null, { status: 401 })
+  })
+  for (const provider of CONNECT_AI_PROVIDERS) {
+    const input = { baseUrl: provider.baseUrl, protocol: provider.protocol, apiKey }
+
+    await providerChecks('list', input, t.signal)
+    await providerChecks('key', input, t.signal)
+  }
+  assert.deepEqual([...methods], ['GET'])
+})
+
+test('saving an OpenAI card keeps a restricted key and refuses a wrong one, with no completion', async (t) => {
+  let status = 403
+  let body: unknown = { error: { message: 'Missing scopes: api.model.read' } }
+
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.equal(init.method ?? 'GET', 'GET')
+
+    return Response.json(body, { status })
+  })
+  const value = {
+    baseUrl: 'https://api.openai.com/v1',
+    type: 'openai-chat',
+    models: ['gpt-6-nova'],
+    apiKey,
+  } as const
+  const card = { card: 'openai', label: 'OpenAI', value }
+
+  assert.equal(await verifiedCard(card as never, t.signal), 'gpt-6-nova')
+  body = { error: { message: 'Forbidden' } }
+  await assert.rejects(verifiedCard(card as never, t.signal))
+  status = 401
+  await assert.rejects(verifiedCard(card as never, t.signal))
 })

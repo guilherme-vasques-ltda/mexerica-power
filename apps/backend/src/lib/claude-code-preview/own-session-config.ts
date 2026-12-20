@@ -3,16 +3,18 @@ import { updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { ENGINE } from '@/mexerica/engine/report'
 
+import { chatModelRefusal } from './plain-failure'
 import { controlSessionConfig, runtimeCatalog } from './session-config'
 import { catalogState } from './session-config-catalog'
-import { choiceList, storedPick } from './session-config-options'
+import { choiceList, parseSessionConfigOptions, storedPick } from './session-config-options'
 import { clearPendingSessionConfig, storeSessionConfig } from './session-config-record'
 import { turnDefaults } from './session-context'
 
 import type { OpenAbAcpClient } from './openab-acp-client'
 import type { RuntimeDefaults } from './openab-acp-session'
-import type { SessionConfigState } from './session-config-options'
+import type { SessionConfigSelection, SessionConfigState } from './session-config-options'
 import type { QueuedAttachment } from './session-config-record'
 import type { TeamSession } from './team-openab-runtime'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -118,18 +120,51 @@ export async function pendingTurnDefaults(
             agentSessionId: session.conversationId,
             via: 'update_thread',
           },
+          session.endpoint.provider === ENGINE,
         )
       : attachment,
   )
 }
 
+type ConfigClient = Pick<OpenAbAcpClient, 'getSessionConfigOptions' | 'setSessionConfigOption'>
+
+async function confirmPending(
+  client: ConfigClient,
+  sessionId: string,
+  selection: SessionConfigSelection,
+  embedded: boolean,
+) {
+  try {
+    return (await controlSessionConfig(client, sessionId, selection)).options
+  } catch (error) {
+    const incompatible = chatModelRefusal(error)
+
+    if (incompatible) throw incompatible
+    if (
+      !embedded ||
+      selection.configId !== 'model' ||
+      !(error instanceof AppError) ||
+      error.code !== 'invalid_runtime_config'
+    )
+      throw error
+    try {
+      const result = await client.setSessionConfigOption(sessionId, 'model', selection.value)
+
+      return parseSessionConfigOptions(result.configOptions)
+    } catch (refusal) {
+      throw chatModelRefusal(refusal) ?? error
+    }
+  }
+}
+
 /** Confirm queued settings before a prompt: model first, then that model's effort. */
 export async function applyPendingSessionConfig(
-  client: Pick<OpenAbAcpClient, 'getSessionConfigOptions' | 'setSessionConfigOption'>,
+  client: ConfigClient,
   conversationId: string,
   teamId: string | undefined,
   attachment: QueuedAttachment,
   by: SettingsChangeBy,
+  embedded = false,
 ): Promise<QueuedAttachment> {
   let current = attachment
 
@@ -140,10 +175,7 @@ export async function applyPendingSessionConfig(
     let options: SessionConfigState['options']
 
     try {
-      ;({ options } = await controlSessionConfig(client, current.openabSessionId, {
-        configId,
-        value,
-      }))
+      options = await confirmPending(client, current.openabSessionId, { configId, value }, embedded)
     } catch (error) {
       if (!(error instanceof AppError) || error.code !== 'invalid_runtime_config') throw error
       // The agent no longer offers this pick. Drop it so later prompts run on the

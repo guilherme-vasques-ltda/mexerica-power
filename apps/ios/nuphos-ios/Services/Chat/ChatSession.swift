@@ -1375,6 +1375,7 @@ final class ChatSession {
                         // The stream is gone, not failed: the server holds what the run did, so the turn ends
                         // quietly and the transcript is read, as for a run that completed.
                         if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
+                        if code == "chat_model_incompatible" { return .failed(MexericaReplyFailure.Reason.chat_model_incompatible.text) }
                         lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The runtime hit an error.")
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the
