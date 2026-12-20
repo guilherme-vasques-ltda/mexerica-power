@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 
 import { t } from '../../../i18n'
 import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { EditTriggerButton } from '../../../mexerica/trigger-editor/EditTriggerButton'
 import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
@@ -45,7 +46,8 @@ export function TriggerRow({
   onToggleOpen: () => void
   onToggle: (enabled: boolean) => void
 }) {
-  const rule = triggerSchedule(trigger, viewerTimeZone())
+  const { format } = useClockPresentation()
+  const rule = triggerSchedule(trigger, viewerTimeZone(), undefined, format)
   const schedule =
     trigger.triggerType === 'webhook' && trigger.enabled && !trigger.nextRunAt
       ? `${rule} · ${t('Waiting for webhook')}`

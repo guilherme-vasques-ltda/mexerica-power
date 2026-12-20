@@ -19,6 +19,7 @@ import {
   triggerEditPatch,
 } from './editorState'
 import { triggerQuery, useUpdateTrigger } from './queries'
+import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
@@ -105,6 +106,7 @@ function TriggerEditForm({
   const form = useId()
   const formElement = useRef<HTMLFormElement>(null)
   const instructionsId = useId()
+  const expiryId = useId()
   const timeoutId = useId()
   const latestAnomaly = trigger.runAnomalies?.at(-1)
   const edit = triggerEditPatch(trigger, draft, new Date())
@@ -120,6 +122,14 @@ function TriggerEditForm({
     event.preventDefault()
     event.stopPropagation()
     if (saving.current || !changed) return
+    const expiryField = formElement.current?.ownerDocument.getElementById(expiryId)
+
+    if (expiryField?.matches(':invalid')) {
+      expiryField.focus()
+      toast.error(invalidMessage.expiry)
+
+      return
+    }
     const result = triggerEditPatch(trigger, draft, new Date())
 
     if (result.problem) {
@@ -218,22 +228,15 @@ function TriggerEditForm({
               />
             )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block space-y-1 text-secondary">
-                <span>
-                  {t('Expiry date')} · {t('Optional')}
-                </span>
-                <input
-                  className={`${fieldClass} block h-9`}
-                  type="datetime-local"
-                  dir="ltr"
-                  value={draft.expiry}
-                  aria-invalid={invalid === 'expiry' || undefined}
-                  onChange={(event) => {
-                    setInvalid(undefined)
-                    setDraft({ ...draft, expiry: event.target.value })
-                  }}
-                />
-              </label>
+              <TriggerExpiryFields
+                id={expiryId}
+                value={draft.expiry}
+                invalid={invalid === 'expiry'}
+                onChange={(expiry) => {
+                  setInvalid(undefined)
+                  setDraft({ ...draft, expiry })
+                }}
+              />
               {canEditTimeout(trigger) && (
                 <div className="space-y-1">
                   <label htmlFor={timeoutId} className="text-secondary">

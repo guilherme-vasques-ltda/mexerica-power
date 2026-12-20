@@ -67,7 +67,8 @@ export function triggerEditPatch(
   if (draft.expiry !== before.expiry) {
     const expiry = draft.expiry ? new Date(draft.expiry) : null
 
-    if (expiry && !(expiry.getTime() > now.getTime())) return { problem: 'expiry' }
+    if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= now.getTime()))
+      return { problem: 'expiry' }
     patch.expiresAt = expiry?.toISOString() ?? null
   }
   if (canEditTimeout(trigger)) {

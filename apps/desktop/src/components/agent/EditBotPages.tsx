@@ -177,7 +177,7 @@ function BotTriggers({
                 open={openId === trigger.id}
                 busy={pending.includes(trigger.id)}
                 onToggleOpen={() => setOpenId((open) => (open === trigger.id ? null : trigger.id))}
-                onToggle={(enabled) => void toggle(trigger, enabled)}
+                onToggle={(enabled) => toggle(trigger, enabled)}
               />
             </div>
           ))}

@@ -135,6 +135,7 @@ test('PATCH edits in place; a legacy PATCH cannot overwrite the limit or the exe
     runAnomalies: [{ id: 'historical', at, kind: 'scheduled' }],
     lastWebhookDelivery: { at, status: 'fired' },
   }
+
   Object.assign(row, history)
   const storedHistory = JSON.parse(JSON.stringify(history))
   const completeEdit = {
@@ -145,6 +146,7 @@ test('PATCH edits in place; a legacy PATCH cannot overwrite the limit or the exe
     expiresAt: NEW_EXPIRY.toISOString(),
     timeoutSeconds: 300,
   }
+
   expect(await readBack()).toMatchObject({ timeoutSeconds: null })
   expect((await patch(completeEdit)).status).toBe(200)
   expect(await readBack()).toMatchObject({

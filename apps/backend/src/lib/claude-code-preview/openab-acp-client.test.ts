@@ -227,6 +227,7 @@ describe('OpenAbAcpClient', () => {
       mcpServers: [],
       triggerTimeoutMs: 15,
     })
+
     void limited.catch(() => {})
     const sent = await nextSent(h.socket(), 0)
 
@@ -279,6 +280,7 @@ describe('OpenAbAcpClient', () => {
     h.socket().receive({ jsonrpc: '2.0', id: finished.id, result: { stopReason: 'end_turn' } })
     await expect(finished.result).resolves.toEqual({ stopReason: 'end_turn' })
     const manual = send('manual')
+
     void manual.result.catch(() => {})
 
     client.cancel('manual')

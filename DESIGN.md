@@ -394,7 +394,7 @@ As duas confirmações usam janelas isoladas do app, abertas pelo processo princ
 
 ### 5.20 Editor de automações
 
-No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. As datas do histórico e da prévia seguem o formato da hora do app. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
+No Desktop, **Editar** abre o mesmo diálogo no painel da conversa, em Editar Bot e nos detalhes da Agenda, apenas para quem pode gerenciar a automação. O formulário preserva a automação e seu histórico. Mostra nome, instruções, agendamento e fuso para rotinas agendadas (com até três próximas execuções no horário da pessoa), validade e, quando disponível, o tempo limite por execução. Os horários no painel, na prévia e no histórico seguem o formato da hora do app. Hora e minuto usam `AppSelect`; os dias da semana seguem as abreviações do idioma do app. A validade usa o campo de data localizado já usado em Tarefas, com hora e minuto quando há uma data. Formato de hora e idioma não mudam o fuso do agendamento nem a interpretação da validade. **Salvar alterações** é o único botão primário; falhas de gravação aparecem pelo toast sem fechar o diálogo. Não preenche a caixa de mensagem nem altera o estado ligado/desligado.
 
 ## 6. Padrões de tela e estados
 

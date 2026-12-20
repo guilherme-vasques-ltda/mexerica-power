@@ -68,6 +68,7 @@ Object.defineProperty(dom.HTMLElement.prototype, 'scrollIntoView', {
 })
 
 const { createRoot } = await import('react-dom/client')
+const { clockLabel } = await import('../../../mexerica/clock-format/preference')
 const { zoneLabel } = await import('../../../views/triggers/cronTime')
 const { showBotTrigger } = await import('../../../lib/botDetailsPanel')
 
@@ -230,11 +231,13 @@ test('the Agenda opens the editor for managers; a failed save keeps editing and 
 
   try {
     const viewer = await mount(calendar(row(false)))
+
     assert.ok(!button(viewer, 'Edit'))
     const managed = row(true)
 
     listed = [managed.trigger]
     const container = await mount(calendar(managed))
+
     await act(async () => button(container, 'Edit')?.click())
     await nextFrame()
     const dialog = dom.document.querySelector('[role="dialog"]')
@@ -324,7 +327,9 @@ test('a zoned schedule stays on one short line, and a paused row says nothing th
   trigger.enabled = false
   const container = await mount()
 
-  assert.ok(container.textContent?.includes('Mon at 09:00 UTC+8'))
+  const wallTime = clockLabel(Date.UTC(2026, 0, 5, 9), { timeZone: 'UTC', timeStyle: 'short' })
+
+  assert.ok(container.textContent?.includes(`Mon at ${wallTime} UTC+8`))
   assert.ok(!container.textContent?.includes('Runs on schedule'))
   assert.ok(!container.textContent?.includes('Turn it on to resume'))
 })

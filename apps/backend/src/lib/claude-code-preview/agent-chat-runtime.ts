@@ -286,9 +286,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
       .catch(async (error: unknown) => {
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
-      .finally(() => {
-        text.flush()
-      })
+      .finally(() => text.flush())
 
     return { stopReason: await settledTurn(client, session, result, text.last()) }
   } finally {

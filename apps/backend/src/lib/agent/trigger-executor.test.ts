@@ -351,6 +351,7 @@ describe('a Trigger bound to an existing session', () => {
     })
     try {
       const first = await fireTrigger(alert, { status: 'first' }, { runKind: 'webhook' })
+
       for (let i = 0; i < 100 && runs.length === 0; i++)
         await new Promise((resolve) => setTimeout(resolve, 1))
       await fireTrigger(

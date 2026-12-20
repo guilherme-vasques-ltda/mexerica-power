@@ -115,6 +115,7 @@ function recordedEntries(trigger: AgentTrigger): Recorded[] {
     at: entry.at,
     anomaly: { kind: entry.kind, ...(entry.reason ? { reason: entry.reason } : {}) },
   }))
+
   if (trigger.triggerType === 'webhook')
     return trigger.lastRunAt ? [...entries, signal(trigger, 'webhook', trigger.lastRunAt)] : entries
 
@@ -179,6 +180,7 @@ export const statusLabels: Record<Status, string> = {
 /** Why a missed run went wrong, as far as the server knows; undefined for other statuses. */
 export function anomalyReasonLabel(row: CalendarEvent): string | undefined {
   if (!isAutomationEvent(row) || row.status !== 'missed') return undefined
+
   return triggerAnomalyLabel(row.anomaly?.reason)
 }
 

@@ -126,6 +126,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     params.triggerTimeoutSeconds === undefined
       ? undefined
       : Math.min(params.triggerTimeoutSeconds * 1000, HEADLESS_TURN_DEADLINE_MS)
+
   run.deadlineAt = Date.now() + HEADLESS_TURN_DEADLINE_MS
   acceptAgentRun(run, messages)
 
@@ -252,6 +253,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
           }
         : {}),
     })
+
     chatSpan.end()
     if (source === 'agent.resource') {
       await activeRun.activityRecorded

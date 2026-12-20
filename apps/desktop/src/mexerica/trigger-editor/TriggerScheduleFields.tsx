@@ -3,12 +3,13 @@ import { useId, useMemo, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { buildCron, pad2, parseCron, WEEKDAYS } from '../../views/triggers/cron'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { previewRuns } from './editorState'
+import { TriggerTimeFields } from './TriggerTimeFields'
 
 const scheduleModes = [
   { value: 'at-time', label: t('At a set time') },
@@ -16,6 +17,13 @@ const scheduleModes = [
 ]
 
 const timeZones = Intl.supportedValuesOf('timeZone')
+const shortDay = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+const fullDay = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' })
+const weekdays = WEEKDAYS.map(({ value }) => {
+  const day = Date.UTC(2026, 0, 4 + value)
+
+  return { value, short: shortDay.format(day), full: fullDay.format(day) }
+})
 
 export function TriggerScheduleFields({
   expression,
@@ -76,29 +84,23 @@ export function TriggerScheduleFields({
       </div>
       {simple && at ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block space-y-1 text-secondary">
-            <span>{t('Time')}</span>
-            <input
-              dir="ltr"
-              type="time"
-              className={`${fieldClass} block h-9`}
-              value={`${pad2(at.hour)}:${pad2(at.minute)}`}
-              onChange={(event) => {
-                if (!event.target.value) return
-                const [hour, minute] = event.target.value.split(':').map(Number)
+          <TriggerTimeFields
+            value={`${pad2(at.hour)}:${pad2(at.minute)}`}
+            onChange={(value) => {
+              const [hour, minute] = value.split(':').map(Number)
 
-                onChange(buildCron({ ...at, hour, minute }), zone)
-              }}
-            />
-          </label>
+              onChange(buildCron({ ...at, hour, minute }), zone)
+            }}
+          />
           <fieldset className="flex flex-wrap gap-2">
             <legend className="mb-1 text-secondary">{t('Days')}</legend>
-            {WEEKDAYS.map(({ value, short }) => (
+            {weekdays.map(({ value, short, full }) => (
               <Button
                 key={value}
                 type="button"
                 size="xs"
                 variant={at.days.includes(value) ? 'secondary' : 'ghost'}
+                aria-label={full}
                 aria-pressed={at.days.includes(value)}
                 onClick={() => {
                   const days = at.days.includes(value)
