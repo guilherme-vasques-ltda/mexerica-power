@@ -16,27 +16,46 @@ type Control = {
   addEventListener: (type: string, fn: (e: Event) => void) => void
 }
 type Event = { preventDefault: () => void; isTrusted: boolean; key?: string }
+type Main = { getBoundingClientRect: () => { height: number } }
 const page = globalThis as unknown as {
   addEventListener: Control['addEventListener']
-  document: { getElementById: (id: string) => Control | null }
+  document: {
+    getElementById: (id: string) => Control | null
+    querySelector: (name: string) => Main | null
+  }
+  ResizeObserver: new (callback: () => void) => { observe: (target: Main) => void }
 }
 
-type Tone = 'testing' | 'invalid' | 'failed' | 'reuseFailed'
+type Tone = 'testing' | 'working' | 'invalid' | 'failed' | 'reuseFailed'
 
 page.addEventListener('DOMContentLoaded', () => {
   const { document } = page
+  const main = document.querySelector('main')
   const form = document.getElementById('credential')
   const key = document.getElementById('key')
   const show = document.getElementById('show')
   const paste = document.getElementById('paste')
   const save = document.getElementById('save')
+  const test = document.getElementById('test')
+  const keys = document.getElementById('keys')
   const cancel = document.getElementById('cancel')
   const remove = document.getElementById('remove')
   const reuse = document.getElementById('reuse')
   const status = document.getElementById('status')
   const ending = document.getElementById('ending')
 
-  if (!form || !key || !show || !paste || !save || !cancel || !status) return
+  if (!main || !form || !key || !show || !paste || !save || !test || !keys || !cancel || !status)
+    return
+  let lastHeight = 0
+  const measure = () => {
+    const height = Math.ceil(main.getBoundingClientRect().height)
+
+    if (height === lastHeight) return
+    lastHeight = height
+    void ipcRenderer.invoke(CREDENTIAL_ACTION, 'size', height).catch(() => {})
+  }
+
+  new page.ResizeObserver(measure).observe(main)
   if (ending)
     void ipcRenderer
       .invoke(CREDENTIAL_ACTION, 'ending')
@@ -60,13 +79,17 @@ page.addEventListener('DOMContentLoaded', () => {
   }
   const say = (tone: Tone | null) => {
     status.textContent = tone ? (status.dataset[tone] ?? '') : ''
-    if (tone && tone !== 'testing') status.setAttribute('data-tone', 'danger')
+    if (tone === 'working') status.setAttribute('data-tone', 'success')
+    else if (tone && tone !== 'testing') status.setAttribute('data-tone', 'danger')
     else status.removeAttribute('data-tone')
+    if (tone === 'invalid') key.setAttribute('aria-invalid', 'true')
+    else key.removeAttribute('aria-invalid')
   }
   let busy = false
   let removing = false
   const refresh = () => {
     save.disabled = busy || !key.value.trim()
+    test.disabled = save.disabled
     show.disabled = busy
     paste.disabled = busy
     key.readOnly = busy
@@ -86,14 +109,16 @@ page.addEventListener('DOMContentLoaded', () => {
     say(tone)
     refresh()
   }
+  const checkKey = async () => {
+    say('testing')
+
+    return (await invoke('test', key.value)) === 'tested'
+  }
+
   // Save checks the key with the provider first; main still refuses a key it has not tested.
   const saveKey = () =>
     run(async () => {
-      say('testing')
-      const tested = await invoke('test', key.value)
-
-      if (tested !== 'tested')
-        return tested === 'invalid' || tested === 'failed' ? 'invalid' : 'failed'
+      if (!(await checkKey())) return 'invalid'
       const saved = await invoke('save', key.value)
 
       if (saved === 'saved') {
@@ -131,6 +156,13 @@ page.addEventListener('DOMContentLoaded', () => {
     key.focus()
     void ipcRenderer.invoke(CREDENTIAL_ACTION, 'paste').catch(() => {})
   })
+  keys.addEventListener('click', (event) => {
+    if (event.isTrusted && !busy) void invoke('keys')
+  })
+  test.addEventListener('click', (event) => {
+    if (event.isTrusted && !test.disabled)
+      void run(async () => ((await checkKey()) ? 'working' : 'invalid'))
+  })
   save.addEventListener('click', (event) => {
     event.preventDefault()
     if (event.isTrusted && !save.disabled) void saveKey()
@@ -162,4 +194,5 @@ page.addEventListener('DOMContentLoaded', () => {
   page.addEventListener('pagehide', clear)
   refresh()
   key.focus()
+  measure()
 })
