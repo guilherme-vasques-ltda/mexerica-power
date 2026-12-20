@@ -99,7 +99,7 @@ export function LegalConsentAccountCard() {
                       {t('Accepted')}
                     </span>
                   ) : (
-                    <span className="rounded-full bg-status-attention/15 px-2 py-0.5 text-[11px] font-medium text-status-attention">
+                    <span className="rounded-full bg-status-attention/15 px-2 py-0.5 text-xs font-medium text-primary">
                       {t('Pending')}
                     </span>
                   )}
@@ -112,7 +112,7 @@ export function LegalConsentAccountCard() {
                 variant="secondary"
                 onClick={() => setReadingDoc(item.id)}
               >
-                {t('Read')}
+                {t('Read in app')}
               </Button>
             </div>
           ))}

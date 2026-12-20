@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -258,6 +259,7 @@ fun LegalStatusBadge(accepted: Boolean) {
 fun LegalDocumentSheet(doc: LegalDocId, onDismiss: () -> Unit) {
     val auth = LocalAuthSession.current
     val uri = LocalUriHandler.current
+    val unavailable = stringResource(R.string.mexerica_legal_unavailable)
     var loading by remember(doc) { mutableStateOf(true) }
     var payload by remember(doc) { mutableStateOf<LegalDocumentPayload?>(null) }
     var error by remember(doc) { mutableStateOf<String?>(null) }
@@ -273,8 +275,10 @@ fun LegalDocumentSheet(doc: LegalDocId, onDismiss: () -> Unit) {
         }
         try {
             payload = LegalConsentApi(token).document(doc)
-        } catch (e: Exception) {
-            error = e.message
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            error = unavailable
         } finally {
             loading = false
         }

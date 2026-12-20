@@ -92,7 +92,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
     expect((await request('/workspace', { current: true })).status).toBe(200)
     const repeat = (await (await put(terms)).json()) as LegalConsentStatus
 
-    expect(repeat.terms.acceptedAt).toBe(stored?.legalConsent?.terms?.acceptedAt?.toISOString())
+    expect(repeat.terms.acceptedAt).toBe(
+      stored?.legalConsent?.terms?.acceptedAt?.toISOString() ?? null,
+    )
     expect(repeat.allAccepted).toBe(true)
 
     await users().updateOne({ _id: id }, { $set: { 'legalConsent.terms.version': '2025-01-01' } })

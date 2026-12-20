@@ -53,20 +53,32 @@ export function legalDocumentUrl(doc: LegalDocId, lang?: string): string {
   return `${SITE_ORIGIN}${DOC_PATHS[resolveLegalLang(lang)][doc]}`
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  middot: '·',
+  mdash: '—',
+  ndash: '–',
+}
+
 function decodeEntities(text: string): string {
-  return text
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&apos;', "'")
-    .replaceAll('&middot;', '·')
-    .replaceAll('&mdash;', '—')
-    .replaceAll('&ndash;', '–')
-    .replace(/&#(\d{1,7});/g, (_, num: string) => String.fromCodePoint(Number(num)))
-    .replace(/&#x([0-9a-f]{1,6});/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+  return text.replace(
+    /&(#x[0-9a-f]{1,6}|#\d{1,7}|nbsp|amp|lt|gt|quot|apos|middot|mdash|ndash);/gi,
+    (source: string, raw: string) => {
+      const name = raw.toLowerCase()
+
+      if (!name.startsWith('#')) return NAMED_ENTITIES[name] ?? source
+      const codePoint = name.startsWith('#x') ? parseInt(name.slice(2), 16) : Number(name.slice(1))
+
+      return codePoint > 0 && codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff)
+        ? String.fromCodePoint(codePoint)
+        : source
+    },
+  )
 }
 
 function stripTags(html: string): string {

@@ -109,6 +109,17 @@ describe('legal-consent documents', () => {
     ])
   })
 
+  test('decodes document entities once and keeps malformed entities from failing the reader', () => {
+    const payload = parseLegalHtml(
+      '<main><p>&amp;lt; &#x2014; &#39; &#9999999;</p></main>',
+      'terms',
+      'en',
+      'https://www.mexerica.app/terms/',
+    )
+
+    expect(payload.sections).toEqual([{ paragraphs: ["&lt; — ' &#9999999;"] }])
+  })
+
   test('rejects cross-origin redirects and falls back to unavailable without inventing clauses', async () => {
     clearLegalDocumentCache()
     const crossOriginFetch = (() =>

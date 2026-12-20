@@ -44,7 +44,7 @@ function LegalDocRow({
         disabled={busy}
         onCheckedChange={(next) => onToggle(next)}
         aria-label={label}
-        className="size-6 cursor-pointer"
+        className="!size-6 cursor-pointer data-[unchecked]:border-line-focus"
       />
       <label htmlFor={`legal-consent-${id}`} className="min-w-0 flex-1 cursor-pointer select-none">
         <div className="flex flex-wrap items-center gap-2">
