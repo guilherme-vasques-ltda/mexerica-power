@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // T6: the native adapter runs the EXACT same conformance suite every vendor
 // bundle will run (decision 10's acid test). Harness: FakeCollection Mongo
 // stand-in (memory-native.test.ts pattern extended with the records-api
@@ -77,6 +78,7 @@ function matchesCond(value: unknown, cond: unknown): boolean {
     const c = cond as Record<string, unknown>
 
     if ('$in' in c) return (c.$in as unknown[]).some((v) => matchesCond(value, v))
+    if ('$ne' in c) return !matchesCond(value, c.$ne)
     if ('$exists' in c) return c.$exists ? value !== undefined : value === undefined
     if ('$lt' in c) return lt(value, c.$lt)
     if ('$all' in c)
@@ -200,6 +202,14 @@ class FakeCollection {
     applyUpdate(doc, update)
 
     return before
+  }
+  async deleteMany(filter: FakeDoc) {
+    maybeFault()
+    const before = this.docs.length
+
+    this.docs = this.docs.filter((d) => !matchesFilter(d, filter))
+
+    return { deletedCount: before - this.docs.length }
   }
   async createIndex() {
     return ''
