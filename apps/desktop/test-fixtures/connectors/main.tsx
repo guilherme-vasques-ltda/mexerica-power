@@ -166,6 +166,7 @@ const { ConnectorHeaderContext } = await import('../../src/views/cloud/connector
 const { IntegrationCatalog } = await import('../../src/views/cloud/team-home-table')
 const { ConnectorsPageLayout } = await import('../../src/mexerica/connectors/ConnectorsPage')
 const { AppRail } = await import('../../src/mexerica/shell/AppRail')
+const { PersonalAccountManager } = await import('../../src/views/cloud/personal-account-manager')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -180,6 +181,10 @@ export function Demo() {
     parent?: { title: string; back: () => void }
   } | null>(null)
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
+
+  React.useEffect(() => {
+    if (params.get('github')) setHeader({ title: 'GitHub', back: () => {} })
+  }, [])
 
   return (
     <div className="flex bg-appBg text-main" style={{ height: '100vh' }}>
@@ -206,18 +211,26 @@ export function Demo() {
           onManage={header?.manage}
         >
           <ConnectorHeaderContext.Provider value={setHeader}>
-            <IntegrationCatalog
-              teamId="demo"
-              rows={[]}
-              visibleRows={[]}
-              githubInstallations={[]}
-              loading={false}
-              filter={filter}
-              onFilterChange={setFilter}
-              onAdd={() => {}}
-              onOpen={() => {}}
-              onOpenSettingsSection={() => {}}
-            />
+            {params.get('github') ? (
+              <PersonalAccountManager
+                teamId="demo"
+                provider="github"
+                onOpenTeamSettings={() => {}}
+              />
+            ) : (
+              <IntegrationCatalog
+                teamId="demo"
+                rows={[]}
+                visibleRows={[]}
+                githubInstallations={[]}
+                loading={false}
+                filter={filter}
+                onFilterChange={setFilter}
+                onAdd={() => {}}
+                onOpen={() => {}}
+                onOpenSettingsSection={() => {}}
+              />
+            )}
           </ConnectorHeaderContext.Provider>
         </ConnectorsPageLayout>
       </div>

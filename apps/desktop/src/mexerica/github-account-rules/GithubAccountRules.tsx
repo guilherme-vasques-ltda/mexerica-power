@@ -52,11 +52,12 @@ function ExceptionRow({
   onChange: (next: DraftException) => void
   onRemove: () => void
 }) {
-  const scopeLabel = exception.scope === 'owner' ? t('Owner') : t('Repository')
+  const scopeLabel =
+    exception.scope === 'owner' ? t('Owner|githubScope') : t('Repository|githubScope')
 
   return (
     <div className="space-y-1">
-      <div className="flex items-start gap-2">
+      <div className="flex items-center gap-2">
         <AppSelect
           ariaLabel={scopeLabel}
           value={exception.scope}
@@ -65,8 +66,8 @@ function ExceptionRow({
             onChange({ ...exception, scope: scope as GithubAccountRuleScope })
           }
           options={[
-            { value: 'owner', label: t('Owner') },
-            { value: 'repo', label: t('Repository') },
+            { value: 'owner', label: t('Owner|githubScope') },
+            { value: 'repo', label: t('Repository|githubScope') },
           ]}
           triggerClassName="w-32"
           size="sm"
@@ -147,7 +148,14 @@ function RulesForm({ teamId, view }: { teamId: string; view: GithubAccountRulesV
 
   return (
     <section className="mt-6 max-w-2xl space-y-3" aria-label={t('Which account to use')}>
-      <h2 className="text-[13px] font-medium text-main">{t('Which account to use')}</h2>
+      <div className="space-y-1">
+        <h2 className="text-[13px] font-medium text-main">{t('Which account to use')}</h2>
+        <p className="text-[12px] text-secondary">
+          {t(
+            'When a Bot uses your GitHub, it follows these rules: first the repository, then the owner, then the default account.',
+          )}
+        </p>
+      </div>
       <div className="flex items-center justify-between gap-3">
         <span className="text-[12.5px] text-main">
           {t('Choose the account by owner or repository')}
