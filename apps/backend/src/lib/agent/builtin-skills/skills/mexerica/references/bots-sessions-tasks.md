@@ -69,6 +69,15 @@
 - The private result and completion notice are kept for up to seven days. Deleting hides them immediately and asks OpenAI to cancel outstanding work and remove its files or response when possible. OpenAI may retain its own records under its data policy. If submission cannot be confirmed, Mexerica does not send it again automatically.
 - If the response expires before Mexerica can read it, Mexerica cannot tell whether OpenAI finished or charged for it. If OpenAI no longer accepts the key, deletion in Mexerica still works, but Mexerica cannot confirm deletion at OpenAI.
 
+## Bot resource use (Desktop)
+
+Open **Bot resource use** near the bottom of the sidebar to see the processor and memory in use by active tasks that Mexerica runs directly on this computer. Search by task or Bot name, and select a column to put the highest use first. Processor use needs two readings. Select up to 50 tasks at a time.
+
+- **Stop tasks** cancels the selected work normally. The conversations are still there so you can continue later.
+- **End tasks** closes the selected work after you confirm. Unfinished work may be lost, but this does not delete conversations.
+
+The first version does not show work started by separately installed programs or on other computers, even if they belong to the same team. It never acts on either. It is offered by servers that support it and can be turned off by the server administrator. The readings stay on this computer.
+
 ## Window capture (Desktop)
 In a Task, Project or Bot chat, open the attachment menu and choose **Capture window**, or press **⌘⇧2** (Ctrl+Shift+2 on Windows and Linux). On macOS, Mexerica steps aside and captures the window right behind it; pressing the shortcut while another app is in front captures that app's window. On macOS the window's on-screen text also arrives as a removable **Window text** chip, with secrets replaced by `[redacted]`. On Windows and Linux a picker shows the open windows, and the chosen one arrives as an image only. The picture is a normal image attachment, so you can draw on it before sending. Nothing is sent automatically: review the draft and send it yourself. Mexerica windows, payment and bank apps or pages, password managers, System Settings and the apps you protected in the screen assistant settings are never captured. If macOS Screen Recording is off, Mexerica tells you and offers **Allow screen recording**. Turn the feature off in **Settings → Appearance → Window capture** (on by default); that also turns off the shortcut and the menu item.
 
