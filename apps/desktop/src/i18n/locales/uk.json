@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ принаймні",
   "≥ {pct}% of Limit": "≥ {pct}% ліміту",
-  "✓ used": "✓ б/в"
+  "✓ used": "✓ б/в",
+  "Ready-to-send request links": "Готові посилання на запит",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "Скопійовані посилання заповнюють запит завдання для перегляду перед надсиланням. Само нічого не надсилається.",
+  "Copy request link": "Копіювати посилання запиту",
+  "Request link copied": "Посилання запиту скопійовано",
+  "We removed invisible characters from this link for safety": "Ми видалили невидимі символи з цього посилання з міркувань безпеки",
+  "This task already has a draft": "Це завдання вже має чернетку",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "Виберіть, відкрити посилання в новому завданні, замінити чернетку або скасувати.",
+  "Open in a new task": "Відкрити в новому завданні",
+  "Replace draft": "Замінити чернетку"
 }

@@ -3,12 +3,14 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 
+import { t } from '../../../i18n'
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
+import { CopyPromptLinkButton } from '../../../mexerica/prompt-link/CopyPromptLinkButton'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
 import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
@@ -325,6 +327,12 @@ export function Composer({
                   agentMenuOpen={agentMenuOpen}
                   setAgentMenuOpen={setAgentMenuOpen}
                 />
+                {!readOnly && hasPayload && state.readText().trim() && (
+                  <CopyPromptLinkButton
+                    input={{ prompt: state.readText(), teamId: mentionScope?.teamId }}
+                    ariaLabel={t('Copy request link')}
+                  />
+                )}
                 <MachineRamStatus {...machine} />
                 {modelSession && !readOnly && (
                   <ComposerContext {...{ runtimeState, modelControl }} />

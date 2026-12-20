@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ mindestens",
   "≥ {pct}% of Limit": "≥ {pct} % des Grenzwerts",
-  "✓ used": "✓ gebraucht"
+  "✓ used": "✓ gebraucht",
+  "Ready-to-send request links": "Fertige Anfragelinks",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "Kopierte Links füllen eine Aufgabenanfrage zum Prüfen vor dem Senden. Es wird nichts von allein gesendet.",
+  "Copy request link": "Anfragelink kopieren",
+  "Request link copied": "Anfragelink kopiert",
+  "We removed invisible characters from this link for safety": "Wir haben aus diesem Link unsichtbare Zeichen aus Sicherheitsgründen entfernt",
+  "This task already has a draft": "Diese Aufgabe hat bereits einen Entwurf",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "Wähle, ob der Link in einer neuen Aufgabe geöffnet, der Entwurf ersetzt oder abgebrochen wird.",
+  "Open in a new task": "In neuer Aufgabe öffnen",
+  "Replace draft": "Entwurf ersetzen"
 }

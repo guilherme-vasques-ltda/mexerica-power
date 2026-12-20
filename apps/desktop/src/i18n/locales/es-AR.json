@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ al menos",
   "≥ {pct}% of Limit": "≥ {pct}% del límite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "Ready-to-send request links": "Enlaces listos de pedido",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "Permite que los enlaces copiados completen un pedido de tarea para que lo revises antes de enviarlo. Nada se envía solo.",
+  "Copy request link": "Copiar enlace del pedido",
+  "Request link copied": "Enlace del pedido copiado",
+  "We removed invisible characters from this link for safety": "Quitamos caracteres invisibles de este enlace por seguridad",
+  "This task already has a draft": "Esta tarea ya tiene un borrador",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "Elegí si abrir el enlace en una tarea nueva, reemplazar el borrador o cancelar.",
+  "Open in a new task": "Abrir en una tarea nueva",
+  "Replace draft": "Reemplazar borrador"
 }

@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया"
+  "✓ used": "✓ प्रयोग किया गया",
+  "Ready-to-send request links": "तैयार अनुरोध लिंक",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "कॉपी किए गए लिंक भेजने से पहले समीक्षा के लिए कार्य अनुरोध भरते हैं। अपने आप कुछ भी नहीं भेजा जाता।",
+  "Copy request link": "अनुरोध लिंक कॉपी करें",
+  "Request link copied": "अनुरोध लिंक कॉपी हुआ",
+  "We removed invisible characters from this link for safety": "सुरक्षा के लिए हमने इस लिंक से अदृश्य अक्षर हटा दिए",
+  "This task already has a draft": "इस कार्य में पहले से ड्राफ़्ट है",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "चुनें कि लिंक को नए कार्य में खोलना है, ड्राफ़्ट बदलना है या रद्द करना है।",
+  "Open in a new task": "नए कार्य में खोलें",
+  "Replace draft": "ड्राफ़्ट बदलें"
 }

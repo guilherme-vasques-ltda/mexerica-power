@@ -6,6 +6,13 @@
 - **Converting:** from the conversation menu (**More actions**), you can convert between the two (**Turn into a Bot** / **Turn into a Task**), watch/unwatch, rename, change avatar, copy link/ID, fork, or archive.
 - **Starter models:** **New Bot → Start from a template** offers ready-made Bots (such as Gentileza for customer care, Agendrica for daily routine/schedule, Vendoca for sales, Pixtache for billing/finance, Polpinha for content/social) with pre-written instructions and optional routines (routines arrive off by default).
 
+## Ready-to-send request links
+- **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).
+- Opening the link only fills a new task's draft for you to review before pressing Send. Nothing is sent automatically, no permission mode changes and nothing runs on its own.
+- If a draft already exists in the destination, the app asks whether to open in a new task, replace the draft or cancel.
+- Links with invisible characters are cleaned, with a discreet notice.
+- Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
+
 ## Group Chats & Adding People
 - **Bot groups:** combine multiple people and Bots in one channel. Everyone in the group sees each message, and each Bot decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Bots (private groups only, text-only when addressed).
 - **Adding people & access levels:** click **Add people** (on a Task) or **Members** (in a group). Roles:

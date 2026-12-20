@@ -5,6 +5,7 @@ import { ChatIcon } from '../../components/channels/channelParts'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { ProviderMark } from '../plugins/ProviderMark'
+import { CopyPromptLinkButton } from '../prompt-link/CopyPromptLinkButton'
 
 import { TaskDeliverySummary } from './deliverables/DeliverySummary'
 import { countText, tasksText } from './labels'
@@ -156,6 +157,17 @@ export function TaskRow({
           label: group.id ? group.name : t('Loose'),
         }))}
       />
+      {summary && task.title && (
+        <CopyPromptLinkButton
+          input={{
+            prompt: task.title,
+            title: task.title,
+            projectId: summary.projectId,
+            teamId: summary.teamId,
+          }}
+          label={t('Copy request link')}
+        />
+      )}
       <button
         type="button"
         className={task.state === 'waiting' ? 'plugin-button primary' : 'projects-act'}

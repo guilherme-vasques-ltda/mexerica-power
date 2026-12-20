@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Ready-to-send request links": "一鍵複製的請求連結",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "複製的連結會填入任務請求，供你在傳送前檢查。不會自動傳送任何內容。",
+  "Copy request link": "複製請求連結",
+  "Request link copied": "已複製請求連結",
+  "We removed invisible characters from this link for safety": "為安全起見，我們從此連結移除了不可見字元",
+  "This task already has a draft": "此任務已有草稿",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "選擇在新任務中開啟連結、取代草稿或取消。",
+  "Open in a new task": "在新任務中開啟",
+  "Replace draft": "取代草稿"
 }

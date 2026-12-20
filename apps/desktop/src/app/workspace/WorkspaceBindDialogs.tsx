@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { api } from '../../api'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { toast } from '../../components/ui/toast'
+import { PromptLinkDraftPromptHost } from '../../mexerica/prompt-link/draftPrompt'
 import { t } from '../../i18n'
 import { isAddIntegrationKey } from '../../views/addIntegrationCatalog'
 import { TeamHomeBindFlow } from '../../views/cloud/team-home-bind-flow'
@@ -112,6 +113,7 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
 
   return (
     <>
+      <PromptLinkDraftPromptHost />
       {retry && retry.teamId === teamId && (
         <TeamHomeBindFlow
           key={retry.sequence}

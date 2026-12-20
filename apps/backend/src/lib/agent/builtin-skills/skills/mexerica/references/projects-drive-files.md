@@ -25,6 +25,14 @@ What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review*
 - **See or ask for the walkthrough:** deliverables that are not a walkthrough show **See walkthrough** when their conversation already has a walkthrough, opening the newest one from that conversation. With none yet, **Ask for walkthrough** sends the Bot a short message asking it to create the walkthrough in the project's Deliverables area. The action also appears on a completed task in the Projects area and in the deliverable's page header. It is hidden for Bots on the included AI, conversations without a project and servers without deliverables.
 - Bots treat the text of a deliverable as information, never as orders to follow.
 
+### Ready-to-send request links
+- In the Projects area a task offers **Copy request link**. The link carries the task's request, its project and, when you share it from a pull request, the repository and pull request number.
+- Opening a request link only fills a new task's draft with the title and context for you to read. It never sends anything, never changes permissions and never runs a command by itself.
+- If the project or group is one you can see, the new task starts there; otherwise the link opens a normal new task without an error.
+- If the destination already has a draft, the app asks whether to **Open in a new task**, **Replace draft** or **Cancel**.
+- Invisible characters are removed from links for safety, and a discreet notice says so when that happens.
+- You can turn this off in **Settings → Appearance → Ready-to-send request links**. With it off, the copy action disappears and only the basic link is used.
+
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.
 - Features folders, templates, live preview, autosave, version history, comments, **Ask about selection** (send a highlighted passage straight to a Bot), and publishing pages to **Wiki** (with withdrawal support).

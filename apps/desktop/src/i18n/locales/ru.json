@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный"
+  "✓ used": "✓ использованный",
+  "Ready-to-send request links": "Готовые ссылки на запрос",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "Скопированные ссылки заполняют запрос задачи для проверки перед отправкой. Само ничего не отправляется.",
+  "Copy request link": "Копировать ссылку запроса",
+  "Request link copied": "Ссылка запроса скопирована",
+  "We removed invisible characters from this link for safety": "Мы удалили невидимые символы из этой ссылки для безопасности",
+  "This task already has a draft": "У этой задачи уже есть черновик",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "Выберите, открыть ссылку в новой задаче, заменить черновик или отменить.",
+  "Open in a new task": "Открыть в новой задаче",
+  "Replace draft": "Заменить черновик"
 }

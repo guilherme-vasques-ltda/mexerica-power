@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ michĩvéramo",
   "≥ {pct}% of Limit": "≥ {pct}% límite-gui",
-  "✓ used": "✓ ojeipuru"
+  "✓ used": "✓ ojeipuru",
+  "Ready-to-send request links": "Juajuajoa pyaha rehegua juajupyre",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "Juajupyre omyenyhe peteĩ tembiporu jerure reikuaauka hag̃ua rema’ẽ mboyve. Ndaipóri mba’e ojegueraháva ijehe.",
+  "Copy request link": "Emonguatia juajuajoa rechahára",
+  "Request link copied": "Ojejogua juajuajoa rechahára",
+  "We removed invisible characters from this link for safety": "Safe rehe hápe roipe’a ko juajúgui tai ndojehecháiva",
+  "This task already has a draft": "Ko tembiporu oreko ma peteĩ kuatiarogue ñepyrũ",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "Eiporavo reipe’ávo juaju tembiporu pyahupe, rembohasávo kuatiarogue térã rejeheja.",
+  "Open in a new task": "Eipe’a tembiporu pyahupe",
+  "Replace draft": "Emboheja kuatiarogue"
 }

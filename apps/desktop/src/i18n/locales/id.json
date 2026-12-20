@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Ready-to-send request links": "Tautan permintaan siap",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "Tautan yang disalin mengisi permintaan tugas untuk Anda tinjau sebelum dikirim. Tidak ada yang dikirim sendiri.",
+  "Copy request link": "Salin tautan permintaan",
+  "Request link copied": "Tautan permintaan disalin",
+  "We removed invisible characters from this link for safety": "Kami menghapus karakter tak terlihat dari tautan ini demi keamanan",
+  "This task already has a draft": "Tugas ini sudah memiliki draf",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "Pilih apakah akan membuka tautan di tugas baru, mengganti draf, atau membatalkan.",
+  "Open in a new task": "Buka di tugas baru",
+  "Replace draft": "Ganti draf"
 }

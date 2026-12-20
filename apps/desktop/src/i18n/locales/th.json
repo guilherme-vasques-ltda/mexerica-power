@@ -10949,5 +10949,14 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Ready-to-send request links": "ลิงก์คำขอพร้อมใช้",
+  "Lets copied links fill a task request for you to review before sending. Nothing is sent on its own.": "ลิงก์ที่คัดลอกจะเติมคำขอ 작업ให้คุณตรวจสอบก่อนส่ง ไม่มีการส่งโดยอัตโนมัติ",
+  "Copy request link": "คัดลอกลิงก์คำขอ",
+  "Request link copied": "คัดลอกลิงก์คำขอแล้ว",
+  "We removed invisible characters from this link for safety": "เราลบอักขระที่มองไม่เห็นออกจากลิงก์นี้เพื่อความปลอดภัย",
+  "This task already has a draft": "งานนี้มีฉบับร่างอยู่แล้ว",
+  "Choose whether to open the link in a new task, replace the draft or cancel.": "เลือกว่าจะเปิดลิงก์ในงานใหม่ แทนที่ฉบับร่าง หรือยกเลิก",
+  "Open in a new task": "เปิดในงานใหม่",
+  "Replace draft": "แทนที่ฉบับร่าง"
 }
