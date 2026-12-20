@@ -6,6 +6,7 @@
 // ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 // ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
 // ?dictate=off (dictation in other apps turned off; on by default).
+import '@fontsource-variable/nunito'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { block, costMonth, costPrices } from './cost-data'

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
+import { dictationAudioText } from './dictation-audio'
 import { speechToTextName } from './providers'
 import { SettingsRow } from './SettingsCard'
 import {
@@ -37,6 +38,7 @@ export function VoiceToTextSetting({
   // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
   const shown = lost && chosen ? chosen : (voiceToTextProvider(chosen, voice, keys) ?? 'server')
   const usable = usableForDictation(voice, keys)
+  const privacy = voice?.settingsV2 && shown !== 'server' && dictationAudioText(shown)
   const listed = lost && chosen && chosen !== 'server' ? [...usable, chosen] : usable
   const options = [
     { value: 'server', label: t('Standard dictation') },
@@ -46,11 +48,15 @@ export function VoiceToTextSetting({
   return (
     <SettingsRow
       label={label}
-      description={t('The microphone in the message box.')}
+      description={
+        voice?.settingsV2 && shown !== 'server' && !lost
+          ? t('Paid to the provider, with your key')
+          : t('The microphone in the message box.')
+      }
       control={
         <AppSelect
           size="sm"
-          className="w-52"
+          className={voice?.settingsV2 ? 'w-64' : 'w-52'}
           value={shown}
           options={options}
           onValueChange={(value) => {
@@ -61,6 +67,7 @@ export function VoiceToTextSetting({
         />
       }
     >
+      {privacy && <p className="text-[12px] text-tertiary">{privacy}</p>}
       {lost && (
         <p role="status" className="text-[12px] text-error">
           {t('The voice key you chose is not working. Change it in Settings > Voice.')}
