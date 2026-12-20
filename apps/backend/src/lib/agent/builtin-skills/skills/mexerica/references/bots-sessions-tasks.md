@@ -122,6 +122,12 @@ Conversations show technical steps by default, and each device can choose how mu
 ## Search messages and attachments (Desktop)
 Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Bot and task names. Type a word or phrase and matching messages appear in their own **Messages** group, or pick the **Messages** filter to see only them. Each result shows the conversation, a short excerpt with your words highlighted, who sent it and when; click it (or press Enter) to open the conversation right at that message.
 - **Attachments:** file names of attachments are searched too, and the result shows which file matched. Searching the text inside files is coming soon.
+
+## Creating and editing images (Desktop)
+- In a conversation you own, open the attachment menu and choose **Create or edit images**. Use an OpenAI API key you already connected on this computer. Signing in to ChatGPT alone does not enable image creation or charge anything.
+- Choose **Flare** for quick iterations or **Sunburst** for finer detail, when the connection offers that model. Review the connection and OpenAI pricing before confirming. The request uses one square image at low quality; the provider bills your API account based on usage. It may charge for work started before a cancellation or interruption. Nothing is sent to OpenAI before confirmation.
+- To edit, select an image previously created in this conversation and describe the change. OpenAI receives only that image and the new instructions, not the conversation history. The edit is saved as a separate image.
+- Open or delete saved images from the same menu. They are kept on this computer only, not shared with participants, synchronized to other devices or added to the Bot's conversation history. A conversation holds up to 16 images. This feature requires secure storage on the computer and is not available on mobile or the CLI.
 - **What is searched:** only conversations and channels you can open right now. If you lose access, their messages stop appearing. Deleted or retracted messages leave the search. Archived conversations and Berga's chat are not searched.
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
