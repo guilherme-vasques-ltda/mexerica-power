@@ -20,7 +20,6 @@ import { taskCompletionListing } from './list'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { SessionResource } from '@/lib/agent/session-resources'
-import type { AuthVariables } from '@/middleware/auth'
 
 const team = new ObjectId()
 const owner = new ObjectId()
@@ -111,7 +110,7 @@ const list = async (
     })
   ).conversations.map(({ sessionId }) => sessionId)
 
-const app = new Hono<{ Variables: AuthVariables }>()
+const app = new Hono<{ Variables: { userId: string } }>()
 
 app.use('*', async (c, next) => {
   c.set('userId', c.req.header('viewer') ?? '')
