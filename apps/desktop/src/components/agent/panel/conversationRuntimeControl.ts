@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- the carried files consent and notices (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { FolderInput } from 'lucide-react'
+import { createElement, useCallback, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { decideErrorToast } from '../../../api/errors'
@@ -66,6 +67,13 @@ type SessionRuntimeContext = Pick<
 > & {
   activeTab: RuntimeTab | null
   update: (patch: Partial<RuntimeTab>) => void
+}
+
+function confirmMoveLabel(carryFiles: boolean, withoutFiles: boolean): string {
+  if (carryFiles) return t('Move with files')
+  if (withoutFiles) return t('Move without files')
+
+  return t('Move')
 }
 
 /** Shared move flow for a Task and its Bot chat, including host-trust confirmation. */
@@ -198,6 +206,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     docs: boolean
     grant: boolean
     carryFiles: boolean
+    withoutFiles: boolean
   } | null>(null)
 
   const runtimeControl = useMemo<RuntimeControl | undefined>(() => {
@@ -280,6 +289,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
               docs: hostTrust !== undefined,
               grant: Boolean(check?.canGrant && check.losing.length > 0),
               carryFiles: filesPlan.carry,
+              withoutFiles: filesPlan.withoutFiles,
             })
           } finally {
             checkInFlight.current = false
@@ -299,7 +309,10 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
               title: t('Move to {name}?', { name: pendingMove.target.label }),
               description: pendingMove.notice,
               sharedComputerDocs: pendingMove.docs,
-              confirmLabel: pendingMove.carryFiles ? t('Move with files') : t('Move'),
+              confirmLabel: confirmMoveLabel(pendingMove.carryFiles, pendingMove.withoutFiles),
+              ...(pendingMove.carryFiles
+                ? { icon: createElement(FolderInput, { className: 'h-4 w-4', strokeWidth: 2 }) }
+                : {}),
               onConfirm: () => {
                 setPendingMove(null)
                 void move(pendingMove.target.id, pendingMove.grant, pendingMove.carryFiles)

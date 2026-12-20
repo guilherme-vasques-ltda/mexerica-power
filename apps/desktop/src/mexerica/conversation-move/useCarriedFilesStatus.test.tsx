@@ -19,7 +19,8 @@ let retryResult: ConversationMoveFilesStatusView = {
 }
 const toasts: {
   type: 'success' | 'error'
-  text: unknown
+  title: unknown
+  description?: unknown
   action?: { label: string; onClick: () => void }
 }[] = []
 
@@ -39,12 +40,18 @@ mock.module('../../api', () => ({
 }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
-    success: (text: unknown) => toasts.push({ type: 'success', text }),
+    success: (title: unknown) => toasts.push({ type: 'success', title }),
     error: (
-      text: unknown,
-      _description: unknown,
+      title: unknown,
+      description: unknown,
       opts?: { action?: { label: string; onClick: () => void } },
-    ) => toasts.push({ type: 'error', text, ...(opts?.action ? { action: opts.action } : {}) }),
+    ) =>
+      toasts.push({
+        type: 'error',
+        title,
+        description,
+        ...(opts?.action ? { action: opts.action } : {}),
+      }),
     info: () => {},
     apiError: () => {},
   },
@@ -142,7 +149,7 @@ test('polls until done and shows one success toast', async () => {
   assert.equal(toasts.length, 1)
   assert.deepEqual(toasts[0], {
     type: 'success',
-    text: '2 files copied to Mac Studio do escritório.',
+    title: '2 files reached Mac Studio do escritório.',
   })
   await mounted.unmount()
 })
@@ -155,9 +162,10 @@ test('partial and failed end the poll and offer Try again, which calls retry and
   await act(() => control!.start(watch))
   await wait(25)
   assert.equal(toasts.length, 1)
+  assert.equal(toasts[0]?.title, 'Only 1 of 2 files reached Mac Studio do escritório')
   assert.equal(
-    toasts[0]?.text,
-    '1 of 2 files copied to Mac Studio do escritório. Some could not be verified.',
+    toasts[0]?.description,
+    'Try again. If it keeps failing, move the conversation again.',
   )
   assert.equal(toasts[0]?.action?.label, 'Try again')
 
@@ -183,10 +191,8 @@ test('failed offers Try again and expired offers none', async () => {
   await act(() => control!.start(watch))
   await wait(25)
   assert.equal(toasts[0]?.type, 'error')
-  assert.equal(
-    toasts[0]?.text,
-    'The files could not be copied to Mac Studio do escritório. The conversation already moved; its files stay on the previous computer.',
-  )
+  assert.equal(toasts[0]?.title, 'The files did not reach Mac Studio do escritório')
+  assert.equal(toasts[0]?.description, 'The conversation already moved. Try again.')
   assert.equal(toasts[0]?.action?.label, 'Try again')
   await failed.unmount()
 
@@ -197,6 +203,11 @@ test('failed offers Try again and expired offers none', async () => {
   await act(() => control!.start(watch))
   await wait(25)
   assert.equal(toasts[0]?.type, 'error')
+  assert.equal(toasts[0]?.title, 'The files did not reach Mac Studio do escritório')
+  assert.equal(
+    toasts[0]?.description,
+    'The conversation already moved. Move it again to bring its files.',
+  )
   assert.equal(toasts[0]?.action, undefined)
   await expired.unmount()
 })

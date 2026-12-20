@@ -1,5 +1,6 @@
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+
 import { setCarryFilesSetting, useCarryFilesSetting } from './preference'
 
 /** Local setting card: whether a conversation moved to another computer takes its own files. */
@@ -7,7 +8,7 @@ export function MoveFilesPreference() {
   const enabled = useCarryFilesSetting()
   const title = t("Bring the conversation's files when moving")
   const description = t(
-    'When a conversation without a project moves to another computer, its own files go too (up to 200 MB).',
+    'When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).',
   )
 
   return (

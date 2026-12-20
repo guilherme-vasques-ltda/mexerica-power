@@ -166,7 +166,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Computer name'),
     t("Bring the conversation's files when moving"),
     t(
-      'When a conversation without a project moves to another computer, its own files go too (up to 200 MB).',
+      'When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).',
     ),
   ],
   'workspace.computers': [

@@ -31,7 +31,12 @@ const source = {
 }
 
 mock.module('react', () => ({
+  createContext: () => ({ Provider: ({ children }: { children: unknown }) => children }),
+  createElement: (type: unknown, props?: unknown) => ({ type, props }),
+  forwardRef: (render: unknown) => render,
+  useContext: () => undefined,
   useMemo: (fn: () => unknown) => fn(),
+  useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
   useCallback: (fn: unknown) => fn,
   useEffect: () => {},
   useRef: (value: unknown) => {
@@ -213,13 +218,72 @@ test('files are carried only after consent and an old server keeps its move unto
   const confirmation = render({ runtimeInstances: [source, runtime, managed] })?.confirm
 
   expect(confirmation?.confirmLabel).toBe('Move with files')
-  expect(confirmation?.description).toBe(
-    '2 files (3.4 MB) from this conversation go to Next runtime.',
-  )
+  expect(confirmation?.icon).toBeDefined()
+  expect(confirmation?.description).toBe('2 files (3.4 MB) from this conversation go along.')
   confirmation?.onConfirm()
   await settle()
   expect(moveArgs).toHaveLength(2)
   expect(moveArgs[1]?.[4]).toBe(true)
+})
+
+test('files that stay behind keep the conversation moving under Move without files', async () => {
+  globalThis.window = new EventTarget() as never
+  slots.length = 0
+  notice = undefined
+  moveArgs.length = 0
+
+  const storage = {
+    getItem: () => 'off',
+    setItem: () => {},
+    removeItem: () => {},
+    clear: () => {},
+    key: () => null,
+    get length() {
+      return 0
+    },
+  }
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: storage,
+  })
+  checkResult = {
+    computer: null,
+    losing: [],
+    canGrant: false,
+    files: { count: 2, bytes: 3_400_000 },
+    filesDestination: 'ok',
+  }
+  render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
+  await settle()
+  let confirmation = render({ runtimeInstances: [source, runtime, managed] })?.confirm
+
+  expect(confirmation?.confirmLabel).toBe('Move without files')
+  expect(confirmation?.icon).toBeUndefined()
+  expect(confirmation?.description).toBe("This conversation's files stay on this computer.")
+
+  slots.length = 0
+  checkResult = {
+    computer: null,
+    losing: [],
+    canGrant: false,
+    files: { count: 620, bytes: 240_000_000, overLimit: 'files' },
+    filesDestination: 'ok',
+  }
+  render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
+  await settle()
+  confirmation = render({ runtimeInstances: [source, runtime, managed] })?.confirm
+
+  expect(confirmation?.confirmLabel).toBe('Move without files')
+  expect(confirmation?.icon).toBeUndefined()
+  expect(confirmation?.description).toBe(
+    'This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; the files stay on this computer.',
+  )
+  confirmation?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+  expect(moveArgs[0]?.[4]).toBeUndefined()
 })
 
 test('a file copy refusal says the conversation stayed and why', async () => {

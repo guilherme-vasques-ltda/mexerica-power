@@ -38,7 +38,7 @@ test('the Este computador card starts on and saves the local preference', async 
   const control = container.querySelector('[role="switch"]') as HTMLElement
   const title = "Bring the conversation's files when moving"
   const phrase =
-    'When a conversation without a project moves to another computer, its own files go too (up to 200 MB).'
+    'When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).'
 
   assert.equal(container.querySelector('h2')?.textContent, 'Conversations')
   assert.ok(container.textContent?.includes(title))

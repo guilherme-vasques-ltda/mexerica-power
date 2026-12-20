@@ -13,35 +13,72 @@ const base: CarryFilesCheck = {
 }
 
 test('an old server or a project conversation keeps the move exactly as it was', () => {
-  assert.deepEqual(carryFilesPlan(null, true), { carry: false })
-  assert.deepEqual(carryFilesPlan(base, true), { carry: false })
+  assert.deepEqual(carryFilesPlan(null, true), { carry: false, withoutFiles: false })
+  assert.deepEqual(carryFilesPlan(base, true), { carry: false, withoutFiles: false })
 })
 
-test('files that cannot be read, or no files at all, move without a notice', () => {
+test('files that cannot be read stay behind; no files at all moves without a notice', () => {
   for (const unavailable of ['unsupported', 'offline'] as const) {
     assert.deepEqual(carryFilesPlan({ ...base, files: { unavailable } }, true), {
       carry: false,
+      withoutFiles: true,
       notice: "This conversation's files stay on this computer.",
     })
   }
   assert.deepEqual(carryFilesPlan({ ...base, files: { count: 0, bytes: 0 } }, true), {
     carry: false,
+    withoutFiles: false,
   })
 })
 
-test('files over the limit stay behind and the notice says the limit', () => {
-  for (const overLimit of ['files', 'file_size', 'total', 'path'] as const) {
+test('files over the limit explain the reason and keep the closing sentence', () => {
+  for (const overLimit of ['files', 'total'] as const) {
     const plan = carryFilesPlan(
-      { ...base, files: { count: 0, bytes: 0, overLimit }, filesDestination: 'ok' },
+      {
+        ...base,
+        files: { count: 620, bytes: 240_000_000, overLimit },
+        filesDestination: 'ok',
+      },
       true,
     )
 
     assert.equal(plan.carry, false)
+    assert.equal(plan.withoutFiles, true)
     assert.equal(
       plan.notice,
-      "This conversation's files are larger than the limit to move (500 files or 200 MB). Only the conversation moves; the files stay on this computer.",
+      'This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; the files stay on this computer.',
     )
   }
+
+  const single = carryFilesPlan(
+    {
+      ...base,
+      files: { count: 1, bytes: 30_000_000, overLimit: 'file_size' },
+      filesDestination: 'ok',
+    },
+    true,
+  )
+
+  assert.equal(single.withoutFiles, true)
+  assert.equal(
+    single.notice,
+    'A file in this conversation is larger than 25 MB, the limit per file. Only the conversation moves; the files stay on this computer.',
+  )
+
+  const path = carryFilesPlan(
+    {
+      ...base,
+      files: { count: 1, bytes: 1_000_000, overLimit: 'path' },
+      filesDestination: 'ok',
+    },
+    true,
+  )
+
+  assert.equal(path.withoutFiles, true)
+  assert.equal(
+    path.notice,
+    'A file in this conversation cannot be moved. Only the conversation moves; the files stay on this computer.',
+  )
 })
 
 test('with the setting off, files stay and the notice says so', () => {
@@ -51,6 +88,7 @@ test('with the setting off, files stay and the notice says so', () => {
   )
 
   assert.equal(plan.carry, false)
+  assert.equal(plan.withoutFiles, true)
   assert.equal(plan.notice, "This conversation's files stay on this computer.")
 })
 
@@ -61,6 +99,7 @@ test('an outdated destination keeps the conversation moving without its files', 
   )
 
   assert.equal(plan.carry, false)
+  assert.equal(plan.withoutFiles, true)
   assert.equal(
     plan.notice,
     "Update the Mexerica app on Mac Studio do escritório to move this conversation's files. Only the conversation moves for now.",
@@ -74,10 +113,8 @@ test('with the setting on and a ready destination, the files go with their size 
   )
 
   assert.equal(plan.carry, true)
-  assert.equal(
-    plan.notice,
-    '2 files (3.4 MB) from this conversation go to Mac Studio do escritório.',
-  )
+  assert.equal(plan.withoutFiles, false)
+  assert.equal(plan.notice, '2 files (3.4 MB) from this conversation go along.')
 })
 
 test('one file reads in the singular', () => {
@@ -87,10 +124,7 @@ test('one file reads in the singular', () => {
   )
 
   assert.equal(plan.carry, true)
-  assert.equal(
-    plan.notice,
-    '1 file (1 MB) from this conversation goes to Mac Studio do escritório.',
-  )
+  assert.equal(plan.notice, '1 file (1 MB) from this conversation goes along.')
 })
 
 const atlasError = (code: string) =>
@@ -139,7 +173,7 @@ test('the file error codes read as what stayed and what to do, never the raw cod
   )
 })
 
-test('the end toast names the computer and offers a retry only when it can help', () => {
+test('the end toast names the computer with a short title and a next step', () => {
   const target = { label: 'Mac Studio do escritório' }
 
   assert.equal(
@@ -149,26 +183,29 @@ test('the end toast names the computer and offers a retry only when it can help'
   assert.deepEqual(carriedFilesToast({ status: 'done', count: 2, delivered: 2 }, target), {
     type: 'success',
     retry: false,
-    text: '2 files copied to Mac Studio do escritório.',
+    title: '2 files reached Mac Studio do escritório.',
   })
   assert.deepEqual(carriedFilesToast({ status: 'done', count: 1, delivered: 1 }, target), {
     type: 'success',
     retry: false,
-    text: '1 file copied to Mac Studio do escritório.',
+    title: '1 file reached Mac Studio do escritório.',
   })
   assert.deepEqual(carriedFilesToast({ status: 'partial', count: 2, delivered: 1 }, target), {
     type: 'error',
     retry: true,
-    text: '1 of 2 files copied to Mac Studio do escritório. Some could not be verified.',
+    title: 'Only 1 of 2 files reached Mac Studio do escritório',
+    description: 'Try again. If it keeps failing, move the conversation again.',
   })
   assert.deepEqual(carriedFilesToast({ status: 'failed', count: 2, delivered: 0 }, target), {
     type: 'error',
     retry: true,
-    text: 'The files could not be copied to Mac Studio do escritório. The conversation already moved; its files stay on the previous computer.',
+    title: 'The files did not reach Mac Studio do escritório',
+    description: 'The conversation already moved. Try again.',
   })
   assert.deepEqual(carriedFilesToast({ status: 'expired', count: 2, delivered: 0 }, target), {
     type: 'error',
     retry: false,
-    text: 'The files could not be copied to Mac Studio do escritório. The conversation already moved; its files stay on the previous computer.',
+    title: 'The files did not reach Mac Studio do escritório',
+    description: 'The conversation already moved. Move it again to bring its files.',
   })
 })

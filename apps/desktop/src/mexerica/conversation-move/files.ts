@@ -8,7 +8,27 @@ import type { MoveDestinationCheck } from './destination.ts'
 
 export type CarryFilesCheck = MoveDestinationCheck & { label?: string }
 
-export type CarryFilesPlan = { carry: boolean; notice?: string }
+export type CarryFilesPlan = { carry: boolean; withoutFiles: boolean; notice?: string }
+
+/** One sentence for why the files cannot go, followed by the same closing everywhere. */
+function overLimitNotice(files: {
+  count: number
+  bytes: number
+  overLimit?: 'files' | 'file_size' | 'total' | 'path'
+}): string {
+  let reason: string
+
+  if (files.overLimit === 'file_size')
+    reason = t('A file in this conversation is larger than 25 MB, the limit per file.')
+  else if (files.overLimit === 'path') reason = t('A file in this conversation cannot be moved.')
+  else
+    reason = t(
+      'This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.',
+      { count: String(files.count), size: formatSize(files.bytes, locale) },
+    )
+
+  return `${reason} ${t('Only the conversation moves; the files stay on this computer.')}`
+}
 
 type Target = { label: string }
 
@@ -19,25 +39,28 @@ type Target = { label: string }
 export function carryFilesPlan(check: CarryFilesCheck | null, setting: boolean): CarryFilesPlan {
   const files = check?.files
 
-  if (!files) return { carry: false }
+  if (!files) return { carry: false, withoutFiles: false }
   if ('unavailable' in files)
-    return { carry: false, notice: t("This conversation's files stay on this computer.") }
-  if (files.overLimit)
     return {
       carry: false,
-      notice: t(
-        "This conversation's files are larger than the limit to move (500 files or 200 MB). Only the conversation moves; the files stay on this computer.",
-      ),
+      withoutFiles: true,
+      notice: t("This conversation's files stay on this computer."),
     }
-  if (files.count === 0) return { carry: false }
+  if (files.overLimit) return { carry: false, withoutFiles: true, notice: overLimitNotice(files) }
+  if (files.count === 0) return { carry: false, withoutFiles: false }
   if (!setting)
-    return { carry: false, notice: t("This conversation's files stay on this computer.") }
+    return {
+      carry: false,
+      withoutFiles: true,
+      notice: t("This conversation's files stay on this computer."),
+    }
 
   const name = check.label ?? ''
 
   if (check.filesDestination !== 'ok')
     return {
       carry: false,
+      withoutFiles: true,
       notice: t(
         "Update the Mexerica app on {name} to move this conversation's files. Only the conversation moves for now.",
         { name },
@@ -47,14 +70,13 @@ export function carryFilesPlan(check: CarryFilesCheck | null, setting: boolean):
   const copied = formatSize(files.bytes, locale)
   const notice =
     files.count === 1
-      ? t('1 file ({size}) from this conversation goes to {name}.', { size: copied, name })
-      : t('{count} files ({size}) from this conversation go to {name}.', {
+      ? t('1 file ({size}) from this conversation goes along.', { size: copied })
+      : t('{count} files ({size}) from this conversation go along.', {
           count: String(files.count),
           size: copied,
-          name,
         })
 
-  return { carry: true, notice }
+  return { carry: true, withoutFiles: false, notice }
 }
 
 /** The line a failed file copy adds, after the conversation stayed where it was. */
@@ -94,24 +116,27 @@ export function fileMoveFailure(
   )}`
 }
 
-/** A toast sentence for a finished file move, or undefined while it is still running. */
+export type CarriedFilesToast = {
+  type: 'success' | 'error'
+  title: string
+  description?: string
+  retry: boolean
+}
+
+/** The toast for a finished file move, or undefined while it is still running. */
 export function carriedFilesToast(
-  view: {
-    status: string
-    count: number
-    delivered: number
-  },
+  view: { status: string; count: number; delivered: number },
   target: Target,
-): { type: 'success' | 'error'; text: string; retry: boolean } | undefined {
+): CarriedFilesToast | undefined {
   if (view.status === 'staging' || view.status === 'importing') return undefined
   if (view.status === 'done')
     return {
       type: 'success',
       retry: false,
-      text:
+      title:
         view.count === 1
-          ? t('1 file copied to {name}.', { name: target.label })
-          : t('{count} files copied to {name}.', {
+          ? t('1 file reached {name}.', { name: target.label })
+          : t('{count} files reached {name}.', {
               count: String(view.count),
               name: target.label,
             }),
@@ -120,19 +145,25 @@ export function carriedFilesToast(
     return {
       type: 'error',
       retry: true,
-      text: t('{delivered} of {count} files copied to {name}. Some could not be verified.', {
+      title: t('Only {delivered} of {count} files reached {name}', {
         delivered: String(view.delivered),
         count: String(view.count),
         name: target.label,
       }),
+      description: t('Try again. If it keeps failing, move the conversation again.'),
+    }
+  if (view.status === 'failed')
+    return {
+      type: 'error',
+      retry: true,
+      title: t('The files did not reach {name}', { name: target.label }),
+      description: t('The conversation already moved. Try again.'),
     }
 
   return {
     type: 'error',
-    retry: view.status === 'failed',
-    text: t(
-      'The files could not be copied to {name}. The conversation already moved; its files stay on the previous computer.',
-      { name: target.label },
-    ),
+    retry: false,
+    title: t('The files did not reach {name}', { name: target.label }),
+    description: t('The conversation already moved. Move it again to bring its files.'),
   }
 }

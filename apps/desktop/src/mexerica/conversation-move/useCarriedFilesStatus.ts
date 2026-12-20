@@ -38,10 +38,8 @@ export function useCarriedFilesStatus(options: PollOptions = {}): {
       setWatch({ ...info, move: view })
     } catch {
       toast.error(
-        t(
-          'The files could not be copied to {name}. The conversation already moved; its files stay on the previous computer.',
-          { name: info.targetName },
-        ),
+        t('The files did not reach {name}', { name: info.targetName }),
+        t('The conversation already moved. Move it again to bring its files.'),
       )
     }
   }, [])
@@ -60,8 +58,8 @@ export function useCarriedFilesStatus(options: PollOptions = {}): {
         ? { label: t('Try again'), onClick: () => void retry(watch) }
         : undefined
 
-      if (shown.type === 'success') toast.success(shown.text)
-      else toast.error(shown.text, undefined, action ? { action } : undefined)
+      if (shown.type === 'success') toast.success(shown.title)
+      else toast.error(shown.title, shown.description, action ? { action } : undefined)
       setWatch(null)
 
       return true
