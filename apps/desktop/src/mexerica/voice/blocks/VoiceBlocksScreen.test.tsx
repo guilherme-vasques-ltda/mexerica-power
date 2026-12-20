@@ -6,6 +6,8 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import type { ReadAloud, ReadReserveChange } from '../bot-voice-areas'
+
 // Reads not set below never answer: the screen renders what it was given.
 const stored = new Map([['nuphos.locale', 'en']])
 const dom = new Window()
@@ -80,8 +82,9 @@ const { queryClient } = await import('../../../lib/query/client')
 const { voiceKey } = await import('../use-voice')
 const { VoiceSettingsSection } = await import('../VoiceSettingsSection')
 const { stopReading } = await import('../read-aloud')
-const { applyBotArea, undoBotArea } = await import('../use-bot-voice-areas')
+const { applyBotArea, undoBotArea, useBotArea } = await import('../use-bot-voice-areas')
 const { ownsVoiceBot } = await import('../own-voice-bots')
+const { useBotAreaEdit } = await import('./use-bot-area-edit')
 
 const USER = 'user-1'
 const at = (...rest: string[]) => [...voiceKey(USER), ...rest]
@@ -560,3 +563,142 @@ test('one refused Bot does not undo successful saves; Undo sends each successful
     window.api.mexericaSaveBotVoiceArea = originalSave
   }
 })
+
+const draftTeam = 'draft-team'
+const draftBot = 'draft-bot'
+const beforeRead: ReadAloud = {
+  enabled: true,
+  choice: { provider: 'elevenlabs', model: 'eleven_v4', voice: 'FixtureVoice0001' },
+}
+const beforeView = { value: beforeRead, revision: 'r0', inherited: false, reserve: null }
+const saveReserve: ReadReserveChange = {
+  primaryProvider: 'elevenlabs',
+  choice: { provider: 'google', model: 'gemini-3.8-flash-tts', voice: 'Kore' },
+  acceptedNoticeVersion: 1,
+}
+
+function ReserveDraftProbe({ single }: { single: boolean }) {
+  const scope = useBotArea(USER, draftTeam, 'readAloud', draftBot, single, 1)
+  const { value, edit, apply, edited, reservePrimaryPending } = useBotAreaEdit({
+    userId: USER,
+    teamId: draftTeam,
+    area: 'readAloud',
+    bot: single ? ({ sessionId: draftBot } as never) : undefined,
+    view: single ? scope.data : undefined,
+    initialView: beforeView,
+    slots: [{ botId: draftBot, ifRevision: 'r0' }],
+    reserveVersion: 1,
+    listed: 1,
+  })
+
+  return (
+    <>
+      <output>{edited ? `Draft: ${value.choice?.voice}` : 'No draft'}</output>
+      <output>{reservePrimaryPending ? 'Save primary first' : 'Reserve allowed'}</output>
+      <button
+        type="button"
+        onClick={() =>
+          edit({
+            enabled: true,
+            choice: { provider: 'elevenlabs', model: 'eleven_v4', voice: 'FixtureVoice0002' },
+          })
+        }
+      >
+        Change voice
+      </button>
+      <button type="button" onClick={() => edit({ enabled: true, choice: saveReserve.choice })}>
+        Change service
+      </button>
+      <button type="button" onClick={() => void apply(undefined, saveReserve)}>
+        Save reserve
+      </button>
+      <button type="button" onClick={() => void apply(value)}>
+        Save voice
+      </button>
+    </>
+  )
+}
+
+async function mountReserveDraft(single: boolean) {
+  queryClient.setQueryData(
+    [...at('bot-areas', draftTeam, 'readAloud', 'bot', draftBot), 1],
+    beforeView,
+  )
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  mounted = root
+  await act(async () => root.render(createElement(ReserveDraftProbe, { single })))
+
+  return container
+}
+
+test('saving only a reserve keeps the primary voice draft and rebases it on the returned revision', async () => {
+  const original = window.api.mexericaSaveBotVoiceArea
+  const writes: unknown[] = []
+
+  window.api.mexericaSaveBotVoiceArea = async (_team, _bot, _area, change) => {
+    writes.push(change)
+
+    return {
+      view: {
+        ...beforeView,
+        value: 'value' in change ? change.value : beforeRead,
+        revision: `r${writes.length}`,
+      },
+      before: beforeRead,
+      beforeReserve: null,
+    }
+  }
+  try {
+    const ui = await mountReserveDraft(true)
+
+    await click('Change voice', ui)
+    await click('Save reserve', ui)
+    await updateQueries(noop)
+    assert.ok(ui.textContent.includes('Draft: FixtureVoice0002'))
+    await click('Save voice', ui)
+    assert.deepEqual(writes, [
+      { reserve: saveReserve, ifRevision: 'r0' },
+      {
+        value: {
+          enabled: true,
+          choice: { provider: 'elevenlabs', model: 'eleven_v4', voice: 'FixtureVoice0002' },
+        },
+        ifRevision: 'r1',
+      },
+    ])
+  } finally {
+    window.api.mexericaSaveBotVoiceArea = original
+  }
+})
+
+for (const single of [true, false]) {
+  test(`reserve activation waits for the new primary to be saved (${single ? 'one Bot' : 'All'})`, async () => {
+    const originalSingle = window.api.mexericaSaveBotVoiceArea
+    const originalBatch = window.api.mexericaSaveBotVoiceAreaBatch
+    let writes = 0
+    const unexpected = async () => {
+      writes++
+
+      return null
+    }
+
+    window.api.mexericaSaveBotVoiceArea = unexpected
+    window.api.mexericaSaveBotVoiceAreaBatch = unexpected
+    try {
+      const ui = await mountReserveDraft(single)
+
+      await click('Change service', ui)
+      assert.ok(ui.textContent.includes('Save primary first'))
+      await click('Save reserve', ui)
+      assert.equal(writes, 0)
+      assert.ok(ui.textContent.includes('Draft: Kore'))
+    } finally {
+      window.api.mexericaSaveBotVoiceArea = originalSingle
+      window.api.mexericaSaveBotVoiceAreaBatch = originalBatch
+    }
+  })
+}

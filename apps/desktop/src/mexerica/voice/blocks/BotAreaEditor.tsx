@@ -102,7 +102,18 @@ function AreaEditor<A extends Area>({
   setEnabled,
   fields,
 }: EditorProps<A>) {
-  const { edited, value, edit, working, receipts, applied, error, apply, undo } = useBotAreaEdit({
+  const {
+    edited,
+    value,
+    edit,
+    working,
+    receipts,
+    applied,
+    error,
+    apply,
+    undo,
+    reservePrimaryPending,
+  } = useBotAreaEdit({
     userId,
     teamId,
     area,
@@ -124,6 +135,7 @@ function AreaEditor<A extends Area>({
     ? {
         saved: (bot ? view?.reserve : bulkReserve) ?? null,
         hasSaved: Boolean(bot ? view?.reserve : anyBulkReserve),
+        primaryPending: reservePrimaryPending,
         bots: bot ? botName(bot) : botList,
         save: (next: ReadReserveChange) => apply(undefined, next),
       }

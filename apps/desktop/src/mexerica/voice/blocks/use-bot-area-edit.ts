@@ -14,6 +14,9 @@ const defaults: Values = {
   tools: { transcription: false, translation: false },
 }
 
+const readService = (value: Values[Area]) =>
+  'choice' in value && value.enabled ? (value.choice?.provider ?? null) : null
+
 export type AreaChangeProps<A extends Area> = {
   userId: string
   teamId: string
@@ -51,6 +54,7 @@ export function useBotAreaEdit<A extends Area>({
   const lock = useRef(false)
   const edited = draft && draft.revision === view?.revision ? draft.value : undefined
   const value = edited ?? initial
+  const reservePrimaryPending = area === 'readAloud' && readService(value) !== readService(initial)
   const edit = (value: Values[A]) => {
     setDraft({ revision: view?.revision, value })
     setApplied(undefined)
@@ -83,21 +87,30 @@ export function useBotAreaEdit<A extends Area>({
   }
   const apply = (write: Values[A] | null | undefined, reserve?: ReadReserveChange) =>
     run(async () => {
+      if (reserve && reservePrimaryPending) return
+      const reserveOnly = write === undefined && reserve !== undefined
+
       if (bot && view) {
         const saved = await changeBotArea(
           userId,
           teamId,
           area,
           bot.sessionId,
-          write === undefined && reserve !== undefined
+          reserveOnly
             ? { reserve, ifRevision: view.revision }
             : { value: write ?? null, ifRevision: view.revision },
           reserveVersion,
         )
 
         setReceipts([saved])
-        setDraft(undefined)
-        setApplied({ total: 1, failed: 0, undo: false, reserve: write === undefined })
+        setDraft((current) =>
+          reserveOnly &&
+          current?.revision === view.revision &&
+          readService(saved.view.value) === readService(initial)
+            ? { ...current, revision: saved.view.revision }
+            : undefined,
+        )
+        setApplied({ total: 1, failed: 0, undo: false, reserve: reserveOnly })
 
         return
       }
@@ -117,7 +130,7 @@ export function useBotAreaEdit<A extends Area>({
         total: listed,
         failed: listed - saved.length,
         undo: false,
-        reserve: write === undefined,
+        reserve: reserveOnly,
       })
     })
   const undo = () =>
@@ -154,5 +167,16 @@ export function useBotAreaEdit<A extends Area>({
       })
     })
 
-  return { edited, value, edit, working, receipts, applied, error, apply, undo }
+  return {
+    edited,
+    value,
+    edit,
+    working,
+    receipts,
+    applied,
+    error,
+    apply,
+    undo,
+    reservePrimaryPending,
+  }
 }

@@ -32,6 +32,7 @@ import type { ReactNode } from 'react'
 export type ReadReserveTarget = {
   saved: ReadReserveView | null
   hasSaved: boolean
+  primaryPending?: boolean
   bots?: string
   save: (change: ReadReserveChange) => Promise<void>
 }
@@ -184,7 +185,7 @@ export function ReadReserveEditor({
           <Button
             size="sm"
             variant="secondary"
-            disabled={pending}
+            disabled={pending || target.primaryPending}
             onClick={() => setConfirm(alternate)}
           >
             {t('Activate reserve')}
@@ -204,11 +205,16 @@ export function ReadReserveEditor({
           </Button>
         )}
       </div>
+      {target.primaryPending && (
+        <p className="text-[12px] text-secondary">
+          {t('Save the primary service before activating a reserve.')}
+        </p>
+      )}
       <ReserveNotice
-        open={Boolean(confirm && primary)}
+        open={Boolean(confirm && primary && !target.primaryPending)}
         close={() => setConfirm(undefined)}
         confirm={() => {
-          if (!primary || !confirm) return
+          if (!primary || !confirm || target.primaryPending) return
           const choice = tuning ? advertisedRead(tuning, confirm) : confirm
 
           setConfirm(undefined)

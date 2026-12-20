@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, useSyncExternalStore } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { Switch } from '../../components/ui/Switch'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { deviceVoiceStore } from './blocks/voice-blocks'
 import { botCallProviders, offeredBotLive } from './bot-voice'
@@ -13,13 +15,14 @@ import { BotLiveRows } from './BotLiveRows'
 import { BotVoiceBadge } from './BotVoiceBadge'
 import { VOICE_PROVIDER_INFO } from './providers'
 import { SettingsCard, SettingsRow, SettingsSubRow } from './SettingsCard'
+import { VOICE_SETTINGS_SECTION } from './settings-nav'
 import { voiceLabel } from './speech-voices'
 import { useBotVoice, useSaveBotVoice } from './use-bot-voice'
 import { useVoiceCapabilities, useVoiceKeys, voiceKey } from './use-voice'
 import { ProviderVoiceNotice, VoiceSampleButton } from './VoiceSample'
 
 import type { BotReadAloud, BotVoice } from './bot-voice'
-import type { VoiceProvider } from './contract'
+import type { VoiceCapabilities, VoiceProvider } from './contract'
 
 const DEFAULT_VOICE = ''
 
@@ -65,22 +68,58 @@ export function BotVoiceSection({
   owned: boolean
 }) {
   const userId = useCurrentUser()?.id ?? ''
-  const voice = useVoiceCapabilities(userId)
-  const offered = Boolean(owned && voice?.botVoice)
-  const view = useBotVoice(userId, teamId, bot, offered).data
-  const keys = useVoiceKeys(userId, offered)
+  const voice = useVoiceCapabilities(userId, teamId)
+
+  if (!owned || !voice) return null
+  if (voice.botVoiceAreas?.version === 1)
+    return (
+      <SettingsCard title={t('Voice')}>
+        <SettingsRow
+          label={t('Voice for this Bot')}
+          description={t('In Settings > Voice, select this Bot to see or change how it speaks.')}
+          control={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => requestSettingsSection(VOICE_SETTINGS_SECTION)}
+            >
+              {t('Open Voice')}
+            </Button>
+          }
+        />
+      </SettingsCard>
+    )
+
+  return voice.botVoice ? (
+    <LegacyBotVoice userId={userId} teamId={teamId} bot={bot} voice={voice} />
+  ) : null
+}
+
+function LegacyBotVoice({
+  userId,
+  teamId,
+  bot,
+  voice,
+}: {
+  userId: string
+  teamId: string
+  bot: string
+  voice: VoiceCapabilities
+}) {
+  const view = useBotVoice(userId, teamId, bot, true).data
+  const keys = useVoiceKeys(userId, true)
   const save = useSaveBotVoice(userId, teamId, bot)
   const deviceVoices = useDeviceVoiceNames()
   const offers = useQuery(
     {
       queryKey: [...voiceKey(userId), 'speech-voices'],
       queryFn: () => window.api.mexericaSpeechVoices(),
-      enabled: offered && Boolean(voice?.speechVoices.length),
+      enabled: voice.speechVoices.length > 0,
     },
     queryClient,
   ).data
 
-  if (!offered || !voice || !view) return null
+  if (!view) return null
   const current = view.voice
   const change = (next: BotVoice) => save.mutate(next)
   const own =

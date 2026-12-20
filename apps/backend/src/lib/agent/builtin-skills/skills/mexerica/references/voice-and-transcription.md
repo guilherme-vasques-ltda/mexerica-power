@@ -49,7 +49,7 @@ Choose **No backup** to turn it off. Live calls, file transcription and translat
   - **ElevenLabs:** `eleven_v4_turbo` / `eleven_v4`
   - **OpenAI TTS (`gpt-4o-mini-tts`):** currently **disabled** in Mexerica.
 
-- **Per-Bot voice (Bot panel → Voice, for the Bot's maker):** "This Bot can speak" lets people hear its replies (off = text only). "Which voice" uses the account's choices in Settings → Voice or a voice just for this Bot. With its own voice, "Takes calls (costs more)" lets people call the Bot and talk to it out loud. The tag next to the title says "Reads aloud and takes calls", "Reads aloud, no calls" or "No voice". Reading aloud plays a reply the Bot already wrote; a call is a live spoken conversation. Whoever listens or calls uses their own voice key.
+- **Per-Bot voice (Bot panel → Voice, for the Bot's maker):** on Desktop, choose **Open Voice**, then select this Bot in Settings → Voice. Save a new primary service before activating a backup. A change during a long reply stops the reading instead of sending the remaining text to another service. On older servers, use “This Bot can speak”, “Which voice” and “Takes calls (costs more)” in the Bot panel. Whoever listens or calls uses their own voice key.
 
 ## Live Voice Calls & Berga by Voice
 - **Live calls (own key):** real-time voice conversations over **OpenAI** (`gpt-live-1.2` default) or **Google** (`gemini-live-1` default; requires accepting Gemini terms and disconnects after ~10 min). Costs more than text.
