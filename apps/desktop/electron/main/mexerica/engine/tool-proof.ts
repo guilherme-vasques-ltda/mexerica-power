@@ -20,6 +20,20 @@ const parameters = {
   additionalProperties: false,
 }
 
+export function nativeToolSample() {
+  const code = randomBytes(8).toString('hex')
+  const text = `test-ok-${code}`
+
+  return {
+    name,
+    description,
+    parameters,
+    args: { code },
+    text,
+    prompt: `Write exactly "${text}" as plain text, then call ${name} once with code "${code}". Do not call anything else.`,
+  }
+}
+
 function request(input: Input, code: string) {
   const { protocol, baseUrl, model } = input
   const messages = [

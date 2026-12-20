@@ -1,0 +1,468 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+
+import { GOOGLE_ACCESS_TERMS_VERSION } from '../../../../shared/mexerica/google-access.ts'
+import { MODEL_PROFILE_SCHEMA_VERSION } from '../../../../shared/mexerica/model-profile/index.ts'
+import { createGoogleAccess } from '../google-access.ts'
+
+import { frame, stream } from './gemini-native-fixtures.ts'
+import { originalChatTool } from './chat-tools.ts'
+import { nativeObservations } from './native-observations.ts'
+import { setup } from './test-host.ts'
+import { connect, message, metadata } from './test-transport.ts'
+
+import type { CapabilityClaim } from '../../../../shared/mexerica/model-profile/index.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
+import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { TestContext } from 'node:test'
+
+const { engineTransport } = await import('./transport.ts')
+const { selectionCatalog } = await import('./catalog.ts')
+const { directGoogleAccess } = await import('./google-access-binding.ts')
+
+const channelId = '00000000-0000-4000-8000-000000000000'
+const grok = { card: 'xai', model: 'grok-4.7', baseUrl: 'https://api.grok.com/v1' } as const
+const google = {
+  card: 'google',
+  model: 'gemini-3.6-flash',
+  baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+} as const
+
+type Route = typeof grok | typeof google
+type Observe = NonNullable<NativeProviderSource['observe']>
+type Mode = 'missing' | 'expired' | 'other-binding' | 'compat-route' | 'no-approval' | 'no-google'
+
+const toolCall = { name: 'channel_post', id: 'provider-call', args: { channelId, text: 'answer' } }
+
+function fixtureEvidence(
+  context: Parameters<Observe>[0],
+  identity: Parameters<Observe>[1],
+  termsRevision: string,
+  mode?: Mode,
+): ReturnType<Observe> {
+  if (mode === 'missing') return
+  const observedAt = new Date(Date.now() - 60_000).toISOString()
+  const expiresAt = new Date(Date.now() + (mode === 'expired' ? -1 : 60_000)).toISOString()
+  const claim = (kind: CapabilityClaim['evidence'][number]['kind']): CapabilityClaim => ({
+    status: 'yes',
+    evidence: [{ kind, reference: `fixture:${kind}`, observedAt }],
+  })
+  const scope = {
+    team: context.team,
+    person: context.owner,
+    target: { kind: 'device', reference: context.device } as const,
+    binding: context.instanceId,
+    bindingRevision: mode === 'other-binding' ? 'another' : context.bindingRevision,
+    credentialRevision: context.bindingRevision,
+    termsRevision,
+  }
+  const delivery = {
+    client: 'fixture',
+    adapter: context.adapterRevision,
+    session: context.conversation,
+  }
+
+  return {
+    scope,
+    delivery,
+    implementation: claim('implementation'),
+    policy: claim('policy'),
+    choice: claim('choice'),
+    observation: {
+      identity,
+      schemaVersion: MODEL_PROFILE_SCHEMA_VERSION,
+      scope,
+      observedAt,
+      expiresAt,
+      authorization: claim('authorization'),
+      access: { type: 'api-key', region: 'BR', project: 'fixture-project' },
+      proofs: [
+        {
+          identity:
+            mode === 'compat-route' ? { ...identity, channel: 'chat-completions' } : identity,
+          schemaVersion: MODEL_PROFILE_SCHEMA_VERSION,
+          scope,
+          delivery,
+          kind: identity.operation === 'tools' ? 'tool-call' : 'operation',
+          outcome: 'supported',
+          cost: 'paid',
+          consent: 'granted',
+          reference: 'fixture-proof',
+          observedAt,
+          expiresAt,
+        },
+      ],
+    },
+  }
+}
+
+function grokReply(call: boolean) {
+  return Response.json({
+    model: grok.model,
+    status: 'completed',
+    usage: { input_tokens: 10, cost_in_usd_ticks: 0 },
+    output: call
+      ? [
+          {
+            type: 'function_call',
+            call_id: toolCall.id,
+            name: toolCall.name,
+            arguments: JSON.stringify(toolCall.args),
+          },
+        ]
+      : [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'done' }] }],
+  })
+}
+
+async function fixture(
+  t: TestContext,
+  route: Route,
+  options: {
+    mode?: Mode
+    repeat?: boolean
+    baseUrl?: string
+    card?: 'other'
+    revoke?: boolean
+    voluntary?: boolean
+    invalidSample?: boolean
+  } = {},
+) {
+  let evidenceMode = options.mode
+  let termsRevision = 'fixture-terms'
+  const observations = nativeObservations()
+  const source: NativeProviderSource = {
+    card: (id) => catalog.current()?.profiles.find((row) => row.instanceId === id && row.ready),
+    observe: options.voluntary
+      ? observations.observe
+      : (context, identity) => fixtureEvidence(context, identity, termsRevision, evidenceMode),
+    record: observations.record,
+    authorize: (_context, _definition, _key, tool) => originalChatTool(tool),
+    approval:
+      options.mode === 'no-approval'
+        ? undefined
+        : (_context, { version, name, key }) => ({ version, name, key, decision: 'granted' }),
+    googleAuthority: (context, id) => access.authority(context, id),
+  }
+  const local = setup(t, { nativeProviders: source })
+  const { host, identity, keys } = local
+  const catalog = selectionCatalog({ ...local, identity: () => identity, notify: t.mock.fn() })
+  const access = createGoogleAccess({
+    store: keys,
+    currentConnection: directGoogleAccess({
+      ...local,
+      identity: () => identity,
+      catalog: catalog.current,
+    }),
+  })
+  const googleContext = {
+    owner: identity.owner,
+    teamId: 'team',
+    server: identity.server,
+    guard: () => null,
+  }
+  const key = randomUUID()
+  const posts: Record<string, unknown>[] = []
+  const samples: Record<string, unknown>[] = []
+  const toolRequests: unknown[] = []
+  const meta = metadata({ NUPHOS_TOKEN: randomUUID() })
+  const transport = engineTransport(host)
+
+  t.after(() => transport.close())
+  const { instanceId: id } = await catalog.connect(
+    {
+      label: route.card,
+      card: options.card ?? route.card,
+      value: {
+        models: [route.model],
+        baseUrl: options.baseUrl ?? route.baseUrl,
+        type: 'openai-chat',
+        apiKey: key,
+      },
+    },
+    route.model,
+  )
+
+  if (route.card === 'google' && options.mode !== 'no-google') {
+    const { revision } = await access.read(googleContext, id)
+
+    assert.ok(revision)
+    const added = await access.declare(googleContext, id, {
+      revision,
+      termsVersion: GOOGLE_ACCESS_TERMS_VERSION,
+      projectId: 'fixture-project',
+      countryCode: 'BR',
+      professional: true,
+      adult: true,
+      regionEligible: true,
+      billingActive: true,
+    })
+    const grant = await access.authority(googleContext, id)
+
+    assert.ok(added.privateAllowed && grant)
+    termsRevision = grant.termsRevision
+  }
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(init.method, 'POST')
+    assert.equal(init.redirect, 'error')
+    const body: Record<string, unknown> = JSON.parse(String(init.body))
+    const headers = new Headers(init.headers)
+
+    if (url === 'https://example.invalid/agent-sessions/bot/teams/team/mcp-tools') {
+      toolRequests.push(body.params)
+      assert.notEqual(headers.get('authorization'), `Bearer ${key}`)
+      if (options.revoke) {
+        if (route.card === 'google') {
+          const { revision } = await access.read(googleContext, id)
+
+          await access.revoke(googleContext, id, { revision })
+        } else evidenceMode = 'other-binding'
+      }
+
+      return Response.json({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { content: [{ type: 'text', text: '{"posted":true}' }] },
+      })
+    }
+    const sample = /\btest-ok-([a-f0-9]{16})\b/u.exec(JSON.stringify(body))
+
+    if (sample) {
+      samples.push(body)
+      const text = options.invalidSample ? 'wrong' : sample[0]
+      const args = { code: sample[1] }
+
+      if (route.card === 'xai') {
+        assert.equal(url, `${grok.baseUrl}/responses`)
+        assert.equal(headers.get('authorization'), `Bearer ${key}`)
+        assert.equal(body.store, false)
+
+        return Response.json({
+          model: route.model,
+          status: 'completed',
+          output: [
+            { type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] },
+            {
+              type: 'function_call',
+              call_id: 'synthetic',
+              name: 'confirm_sample',
+              arguments: JSON.stringify(args),
+            },
+          ],
+        })
+      }
+      assert.equal(
+        url,
+        `https://generativelanguage.googleapis.com/v1beta/models/${google.model}:streamGenerateContent?alt=sse`,
+      )
+      assert.equal(headers.get('x-goog-api-key'), key)
+
+      return stream(
+        frame(
+          [
+            { text },
+            {
+              functionCall: { name: 'confirm_sample', args },
+              thoughtSignature: 'fixture-signature',
+            },
+          ],
+          true,
+        ),
+      )
+    }
+    posts.push(body)
+    const call = posts.length === 1 || options.repeat === true
+
+    if (route.card === 'xai') {
+      assert.equal(url, `${grok.baseUrl}/responses`)
+      assert.equal(headers.get('authorization'), `Bearer ${key}`)
+      assert.equal(body.store, false)
+
+      return grokReply(call)
+    }
+    assert.equal(
+      url,
+      `https://generativelanguage.googleapis.com/v1beta/models/${google.model}:streamGenerateContent?alt=sse`,
+    )
+    assert.equal(headers.get('x-goog-api-key'), key)
+
+    return stream(
+      frame(
+        call
+          ? [{ functionCall: toolCall, thoughtSignature: 'fixture-signature' }]
+          : [{ text: 'done' }],
+        true,
+        {
+          usageMetadata: {
+            promptTokenCount: 10,
+            cachedContentTokenCount: 3,
+            toolUsePromptTokenCount: 2,
+          },
+        },
+      ),
+    )
+  })
+  const client = await connect(transport, id)
+  const { sessionId } = await client.get('session/new', { _meta: meta })
+
+  assert.equal(typeof sessionId, 'string')
+  const prompt = (value = 'prompt') =>
+    client.call('session/prompt', message(String(sessionId), value, meta))
+  const anotherPrompt = async (value: string) => {
+    const other = await client.get('session/new', { _meta: meta })
+
+    assert.equal(typeof other.sessionId, 'string')
+
+    return client.call('session/prompt', message(String(other.sessionId), value, meta))
+  }
+  const text = () => client.updates.flatMap(({ params }) => params.update?.content?.text ?? [])
+  const usage = () =>
+    client.updates.flatMap(({ params }) => (params.update?.usage ? [params.update.usage] : []))
+
+  const prove = async (confirmed: boolean) => {
+    const target = await transport.nativeTestTarget(id, 'team', 'bot', route.model)
+
+    assert.ok(target)
+
+    return host.nativeToolTest({
+      ...target,
+      instanceId: id,
+      team: 'team',
+      chat: 'bot',
+      model: route.model,
+      signal: new AbortController().signal,
+      confirm: async (model, address) => {
+        assert.equal(model, route.model)
+        assert.equal(address, new URL(route.baseUrl).host)
+
+        return confirmed
+      },
+    })
+  }
+
+  return { prompt, anotherPrompt, text, usage, prove, posts, samples, toolRequests }
+}
+
+test('real ACP prompts select the native adapter and run an authorized app tool once', async (t) => {
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route)
+      const start = Date.now()
+
+      assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+      assert.deepEqual(f.text(), ['done'])
+      assert.equal(f.posts.length, 2)
+      assert.deepEqual(f.toolRequests, [{ name: toolCall.name, arguments: toolCall.args }])
+      const [meter] = f.usage()
+      const calls = meter?.modelCalls as ModelCallUsage[]
+
+      assert.deepEqual(Object.keys(meter ?? {}), ['modelCalls'])
+      assert.equal(calls.length, 2)
+      assert.notEqual(calls[0].id, calls[1].id)
+      for (const call of calls) {
+        assert.equal(call.modelId, route.model)
+        assert.ok(Number.isInteger(call.dispatchedAt))
+        assert.ok(call.dispatchedAt >= start && call.dispatchedAt <= Date.now())
+        assert.equal(call.inputTokens, 10)
+        if (route.card === 'xai') {
+          assert.equal(call.costInUsdTicks, 0)
+          assert.equal(call.pricingContext, 'xai-text-local-tools-only')
+        } else {
+          assert.equal(call.newInputTokens, 7)
+          assert.equal(call.toolInputTokens, 2)
+          assert.equal(call.pricingContext, undefined)
+        }
+      }
+      assert.deepEqual((await f.prompt('follow up')).result, { stopReason: 'end_turn' })
+      assert.equal(f.posts.length, 3)
+      assert.equal(f.toolRequests.length, 1)
+      const followup = f.posts[2]
+      const history = route.card === 'xai' ? followup.input : followup.contents
+
+      assert.ok(Array.isArray(history))
+      assert.equal(history.length, 3)
+      assert.match(JSON.stringify(history[0]), /prompt/u)
+      assert.match(JSON.stringify(history[1]), /"answer"/u)
+      assert.match(JSON.stringify(history[2]), /follow up/u)
+    })
+})
+
+test('voluntary native tests admit only a verified response and do not run a tool', async (t) => {
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, { voluntary: true })
+
+      assert.equal(await f.prove(false), 'cancelled')
+      assert.equal(f.samples.length, 0)
+      assert.deepEqual((await f.prompt('before opt-in')).result, { stopReason: 'end_turn' })
+      assert.equal(f.posts.length, 0)
+      assert.equal(await f.prove(true), 'ok')
+      assert.equal(f.samples.length, 1)
+      assert.equal(f.toolRequests.length, 0)
+      assert.doesNotMatch(JSON.stringify(f.samples), /before opt-in/u)
+      assert.deepEqual((await f.anotherPrompt('another session')).result, {
+        stopReason: 'end_turn',
+      })
+      assert.equal(f.posts.length, 0)
+      assert.deepEqual((await f.prompt('after opt-in')).result, { stopReason: 'end_turn' })
+      assert.match(JSON.stringify(f.posts[0]), /before opt-in/u)
+      assert.doesNotMatch(JSON.stringify(f.posts[0]), /another session/u)
+      assert.equal(f.posts.length, 2)
+      assert.equal(f.toolRequests.length, 1)
+
+      const bad = await fixture(child, route, { voluntary: true, invalidSample: true })
+
+      assert.equal(await bad.prove(true), 'unsupported')
+      assert.equal(bad.samples.length, 1)
+      assert.deepEqual((await bad.prompt()).result, { stopReason: 'end_turn' })
+      assert.equal(bad.posts.length, 0)
+      assert.equal(bad.toolRequests.length, 0)
+    })
+})
+
+test('without a Google declaration, even current operation proof leaves chat on the existing route', async (t) => {
+  const f = await fixture(t, google, { mode: 'no-google' })
+
+  assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+  assert.deepEqual(f.text(), ['[]', 'prompt'])
+  assert.equal(f.posts.length, 0)
+})
+
+test('neither a duplicate provider call nor revocation can rerun the tool or fall back', async (t) => {
+  for (const route of [grok, google])
+    for (const options of [{ repeat: true }, { revoke: true }])
+      await t.test(`${route.card}: ${Object.keys(options)[0]}`, async (child) => {
+        const f = await fixture(child, route, options)
+
+        assert.ok((await f.prompt()).error)
+        assert.deepEqual(f.text(), [])
+        assert.equal(f.toolRequests.length, 1)
+        const posts = options.repeat ? 2 : 1
+
+        assert.equal(f.posts.length, posts)
+        assert.equal((f.usage()[0]?.modelCalls as ModelCallUsage[])?.length, posts)
+        assert.ok((await f.prompt()).error)
+        assert.equal(f.posts.length, posts)
+        assert.equal(f.toolRequests.length, 1)
+      })
+})
+
+test('a gateway, own address, missing or stale evidence uses the existing compatible path', async (t) => {
+  for (const options of [
+    { baseUrl: 'https://example.invalid/gateway' },
+    { card: 'other' },
+    { mode: 'missing' },
+    { mode: 'expired' },
+    { mode: 'other-binding' },
+    { mode: 'compat-route' },
+    { mode: 'no-approval' },
+  ] as const)
+    await t.test(JSON.stringify(options), async (child) => {
+      const f = await fixture(child, grok, options)
+
+      assert.deepEqual((await f.prompt()).result, { stopReason: 'end_turn' })
+      assert.deepEqual(f.text(), ['[]', 'prompt'])
+      assert.equal(f.posts.length, 0)
+      assert.equal(f.toolRequests.length, 0)
+    })
+})

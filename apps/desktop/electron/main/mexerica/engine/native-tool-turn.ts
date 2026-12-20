@@ -24,13 +24,13 @@ export type NativeToolAdapter = Readonly<{
   resume?: ToolTurnRef
   authority: () => Authority | null
   authorizeTool: (definition: ToolDefinition, key?: ToolKey) => boolean
-  approval?: (call: ToolDispatch) => ToolApproval | undefined
+  approval?: (call: ToolDispatch) => ToolApproval | undefined | Promise<ToolApproval | undefined>
   tools: readonly NativeTool[]
   run: (
     input: Readonly<{
       connection: NativeConnection
       exchange: ToolTurn
-      request: Readonly<Pick<Turn, 'prompt' | 'systemPrompt' | 'text'>>
+      request: Readonly<Pick<Turn, 'prompt' | 'systemPrompt' | 'text' | 'history'>>
       signal: AbortSignal
     }>,
   ) => Promise<void>
@@ -99,7 +99,12 @@ export async function runNativeToolTurn(
       },
     },
     exchange,
-    request: { prompt: turn.prompt, systemPrompt: turn.systemPrompt, text: turn.text },
+    request: {
+      prompt: turn.prompt,
+      systemPrompt: turn.systemPrompt,
+      text: turn.text,
+      history: turn.history,
+    },
     signal: launch.signal,
   })
 
