@@ -1,4 +1,4 @@
-// Preview of the Vision dialog and its Reduce attached images switch, with made-up data:
+// Preview of the Vision dialog and its Reduce large images switch, with made-up data:
 // ?theme=light|dark and ?state=on|off|toolarge.
 import '@fontsource-variable/nunito'
 

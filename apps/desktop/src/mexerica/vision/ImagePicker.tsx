@@ -19,7 +19,7 @@ function refusal(error: unknown) {
       return t('Could not reduce this image to 5 MB. Choose a smaller one.')
     case 'too-large-original':
       return t(
-        'This image is larger than 5 MB. Turn on Reduce attached images or choose a smaller image.',
+        'This image is larger than 5\u00A0MB. Turn on “Reduce large images” or choose a smaller image.',
       )
     case 'unreadable':
       return t('Could not read this image. Choose another PNG, JPEG or WebP file.')
@@ -144,8 +144,8 @@ export function ImagePicker({
           </div>
           <div className="text-xs text-tertiary">
             {reduce
-              ? t('PNG, JPEG or WebP up to 25 MB. Large images are reduced to 5 MB automatically.')
-              : t('PNG, JPEG or WebP up to 25 MB. Originals over 5 MB are refused.')}
+              ? t('PNG, JPEG or WebP up to 25\u00A0MB. Large ones are reduced automatically.')
+              : t('PNG, JPEG or WebP up to 5\u00A0MB, sent at original size.')}
           </div>
         </div>
         <Button
@@ -157,17 +157,17 @@ export function ImagePicker({
           {file ? t('Change') : t('Choose')}
         </Button>
       </div>
-      <div className="flex items-center justify-between gap-3 px-1">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] text-main">{t('Reduce attached images')}</p>
+          <p className="text-[13px] text-main">{t('Reduce large images')}</p>
           <p className="text-xs text-tertiary">
-            {t('Off keeps the original size so long screenshots stay sharp. Up to 5 MB.')}
+            {t('Turn off to send long screenshots at their original size, up to 5\u00A0MB.')}
           </p>
         </div>
         <Switch
           checked={reduce}
           disabled={busy}
-          label={t('Reduce attached images')}
+          label={t('Reduce large images')}
           onChange={changeReduce}
         />
       </div>

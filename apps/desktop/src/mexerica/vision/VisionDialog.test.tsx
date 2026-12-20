@@ -219,7 +219,7 @@ async function edit(text: string) {
 }
 
 function reduceSwitch() {
-  const item = body.querySelector('button[role="switch"][aria-label="Reduce attached images"]')
+  const item = body.querySelector('button[role="switch"][aria-label="Reduce large images"]')
 
   assert.ok(item instanceof dom.HTMLButtonElement)
 
@@ -492,7 +492,7 @@ test('turning reduction off for an image over 5 MB explains how to fix it', asyn
   assert.deepEqual(canvases, [[212, 1568]])
   await toggleReduce()
   assert.deepEqual(errors, [
-    'This image is larger than 5 MB. Turn on Reduce attached images or choose a smaller image.',
+    'This image is larger than 5\u00A0MB. Turn on “Reduce large images” or choose a smaller image.',
   ])
   assert.doesNotMatch(body.textContent, /huge\.jpg/)
   await toggleReduce()
@@ -502,7 +502,7 @@ test('turning reduction off for an image over 5 MB explains how to fix it', asyn
     [212, 1568],
   ])
   assert.deepEqual(errors, [
-    'This image is larger than 5 MB. Turn on Reduce attached images or choose a smaller image.',
+    'This image is larger than 5\u00A0MB. Turn on “Reduce large images” or choose a smaller image.',
   ])
 })
 
