@@ -36,19 +36,30 @@ const on: MexericaVoiceSettings = {
 }
 const KEY = 'fixture-key-0123456789abcdef'
 
-function harness(settings = on, rows: UsageRow[] = [], owner = true) {
+function harness(settings = on, rows: UsageRow[] = [], owner = true, speechUsage?: unknown) {
   const caps = new Map<string, number>()
   const metered: Parameters<typeof meterVoiceUse>[0][] = []
   const asked: { userId: string; botId?: string }[] = []
   const deps = memoryDeps({
-    upstream: (input) =>
-      Promise.resolve(
-        input.includes('/tts')
-          ? new Response(new Uint8Array([0xff, 0xfb]), {
-              headers: { 'Content-Type': 'audio/mpeg' },
-            })
-          : new Response(JSON.stringify({ text: 'oi' })),
-      ),
+    upstream: (input) => {
+      if (input.includes('/tts')) {
+        return Promise.resolve(
+          new Response(new Uint8Array([0xff, 0xfb]), {
+            headers: { 'Content-Type': 'audio/mpeg' },
+          }),
+        )
+      }
+      if (input.endsWith('/interactions')) {
+        return Promise.resolve(
+          Response.json({
+            steps: [{ content: [{ data: 'AQI=' }] }],
+            usage: speechUsage,
+          }),
+        )
+      }
+
+      return Promise.resolve(Response.json({ text: 'oi' }))
+    },
     ownedBot: (_c, botId) =>
       Promise.resolve(owner && botId === BOT ? { botId: BOT, teamId: TEAM, userId: person } : null),
     cost: {
@@ -100,6 +111,25 @@ function harness(settings = on, rows: UsageRow[] = [], owner = true) {
 
   return { caps, metered, asked, send, dictate }
 }
+
+test.each([
+  [
+    { total_input_tokens: 7, total_output_tokens: 25 },
+    { chars: 3, inputTokens: 7, outputTokens: 25 },
+  ],
+  [{ total_input_tokens: 7 }, { chars: 3 }],
+  [{ total_input_tokens: -1, total_output_tokens: 25 }, { chars: 3 }],
+])('meters only complete Google speech token counts: %j', async (usage, units) => {
+  const { send, metered } = harness(on, [], true, usage)
+
+  expect((await send('PUT', '/keys/google', { key: KEY })).ok).toBe(true)
+  const response = await send('POST', '/speech', { provider: 'google', text: 'Olá' })
+
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Content-Type')).toBe('audio/wav')
+  expect(metered).toHaveLength(1)
+  expect(metered[0]?.units).toEqual(units)
+})
 
 type Answer = {
   voice: { cost?: number }

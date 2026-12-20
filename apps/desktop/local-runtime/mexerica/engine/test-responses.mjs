@@ -42,7 +42,7 @@ function itemEvents(item, deltas = [], output_index = 0) {
   ]
 }
 
-function message(id, chunks, type = 'output_text') {
+function message(id, chunks, type = 'output_text', leading = []) {
   const item = {
     type: 'message',
     id: `msg_${id}`,
@@ -54,9 +54,14 @@ function message(id, chunks, type = 'output_text') {
   const events = itemEvents(
     item,
     chunks.map((delta) => ({ type: `response.${type}.delta`, delta })),
+    leading.length,
   )
 
-  return [...events, finish([item])]
+  return [
+    ...leading.flatMap((entry, index) => itemEvents(entry, [], index)),
+    ...events,
+    finish([...leading, item]),
+  ]
 }
 
 function sse(events, beforeEnd) {
@@ -78,15 +83,17 @@ function sse(events, beforeEnd) {
   )
 }
 
-function setup(t, file, upstream, run = async () => 'No projects', model = catalogModel) {
+function setup(t, file, upstream, run = async () => 'No projects', model = catalogModel, count) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-responses-'))
   const store = new Map()
   const sent = []
+  const counted = []
   const errors = []
+  const identity = { owner: 'owner', device: 'device', server: 'https://example.invalid' }
   const host = new EngineHost({
     root,
     file,
-    identity: () => ({ owner: 'owner', device: 'device', server: 'https://example.invalid' }),
+    identity: () => identity,
     keys: {
       get: async (id) => store.get(id) ?? null,
       set: async (id, value) => store.set(id, value),
@@ -109,13 +116,21 @@ function setup(t, file, upstream, run = async () => 'No projects', model = catal
 
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     try {
-      assert.equal(String(url), `${baseUrl}/responses`)
       assert.equal(options.headers.authorization, `Bearer ${key}`)
       assert.equal(options.redirect, 'manual')
       assert.ok(!options.body.includes(key))
       const body = JSON.parse(options.body)
 
       assert.equal(body.model, model)
+      if (String(url) === `${baseUrl}/responses/input_tokens`) {
+        assert.ok(count)
+        assert.equal(body.max_output_tokens, undefined)
+        assert.equal(body.prompt_cache_key, undefined)
+        counted.push(body)
+
+        return count(body)
+      }
+      assert.equal(String(url), `${baseUrl}/responses`)
       assert.equal(body.stream, true)
       assert.equal(body.store, false)
       assert.equal(body.parallel_tool_calls, false)
@@ -136,16 +151,21 @@ function setup(t, file, upstream, run = async () => 'No projects', model = catal
     rmSync(root, { recursive: true, force: true })
     assert.deepEqual(errors, [])
   })
-  const { instanceId: id } = host.create()
+  let { instanceId: id } = host.create()
   const connection = { protocol: 'openai-chat', model, baseUrl }
   const chunks = []
 
   return {
     sent,
     chunks,
+    counted,
+    newAccount() {
+      identity.owner = 'other-owner'
+      id = host.create().instanceId
+    },
     connect: async () => {
       await host.connect(id, connection, key)
-      assert.equal(JSON.parse([...store.values()][0]).protocol, 'openai-chat')
+      assert.equal(JSON.parse([...store.values()].at(-1)).protocol, 'openai-chat')
     },
     turn: (prompt, options) =>
       host.turn(id, {
@@ -160,6 +180,77 @@ function setup(t, file, upstream, run = async () => 'No projects', model = catal
 }
 
 export function responsesSessions(file) {
+  test(
+    'OpenAI Responses counts before compaction, keeps the visible decision and scopes reuse',
+    { timeout: 30000 },
+    async (t) => {
+      const decision = 'Use the violet cover; keep the title.'
+      const compact = { type: 'compaction', id: 'cmp_fixture', encrypted_content: 'opaque-fixture' }
+      const call = functionCall()
+      const longResult = 'synthetic project row; '.repeat(25000)
+      let deny = false
+      const { sent, counted, chunks, connect, newAccount, turn } = setup(
+        t,
+        file,
+        (body, _, index) => {
+          if (index === 1) return sse([...itemEvents(call), finish([call])])
+          if (index === 2) return sse(message('agreed', ['Agreed.']))
+          if (index === 3) {
+            assert.ok(body.context_management)
+            assert.ok(body.input.some(({ call_id }) => call_id === call.call_id))
+            assert.match(JSON.stringify(body.input), /violet cover/)
+            const events = message('compacted', ['Context kept.'], 'output_text', [compact])
+
+            events.at(-1).response.usage.input_tokens_details = { cached_tokens: 1024 }
+            events.at(-1).response.usage.input_tokens = 220000
+            events.at(-1).response.usage.total_tokens = 220008
+
+            return sse(events)
+          }
+          if (index === 4) {
+            assert.ok(body.input.some(({ id }) => id === compact.id))
+            assert.ok(!body.input.some(({ call_id }) => call_id === call.call_id))
+            assert.ok(!JSON.stringify(body.input).includes(longResult))
+            return sse(message('decision', [decision]))
+          }
+          assert.ok(!JSON.stringify(body.input).includes('violet cover'))
+          assert.ok(!body.input.some(({ id }) => id === compact.id))
+
+          return sse(message('other', ['Different account.']))
+        },
+        async () => longResult,
+        catalogModel,
+        () =>
+          deny
+            ? new Response(null, { status: 403 })
+            : Response.json({ object: 'response.input_tokens', input_tokens: 220000 }),
+      )
+      await connect()
+      await turn(decision)
+      assert.deepEqual(counted[0].input, sent[1].input)
+      assert.deepEqual(counted[0].tools, sent[1].tools)
+      deny = true
+      await assert.rejects(turn('This count is not authorized.'), /complete/)
+      assert.equal(sent.length, 2)
+      assert.equal(counted.length, 2)
+      deny = false
+      const usage = await turn('Keep the earlier decision.')
+
+      assert.equal(usage.inputTokens, 218976)
+      assert.equal(usage.cachedReadTokens, 1024)
+      assert.equal(usage.cachedWriteTokens, undefined)
+      assert.equal(sent[0].prompt_cache_key, sent[2].prompt_cache_key)
+      await turn('What did we decide?')
+      assert.equal(chunks.at(-1), decision)
+      assert.ok(JSON.stringify(sent[3].input).length < JSON.stringify(sent[2].input).length / 4)
+      newAccount()
+      await connect()
+      await turn('An independent conversation.')
+      assert.notEqual(sent[4].prompt_cache_key, sent[3].prompt_cache_key)
+      assert.equal(chunks.at(-1), 'Different account.')
+    },
+  )
+
   test(
     'OpenAI Responses streams, runs one validated tool, resumes and preserves refusals',
     { timeout: 30000 },
@@ -237,6 +328,32 @@ export function responsesSessions(file) {
       assert.equal(await usage(), 15)
       assert.ok(!JSON.stringify(sent[3]).includes(encrypted))
       assert.ok(!JSON.stringify(sent[3]).includes('First user message'))
+    },
+  )
+
+  test(
+    'OpenAI Responses sends a long prompt for a model outside the Pi catalog',
+    { timeout: 30000 },
+    async (t) => {
+      const prompt = 'word '.repeat(30_000)
+      const { sent, counted, chunks, connect, turn } = setup(
+        t,
+        file,
+        (body) => {
+          assert.ok(body.input.at(-1).content?.[0]?.text === prompt)
+          assert.equal(body.context_management, undefined)
+
+          return sse(message('long_unlisted', ['accepted']))
+        },
+        undefined,
+        'gpt-6.3-astra-unlisted-fixture',
+      )
+
+      await connect()
+      await turn(prompt)
+      assert.equal(sent.length, 1)
+      assert.equal(counted.length, 0)
+      assert.deepEqual(chunks, ['accepted'])
     },
   )
 

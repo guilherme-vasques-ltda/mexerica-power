@@ -18,6 +18,7 @@ import { useServerProject } from '../../projects/queries'
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
 import { DeliverablesZipBar } from './DeliverablesZipBar'
+import { DeliverableTrashButton } from './DeliverableTrash'
 import { DeliverableTree } from './DeliverableTree'
 import { DeliverableSummaryAction } from './DeliverySummary'
 import { downloadDeliverablesZip } from './downloadZip'
@@ -139,6 +140,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
             {t('Plans, specifications and summaries the Bots and people leave in this project.')}
           </p>
         </div>
+        {!denied && <DeliverableTrashButton teamId={teamId} projectId={projectId} />}
         {!isEmptyFirstUse && !denied && (
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus className="size-3.5" aria-hidden />

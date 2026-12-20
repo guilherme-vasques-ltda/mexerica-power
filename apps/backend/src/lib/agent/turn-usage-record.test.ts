@@ -1,7 +1,10 @@
 import { beforeEach, expect, test } from 'bun:test'
 
+import { deliverOpenAbSessionUpdate } from '@/lib/claude-code-preview/openab-acp-updates'
 import { useDb } from '@/lib/test/doubles/db'
 import { useObservability } from '@/lib/test/doubles/observability'
+
+import { turnUsage } from '../../../../desktop/electron/main/mexerica/engine/responses-turn-usage.ts'
 
 import { recordRuntimeTurnUsage, writeRuntimeTurnUsage } from './turn-usage-record'
 
@@ -194,6 +197,63 @@ test('a Codex turn keeps its cache reads and reasoning tokens', async () => {
     totalTokens: 43_500,
   })
   expect(byKind.get('thinking')?.tokens).toEqual({ reasoningTokens: 200 })
+})
+
+test('the Desktop Responses turn_usage reaches the usage record without double-counting the cache', async () => {
+  const usage = turnUsage([
+    {
+      inputTokens: 4000,
+      outputTokens: 200,
+      cacheReadTokens: 2700,
+      cacheWriteTokens: 0,
+      reasoningTokens: 20,
+    },
+    {
+      inputTokens: 6000,
+      outputTokens: 300,
+      cacheReadTokens: 3800,
+      cacheWriteTokens: 600,
+      reasoningTokens: 30,
+    },
+  ])
+  const writes: Promise<void>[] = []
+
+  deliverOpenAbSessionUpdate({
+    cancelledSessions: new Set(),
+    params: {
+      sessionId: turn.sessionId,
+      update: { sessionUpdate: 'turn_usage', usage, stopReason: 'end_turn' },
+    },
+    pending: [
+      {
+        onAgentUpdate(update) {
+          if (update.kind === 'turn-usage')
+            writes.push(
+              writeRuntimeTurnUsage({
+                ...turn,
+                provider: 'openai',
+                usage: update.usage,
+                stopReason: update.stopReason,
+              }),
+            )
+        },
+      },
+    ],
+    notify: () => {},
+  })
+  expect(writes).toHaveLength(1)
+  await Promise.all(writes)
+
+  const byKind = new Map(inserted.map((row) => [row.kind, row.tokens]))
+
+  expect(byKind.get('input')).toEqual({
+    inputTokens: 10_000,
+    cachedInputTokens: 6500,
+    cacheWriteTokens: 600,
+  })
+  expect(byKind.get('output')).toEqual({ outputTokens: 500 })
+  expect(byKind.get('thinking')).toEqual({ reasoningTokens: 50 })
+  expect(byKind.get('step_total')?.totalTokens).toBe(10_500)
 })
 
 // gemini-cli's ACP usage (acpSession.ts): `inputTokens` is the whole prompt, cache reads

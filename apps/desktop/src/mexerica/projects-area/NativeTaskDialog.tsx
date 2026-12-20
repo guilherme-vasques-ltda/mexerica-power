@@ -3,6 +3,9 @@ import { useRef, useState } from 'react'
 import { api, parseAtlasError } from '../../api'
 import { Modal } from '../../components/Modal'
 import { t } from '../../i18n'
+import { useConversationLifecycleEnabled } from '../conversation-lifecycle/preference'
+import { TaskLifecycleButtons } from '../conversation-lifecycle/TaskLifecycleActions'
+import { WokeBadge } from '../conversation-lifecycle/WokeBadge'
 import { PrWatchPanel } from '../pr-watch/PrWatchPanel'
 
 import { actionLabel } from './model'
@@ -32,6 +35,8 @@ export function NativeTaskDialog({
   // A second click before the first answer sends nothing more.
   const busy = useRef(false)
   const sessionId = task.sessionId ?? ''
+  const lifecyclePref = useConversationLifecycleEnabled()
+  const lifecycleOn = lifecyclePref && Boolean(task.lifecycle)
   const live = task.own === true && task.state === 'working' && phase !== 'stopped'
   const open = () => {
     onOpenConversation(sessionId)
@@ -85,6 +90,7 @@ export function NativeTaskDialog({
       <div className="projects-detail space-y-4 p-5 text-sm">
         <p className="flex flex-wrap items-center gap-3">
           <StateWord state={task.state} />
+          {lifecycleOn && <WokeBadge reason={task.lifecycle?.wokeReason} />}
           <WhoCell task={task} />
         </p>
         <div className="flex flex-wrap gap-2">
@@ -97,6 +103,14 @@ export function NativeTaskDialog({
             </button>
           )}
         </div>
+        {lifecycleOn && task.sessionId && task.lifecycle && (
+          <TaskLifecycleButtons
+            teamId={teamId}
+            sessionId={task.sessionId}
+            lifecycle={task.lifecycle}
+            canArchive={task.canArchive}
+          />
+        )}
         {live && confirmStop && (
           <div className="projects-confirm" role="group" aria-label={t('Stop for now')}>
             <p>{t('Stop this task now? It ends its current work; you can continue it later.')}</p>

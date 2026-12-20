@@ -6,9 +6,11 @@ import { ObjectId } from 'mongodb'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
+import { conversationSettings } from '@/lib/agent/db/settings-history'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
@@ -122,8 +124,10 @@ async function fallBack(
   options: { actorId: string; claimed: boolean },
 ): Promise<AgentConversation | null> {
   const { teamId, userId, runtimeId } = conversation
+  const model = conversationSettings(conversation).model?.value
+  const candidates = await fallbackCandidatesForModel(teamId, list, { runtimeId, model })
   const instances = await listRuntimeInstances(teamId, options.actorId)
-  const listed = list.flatMap((id) =>
+  const listed = candidates.flatMap(({ id }) =>
     instances.filter(
       (instance) => instance.id === id && usableBy(instance, conversation, options.actorId),
     ),
@@ -132,7 +136,7 @@ async function fallBack(
   const failed = recentlyFailed(conversation)
   const skipped: { label: string; reason: string }[] = []
 
-  for (const id of list) {
+  for (const { id, requiredModel } of candidates) {
     const instance = listed.find((candidate) => candidate.id === id)
 
     // Removed, or not one this turn's sender may run on: passed over without naming it.
@@ -145,12 +149,16 @@ async function fallBack(
         await moveConversationRuntime(conversation, id, userId, {
           reason,
           claimed: options.claimed,
+          ...(requiredModel && model
+            ? { equivalentModel: { from: model, to: requiredModel } }
+            : {}),
         })
 
         return await getConversationBySessionId(conversation.sessionId)
       } catch (error) {
         if (!(error instanceof AppError)) throw error
         if (CONVERSATION_REFUSALS.has(error.code)) return null
+        if (requiredModel && error.code === 'model_not_offered') continue
         skipped.push({ label: instance.label, reason: error.message })
       }
     }

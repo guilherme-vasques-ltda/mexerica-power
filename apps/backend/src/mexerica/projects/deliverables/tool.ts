@@ -34,6 +34,7 @@ import {
 } from './schema'
 import { createDeliverable, listDeliverables, readDeliverable, updateDeliverable } from './service'
 import { mongoDeliverableStore } from './store'
+import { botOf } from './tool-bot'
 import { COMMENT_ACTIONS, runComments } from './tool-comments'
 import { DESCRIPTION, GUIDE, NOTE, WITH_COMMENTS } from './tool-text'
 
@@ -41,7 +42,7 @@ import type { Sharing } from '../conversation'
 import type { ProjectDoc } from '../schema'
 import type { ProjectActor } from '../service'
 import type { CommentStore } from './comments/store'
-import type { DeliverableDeps } from './service'
+import type { DeliverableBot, DeliverableDeps } from './service'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -83,6 +84,7 @@ export type ToolDeps = {
   enabled?: () => boolean
   conversation?: (sessionId: string) => Promise<Conversation | null>
   linked?: (sessionId: string) => Promise<boolean>
+  bot?: (sessionId: string) => Promise<string>
   audience?: (ctx: PreviewToolContext) => Promise<MemoryAudience>
   role?: (userId: string, teamId: string) => Promise<NuphosTeamRole | null>
   deliverables?: DeliverableDeps
@@ -96,6 +98,7 @@ const defaults: Required<ToolDeps> = {
   enabled: () => config.mexericaProjectDeliverables,
   conversation: getConversationBySessionId,
   linked: async (sessionId) => (await externalLinks([sessionId])).has(sessionId),
+  bot: botOf,
   audience: memoryAudience,
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   deliverables: {
@@ -162,7 +165,7 @@ async function run(
   deps: DeliverableDeps,
   actor: ProjectActor,
   projectId: string,
-  sessionId: string,
+  bot: DeliverableBot,
 ) {
   const { action, id, expectedRevision, ...fields } = data
 
@@ -188,7 +191,7 @@ async function run(
       actor,
       projectId,
       createDeliverableSchema.parse(clean(fields)),
-      { botId: sessionId, sessionId },
+      bot,
     )
 
     return { note: NOTE, item: asData(item), ...guideOf(item) }
@@ -201,7 +204,7 @@ async function run(
     return { note: NOTE, item: asData(item), ...guideOf(item) }
   }
   const changes = updateDeliverableSchema.parse(clean({ ...fields, expectedRevision }))
-  const item = await updateDeliverable(deps, actor, projectId, id, changes)
+  const item = await updateDeliverable(deps, actor, projectId, id, changes, bot)
 
   return { note: NOTE, item: asData(item), ...guideOf(item) }
 }
@@ -263,13 +266,10 @@ export async function projectDeliverablesToolModule(
             return toolResult(
               commenting
                 ? await runComments(parsed.data, deps, actor, now.project._id, current.sessionId)
-                : await run(
-                    parsed.data,
-                    deps.deliverables,
-                    actor,
-                    now.project._id,
-                    current.sessionId,
-                  ),
+                : await run(parsed.data, deps.deliverables, actor, now.project._id, {
+                    botId: await deps.bot(current.sessionId),
+                    sessionId: current.sessionId,
+                  }),
             )
           } catch (error) {
             if (error instanceof z.ZodError)

@@ -28,6 +28,18 @@ type Grouped = {
   seconds: number
   chars: number
   uses: number
+  speechInput: number
+  speechOutput: number
+  measuredSpeechUses: number
+}
+
+const measuredSpeech = {
+  $and: [
+    { $eq: ['$service', 'voice-speech'] },
+    { $eq: ['$provider', 'google'] },
+    { $gt: ['$units.inputTokens', 0] },
+    { $gt: ['$units.outputTokens', 0] },
+  ],
 }
 
 /** One person's month, or only what one of their Bots spent on their key when `botId` is given. */
@@ -52,6 +64,9 @@ export async function monthUsage(userId: string, at: Date, botId?: string): Prom
             seconds: { $sum: { $ifNull: ['$units.seconds', 0] } },
             chars: { $sum: { $ifNull: ['$units.chars', 0] } },
             uses: { $sum: 1 },
+            speechInput: { $sum: { $cond: [measuredSpeech, '$units.inputTokens', 0] } },
+            speechOutput: { $sum: { $cond: [measuredSpeech, '$units.outputTokens', 0] } },
+            measuredSpeechUses: { $sum: { $cond: [measuredSpeech, 1, 0] } },
           },
         },
       ])
@@ -79,6 +94,13 @@ export async function monthUsage(userId: string, at: Date, botId?: string): Prom
         model: group._id.model ?? null,
         amount: block === 'readAloud' ? group.chars : group.seconds,
         uses: group.uses,
+        ...(group.measuredSpeechUses > 0 && {
+          speechTokens: {
+            input: group.speechInput,
+            output: group.speechOutput,
+            uses: group.measuredSpeechUses,
+          },
+        }),
       },
     ]
   })

@@ -6,6 +6,9 @@ import { streamSimple as messages } from '@earendil-works/pi-ai/api/anthropic-me
 import { streamSimple as responses } from '@earendil-works/pi-ai/api/openai-responses'
 import { OPENAI_MODELS } from '@earendil-works/pi-ai/providers/openai.models'
 
+import { responsesContext } from './responses-context.mjs'
+import { responsesUsage } from './responses-usage.mjs'
+
 const send = (message) => process.send(message)
 const pending = new Map()
 
@@ -36,6 +39,7 @@ function completedCall(item) {
 
 function responsesEvents() {
   const calls = new Map()
+  const compactions = new Map()
   const slots = new Map()
   const finished = new Set()
   let completed = false
@@ -59,6 +63,17 @@ function responsesEvents() {
         if (started.call_id !== id || started.name !== item.name || calls.has(id))
           throw new Error('Conflicting function call')
         calls.set(id, completedCall(item))
+      }
+      if (item.type === 'compaction') {
+        if (
+          index !== 0 ||
+          typeof item.id !== 'string' ||
+          !/^cmp_[A-Za-z0-9_-]{1,60}$/u.test(item.id) ||
+          typeof item.encrypted_content !== 'string' ||
+          !item.encrypted_content
+        )
+          throw new Error('Invalid compaction item')
+        compactions.set(index, item.encrypted_content)
       }
     }
     if (event.type === 'response.incomplete') throw new Error('Incomplete response')
@@ -86,6 +101,9 @@ function responsesEvents() {
         if (seen.has(id) || calls.get(id) !== completedCall(item))
           throw new Error('Unconfirmed function call')
         seen.add(id)
+      } else if (item.type === 'compaction') {
+        if (compactions.get(index) !== item.encrypted_content)
+          throw new Error('Unconfirmed compaction item')
       } else if (item.type !== 'reasoning') {
         throw new Error('Unexpected response item')
       }
@@ -110,7 +128,7 @@ async function turn({ model, protocol, origin, tools }) {
     (new Set(names).size !== names.length || names.some((name) => !chatTools.includes(name)))
   )
     throw new Error('Invalid tools')
-  let ticket
+  let ticket, contextBudget, usage
   const transport = official ? responses : anthropic ? messages : chat
   const route = official ? '/responses' : anthropic ? '/messages' : '/chat/completions'
   const catalog = official && Object.hasOwn(OPENAI_MODELS, model) ? OPENAI_MODELS[model] : undefined
@@ -123,6 +141,23 @@ async function turn({ model, protocol, origin, tools }) {
 
     return fetch(url, { ...options, redirect: 'error' })
   }
+  const count = async (body, signal) => {
+    const deadline = AbortSignal.timeout(15000)
+    const response = await fetch(origin + '/responses/input_tokens', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${ticket}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+      redirect: 'error',
+    })
+
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new Error('Context count failed')
+    }
+
+    return response.json()
+  }
   const agent = new Agent({
     initialState: {
       model: {
@@ -134,7 +169,7 @@ async function turn({ model, protocol, origin, tools }) {
         baseUrl: origin,
         reasoning: catalog?.reasoning ?? false,
         ...(official && { thinkingLevelMap: { off: null } }),
-        contextWindow: catalog?.contextWindow ?? 32000,
+        contextWindow: catalog?.contextWindow ?? (official ? 0 : 32000),
         maxTokens: Math.min(catalog?.maxTokens ?? 4000, 4000),
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       },
@@ -154,21 +189,34 @@ async function turn({ model, protocol, origin, tools }) {
     },
     identity: { userAgent: { custom: 'Mexerica Engine' }, attribution: null },
     toolExecution: 'sequential',
-    streamFn: (selected, context, options) =>
-      transport(selected, context, {
+    streamFn: (selected, context, options) => {
+      const verify = official && responsesEvents()
+
+      if (official) usage.start()
+
+      return transport(selected, context, {
         ...options,
         fetch: localFetch,
         apiKey: ticket,
         maxRetries: 0,
         ...(official && {
-          onPayload: (payload) => ({
-            ...payload,
-            parallel_tool_calls: false,
-            include: ['reasoning.encrypted_content'],
-          }),
-          onProviderStreamEvent: responsesEvents(),
+          onPayload: (payload) =>
+            contextBudget.prepare(
+              {
+                ...payload,
+                parallel_tool_calls: false,
+                include: ['reasoning.encrypted_content'],
+              },
+              options?.signal,
+            ),
+          onProviderStreamEvent: (event) => {
+            verify(event)
+            contextBudget.observe(event)
+            usage.observe(event)
+          },
         }),
-      }),
+      })
+    },
   })
 
   const selected = agent.state.model
@@ -187,20 +235,45 @@ async function turn({ model, protocol, origin, tools }) {
   })
   ticket = request.ticket
   if (!ticket) throw new Error('Missing local session')
+  if (official) {
+    if (typeof request.responses?.key !== 'string') throw new Error('Missing response scope')
+    contextBudget = responsesContext({
+      ...request.responses,
+      window: selected.contextWindow,
+      output: selected.maxTokens,
+      count,
+    })
+    usage = responsesUsage()
+  }
   const { prompt, history, systemPrompt } = request
   // Pi derives the prompt and tools from the transcript. Only this turn's verified
   // declarations and current instructions may be applied to restored messages.
   const initial = createInitialSystemMessage(systemPrompt, agent.state.tools.map(toToolDeclaration))
   const previous = (history ?? []).filter((entry) => entry.role !== 'system')
   agent.state.messages = initial ? [initial, ...previous] : previous
-  process.on('message', ({ name, result }) => {
+  process.on('message', ({ name, result, resourceUsage }) => {
+    if (Number.isSafeInteger(resourceUsage)) {
+      const { user, system } = process.cpuUsage()
+
+      send({
+        kind: 'resourceUsage',
+        id: resourceUsage,
+        cpu: (user + system) / 1000,
+        elapsed: performance.now(),
+        memory: process.memoryUsage.rss(),
+      })
+
+      return
+    }
     pending.get(name)?.(result)
     pending.delete(name)
   })
   let tokens = 0
   agent.subscribe((event) => {
-    if (event.type === 'message_end' && event.message.role === 'assistant')
+    if (event.type === 'message_end' && event.message.role === 'assistant') {
       tokens += event.message.usage.totalTokens
+      usage?.finish(event.message.stopReason)
+    }
     const part = event.assistantMessageEvent
 
     if (part?.type === 'text_delta') send({ kind: 'text', text: part.delta })
@@ -209,7 +282,12 @@ async function turn({ model, protocol, origin, tools }) {
   const last = agent.state.messages.at(-1)
 
   if (!['stop', 'length'].includes(last?.stopReason)) throw new Error('Turn failed')
-  send({ kind: 'done', history: agent.state.messages, tokens })
+  send({
+    kind: 'done',
+    history: agent.state.messages,
+    tokens,
+    ...(official && { checkpoint: contextBudget.checkpoint(), operations: usage.records() }),
+  })
 }
 
 process.on('disconnect', () => process.exit(0))

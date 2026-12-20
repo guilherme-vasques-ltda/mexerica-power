@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { projectRequest } from './contract.ts'
 import {
   folderRequest,
   isFolderOperation,
   parseComputers,
   parseThisComputer,
 } from '../../../shared/mexerica/project-folders.ts'
+
+import { projectRequest } from './contract.ts'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const device = 'a'.repeat(32)
@@ -27,10 +28,19 @@ test('only reading and forgetting computers reach the server, on its routes', ()
   for (const kind of ['thisComputer', 'chooseFolder', 'defaultFolder'] as const)
     assert.throws(() => folderRequest('t1', { kind, ...local }))
   assert.throws(() => folderRequest('t1', { kind: 'localFolder', folder: 'Mexerica/loja' }))
+  assert.throws(() =>
+    folderRequest('t1', { kind: 'cloneRepo', projectId: id, fullName: 'acme/site' }),
+  )
+  assert.throws(() => folderRequest('t1', { kind: 'clones', projectId: id }))
+  assert.throws(() =>
+    folderRequest('t1', { kind: 'cancelClone', projectId: id, fullName: 'acme/site' }),
+  )
   assert.throws(() => folderRequest('t1', { kind: 'folders', projectId: '../x' }))
   assert.throws(() =>
     folderRequest('t1', { kind: 'forgetComputer', projectId: id, device: '/home/ana' }),
   )
+  for (const kind of ['startFromScratch', 'localRepos', 'publishLocal'] as const)
+    assert.throws(() => folderRequest('t1', { kind, ...local } as never))
   assert.throws(() => projectRequest('t1', { kind: 'chooseFolder', ...local }))
 })
 
@@ -42,6 +52,12 @@ test('folder operations are told apart from every other project operation', () =
     'chooseFolder',
     'defaultFolder',
     'localFolder',
+    'cloneRepo',
+    'clones',
+    'cancelClone',
+    'startFromScratch',
+    'localRepos',
+    'publishLocal',
   ])
     assert.equal(isFolderOperation({ kind }), true)
   for (const op of [{ kind: 'list' }, { kind: 'area' }, null, undefined, { kind: 7 }])
