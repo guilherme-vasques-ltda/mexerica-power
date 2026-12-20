@@ -6,15 +6,16 @@ import { act, createElement } from 'react'
 
 const calls: unknown[][] = []
 let failSave = false
+let supported = true
 
 mock.module('../../api', () => ({
   api: {
-    mexericaTerminalLinksGet: async () => ({ enabled: true }),
+    mexericaTerminalLinksGet: async () => ({ enabled: true, supported }),
     mexericaTerminalLinksSet: async (enabled: boolean) => {
       calls.push(['set', enabled])
       if (failSave) throw new Error('nope')
 
-      return { enabled }
+      return { enabled, supported }
     },
   },
 }))
@@ -59,6 +60,7 @@ async function render() {
 test('shows the switch and saves changes', async () => {
   calls.length = 0
   failSave = false
+  supported = true
   const { container, unmount } = await render()
 
   try {
@@ -81,9 +83,25 @@ test('shows the switch and saves changes', async () => {
   }
 })
 
+test('renders nothing when unsupported', async () => {
+  calls.length = 0
+  failSave = false
+  supported = false
+  const { container, unmount } = await render()
+
+  try {
+    assert.equal(container.querySelector('[role="switch"]'), null)
+    assert.equal(container.textContent, '')
+  } finally {
+    await unmount()
+    supported = true
+  }
+})
+
 test('reports a failed save through the toast', async () => {
   calls.length = 0
   failSave = true
+  supported = true
   const { container, unmount } = await render()
 
   try {

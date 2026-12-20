@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 
 /** Whether local terminals open their web links in the conversation's browser. */
 export function TerminalLinksSetting() {
-  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [setting, setSetting] = useState<{ enabled: boolean; supported: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -16,9 +16,9 @@ export function TerminalLinksSetting() {
       try {
         const next = await api.mexericaTerminalLinksGet()
 
-        if (!cancelled) setEnabled(next.enabled)
+        if (!cancelled) setSetting(next)
       } catch {
-        if (!cancelled) setEnabled(null)
+        if (!cancelled) setSetting(null)
       }
     }
 
@@ -29,12 +29,12 @@ export function TerminalLinksSetting() {
     }
   }, [])
 
-  if (enabled === null) return null
+  if (!setting?.supported) return null
 
   const save = async (next: boolean) => {
     setSaving(true)
     try {
-      setEnabled((await api.mexericaTerminalLinksSet(next)).enabled)
+      setSetting(await api.mexericaTerminalLinksSet(next))
     } catch (err) {
       toast.apiError(t('Could not save the terminal link setting'), err)
     } finally {
@@ -55,7 +55,7 @@ export function TerminalLinksSetting() {
         </p>
       </div>
       <Switch
-        checked={enabled}
+        checked={setting.enabled}
         label={title}
         disabled={saving}
         onChange={(next) => void save(next)}

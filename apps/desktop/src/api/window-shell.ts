@@ -97,8 +97,8 @@ export type WindowShellApi = {
   localTerminalClose(id: string): Promise<void>
   onLocalTerminalEvent(callback: (event: LocalTerminalEvent) => void): () => void
   onLocalTerminalOpenUrl(callback: (request: LocalTerminalOpenUrl) => void): () => void
-  mexericaTerminalLinksGet(): Promise<{ enabled: boolean }>
-  mexericaTerminalLinksSet(enabled: boolean): Promise<{ enabled: boolean }>
+  mexericaTerminalLinksGet(): Promise<{ enabled: boolean; supported: boolean }>
+  mexericaTerminalLinksSet(enabled: boolean): Promise<{ enabled: boolean; supported: boolean }>
   runtimeDesktopStart(id: string, target: DesktopTarget): Promise<void>
   runtimeDesktopInput(id: string, data: string): Promise<void>
   runtimeDesktopClose(id: string): Promise<void>

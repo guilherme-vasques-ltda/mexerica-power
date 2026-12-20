@@ -22,6 +22,8 @@ const {
   terminalBrowserUrl,
   writeTerminalLinksEnabled,
 } = await import('./terminal-browser.ts')
+const { terminalBrowserChannels, terminalBrowserSupported } =
+  await import('./terminal-browser-channels.ts')
 
 after(() => rmSync(userData, { recursive: true, force: true }))
 
@@ -47,6 +49,22 @@ test('terminalBrowserUrl accepts only plain http and https URLs', () => {
     { href: 'https://example.com' },
   ])
     assert.equal(terminalBrowserUrl(bad), null, `should reject ${String(bad)}`)
+})
+
+test('terminal link channels report support only off Windows', () => {
+  assert.equal(terminalBrowserSupported('win32'), false)
+  assert.equal(terminalBrowserSupported('linux'), true)
+  assert.equal(terminalBrowserSupported('darwin'), true)
+  const foreign = { senderFrame: null } as never
+
+  assert.deepEqual(terminalBrowserChannels['mexerica:terminal-links:get'](foreign), {
+    enabled: false,
+    supported: false,
+  })
+  assert.deepEqual(terminalBrowserChannels['mexerica:terminal-links:set'](foreign, true), {
+    enabled: false,
+    supported: false,
+  })
 })
 
 test('terminalBrowserEnv injects only when BROWSER is absent', () => {

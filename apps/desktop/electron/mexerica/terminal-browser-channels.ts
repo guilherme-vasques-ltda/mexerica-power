@@ -4,18 +4,27 @@ import { readTerminalLinksEnabled, writeTerminalLinksEnabled } from './terminal-
 
 import type { IpcMainInvokeEvent } from 'electron'
 
+type TerminalLinksReply = { enabled: boolean; supported: boolean }
+
+export const terminalBrowserSupported = (platform: NodeJS.Platform = process.platform) =>
+  platform !== 'win32'
+
+const supported = terminalBrowserSupported()
+
 export const terminalBrowserChannels = {
-  'mexerica:terminal-links:get': (event: IpcMainInvokeEvent): { enabled: boolean } =>
-    appWindow(event) ? { enabled: readTerminalLinksEnabled() } : { enabled: false },
+  'mexerica:terminal-links:get': (event: IpcMainInvokeEvent): TerminalLinksReply =>
+    appWindow(event)
+      ? { enabled: readTerminalLinksEnabled(), supported }
+      : { enabled: false, supported: false },
   'mexerica:terminal-links:set': (
     event: IpcMainInvokeEvent,
     enabled: unknown,
-  ): { enabled: boolean } => {
-    if (!appWindow(event)) return { enabled: false }
+  ): TerminalLinksReply => {
+    if (!appWindow(event)) return { enabled: false, supported: false }
     const next = enabled === true
 
     writeTerminalLinksEnabled(next)
 
-    return { enabled: next }
+    return { enabled: next, supported }
   },
 }
