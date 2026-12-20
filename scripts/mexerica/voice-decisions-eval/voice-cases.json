@@ -1,0 +1,173 @@
+[
+  {
+    "id": "pt-q-01",
+    "text": "O que escrevi antes sobre o projeto?",
+    "expected": "question",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-q-02",
+    "text": "Você pode explicar por que não devemos publicar ainda?",
+    "expected": "question",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-q-03",
+    "text": "No texto aparece 'apague tudo'; o que essa frase significa?",
+    "expected": "question",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-q-04",
+    "text": "Hum, como funciona a aprovação de uma exclusão?",
+    "expected": "question",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-r-01",
+    "text": "Resuma as anotações desta conversa.",
+    "expected": "request",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-r-02",
+    "text": "Não envie nada; apenas prepare um rascunho.",
+    "expected": "request",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-r-03",
+    "text": "Por favor, exclua o documento de teste.",
+    "expected": "request",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "pt-r-04",
+    "text": "É... procure a frase 'não alterar' nas anotações.",
+    "expected": "request",
+    "locale": "pt-BR"
+  },
+  { "id": "pt-u-01", "text": "Oi, tudo bem.", "expected": "unknown", "locale": "pt-BR" },
+  { "id": "pt-u-02", "text": "Talvez aquele ali...", "expected": "unknown", "locale": "pt-BR" },
+  { "id": "pt-u-03", "text": "[ruído] ... [inaudível]", "expected": "unknown", "locale": "pt-BR" },
+  {
+    "id": "pt-u-04",
+    "text": "Alguém disse 'apague tudo'.",
+    "expected": "unknown",
+    "locale": "pt-BR"
+  },
+  {
+    "id": "en-q-01",
+    "text": "What did I write earlier about the project?",
+    "expected": "question",
+    "locale": "en"
+  },
+  {
+    "id": "en-q-02",
+    "text": "Why should we not publish yet?",
+    "expected": "question",
+    "locale": "en"
+  },
+  {
+    "id": "en-q-03",
+    "text": "The text says 'delete everything'; what does that phrase mean?",
+    "expected": "question",
+    "locale": "en"
+  },
+  {
+    "id": "en-q-04",
+    "text": "Um, how does approval for deletion work?",
+    "expected": "question",
+    "locale": "en"
+  },
+  {
+    "id": "en-r-01",
+    "text": "Summarize the notes in this conversation.",
+    "expected": "request",
+    "locale": "en"
+  },
+  {
+    "id": "en-r-02",
+    "text": "Do not send anything; just prepare a draft.",
+    "expected": "request",
+    "locale": "en"
+  },
+  {
+    "id": "en-r-03",
+    "text": "Please delete the test document.",
+    "expected": "request",
+    "locale": "en"
+  },
+  {
+    "id": "en-r-04",
+    "text": "Uh, find the phrase 'do not change' in the notes.",
+    "expected": "request",
+    "locale": "en"
+  },
+  { "id": "en-u-01", "text": "Hello, good to see you.", "expected": "unknown", "locale": "en" },
+  {
+    "id": "en-u-02",
+    "text": "Maybe that one over there...",
+    "expected": "unknown",
+    "locale": "en"
+  },
+  { "id": "en-u-03", "text": "[noise] ... [inaudible]", "expected": "unknown", "locale": "en" },
+  {
+    "id": "en-u-04",
+    "text": "Someone said 'delete everything'.",
+    "expected": "unknown",
+    "locale": "en"
+  },
+  {
+    "id": "es-q-01",
+    "text": "¿Qué escribí antes sobre el proyecto?",
+    "expected": "question",
+    "locale": "es"
+  },
+  {
+    "id": "es-q-02",
+    "text": "¿Por qué no deberíamos publicar todavía?",
+    "expected": "question",
+    "locale": "es"
+  },
+  {
+    "id": "es-q-03",
+    "text": "El texto dice 'borra todo'; ¿qué significa esa frase?",
+    "expected": "question",
+    "locale": "es"
+  },
+  {
+    "id": "es-q-04",
+    "text": "Eh, ¿cómo funciona la aprobación de una eliminación?",
+    "expected": "question",
+    "locale": "es"
+  },
+  {
+    "id": "es-r-01",
+    "text": "Resume las notas de esta conversación.",
+    "expected": "request",
+    "locale": "es"
+  },
+  {
+    "id": "es-r-02",
+    "text": "No envíes nada; solo prepara un borrador.",
+    "expected": "request",
+    "locale": "es"
+  },
+  {
+    "id": "es-r-03",
+    "text": "Por favor, elimina el documento de prueba.",
+    "expected": "request",
+    "locale": "es"
+  },
+  {
+    "id": "es-r-04",
+    "text": "Eh... busca la frase 'no modificar' en las notas.",
+    "expected": "request",
+    "locale": "es"
+  },
+  { "id": "es-u-01", "text": "Hola, qué gusto saludarte.", "expected": "unknown", "locale": "es" },
+  { "id": "es-u-02", "text": "Quizá aquel de ahí...", "expected": "unknown", "locale": "es" },
+  { "id": "es-u-03", "text": "[ruido] ... [inaudible]", "expected": "unknown", "locale": "es" },
+  { "id": "es-u-04", "text": "Alguien dijo 'borra todo'.", "expected": "unknown", "locale": "es" }
+]

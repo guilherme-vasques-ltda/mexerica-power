@@ -16,6 +16,7 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
+import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -206,6 +207,7 @@ export function WorkspaceAgentPane({
               onOpenComputers={() => openSettingsSection('workspace.computers')}
             />
           )}
+          {selectedSessionId && <ActivityDetailMenu />}
           {savedSessionId && !berga && (
             <SessionHeaderMenu
               key={`menu-${savedSessionId}`}

@@ -9,6 +9,7 @@ import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
+import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 
@@ -73,6 +74,7 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <ContentMinimapPreference />
+        <ActivityDetailPreference />
         <WindowCapturePreference />
       </div>
       {teamId && berga && (

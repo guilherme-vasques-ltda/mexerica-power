@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { matchInputRequest } from './replyTarget.ts'
 
 import type { JournalChatTarget } from '../JournalPanel'
@@ -34,7 +35,9 @@ function findChatTarget(root: HTMLElement, target: JournalChatTarget): HTMLEleme
   }
 
   return target.messageId && !target.toolCallId
-    ? root.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(target.messageId)}"]`)
+    ? (root.querySelector<HTMLElement>(
+        `[data-chat-fold-anchor][data-message-id="${CSS.escape(target.messageId)}"]`,
+      ) ?? root.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(target.messageId)}"]`))
     : null
 }
 
