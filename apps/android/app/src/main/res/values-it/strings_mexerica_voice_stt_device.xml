@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Questo telefono (offline, gratuito)</string>
+    <string name="mexerica_voice_stt_device_help">Il telefono trasforma la tua voce in testo. La registrazione non esce mai dal telefono.</string>
+    <string name="mexerica_voice_stt_device_language">Riconoscimento offline non disponibile. Scarica la lingua nelle impostazioni Android.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Nessun riconoscimento vocale offline. Scegli un’altra opzione in Account &gt; Voce.</string>
+    <string name="mexerica_voice_stt_device_failed">Il telefono non è riuscito a trascrivere la registrazione.</string>
+</resources>

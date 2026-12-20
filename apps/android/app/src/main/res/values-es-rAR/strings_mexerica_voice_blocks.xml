@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Dictado (micrófono)</string>
+    <string name="mexerica_voice_block_dictation_help">Hablas con el botón del micrófono y el texto aparece en el cuadro de mensaje.</string>
+    <string name="mexerica_voice_tag_included">Incluido</string>
+    <string name="mexerica_voice_tag_paid">Pagado al proveedor, con tu clave</string>
+    <string name="mexerica_voice_tag_needs_connecting">Falta conectar</string>
+    <string name="mexerica_voice_block_read_title">Voz de los Bots (leer en voz alta)</string>
+    <string name="mexerica_voice_block_read_help">El botón de escuchar bajo cada respuesta: el Bot lee lo que escribió.</string>
+    <string name="mexerica_voice_phone_voice">Voz de este teléfono</string>
+    <string name="mexerica_voice_tag_free">Libre</string>
+    <string name="mexerica_voice_block_live_title">Conversación en vivo</string>
+    <string name="mexerica_voice_tag_costs_more">cuesta más</string>
+    <string name="mexerica_voice_block_live_help">Una llamada con el Bot: hablas y te responde en voz alta al momento.</string>
+    <string name="mexerica_voice_block_live_unavailable">La conversación en vivo no está disponible en este servidor por ahora.</string>
+    <string name="mexerica_voice_block_transcription_title">Transcribir audio y video</string>
+    <string name="mexerica_voice_block_transcription_help">Tus Bots pueden convertir en texto los audios y videos que reciben.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">La transcripción de audio y video no está disponible en este servidor.</string>
+    <string name="mexerica_voice_block_tools_title">Herramientas de audio para Bots</string>
+    <string name="mexerica_voice_tag_soon">Próximamente</string>
+    <string name="mexerica_voice_block_tools_help">Pronto tus Bots podrán crear audio, como narraciones y voces, con un servicio que conectes.</string>
+    <string name="mexerica_voice_block_tools_empty">Aún no hay nada que configurar. Nada de esto se usa ni se cobra.</string>
+    <string name="mexerica_voice_accounts_title">Cuentas conectadas</string>
+    <string name="mexerica_voice_accounts_help">Una clave por proveedor sirve para todo lo que hace ese proveedor. Se guarda cifrada y no se vuelve a mostrar.</string>
+    <string name="mexerica_voice_used_for">Se usa en: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">Nada en este servidor la usa todavía.</string>
+    <string name="mexerica_voice_use_dictation">Dictado</string>
+    <string name="mexerica_voice_use_bot_voice">Voz de los Bots</string>
+</resources>

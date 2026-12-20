@@ -118,7 +118,7 @@ fun PlanDetailScreen(
             ) {
                 CardSection {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.plans_plan_number, plan.displayNumber), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.plans_plan_number, plan.displayNumber), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                         StatusBadge(plan.status)
                     }
                     Text("${pluralStringResource(R.plurals.plans_step_count, plan.steps.size, plan.steps.size)} · ${pluralStringResource(R.plurals.plans_job_count, plan.totalJobs, plan.totalJobs)} · ${pluralStringResource(R.plurals.plans_command_count, plan.totalCommands, plan.totalCommands)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -132,18 +132,18 @@ fun PlanDetailScreen(
                     Text(stringResource(R.string.plans_still_building), style = MaterialTheme.typography.bodySmall)
                 }
                 if (plan.decisions.isNotEmpty()) CardSection {
-                    Text(stringResource(R.string.plans_decisions), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.plans_decisions), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     plan.decisions.forEach { d ->
                         if (d.label.isNotEmpty()) Text(d.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                         Text(d.value, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 if (plan.steps.isNotEmpty()) CardSection {
-                    Text(stringResource(R.string.plans_steps), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.plans_steps), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     PlanSteps(plan.steps)
                 }
                 if (plan.costSummary != null || plan.costOneTime != null || plan.costMonthly != null || plan.costSavings != null) CardSection {
-                    Text(stringResource(R.string.plans_cost), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.plans_cost), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     plan.costSummary?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     plan.costOneTime?.let { Text(stringResource(R.string.plans_cost_one_time, it), style = MaterialTheme.typography.bodySmall) }
                     plan.costMonthly?.let { Text(stringResource(R.string.plans_cost_monthly, it), style = MaterialTheme.typography.bodySmall) }
@@ -155,7 +155,7 @@ fun PlanDetailScreen(
                     plan.riskMitigations.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                 }
                 CardSection {
-                    Text(stringResource(R.string.plans_approval), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.plans_approval), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     val p = plan.approvalProgress
                     if (p != null) {
                         Text(stringResource(R.string.plans_approval_requester, if (p.requesterApproved) "✓" else "○"), style = MaterialTheme.typography.bodySmall)

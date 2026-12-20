@@ -16,6 +16,7 @@ import { toast } from '../ui/toast'
 
 import { removeChat, retitleChat, useAgentSessions } from './agentSessions'
 import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
+import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 import { crdCacheKey } from './state'
 import { useChatItems } from './use-chat-items'
 import { useSidebarArchiveEvents } from './use-sidebar-archive-events'
@@ -169,7 +170,7 @@ export function useSidebarChats({
           ...item,
           label: bot.name,
           note: t('External'),
-          preview: `${bot.provider} · ${bot.account}`,
+          preview: isAgentLink(bot) ? bot.provider : `${bot.provider} · ${bot.account}`,
         }
       : item
   })

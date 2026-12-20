@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, ListChecks, NotebookPen, Users } from 'lucide-react'
+import { BookmarkCheck, CalendarDays, ListChecks, NotebookPen, Users } from 'lucide-react'
 
 import { t } from '../../i18n'
 
@@ -32,5 +32,14 @@ export const AREAS: { key: AreaKey; label: () => string; hint: () => string; ico
       label: () => t('Automation calendar'),
       hint: () => t('The calendar of your Bots’ scheduled automations.'),
       icon: CalendarDays,
+    },
+    {
+      key: 'autosave',
+      label: () => t('Save on their own'),
+      hint: () =>
+        t(
+          'Berga and your Bots keep decisions, summaries and contacts in Notes and People without asking.',
+        ),
+      icon: BookmarkCheck,
     },
   ]

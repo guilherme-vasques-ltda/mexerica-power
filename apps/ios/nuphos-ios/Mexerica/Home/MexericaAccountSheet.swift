@@ -13,43 +13,71 @@ struct MexericaAccountSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 16) {
-                    AvatarView(user: user, size: 52)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(user.name).font(.title3.weight(.medium)).foregroundStyle(Theme.heading).lineLimit(1)
-                        if let team = store.selectedTeam?.name {
-                            Text(team).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+            VStack(alignment: .leading, spacing: 14) {
+                groupedCard {
+                    HStack(spacing: 12) {
+                        AvatarView(user: user, size: 42)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(user.name)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Theme.heading)
+                                .lineLimit(1)
+                            if let team = store.selectedTeam?.name {
+                                Text(team)
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.muted)
+                                    .lineLimit(1)
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    divider
+                    row("swap", Text("Switch workspace"), .switchTeam)
                 }
-                .padding(.vertical, 18)
-                Theme.separator.frame(height: 1)
-                VStack(spacing: 0) {
+
+                groupedCard {
                     if home.showsAgenda {
                         row("calendar", Text("Automations agenda"), .agenda)
+                        divider
                     }
                     row("computer", Text("Computers & runtimes"), .runtimes)
+                    divider
                     row("plugins", Text("Mexerica Plugins"), .plugins)
-                    row("swap", Text("Switch workspace"), .switchTeam)
+                    divider
                     row("settings", Text("Settings"), .settings)
                 }
-                .padding(.vertical, 6)
-                Theme.separator.frame(height: 1)
-                MexericaActionRow(icon: "logout", title: Text("Sign out")) { go(.signOut) }
-                    .padding(.vertical, 6)
+
+                groupedCard {
+                    MexericaActionRow(icon: "logout", title: Text("Sign out"), destructive: true) { go(.signOut) }
+                        .padding(.horizontal, 16)
+                }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
+            .padding(.top, 20)
+            .padding(.bottom, 16)
         }
-        .background(Theme.raised)
+        .background(Theme.canvas)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.raised)
+        .presentationBackground(Theme.canvas)
+    }
+
+    private var divider: some View {
+        Theme.separator.frame(height: 1).padding(.leading, 50)
+    }
+
+    private func groupedCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0, content: content)
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
     }
 
     private func row(_ icon: String, _ title: Text, _ destination: Destination) -> some View {
         MexericaActionRow(icon: icon, title: title, action: { go(destination) }) {
-            MexericaIcon("chev-r", size: 16)
+            MexericaIcon("chev-r", size: 15)
         }
+        .padding(.horizontal, 16)
     }
 }

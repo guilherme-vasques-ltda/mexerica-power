@@ -23,11 +23,13 @@ struct SessionAccess: Decodable, Equatable {
         let email: String
         let avatarURL: String?
         let deactivated: Bool?
+        /// A removed person (MEP-1272).
+        let removed: Bool?
         let isOwner: Bool
         /// `owner`, `reply`, or `view` for someone who cannot use the session's computer yet.
         let role: String?
 
-        var user: NuphosUser { NuphosUser(id: id, email: email, name: name, username: "", avatarURL: avatarURL ?? "") }
+        var user: NuphosUser { NuphosUser(id: id, email: email, name: name, username: "", avatarURL: avatarURL ?? "", removed: removed == true) }
 
         var canReply: Bool { role != "view" }
     }

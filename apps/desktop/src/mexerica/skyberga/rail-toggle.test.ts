@@ -21,7 +21,7 @@ test('with both grants, or off macOS, there is nothing to say', () => {
   assert.equal(railNotice(null, true), null)
 })
 
-test('every rail text is in all 10 locales, never empty and never the English left in', () => {
+test('every rail text is in all 21 locales, never empty and never the English left in', () => {
   const keys = Object.keys(RAIL_PT_BR) as (keyof typeof RAIL_PT_BR)[]
 
   for (const [code, table] of Object.entries(RAIL_LOCALES))

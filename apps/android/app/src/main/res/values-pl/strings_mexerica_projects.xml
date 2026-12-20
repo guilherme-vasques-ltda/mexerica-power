@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_projects_title">Projekty</string>
+    <string name="mexerica_projects_leave">Opuść projekt</string>
+    <string name="mexerica_projects_failed">Nie udało się zapisać. Spróbuj ponownie.</string>
+    <string name="mexerica_projects_empty">Brak projektów. Projekt grupuje repozytoria GitHub zespołu i instrukcje.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d repozytorium</item>
+        <item quantity="few">%1$d repozytoria</item>
+        <item quantity="many">%1$d repozytoriów</item>
+        <item quantity="other">%1$d repozytorium</item>
+    </plurals>
+    <string name="mexerica_projects_new">Nowy projekt</string>
+    <string name="mexerica_projects_who_team">Wszyscy w zespole</string>
+    <string name="mexerica_projects_who_me">Tylko ja</string>
+    <string name="mexerica_projects_who_members">Ludzie, których wybieram</string>
+    <string name="mexerica_projects_edit">Edytuj projekt</string>
+    <string name="mexerica_projects_folder">Folder na każdym komputerze: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub repozytoria</string>
+    <string name="mexerica_projects_no_repos">Brak repozytoriów.</string>
+    <string name="mexerica_projects_instructions">Instrukcje projektu</string>
+    <string name="mexerica_projects_inside">Zadania i Boty w środku</string>
+    <string name="mexerica_projects_inside_empty">Nic jeszcze nie otwarto w tym projekcie.</string>
+    <string name="mexerica_projects_new_task">Nowe zadanie w tym projekcie</string>
+    <string name="mexerica_projects_name">Nazwa projektu</string>
+    <string name="mexerica_projects_branch">Oddział</string>
+    <string name="mexerica_projects_remove_repo">Usuń %1$s</string>
+    <string name="mexerica_projects_loading_repos">Ładowanie repozytoriów…</string>
+    <string name="mexerica_projects_no_more_repos">Żadnych więcej repozytoriów. Połącz GitHub w Ustawieniach, aby zobaczyć więcej.</string>
+    <string name="mexerica_projects_add_repo">Połącz repozytorium GitHub</string>
+    <string name="mexerica_projects_who">Kto to widzi</string>
+    <string name="mexerica_projects_shared_bots">Bots inne osoby, z którymi rozmawiają, mogą dołączać tylko do projektów, które widzi cały zespół.</string>
+    <string name="mexerica_projects_delete">Usuń projekt</string>
+    <string name="mexerica_projects_create">Utwórz projekt</string>
+    <string name="mexerica_projects_save">Zapisz</string>
+    <string name="mexerica_projects_delete_title">Usunąć %1$s?</string>
+    <string name="mexerica_projects_delete_body">Jego zadania i Bots pozostają bez projektu. Klony znajdujące się już na komputerach nie są usuwane.</string>
+    <string name="mexerica_projects_bot_menu">Projekt</string>
+    <string name="mexerica_projects_bot_title">Projekt dla %1$s</string>
+    <string name="mexerica_projects_none">Brak projektu</string>
+</resources>

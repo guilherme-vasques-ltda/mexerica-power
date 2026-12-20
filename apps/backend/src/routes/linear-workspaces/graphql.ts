@@ -7,6 +7,7 @@ import {
   withLinearAccessToken,
 } from '@/lib/byos/linear'
 import { AppError } from '@/lib/errors'
+import { assertLegacyLinearProxyClosed } from '@/mexerica/linear/links'
 import { parseObjectId } from '@/lib/objectid'
 import { personalCredentialSubjectFor, personalLinearToken } from '@/lib/personal-credentials'
 import {
@@ -60,6 +61,8 @@ export async function queryBindingGraphql<T>(
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const binding = c.get('linearBinding')
   const provenance = await resolveConversationHeaderProvenance(c.req.header('Authorization'))
+
+  if (provenance) assertLegacyLinearProxyClosed()
   const enforcedVariables = provenance
     ? validateLinearMutation(query, variables, provenance)
     : variables

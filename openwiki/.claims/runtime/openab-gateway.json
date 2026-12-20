@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/Cargo.toml",
-          "version": "repo-file-v1:sha256:7544fbf34c38fe6c7ccae7e78c649de52f9962878de1f6bce1c25d2b1cf1c972"
+          "version": "repo-file-v1:sha256:f8fc5d8fbc48e8ccf6e1bcbc0d6b2e87a2fb9b68cb33c3143909612aa864a240"
         }
       ]
     },
@@ -178,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/Cargo.toml",
-          "version": "repo-file-v1:sha256:7544fbf34c38fe6c7ccae7e78c649de52f9962878de1f6bce1c25d2b1cf1c972"
+          "version": "repo-file-v1:sha256:f8fc5d8fbc48e8ccf6e1bcbc0d6b2e87a2fb9b68cb33c3143909612aa864a240"
         }
       ]
     },

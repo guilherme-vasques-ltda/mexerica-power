@@ -68,19 +68,31 @@ struct ReasoningTile: View {
 struct ThreeDots: View {
     var size: CGFloat = 4
     var color: Color = Theme.body
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: size * 0.8) {
-                ForEach(0..<3, id: \.self) { i in
-                    Circle()
-                        .fill(color)
-                        .frame(width: size, height: size)
-                        .offset(y: -abs(sin((t * 3) + Double(i) * 0.6)) * size * 1.2)
+        Group {
+            if reduceMotion {
+                HStack(spacing: size * 0.8) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        Circle().fill(color).frame(width: size, height: size)
+                    }
+                }
+                .frame(height: size * 3, alignment: .center)
+            } else {
+                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                    let t = context.date.timeIntervalSinceReferenceDate
+                    HStack(spacing: size * 0.8) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Circle()
+                                .fill(color)
+                                .frame(width: size, height: size)
+                                .offset(y: -abs(sin((t * 3) + Double(i) * 0.6)) * size * 1.2)
+                        }
+                    }
+                    .frame(height: size * 3, alignment: .bottom)
                 }
             }
-            .frame(height: size * 3, alignment: .bottom)
         }
         .accessibilityHidden(true)
     }

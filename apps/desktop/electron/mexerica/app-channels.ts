@@ -15,6 +15,7 @@ import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
+import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -66,6 +67,7 @@ export const mexericaAppChannels = {
   ...homeChannels,
   ...mcpIconChannels,
   ...projectChannels,
+  ...deliverablesExportChannels,
   ...personalTasksChannels,
   ...personalPeopleChannels,
   ...personalNotesChannels,

@@ -4,6 +4,8 @@
 export const SUPPORT_TICKETS_VERSION = 1
 /** From this version the server takes screenshots with a send and returns where a report stands. */
 export const SUPPORT_IMAGES_VERSION = 2
+/** From this version the server cleans reports with the rules every error report shares. */
+export const SUPPORT_REDACTION_VERSION = 3
 /** At most this many screenshots, and 1 MB for the whole report. */
 export const MAX_REPORT_IMAGES = 3
 export const REPORT_MAX_BYTES = 1_000_000
@@ -25,6 +27,9 @@ export const supportReady = (capabilities: SupportCapabilities | undefined) =>
 
 export const supportImagesReady = (capabilities: SupportCapabilities | undefined) =>
   (capabilities?.supportTickets ?? 0) >= SUPPORT_IMAGES_VERSION
+
+export const supportRedactionReady = (capabilities: SupportCapabilities | undefined) =>
+  (capabilities?.supportTickets ?? 0) >= SUPPORT_REDACTION_VERSION
 
 /** The card the server draws in the chat, under this tool name. */
 export const SUPPORT_CARD_TOOL = 'mexerica_support_report'

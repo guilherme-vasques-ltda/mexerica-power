@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 
+import { issueBody } from './issue'
 import { createSupportTicketRoutes } from './routes'
 import { memoryReportStore } from './test-doubles'
 
@@ -86,7 +87,7 @@ function setup(over: Partial<SupportRouteDeps> = {}, caller: Caller = {}) {
 describe('capabilities', () => {
   test('announced only where the server takes reports', async () => {
     expect(await (await setup().root.request('/mexerica-support/capabilities')).json()).toEqual({
-      supportTickets: 2,
+      supportTickets: 3,
     })
     const off = setup({ available: () => false })
 
@@ -371,5 +372,46 @@ describe('a send cut short leaves no screenshot behind', () => {
     await store.saveImages(report, [shot(1)], new Date(T0))
     expect(pending.has(id)).toBe(true)
     expect(await store.image(id, 0)).toBeNull()
+  })
+})
+
+describe('a card proposed before the server cleaned folders and keys', () => {
+  const OLD = {
+    title: 'Crash in /Users/maria.silva/Projects',
+    description:
+      'Failed to open C:\\Users\\Maria Silva\\app\\config.json with Authorization: Bearer abcdefgh12345678',
+    steps: '1. Open /home/maria/notes.md\n2. Sync https://git.example/repo?session=s3cr3tv4lu3',
+  }
+  const LEAKS = ['maria', 'Maria Silva', 'abcdefgh12345678', 's3cr3tv4lu3']
+  const leaked = (text: string) => LEAKS.filter((value) => text.includes(value))
+
+  test('shows clean in the card and reaches the team clean', async () => {
+    const sent: string[] = []
+    const { post, store, clock, docs, root } = setup({
+      createIssue: (report) => {
+        const body = issueBody(report)
+
+        sent.push(body.title, body.description)
+
+        return Promise.resolve({
+          state: 'created',
+          identifier: 'MEP-1',
+          url: 'https://x.example/1',
+        })
+      },
+    })
+    const id = (
+      await store.create({ ...draft(), ...OLD }, new Date(clock.at), 60 * MIN)
+    )._id.toHexString()
+
+    const card = JSON.stringify(
+      await (await root.request(`/mexerica-support/reports/${id}`)).json(),
+    )
+
+    expect(leaked(card)).toEqual([])
+    expect((await post(`/mexerica-support/reports/${id}/send`)).status).toBe(200)
+    expect(leaked(JSON.stringify(docs[0]))).toEqual([])
+    expect(sent).toHaveLength(2)
+    expect(leaked(sent.join('\n'))).toEqual([])
   })
 })

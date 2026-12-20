@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">Iniciá sesión o crea una cuenta.</string>
+    <string name="sign_in">Iniciar sesión</string>
+    <string name="signing_in">Iniciando sesión…</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="account">Cuenta</string>
+    <string name="profile_close_account">Cerrar la pantalla de cuenta</string>
+    <string name="done">Listo</string>
+    <string name="cancel">Cancelar</string>
+    <string name="try_again">Volver a intentar</string>
+    <string name="search_plans">Buscar planes</string>
+    <string name="filter_chats">Filtrar tareas</string>
+    <string name="filter_plans">Filtrar planes</string>
+    <string name="team_chats">Tareas del equipo</string>
+    <string name="show_dismissed">Mostrar descartados</string>
+    <string name="ask_nuphos">Pregunta lo que quieras a Nuphos…</string>
+    <string name="queue_message">Poner un mensaje en cola…</string>
+    <string name="send">Enviar</string>
+    <string name="stop">Detener</string>
+    <string name="no_chats">Todavía no hay tareas</string>
+    <string name="no_chats_body">Aquí aparecen las tareas que inicias. Tocá + para iniciar una.</string>
+    <string name="couldnt_load_chats">No se pudieron cargar las tareas</string>
+    <string name="couldnt_load_plans">No se pudieron cargar los planes</string>
+    <string name="couldnt_load_teams">No se pudieron cargar los equipos</string>
+    <string name="loading_chats">Cargando tareas…</string>
+    <string name="page_agent">Tareas</string>
+    <string name="page_triggers">Disparadores</string>
+    <string name="switch_page">Cambiar de página</string>
+    <string name="approve">Aprobar</string>
+    <string name="approve_once">Aprobar una vez</string>
+    <string name="deny">Denegar</string>
+    <string name="auto_mode">Modo automático</string>
+    <string name="bypass_permissions">Acceso total</string>
+    <string name="shell_desktop_trackpad">Arrastra para mover el puntero. Tocá para hacer clic y desliza con dos dedos para desplazarte.</string>
+    <string name="reply_failed_tools">Este modelo no acepta herramientas. Elegí otro modelo.</string>
+    <string name="reply_failed_offline">La computadora del bot está apagado o sin conexión.</string>
+    <string name="reply_failed_auth">Se rechazó la clave o el proveedor del bot.</string>
+    <string name="reply_failed_usage">Se alcanzó el límite de uso.</string>
+    <string name="reply_failed_timeout">El bot tardó demasiado en responder.</string>
+    <string name="reply_failed_opencode_config">Mexerica en este computadora está desactualizado para este bot. Actualiza la app.</string>
+    <string name="reply_failed_no_model">No hay ningún modelo elegido. Conectá una IA o elegí un modelo para este bot y vuelve a enviar el mensaje.</string>
+    <string name="reply_failed_unknown">El bot no pudo responder.</string>
+</resources>

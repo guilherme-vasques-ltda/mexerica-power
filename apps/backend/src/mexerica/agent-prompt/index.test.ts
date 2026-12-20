@@ -48,6 +48,7 @@ const CORE_HEADINGS = [
   '# How to answer',
   '# Truth',
   '# What counts as permission',
+  '# Saving to Notes and People',
 ]
 
 const headings = (text: string): string[] => [...(text.match(/^# .+$/gmu) ?? [])]

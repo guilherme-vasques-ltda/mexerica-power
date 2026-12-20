@@ -75,6 +75,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
         app.localNotifications.clear(clearPending)
         app.localNotifications.clearComputerAlerts()
         ai.nuphos.android.mexerica.skillpacks.SkillPackPush.clear(app)
+        ai.nuphos.android.mexerica.calendly.CalendlyPush.clear(app)
         if (FirebaseApp.getApps(app).isNotEmpty()) FirebaseMessaging.getInstance().isAutoInitEnabled = false
         if (oldLogin != null && oldRegistration != null) unregistering = scope.launch {
             mutex.withLock {
@@ -177,6 +178,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
                 return
             }
             if (data["kind"] == ai.nuphos.android.mexerica.skillpacks.SkillPackPush.KIND) return ai.nuphos.android.mexerica.skillpacks.SkillPackPush.post(app, data)
+            if (data["kind"] == ai.nuphos.android.mexerica.calendly.CalendlyPush.KIND) return ai.nuphos.android.mexerica.calendly.CalendlyPush.post(app, data)
             val target = LocalNotificationTarget.from(account, data["teamId"], data["sessionId"]) ?: return
             // A post from a Bot on the widgets turns it unread with that post (#5803), unless the
             // app is started and publishes them itself.

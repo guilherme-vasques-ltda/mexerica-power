@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">Eike térã ejapo peteĩ cuenta.</string>
+    <string name="sign_in">Eike</string>
+    <string name="signing_in">Oike hína…</string>
+    <string name="sign_out">Esẽ esẽ</string>
+    <string name="account">Cuenta rehegua</string>
+    <string name="profile_close_account">Emboty cuenta</string>
+    <string name="done">Ojejapo</string>
+    <string name="cancel">Ombogue</string>
+    <string name="try_again">Eñeha’ã jey</string>
+    <string name="search_plans">Eheka planes</string>
+    <string name="filter_chats">Emboguá tembiapo</string>
+    <string name="filter_plans">Emboguá planes</string>
+    <string name="team_chats">Aty tembiapo</string>
+    <string name="show_dismissed">Ehechauka ojepe’áva</string>
+    <string name="ask_nuphos">Eporandu Nuphos-pe oimeraẽ mba’e…</string>
+    <string name="queue_message">Emoĩ marandu rysýipe…</string>
+    <string name="send">Omondo</string>
+    <string name="stop">Epyta</string>
+    <string name="no_chats">Ndaipóri gueteri tembiapo</string>
+    <string name="no_chats_body">Tembiapo reñepyrũva ojechauka ápe. Ejopy +.</string>
+    <string name="couldnt_load_chats">Ndaikatúi ojehupi tembiapo</string>
+    <string name="couldnt_load_plans">Ndaikatúi ojehupi planes</string>
+    <string name="couldnt_load_teams">Ndaikatúi ojehupi atykuéra</string>
+    <string name="loading_chats">Ojehupi hína tembiapo…</string>
+    <string name="page_agent">Tembiaporã</string>
+    <string name="page_triggers">Umi mba’e ombohapéva</string>
+    <string name="switch_page">Emoambue rogue</string>
+    <string name="approve">Omoneĩ</string>
+    <string name="approve_once">Omonéĩ peteĩ jey</string>
+    <string name="deny">Onega</string>
+    <string name="auto_mode">Modo Auto rehegua</string>
+    <string name="bypass_permissions">Ojeikepaite</string>
+    <string name="shell_desktop_trackpad">Egueraha cursor. Ejopy klik; mokõi kuã scroll.</string>
+    <string name="reply_failed_tools">Ko modelo ndoaceptái tembipuru. Eiporavo ambue modelo.</string>
+    <string name="reply_failed_offline">Pe bot komputadóra oñembogue térã noñembojoajúi.</string>
+    <string name="reply_failed_auth">Bot clave térã proveedor noñemoneĩri.</string>
+    <string name="reply_failed_usage">Jeporu límite og̃uahẽ.</string>
+    <string name="reply_failed_timeout">Bot ogueraha are ombohovái hag̃ua.</string>
+    <string name="reply_failed_opencode_config">Mexerica ko computadora-pe itujáma. Embopyahu app.</string>
+    <string name="reply_failed_no_model">Ndaipóri modelo poravopyre. Embojoaju IA térã eiporavo modelo.</string>
+    <string name="reply_failed_unknown">Bot ndaikatúi ombohovái.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_bot_tools_title">Strumenti Bot</string>
+    <string name="mexerica_bot_tools_transcription">Strumenti di trascrizione</string>
+    <string name="mexerica_bot_tools_translation">Strumenti di traduzione</string>
+    <string name="mexerica_bot_tools_notice">Chiunque parli con il bot può usarli e tu li paghi.</string>
+</resources>

@@ -20,6 +20,7 @@ import {
   FILES_SECTION,
   HELP_SECTION,
   NOTICES_SECTION,
+  PROJECTS_SECTION,
   resolveSection,
   unifiedSettingsGroups,
 } from './catalog.ts'
@@ -173,4 +174,20 @@ test('Authentication is now Security, with a shield, and the old words still fin
       keysOf(filterSettingsNavGroups(groups, query)).includes('account.authentication'),
       query,
     )
+})
+
+test('Projects shows under Team only where the server has the management page', () => {
+  const keys = (projects: boolean) =>
+    unifiedSettingsGroups(everything(), { berga: false, files: false, projects })
+      .find((group) => group.title === 'Team')
+      ?.items.map((item) => item.key) ?? []
+
+  assert.equal(keys(false).includes(PROJECTS_SECTION), false)
+  assert.equal(keys(true).includes(PROJECTS_SECTION), true)
+  const found = filterSettingsNavGroups(
+    unifiedSettingsGroups(everything(), { berga: false, files: false, projects: true }),
+    'reposit',
+  ).flatMap((group) => group.items.map((item) => item.key))
+
+  assert.equal(found.includes(PROJECTS_SECTION), true)
 })

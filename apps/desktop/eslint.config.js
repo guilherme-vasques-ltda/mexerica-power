@@ -284,6 +284,7 @@ export default defineConfig([
       'src/app/workspace/WorkspaceAgentPane.tsx',
       'src/views/bind-account/forms-access.tsx',
       'src/views/settings/CustomProviderFields.tsx',
+      'src/views/settings/BoxRow.tsx',
     ],
     rules: { 'max-lines': 'off' },
   },

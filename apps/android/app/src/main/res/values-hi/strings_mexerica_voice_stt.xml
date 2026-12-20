@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">पाठ के लिए आवाज</string>
+    <string name="mexerica_voice_stt_server">मानक श्रुतलेख</string>
+    <string name="mexerica_voice_stt_help">संदेश बॉक्स में माइक्रोफ़ोन द्वारा उपयोग किया जाता है. एक प्रदाता को आपकी कुंजी का बिल भेजा जाता है और वह इस सर्वर के माध्यम से रिकॉर्डिंग प्राप्त करता है, जिसमें कुछ भी नहीं रहता है।</string>
+    <string name="mexerica_voice_stt_needs_key">माइक्रोफ़ोन के लिए खाता &gt; आवाज़ में कुंजी जोड़ें।</string>
+    <string name="mexerica_voice_stt_key_broken">आपकी वॉइस कुंजी काम नहीं कर रही। खाता &gt; आवाज़ में जाँचें।</string>
+    <string name="mexerica_voice_stt_key_lost">चुनी गई वॉइस कुंजी काम नहीं कर रही। खाता &gt; आवाज़ में बदलें।</string>
+    <string name="mexerica_voice_stt_limited">बहुत अधिक ध्वनि-से-पाठ अनुरोध. बाद में पुन: प्रयास।</string>
+    <string name="mexerica_voice_stt_audio_invalid">यह रिकॉर्डिंग प्रारूप समर्थित नहीं है.</string>
+    <string name="mexerica_voice_stt_too_large">रिकॉर्डिंग प्रतिलेखित करने के लिए बहुत लंबी है.</string>
+    <string name="mexerica_voice_stt_refused">यह कुंजी आवाज़ को टेक्स्ट में नहीं बदल सकती। खाता &gt; आवाज़ में दूसरी चुनें।</string>
+    <string name="mexerica_voice_stt_dictation_note">वॉइस कुंजी के साथ रिकॉर्डिंग इस सर्वर से प्रदाता तक जाती है; यहाँ कुछ सहेजा नहीं जाता।</string>
+</resources>

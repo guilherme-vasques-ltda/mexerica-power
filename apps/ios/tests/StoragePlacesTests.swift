@@ -60,7 +60,7 @@ struct StoragePlacesTests {
             check(!read.move && !read.backup && !read.device, "\(old) shows no new screen")
         }
         let all = StorageCapabilities.parse(data(#"{"botStorage":true,"botStorageS3":true,"botStorageMove":true,"botStorageBackup":true,"botStorageDevice":true,"botStorageLater":true}"#))
-        check(all == StorageCapabilities(botStorage: true, shared: false, quota: false, move: true, backup: true, device: true),
+        check(all == StorageCapabilities(botStorage: true, shared: false, quota: false, move: true, backup: true, device: true, s3: true),
               "a newer server shows each screen it announces and ignores the rest")
         check(StorageCapabilities.parse(data(#"{"botStorage":true,"botStorageBackup":true}"#)).move == false, "backup alone shows no move")
 

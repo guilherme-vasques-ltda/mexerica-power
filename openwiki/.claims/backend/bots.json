@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bafbccd50210f76057848ba7d0c67d6f8e951d037fef36c9ceb7009e5c737ce6",
+  "pageVersion": "sha256:085046157d9f057e77cfa3f048d241de4326d1fe14c07cc407964e2cc04861b1",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:421c016efa160c27f54413f3363555707ba68a4df995290bd932badb930a4d36"
+          "version": "repo-file-v1:sha256:42f2d43baff1c220126ec26a0e206a13d10746e493031ff35a526816649efdf4"
         }
       ]
     },
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:3a70be564f69d00ef221f86b7364bf409e072087c6427e91050a13b094cd072d"
+          "version": "repo-file-v1:sha256:9c41b9f1170ddd7c2a531084b6a5b3036366acd59fa507f1238ffe81e14bda60"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -285,20 +285,20 @@
       "statement": "The linked Grok Bot keeps its account and tools outside Desktop, checks for messages manually and distinguishes private chats from group mentions.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx",
-          "version": "repo-file-v1:sha256:23d0b80332e68323f03c43c66bd037997529c714510901fb162671d5fef4def4"
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx",
+          "version": "repo-file-v1:sha256:677f91e82552ae5daaa60fd5d14c1a9f6b4b8a9e53d5b90d2977c5b87f3b4805"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
-          "version": "repo-file-v1:sha256:b3599e2b7e7fef2f394e52a5991390d47c62f4a288ea650ac17d5d7f447a7df5"
+          "version": "repo-file-v1:sha256:d787e4f69d04bf4c04de2e005464d00cf57e7710383bf08eafe3f898eeecec22"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
-          "version": "repo-file-v1:sha256:e03debdae6f30b17898af26395b6725191adf3a24e61898cbb080357d28cc055"
+          "version": "repo-file-v1:sha256:1563161f5c8510663a4560bfd86309fc0bdbd7b9e6c5ee8bd79508333b09f3d4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:91dfe154ceb90b3fcb3ef15627b1243452971c2f9ea3b180457870d5ed5a8d5d"
+          "version": "repo-file-v1:sha256:1c2435996a8afd56e23a473f146c085e0b6b2b0853cf6d325badee9c633cb6e0"
         }
       ]
     },
@@ -330,7 +330,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
-          "version": "repo-file-v1:sha256:af87edc1e5995f98a4e30c5fdda454e858ca782df15d09d8728c1547bcd2ae3e"
+          "version": "repo-file-v1:sha256:c2d92c06eb3572f9ed921655167bc0a53d43f8905bd6d50c51f6560990482d93"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",
@@ -398,7 +398,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",

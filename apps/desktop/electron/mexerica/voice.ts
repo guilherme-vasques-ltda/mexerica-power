@@ -24,6 +24,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 import { audioToolsChannels } from './audio-tools.ts'
 import { botVoiceChannels } from './bot-voice.ts'
 import { transcriptionChannels } from './transcription.ts'
+import { voiceCostChannels } from './voice-cost.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 import { readOffer, voiceRequest } from './voice-request.ts'
 
@@ -173,6 +174,7 @@ export const voiceChannels = {
   ...transcriptionChannels,
   ...botVoiceChannels,
   ...audioToolsChannels,
+  ...voiceCostChannels,
   'mexerica:speak': (
     _e: unknown,
     requestId: string,
@@ -195,7 +197,7 @@ export const voiceChannels = {
     _e: unknown,
     account: string,
     provider: SpeechToText,
-    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    file: { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number },
     prompt?: string,
   ) => transcribeWithProvider(account, provider, file, prompt),
   'mexerica:transcribeOnServer': (

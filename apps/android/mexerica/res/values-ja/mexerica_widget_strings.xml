@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Bot の状態。対応が必要な Bot を表示するか、1つ選択できます。</string>
+    <string name="widget_bots_description">あなたの Bot の状態（対応が必要な順）。</string>
+    <string name="widget_signed_out_message">あなたの Bot とその状態がここに表示されます。</string>
+</resources>

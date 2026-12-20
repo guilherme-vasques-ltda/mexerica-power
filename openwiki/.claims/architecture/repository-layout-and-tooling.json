@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://scripts/check-dco.sh#L1-L20",
@@ -118,7 +118,7 @@
         },
         {
           "resource": "repo://scripts/layer-imports.baseline.json",
-          "version": "repo-file-v1:sha256:8a6e941e5cf2b5a61618540bfb110b099e0e3fd481ddf5e5affbba3fd78d45de"
+          "version": "repo-file-v1:sha256:9bc74e416bd219213bde5e51630c3c8a21087cf331ca0a95e71cd95b4f3cf513"
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
@@ -150,7 +150,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://scripts/check-dco.sh#L1-L20",
@@ -174,15 +174,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
+          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
         },
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         }
       ]
     },
@@ -192,7 +192,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+          "version": "repo-file-v1:sha256:6589368c277658e35460c4ef0eaaadae24579ee2c9735fc7340132292a578bbf"
         }
       ]
     }

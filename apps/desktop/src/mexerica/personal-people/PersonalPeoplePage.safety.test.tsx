@@ -117,7 +117,7 @@ for (const lost of ['down', 'refused'] as const)
       (container.querySelector('ul li button') as unknown as HTMLButtonElement).click(),
     )
     await settle()
-    await press('Edit')
+    await press('Edit here')
     await press('Delete person')
     mode = lost
     await refresh()

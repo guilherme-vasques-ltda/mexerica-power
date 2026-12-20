@@ -1,4 +1,13 @@
-import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Shield, ShieldCheck } from 'lucide-react'
+import {
+  Accessibility,
+  Bell,
+  Bot,
+  FolderGit2,
+  FolderOpen,
+  LifeBuoy,
+  Shield,
+  ShieldCheck,
+} from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
@@ -9,12 +18,16 @@ import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/set
 
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
+/** Opens Files and storage straight on "Connect my storage". */
+export const STORAGE_CONNECT_ANCHOR = 'storage-connect'
 export const BOTS_SECTION = 'bots.list'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
 export const HELP_SECTION = 'help.main'
 export const APPEARANCE_SECTION = 'device.appearance'
+/** Every project of the team, to manage (MEP-1293). */
+export const PROJECTS_SECTION = 'workspace.projects'
 
 /** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
 export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
@@ -34,6 +47,8 @@ export type SettingsOffers = {
   berga: boolean
   /** The server keeps the Bots' files: their space and where new ones go. */
   files: boolean
+  /** The server has the page that manages projects. */
+  projects?: boolean
 }
 
 /** The one Settings screen (MEP-494): every section in plain words, in this order. */
@@ -53,6 +68,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'workspace.general',
       'workspace.members',
+      PROJECTS_SECTION,
       'workspace.billing',
       'workspace.instructions',
       'workspace.skills',
@@ -93,7 +109,16 @@ const ICONS: Partial<Record<string, SettingsNavItem['icon']>> = { 'account.authe
 const KEYWORDS: Partial<Record<string, string[]>> = {
   'account.authentication': [t('Authentication'), t('Passkeys'), t('Recovery codes')],
   'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
-  'device.appearance': [t('Theme'), t('Language'), t('Light'), t('Dark')],
+  'device.appearance': [
+    t('Theme'),
+    t('Language'),
+    t('Light'),
+    t('Dark'),
+    t('Sidebar'),
+    t('Shows how many conversations wait for you and how many failed.'),
+    t('Document sections'),
+    t('Shows a map to jump to any part of a long document.'),
+  ],
   [NOTICES_SECTION]: [
     t('Focus'),
     t('Quiet hours'),
@@ -105,11 +130,23 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   ],
   'preferences.instructions': [t('My preferences')],
   'preferences.localSetup': [t('My preferences')],
-  [FILES_SECTION]: [t('Mexerica storage'), t('Where new files go'), t('Space used'), t('Storage')],
+  [FILES_SECTION]: [
+    t('Mexerica storage'),
+    t('Where new files go'),
+    t('Space used'),
+    t('Storage'),
+    t('Connect my storage'),
+    'Bucket',
+    'Cloudflare R2',
+    'Amazon S3',
+    'Backblaze B2',
+    'Bunny',
+  ],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],
   'workspace.archived': [t('Archive')],
+  [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
   // Engines and Connect your AI became this one screen.
@@ -123,7 +160,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     'OpenCode',
   ],
   'account.voice': [t('Audio and video transcription'), t('Live voice')],
-  'device.localExec': [t('Local exec'), t('Computer name')],
+  'device.localExec': [t('Local exec'), 'Local exec', t('Computer name')],
   'workspace.computers': [
     t('Computer settings'),
     t('See the screen'),
@@ -162,6 +199,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
+    ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]

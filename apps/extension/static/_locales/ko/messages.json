@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Chrome용 Mexerica"
+  },
+  "extDescription": {
+    "message": "어느 웹페이지 옆에서나 채팅하고, 화면 요소에 주석을 달고, 내 제어 아래 별도의 백그라운드 탭에서 Mexerica의 도움을 받으세요."
+  },
+  "actionTitle": {
+    "message": "Mexerica 사이드 패널 열기"
+  }
+}

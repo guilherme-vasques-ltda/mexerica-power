@@ -6,10 +6,13 @@
 - **What Berga does directly vs delegates:** Berga handles simple personal requests right away (My tasks, People, Notes, personal memories) when enabled. For specialized or long work, Berga delegates steps to your own specialist Bots and returns the consolidated result. Berga never reaches a teammate's Bot directly (use a group chat for that).
 - **Proposing new Bots:** When no suitable specialist exists, Berga proposes new Bots (up to **4 distinct Bots per turn**). You approve them right in Berga's chat or in the **Control tower**. Approved Bots start with **no external connections** and **no Full Access**.
 - **Dispatch limits:** up to **5 simultaneous open requests** (and 5 parked), up to **6 steps** per request, **2-hour** deadline per request (renewed by open questions), 5-minute stall check. **Stop request** halts pending/running steps without undoing already finished work.
+- **How each step ends:** the specialist closes a step with a **summary** and an outcome: **Completed** (with what was checked as evidence), **Blocked**, **Incomplete** or **Needs handoff** (with the next steps). A step that stops responding, even after the one automatic retry, becomes **Failed** and never Completed. A Blocked, Incomplete or Needs handoff step does not release the steps that depend on it. Berga sends only a short notice in the chat and points to **Outcome details** in the Control tower, where the full report stays.
+- **Awaiting review:** a step that says it finished without evidence is marked **Awaiting review** instead of Completed. If another report arrives after a step already has an outcome, it does not change the result: it is held for review (`A newer reply was held for review`) and the step does not reopen on its own.
 
 ## Control Tower
 Open from Berga's chat header. Shows **Overview** and **Work** with status filters (`Waiting on you`, `Blocked`, `In progress`, `Ready for review`), executor/origin filters, and search. Works **even without AI connected** to follow existing work.
 - Lists **Requests**, **Tasks**, **Bot chats**, **Proposals** (new Bots and Bot-to-Bot handoffs), **Specialists**, **Automatic approvals**, **Stalled tasks**, and **Director mode**.
+- Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD).
 
 ## Automatic Approvals (the exact 5-approval rule)
@@ -33,9 +36,16 @@ Extends Stalled Tasks. Modes: **Off**, **Just tell me** (`learning`, **default**
 - **Advanced actions:** **Check all tasks again** (*Olhar todas as tarefas de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - **Safety:** Director never archives, stops, deletes, or starts tasks on its own, and never approves permission cards.
 
+## Guide for Choosing an AI
+In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only when the server offers it), you tell Berga in plain words which AI to pick for each kind of work when it hands tasks to Bots — for example a lower-cost model for quick research and the strongest model for important reviews.
+- **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; when you write one, it applies instead of the team guide). The team guide starts from a translated default with **Restore default**; your guide starts empty, and **Use the team's** removes it.
+- **Only a preference:** Berga reads the guides as plain data when it delegates. They never turn on a Bot or a model that is off, never grant access, and a model that is off stays refused.
+- **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
+
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
+- **Meeting notice recap:** when the Calendar source warns that a meeting is about to start, the notice can add up to **3 short lines** from your newest notes in the **Meetings** category of Notes (only yours, archived ones left out). It uses no AI.
 - **Quiet hours:** default **22:00 to 08:00** (`America/Sao_Paulo`). Setting start = end disables quiet hours.
 - **Daily summary:** on by default, **uses no AI**, backs off automatically when unread (`1, 1, 2, 4, 7` days).
 - **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.
