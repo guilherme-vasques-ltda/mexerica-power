@@ -54,12 +54,18 @@ export function createPersonalPeopleRoutes(
   })
 
   app.get('/capability', (c) =>
-    c.json({ personalPeople: true, version: 1, personExtras: 1, teamName: c.get('team').name }),
+    c.json({
+      personalPeople: true,
+      version: 1,
+      personExtras: 1,
+      personLog: 1,
+      teamName: c.get('team').name,
+    }),
   )
   app.get('/snapshot', async (c) =>
     c.json(await deps.service.snapshot(c.get('personalPeopleOwner'))),
   )
-  app.post('/apply', bodyLimit({ maxSize: 32_768 }), async (c) => {
+  app.post('/apply', bodyLimit({ maxSize: 65_536 }), async (c) => {
     const body: unknown = await c.req.json().catch(() => null)
     const parsed = operation.safeParse(body)
 

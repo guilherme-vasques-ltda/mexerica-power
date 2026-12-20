@@ -73,6 +73,7 @@ export function ensureMeetingBotIndexes(): Promise<unknown> {
   indexes ??= Promise.all([
     col.createIndex({ botId: 1 }, { unique: true, sparse: true }),
     col.createIndex({ teamId: 1, createdAt: -1 }),
+    col.createIndex({ teamId: 1, userId: 1, createdAt: -1, _id: -1 }),
     col.createIndex({ status: 1, createdAt: 1 }),
     col.createIndex({ createdAt: 1 }, { expireAfterSeconds: MEETING_BOT_RETENTION_DAYS * 86_400 }),
   ]).catch((error: unknown) => {

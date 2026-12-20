@@ -25,8 +25,29 @@ export const fieldsOf = ({
   ...(archived === undefined ? {} : { archived }),
 })
 
-export function when(value: string) {
-  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+
+/** "hoje, 22:40", "ontem, 09:15", "19 de dez., 22:40" or, from another year, "19 de dez. de 2025". */
+export function when(value: string, now = new Date()) {
+  const date = new Date(value)
+  const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000)
+
+  if (days === 0 || days === 1) {
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day')
+
+    return `${relative}, ${time}`
+  }
+  if (date.getFullYear() === now.getFullYear())
+    return date.toLocaleString(locale, {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+
+  return date.toLocaleDateString(locale, { dateStyle: 'medium' })
 }
 
 export function apply(scope: NotesScope, command: NotesCommand) {

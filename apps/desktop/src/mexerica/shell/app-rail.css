@@ -6,8 +6,8 @@
 }
 
 html.light [data-app-rail] .personal-tasks-rail-button[aria-pressed='true'] {
-  background: #ffead9;
-  color: #943908;
+  background: var(--color-state-selected, var(--sidebar-overlay-active));
+  color: rgb(var(--color-text-link));
 }
 
 @media (max-height: 610px) {

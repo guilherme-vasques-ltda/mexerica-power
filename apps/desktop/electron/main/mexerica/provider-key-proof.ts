@@ -38,16 +38,28 @@ export async function provedKeyFailure(
   const status = await ask(headers)
   const request = `GET ${route} → ${String(status)}`
   const refused = (code?: number) => code === 401 || code === 403
-
-  if (status === undefined) return {}
-  if (refused(status)) return { failure: { reason: 'key', request } }
-  if (status === 404 && connectAiProviderFor(baseUrl)?.keyProofMissing) {
-    // The route names nothing: a 404 proves the key only while the same request without it is refused.
+  const anonymousHeaders = () => {
     const anonymous = { ...headers }
 
     delete anonymous.authorization
     delete anonymous['x-api-key']
-    if (refused(await ask(anonymous))) return
+
+    return anonymous
+  }
+
+  if (status === undefined) return {}
+  const provider = connectAiProviderFor(baseUrl)
+
+  if (status === 403 && provider?.keyProofScoped) {
+    // A key restricted to Token Pass gets 403 where a wrong key and no key get 401: only that difference proves it.
+    if ((await ask(anonymousHeaders())) === 401) return
+
+    return { failure: { reason: 'api', request } }
+  }
+  if (refused(status)) return { failure: { reason: 'key', request } }
+  if (status === 404 && provider?.keyProofMissing) {
+    // The route names nothing: a 404 proves the key only while the same request without it is refused.
+    if (refused(await ask(anonymousHeaders()))) return
 
     return { failure: { reason: 'api', request } }
   }

@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
-import { isQuickInput } from './quick-input.ts'
+import { isWindowInput } from './live-keys.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
@@ -17,6 +17,7 @@ import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/sk
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
 import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
+import type { LiveKeysInput } from './live-keys.ts'
 import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
 import type { SafetyDependencies, LegacyRequest } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
@@ -61,7 +62,7 @@ type Options = Omit<
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
     /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
     prepareQuickInput?: (
-      input: QuickInput,
+      input: QuickInput | LiveKeysInput,
       target: PointWindow,
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
@@ -410,7 +411,7 @@ export function createSkybergaRuntime(options: Options) {
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
-    input: QuickInput,
+    input: QuickInput | LiveKeysInput,
     target: PointWindow,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
@@ -418,7 +419,7 @@ export function createSkybergaRuntime(options: Options) {
     const allowed = () =>
       !signal.aborted && grant.mode === 'act' && checkCapture(grant).kind === 'allowed'
 
-    if (!options.prepareQuickInput || !watchdog || activeExecutor || !isQuickInput(input))
+    if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
     if (!allowed()) return 'refused'
     const pending = await options.prepareQuickInput(input, target, signal)

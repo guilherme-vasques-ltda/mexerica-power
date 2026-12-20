@@ -64,7 +64,7 @@ class AgentRuntimeApiTest {
         val embedded = read("mexerica-engine", ""","engine":{"origin":"embedded","version":"1.8.0","model":"not-retained"}""")
         assertEquals("Studio", embedded.local?.agentLabel)
         assertEquals(false, embedded.local?.online)
-        assertEquals("Mexerica Engine — included and tested · 1.8.0", embedded.engineDescription)
+        assertEquals("Built-in AI — included and tested · 1.8.0", embedded.engineDescription)
         assertFalse(embedded.toString().contains("not-retained"))
         assertFalse(embedded.selectable)
         val external = ""","engine":{"origin":"external","version":"2.1.0"}"""

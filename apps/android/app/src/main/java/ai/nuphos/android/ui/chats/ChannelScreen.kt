@@ -441,9 +441,9 @@ fun ChannelScreen(
                 // A light capsule over the chat, as iOS's glass one.
                 Surface(Modifier.align(Alignment.TopCenter).padding(start = 16.dp, end = 16.dp, top = 8.dp).testTag("channel-notice"),
                     shape = CircleShape, color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)), shadowElevation = 2.dp) {
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 2.dp) {
                     Text(notice, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = IosText.subheadline,
-                        color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                        color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -512,7 +512,7 @@ private fun ChatTitleCapsule(faces: List<ai.nuphos.android.model.ChatFace>, grou
                              onInbox: () -> Unit = {}, onClick: () -> Unit) {
     // The inbox panel grows out of these bounds.
     Surface(modifier = Modifier.height(44.dp).onGloballyPositioned { onPlaced(it.boundsInRoot()) }, shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))) {
+        color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val end by animateDpAsState(if (pending.total > 0) 12.dp else 16.dp, NuphosMotion.settle(NuphosMotion.CONTENT), label = "title-end")
             // The name gives way to the count, which is measured first: a long name or a large font can't push it off.
@@ -522,7 +522,7 @@ private fun ChatTitleCapsule(faces: List<ai.nuphos.android.model.ChatFace>, grou
                 ChatIcon(faces, title, 32.dp, groupPhoto)
                 Column {
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = IosText.footnote, fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary)
+                        color = MaterialTheme.colorScheme.onSurface)
                     state?.let { text ->
                         Text(text, maxLines = 1, style = Caption2, modifier = Modifier.testTag("bot-state"), color = LocalAttention.current)
                     }
@@ -874,7 +874,7 @@ private fun EmptyChat(faces: List<ai.nuphos.android.model.ChatFace>, title: Stri
     Column(modifier.fillMaxWidth().padding(24.dp).testTag("chat-empty"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ChatIcon(faces, title, 44.dp)
         // iOS `.title3` semibold and `Theme.Text.secondary` (13) in `Theme.body`.
-        Text(title, style = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
+        Text(title, style = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface)
         val lines = if (bot) listOf(stringResource(R.string.chats_empty_bot_body, title), stringResource(R.string.chats_empty_bot_start, title))
             else listOf(stringResource(R.string.chats_empty_chat_body))
         lines.forEach { Text(it, style = IosText.footnote, color = MaterialTheme.colorScheme.secondary) }
@@ -1205,6 +1205,7 @@ private val AVATAR = 20.dp
 @Composable
 private fun SenderAvatar(post: ChannelPost) {
     if (post.isAgent) { AgentAvatar(post.senderId, runtime = post.runtime, size = AVATAR); return }
+    if (post.removed) { ai.nuphos.android.mexerica.removed.RemovedPersonAvatar(AVATAR); return }
     Box(Modifier.size(AVATAR).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center) {
         Text(post.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() },

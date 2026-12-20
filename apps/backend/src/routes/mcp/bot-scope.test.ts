@@ -44,6 +44,9 @@ const NAMES = [
   'nuphos_webhooks',
   'nuphos_files',
   'nuphos_find_pr_sessions',
+  'nuphos_list_meetings',
+  'nuphos_get_meeting',
+  'nuphos_get_meeting_transcript',
 ]
 const tools = botTools(Object.fromEntries(NAMES.map((n) => [n, echo(n)])), BOT)
 const call = async (name: string, args: Record<string, unknown>) =>

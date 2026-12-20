@@ -204,7 +204,8 @@ async function hashResponseBody(
   return hasher.digest('hex')
 }
 
-async function resolveCheckedTarget(url: URL, lookup: HostLookup, signal: AbortSignal) {
+/** Resolves `url` once and refuses it when any resolved address is private or reserved. */
+export async function resolveCheckedTarget(url: URL, lookup: HostLookup, signal: AbortSignal) {
   let resolvedAddresses: string[] = []
   const target = await withAbortSignal(
     resolvePublicTarget(url.href, async (hostname, options) => {

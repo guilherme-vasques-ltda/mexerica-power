@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">ক্যাটালগ থেকে যোগ করুন</string>
+    <string name="mexerica_catalog_empty">আপনার নিজের অ্যাকাউন্টের সাথে অন্যান্য পরিষেবাগুলি সংযুক্ত করুন। প্রতিটি Bot Bot বিবরণে অনুমতি দিন।</string>
+    <string name="mexerica_catalog_each_starts_empty">প্রতিটি সংযোগ কোন Bot অনুমতি ছাড়া শুরু হয়. Bot বিশদে Bot প্রতি এটির অনুমতি দিন।</string>
+    <string name="mexerica_catalog_reconnect_required">পুনরায় সংযোগ প্রয়োজন</string>
+    <string name="mexerica_catalog_reconnect">পুনরায় সংযোগ করুন</string>
+    <string name="mexerica_catalog_rename">নাম পরিবর্তন করুন</string>
+    <string name="mexerica_catalog_remove">সরান</string>
+    <string name="mexerica_catalog_save">সংরক্ষণ করুন</string>
+    <string name="mexerica_catalog_only_me">শুধু আমি</string>
+    <string name="mexerica_catalog_project_confirmed">প্রকল্প নিশ্চিত করা হয়েছে</string>
+    <string name="mexerica_catalog_remove_title">এই সংযোগ সরান?</string>
+    <string name="mexerica_catalog_remove_body">Bots অবিলম্বে %1$s-এ অ্যাক্সেস হারাবে, এবং পরিষেবাতে অ্যাকাউন্টটি সংযোগ বিচ্ছিন্ন করা হয়েছে।</string>
+    <string name="mexerica_catalog_remove_failed">সংযোগ সরানো যায়নি</string>
+    <string name="mexerica_catalog_remove_changed">সংযোগ বদলেছে; তালিকা রিলোড হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_catalog_stays_private">সরাসরি Google সংযোগ থেকে আনা অ্যাকাউন্ট: এটি শুধুমাত্র আপনার সাথে থাকে।</string>
+    <string name="mexerica_catalog_rename_title">সংযোগের নাম পরিবর্তন করুন</string>
+    <string name="mexerica_catalog_rename_hint">একটি নম্বর সহ স্বয়ংক্রিয় নাম ব্যবহার করতে এটি খালি ছেড়ে দিন।</string>
+    <string name="mexerica_catalog_rename_taken">এই নামটি ইতিমধ্যেই ব্যবহার করা হচ্ছে৷</string>
+    <string name="mexerica_catalog_rename_invalid">1 থেকে 64 অক্ষরের একটি নাম ব্যবহার করুন।</string>
+    <string name="mexerica_catalog_rename_stale">এরই মধ্যে এই সংযোগ বদলে গেল। আবার চেষ্টা করুন</string>
+    <string name="mexerica_catalog_connected">%1$s যুক্ত</string>
+    <string name="mexerica_catalog_cancelled">সংযোগ বাতিল করা হয়েছে.</string>
+    <string name="mexerica_catalog_search">সার্চ সার্ভিস</string>
+    <string name="mexerica_catalog_sign_in_note">আপনি পরিষেবা পৃষ্ঠায় সাইন ইন করুন; Mexerica কখনই আপনার পাসওয়ার্ড দেখে না। Bot অনুমতি ছাড়াই নতুন সংযোগ শুরু হয়।</string>
+    <string name="mexerica_catalog_connect">সংযোগ করুন</string>
+    <string name="mexerica_catalog_show_more">আরও দেখান</string>
+    <string name="mexerica_catalog_none_found">এই অনুসন্ধানের সাথে কোনো পরিষেবা মেলে না।</string>
+    <string name="mexerica_catalog_needs_preparation">যে পরিষেবাগুলির জন্য আপনার নিজস্ব কী বা যে কেউ এই সার্ভার চালায় তার দ্বারা একটি এককালীন সেটআপ প্রয়োজন সেগুলি এখনও সংযুক্ত করা যাবে না৷</string>
+    <string name="mexerica_catalog_auth_sign_in">সাইন ইনের সাথে সংযোগ করে</string>
+    <string name="mexerica_catalog_auth_key">আপনার কী দিয়ে সংযোগ করে</string>
+    <string name="mexerica_catalog_auth_setup">সেটআপ প্রয়োজন</string>
+    <string name="mexerica_catalog_other_account_body">যে অ্যাকাউন্টটি ফিরে এসেছে সেটি আপনি আবার কানেক্ট করছেন তা নয়। এটি একটি নতুন সংযোগ হিসাবে যোগ করুন?</string>
+    <string name="mexerica_catalog_my_connections">আমার ক্যাটালগ সংযোগ</string>
+    <string name="mexerica_catalog_rename_failed">সংযোগের নাম বদলানো যায়নি</string>
+    <string name="mexerica_catalog_waiting">সেবার পৃষ্ঠায় সাইন ইন শেষ করুন। শেষ হলে এই স্ক্রিন এগোবে।</string>
+    <string name="mexerica_catalog_load_failed">ক্যাটালগ লোড করা যায়নি।</string>
+</resources>

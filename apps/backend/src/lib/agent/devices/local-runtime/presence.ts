@@ -54,7 +54,9 @@ export function publishAtOnce(
     ) ||
     JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate) ||
     JSON.stringify(previousStatus?.stopMarks) !== JSON.stringify(reported.stopMarks) ||
-    previousStatus?.computerPaused !== reported.computerPaused
+    previousStatus?.computerPaused !== reported.computerPaused ||
+    JSON.stringify(previousStatus?.computerPreferences) !==
+      JSON.stringify(reported.computerPreferences)
   )
 }
 

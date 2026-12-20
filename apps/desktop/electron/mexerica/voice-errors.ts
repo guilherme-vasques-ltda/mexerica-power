@@ -51,4 +51,10 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_call_not_found: 'This call is no longer open',
   voice_relay_upgrade: 'Update the app to call your Bot',
   voice_audio_tools_off: 'Turn the service on in Settings > Voice first',
+  voice_provider_timeout: 'The voice provider took too long',
+  voice_recording_too_long: 'The recording is too long for this provider',
+  voice_dictation_provider_unavailable: 'This provider is not offered for dictation on this server',
+  voice_muse_terms_required: 'Accept the notice about Meta first',
+  voice_muse_terms_changed: 'This notice changed; read it again',
+  voice_cost_cap_reached: 'The monthly voice cap you set was reached',
 }

@@ -5,8 +5,11 @@ import { AppError } from '@/lib/errors'
 import { sanitizeScheduledGateForRead } from './guards'
 import { parseScheduledGate } from './validate'
 
+import type { ScheduledGate } from './types'
+
 const OWNER = 'user-owner-1'
 const ALLOWLIST = ['/usr/bin/true']
+const HTTP_ON = { httpGatesEnabled: true }
 
 function expectAppError(fn: () => unknown, status: 400 | 403, code: string) {
   try {
@@ -233,31 +236,72 @@ describe('parseScheduledGate (MEP-1207)', () => {
     )
   })
 
-  test('accepts valid HTTPS http gate and redacts header values for read', () => {
+  test('refuses http gates while the server keeps them off (the default)', () => {
+    expectAppError(
+      () =>
+        parseScheduledGate(
+          { kind: 'http', url: 'https://status.example.com/health' },
+          OWNER,
+          OWNER,
+        ),
+      403,
+      'gate_http_disabled',
+    )
+    expectAppError(
+      () =>
+        parseScheduledGate(
+          { kind: 'http', url: 'https://status.example.com/health' },
+          OWNER,
+          OWNER,
+          { httpGatesEnabled: false },
+        ),
+      403,
+      'gate_http_disabled',
+    )
+  })
+
+  test('accepts a valid HTTPS http gate when enabled and refuses stored headers', () => {
     const gate = parseScheduledGate(
-      {
-        kind: 'http',
-        url: 'https://status.example.com/health',
-        headers: { Authorization: 'Bearer super-secret' },
-        expectBodyContains: 'ok',
-      },
+      { kind: 'http', url: 'https://status.example.com/health', expectBodyContains: 'ok' },
       OWNER,
       OWNER,
+      HTTP_ON,
     )
 
     expect(gate).toEqual({
       kind: 'http',
       url: 'https://status.example.com/health',
       method: 'GET',
-      headers: { Authorization: 'Bearer super-secret' },
       expectStatus: 200,
       expectBodyContains: 'ok',
     })
-    const safe = sanitizeScheduledGateForRead(gate)
+    expectAppError(
+      () =>
+        parseScheduledGate(
+          {
+            kind: 'http',
+            url: 'https://status.example.com/health',
+            headers: { Authorization: 'Bearer ficticio' },
+          },
+          OWNER,
+          OWNER,
+          HTTP_ON,
+        ),
+      400,
+      'invalid_scheduled_gate',
+    )
+  })
 
-    expect(safe.kind === 'http' ? safe.headers : undefined).toEqual({
-      Authorization: '[redacted]',
-    })
+  test('drops header values a legacy stored gate still carries before reading it out', () => {
+    const legacy = {
+      kind: 'http',
+      url: 'https://status.example.com/health',
+      headers: { Authorization: 'Bearer ficticio' },
+    } as unknown as ScheduledGate
+    const safe = sanitizeScheduledGateForRead(legacy)
+
+    expect('headers' in safe).toBe(false)
+    expect(JSON.stringify(safe)).not.toContain('ficticio')
   })
 
   test.each([
@@ -281,7 +325,7 @@ describe('parseScheduledGate (MEP-1207)', () => {
     'https://service.internal/check',
   ])('rejects unsafe http gate url %s', (url) => {
     expectAppError(
-      () => parseScheduledGate({ kind: 'http', url }, OWNER, OWNER),
+      () => parseScheduledGate({ kind: 'http', url }, OWNER, OWNER, HTTP_ON),
       400,
       'invalid_scheduled_gate',
     )
@@ -299,6 +343,7 @@ describe('parseScheduledGate (MEP-1207)', () => {
           },
           OWNER,
           OWNER,
+          HTTP_ON,
         ),
       400,
       'invalid_scheduled_gate',

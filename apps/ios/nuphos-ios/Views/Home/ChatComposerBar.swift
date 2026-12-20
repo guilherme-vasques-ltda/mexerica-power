@@ -31,6 +31,7 @@ struct ChatComposerBar<Controls: View>: View {
     @ViewBuilder var controls: () -> Controls
 
     @Environment(AuthSession.self) private var auth
+    @Environment(\.openURL) private var openURL
     @FocusState private var focused: Bool
     /// From focus until the keyboard it raised has finished hiding, so the
     /// page lowers this composer along with its own keyboard.
@@ -38,6 +39,9 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var attachments: [ComposerAttachment] = []
     @State private var showPhotos = false
     @State private var showFiles = false
+    /// Mexerica: the camera is open for one photo, or it was refused (MEP-1285).
+    @State private var showCamera = false
+    @State private var cameraRefused = false
     @State private var attachmentError: String?
     @State private var preparingSubmission = false
     /// Counts sends; each one taps the phone once.
@@ -211,6 +215,26 @@ struct ChatComposerBar<Controls: View>: View {
             Text(attachmentError ?? "")
         }
         .photosPicker(isPresented: $showPhotos, selection: $photoItems, maxSelectionCount: 6, matching: .any(of: [.images, .videos]))
+        #if os(iOS)
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraCapture(onPhoto: { image in
+                if let data = image.jpegData(compressionQuality: 1), let jpeg = ImageAttachment.jpeg(from: data) {
+                    attachments.append(ComposerAttachment(name: "Photo", kind: .image(jpeg)))
+                } else {
+                    attachmentError = String(localized: "Couldn’t prepare this photo or video. Try a different one or choose it from Files.")
+                }
+            }, onClose: { showCamera = false })
+            .ignoresSafeArea()
+        }
+        .alert("Camera access is off", isPresented: $cameraRefused) {
+            Button("Open Settings") {
+                if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("To take a photo here, allow the camera for Mexerica in Settings.")
+        }
+        #endif
         #if DEBUG
         .onAppear {
             let args = ProcessInfo.processInfo.arguments
@@ -401,7 +425,7 @@ struct ChatComposerBar<Controls: View>: View {
             Button(action: startDictation) {
                 LucideIcon("mic")
                     .font(.system(size: 17, weight: .medium))
-                    .frame(width: 34, height: 34)
+                    .frame(width: 44, height: 44)
                     .foregroundStyle(Theme.body)
                     .contentShape(Rectangle())
             }
@@ -418,13 +442,15 @@ struct ChatComposerBar<Controls: View>: View {
     /// ✕ discards the take; ■ transcribes it into the input; ↑ transcribes
     /// it and sends.
     private func dictationBar(_ dictation: VoiceDictation) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Button(action: cancelDictation) {
                 LucideIcon("x")
                     .font(Theme.Text.secondary.weight(.bold))
                     .frame(width: 34, height: 34)
                     .foregroundStyle(Theme.heading)
                     .background(Theme.muted.opacity(0.25), in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cancel voice input")
@@ -449,6 +475,8 @@ struct ChatComposerBar<Controls: View>: View {
                     .frame(width: 34, height: 34)
                     .foregroundStyle(Theme.heading)
                     .background(Theme.muted.opacity(0.25), in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(dictation.phase != .recording)
@@ -460,6 +488,8 @@ struct ChatComposerBar<Controls: View>: View {
                     .frame(width: 34, height: 34)
                     .foregroundStyle(Theme.chatCanvas)
                     .background(Theme.heading, in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(dictation.phase != .recording || !canSend)
@@ -532,6 +562,9 @@ struct ChatComposerBar<Controls: View>: View {
     /// which folds an empty composer and takes the menu away with it.
     private var attachButtons: some View {
         HStack(spacing: 0) {
+            #if os(iOS)
+            attachButton("camera", label: "Take photo") { Task { await openCamera() } }
+            #endif
             attachButton("photo", label: "Photos") { showPhotos = true }
             attachButton("paperclip", label: "Files") { showFiles = true }
             // Not the system PasteButton: it always draws a filled block,
@@ -541,6 +574,17 @@ struct ChatComposerBar<Controls: View>: View {
             #endif
         }
     }
+
+    #if os(iOS)
+    /// Asks for the camera the first time; a refusal points to Settings.
+    private func openCamera() async {
+        switch await CameraCapture.access() {
+        case .granted: showCamera = true
+        case .denied: cameraRefused = true
+        case .unavailable: attachmentError = String(localized: "This device has no camera. Choose a photo from Photos instead.")
+        }
+    }
+    #endif
 
     /// Copied files and images become attachments; copied text, which has
     /// no name, goes into the draft as if it were pasted there.

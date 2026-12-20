@@ -86,7 +86,7 @@
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:8f07b91dc610c32d6112be20f257b411d74b02577bd5f491dcc4700fe3a7b790"
+          "version": "repo-file-v1:sha256:42a5af57b3ddccc7fb9335938615103c8cb98018154990fd73f38776afcd545e"
         }
       ]
     },
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:8f07b91dc610c32d6112be20f257b411d74b02577bd5f491dcc4700fe3a7b790"
+          "version": "repo-file-v1:sha256:42a5af57b3ddccc7fb9335938615103c8cb98018154990fd73f38776afcd545e"
         }
       ]
     },
@@ -155,7 +155,7 @@
           "version": "repo-file-v1:sha256:05b620915a72515bec2c64dfd370776d07fb266be93d28e3ea5d942997b5c05d"
         },
         {
-          "resource": "repo://apps/cli/src/main.rs#L278-L289",
+          "resource": "repo://apps/cli/src/main.rs#L288-L299",
           "version": "repo-lines-v1:sha256:3710b93540c1190f5508d9f821976afbb50db8c42528a1a829bb8abe6e1264a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZWE3MTEzYmUzYWFkNTNlODM2ZTBhNThlZTFkMTA3YzNiNzQ4YWRiZjA4ZDNiNDFmZDM0NTIxZGNmNmUxNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyN2QwYjIyNTIyZmM2MWMwNWZkY2UxZTIyZWRmNDgxOTljNzM0ZTMyZWU4YmQ5NzUzYWQ1N2EyYmVmZDU5ZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNGU4MTAyYzNkOWMwZjczMDIyMWQ0Mzg2M2YzMmI0MTIwZmY4ZWZkZGE5OTVhMzI5ZTBjYjIyNWY0YzY3ZmQifQ"
         }
       ]

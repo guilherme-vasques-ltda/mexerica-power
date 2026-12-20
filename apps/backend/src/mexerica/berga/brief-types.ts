@@ -1,4 +1,5 @@
 // Shapes of the BERGA brief: what the API returns and the reads it is built from.
+import type { PreMeetingPrep } from './brief-meeting-prep'
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { DirectorLine } from './director-store'
@@ -70,6 +71,7 @@ export type BriefDeps = {
   decisions(scope: BriefScope, now: Date): Promise<Decisions>
   sources(scope: BriefScope, preferences: BriefPreferences): Promise<BergaBrief['sources']>
   director(scope: BriefScope, now: Date): Promise<Draft | null>
+  meetingPrep?(scope: BriefScope): Promise<PreMeetingPrep>
 }
 
 /** A card before quiet hours, focus and dismissals are applied. */

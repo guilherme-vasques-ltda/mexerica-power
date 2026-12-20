@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { AppError } from '@/lib/errors'
 
 import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
@@ -68,6 +70,16 @@ export function mountSpeechRoute(
       SPEECH_MAX_AUDIO_BYTES,
       choice,
     ).catch(route.markIfRefused(stored))
+
+    void deps.meterVoice?.({
+      requestId: randomUUID(),
+      service: 'voice-speech',
+      provider,
+      model: choice.model,
+      payerUserId: userId,
+      units: { chars: text.length },
+      at: deps.now(),
+    })
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })

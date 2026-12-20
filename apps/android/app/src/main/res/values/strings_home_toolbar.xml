@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_toolbar_runtimes">Computers &amp; runtimes</string>
+    <string name="home_toolbar_runtimes">Computers &amp; AI</string>
     <string name="home_toolbar_switch_team">Switch team</string>
     <string name="home_toolbar_choose_team">Choose team</string>
     <string name="home_toolbar_create">Create</string>

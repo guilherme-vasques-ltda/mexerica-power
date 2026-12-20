@@ -285,7 +285,7 @@ struct RuntimesPage: View {
                     .modifier(SoftwareChip(tint: Theme.link))
                 } else {
                     LucideIcon(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted)
-                        .frame(width: 32, height: 44).contentShape(.rect)
+                        .frame(width: 44, height: 44).contentShape(.rect)
                         .accessibilityLabel("Software")
                 }
             }

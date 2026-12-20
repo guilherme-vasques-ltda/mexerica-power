@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Enviado por voz</string>
+    <string name="mexerica_voice_mark_delegated">Origem: ligação</string>
+    <string name="mexerica_voice_suspended">Acesso total suspenso por um pedido de voz.</string>
+    <string name="mexerica_voice_suspended_type">Acesso total suspenso por um pedido de voz. Digite um novo pedido para retomar.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Acesso total suspenso por um pedido de voz. Quando a tarefa terminar, digite um novo pedido para retomar.</string>
+    <string name="mexerica_voice_not_run">Este pedido de voz não foi executado. Digite o pedido no app.</string>
+</resources>

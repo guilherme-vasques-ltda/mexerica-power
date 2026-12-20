@@ -90,6 +90,11 @@ const END = [
   'Bot',
 ]
 
+/** Brand marks from Simple Icons (CC0) for the services the captures show. */
+const REAL_LOGOS: Record<string, string> = {
+  hubspot: 'https://cdn.simpleicons.org/hubspot/FF7A59',
+}
+
 /** A small square logo drawn in place, like the kept logos the server serves. */
 const logo = (seed: number) =>
   `data:image/svg+xml,${encodeURIComponent(
@@ -108,7 +113,7 @@ export function catalogServices() {
     slug,
     name,
     authState: 'composio_managed',
-    logoUrl: slug === 'agentphone' ? null : logo(index),
+    logoUrl: REAL_LOGOS[slug] ?? (slug === 'agentphone' ? null : logo(index)),
     category,
     description: `${name} actions for agents.`,
   }))

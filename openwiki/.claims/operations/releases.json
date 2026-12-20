@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
+          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
         }
       ]
     },
@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
+          "version": "repo-file-v1:sha256:4082ee23a178ca33e8aff0027d200e224bde4650c904e2db2210a6f089949fb1"
         },
         {
           "resource": "repo://apps/runtime/package.json",
@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://brand/desktop-builder.mjs",
-          "version": "repo-file-v1:sha256:5ff0a39ddb8c14a1312ce4b6d5bae02ac0de4814fb953db58ff6642acc2ec7cc"
+          "version": "repo-file-v1:sha256:b7935ad2897783c43a3ba8f8255f4bf89348cbe2a0089fb04b378c43bcd38b33"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs",
@@ -132,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
+          "version": "repo-file-v1:sha256:4082ee23a178ca33e8aff0027d200e224bde4650c904e2db2210a6f089949fb1"
         },
         {
           "resource": "repo://apps/android/package.json",
@@ -158,7 +158,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
+          "version": "repo-file-v1:sha256:cf0c19c110ad9a0d361698ccbf45661e78d80b2fcc7e2337b66e8c8caa0cd89f"
         }
       ]
     }

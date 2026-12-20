@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Bot 상태입니다. 확인이 필요한 Bot을 표시하거나 하나를 선택하세요.</string>
+    <string name="widget_bots_description">확인이 필요한 순서대로 표시된 내 Bot 상태입니다.</string>
+    <string name="widget_signed_out_message">내 Bot과 상태가 여기에 표시됩니다.</string>
+</resources>

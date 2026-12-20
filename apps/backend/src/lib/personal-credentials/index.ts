@@ -156,7 +156,16 @@ export async function startPersonalCredentialOAuth(
   const client = getDefaultClientCredentials()
 
   if (!client || !redirectUri || !config.byos.linear.encryptionKey) throw notConfigured(provider)
-  await personalCredentialPendingOAuth().insertOne({ _id: state, userId, provider, expiresAt })
+  const verifier = randomBytes(32).toString('base64url')
+  const codeChallenge = createHash('sha256').update(verifier).digest('base64url')
+
+  await personalCredentialPendingOAuth().insertOne({
+    _id: state,
+    userId,
+    provider,
+    encryptedCodeVerifier: seal(provider, verifier),
+    expiresAt,
+  })
 
   return {
     state,
@@ -166,6 +175,8 @@ export async function startPersonalCredentialOAuth(
       state,
       scope: LINEAR_SCOPE,
       actor: 'user',
+      codeChallenge,
+      prompt: 'consent',
     }),
   }
 }

@@ -26,7 +26,7 @@ async function readJson(response: Response): Promise<Record<string, unknown> | n
   const declared = Number(response.headers.get('content-length'))
 
   if (Number.isFinite(declared) && declared > MAX_BYTES) {
-    await response.body?.cancel().catch(() => undefined)
+    await response.body?.cancel().catch(() => {})
 
     return null
   }
@@ -46,7 +46,7 @@ async function readJson(response: Response): Promise<Record<string, unknown> | n
       chunks.push(value)
     }
   } finally {
-    await reader.cancel().catch(() => undefined)
+    await reader.cancel().catch(() => {})
   }
   try {
     const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -78,7 +78,7 @@ export async function send(
     throw new OfficialMcpOAuthError('ambiguous')
   }
   if (response.status >= 300 && response.status < 400) {
-    await response.body?.cancel().catch(() => undefined)
+    await response.body?.cancel().catch(() => {})
     throw new OfficialMcpOAuthError('rejected')
   }
 

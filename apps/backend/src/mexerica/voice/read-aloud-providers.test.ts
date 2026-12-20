@@ -29,6 +29,7 @@ const on: MexericaVoiceSettings = {
   silenceMaxSeconds: 300,
   maxCalls: 20,
   maxCallsPerPerson: 1,
+  dictationProviders: ['openai', 'google', 'xai'],
 }
 const off: MexericaVoiceSettings = { ...on, readAloudProviders: ['none'] }
 

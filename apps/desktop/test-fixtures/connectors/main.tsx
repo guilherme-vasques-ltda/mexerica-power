@@ -3,6 +3,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { accountMocks } from './accounts'
+import { calendlyMocks } from './calendly'
+import { linearMocks } from './linear'
+import { bots, officialMocks } from './official'
+import { ottoMocks } from './otto'
 import { catalogServices } from './services'
 
 const params = new URLSearchParams(location.search)
@@ -108,18 +113,6 @@ function counts(query: Query) {
   return { total: shown.length, categories }
 }
 
-const connections = [
-  {
-    id: 'c1',
-    toolkit: 'gmail',
-    serviceName: 'Gmail',
-    status: 'active',
-    displayName: 'ana@exemplo.com.br',
-    name: null,
-    number: 1,
-  },
-]
-
 const known: Record<string, (...args: never[]) => unknown> = {
   atlasCatalogCapabilities: () =>
     Promise.resolve({
@@ -137,19 +130,23 @@ const known: Record<string, (...args: never[]) => unknown> = {
         ? { items: services, nextCursor: null }
         : { items: services.filter(({ slug }) => slug === query.q), nextCursor: null },
     ),
-  atlasCatalogConnections: () => Promise.resolve(connections),
   atlasListTeams: () => Promise.resolve([{ id: 'demo', name: 'Pomar', role: 'owner' }]),
   atlasListTeamConnectors: () => Promise.resolve({ sharing: {} }),
   atlasListPersonalCredentials: () => Promise.resolve([]),
   appOpenExternal: () => Promise.resolve(),
-  mexericaGoogleCalendarList: () =>
+  agentListConversations: (_team: string, options: { scope?: string; kind?: string }) =>
     Promise.resolve({
-      google: { available: true },
-      feeds: { available: true },
-      accounts: [],
-      feedList: [],
+      conversations: options.scope === 'mine' && !options.kind ? bots : [],
+      nextCursor: null,
+      hasMore: false,
     }),
-  mexericaOfficialMcpList: () => Promise.resolve(null),
+  ...officialMocks(params),
+  ...accountMocks,
+  ...ottoMocks(params),
+  ...calendlyMocks(params),
+  ...linearMocks(params),
+  changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
+  updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
 
 const fallback = (name: string) => () => Promise.resolve(/(?:list|List|s)$/u.test(name) ? [] : null)
@@ -162,33 +159,52 @@ const api = new Proxy(known, {
 Object.assign(window, { api })
 
 const { queryClient } = await import('../../src/lib/query/client')
-const { Modal } = await import('../../src/components/Modal')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
+const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { ConnectorHeaderContext } = await import('../../src/views/cloud/connector-header')
 const { IntegrationCatalog } = await import('../../src/views/cloud/team-home-table')
-const { t } = await import('../../src/i18n')
+const { ConnectorsPageLayout } = await import('../../src/mexerica/connectors/ConnectorsPage')
+const { AppRail } = await import('../../src/mexerica/shell/AppRail')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
+const person = { id: 'u1', name: 'Ana Exemplo', email: 'ana@exemplo.com.br' }
+
 export function Demo() {
-  const [header, setHeader] = React.useState<{ title: string; back?: () => void } | null>(null)
+  const [header, setHeader] = React.useState<{
+    title: string
+    back?: () => void
+    manage?: () => void
+    parent?: { title: string; back: () => void }
+  } | null>(null)
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
 
   return (
-    <div className="min-h-screen bg-appBg text-main">
-      <Modal
-        open
-        onClose={() => {}}
-        title={header?.title ?? t('Connectors')}
-        width={920}
-        fillHeight
-        focusFirstControl={false}
-        headerInset="wide"
-        titleHidden
-        headerDivider="scroll"
-      >
-        <ConnectorHeaderContext.Provider value={setHeader}>
-          <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex bg-appBg text-main" style={{ height: '100vh' }}>
+      <AppRail
+        tabs={{ page: 0, onPage: () => {}, counts: [2, 0, 0], panels: false }}
+        stats={{
+          teamId: 'demo',
+          active: 'team.integrations',
+          agentSessionId: null,
+          onSelect: () => {},
+        }}
+        plugins={{ active: false, onOpen: () => {} }}
+        connectors={{ open: true, onOpen: () => {} }}
+        onOpenSettings={() => {}}
+        onOpenUserSettings={() => {}}
+        user={person as never}
+        onLogout={() => {}}
+      />
+      <div className="workspace-content-surface flex min-h-0 min-w-0 flex-1 flex-col">
+        <ConnectorsPageLayout
+          subpage={header?.back ? header.title : null}
+          parent={header?.parent}
+          onHome={() => header?.back?.()}
+          onManage={header?.manage}
+        >
+          <ConnectorHeaderContext.Provider value={setHeader}>
             <IntegrationCatalog
               teamId="demo"
               rows={[]}
@@ -201,9 +217,9 @@ export function Demo() {
               onOpen={() => {}}
               onOpenSettingsSection={() => {}}
             />
-          </div>
-        </ConnectorHeaderContext.Provider>
-      </Modal>
+          </ConnectorHeaderContext.Provider>
+        </ConnectorsPageLayout>
+      </div>
     </div>
   )
 }
@@ -220,6 +236,10 @@ new MutationObserver((_, observer) => {
 }).observe(document.body, { childList: true, subtree: true })
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
-    <Demo />
+    <ToastProvider>
+      <CurrentUserContext.Provider value={person as never}>
+        <Demo />
+      </CurrentUserContext.Provider>
+    </ToastProvider>
   </QueryClientProvider>,
 )

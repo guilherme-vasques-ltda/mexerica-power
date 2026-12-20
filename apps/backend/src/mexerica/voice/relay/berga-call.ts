@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { bergaActsAllowed } from '@/config/mexerica-voice'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import type { ToolResult } from '@/lib/mcp/protocol'
@@ -31,8 +32,8 @@ const FORWARD_BY_VOICE = [
 ].join(' ')
 
 /** What the Berga is told in a call on this server, by its switches. */
-export const bergaCallInstructions = () =>
-  config.mexericaVoice.berga === true && config.mexericaVoice.bergaActs === true
+export const bergaCallInstructions = (who: { teamId?: string; userId: string }) =>
+  bergaActsAllowed(config.mexericaVoice, who.teamId, who.userId)
     ? BERGA_CALL_INSTRUCTIONS.replace(NOTHING_BY_VOICE, FORWARD_BY_VOICE)
         .replace('In a call you only tell', 'In a call you tell')
         .replace(', the only tool you have here,', '')

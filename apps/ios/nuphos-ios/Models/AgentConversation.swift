@@ -43,8 +43,11 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         let email: String?
         let avatarURL: String?
         let deactivated: Bool?
+        /// A removed person (MEP-1272).
+        var removed: Bool? = nil
 
         var displayName: String {
+            if removed == true { return MexericaRemovedPerson.label }
             if let name, !name.isEmpty { return name }
             if let email, !email.isEmpty { return email }
             return String(localized: "User")

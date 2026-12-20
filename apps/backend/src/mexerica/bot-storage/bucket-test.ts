@@ -6,17 +6,23 @@ import { BotStorageError } from './files'
 
 import type { BotStorageProvider } from './provider'
 
-function refusal(error: unknown): string {
+/** Why the bucket refused the test, as a stable code the apps and the error copy key on. */
+function refusal(error: unknown): BotStorageError {
   const name = error instanceof S3ServiceException ? error.name : ''
+  const refused = (code: string, message: string) => new BotStorageError(400, code, message)
 
-  if (name === 'NoSuchBucket') return 'This bucket does not exist'
+  if (name === 'NoSuchBucket')
+    return refused('storage_bucket_not_found', 'This bucket does not exist')
   if (['InvalidAccessKeyId', 'SignatureDoesNotMatch', 'InvalidToken'].includes(name))
-    return 'These keys were not accepted'
+    return refused('storage_keys_refused', 'These keys were not accepted')
   if (name === 'AccessDenied' || name === 'Forbidden')
-    return 'These keys cannot write, read and delete in this bucket'
-  if (name) return 'The bucket refused the test'
+    return refused(
+      'storage_keys_no_access',
+      'These keys cannot write, read and delete in this bucket',
+    )
+  if (name) return refused('storage_bucket_refused', 'The bucket refused the test')
 
-  return 'Could not reach this address'
+  return refused('storage_unreachable', 'Could not reach this address')
 }
 
 /** At most `limit` bytes of a body, as text; the rest is never read. */
@@ -58,9 +64,9 @@ export async function testBucket(provider: BotStorageProvider): Promise<void> {
     if (error instanceof Error && ['mismatch', 'not removed'].includes(error.message))
       throw new BotStorageError(
         400,
-        'storage_connection_failed',
+        'storage_bucket_mismatch',
         'The bucket did not keep the test file as sent',
       )
-    throw new BotStorageError(400, 'storage_connection_failed', refusal(error))
+    throw refusal(error)
   }
 }

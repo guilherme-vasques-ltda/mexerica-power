@@ -91,8 +91,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx
   - id: openwiki-source-4df3b0f95b65855a9fbcc91b
     resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx
-  - id: openwiki-source-ea2b851723f6451259195383
-    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx
+  - id: openwiki-source-00cfa5cb82dc56de502e08ce
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx
   - id: openwiki-source-7ab2643c2ae7a15d1d3bdcaf
     resource: repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts
   - id: openwiki-source-322cde77cfe40948b6f3abc6

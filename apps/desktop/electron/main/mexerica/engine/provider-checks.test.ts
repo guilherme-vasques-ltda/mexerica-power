@@ -239,6 +239,50 @@ test('Impossibl proves the key on its account route and lists only chat models',
   assert.equal(calls.filter((url) => url.endsWith('/v1/account')).length, 2)
 })
 
+test('Vercel AI Gateway reads the public list without the key when a restricted key gets 403', async (t) => {
+  const baseUrl = 'https://ai-gateway.vercel.sh/v1'
+  const input = { baseUrl, protocol, apiKey } as const
+  const calls: { url: string; authorization?: string }[] = []
+  let proofKeyed = 401
+  let proofAnonymous = 401
+
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    const headers = new Headers(init.headers)
+    const authorization = headers.get('authorization') ?? undefined
+
+    calls.push({ url, authorization })
+    assert.equal(init.redirect, 'manual')
+    if (url === `${baseUrl}/models`) {
+      return authorization
+        ? new Response(null, { status: 403 })
+        : Response.json({ data: [{ id: 'zai/glm-5.3' }, { id: 'openai/gpt-6' }] })
+    }
+    assert.equal(url, `${baseUrl}/credits`)
+
+    return new Response(null, { status: authorization ? proofKeyed : proofAnonymous })
+  })
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: ['zai/glm-5.3', 'openai/gpt-6'],
+  })
+  assert.deepEqual(calls, [
+    { url: `${baseUrl}/models`, authorization: `Bearer ${apiKey}` },
+    { url: `${baseUrl}/models`, authorization: undefined },
+  ])
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'key' })
+  assert.deepEqual(calls.slice(2), [
+    { url: `${baseUrl}/credits`, authorization: `Bearer ${apiKey}` },
+  ])
+  proofKeyed = 403
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'ok' })
+  assert.deepEqual(calls.slice(3), [
+    { url: `${baseUrl}/credits`, authorization: `Bearer ${apiKey}` },
+    { url: `${baseUrl}/credits`, authorization: undefined },
+  ])
+  proofAnonymous = 200
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'api' })
+})
+
 test('Concentrate AI reads its chat list up to 4 MB and falls back past it', async (t) => {
   const input = { baseUrl: 'https://api.concentrate.ai/v1', protocol, apiKey } as const
   const padding = 'x'.repeat(1024)

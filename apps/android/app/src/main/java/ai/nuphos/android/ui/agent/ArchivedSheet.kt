@@ -128,7 +128,7 @@ fun ArchivedSheet(onDismiss: () -> Unit, onOpen: (AgentConversation) -> Unit) {
             Box(Modifier.fillMaxWidth().height(ArchivedListMetrics.BAR.dp).padding(top = ArchivedListMetrics.BAR_TOP.dp)
                 .padding(horizontal = ArchivedListMetrics.BAR_HORIZONTAL.dp), contentAlignment = Alignment.Center) {
                 // Kept clear of Done on both sides, so a large font ends the title before it reaches the button.
-                Text(stringResource(R.string.agent_archived), style = IosText.headline, color = MaterialTheme.colorScheme.primary,
+                Text(stringResource(R.string.agent_archived), style = IosText.headline, color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = ArchivedListMetrics.TITLE_CLEARANCE.dp).testTag("archived-title"))
                 TextButton(onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
@@ -175,7 +175,7 @@ private fun ArchivedConversationRow(row: AgentConversation, onClick: () -> Unit)
             .heightIn(min = ArchivedListMetrics.ROW_MIN_HEIGHT.dp),
         verticalArrangement = Arrangement.spacedBy(ArchivedListMetrics.LINE_SPACING.dp, Alignment.CenterVertically),
     ) {
-        Text(row.displayTitle, style = IosText.callout, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary,
+        Text(row.displayTitle, style = IosText.callout, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(HistoryTime.format(row.lastActiveAt), style = IosText.footnote, color = LocalMuted.current, maxLines = 1)
     }

@@ -5,7 +5,10 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { AppError } from '@/lib/errors'
 
+import { agentDue } from './agents'
+import { ringFor } from './bell'
 import {
+  activeClock,
   after,
   bridgeLinks,
   channelGuard,
@@ -22,6 +25,17 @@ import type { Grant, Scope, Turn } from './store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { ClientSession, Filter } from 'mongodb'
+
+// A request past its half hour can no longer be fetched nor answered: it leaves on the next one.
+// Answered ones stay until then, only to recognise a retry; the limit counts what still waits.
+const liveTurns = { $filter: { input: '$turns', cond: { $gt: ['$$this.expiresAt', '$$NOW'] } } }
+const queuedTurns = {
+  $filter: {
+    input: liveTurns,
+    as: 'turn',
+    cond: { $in: ['$$turn.state', ['pending', 'claimed']] },
+  },
+}
 
 export async function touch(guard: Filter<AgentConversation>, session: ClientSession) {
   const result = await agentConversations().updateOne(
@@ -101,7 +115,7 @@ export async function ask(
     scope,
     grant,
     `bridge-request-${turn.id}`,
-    `@${binding.name} · Grok Bot\n${channelText(text)}`,
+    `@${binding.name}\n${channelText(text)}`,
     {
       version: 1,
       source: 'nuphos',
@@ -116,15 +130,15 @@ export async function ask(
           ...live(scope),
           _id: id,
           'grants.epoch': grant.epoch,
-          [`turns.${String(turnLimit - 1)}`]: { $exists: false },
           turns: { $not: { $elemMatch: { request, channel } } },
+          $expr: { $and: [activeClock, { $lt: [{ $size: queuedTurns }, turnLimit] }] },
         },
         [
           {
             $set: {
               turns: {
                 $concatArrays: [
-                  '$turns',
+                  liveTurns,
                   [{ $mergeObjects: [{ $literal: turn }, { expiresAt: after(30) }] }],
                 ],
               },
@@ -155,6 +169,8 @@ export async function ask(
   })
 
   if (!result) throw unavailable()
+  await ringFor(id).catch(() => undefined)
+  await agentDue(id).catch(() => undefined)
 
   return { id: 'id' in result ? result.id : turn.id }
 }

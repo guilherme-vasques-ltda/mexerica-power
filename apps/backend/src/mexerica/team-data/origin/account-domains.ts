@@ -8,6 +8,8 @@ import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 import { normalizeInviteeEmail } from '@/lib/team-invitations'
 import { teamInvitations } from '@/models'
 
+import { ANONYMIZED_AT } from '../../removed-person'
+
 import { collection, stepsDomain } from './steps'
 
 import type { Step } from './steps'
@@ -16,8 +18,15 @@ import type { Manifest, Target } from './types'
 const byUser = (target: Target, ...names: string[]): Step[] =>
   names.map((name) => ({ collection: name, filter: { userId: target.id } }))
 
-const email = async (target: Target) =>
-  (await users().findOne({ _id: target.oid }, { projection: { email: 1 } }))?.email
+/** The account's address; none once it was anonymized (MEP-1272), when it names no one. */
+async function email(target: Target) {
+  const row = await users().findOne(
+    { _id: target.oid },
+    { projection: { email: 1, [ANONYMIZED_AT]: 1 } },
+  )
+
+  return row && !(ANONYMIZED_AT in row) ? row.email : undefined
+}
 
 /**
  * Invitations sent to the account's own address. One the person sent to someone else is not
@@ -31,11 +40,16 @@ async function invitations(target: Target, manifest?: Manifest): Promise<Step[]>
     return [
       { collection: 'team_invitations', filter: { inviteeEmail: normalizeInviteeEmail(address) } },
     ]
-  if (!manifest) throw new Error('The account is gone before its invitations were found')
-  const found = (manifest.refs?.invitations ?? []).map((ref) => new ObjectId(ref.id))
+  // Anonymizing erased the invitations to the address first: only the ones found before remain.
+  if (!manifest && !(await anonymized(target)))
+    throw new Error('The account is gone before its invitations were found')
+  const found = (manifest?.refs?.invitations ?? []).map((ref) => new ObjectId(ref.id))
 
   return [{ collection: 'team_invitations', filter: { _id: { $in: found } } }]
 }
+
+const anonymized = async (target: Target) =>
+  Boolean(await users().countDocuments({ _id: target.oid, [ANONYMIZED_AT]: { $exists: true } }))
 
 async function identityRefs(target: Target) {
   const address = await email(target)

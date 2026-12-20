@@ -7,6 +7,9 @@ import { MEXERICA_TEAM_DATA } from './registry'
 
 const SRC = join(import.meta.dir, '../..')
 const COLLECTION = /\.collection(?:<[^()]*?>)?\(\s*['"`](mexerica_[a-z0-9_]+)['"`]/gs
+const NAMED_COLLECTION = /\.collection(?:<[^()]*?>)?\(\s*([A-Za-z_$][\w$]*)\s*\)/gs
+const NAME_CONSTANT = (name: string) =>
+  new RegExp(`\\bconst\\s+${name}\\s*=\\s*['"\`](mexerica_[a-z0-9_]+)['"\`]`)
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -21,9 +24,16 @@ function sources(dir: string): string[] {
 function collectionsInCode() {
   const found = new Map<string, string>()
 
-  for (const path of sources(SRC))
-    for (const match of readFileSync(path, 'utf8').matchAll(COLLECTION))
-      found.set(match[1]!, relative(SRC, path))
+  for (const path of sources(SRC)) {
+    const code = readFileSync(path, 'utf8')
+
+    for (const match of code.matchAll(COLLECTION)) found.set(match[1]!, relative(SRC, path))
+    for (const match of code.matchAll(NAMED_COLLECTION)) {
+      const name = NAME_CONSTANT(match[1]!).exec(code)?.[1]
+
+      if (name) found.set(name, relative(SRC, path))
+    }
+  }
 
   return found
 }

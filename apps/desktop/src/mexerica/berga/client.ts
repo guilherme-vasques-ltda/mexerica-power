@@ -60,6 +60,8 @@ export type BergaCapabilities = {
   /** The Director mode window, and its lessons. */
   director: boolean
   directorLessons: boolean
+  /** The guide for choosing an AI when Berga delegates, in Settings › AI for Bots. */
+  delegationGuide: boolean
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
@@ -76,6 +78,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       botSections?: unknown
       director?: unknown
       directorLessons?: unknown
+      delegationGuide?: unknown
     } | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
@@ -93,6 +96,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       botSections: berga && value.botSections === 1,
       director,
       directorLessons: director && value.directorLessons === 1,
+      delegationGuide: berga && value.delegationGuide === 1,
     }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
@@ -107,6 +111,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
         botSections: false,
         director: false,
         directorLessons: false,
+        delegationGuide: false,
       }
     throw error
   }

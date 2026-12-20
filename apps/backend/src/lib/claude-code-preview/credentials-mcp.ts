@@ -208,6 +208,7 @@ export async function previewSessionAccess(
       ...(conversationOwnerUserId !== userId ? { conversationOwnerUserId } : {}),
     },
     teamId,
+    options?.agentRuntime,
   ).catch(() => [])
   // Skill discovery only. No plugin credentials enter the session environment.
   const coding =

@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">Renommer l’équipe et changer son image</string>
     <string name="team_capability_connect_integrations">Connecter ou retirer des comptes cloud, clusters, bases de données et autres intégrations</string>
     <string name="team_capability_manage_members">Inviter des personnes, changer les rôles et retirer des membres</string>
-    <string name="team_capability_manage_team_settings">Gérer les webhooks, serveurs MCP, environnements d’exécution et domaines e-mail autorisés</string>
+    <string name="team_capability_manage_team_settings">Gérer les webhooks, serveurs MCP, moteurs et domaines e-mail autorisés</string>
     <string name="team_role_change_confirm">Passer %1$s en %2$s ? %3$s</string>
 </resources>

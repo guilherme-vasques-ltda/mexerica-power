@@ -177,6 +177,7 @@ export async function settleFile(
   billedSeconds: number | undefined,
   settings: MexericaTranscriptionSettings,
   at: Date,
+  provider?: string,
 ): Promise<void> {
   const managed = isManaged(payer)
 
@@ -195,5 +196,6 @@ export async function settleFile(
     ok: billedSeconds !== undefined,
     at,
     context: { teamId: job.teamId, botId: job.botId },
+    ...(provider ? { provider } : {}),
   })
 }

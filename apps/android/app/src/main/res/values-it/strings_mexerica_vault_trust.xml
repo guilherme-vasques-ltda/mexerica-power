@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Non confermato su questo dispositivo</string>
+    <string name="vault_confirm">Conferma</string>
+    <string name="vault_confirm_title">Conferma %1$s</string>
+    <string name="vault_confirm_body">Apri il Caveau su %1$s e verifica questo codice:\n\n%2$s\n\nConferma solo se coincidono.</string>
+    <string name="vault_confirm_match">Corrispondono</string>
+    <string name="vault_remove_elsewhere">Gli altri tuoi dispositivi smettono di fidarsi di esso quando aprono il Vault. Se è stato smarrito o rubato, termina anche le sue sessioni.</string>
+    <string name="vault_removed_session_ended">%1$s ha lasciato il Caveau e la sua sessione è terminata.</string>
+    <string name="vault_removed_session_kept">%1$s ha lasciato il Vault, ma la sua sessione non è stata terminata. Se è stato smarrito o rubato, termina la sessione in Dispositivi su cui è stato eseguito l\'accesso.</string>
+    <string name="vault_removed_this_device">Questo dispositivo ha lasciato il Vault. Sei ancora connesso a questo account.</string>
+    <string name="vault_error_approver_required">Fallo da un altro dispositivo già nel Caveau.</string>
+    <string name="vault_error_proof_failed">Impossibile confermare questo dispositivo.</string>
+    <string name="vault_error_proof_limit">Troppi tentativi. Riprova tra qualche minuto.</string>
+    <string name="vault_error_last_enrolled">È l’ultimo dispositivo nel Caveau; resta.</string>
+    <string name="vault_error_session_required">Accedi su questo dispositivo.</string>
+</resources>

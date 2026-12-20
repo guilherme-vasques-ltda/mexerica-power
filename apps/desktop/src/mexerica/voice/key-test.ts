@@ -37,6 +37,7 @@ export function voiceKeyPageLabel(provider: VoiceProvider): string {
   if (provider === 'openai') return t('Get an OpenAI key')
   if (provider === 'google') return t('Get a Google key')
   if (provider === 'elevenlabs') return t('Get an ElevenLabs key')
+  if (provider === 'meta') return t('Get a Meta key')
 
   return t('Get a Grok (xAI) key')
 }

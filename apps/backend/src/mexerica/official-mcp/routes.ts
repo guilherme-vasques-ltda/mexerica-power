@@ -6,7 +6,14 @@ import { zv } from '@/lib/validate'
 
 import { appLink } from '../app-link'
 
-import { disconnect, listForPerson, setBots } from './connections'
+import {
+  disconnect,
+  disconnectAccount,
+  listForPerson,
+  renameAccount,
+  setAccountBot,
+  setBots,
+} from './connections'
 import { startOfficialMcpSweep } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { createOfficialMcpProxyHandler } from './proxy'
@@ -17,7 +24,18 @@ import type { AgentRef } from '@/lib/agents/identity'
 const DESKTOP_RETURN = appLink('official-mcp-callback')
 const initiator = z.string().min(32).max(128)
 
-const startBody = z.object({ initiator, acceptBroad: z.boolean().optional() }).strict()
+const accountId = z.string().regex(/^[a-f0-9]{24}$/u)
+const startBody = z
+  .object({
+    initiator,
+    acceptBroad: z.boolean().optional(),
+    /** Another account; or `connection`, one of the person's accounts signed in again. */
+    add: z.literal(true).optional(),
+    connection: accountId.optional(),
+  })
+  .strict()
+  .refine((body) => !(body.add && body.connection))
+const renameBody = z.object({ name: z.string().max(512).nullable() }).strict()
 const completeBody = z
   .object({ state: z.string().min(1).max(256), code: z.string().min(1).max(256), initiator })
   .strict()
@@ -50,6 +68,10 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
           provider: c.req.param('provider'),
           initiator: body.initiator,
           ...(body.acceptBroad === undefined ? {} : { acceptBroad: body.acceptBroad }),
+          ...(body.add ? { target: { kind: 'add' as const } } : {}),
+          ...(body.connection
+            ? { target: { kind: 'replace' as const, connectionId: body.connection } }
+            : {}),
         },
         deps,
       ),
@@ -83,6 +105,32 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
     ),
   )
 
+  const account = (c: {
+    get: (key: 'teamId' | 'userId') => string
+    req: { param: (key: 'provider' | 'connection') => string }
+  }) => ({
+    teamId: c.get('teamId'),
+    userId: c.get('userId'),
+    provider: c.req.param('provider'),
+    connection: c.req.param('connection'),
+  })
+
+  team.patch('/:provider/connections/:connection', zv('json', renameBody), async (c) =>
+    c.json(await renameAccount({ ...account(c), name: c.req.valid('json').name })),
+  )
+
+  team.put('/:provider/connections/:connection/bots/:botId', async (c) =>
+    c.json(await setAccountBot({ ...account(c), botId: c.req.param('botId'), allowed: true })),
+  )
+
+  team.delete('/:provider/connections/:connection/bots/:botId', async (c) =>
+    c.json(await setAccountBot({ ...account(c), botId: c.req.param('botId'), allowed: false })),
+  )
+
+  team.delete('/:provider/connections/:connection', async (c) =>
+    c.json(await disconnectAccount(account(c), deps)),
+  )
+
   team.delete('/:provider', async (c) =>
     c.json(
       await disconnect(
@@ -114,7 +162,10 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
   // A conversation's calls to the servers, under the agent session's own authentication.
   const session = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
 
-  session.on(['POST', 'GET', 'DELETE'], '/:provider', createOfficialMcpProxyHandler(deps))
+  const proxy = createOfficialMcpProxyHandler(deps)
+
+  session.on(['POST', 'GET', 'DELETE'], '/:provider', proxy)
+  session.on(['POST', 'GET', 'DELETE'], '/:provider/:connection', proxy)
 
   return { team, callback, session }
 }

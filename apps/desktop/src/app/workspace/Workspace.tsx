@@ -11,7 +11,6 @@ import { t } from '../../i18n'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 
-import { ConnectorsDialog } from './ConnectorsDialog'
 import { ActivePaneSidebar } from './SidebarSlotHost'
 import { usePaletteCommand } from './usePaletteCommand'
 import { useWorkspaceController } from './useWorkspaceController'
@@ -257,7 +256,6 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
         </div>
         <PortForwardBottomBar />
         <WorkspaceBindDialogs ws={ws} />
-        <ConnectorsDialog ws={ws} user={user} />
       </div>
       <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
       <WorkspaceSearch ws={ws} userId={user.id} shown={searchShown} onCommand={runPaletteCommand} />

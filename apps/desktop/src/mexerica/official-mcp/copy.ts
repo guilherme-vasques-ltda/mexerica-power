@@ -28,18 +28,32 @@ export function officialMcpDescription(id: OfficialMcpId): string {
 
 /** What the card says about the person's connection; null when there is none. */
 export function officialMcpSummary(
-  provider: Pick<OfficialMcpProvider, 'connection'>,
+  provider: Pick<OfficialMcpProvider, 'connection' | 'connections'>,
 ): { text: string; attention: boolean } | null {
-  const connection = provider.connection
+  const accounts = provider.connections ?? (provider.connection ? [provider.connection] : [])
 
-  if (!connection) return null
-  if (connection.status === 'reconnect') return { text: t('Sign in again'), attention: true }
+  if (accounts.length === 0) return null
+  if (accounts.some(({ status }) => status === 'reconnect')) {
+    return { text: t('Sign in again'), attention: true }
+  }
+  const bots = new Set(accounts.flatMap(({ botIds }) => botIds)).size
+  const n = accounts.length
+
+  if (n > 1) {
+    return {
+      text:
+        bots === 0
+          ? t('{n} accounts · no Bot allowed', { n })
+          : t('{n} accounts · Bots allowed: {bots}', { n, bots }),
+      attention: false,
+    }
+  }
 
   return {
     text:
-      connection.botIds.length === 0
+      bots === 0
         ? t('Connected · no Bot allowed')
-        : t('Connected · Bots allowed: {n}', { n: connection.botIds.length }),
+        : t('Connected · Bots allowed: {n}', { n: bots }),
     attention: false,
   }
 }
@@ -55,6 +69,8 @@ export function officialMcpErrorText(reason: OfficialMcpError): string {
       return t('Accept the broad permission before signing in.')
     case 'unavailable':
       return t('Not available on this server yet')
+    case 'too_many':
+      return t('You can connect up to 10 accounts of each service.')
     case 'failed':
       return t('Try again in a moment.')
   }

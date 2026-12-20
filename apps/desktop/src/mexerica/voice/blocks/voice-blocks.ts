@@ -1,4 +1,5 @@
 import { t } from '../../../i18n/index.ts'
+import { dictationChoices } from '../dictation-offer.ts'
 import { savedLiveCallPicks } from '../realtime-contract.ts'
 import { savedVoiceEngine, shownVoiceEngine } from '../voice-engine.ts'
 
@@ -7,7 +8,7 @@ import type { VoiceCapabilities, VoiceKey, VoiceProvider } from '../contract.ts'
 /** The blocks a provider's key serves on this server. */
 export function keyUses(voice: VoiceCapabilities, provider: VoiceProvider): string[] {
   return [
-    voice.stt.includes(provider) && t('Dictation'),
+    dictationChoices(voice).includes(provider) && t('Dictation'),
     voice.tts.includes(provider) && t('Bot voice'),
     voice.relay?.providers.includes(provider) && t('Live conversation'),
     voice.audioTools?.services.includes(provider) && t('Audio tools for Bots'),

@@ -3,7 +3,13 @@ import { test } from 'node:test'
 
 import { LocalCuaStream } from '../main/local-runtime/cua-stream.ts'
 
-import { cuaCallPolicy, cuaModeOf, evaluateCuaCall } from './cua-policy.ts'
+import {
+  browsersAllowedHere,
+  cuaCallPolicy,
+  cuaModeOf,
+  evaluateCuaCall,
+  registerBrowserAccess,
+} from './cua-policy.ts'
 import { isSensitiveApp } from './cua-sensitive-apps.ts'
 
 const call = (tool: string, args: Record<string, unknown> = {}) => ({ tool, arguments: args })
@@ -538,4 +544,69 @@ test('the live guard refuses a browser pid with a neutral name and a pid it cann
 
   assert.equal((await browser(read)).allow, false)
   assert.equal((await unknown(read)).allow, false)
+})
+
+test("with the owner's browser switch on, a browser is reachable but Mexerica and secrets stay out (MEP-1241)", () => {
+  const chrome = { bundleId: 'com.google.Chrome' }
+
+  for (const mode of ['observe', 'control'] as const) {
+    assert.equal(
+      evaluateCuaCall(call('get_window_state', { pid: 4, window_id: 1 }), {
+        mode,
+        target: chrome,
+        allowBrowsers: true,
+      }).allow,
+      true,
+    )
+  }
+  assert.equal(
+    evaluateCuaCall(call('screenshot'), {
+      mode: 'observe',
+      frontmost: { name: 'Google Chrome' },
+      allowBrowsers: true,
+    }).allow,
+    true,
+  )
+  for (const target of [
+    { name: 'Mexerica' },
+    { bundleId: 'com.apple.Passwords' },
+    { name: 'Nuphos Browser' },
+  ]) {
+    assert.equal(
+      evaluateCuaCall(call('click', { pid: 4, window_id: 1 }), {
+        mode: 'control',
+        target,
+        allowBrowsers: true,
+      }).allow,
+      false,
+      JSON.stringify(target),
+    )
+  }
+  assert.equal(
+    evaluateCuaCall(call('get_window_state', { pid: 4, window_id: 1 }), {
+      mode: 'observe',
+      target: chrome,
+      allowBrowsers: false,
+    }).allow,
+    false,
+  )
+})
+
+test('browsers follow the switch the host registered, and stay out when none or when it fails', () => {
+  const read = call('get_window_state', { pid: 4, window_id: 1 })
+  const target = { name: 'Safari' }
+
+  assert.equal(browsersAllowedHere(), false)
+  try {
+    registerBrowserAccess(() => true)
+    assert.equal(browsersAllowedHere(), true)
+    assert.equal(evaluateCuaCall(read, { mode: 'observe', target }).allow, true)
+    registerBrowserAccess(() => {
+      throw new Error('unreadable')
+    })
+    assert.equal(browsersAllowedHere(), false)
+    assert.equal(evaluateCuaCall(read, { mode: 'observe', target }).allow, false)
+  } finally {
+    registerBrowserAccess(() => false)
+  }
 })

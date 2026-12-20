@@ -1,7 +1,24 @@
 import clsx from 'clsx'
-import { Bell, CalendarDays, Check, Link2, ListTodo, Pause, Repeat, Webhook, X } from 'lucide-react'
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  Link2,
+  ListTodo,
+  Pause,
+  Repeat,
+  Send,
+  Webhook,
+  X,
+} from 'lucide-react'
 
-import { isAutomationEvent, isGoogleEvent, isLoopEvent, isReminderEvent } from './calendarData'
+import {
+  isAutomationEvent,
+  isGoogleEvent,
+  isLoopEvent,
+  isOttoEvent,
+  isReminderEvent,
+} from './calendarData'
 
 import type { CalendarEvent, CalendarOccurrence } from './calendarData'
 
@@ -26,6 +43,7 @@ export function StatusMark(
     let Kind = isLoopEvent(row) ? Repeat : isReminderEvent(row) ? Bell : ListTodo
 
     if (isGoogleEvent(row)) Kind = row.google.source === 'feed' ? Link2 : CalendarDays
+    if (isOttoEvent(row)) Kind = Send
 
     return <Kind aria-hidden strokeWidth={2.5} className="size-3 shrink-0 text-secondary" />
   }

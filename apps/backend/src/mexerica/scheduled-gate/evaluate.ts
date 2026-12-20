@@ -45,11 +45,17 @@ export async function evaluateScheduledGate(
         result = await runExecGate(gate, { maxConcurrent, allowlist, childEnv: ctx.childEnv })
       }
     } else if (gate.kind === 'http') {
-      result = await runHttpGate(gate, {
-        maxConcurrent,
-        allowPrivateHttpHosts: ctx.allowPrivateHttpHosts,
-        dnsLookup: ctx.dnsLookup,
-      })
+      const httpEnabled = ctx.httpGatesEnabled ?? config.mexericaScheduledGate.httpGatesEnabled
+
+      result = httpEnabled
+        ? await runHttpGate(gate, { maxConcurrent, lookup: ctx.lookup, request: ctx.request })
+        : {
+            decision: 'skip',
+            kind: 'http',
+            reason: 'http_gates_disabled',
+            errored: true,
+            durationMs: Date.now() - startedAt,
+          }
     } else {
       result = {
         decision: 'skip',
