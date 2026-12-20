@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">Notify when a reply is ready</string>
+    <string name="mexerica_notify_on_completion_help">Turn off to get notified only when a conversation needs you: approvals, questions, plans and errors.</string>
+</resources>

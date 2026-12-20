@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">返信の準備ができたら通知</string>
+    <string name="mexerica_notify_on_completion_help">オフにすると、会話であなたが必要なときだけ通知されます：承認、質問、計画、エラー。</string>
+</resources>

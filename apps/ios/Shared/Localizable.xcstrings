@@ -318774,6 +318774,254 @@
           }
         }
       }
+    },
+    "Notify when a reply is ready" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "উত্তর প্রস্তুত হলে জানান"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigen, wenn eine Antwort fertig ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisar cuando una respuesta esté lista"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisar cuando una respuesta esté lista"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M'avertir quand une réponse est prête"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marandu peteĩ mba'eporã oĩriramo"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जवाब तैयार होने पर सूचना दें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beri tahu saat balasan siap"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvisami quando una risposta è pronta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返信の準備ができたら通知"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답변이 준비되면 알림"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiadamiaj, gdy odpowiedź jest gotowa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisar quando uma resposta ficar pronta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisar quando uma resposta estiver pronta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомлять, когда ответ готов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แจ้งเตือนเมื่อคำตอบพร้อม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сповіщати, коли відповідь готова"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جواب تیار ہونے پر اطلاع دیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复准备好时通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回覆準備好時通知"
+          }
+        }
+      }
+    },
+    "Turn off to get notified only when a conversation needs you: approvals, questions, plans and errors." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বন্ধ করলে শুধু তখনই জানানো হবে যখন কথোপকথনের আপনার দরকার: অনুমোদন, প্রশ্ন, পরিকল্পনা ও ত্রুটি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiviere dies, um nur benachrichtigt zu werden, wenn ein Gespräch dich braucht: Genehmigungen, Fragen, Pläne und Fehler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactívalo para recibir avisos solo cuando una conversación te necesite: aprobaciones, preguntas, planes y errores."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivalo para recibir avisos solo cuando una conversación te necesite: aprobaciones, preguntas, planes y errores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez pour n'être averti que lorsqu'une conversation a besoin de vous : approbations, questions, plans et erreurs."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Epe'ávo oñemarandúta ndéve añónte peteĩ ñe'ẽpysýpe oikotevẽvo ndéve: ojeheja'ỹva, porandu, tembiapo rape ha jejavy."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बंद करने पर सूचना केवल तब मिलेगी जब बातचीत को आपकी ज़रूरत हो: मंज़ूरी, सवाल, योजनाएँ और गलतियाँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matikan agar hanya diberi tahu saat percakapan membutuhkan Anda: persetujuan, pertanyaan, rencana, dan kesalahan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva per ricevere avvisi solo quando una conversazione ha bisogno di te: approvazioni, domande, piani ed errori."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにすると、会話であなたが必要なときだけ通知されます：承認、質問、計画、エラー。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 대화에서 내가 필요할 때만 알림을 받습니다: 승인, 질문, 계획, 오류."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłącz, aby otrzymywać powiadomienia tylko wtedy, gdy rozmowa cię potrzebuje: zatwierdzenia, pytania, plany i błędy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desative para ser avisado só quando uma conversa precisar de você: aprovações, perguntas, planos e erros."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desative para receber avisos apenas quando uma conversa precisar de si: aprovações, perguntas, planos e erros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключите, чтобы получать уведомления только когда разговор нуждается в вас: подтверждения, вопросы, планы и ошибки."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดเพื่อรับการแจ้งเตือนเฉพาะเมื่อบทสนทนาต้องการคุณ: การอนุมัติ คำถาม แผน และข้อผิดพลาด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкніть, щоб отримувати сповіщення лише тоді, коли розмова потребує вас: підтвердження, запитання, плани та помилки."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بند کرنے پر اطلاع صرف تب ملے گی جب گفتگو کو آپ کی ضرورت ہو: منظوریاں، سوالات، منصوبے اور غلطیاں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭后，仅在对话需要你时通知：审批、问题、计划和错误。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉後，僅在對話需要你時通知：核准、問題、計畫和錯誤。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

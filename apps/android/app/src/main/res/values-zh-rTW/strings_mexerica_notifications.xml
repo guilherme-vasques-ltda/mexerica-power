@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">回覆準備好時通知</string>
+    <string name="mexerica_notify_on_completion_help">關閉後，僅在對話需要你時通知：核准、問題、計畫和錯誤。</string>
+</resources>

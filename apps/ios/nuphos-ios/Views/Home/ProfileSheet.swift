@@ -86,6 +86,7 @@ struct ProfileSheet: View {
                 #endif
 
                 Section {
+                    NotifyOnCompletionToggle()
                     NavigationLink("Computer notifications") {
                         ComputerNotificationsView()
                     }

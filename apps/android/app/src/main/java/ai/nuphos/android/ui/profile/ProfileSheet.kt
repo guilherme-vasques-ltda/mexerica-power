@@ -62,6 +62,11 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     val canManageAccess = !teamId.isNullOrBlank() && subscriptionToken != null
     val canSubscribe = teamId != null && subscriptionToken != null && auth.aiAllowed &&
         ai.nuphos.android.data.BackendOrigin.supportsCloudPush()
+    val pushPrefs = remember(context) {
+        context.getSharedPreferences(ai.nuphos.android.mexerica.notifications.MexericaPushPreferences.FILE, android.content.Context.MODE_PRIVATE)
+    }
+    val notifyOnCompletionSupported = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences
+        .supportsNotifyOnCompletion(pushPrefs)
     var showingConnectors by remember(auth.generation) { mutableStateOf(false) }
     var choosingWorkspace by remember(auth.generation) { mutableStateOf(false) }
     var showingMembers by remember(auth.generation, teamId) { mutableStateOf(false) }
@@ -93,6 +98,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 },
                 onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
                 onComputerAccess = if (canManageAccess) ({ computerAccess = true }) else null,
+                notifyOnCompletion = if (notifyOnCompletionSupported) ({
+                    ai.nuphos.android.mexerica.notifications.MexericaNotifyOnCompletionRow()
+                }) else null,
                 integrations = if (showIntegrations && auth.aiAllowed) ({
                     ProfileAction(stringResource(R.string.account_connectors), disclosure = true, icon = R.drawable.account_connectors,
                         onClick = { showingConnectors = true })
@@ -188,6 +196,7 @@ internal fun ProfileContent(
     workspaceSettings: (@Composable () -> Unit)? = null,
     onComputerNotifications: (() -> Unit)? = null,
     onComputerAccess: (() -> Unit)? = null,
+    notifyOnCompletion: (@Composable () -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
@@ -225,8 +234,16 @@ internal fun ProfileContent(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { voiceSettings() }
             }
-            if (onComputerNotifications != null || onComputerAccess != null) {
-                ProfileGroup(stringResource(R.string.account_notifications), footer = stringResource(R.string.computer_notifications_help)) {
+            if (onComputerNotifications != null || onComputerAccess != null || notifyOnCompletion != null) {
+                ProfileGroup(
+                    stringResource(R.string.account_notifications),
+                    footer = if (onComputerNotifications != null || onComputerAccess != null)
+                        stringResource(R.string.computer_notifications_help) else null,
+                ) {
+                    if (notifyOnCompletion != null) {
+                        notifyOnCompletion()
+                        if (onComputerNotifications != null || onComputerAccess != null) ProfileDivider()
+                    }
                     if (onComputerNotifications != null) {
                         ProfileAction(stringResource(R.string.account_computer_alerts), disclosure = true,
                             onClick = onComputerNotifications)
