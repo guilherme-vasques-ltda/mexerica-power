@@ -18,6 +18,7 @@ export function ConnectionChecks({
   fixedVisible = true,
   choose,
   saving,
+  blocked = false,
 }: {
   checks: ReturnType<typeof useConnectionChecks>
   other: boolean
@@ -27,9 +28,10 @@ export function ConnectionChecks({
   fixedVisible?: boolean
   choose: (value: string) => void
   saving: boolean
+  blocked?: boolean
 }) {
   const { results, ready, check, busy, selected, usable, protocol, setCustom } = checks
-  const disabled = busy || saving
+  const disabled = busy || saving || blocked
   const listed = results.models ?? []
   const change = (value: string) => {
     checks.clearTool()

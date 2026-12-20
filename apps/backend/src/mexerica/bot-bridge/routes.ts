@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 
+import { setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
@@ -60,6 +61,16 @@ const operation = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
   z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
+  z
+    .object({
+      kind: z.literal('bell'),
+      id,
+      url: z.string().min(1).max(2048),
+      key: z.string().min(1).max(600),
+    })
+    .strict(),
+  z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
+  z.object({ kind: z.literal('bell-test'), id }).strict(),
 ])
 
 export function createBotBridge({
@@ -199,6 +210,9 @@ export function createBotBridge({
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
+      if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
+      if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)
+      if (op.kind === 'bell-test') await testBell(scope, op.id)
 
       return c.json({ ok: true })
     },

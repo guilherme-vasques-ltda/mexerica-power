@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Check, Copy, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,60 +10,24 @@ import { locale, t } from '../../i18n'
 import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { bridgeState, connectorUrl } from './connectionState'
+import { GrokBell } from './GrokBell'
+import { CONNECTOR_NAME } from './grokSetup'
+import { CopyButton, Step } from './steps'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
 import { bridgeCall } from './useExternalBots'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
-import type { ReactNode } from 'react'
 
 const GROK_URL = 'https://grok.com/connectors'
 
-function CopyButton({ value, label }: { value: string; label: string }) {
-  const [done, setDone] = useState(false)
-
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      onClick={() =>
-        void navigator.clipboard.writeText(value).then(
-          () => {
-            setDone(true)
-            window.setTimeout(() => setDone(false), 2000)
-          },
-          (error: unknown) => toast.apiError(t('Could not copy'), error),
-        )
-      }
-    >
-      {done ? (
-        <Check className="size-3.5" aria-hidden />
-      ) : (
-        <Copy className="size-3.5" aria-hidden />
-      )}
-      {done ? t('Copied') : label}
-    </Button>
-  )
-}
-
-function Step({ n, children }: { n: number; children: ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span
-        aria-hidden
-        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-[12px] font-medium text-secondary"
-      >
-        {n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2 pt-0.5">{children}</div>
-    </li>
-  )
-}
+const shortDate = (at: string) =>
+  new Date(at).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
 
 /** The steps in Grok, each with what to copy. The value is offered only right after connecting. */
-function ConnectSteps({ credential }: { credential?: string }) {
+function ConnectSteps({ credential, legacy }: { credential?: string; legacy: boolean }) {
   const url = connectorUrl(window.api.apiUrlSync())
+
   const phrase = t('check my messages on Mexerica')
 
   return (
@@ -71,30 +35,42 @@ function ConnectSteps({ credential }: { credential?: string }) {
       <h2 className="text-[16px] font-semibold text-main">{t('How to connect')}</h2>
       <ol className="space-y-4 text-[13px] text-main">
         <Step n={1}>
-          <p>{t('Open Grok and go to Connect apps → Add a custom connector.')}</p>
-          <a
-            href={GROK_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-action-primary hover:underline"
-          >
-            {t('Open Grok')}
-            <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        </Step>
-        <Step n={2}>
-          <p>{t('Choose Remote HTTPS and paste this address:')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md bg-surface-muted px-2 py-1.5 text-[12px]">
-              {url}
-            </code>
-            <CopyButton value={url} label={t('Copy address')} />
+          <p>{t('Open Grok and go to “Connect apps” → “Add a custom connector”.')}</p>
+          <p>{t('Name it “{name}”.', { name: CONNECTOR_NAME })}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {window.api.mexericaOpenBotSetup && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  void window.api
+                    .mexericaOpenBotSetup?.('grok')
+                    .catch((error: unknown) => toast.apiError(t('Could not open Grok'), error))
+                }
+              >
+                {t('Open Grok here')}
+              </Button>
+            )}
+            <a
+              href={GROK_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-action-primary hover:underline"
+            >
+              {t('Open in browser')}
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
           </div>
         </Step>
+        <Step n={2}>
+          <p>{t('Choose “Remote HTTPS” and paste the address of your Mexerica:')}</p>
+          <CopyButton value={url} label={t('Copy address')} />
+        </Step>
         <Step n={3}>
-          <p>{t('Under Headers, type Authorization as the name and paste this value:')}</p>
           {credential ? (
             <div className="space-y-1">
+              <p>{t('Under Headers, type Authorization as the name and paste this value:')}</p>
               <CopyButton value={`Bearer ${credential}`} label={t('Copy value')} />
               <p className="text-[12px] text-tertiary">
                 {t('It is shown only now. Paste it only in Grok, never in a chat.')}
@@ -108,16 +84,20 @@ function ConnectSteps({ credential }: { credential?: string }) {
             </p>
           )}
         </Step>
-        <Step n={4}>
-          <p>{t('Save. Send your message here, then tell Grok:')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-md bg-surface-muted px-2 py-1.5 text-[12px]">{phrase}</code>
-            <CopyButton value={phrase} label={t('Copy phrase')} />
-          </div>
-          <p className="text-[12px] text-tertiary">
-            {t('The answer comes back to this chat. Each message waits up to 30 minutes for Grok.')}
-          </p>
-        </Step>
+        {legacy && (
+          <Step n={4}>
+            <p>{t('Save. Send your message here, then tell Grok:')}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="rounded-md bg-surface-muted px-2 py-1.5 text-[12px]">{phrase}</code>
+              <CopyButton value={phrase} label={t('Copy phrase')} />
+            </div>
+            <p className="text-[12px] text-tertiary">
+              {t(
+                'The answer comes back to this chat. Each message waits up to 30 minutes for Grok.',
+              )}
+            </p>
+          </Step>
+        )}
       </ol>
     </div>
   )
@@ -157,6 +137,17 @@ export function ExternalBotPage({
         {entries.map(({ bot, grant }) => {
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
+          const ready = Boolean(bot.bell?.configured && typeof bot.seenAt === 'string')
+          const bell = bot.bell && (
+            <GrokBell
+              bell={bot.bell}
+              ready={ready}
+              missed={state.kind === 'missed'}
+              teamId={teamId}
+              id={bot.id}
+              refresh={refresh}
+            />
+          )
 
           return (
             <section key={bot.id} className="space-y-6">
@@ -174,17 +165,39 @@ export function ExternalBotPage({
                     'Grok Bot keeps running in Grok; Mexerica only carries the conversation to it.',
                   )}
                 </p>
+                <p className="text-[12px] text-tertiary">
+                  {t('Grok needs a paid plan; a free trial works too.')}
+                </p>
               </header>
-              <ConnectSteps credential={credential} />
+              {ready ? (
+                <>
+                  {bell}
+                  <details className="text-[13px]">
+                    <summary className="cursor-pointer text-main">
+                      {t('See the connection steps')}
+                    </summary>
+                    <div className="mt-3">
+                      <ConnectSteps credential={credential} legacy={false} />
+                    </div>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <ConnectSteps credential={credential} legacy={!bot.bell} />
+                  {bell}
+                </>
+              )}
               <div className="space-y-2 border-t border-line-control/60 pt-4">
                 {bot.expiresAt && (
                   <p className="text-[12px] text-tertiary">
-                    {t('The connection lasts until {time}. After that, connect again.', {
-                      time: new Date(bot.expiresAt).toLocaleString(locale, {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      }),
-                    })}
+                    {bot.renews
+                      ? t(
+                          'The connection renews by itself while Grok uses it. Unused, it ends on {time}.',
+                          { time: shortDate(bot.expiresAt) },
+                        )
+                      : t('The connection lasts until {time}. After that, connect again.', {
+                          time: shortDate(bot.expiresAt),
+                        })}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">

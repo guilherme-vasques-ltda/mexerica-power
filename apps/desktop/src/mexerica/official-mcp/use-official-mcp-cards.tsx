@@ -19,7 +19,11 @@ import type { OfficialMcpSignInTarget } from './window-api'
  * The official connectors in the Connectors grid: each card in its category, the sign-in in the
  * system browser, the acceptance a broad-only provider needs first, and a card's detail.
  */
-export function useOfficialMcpCards(teamId: string, matches: (words: string) => boolean) {
+export function useOfficialMcpCards(
+  teamId: string,
+  matches: (words: string) => boolean,
+  hidden: readonly OfficialMcpId[] = [],
+) {
   const providers = useOfficialMcp(teamId) ?? []
   const start = useStartOfficialMcp(teamId)
   const disconnect = useDisconnectOfficialMcp(teamId)
@@ -30,8 +34,9 @@ export function useOfficialMcpCards(teamId: string, matches: (words: string) => 
   } | null>(null)
 
   useOfficialMcpReturn(teamId)
-  const shown = providers.filter(({ id, name }) =>
-    matches(`${name} ${id} ${officialMcpDescription(id)}`),
+  const shown = providers.filter(
+    ({ id, name }) =>
+      !hidden.includes(id) && matches(`${name} ${id} ${officialMcpDescription(id)}`),
   )
   /** Another account (`add`), or one of the person's again (`connection`); a broad-only one asks first. */
   const signIn = (provider: OfficialMcpProvider, target?: OfficialMcpSignInTarget) => {
