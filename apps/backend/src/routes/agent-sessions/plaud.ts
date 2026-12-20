@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { agentSubjectId } from '@/lib/agents/identity'
@@ -9,6 +10,7 @@ import {
 } from '@/lib/byos/plaud'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import { isTransientRefreshStatus } from '@/mexerica/oauth-refresh-errors'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 import { requirePlaudAccount, requirePlaudMemberAccess } from '@/routes/plaud-accounts'
 
@@ -39,7 +41,11 @@ plaudScoped.get('/credentials', async (c) => {
     binding,
   ).catch((error: unknown) => {
     // A rejected refresh token means the user revoked access in Plaud.
-    if (error instanceof PlaudApiError && error.status >= 400 && error.status < 500) {
+    if (
+      error instanceof PlaudApiError &&
+      !isTransientRefreshStatus(error.status) &&
+      error.revokedGrant
+    ) {
       throw new AppError(
         409,
         'plaud_reconnect_required',

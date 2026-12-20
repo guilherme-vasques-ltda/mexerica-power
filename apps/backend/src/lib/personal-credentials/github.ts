@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // GitHub App user-to-server OAuth: the existing App's OAuth client acting as
 // a member. The resulting token can do only what both the member and the App
 // installation allow.
 import { config } from '@/config'
 import { GITHUB_API, GithubApiError, githubFetch, USER_AGENT } from '@/lib/byos/github-http'
+import { extractOAuthErrorCode } from '@/mexerica/oauth-refresh-errors'
 
 export type ProviderTokens = {
   accessToken: string
@@ -55,12 +57,23 @@ async function tokenRequest(body: Record<string, string>): Promise<ProviderToken
     },
     body: new URLSearchParams(body).toString(),
   })
-  const raw = (await res.json().catch(() => ({}))) as RawToken
+  const parsed: unknown = await res.json().catch(() => ({}))
+  const raw: RawToken =
+    typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {}
 
-  if (!res.ok || !raw.access_token) {
+  if (!res.ok || typeof raw.access_token !== 'string' || !raw.access_token) {
+    const code = extractOAuthErrorCode(raw)
+    // GitHub reports OAuth errors inside HTTP 200 JSON; an HTTP 200 with neither
+    // access_token nor an OAuth error code is a malformed/upstream fault, not a grant refusal.
+    let status = res.status
+
+    if (res.ok) status = code ? 200 : 502
+
     throw new GithubApiError(
-      res.ok ? 400 : res.status,
+      status,
       `GitHub oauth/access_token failed: ${raw.error_description ?? raw.error ?? String(res.status)}`,
+      code,
+      typeof raw.error_description === 'string' ? raw.error_description : undefined,
     )
   }
 

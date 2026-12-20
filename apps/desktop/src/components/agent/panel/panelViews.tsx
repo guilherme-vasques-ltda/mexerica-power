@@ -15,6 +15,7 @@ import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
+import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -388,7 +389,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
                     )}
                   {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
-                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                    <>
+                      <McpElicitationPanel
+                        teamId={teamId}
+                        sessionId={shown.sessionId}
+                        streaming={shown.streaming}
+                      />
+                      <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                    </>
                   )}
                   <MexericaLiveCall tab={shown} panel={c} />
                   <TurnGuardNotice streamId={shown.streamId} />

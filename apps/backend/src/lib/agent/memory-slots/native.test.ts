@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // T3: native adapter behind the SPI. Real memory-native flows run against an
 // in-memory Mongo stand-in (same approach as memory-native.test.ts /
 // attribution-store.test.ts); identity is module-mocked. The
@@ -80,6 +81,7 @@ function matchesCond(value: unknown, cond: unknown): boolean {
     const c = cond as Record<string, unknown>
 
     if ('$in' in c) return (c.$in as unknown[]).some((v) => matchesCond(value, v))
+    if ('$ne' in c) return !matchesCond(value, c.$ne)
     if ('$exists' in c) return c.$exists ? value !== undefined : value === undefined
     if ('$lt' in c) return lt(value, c.$lt)
     if ('$all' in c)
@@ -208,6 +210,13 @@ class FakeCollection {
 
     return before
   }
+  async deleteMany(filter: FakeDoc) {
+    const before = this.docs.length
+
+    this.docs = this.docs.filter((d) => !matchesFilter(d, filter))
+
+    return { deletedCount: before - this.docs.length }
+  }
   async createIndex() {
     return ''
   }
@@ -226,7 +235,7 @@ const fakeCollection = (name: string): FakeCollection => {
 }
 
 useDb({
-  withTransaction: async (body) => body({} as ClientSession),
+  withTransaction: async (body) => body({ inTransaction: () => true } as unknown as ClientSession),
   db: () => ({ collection: fakeCollection }),
 })
 

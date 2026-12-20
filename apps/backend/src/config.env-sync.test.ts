@@ -260,6 +260,13 @@ describe('.env.example ⇄ config module sync', () => {
     expect(readFileSync(ENV_EXAMPLE_PATH, 'utf8')).toMatch(/^MEXERICA_AI_GATEWAY_L2_PRUNE=false$/m)
   })
 
+  test('documents the stable prefix rollout flag with its disabled default', () => {
+    expect(configEnvKeys().has('MEXERICA_AI_GATEWAY_STABLE_PREFIX')).toBe(true)
+    expect(readFileSync(ENV_EXAMPLE_PATH, 'utf8')).toMatch(
+      /^MEXERICA_AI_GATEWAY_STABLE_PREFIX=false$/m,
+    )
+  })
+
   test('every config-module env key is documented in .env.example', () => {
     const undocumented = [...configEnvKeys()]
       .filter((k) => !INFRA_ALLOWLIST.has(k))
@@ -363,11 +370,19 @@ test('the remote file program reads only the selected runtime environment', () =
   const source = stripComments(
     readFileSync(join(SRC_DIR, 'lib/claude-code-preview/runtime-file-program.ts'), 'utf8'),
   ).trim()
-  const match =
-    /^export const RUNTIME_FILE_LIMIT = \d+ \* \d+\s+export const RUNTIME_FILE_OUTPUT_MAX = \d+ \* \d+\s+export const RUNTIME_FILE_PROGRAM = String\.raw`([^`]*)`$/su.exec(
-      source,
-    )
+  const match = /^(.*?)export const RUNTIME_FILE_PROGRAM = String\.raw`([^`]*)`$/su.exec(source)
 
   expect(match).not.toBeNull()
-  expect(match?.[1]?.replaceAll('${RUNTIME_FILE_LIMIT}', '')).not.toContain('${')
+  const declaration =
+    /^export const (?:RUNTIME_FILE_LIMIT|RUNTIME_FILE_OUTPUT_MAX|MANIFEST_MAX_[A-Z_]+) = [0-9 *]+$/u
+
+  expect(
+    match?.[1]
+      ?.trim()
+      .split('\n')
+      .every((line) => declaration.test(line.trim())),
+  ).toBe(true)
+  expect(
+    match?.[2]?.replaceAll('${RUNTIME_FILE_LIMIT}', '').replace(/\$\{MANIFEST_MAX_[A-Z_]+\}/gu, ''),
+  ).not.toContain('${')
 })

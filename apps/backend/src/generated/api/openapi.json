@@ -16872,6 +16872,9 @@
                                 "type": "number"
                               },
                               "payloadFilters": {},
+                              "webhookAuthMode": {
+                                "type": "string"
+                              },
                               "credentialMode": {
                                 "type": "string"
                               },
@@ -16944,6 +16947,9 @@
                                 "type": "number"
                               },
                               "payloadFilters": {},
+                              "webhookAuthMode": {
+                                "type": "string"
+                              },
                               "credentialMode": {
                                 "type": "string"
                               },

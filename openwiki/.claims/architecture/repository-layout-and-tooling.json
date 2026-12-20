@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:af6b0520b48da32c5e8efd0625c0a168d2f337e27e5ba1aaca7e4debb5ff6dc6"
+          "version": "repo-file-v1:sha256:e034778f2a0f5fb1724ee631918b2dbf3bd5451ac1928fd0d7ca5704a7a9e37c"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:af6b0520b48da32c5e8efd0625c0a168d2f337e27e5ba1aaca7e4debb5ff6dc6"
+          "version": "repo-file-v1:sha256:e034778f2a0f5fb1724ee631918b2dbf3bd5451ac1928fd0d7ca5704a7a9e37c"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
+          "version": "repo-file-v1:sha256:b731d355ed287e506da5c2ec4e9acdce3045865c1dcd805187de27445b365c70"
         }
       ]
     },

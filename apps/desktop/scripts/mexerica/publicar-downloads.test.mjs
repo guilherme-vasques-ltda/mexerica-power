@@ -13,6 +13,7 @@ import {
   blockmapSize,
   CLI_TARGETS,
   cliPlan,
+  desktopFilesPlan,
   desktopPlan,
   newer,
   put,
@@ -616,4 +617,31 @@ test('the WhatsApp bridge pin is read from the app source as formatted', () => {
   assert.match(pin.version, /^\d+\.\d+\.\d+$/u)
   assert.match(pin.hostSha256, /^[a-f0-9]{64}$/u)
   assert.match(pin.licenseSha256, /^[a-f0-9]{64}$/u)
+})
+
+test('desktop-files sends the files of a newer release and leaves the feeds alone', async () => {
+  Object.assign(process.env, env)
+  const dir = release(goodFeed, {
+    'Mexerica-1.2.3-arm64.zip': zip,
+    'Mexerica-1.2.3-arm64.zip.blockmap': zipMap,
+  })
+  const site = bucket({
+    'desktop/stable/latest-mac.yml': { body: 'version: 1.2.2\n', etag: '"live"' },
+  })
+  const plan = await desktopFilesPlan(dir, site.send)
+
+  assert.deepEqual(plan.feeds, [])
+  assert.deepEqual(
+    plan.files.map((f) => f.key),
+    ['desktop/stable/Mexerica-1.2.3-arm64.zip', 'desktop/stable/Mexerica-1.2.3-arm64.zip.blockmap'],
+  )
+  assert.ok(plan.files.every((f) => !f.key.endsWith('.sig')))
+  assert.ok(site.requests.every((r) => r.method === 'GET'))
+
+  site.objects['desktop/stable/latest-mac.yml'] = {
+    body: 'version: 1.2.3\nother: feed\n',
+    etag: '"x"',
+  }
+  await assert.rejects(desktopFilesPlan(dir, site.send), /1\.2\.3 is already published/u)
+  rmSync(dir, { recursive: true, force: true })
 })

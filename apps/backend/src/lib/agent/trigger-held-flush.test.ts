@@ -4,11 +4,14 @@ import { ObjectId } from 'mongodb'
 import { useDb } from '@/lib/test/doubles/db'
 import { useTriggerExecutor } from '@/lib/test/doubles/trigger-executor'
 
+import { wrapHeldDelivery } from './trigger-held-claim'
+
 import type { AgentTrigger } from './trigger-db'
 
 let stored: Partial<AgentTrigger> | undefined
 let windowOpen = true
 const fires: unknown[] = []
+const fireOptions: Record<string, unknown>[] = []
 const kinds: unknown[] = []
 const reflushes: number[] = []
 
@@ -23,6 +26,7 @@ useDb({
 useTriggerExecutor({
   fireTrigger: (_trigger, payload, options) => {
     fires.push(payload)
+    if (options) fireOptions.push(options)
     kinds.push(options?.runKind)
 
     return Promise.resolve({ sessionId: 's', run: Promise.resolve() })
@@ -41,6 +45,7 @@ function held(heldDeliveries: unknown[], enabled = true): Partial<AgentTrigger> 
 
 beforeEach(() => {
   fires.length = 0
+  fireOptions.length = 0
   kinds.length = 0
   reflushes.length = 0
   windowOpen = true
@@ -85,5 +90,51 @@ describe('flushHeldDeliveries', () => {
 
     expect(fires).toEqual([])
     expect(reflushes).toHaveLength(1)
+  })
+
+  test('preserves metadata on a single held envelope and exposes deliveryIds[] when coalesced', async () => {
+    stored = held([
+      wrapHeldDelivery({ n: 1 }, { source: 'github', event: 'push', deliveryId: 'gh-1' }),
+    ])
+    await flushHeldDeliveries(String(stored._id), enqueue)
+
+    expect(fires).toEqual([{ n: 1 }])
+    expect(fireOptions[0]).toEqual({
+      runKind: 'webhook',
+      webhookSource: 'github',
+      webhookEvent: 'push',
+      deliveryId: 'gh-1',
+    })
+
+    fires.length = 0
+    fireOptions.length = 0
+    stored = held([
+      wrapHeldDelivery({ n: 1 }, { source: 'github', event: 'push', deliveryId: 'gh-1' }),
+      wrapHeldDelivery({ n: 2 }, { source: 'stripe', event: 'charge.paid', deliveryId: 'evt-2' }),
+    ])
+    await flushHeldDeliveries(String(stored._id), enqueue)
+
+    expect(fires).toEqual([
+      { coalesced: 2, deliveries: [{ n: 1 }, { n: 2 }], deliveryIds: ['gh-1', 'evt-2'] },
+    ])
+    expect(fireOptions[0]).toEqual({
+      runKind: 'webhook',
+      deliveryIds: ['gh-1', 'evt-2'],
+    })
+  })
+
+  test('prevents raw payload with __held key from spoofing held metadata', async () => {
+    const spoofed = {
+      __held: true,
+      __heldAt: '2026-12-17T00:00:00.000Z',
+      payload: { real: false },
+      meta: { source: 'spoof', deliveryId: 'evil-id' },
+    }
+
+    stored = held([wrapHeldDelivery(spoofed)])
+    await flushHeldDeliveries(String(stored._id), enqueue)
+
+    expect(fires).toEqual([spoofed])
+    expect(fireOptions[0]).toEqual({ runKind: 'webhook' })
   })
 })
