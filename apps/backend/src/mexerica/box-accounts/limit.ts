@@ -77,7 +77,7 @@ function dayOf(now: Date) {
 }
 
 /** The account's usage today: a new day starts empty, a reservation older than PENDING_MS ends. */
-function usageToday(account: BoxAccount, now: Date): BoxAccountUsage & { usd: number } {
+export function usageToday(account: BoxAccount, now: Date): BoxAccountUsage & { usd: number } {
   const { day } = dayOf(now)
   const usage = account.usage
   const same = usage?.day === day
@@ -95,7 +95,7 @@ function usageToday(account: BoxAccount, now: Date): BoxAccountUsage & { usd: nu
 type Support = NonNullable<ReturnType<AccountLimitDeps['drivers']['boxDriver']>>['account']
 
 /** `hours` of `size`; undefined when the size or its price is unknown. */
-async function projectedUsd(support: Support, size: string | undefined, hours: number) {
+export async function projectedUsd(support: Support, size: string | undefined, hours: number) {
   if (size === undefined) return undefined
   const price = await support?.priceUsdPerHour?.(size).catch(() => undefined)
 
@@ -122,22 +122,27 @@ async function operation(
   return { now, support, creates, usd: await projectedUsd(support, spend.size, hours) }
 }
 
+/** Hours today of a machine from before today: midnight until it ends, stops or the day does. */
+export function hoursToday(machine: CloudMachine, now: Date) {
+  const { start, end } = dayOf(now)
+  const stop = machine.endingAt ?? machine.expiresAt ?? end
+
+  return machine.createdAt < start ? hoursBetween(start, stop < end ? stop : end) : 0
+}
+
 /**
  * What the account's machines from before today run up today, which the provider may not have
- * reported yet: each one active or ending, from midnight until it ends, stops automatically or the
- * day does. Undefined when any active machine's price is unknown.
+ * reported yet. Undefined when any active machine's price is unknown.
  */
 async function carriedOverUsd(
   machines: CloudMachine[],
   support: Support,
   now: Date,
 ): Promise<number | undefined> {
-  const { start, end } = dayOf(now)
   let total = 0
 
   for (const machine of machines) {
-    const stop = machine.endingAt ?? machine.expiresAt ?? end
-    const hours = machine.createdAt < start ? hoursBetween(start, stop < end ? stop : end) : 0
+    const hours = hoursToday(machine, now)
 
     if (machine.endingAt && hours === 0) continue
     const usd = await projectedUsd(support, machine.size, hours)
@@ -174,23 +179,36 @@ async function costFits(
   return spent + usage.usd + carried + op.usd <= cap
 }
 
-/** Adds `op` to the day's usage; false when another reservation got there first. */
-function record(
-  deps: AccountLimitDeps,
-  account: BoxAccount,
+/** The day's usage with `op` added. */
+function withOperation(
   usage: ReturnType<typeof usageToday>,
   op: Awaited<ReturnType<typeof operation>>,
-) {
+): BoxAccountUsage {
   const unmeasured = usage.unmeasured === true || op.usd === undefined
 
-  return deps.reserve(account, {
+  return {
     day: usage.day,
     creates: usage.creates + op.creates,
     usd: usage.usd + (op.usd ?? 0),
     ...(unmeasured ? { unmeasured } : {}),
     pending: op.creates ? [...usage.pending, op.now] : usage.pending,
     rev: usage.rev + 1,
-  })
+  }
+}
+
+/** Stores the account's next usage, reading it again while another write gets there first. */
+export async function reserveOnAccount(
+  deps: AccountLimitDeps,
+  where: { teamId: string; provider: string; accountId?: string },
+  next: (account: BoxAccount) => Promise<BoxAccountUsage>,
+): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const account = accountFor(await deps.accounts(where.teamId, where.provider), where.accountId)
+
+    if (!account) return
+    if (await deps.reserve(account, await next(account))) return
+  }
+  throw new AppError(503, 'box_account_busy', 'The account is busy. Try again in a moment.')
 }
 
 const SPENDING = ['create', 'fork', 'resize', 'extend']
@@ -223,7 +241,7 @@ async function fits(
   }
   if (!(await costFits(account, machines, usage, op))) return false
 
-  return record(deps, account, usage, op)
+  return deps.reserve(account, withOperation(usage, op))
 }
 
 async function decide(
@@ -270,14 +288,12 @@ export function accountUse(deps: AccountLimitDeps = defaultAccountLimitDeps()) {
     spend: BoxSpend = {},
   ): Promise<void> => {
     if (provider === 'instabox' || !SPENDING.includes(action)) return
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const account = accountFor(await deps.accounts(ctx.teamId, provider), spend.accountId)
+    const where = { teamId: ctx.teamId, provider, accountId: spend.accountId }
 
-      if (!account) return
+    await reserveOnAccount(deps, where, async (account) => {
       const op = await operation(deps, account, provider, action, spend)
 
-      if (await record(deps, account, usageToday(account, op.now), op)) return
-    }
-    throw new AppError(503, 'box_account_busy', 'The account is busy. Try again in a moment.')
+      return withOperation(usageToday(account, op.now), op)
+    })
   }
 }
