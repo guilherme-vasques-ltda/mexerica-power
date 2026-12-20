@@ -84,7 +84,7 @@ export function mountSpeechRoute(
     options?: { limit?: number; bot?: OwnedBot; reserve?: () => Promise<void> },
   ) => {
     let accepted = false
-    let ok = false
+    let audio: Awaited<ReturnType<typeof synthesize>> | undefined
     const { provider, userId } = stored
     const key = deps.sealer.open(stored.secret)
     const requestId = randomUUID()
@@ -92,9 +92,11 @@ export function mountSpeechRoute(
       accepted = true
     })
 
+    await options?.reserve?.()
+    const at = deps.now()
+
     try {
-      await options?.reserve?.()
-      const audio = await synthesize(
+      audio = await synthesize(
         provider,
         key,
         text,
@@ -103,8 +105,6 @@ export function mountSpeechRoute(
         options?.limit ?? SPEECH_MAX_AUDIO_BYTES,
         choice,
       ).catch(route.markIfRefused(stored))
-
-      ok = true
 
       return audio
     } finally {
@@ -116,9 +116,9 @@ export function mountSpeechRoute(
           model: choice.model,
           payerUserId: userId,
           ...(options?.bot ? { teamId: options.bot.teamId, botId: options.bot.botId } : {}),
-          units: { chars: text.length },
-          ok,
-          at: deps.now(),
+          units: { chars: text.length, ...audio?.usage },
+          ok: Boolean(audio),
+          at,
         })
     }
   }

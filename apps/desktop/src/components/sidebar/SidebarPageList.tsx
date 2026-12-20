@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/LifecycleFilterSwitch'
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
 import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
@@ -19,7 +20,7 @@ import { SidebarSectionHeading } from './SidebarSectionHeading'
 import { taskPageSections } from './task-page-sections'
 import { useTaskReflow } from './useTaskReflow'
 
-import type { Item, Section } from './types'
+import type { Item, Section, SidebarLifecycle } from './types'
 import type { ComponentProps, UIEventHandler } from 'react'
 
 export function SidebarPageList({
@@ -27,11 +28,13 @@ export function SidebarPageList({
   sections,
   listProps,
   onScroll,
+  lifecycle,
 }: {
   page: 0 | 1
   sections: Section[]
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
+  lifecycle?: SidebarLifecycle
 }) {
   const taskList = useRef<HTMLElement | null>(null)
   const sessions = useBotSections(listProps.scope.teamId)
@@ -129,6 +132,11 @@ export function SidebarPageList({
           </div>
         )}
       </div>
+      {lifecycle?.enabled && (
+        <div className="flex shrink-0 px-2.5 pb-1.5">
+          <LifecycleFilterSwitch compact value={lifecycle.filter} onChange={lifecycle.setFilter} />
+        </div>
+      )}
       <nav
         ref={taskList}
         onScroll={onScroll}
@@ -149,7 +157,12 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
-            {content(t('No Bots yet'), hasItems)}
+            {content(
+              lifecycle?.enabled && lifecycle.filter !== 'active'
+                ? t('No conversations to show.')
+                : t('No Bots yet'),
+              hasItems,
+            )}
           </SidebarBotPins>
         ) : (
           <div className="shrink-0">
@@ -159,7 +172,9 @@ export function SidebarPageList({
               onSelect={listProps.onSelect}
             />
             {content(
-              t('No tasks yet'),
+              lifecycle?.enabled && lifecycle.filter !== 'active'
+                ? t('No tasks to show.')
+                : t('No tasks yet'),
               subtasks.length > 0 || shown.some((section) => section.items.length > 0),
             )}
           </div>

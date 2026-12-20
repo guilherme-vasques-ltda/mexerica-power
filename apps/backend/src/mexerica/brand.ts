@@ -1,5 +1,7 @@
 import { withoutObjectLinks } from './external-refs.ts'
 
+export { appLink } from './app-link.ts'
+
 export const BRAND_NAME = 'Mexerica'
 export const PLUGINS_BRAND_NAME = `${BRAND_NAME} Plugins`
 export const downloadPage: { url?: string } = {}

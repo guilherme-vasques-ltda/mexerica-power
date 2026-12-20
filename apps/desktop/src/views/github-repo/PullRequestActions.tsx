@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { CopyPromptLinkButton } from '../../mexerica/prompt-link/CopyPromptLinkButton'
 
 import type {
   GithubCliResult,
@@ -112,6 +113,18 @@ export function PullRequestActions({
       </div>
 
       <div className="space-y-2 p-3">
+        <div className="flex justify-end">
+          <CopyPromptLinkButton
+            input={{
+              prompt: pull.title,
+              title: pull.title,
+              repo: `${pullRef.owner}/${pullRef.repo}`,
+              pr: pullRef.number,
+            }}
+            label={t('Copy request link')}
+            variant="secondary"
+          />
+        </div>
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
