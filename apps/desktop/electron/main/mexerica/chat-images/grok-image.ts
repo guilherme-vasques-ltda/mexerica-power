@@ -7,9 +7,11 @@ export const grokImageSpec = {
   credential: 'grok-api-key',
 } as const
 
+export const GROK_IMAGE_BASE = 'https://api.grok.com/v1'
+
 export const grokImageWire: ImageWire = {
   request: ({ key, model, prompt }, source) => ({
-    url: `https://api.grok.com/v1/images/${source ? 'edits' : 'generations'}`,
+    url: `${GROK_IMAGE_BASE}/images/${source ? 'edits' : 'generations'}`,
     headers: { authorization: `Bearer ${key}` },
     body: {
       model,

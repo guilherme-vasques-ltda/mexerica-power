@@ -5,7 +5,7 @@ export const CHAT_IMAGE_PRICING = 'https://developers.openai.com/api/docs/pricin
 export type ChatImageModel = (typeof CHAT_IMAGE_MODELS)[number]
 export type ChatImageScope = { teamId: string; sessionId: string }
 export type ChatImageProvider = { id: string; name: string; models: ChatImageModel[] }
-export type ChatImageAttachment = { id: string; createdAt: number }
+export type ChatImageAttachment = { id: string; createdAt: number; origin?: ChatImageOrigin }
 export type ChatImageCatalog = {
   providers: ChatImageProvider[]
   attachments: ChatImageAttachment[]
@@ -48,6 +48,7 @@ export type ChatImageDirectOption = {
   model: string
   operation: 'create' | 'edit'
 }
+export type ChatImageOrigin = Pick<ChatImageDirectOption, 'provider' | 'model' | 'operation'>
 export type ChatImageDirectPrepared =
   | {
       ok: true

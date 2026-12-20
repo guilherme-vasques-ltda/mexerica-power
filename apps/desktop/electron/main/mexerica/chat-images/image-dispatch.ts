@@ -6,6 +6,7 @@ import { requestChatImage } from './provider.ts'
 import type {
   ChatImageDraft,
   ChatImageFailure,
+  ChatImageOrigin,
   ChatImageResult,
 } from '../../../../shared/mexerica/chat-images.ts'
 import type { VisionCard } from '../vision/cards.ts'
@@ -56,10 +57,11 @@ export function createImageDispatch({
     bytes: Buffer,
     access: ChatImageAccess,
     signal: AbortSignal,
+    origin?: ChatImageOrigin,
   ): ChatImageResult {
     signal.throwIfAborted()
     try {
-      const attachment = store.save(conversation, bytes)
+      const attachment = store.save(conversation, bytes, origin)
 
       return access === 'allowed'
         ? { ok: true, attachment }
@@ -113,7 +115,11 @@ export function createImageDispatch({
 
     if (allowed === 'denied' || !(await verifiedRoute())) return unavailable
 
-    return saveAttachment(conversation, reply.bytes, allowed, signal)
+    return saveAttachment(conversation, reply.bytes, allowed, signal, {
+      provider: access.provider,
+      model: access.model,
+      operation: access.operation,
+    })
   }
 
   async function saveOpenAi(

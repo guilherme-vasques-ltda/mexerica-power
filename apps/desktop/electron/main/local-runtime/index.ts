@@ -142,6 +142,7 @@ export const vision = createVisionService({
 export const chatImages = createChatImageService({
   session: imageSession,
   cards: (owner) => visionCards(dataDir(), owner, providerKeys, imageConnections),
+  connections: imageConnections,
   authorize: chatImageAccess,
   discover: (input, signal) => providerChecks('discover', input, signal),
   store: createChatImageStore(path.join(app.getPath('userData'), 'chat-images-v1'), {

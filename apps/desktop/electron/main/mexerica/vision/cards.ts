@@ -105,6 +105,12 @@ function describe(session: VisionSession, origin: 'direct' | 'external', card: I
   }
 }
 
+export function savedDirectVisionCards(session: VisionSession, connections: ImageConnections) {
+  const direct = connections.list?.(session.userId, session.api) ?? []
+
+  return direct.map((item) => describe(session, 'direct', item))
+}
+
 export function visionCards(
   directory: string,
   session: VisionSession,

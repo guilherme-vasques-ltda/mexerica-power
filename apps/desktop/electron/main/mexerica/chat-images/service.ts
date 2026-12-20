@@ -6,6 +6,7 @@ import { createDirectImageOptions } from './direct-image-options.ts'
 import { createImageDispatch } from './image-dispatch.ts'
 import { imageDraft, imageId, imageScope } from './input.ts'
 import { abortable, imageModelCatalog } from './models.ts'
+import { savedImageOffers } from './saved-offers.ts'
 import { imageConversation } from './store.ts'
 
 import type {
@@ -18,6 +19,7 @@ import type {
   ChatImageScope,
 } from '../../../../shared/mexerica/chat-images.ts'
 import type { SignedIn } from '../../../account-request.ts'
+import type { ImageConnections } from '../image-connections.ts'
 import type { VisionCard } from '../vision/cards.ts'
 import type { ChatImageAccess } from './access.ts'
 import type { DirectImageOffer } from './direct-offers.ts'
@@ -38,6 +40,7 @@ export type ChatImageServiceOptions = {
   cards: (owner: Owner) => VisionCard[]
   authorize: (owner: Owner, scope: ChatImageScope) => Promise<ChatImageAccess>
   discover: ChatImageDiscovery
+  connections?: ImageConnections
   directOffers?: (
     owner: Owner,
     scope: ChatImageScope,
@@ -71,11 +74,13 @@ export function createChatImageService({
   cards,
   authorize,
   discover,
-  directOffers,
+  connections,
   store,
   send = fetch,
   now = () => performance.now(),
   timeoutMs = 120_000,
+  directOffers = connections &&
+    ((owner, _scope, signal) => savedImageOffers(connections, owner, signal, send)),
 }: ChatImageServiceOptions) {
   const pending = new Map<number, Job>()
   const active = new Map<number, Job>()
