@@ -164,7 +164,7 @@ async function turn({ model, protocol, origin, tools }) {
           onPayload: (payload) => ({
             ...payload,
             parallel_tool_calls: false,
-            ...(catalog?.reasoning && { include: ['reasoning.encrypted_content'] }),
+            include: ['reasoning.encrypted_content'],
           }),
           onProviderStreamEvent: responsesEvents(),
         }),

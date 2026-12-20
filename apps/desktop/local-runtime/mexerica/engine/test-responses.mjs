@@ -8,7 +8,7 @@ import { EngineHost } from '../../../electron/main/mexerica/engine/host.ts'
 
 const baseUrl = 'https://api.openai.com/v1'
 const key = 'sk-synthetic-test-value'
-const model = 'gpt-6.3-astra'
+const catalogModel = 'gpt-6.3-astra'
 const name = 'list_projects'
 const encrypted = 'opaque-reasoning-fixture'
 const finish = (output) => ({
@@ -78,7 +78,7 @@ function sse(events, beforeEnd) {
   )
 }
 
-function setup(t, file, upstream, run = async () => 'No projects') {
+function setup(t, file, upstream, run = async () => 'No projects', model = catalogModel) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-responses-'))
   const store = new Map()
   const sent = []
@@ -237,6 +237,77 @@ export function responsesSessions(file) {
       assert.equal(await usage(), 15)
       assert.ok(!JSON.stringify(sent[3]).includes(encrypted))
       assert.ok(!JSON.stringify(sent[3]).includes('First user message'))
+    },
+  )
+
+  test(
+    'OpenAI Responses replays reasoning from outside the Pi catalog around a tool call',
+    { timeout: 30000 },
+    async (t) => {
+      const reasoning = {
+        type: 'reasoning',
+        id: 'rs_unknown_model',
+        encrypted_content: encrypted,
+        summary: [],
+      }
+      const call = functionCall()
+      let calls = 0
+      const { sent, chunks, connect, turn } = setup(
+        t,
+        file,
+        (body, _, index) => {
+          if (index === 1) return sse([...itemEvents(reasoning), finish([reasoning])])
+          assert.equal(
+            body.input.find((item) => item.type === 'reasoning')?.encrypted_content,
+            encrypted,
+          )
+          if (index === 2) return sse([...itemEvents(call), finish([call])])
+
+          assert.ok(
+            body.input.some(
+              (item) =>
+                item.type === 'function_call_output' &&
+                item.call_id === call.call_id &&
+                item.output === 'Project result',
+            ),
+          )
+
+          return sse(message('unknown_model', ['continued']))
+        },
+        async (args) => {
+          assert.deepEqual(args, { filter: 'shared' })
+          calls++
+
+          return 'Project result'
+        },
+        'future-reasoning-fixture',
+      )
+
+      await connect()
+      await turn('Start with the unlisted model')
+      await turn('Continue with a tool')
+      assert.equal(sent.length, 3)
+      assert.equal(calls, 1)
+      assert.deepEqual(chunks, ['continued'])
+    },
+  )
+
+  test(
+    'OpenAI Responses accepts text-only output without a reasoning item',
+    { timeout: 30000 },
+    async (t) => {
+      const { sent, chunks, connect, turn } = setup(
+        t,
+        file,
+        () => sse(message('plain', ['plain text'])),
+        undefined,
+        'gpt-4.1-mini',
+      )
+
+      await connect()
+      await turn('Respond with plain text')
+      assert.equal(sent.length, 1)
+      assert.deepEqual(chunks, ['plain text'])
     },
   )
 
