@@ -1,7 +1,6 @@
 import { readBinding } from './bindings.ts'
 import { engineProfile, scopeOf } from './profile.ts'
 
-import type { LocalEngine } from '../../../../src/mexerica/engine/contract.ts'
 import type { KeyStore } from '../compatible-connection.ts'
 import type { GoogleAccessContext } from '../google-access.ts'
 import type { Identity } from './profile.ts'
@@ -10,7 +9,8 @@ type Options = {
   root: string
   keys: KeyStore
   identity: () => Identity | null
-  catalog: () => LocalEngine | undefined
+  catalog: () =>
+    { profiles: readonly { instanceId: string; card: string; primary?: true }[] } | undefined
 }
 
 const googleBase = 'https://generativelanguage.googleapis.com/v1beta/openai'
