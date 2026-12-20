@@ -68,7 +68,6 @@ done <<<"$lidas"
 declare -A desligadas=(
   [MEXERICA_BERGA_AUTOPILOT_AUTO]='respostas automaticas do Berga Autopilot'
   [MEXERICA_ENGINE_ENABLED]='Mexerica Engine'
-  [MEXERICA_OPENAI_ASYNC]='tarefas privadas de texto na OpenAI'
 )
 for flag in "${!desligadas[@]}"; do
   grep -qx -- "$flag" <<<"$lidas" || continue
@@ -82,6 +81,17 @@ for flag in "${!desligadas[@]}"; do
     faltam=$((faltam + 1))
   fi
 done
+
+if grep -qx -- MEXERICA_OPENAI_ASYNC <<<"$lidas"; then
+  if ! grep -qE '^[[:space:]]+MEXERICA_OPENAI_ASYNC:[[:space:]]*\$\{MEXERICA_OPENAI_ASYNC:-true\}[[:space:]]*$' "$root/deploy/mexerica/docker-compose.override.yml"; then
+    echo 'receita nao liga por padrao: MEXERICA_OPENAI_ASYNC'
+    faltam=$((faltam + 1))
+  fi
+  if [[ -f $root/deploy/mexerica/env.exemplo ]] && ! grep -qx 'MEXERICA_OPENAI_ASYNC=true' "$root/deploy/mexerica/env.exemplo"; then
+    echo 'exemplo nao liga por padrao: MEXERICA_OPENAI_ASYNC'
+    faltam=$((faltam + 1))
+  fi
+fi
 
 # Listas lidas com optionalList('NOME') que ligam, limitam ou desligam uma funcao.
 # Sem elas no override, o .env nao chega ao conteiner e a funcao fica no padrao do
