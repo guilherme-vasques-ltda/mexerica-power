@@ -28,6 +28,7 @@ import './agent/routes-auto-mode'
 import './agent/routes-devices'
 import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
+import '@/mexerica/conversation-lifecycle/routes'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
