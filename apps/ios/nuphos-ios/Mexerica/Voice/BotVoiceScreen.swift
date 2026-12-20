@@ -273,7 +273,7 @@ struct BotVoiceScreen<Intro: View, Account: View>: View {
     @State private var area: BotVoiceArea = .readAloud
 
     var body: some View {
-        List {
+        VoiceSettingsList {
             intro()
 
             Section {

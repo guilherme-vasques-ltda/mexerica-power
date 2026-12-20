@@ -1,14 +1,13 @@
-import clsx from 'clsx'
-import { ChevronDown, Plus } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { providerMarkFor } from '../../connect-ai/logos/marks'
-import { ProviderLogo } from '../../connect-ai/logos/ProviderLogo'
+import { ProviderMark } from '../../connect-ai/logos/ProviderLogo'
 import { voiceKeyPageLabel } from '../key-test'
-import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from '../providers'
+import { VOICE_PROVIDER_INFO } from '../providers'
 import { retentionText, TRANSCRIPTION_KEY_PAGES, TRANSCRIPTION_NAMES } from '../transcription-names'
 import { SavedTranscriptionKeys } from '../TranscriptionSettings'
 import {
@@ -20,89 +19,13 @@ import {
 } from '../use-voice'
 import { VoiceKeyRow } from '../VoiceKeys'
 
+import { AccountRow } from './AccountRow'
 import { keyUses } from './voice-blocks'
 
 import type { VoiceCapabilities } from '../contract'
 import type { VoiceKeyTestResult } from '../key-test'
-import type { SavedKey } from '../saved-keys'
 import type { TranscriptionProvider } from '../transcription'
 import type { ReactNode } from 'react'
-
-function AccountRow({
-  provider,
-  name,
-  uses,
-  status,
-  open,
-  onToggle,
-  children,
-}: {
-  provider: string
-  name: string
-  uses: string[]
-  status: SavedKey<string>['status'] | undefined
-  open: boolean
-  onToggle: () => void
-  children: ReactNode
-}) {
-  const id = useId()
-  const logo = providerMarkFor(provider)
-
-  return (
-    <li>
-      <Button
-        variant="ghost"
-        className="h-auto w-full justify-between whitespace-normal rounded-lg px-3 py-2 text-start"
-        aria-expanded={open}
-        aria-controls={id}
-        aria-labelledby={`${id}-name`}
-        aria-describedby={open ? `${id}-uses` : `${id}-uses ${id}-status`}
-        onClick={onToggle}
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          {logo ? (
-            <ProviderLogo id={logo} />
-          ) : (
-            <span
-              aria-hidden
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-[14px] font-semibold text-primary"
-            >
-              {name.slice(0, 1)}
-            </span>
-          )}
-          <span className="min-w-0">
-            <span id={`${id}-name`} className="block text-[14px] text-primary">
-              {name}
-            </span>
-            <span id={`${id}-uses`} className="block text-[12px] font-normal text-secondary">
-              {uses.length
-                ? t('Used for: {uses}', { uses: uses.join(', ') })
-                : t('Nothing on this server uses it yet.')}
-            </span>
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2">
-          {!open && (
-            <span
-              id={`${id}-status`}
-              className={clsx(
-                'text-[12px]',
-                status === 'ok' && 'text-success',
-                status === 'invalid' && 'text-warning',
-              )}
-            >
-              {voiceKeyStatusText(status, undefined, true)}
-            </span>
-          )}
-          <ChevronDown aria-hidden className={clsx('size-4', open && 'rotate-180')} />
-        </span>
-      </Button>
-      <div id={id} hidden={!open}>
-        {open && <div className="space-y-2 px-3 pb-3 pt-1">{children}</div>}
-      </div>
-    </li>
-  )
-}
 
 function KeyListStatus({
   error,
@@ -144,10 +67,12 @@ export function ConnectedAccounts({
   userId,
   voice,
   removable,
+  showMarks = false,
 }: {
   userId: string
   voice: VoiceCapabilities
   removable: ReactNode
+  showMarks?: boolean
 }) {
   const query = useVoiceKeysQuery(userId, voice.keys.length > 0)
   const transcription = useTranscriptionCapabilities(userId)
@@ -169,6 +94,18 @@ export function ConnectedAccounts({
     transcriptionKeys.data?.filter((key) => !transcriptionProviders.includes(key.provider)) ?? []
   const toggle = (provider: string) =>
     setSelected((current) => (current === provider ? undefined : provider))
+  const connected = [
+    ...voice.keys
+      .filter((provider) =>
+        query.data?.some((key) => key.provider === provider && key.status === 'ok'),
+      )
+      .map((provider) => ({ provider, name: VOICE_PROVIDER_INFO[provider].name })),
+    ...transcriptionProviders
+      .filter((provider) =>
+        transcriptionKeys.data?.some((key) => key.provider === provider && key.status === 'ok'),
+      )
+      .map((provider) => ({ provider, name: TRANSCRIPTION_NAMES[provider] })),
+  ]
 
   if (
     !voice.keys.length &&
@@ -180,16 +117,43 @@ export function ConnectedAccounts({
 
   return (
     <>
-      <Button
-        onClick={() => {
-          setSelected(undefined)
-          setOpen(true)
-        }}
-        aria-haspopup="dialog"
-      >
-        <Plus aria-hidden className="size-3.5" />
-        {t('Add connection')}
-      </Button>
+      <div className="flex items-center gap-3">
+        {showMarks && connected.length > 0 && (
+          <ul
+            aria-label={t('Connected services')}
+            className="hidden items-center -space-x-1 md:flex rtl:space-x-reverse"
+          >
+            {connected.map(({ provider, name }) => {
+              const mark = providerMarkFor(provider)
+
+              return (
+                <li
+                  key={provider}
+                  title={name}
+                  aria-label={name}
+                  className="grid size-[26px] place-items-center rounded-full border border-line-control bg-surface-muted text-[12px] font-semibold text-primary"
+                >
+                  {mark ? (
+                    <ProviderMark id={mark} className="size-4" />
+                  ) : (
+                    <span aria-hidden>{name.charAt(0)}</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <Button
+          onClick={() => {
+            setSelected(undefined)
+            setOpen(true)
+          }}
+          aria-haspopup="dialog"
+        >
+          <Plus aria-hidden className="size-3.5" />
+          {t('Add connection')}
+        </Button>
+      </div>
       <Modal
         open={open}
         onClose={() => setOpen(false)}

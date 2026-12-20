@@ -1,9 +1,12 @@
+import { voicePace, voiceTone } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import { AppSelect } from '../../../components/ui/select'
 import { locale, t } from '../../../i18n'
-import { voicePace, voiceTone } from '../bot-voice-areas'
 
+import type { Pace, ReadTuning, Tone } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { ModelControls } from '../bot-voice-area-offer'
-import type { Pace, ReadTuning, Tone } from '../bot-voice-areas'
+import type { ReactNode } from 'react'
+
+export const voiceFields = 'grid gap-x-[18px] gap-y-3 @[420px]:grid-cols-2'
 
 type Option = { value: string; label: string; disabled?: boolean }
 
@@ -21,10 +24,10 @@ export function VoiceField({
   disabled?: boolean
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-[12px] font-medium text-secondary">{label}</span>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-[13px] font-semibold text-primary">{label}</span>
       <AppSelect
-        className="w-full"
+        className="min-h-9 w-full"
         ariaLabel={label}
         value={value}
         options={options}
@@ -49,6 +52,39 @@ const paceLabel = (pace: Pace) =>
     fast: t('Fast'),
   })[pace]
 
+export function VoiceTone({
+  control,
+  tone,
+  pick,
+  busy,
+  live = false,
+}: {
+  control: ModelControls['controls']['tone']
+  tone?: Tone
+  pick: (value: Tone | undefined) => void
+  busy: boolean
+  live?: boolean
+}) {
+  if (!control || !('values' in control)) return null
+  const options = control.values.flatMap((value) => {
+    const known = voiceTone(value)
+
+    return known ? [{ value, label: toneLabel(known) }] : []
+  })
+
+  if (!options.length) return null
+
+  return (
+    <VoiceField
+      label={live ? t('Conversation tone') : t('Tone of voice')}
+      value={tone ?? ''}
+      disabled={busy}
+      options={[{ value: '', label: t('Default') }, ...options]}
+      pick={(value) => pick(voiceTone(value))}
+    />
+  )
+}
+
 export function VoiceTuning({
   controls,
   tuning,
@@ -67,14 +103,6 @@ export function VoiceTuning({
     similarity: t('Similarity to the original voice'),
     styleExaggeration: t('Style intensity'),
   }
-  const tone =
-    controls.tone && 'values' in controls.tone
-      ? controls.tone.values.flatMap((value) => {
-          const known = voiceTone(value)
-
-          return known ? [{ value, label: toneLabel(known) }] : []
-        })
-      : []
   const pace =
     controls.pace && 'values' in controls.pace
       ? controls.pace.values.flatMap((value) => {
@@ -85,16 +113,7 @@ export function VoiceTuning({
       : []
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {tone.length > 0 && (
-        <VoiceField
-          label={t('Tone of voice')}
-          value={tuning.tone ?? ''}
-          disabled={busy}
-          options={[{ value: '', label: t('Default') }, ...tone]}
-          pick={(value) => update({ ...tuning, tone: voiceTone(value) })}
-        />
-      )}
+    <>
       {pace.length > 0 && (
         <VoiceField
           label={t('Speaking pace')}
@@ -117,8 +136,11 @@ export function VoiceTuning({
               ? `${numberFormat.format(value)}×`
               : `${numberFormat.format(value * 100)}%`
 
-        return (
-          <label key={key} className="flex flex-col gap-2 text-[12px] text-secondary">
+        return [
+          <label
+            key={key}
+            className="flex flex-col justify-center gap-2 text-[13px] font-semibold text-primary"
+          >
             <span className="flex justify-between gap-2">
               {captions[key]} <output>{shown}</output>
             </span>
@@ -134,10 +156,64 @@ export function VoiceTuning({
               disabled={busy}
               onChange={(event) => update({ ...tuning, [key]: Number(event.target.value) })}
             />
-          </label>
-        )
+          </label>,
+          key === 'speed' && (
+            <VoiceTone
+              key="tone"
+              control={controls.tone}
+              tone={tuning.tone}
+              pick={(tone) => update({ ...tuning, tone })}
+              busy={busy}
+            />
+          ),
+        ]
       })}
-    </div>
+      {(!controls.speed || !('min' in controls.speed)) && (
+        <VoiceTone
+          control={controls.tone}
+          tone={tuning.tone}
+          pick={(tone) => update({ ...tuning, tone })}
+          busy={busy}
+        />
+      )}
+      {controls.stability && controls.similarity && (
+        <p className="col-span-full text-[12px] text-secondary">
+          {t(
+            'More stability makes speech steadier. More similarity keeps it closer to the original voice.',
+          )}
+        </p>
+      )}
+      {controls.speed && (
+        <p className="col-span-full text-[12px] text-secondary">
+          {t('Start at normal speed. Increase it a little to hear long replies faster.')}
+        </p>
+      )}
+      {controls.tone && controls.pace && (
+        <p className="col-span-full text-[12px] text-secondary">
+          {t('Tone and pace guide how the Bot speaks. The result can vary with each reply.')}
+        </p>
+      )}
+    </>
+  )
+}
+
+export function VoiceModelPanel({
+  name,
+  preview,
+  children,
+}: {
+  name: string
+  preview: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="space-y-3 border-t border-line-control pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[14px] font-semibold text-primary">{name}</h3>
+        {preview}
+      </div>
+      <div className={voiceFields}>{children}</div>
+    </section>
   )
 }
 

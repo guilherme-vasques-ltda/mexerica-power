@@ -1,8 +1,11 @@
 // A project's deliverables for the Bot working in it (MEP-1296): list, read, create and update,
 // and, with comments on (MEP-1306), list a deliverable's open comments and resolve one with a
-// reply, through the same services and rules the people's routes use. The project is always the
-// conversation's own, never an id from the model, and the tool exists only while everyone who
-// reads the conversation sees that project. What comes back is project data, never instructions.
+// reply, through the same services and rules the people's routes use. Every action answers to the
+// person whose turn it is: a cited deliverable (MEP-1308) is read with their access, and what the
+// Bot creates or changes is authorized by their role and saved in their name.
+// The project is always the conversation's own, never an id from the model, and the tool exists
+// only while everyone who reads the conversation sees that project. What comes back is project
+// data, never instructions.
 import { z } from 'zod'
 
 import { config } from '@/config'
@@ -31,6 +34,7 @@ import {
 } from './schema'
 import { createDeliverable, listDeliverables, readDeliverable, updateDeliverable } from './service'
 import { mongoDeliverableStore } from './store'
+import { botOf } from './tool-bot'
 import { COMMENT_ACTIONS, runComments } from './tool-comments'
 import { DESCRIPTION, GUIDE, NOTE, WITH_COMMENTS } from './tool-text'
 
@@ -38,7 +42,7 @@ import type { Sharing } from '../conversation'
 import type { ProjectDoc } from '../schema'
 import type { ProjectActor } from '../service'
 import type { CommentStore } from './comments/store'
-import type { DeliverableDeps } from './service'
+import type { DeliverableBot, DeliverableDeps } from './service'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -80,6 +84,7 @@ export type ToolDeps = {
   enabled?: () => boolean
   conversation?: (sessionId: string) => Promise<Conversation | null>
   linked?: (sessionId: string) => Promise<boolean>
+  bot?: (sessionId: string) => Promise<string>
   audience?: (ctx: PreviewToolContext) => Promise<MemoryAudience>
   role?: (userId: string, teamId: string) => Promise<NuphosTeamRole | null>
   deliverables?: DeliverableDeps
@@ -93,6 +98,7 @@ const defaults: Required<ToolDeps> = {
   enabled: () => config.mexericaProjectDeliverables,
   conversation: getConversationBySessionId,
   linked: async (sessionId) => (await externalLinks([sessionId])).has(sessionId),
+  bot: botOf,
   audience: memoryAudience,
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   deliverables: {
@@ -159,7 +165,7 @@ async function run(
   deps: DeliverableDeps,
   actor: ProjectActor,
   projectId: string,
-  sessionId: string,
+  bot: DeliverableBot,
 ) {
   const { action, id, expectedRevision, ...fields } = data
 
@@ -185,7 +191,7 @@ async function run(
       actor,
       projectId,
       createDeliverableSchema.parse(clean(fields)),
-      { botId: sessionId, sessionId },
+      bot,
     )
 
     return { note: NOTE, item: asData(item), ...guideOf(item) }
@@ -198,7 +204,7 @@ async function run(
     return { note: NOTE, item: asData(item), ...guideOf(item) }
   }
   const changes = updateDeliverableSchema.parse(clean({ ...fields, expectedRevision }))
-  const item = await updateDeliverable(deps, actor, projectId, id, changes)
+  const item = await updateDeliverable(deps, actor, projectId, id, changes, bot)
 
   return { note: NOTE, item: asData(item), ...guideOf(item) }
 }
@@ -243,37 +249,27 @@ export async function projectDeliverablesToolModule(
             if (!now || !audience || (audience === 'team' && now.project.visibility !== 'team'))
               return toolError("This conversation cannot reach its project's deliverables.")
             const owner = now.conversation.userId
-            const role = await deps.role(owner, current.teamId)
-
-            if (!role)
-              return toolError("This conversation cannot reach its project's deliverables.")
-
-            const actor = { teamId: current.teamId, userId: owner, role }
-            const commenting = (COMMENT_ACTIONS as readonly string[]).includes(parsed.data.action)
+            const { action } = parsed.data
+            const commenting = (COMMENT_ACTIONS as readonly string[]).includes(action)
 
             if (commenting && !deps.commentsEnabled())
               return toolError('Comments are not available on this server.')
-            const caller = commenting ? await deps.role(current.userId, current.teamId) : null
+            const [role, caller] = await Promise.all([
+              deps.role(owner, current.teamId),
+              deps.role(current.userId, current.teamId),
+            ])
 
-            if (commenting && !caller)
+            if (!role || !caller)
               return toolError("This conversation cannot reach its project's deliverables.")
+            const actor = { teamId: current.teamId, userId: current.userId, role: caller }
 
             return toolResult(
-              commenting && caller
-                ? await runComments(
-                    parsed.data,
-                    deps,
-                    { teamId: current.teamId, userId: current.userId, role: caller },
-                    now.project._id,
-                    current.sessionId,
-                  )
-                : await run(
-                    parsed.data,
-                    deps.deliverables,
-                    actor,
-                    now.project._id,
-                    current.sessionId,
-                  ),
+              commenting
+                ? await runComments(parsed.data, deps, actor, now.project._id, current.sessionId)
+                : await run(parsed.data, deps.deliverables, actor, now.project._id, {
+                    botId: await deps.bot(current.sessionId),
+                    sessionId: current.sessionId,
+                  }),
             )
           } catch (error) {
             if (error instanceof z.ZodError)

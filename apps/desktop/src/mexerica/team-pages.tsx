@@ -15,10 +15,16 @@ import { PluginsPage } from './plugins/PluginsPage'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
+import { DeliverableHistoryPage } from './projects-area/deliverables/DeliverableHistory'
 import { DeliverablePage } from './projects-area/deliverables/DeliverablePage'
 import { DeliverablesPage } from './projects-area/deliverables/DeliverablesPage'
+import { DeliverableTrashPage } from './projects-area/deliverables/DeliverableTrash'
 import { deliverablesPageOf } from './projects-area/deliverables/navigation'
+import { workflowsPageOf } from './projects-area/workflows/navigation'
+import { WorkflowsPage } from './projects-area/workflows/WorkflowsPage'
 import { ProjectsPage } from './projects-area/ProjectsPage'
+import { RESOURCE_MONITOR_PAGE } from './resource-monitor/contract'
+import { ResourceMonitorPage } from './resource-monitor/ResourceMonitorPage'
 import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
 import { TasksHub } from './tasks-hub/TasksHub'
 
@@ -30,6 +36,14 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   const { scope, active, currentUserId } = ctx
 
   if (scope.kind !== 'team') return undefined
+  if (active === RESOURCE_MONITOR_PAGE)
+    return (
+      <ResourceMonitorPage
+        key={`${scope.teamId}:${currentUserId}`}
+        team={scope.teamId}
+        user={currentUserId}
+      />
+    )
   if (active === PERSONAL_TASKS_PAGE)
     return (
       <AreaGate userId={currentUserId} area="tasks" name={t('My tasks')}>
@@ -87,6 +101,24 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
     )
   const deliverablesPage = active === 'team.projects' ? deliverablesPageOf(ctx.filter) : null
 
+  if (deliverablesPage?.view === 'trash')
+    return (
+      <DeliverableTrashPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:trash`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+      />
+    )
+  if (deliverablesPage?.deliverableId && deliverablesPage.view === 'history')
+    return (
+      <DeliverableHistoryPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:${deliverablesPage.deliverableId}:history`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+        deliverableId={deliverablesPage.deliverableId}
+        onOpenConversation={ctx.onOpenConversation}
+      />
+    )
   if (deliverablesPage?.deliverableId)
     return (
       <DeliverablePage
@@ -103,6 +135,16 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         key={`${scope.teamId}:${deliverablesPage.projectId}`}
         teamId={scope.teamId}
         projectId={deliverablesPage.projectId}
+      />
+    )
+  const workflowsPage = active === 'team.projects' ? workflowsPageOf(ctx.filter) : null
+
+  if (workflowsPage)
+    return (
+      <WorkflowsPage
+        key={`${scope.teamId}:${workflowsPage.projectId}`}
+        teamId={scope.teamId}
+        projectId={workflowsPage.projectId}
       />
     )
   if (active === 'team.projects')

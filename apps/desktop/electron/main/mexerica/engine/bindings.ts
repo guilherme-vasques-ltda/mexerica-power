@@ -1,14 +1,17 @@
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
+import { bindingChatVeto, ChatModelIncompatible } from './chat-model.ts'
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
+import { ToolExchange } from './tool-exchange.ts'
 
-import type { CardBinding, EngineCards } from './card.ts'
-import type { EngineManaged } from './managed.ts'
-import type { Turn } from './turn.ts'
-import type { Identity } from './profile.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
+import type { CardBinding, EngineCards } from './card.ts'
+import type { EngineManaged } from './managed.ts'
+import type { Identity } from './profile.ts'
+import type { ResponsesHistory } from './responses-history.ts'
+import type { Turn } from './turn.ts'
 
 export type Connection = {
   protocol: CompatibleProtocol
@@ -19,10 +22,35 @@ export type Connection = {
 type Direct = Connection & { kind?: undefined; key: string }
 type VaultBinding = { kind: 'vault'; model: string; managed: boolean }
 export type Binding = Direct | CardBinding | { kind: 'managed'; model: string } | VaultBinding
-const isManaged = (binding: Binding) =>
+export const isManaged = (binding: Binding) =>
   binding.kind === 'managed' || (binding.kind === 'vault' && binding.managed)
 
 type Stored = Binding & { revision: string }
+
+export function bindingSession() {
+  return {
+    histories: new Map<string, unknown[] | ResponsesHistory>(),
+    toolCalls: new Map<string, Set<string>>(),
+    exchanges: new ToolExchange(),
+    tokens: 0,
+    active: new Map<string, AbortController>(),
+  }
+}
+
+export function claimToolCall(
+  toolCalls: Map<string, Set<string>>,
+  historyId: string,
+  callId: string,
+) {
+  const calls = toolCalls.get(historyId) ?? new Set<string>()
+
+  if (calls.has(callId) || calls.size >= 4096) return false
+  calls.add(callId)
+  toolCalls.set(historyId, calls)
+
+  return true
+}
+
 export type Sources = {
   keys: KeyStore
   modelList?: () => boolean
@@ -103,6 +131,8 @@ export async function resolveBinding(
   if (turn && isManaged(stored) !== Boolean(turn.grant)) throw unavailable()
   const model = turn?.model ?? stored.model
 
+  if (turn && bindingChatVeto(stored, sources, identity.owner)(model))
+    throw new ChatModelIncompatible()
   if (
     model !== stored.model &&
     (!folder ||
@@ -153,12 +183,16 @@ export function runtimeBinding(
     check: () => void
     binding: Stored
     folder: string
-    session: { histories: Map<string, unknown[]> }
+    session: {
+      histories: Pick<Map<string, unknown>, 'has' | 'delete'>
+      toolCalls: Map<string, Set<string>>
+    }
   },
-  modelList?: () => boolean,
+  sources: Pick<Sources, 'modelList' | 'cards' | 'vault'>,
 ) {
   const { model, revision } = binding
   const historyId = (name: string) => JSON.stringify([revision, name])
+  const chatVeto = () => bindingChatVeto(binding, sources, identity.owner)
 
   return {
     identity,
@@ -166,21 +200,35 @@ export function runtimeBinding(
     model,
     revision,
     managed: isManaged(binding),
+    checkChatModel: (selected: string) => {
+      check()
+      if (chatVeto()(selected)) throw new ChatModelIncompatible()
+    },
     readModels: () => {
       check()
-      if (!modelList?.()) return { available: [model], visible: [model] }
-      const initial = initialModels(binding)
 
-      if (binding.kind === 'vault') return { available: initial, visible: initial }
       try {
+        const veto = chatVeto()
+
+        if (!sources.modelList?.() || binding.kind === 'vault')
+          return { available: [model], visible: veto(model) ? [] : [model] }
+        const initial = initialModels(binding)
         const state = readModelVisibility(folder, initial)
 
-        return { available: state.available, visible: visibleModels(state) }
+        return {
+          available: state.available,
+          visible: visibleModels(state).filter((id) => !veto(id)),
+        }
       } catch {
         return { available: [model], visible: [] }
       }
     },
     alive: (name: string) => session.histories.has(historyId(name)),
-    discard: (name: string) => session.histories.delete(historyId(name)),
+    discard: (name: string) => {
+      const id = historyId(name)
+
+      session.histories.delete(id)
+      session.toolCalls.delete(id)
+    },
   }
 }

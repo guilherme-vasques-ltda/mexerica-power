@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { ArrowDown, ArrowUpRight, CircleHelp, Keyboard, Palette } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, CircleHelp, Info, Keyboard, Palette } from 'lucide-react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
@@ -164,6 +164,9 @@ export function HelpMenuItems({ help }: { help: HelpMenuState }) {
           {t('Keyboard shortcuts')}
         </MenuItem>
       )}
+      <MenuItem icon={<Info className="h-3.5 w-3.5" />} onClick={help.openAbout}>
+        {t('About Mexerica')}
+      </MenuItem>
       {import.meta.env.DEV && (
         <MenuItem icon={<Palette className="h-3.5 w-3.5" />} onClick={help.togglePalette}>
           Color palette (dev)

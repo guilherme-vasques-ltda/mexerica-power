@@ -1,6 +1,7 @@
 import { onReadingChange, readingId, stopReading } from './read-aloud.ts'
 
 export const VOICE_SAMPLE_ID = 'mexerica-voice-preview'
+let activePreview: (() => void) | undefined
 
 export function stopVoiceSample() {
   if (readingId() === VOICE_SAMPLE_ID) stopReading()
@@ -18,10 +19,13 @@ export function exclusivePreview(stopPreview: () => void) {
 
   return {
     start() {
+      if (activePreview !== stopPreview) activePreview?.()
+      activePreview = stopPreview
       stopReading()
-      void window.api.mexericaReadingStarted().catch(() => undefined)
+      void window.api.mexericaReadingStarted().catch(() => {})
     },
     close() {
+      if (activePreview === stopPreview) activePreview = undefined
       offHere()
       offElsewhere()
     },

@@ -17,6 +17,7 @@ export type ConversationLifecycle = {
   settledAt: string | null
   snoozedUntil: string | null
   wokeReason: ConversationWakeReason | null
+  automaticCompletion?: { completedAt: string | null; never: boolean }
 }
 
 export type ConversationLifecycleUpdate =

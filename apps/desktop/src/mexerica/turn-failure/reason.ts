@@ -5,7 +5,15 @@ import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 /** Why a message got no answer, as far as the error says. */
 export type FailureReason =
-  'tools' | 'offline' | 'auth' | 'usage' | 'timeout' | 'opencode_config' | 'no_model' | 'unknown'
+  | 'tools'
+  | 'offline'
+  | 'auth'
+  | 'usage'
+  | 'timeout'
+  | 'opencode_config'
+  | 'no_model'
+  | 'chat_model_incompatible'
+  | 'unknown'
 
 /** What the server already knows about a failed turn (the stored failure line). */
 type Hint = { cause?: string; reason?: string }
@@ -13,6 +21,7 @@ type Hint = { cause?: string; reason?: string }
 const PATTERNS: [FailureReason, RegExp][] = [
   ['opencode_config', /could not validate the effective opencode configuration/i],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
+  ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [
     'tools',
     /no endpoints found[^\n]*tool|does not support tool|tool (?:use|calling) is not supported|tools? (?:are|is) not supported/i,
@@ -64,6 +73,8 @@ export function failureText(reason: FailureReason): string {
       return t(
         'No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.',
       )
+    case 'chat_model_incompatible':
+      return t('This model does not support chat. Choose another model.')
     case 'unknown':
       return t('The message could not be answered. Try again.')
   }

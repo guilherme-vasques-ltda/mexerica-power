@@ -1,9 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
+import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
+import type {
+  MessageSearchIpcResponse,
+  MessageSearchParams,
+} from '../../shared/mexerica/message-search'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
+import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
+import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
+import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
+import type { Area, CloudRead, Pace, Tone } from '../../shared/mexerica/voice/bot-voice-areas'
+import type { ReserveArea, ReserveChange } from '../../shared/mexerica/voice/voice-reserve'
 import type { LocalRuntimeState } from '../api/device-types'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
@@ -26,6 +37,7 @@ import type {
   NamedConnection,
 } from './connection-names'
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
+import type { ConversationLifecycleWindowApi } from './conversation-lifecycle/window-api'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -40,10 +52,6 @@ import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
-import type {
-  MessageSearchIpcResponse,
-  MessageSearchParams,
-} from '../../shared/mexerica/message-search'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
@@ -53,12 +61,12 @@ import type { MethodCommand, MethodResult } from './methods/contract'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectResponse } from './projects/contract'
-import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
 import type {
   SkillPack,
@@ -66,13 +74,11 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
-import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
-import type { Area, Batch, Change, CloudRead, Pace, Tone } from './voice/bot-voice-areas'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { VoiceCostWindowApi } from './voice/cost-window-api'
 import type { SpeechToText } from './voice/dictation-offer'
@@ -99,6 +105,7 @@ export type MexericaWindowApi = SealedWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
+  LegalConsentWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(
@@ -107,11 +114,14 @@ export type MexericaWindowApi = SealedWindowApi &
       limit: MemoryLimit,
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
+  ResourceMonitorApi &
   PersonalAreasWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
+  ConversationLifecycleWindowApi &
+  EquivalentModelsWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 
@@ -184,12 +194,17 @@ type MexericaBridge = AiBridge & {
     provider: VoiceProvider,
     text: string,
     choice?: SpeechChoice,
-  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+    reserveRevision?: string,
+    account?: string,
+  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer>; reserveUsed?: true }>
   mexericaSpeakAsBot(
     requestId: string,
     teamId: string,
     botId: string,
     text: string,
+    ifRevision: string,
+    reserveRevision?: string,
+    account?: string,
   ): ReturnType<MexericaWindowApi['mexericaSpeak']>
   mexericaReadVoicePreview(
     requestId: string,
@@ -198,21 +213,35 @@ type MexericaBridge = AiBridge & {
   ): ReturnType<MexericaWindowApi['mexericaSpeak']>
   mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
   mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
+  mexericaVoiceReserve(area: ReserveArea, account: string): Promise<unknown>
+  mexericaSaveVoiceReserve<A extends ReserveArea>(
+    area: A,
+    value: ReserveChange<A>['value'],
+    revision: string,
+    account: string,
+  ): Promise<unknown>
   mexericaBotVoices(teamId: string, botIds: string[]): Promise<unknown>
   mexericaBotVoice(teamId: string, botId: string): Promise<unknown>
   mexericaSaveBotVoice(teamId: string, botId: string, voice: BotVoice): Promise<unknown>
-  mexericaBotVoiceArea(teamId: string, botId: string, area: Area): Promise<unknown>
-  mexericaBotVoiceAreaList(teamId: string, area: Area, botIds: string[]): Promise<unknown>
+  mexericaBotVoiceArea(teamId: string, botId: string, area: Area, version?: 1): Promise<unknown>
+  mexericaBotVoiceAreaList(
+    teamId: string,
+    area: Area,
+    botIds: string[],
+    version?: 1,
+  ): Promise<unknown>
   mexericaSaveBotVoiceArea<A extends Area>(
     teamId: string,
     botId: string,
     area: A,
-    body: Change<A>,
+    body: VersionedChange<A>,
+    version?: 1,
   ): Promise<unknown>
   mexericaSaveBotVoiceAreaBatch<A extends Area>(
     teamId: string,
     area: A,
-    body: Batch<A>,
+    body: VersionedBatch<A>,
+    version?: 1,
   ): Promise<unknown>
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
@@ -220,7 +249,9 @@ type MexericaBridge = AiBridge & {
     provider: SpeechToText,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
-  ): Promise<{ text: string; language: string | null }>
+    reserveRevision?: string,
+    requestId?: string,
+  ): Promise<{ text: string; language: string | null; reserveUsed?: true }>
   /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
   mexericaTranscribeOnServer(
     account: string,

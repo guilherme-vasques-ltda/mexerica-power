@@ -12,6 +12,12 @@ export type AgentChatDeepLinkPayload = {
   cwd?: string
   source?: string
   teamId?: string
+  projectId?: string
+  groupId?: string
+  repo?: string
+  pr?: number
+  title?: string
+  strippedInvisible?: boolean
 }
 
 export type AppOpenDeepLinkPayload = {

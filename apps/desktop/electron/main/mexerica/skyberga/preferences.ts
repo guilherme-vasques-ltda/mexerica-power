@@ -148,7 +148,12 @@ export function preferences(dir: string) {
             : source === 'byok'
               ? { source, model: JEV_MODELS.byok }
               : { source }),
-          consent: consent ?? (source === prev.decision.source && prev.decision.consent),
+          // Another OpenRouter model is another receiver: the person allows it again.
+          consent:
+            consent ??
+            (source === prev.decision.source &&
+              (source !== 'openrouter' || openrouterModel === selectedOpenRouterModel(prev)) &&
+              prev.decision.consent),
           availability: 'offline' as const,
         },
       }

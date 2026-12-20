@@ -9,6 +9,7 @@ import { accountDeletionRequested } from './key-store'
 import type { AccountVoices } from './account-voices'
 import type { VoiceProvider } from './capabilities'
 import type { DelegateWait } from './relay/berga-delegate-store'
+import type { AccountReserveFields } from './reserve-preferences'
 import type { ReadTuning } from './voice-tuning'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -184,9 +185,8 @@ type PreferenceDoc = {
     confirmed?: number
   }
   updatedAt: Date
-}
+} & { reserve?: AccountReserveFields }
 
-/** Each person's read-aloud model and voice per provider, in a collection of Mexerica's own. */
 export const voicePreferenceCollection = () =>
   db().collection<PreferenceDoc>('mexerica_voice_preferences')
 

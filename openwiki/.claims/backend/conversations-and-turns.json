@@ -37,7 +37,7 @@
       "statement": "claimAgentRunForSession combines an in-process reservation with a Redis reservation so replicas never run the same conversation at once, and refuses runtime moves or deletion without Redis outside development.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L102-L142",
           "version": "repo-lines-v1:sha256:467408cca489bc76177ca345429ac6766edf07d320c55fdfd6062e52644ec146:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDYyYTkyMjQ1NGVhM2YwZjFhNjg4NjY1ZjhhYTE5MWM5YzJlMjRiM2U4Zjc3MmIyYjBiZWNhOTgyNWUxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZGEwYzdhYWE3OTc0NGIzYmI3NmRkNDg0NWM2MGZlMzMxMmFiOGYxYWVmOThjNWE2ZmViYWRiYzhmZjQwN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMDY3M2ZhMDYzYjhhM2M1ZTM1YjU3MmRmYmVmOThhYzc1NDkzMzU5YjMxYjdiMThmOWIxZGYyZjM4MWIzNmEifQ"
         }
       ]
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/conversation-auto-archive.ts",
-          "version": "repo-file-v1:sha256:2c93c3de7ed53f11f3f8744fd3c2cb97e7eeea3b5cce167a219be032426db95f"
+          "version": "repo-file-v1:sha256:204e243111c50ba101535e44f61606a27c4e340496946a91cb04a3a38cc1f84b"
         }
       ]
     },
@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+          "version": "repo-file-v1:sha256:8e35a28ebedf630d9cb507a6cc4da1c2d74df7a6705606bf2b7135ea132844d5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
@@ -166,11 +166,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
-          "version": "repo-file-v1:sha256:6ed278d6b86b84eb3f03d8fd38d020446c24051915f235f800100731d73e2419"
+          "version": "repo-file-v1:sha256:3df9fa48702a6e9d125d9bccfb6ef447176f2973f0e3a747299955b622663ce9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
+          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -196,7 +196,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
-          "version": "repo-file-v1:sha256:1474a3c1f834bfc0bb0989a6291f4e62d912443cecb9d3736f9e2bbf7dcdec8f"
+          "version": "repo-file-v1:sha256:0c8a3a5db162d3070b9ab529c04668ef2a0661d26a0c34df501ee170e1af43c4"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
@@ -210,7 +210,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L148-L205",
-          "version": "repo-lines-v1:sha256:7a292e5bff1b8b8ecbeb17f806682fed7d3ab00bd41932fb0e3e0224db1c952f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzc0ZmVkYjhjMTQzMDAzY2IwNTE5ZmNkNWNhODg5NTYyOTcxMjQ1OWFmMWI4MTk0NGRhYTdiMjk1YTZkODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNzIyNThlMzZkZmY4NTA3MTcxN2UxMzZlZDYzYTUxM2I1OWM4MjMzYTQwZjQ1YzMzM2IzNTUwMmM3Njg5MzIifQ"
+          "version": "repo-lines-v1:sha256:a8c84f3b7722e0e80ab9aa2555744a258494b3e3668488911b6c87ac38f03486:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzc0ZmVkYjhjMTQzMDAzY2IwNTE5ZmNkNWNhODg5NTYyOTcxMjQ1OWFmMWI4MTk0NGRhYTdiMjk1YTZkODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNzIyNThlMzZkZmY4NTA3MTcxN2UxMzZlZDYzYTUxM2I1OWM4MjMzYTQwZjQ1YzMzM2IzNTUwMmM3Njg5MzIifQ"
         }
       ]
     },
@@ -228,11 +228,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
+          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
+          "version": "repo-file-v1:sha256:8ee3beada24f8fdebecdedd0a3b22a177dbebafa0b47bcbb0daca36e844f0b2b"
         }
       ]
     },
@@ -456,7 +456,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d094e9b98b0b5d4788f1012a0deb78592cfe404acb2a5784ec085322f23b0e8f"
+          "version": "repo-file-v1:sha256:8fe44351db03f05b39f2ce3deed30753b7af31a8ca6ab448a99d70ad1e570563"
         }
       ]
     },
@@ -498,7 +498,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
+          "version": "repo-file-v1:sha256:8738fccf7e5da2371995dfc1f7b2b8f9e44ace9c27a72c57070d318bcb370aae"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
@@ -668,7 +668,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
-          "version": "repo-file-v1:sha256:fcfce5d7fa4d72730fae0c356a74bf47c38cafcceb108b7878f0fec10a90f210"
+          "version": "repo-file-v1:sha256:2c3639a886c9ac8dea7b704d0e5ca3b785c7232d93c1580ee9befd739e37d04f"
         }
       ]
     },
@@ -696,7 +696,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+          "version": "repo-file-v1:sha256:8e35a28ebedf630d9cb507a6cc4da1c2d74df7a6705606bf2b7135ea132844d5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
@@ -718,7 +718,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L148-L205",
-          "version": "repo-lines-v1:sha256:7a292e5bff1b8b8ecbeb17f806682fed7d3ab00bd41932fb0e3e0224db1c952f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzc0ZmVkYjhjMTQzMDAzY2IwNTE5ZmNkNWNhODg5NTYyOTcxMjQ1OWFmMWI4MTk0NGRhYTdiMjk1YTZkODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNzIyNThlMzZkZmY4NTA3MTcxN2UxMzZlZDYzYTUxM2I1OWM4MjMzYTQwZjQ1YzMzM2IzNTUwMmM3Njg5MzIifQ"
+          "version": "repo-lines-v1:sha256:a8c84f3b7722e0e80ab9aa2555744a258494b3e3668488911b6c87ac38f03486:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNzc0ZmVkYjhjMTQzMDAzY2IwNTE5ZmNkNWNhODg5NTYyOTcxMjQ1OWFmMWI4MTk0NGRhYTdiMjk1YTZkODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNzIyNThlMzZkZmY4NTA3MTcxN2UxMzZlZDYzYTUxM2I1OWM4MjMzYTQwZjQ1YzMzM2IzNTUwMmM3Njg5MzIifQ"
         }
       ]
     },
@@ -736,11 +736,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
+          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
+          "version": "repo-file-v1:sha256:8ee3beada24f8fdebecdedd0a3b22a177dbebafa0b47bcbb0daca36e844f0b2b"
         }
       ]
     },
@@ -794,11 +794,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
-          "version": "repo-file-v1:sha256:6ed278d6b86b84eb3f03d8fd38d020446c24051915f235f800100731d73e2419"
+          "version": "repo-file-v1:sha256:3df9fa48702a6e9d125d9bccfb6ef447176f2973f0e3a747299955b622663ce9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:fdf12c75b71fafde399bf81257d688f8e886aa32810299dac870d362edf5381d"
+          "version": "repo-file-v1:sha256:7e4673cd70b0f719c57ee2711663fad669bd40f144100574a61a9ea37401e8d7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -835,7 +835,7 @@
       "statement": "claimAgentRunForSession combines an in-process reservation with a Redis reservation so replicas never run the same conversation at once, and refuses runtime moves or deletion without Redis outside development.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L102-L142",
           "version": "repo-lines-v1:sha256:467408cca489bc76177ca345429ac6766edf07d320c55fdfd6062e52644ec146:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDYyYTkyMjQ1NGVhM2YwZjFhNjg4NjY1ZjhhYTE5MWM5YzJlMjRiM2U4Zjc3MmIyYjBiZWNhOTgyNWUxYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiZGEwYzdhYWE3OTc0NGIzYmI3NmRkNDg0NWM2MGZlMzMxMmFiOGYxYWVmOThjNWE2ZmViYWRiYzhmZjQwN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMDY3M2ZhMDYzYjhhM2M1ZTM1YjU3MmRmYmVmOThhYzc1NDkzMzU5YjMxYjdiMThmOWIxZGYyZjM4MWIzNmEifQ"
         }
       ]
@@ -877,6 +877,16 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
           "version": "repo-file-v1:sha256:1069d78f58841b14956e86afdf0d2c6862bdd659524c2aaf2761f0e2d73c6568"
+        }
+      ]
+    },
+    {
+      "id": "claim_76bc9c9aa0dcf6eb411459c4a4770795",
+      "statement": "The auto-archive sweep runs hourly and archives conversations idle beyond the configured days counted from last activity and last manual restore; Bots never archive themselves unless nobody ever wrote to them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/conversation-auto-archive.ts",
+          "version": "repo-file-v1:sha256:204e243111c50ba101535e44f61606a27c4e340496946a91cb04a3a38cc1f84b"
         }
       ]
     }

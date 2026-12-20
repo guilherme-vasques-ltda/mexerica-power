@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter beginnt eine neue Zeile</string>
+    <string name="mexerica_composer_send_newline_help">Auf einer physischen Tastatur mit Strg+Enter senden. Während einer Antwort wartet die Nachricht, bis sie dran ist.</string>
+</resources>

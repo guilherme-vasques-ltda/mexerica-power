@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">Mexerica के बारे में</string>
+    <string name="mexerica_about_version">संस्करण</string>
+    <string name="mexerica_about_version_unavailable">संस्करण उपलब्ध नहीं है</string>
+    <string name="mexerica_about_copy">संस्करण कॉपी करें</string>
+    <string name="mexerica_about_copied">संस्करण कॉपी हो गया</string>
+    <string name="mexerica_about_copy_failed">कॉपी नहीं हो सका। संस्करण चुनें और खुद कॉपी करें।</string>
+    <string name="mexerica_about_open_failed">लिंक नहीं खुल सका। फिर से कोशिश करें।</string>
+    <string name="mexerica_about_help">मदद</string>
+    <string name="mexerica_about_policies">नीतियाँ</string>
+    <string name="mexerica_about_downloads">डाउनलोड</string>
+    <string name="mexerica_about_documentation">दस्तावेज़</string>
+    <string name="mexerica_about_website">वेबसाइट</string>
+    <string name="mexerica_about_terms">सेवा की शर्तें</string>
+    <string name="mexerica_about_privacy">गोपनीयता नीति</string>
+    <string name="mexerica_about_security">सुरक्षा</string>
+    <string name="mexerica_about_subprocessors">सब-प्रोसेसर</string>
+    <string name="mexerica_about_license">लाइसेंस</string>
+    <string name="mexerica_about_notices">कॉपीराइट सूचनाएँ</string>
+    <string name="mexerica_about_art_license">आर्ट लाइसेंस</string>
+    <string name="mexerica_about_desktop">Mac, Windows और Linux के लिए ऐप</string>
+    <string name="mexerica_about_ios_beta">iPhone और iPad बीटा</string>
+    <string name="mexerica_about_ios_beta_note">सीमित जगहों वाला TestFlight बीटा</string>
+    <string name="mexerica_about_chrome">Chrome एक्सटेंशन</string>
+    <string name="mexerica_about_policy_note">ये प्रोडक्ट की नीतियाँ हैं। आपकी अपनी गोपनीयता सेटिंग्स ऐप की सेटिंग्स में ही रहती हैं।</string>
+</resources>

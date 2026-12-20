@@ -18,6 +18,7 @@ import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
+import { equivalentModelChannels } from './equivalent-models'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -30,6 +31,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { legalConsentChannels } from './legal-consent'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -42,6 +44,7 @@ import { pluginComponentChannels } from './plugin-components-electron'
 import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
+import { responsesAttachmentChannels } from './responses-attachment-channels'
 import { terminalBrowserChannels } from './terminal-browser-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
@@ -51,6 +54,7 @@ import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
 import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
+import { taskCompletionChannels } from './task-completion'
 
 import type {
   ConnectionNameTarget,
@@ -61,6 +65,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...equivalentModelChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -71,6 +76,7 @@ export const mexericaAppChannels = {
   ...pluginChannels,
   ...botBridgeChannels,
   ...homeChannels,
+  ...legalConsentChannels,
   ...mcpIconChannels,
   ...projectChannels,
   ...deliverablesExportChannels,
@@ -78,6 +84,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...taskCompletionChannels,
   ...searchChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
@@ -110,6 +117,7 @@ export const mexericaAppChannels = {
   ...gmailReviewChannels,
   ...mcpExtrasChannels,
   ...attachmentUploadChannels,
+  ...responsesAttachmentChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),

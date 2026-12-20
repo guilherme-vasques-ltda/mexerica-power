@@ -28,6 +28,7 @@ export function ReadAloudBlock({
         providers={voice.tts}
         choices={voice.speechVoices}
         keys={keys}
+        voice={voice}
         label={t('Reading voice')}
         showSample
       />

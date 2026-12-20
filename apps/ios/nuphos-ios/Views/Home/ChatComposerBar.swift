@@ -17,6 +17,11 @@ struct ChatComposerBar<Controls: View>: View {
     var allowsAttachments = true
     /// An unsent message to take back into the draft, for editing.
     var editRequest: Binding<ComposerSubmission?> = .constant(nil)
+    var nextPromptScope: String? = nil
+    var nextPrompt: (() -> NextPromptOffer?)? = nil
+    var dismissNextPrompt: ((NextPromptOffer) -> Bool)? = nil
+    var nextPromptCapability: (() -> NextPromptCapability?)? = nil
+    var setNextPromptGeneration: ((Bool) async throws -> Bool)? = nil
     /// What an `@` offers: the viewer's devices and other sessions; nil offers none.
     var mentions: MentionSource? = nil
     /// The team voice input transcribes for; nil hides the microphone.
@@ -32,6 +37,7 @@ struct ChatComposerBar<Controls: View>: View {
 
     @Environment(AuthSession.self) private var auth
     @Environment(\.openURL) private var openURL
+    @AppStorage(ComposerSendKeyMode.storageKey) private var sendKeyRaw = ComposerSendKeyMode.enterToSend.rawValue
     @FocusState private var focused: Bool
     /// From focus until the keyboard it raised has finished hiding, so the
     /// page lowers this composer along with its own keyboard.
@@ -44,6 +50,8 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var cameraRefused = false
     @State private var attachmentError: String?
     @State private var preparingSubmission = false
+    @State private var importingAttachments = 0
+    @State private var activeNextPromptScope: String?
     /// Counts sends; each one taps the phone once.
     @State private var sends = 0
     @State private var photoItems: [PhotosPickerItem] = []
@@ -62,8 +70,11 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var pasteHandler = ComposerPaste()
     #endif
 
+    private var sendKeyMode: ComposerSendKeyMode { .read(sendKeyRaw) }
+    private var sendsDuringCurrentTurn: Bool { sendsDuringTurn && !(canSteer && sendKeyMode.queuesInsteadOfSteering) }
+
     private var prompt: LocalizedStringKey {
-        if isStreaming { return sendsDuringTurn ? "Send a message…" : "Queue a message…" }
+        if isStreaming { return sendsDuringCurrentTurn ? "Send a message…" : "Queue a message…" }
         if let recipient { return "Message \(recipient)" }
         return "Ask Mexerica anything…"
     }
@@ -92,6 +103,46 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            if nextPromptScope != nil {
+                NextPromptBar(
+                    offer: availableNextPrompt, capability: nextPromptCapability?(), idle: nextPromptIdle,
+                    account: auth.user?.id, onAct: actOnNextPrompt, setGeneration: setNextPromptGeneration
+                )
+            }
+            composerSurface
+        }
+        .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
+        .onDisappear { activeNextPromptScope = nil }
+    }
+
+    private var availableNextPrompt: NextPromptOffer? {
+        guard nextPromptIdle, let scope = nextPromptScope, let offer = nextPrompt?(), offer.scope == scope else { return nil }
+        return offer
+    }
+
+    private var nextPromptIdle: Bool {
+        guard let scope = nextPromptScope, activeNextPromptScope == scope,
+              NextPromptPreference.shared.shows(account: auth.user?.id), NextPromptOffer.canInsert(
+            draft: text, attachments: attachments.count,
+            blocked: !canSend || isStreaming || editRequest.wrappedValue != nil || preparingSubmission ||
+                showPhotos || showFiles || showCamera || !photoItems.isEmpty || importingAttachments > 0 ||
+                dictation != nil || transcription != nil || attachmentError != nil,
+            composing: composing
+        ) else { return false }
+        return true
+    }
+
+    private func actOnNextPrompt(_ offer: NextPromptOffer, insert: Bool) -> Bool {
+        guard availableNextPrompt == offer, dismissNextPrompt?(offer) == true else { return false }
+        if insert {
+            text = offer.text
+            focused = true
+        }
+        return true
+    }
+
+    private var composerSurface: some View {
         // One TextField, always in the same place in the hierarchy: moving
         // it between branches re-creates it, which drops and re-acquires
         // focus in a loop.
@@ -167,7 +218,10 @@ struct ChatComposerBar<Controls: View>: View {
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .onTapGesture { if dictation == nil { focused = true } }
         .gesture(pullDown)
-        .accessibilityAction(.escape) { focused = false }
+        .accessibilityAction(.escape) {
+            if let offer = availableNextPrompt, actOnNextPrompt(offer, insert: false) { return }
+            focused = false
+        }
         .glass(interactive: true, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .animation(.snappy(duration: 0.28), value: expanded)
         .animation(.snappy(duration: 0.25), value: attachments)
@@ -196,8 +250,10 @@ struct ChatComposerBar<Controls: View>: View {
         .padding(.bottom, 8)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
+            importingAttachments += 1
             photoItems = []
             Task {
+                defer { importingAttachments -= 1 }
                 for item in items {
                     if let attachment = await ComposerAttachment.load(item) { attachments.append(attachment) }
                     else { attachmentError = String(localized: "Couldn’t prepare this photo or video. Try a different one or choose it from Files.") }
@@ -305,9 +361,15 @@ struct ChatComposerBar<Controls: View>: View {
                 .scrollContentBackground(.hidden)
                 .focused($focused)
                 .accessibilityLabel(Text(prompt))
+                .onKeyPress(keys: [.tab, .escape], phases: .down) { press in
+                    guard press.modifiers.isEmpty, let offer = availableNextPrompt,
+                          actOnNextPrompt(offer, insert: press.key == .tab) else { return .ignored }
+                    return .handled
+                }
                 // The numeric keypad's Enter may arrive as its own key.
                 .onKeyPress(keys: [.return, KeyEquivalent("\u{3}")], phases: .down) { press in
-                    guard ComposerReturn.on(press.modifiers, composing: composing) == .send
+                    guard dictation == nil, transcription == nil,
+                          ComposerReturn.on(press.modifiers, composing: composing, mode: sendKeyMode) == .send
                     else { return .ignored }
                     send(keepingFocus: true)
                     return .handled
@@ -590,7 +652,9 @@ struct ChatComposerBar<Controls: View>: View {
     /// Copied files and images become attachments; copied text, which has
     /// no name, goes into the draft as if it were pasted there.
     private func paste(_ providers: [NSItemProvider]) {
+        importingAttachments += 1
         Task {
+            defer { importingAttachments -= 1 }
             for provider in providers {
                 if PastedFile.isText(provider),
                    let string = await withCheckedContinuation({ continuation in
@@ -630,8 +694,8 @@ struct ChatComposerBar<Controls: View>: View {
         .current(
             isStreaming: isStreaming,
             hasPayload: hasPayload,
-            canSteer: canSteer && canSend,
-            sendsDuringTurn: sendsDuringTurn,
+            canSteer: canSteer && canSend && !sendKeyMode.queuesInsteadOfSteering,
+            sendsDuringTurn: sendsDuringCurrentTurn,
             canStop: canStop && onStop != nil
         )
     }
@@ -679,7 +743,7 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func send(keepingFocus: Bool = false) {
         guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
-        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments)
+        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering)
         preparingSubmission = true
         Task {
             defer { preparingSubmission = false }

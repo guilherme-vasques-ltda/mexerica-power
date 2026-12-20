@@ -17,6 +17,7 @@ import {
 
 import type { AudioTool } from './audio-tools/limits'
 import type { DictationProvider } from './dictation'
+import type { ReserveOffer } from './voice-reserve'
 import type { offeredTuning } from './voice-tuning'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
@@ -94,6 +95,8 @@ export function readAloudProviderAllowed(settings: MexericaVoiceSettings, provid
 
 /** Whether the dictation switch list lets this provider turn the microphone into text. */
 export function dictationProviderAllowed(settings: MexericaVoiceSettings, provider: string) {
+  if (provider === 'meta' && settings.metaDictationAuthorized !== true) return false
+
   return (settings.dictationProviders ?? DEFAULT_DICTATION_PROVIDERS).some(
     (name) => name === provider,
   )
@@ -133,6 +136,7 @@ export type VoiceCapabilities = {
   botVoiceAreas?: {
     version: 1
     maxBots: 50
+    dictationModels?: Record<string, string>
     tools?: { translation: boolean }
     tuning: ReturnType<typeof offeredTuning>
   }
@@ -143,6 +147,7 @@ export type VoiceCapabilities = {
    * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
    */
   dictation?: { providers: DictationProvider[]; museTerms?: number }
+  reserve?: ReserveOffer
   /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
   cost?: 1
 }

@@ -1,5 +1,16 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Terms and Privacy (Desktop, iOS and Android)
+After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
+
+## Help and About
+On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open your account and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
+
+- **Check for updates** on desktop opens the existing update settings, where you can check for a release or restart to install it. On iPhone and iPad it opens the TestFlight beta section of the download page. In Chrome it opens the extension's Chrome Web Store listing; Chrome installs extension updates by itself. Android is in internal testing, so its About has no update button.
+- **Downloads** takes you to the [official download page](https://mexerica.app/download/) for Mac (Apple Silicon), Windows and Linux, the public iPhone/iPad TestFlight beta, and Mexerica for Chrome. TestFlight places are limited. There is no public Mexerica listing in the App Store or Google Play yet, and there is no public Android installer.
+- **Documentation**, the **website**, **Terms**, the **Privacy Policy**, **Security**, the **Subprocessors** list and the **licenses and notices** link to published pages. If a page is not published in your language, it opens in a published language.
+- The **Privacy Policy** explains how Mexerica handles data. Your personal choices, such as sharing usage data or allowing AI data sharing, stay in privacy or account settings.
+
 ## Desktop (macOS, Windows, Linux)
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
@@ -44,5 +55,6 @@ Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted serve
 
 ## CLI (`mexerica`, Rust)
 Talks to the same API as Desktop for interactive terminal use and scripting.
+- In a terminal, run `mexerica --version` to see the installed CLI version. `mexerica update` is the CLI's update command; the app's About screen shows the version of that app, not the CLI.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).

@@ -13,7 +13,9 @@ import { cliTokens, mintCliToken } from '@/lib/identity/cli-tokens'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
+import * as outbound from '@/lib/net/safe-outbound'
 
+import { ringDueBells } from './bell'
 import { bridgeLinks } from './store'
 import { createBotBridge } from './routes'
 
@@ -39,6 +41,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const deletions = db().collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
     const privateChat = randomUUID(),
       room = randomUUID(),
+      museRoom = randomUUID(),
       unrelated = randomUUID(),
       foreignChat = randomUUID()
     const botA = randomUUID(),
@@ -99,6 +102,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { ...row(foreignChat, otherId), teamId: otherTeamId, kind: 'channel' },
         { ...row(privateChat), kind: 'channel' },
         { ...row(room), kind: 'channel', agentSessionIds: [botA, botB] },
+        { ...row(museRoom), kind: 'channel' },
         { ...row(unrelated, otherId), kind: 'channel' },
         { ...row(botA), avatar: 'test' },
         { ...row(botB), avatar: 'test' },
@@ -171,6 +175,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ])
       expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
         providers: [{ id: 'grok' }, { id: 'muse' }, { id: 'dots' }],
+        delivery: 1,
       })
       expect((await mutate({ ...accept, provider: 'capy' })).status).toBe(400)
       const muse = (await (
@@ -180,11 +185,15 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const museKey = (
         (await (await mutate({ ...muse, kind: 'enroll' })).json()) as { credential: string }
       ).credential
-      const byAddress = (secret: string, headers: Record<string, string> = {}) =>
+      const byAddress = (
+        secret: string,
+        headers: Record<string, string> = {},
+        body: object = { method: 'tools/list' },
+      ) =>
         app.request(`/k/${secret}/mcp`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...headers },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }),
         })
 
       expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
@@ -258,7 +267,99 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         providerId: 'muse',
         wake: 'poll',
       })
+      const readGrants = async (id: string) => {
+        const links = (await (await mutate({ kind: 'list' })).json()) as {
+          id: string
+          conversations: {
+            channel: string
+            kind: string
+            waiting: boolean
+            delivery?: Record<string, unknown>
+          }[]
+        }[]
+
+        return links.find((link) => link.id === id)?.conversations
+      }
+
+      expect(
+        (await mutate({ kind: 'attach', id: muse.id, channel: museRoom, mode: 'room' })).status,
+      ).toBe(200)
+      const museTurn = (await (
+        await mutate({
+          kind: 'ask',
+          id: muse.id,
+          channel: museRoom,
+          request: randomUUID(),
+          text: 'Muse A',
+        })
+      ).json()) as { id: string }
+      const museDelivery = async () => (await readGrants(muse.id))?.[0]?.delivery
+      const visit = { method: 'tools/call', params: { name: 'check_in', arguments: {} } }
+
+      expect(await museDelivery()).toEqual({ requestId: museTurn.id })
+      expect(await (await byAddress(rotated.credential, {}, visit)).json()).toMatchObject({
+        result: { structuredContent: { waiting: [] } },
+      })
+      expect(await museDelivery()).toEqual({ requestId: museTurn.id })
+      expect(
+        await (
+          await byAddress(
+            rotated.credential,
+            {},
+            {
+              ...visit,
+              params: { ...visit.params, arguments: { room_id: museRoom } },
+            },
+          )
+        ).json(),
+      ).toMatchObject({
+        result: { structuredContent: { waiting: [{ request_id: museTurn.id, text: 'Muse A' }] } },
+      })
+      expect(await museDelivery()).toEqual({
+        requestId: museTurn.id,
+        fetchedAt: expect.any(String),
+      })
+      const museReply = {
+        method: 'tools/call',
+        params: {
+          name: 'return_directed_reply',
+          arguments: { room_id: museRoom, request_id: museTurn.id, text: 'Muse B' },
+        },
+      }
+
+      expect(await (await byAddress(rotated.credential, {}, museReply)).json()).toMatchObject({
+        result: { structuredContent: { status: 'applied' } },
+      })
+      const museAnswered = await museDelivery()
+
+      expect(museAnswered).toEqual({
+        requestId: museTurn.id,
+        fetchedAt: expect.any(String),
+        answeredAt: expect.any(String),
+      })
+      expect(await (await byAddress(rotated.credential, {}, museReply)).json()).toMatchObject({
+        result: { structuredContent: { status: 'duplicate' } },
+      })
+      expect(await museDelivery()).toEqual(museAnswered)
+      const headerTurn = (await (
+        await mutate({
+          kind: 'ask',
+          id: muse.id,
+          channel: museRoom,
+          request: randomUUID(),
+          text: 'Muse Header',
+        })
+      ).json()) as { id: string }
+
+      expect(
+        (await rpc('pull_directed_message', { room_id: museRoom }, rotated.credential)).body,
+      ).toMatchObject({ result: { structuredContent: { request: { id: headerTurn.id } } } })
+      expect(await museDelivery()).toEqual({
+        requestId: headerTurn.id,
+        fetchedAt: expect.any(String),
+      })
       await mutate({ kind: 'revoke', id: muse.id })
+      expect(await readGrants(muse.id)).toBeUndefined()
       expect((await byAddress(rotated.credential)).status).toBe(401)
       expect((await mutate({ kind: 'rotate', id: muse.id })).status).toBe(404)
       expect((await mutate(accept, token, otherTeamId)).status).toBe(404)
@@ -379,17 +480,43 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const retries = await Promise.all([mutate(ask), mutate(ask)])
 
       expect(retries.map((item) => item.status)).toEqual([200, 200])
-      const privateTurn = (await retries[0]!.json()) as { id: string }
-      const waiting = (await (await mutate({ kind: 'list' })).json()) as {
-        conversations: { channel: string; kind: string; waiting: boolean }[]
-      }[]
 
-      expect(waiting[0]?.conversations).toEqual([
-        { channel: privateChat, kind: 'direct', waiting: true },
+      const privateTurn = (await retries[0]!.json()) as { id: string }
+
+      expect(await readGrants(offer.id)).toEqual([
+        {
+          channel: privateChat,
+          kind: 'direct',
+          waiting: true,
+          delivery: { requestId: privateTurn.id },
+        },
         { channel: room, kind: 'room', waiting: false },
       ])
       // A message waits: the bell is due, while its content never reaches it.
       expect((await bridgeLinks().findOne({ _id: offer.id }))!.bell?.dueAt).toBeInstanceOf(Date)
+      expect((await rpc('check_in', { room_id: room }, credential)).body).toMatchObject({
+        result: { structuredContent: { waiting: [] } },
+      })
+      const grokDelivery = async () => (await readGrants(offer.id))?.[0]?.delivery
+
+      expect(await grokDelivery()).toEqual({ requestId: privateTurn.id })
+      const acceptNotice = spyOn(outbound, 'pinnedFetch').mockResolvedValue(new Response(null))
+
+      try {
+        await bridgeLinks().updateOne({ _id: offer.id }, { $set: { 'bell.dueAt': new Date(0) } })
+        await ringDueBells()
+        expect(acceptNotice).toHaveBeenCalledTimes(1)
+      } finally {
+        acceptNotice.mockRestore()
+      }
+      expect(await grokDelivery()).toEqual({
+        requestId: privateTurn.id,
+        noticeAcceptedAt: expect.any(String),
+      })
+      const ownerView = await (await mutate({ kind: 'list' })).text()
+
+      for (const privateValue of [ask.text, ask.request, credential, routineKey, '/r/abc'])
+        expect(ownerView).not.toContain(privateValue)
 
       expect(await retries[1]!.json()).toEqual(privateTurn)
       const roomTurn = (await (
@@ -418,6 +545,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect((await mutate(pauseRoom, foreign)).status).toBe(404)
       expect((await mutate(pauseRoom)).status).toBe(200)
+      expect(
+        (await readGrants(offer.id))?.find((item) => item.channel === room)?.delivery,
+      ).toBeUndefined()
       expect(
         (await rpc('pull_directed_message', { room_id: room }, credential)).body,
       ).toMatchObject({ result: { isError: true } })
@@ -523,6 +653,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         },
       })
       expect(JSON.stringify(checkIn)).toContain('Only Synthetic holder can OK anything outside')
+      expect((await readGrants(offer.id))?.find((item) => item.channel === room)?.delivery).toEqual(
+        {
+          requestId: second.id,
+          fetchedAt: expect.any(String),
+        },
+      )
       for (const turn of [first, second])
         expect(
           (
@@ -549,6 +685,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         { _id: offer.id, 'turns.id': expired.id },
         { $set: { 'turns.$.expiresAt': new Date(baseTime - 1000) } },
       )
+      expect(
+        (await readGrants(offer.id))?.find((item) => item.channel === room)?.delivery?.requestId,
+      ).not.toBe(expired.id)
       setSystemTime(new Date(baseTime - 120_000))
       expect(
         (await rpc('return_directed_reply', { ...reply, request_id: expired.id }, credential)).body,
@@ -701,6 +840,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           structuredContent: { request: { id: privateTurn.id, question: 'MARCA PRIVADA' } },
         },
       })
+      const grokFetched = await grokDelivery()
+
+      expect(grokFetched).toEqual({
+        requestId: privateTurn.id,
+        noticeAcceptedAt: expect.any(String),
+        fetchedAt: expect.any(String),
+      })
       await agentConversations().updateOne(
         { sessionId: privateChat },
         { $set: { participantIds: [otherId] } },
@@ -714,12 +860,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           )
         ).body,
       ).toMatchObject({ result: { isError: true } })
+      expect(await grokDelivery()).toEqual(grokFetched)
       await mutate({ kind: 'revoke', id: offer.id })
       expect((await bridgeLinks().findOne({ _id: offer.id }))!.bell).toBeUndefined()
       expect((await rpc('pull_directed_message', {}, credential)).status).toBe(401)
       expect(wake).not.toHaveBeenCalled()
       expect(normalPost).not.toHaveBeenCalled()
-      expect(await agentConversations().countDocuments({ teamId })).toBe(5)
+      expect(await agentConversations().countDocuments({ teamId })).toBe(6)
     } finally {
       setSystemTime()
       wake.mockRestore()

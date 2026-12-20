@@ -1,5 +1,5 @@
 import { areaConflict } from './bot-voice-areas'
-import { viewVoiceArea, voiceAreaEntry } from './bot-voice-store'
+import { nextVoiceArea, savedVoiceArea, viewVoiceArea } from './bot-voice-store'
 
 import type { BotVoiceProfile, BotVoiceStore } from './bot-voice-store'
 import type { OwnedBot } from '@/mexerica/bot-storage/access'
@@ -40,7 +40,7 @@ export function memoryBotVoiceStore(
       return Promise.resolve()
     },
     profile: (bot) => Promise.resolve(profile(bot)),
-    saveArea: (bot, area, value, ifRevision) => {
+    saveArea: (bot, area, value, ifRevision, reserve) => {
       const before = profile(bot)
 
       if (viewVoiceArea(before, area).revision !== ifRevision) return Promise.reject(areaConflict())
@@ -49,15 +49,12 @@ export function memoryBotVoiceStore(
         teamId: bot.teamId,
         userId: bot.userId,
         updatedAt: before?.updatedAt ?? new Date(),
-        [area]: { value, revision: crypto.randomUUID() },
+        [area]: nextVoiceArea(before, area, value, crypto.randomUUID(), reserve),
       }
 
       profiles.set(bot.botId, next)
 
-      return Promise.resolve({
-        view: viewVoiceArea(next, area),
-        before: voiceAreaEntry(before, area)?.value ?? null,
-      })
+      return Promise.resolve(savedVoiceArea(before, next, area, reserve))
     },
   }
 }

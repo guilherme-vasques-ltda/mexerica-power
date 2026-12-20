@@ -2,7 +2,7 @@
 // ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls with OpenAI, its default), ?v1=1 (the earlier screen),
 // ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
 // ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
-// ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice).
+// ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice, ?museVersion=1 an older server).
 // ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 // ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
 // ?dictate=off (dictation in other apps turned off; on by default).
@@ -13,6 +13,8 @@ import { createRoot } from 'react-dom/client'
 
 import { areaOffer, botAreaHandlers } from './areas-data'
 import { block, costMonth, costPrices } from './cost-data'
+import { reserveHandlers, reserveOffer } from './reserve-data'
+import { transcriptionHandlers } from './transcription-data'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
@@ -21,6 +23,8 @@ const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
 const dictation = Boolean(params.get('dictation'))
 const areas = Boolean(params.get('areas') && !params.get('v1'))
+const reserve = areas && params.get('reserve') !== 'off'
+const reserveActive = reserve && params.get('reserve') === 'active'
 const elevenKey = eleven || dictation || (audio !== null && audio !== 'connect')
 const audioChoice = {
   enabled: audio === 'on' || audio === 'some',
@@ -29,11 +33,21 @@ const audioChoice = {
   bots: audio === 'some' ? { mode: 'some', ids: ['b1', 'b3'] } : { mode: 'all', except: [] },
 }
 const capUsd = params.get('cap') ? Number(params.get('cap')) : null
-const fixtureBots = [
-  ['b1', 'Bot de Suporte'],
-  ['b2', 'Bot de Notas'],
-  ['b3', 'Bot de Relatórios'],
-].map(([sessionId, title]) => ({ sessionId, title, avatar: '05-rembrandt', isOwner: true }))
+const fixtureBots = (
+  areas
+    ? [
+        ['b1', 'Berga', 'berga'],
+        ['b2', 'Lia', 'gentileza'],
+        ['b3', 'Nico', 'codaba'],
+        ['b4', 'Bia', 'cifrao-azedo'],
+        ['b5', 'Tom', 'pincelima'],
+      ]
+    : [
+        ['b1', 'Bot de Suporte', '05-rembrandt'],
+        ['b2', 'Bot de Notas', '05-rembrandt'],
+        ['b3', 'Bot de Relatórios', '05-rembrandt'],
+      ]
+).map(([sessionId, title, avatar]) => ({ sessionId, title, avatar, isOwner: true }))
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
@@ -56,9 +70,10 @@ const voice = {
   tts: eleven ? readers : ['openai'],
   botVoice: 1,
   ...(areas && { botVoiceAreas: areaOffer }),
+  ...(reserve && { reserve: reserveOffer }),
   ...(params.get('cost') === 'off' ? {} : { cost: 1 }),
   ...(dictation
-    ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 } }
+    ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 2 } }
     : {}),
   ...(audio
     ? {
@@ -73,7 +88,7 @@ const voice = {
     ? {
         relay: {
           protocol: 1,
-          providers: ['openai'],
+          providers: areas ? ['openai', 'google'] : ['openai'],
           audio: ['pcm16'],
           maxCallSeconds: 1800,
           silenceChoices: [30, 60, 120],
@@ -81,61 +96,47 @@ const voice = {
       }
     : {}),
 }
-const dictationState = {
-  enabled: params.get('dictate') !== 'off',
-  shortcut: 'CommandOrControl+Alt+Shift+D',
-}
-const noop = () => null
 const known: Record<string, (...args: unknown[]) => unknown> = {
   ...botAreaHandlers(
     fixtureBots.map((bot) => bot.sessionId),
     params.get('areas') === 'partial',
+    reserveActive,
   ),
+  ...reserveHandlers(reserveActive),
+  ...transcriptionHandlers(params, areas),
   apiUrlSync: () => 'https://voz.exemplo.test',
-  onMexericaStopReading: () => noop,
+  onMexericaStopReading: () => () => null,
   mexericaVoiceCapabilities: () => voice,
   mexericaVoiceKeys: () => [
     { provider: 'openai', last4: 'f1x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' },
+    ...(areas
+      ? [{ provider: 'google', last4: 'f2x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
+      : []),
     ...(elevenKey
       ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
   ],
-  mexericaMuseTerms: () => ({ version: 1, accepted: params.get('muse') === 'accepted' }),
-  mexericaAcceptMuseTerms: () => ({ version: 1, accepted: true }),
+  mexericaMuseTerms: () => ({
+    version: Number(params.get('museVersion') ?? 2),
+    accepted: params.get('muse') === 'accepted',
+  }),
+  mexericaAcceptMuseTerms: () => ({ version: 2, accepted: true }),
+  mexericaRevokeMuseTerms: () => ({ version: 2, accepted: false }),
   mexericaSpeechVoices: () => ({
-    google: { models: [], voices: ['Kore', 'Puck'], chosen: { model: null, voice: 'Kore' } },
+    google: {
+      models: ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
+      voices: ['Kore', 'Puck', 'Charon'],
+      chosen: { model: 'gemini-3.8-flash-tts', voice: 'Kore' },
+    },
     xai: { models: [], voices: ['eve', 'ara'], chosen: { model: null, voice: 'eve' } },
     elevenlabs: {
       models: ['eleven_v4_turbo', 'eleven_v4'],
-      voices: ['FixtureVoice0001', 'FixtureVoice0002'],
-      labels: { FixtureVoice0001: 'Narradora calma', FixtureVoice0002: 'Voz do suporte' },
+      voices: ['FixtureVoice0001', 'FixtureVoice0002', 'FixtureVoice0003'],
+      labels: areas
+        ? { FixtureVoice0001: 'Clara', FixtureVoice0002: 'Rafael', FixtureVoice0003: 'Caio' }
+        : { FixtureVoice0001: 'Narradora calma', FixtureVoice0002: 'Voz do suporte' },
       chosen: { model: 'eleven_v4_turbo', voice: 'FixtureVoice0001' },
     },
-  }),
-  mexericaTranscriptionCapabilities: () => ({
-    version: 1,
-    personalKey: true,
-    managed: true,
-    overage: false,
-    choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
-  }),
-  mexericaTranscriptionKeys: () =>
-    params.get('deepgram') === 'saved'
-      ? [{ provider: 'deepgram', last4: 'k9Q2', status: 'ok', checkedAt: '2026-12-18T12:00:00Z' }]
-      : [],
-  mexericaTranscriptionPreference: () => ({
-    preference: {
-      provider: params.get('deepgram') ? 'deepgram' : 'mamute',
-      sources: { whatsapp: true, files: true, meetings: params.get('meetings') !== 'off' },
-    },
-    providers: ['mamute', 'deepgram'],
-  }),
-  mexericaSaveTranscriptionPreference: (change: unknown) => ({
-    preference: {
-      provider: (change as { provider?: string }).provider ?? 'mamute',
-      sources: { whatsapp: true, files: true, meetings: true },
-    },
-    providers: ['mamute', 'deepgram'],
   }),
   mexericaAudioTools: (_team: unknown, target: unknown) =>
     (target as { botId?: string }).botId
@@ -168,22 +169,9 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
             ? { enabled: true, provider: 'openai', voice: 'marin' }
             : { enabled: false },
         }
-      : { mode: 'default', speaks: params.get('mute') ? false : true },
+      : { mode: 'default', speaks: !params.get('mute') },
     badge: params.get('mute') ? 'none' : params.get('relay') ? 'live' : 'read-aloud',
   }),
-  mexericaTranscriptionUsage: () => ({
-    month: '2026-12',
-    usedMinutes: 252,
-    reservedMinutes: 0,
-    limitMinutes: 600,
-    exceeded: false,
-  }),
-  globalDictationGetState: () => dictationState,
-  globalDictationConfigure: (patch: unknown) => {
-    Object.assign(dictationState, patch)
-
-    return { ok: true, state: dictationState }
-  },
   mexericaBotToolsOffer: () => ({ translation: true }),
   mexericaBotTools: () => ({ transcription: true, translation: false }),
   mexericaLiveCallOptions: (provider: unknown) => ({
@@ -191,7 +179,10 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     models:
       provider === 'google' ? ['gemini-live-1', 'gemini-4-live'] : ['gpt-live-1.2', 'gpt-live-1.1'],
     defaultModel: provider === 'google' ? 'gemini-live-1' : 'gpt-live-1.2',
-    voices: provider === 'google' ? ['Kore', 'Puck'] : ['marin', 'cedar'],
+    voices:
+      provider === 'google'
+        ? ['Kore', 'Puck', 'Zephyr']
+        : ['marin', 'cedar', 'alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse'],
     defaultVoice: provider === 'google' ? 'Kore' : 'marin',
   }),
 }
@@ -262,7 +253,13 @@ createRoot(root).render(
       ) : (
         <div className="flex min-h-screen bg-appBg text-main">
           <main className="m-2 min-w-0 flex-1 rounded-2xl border border-main bg-main">
-            <div className="mx-auto max-w-[640px] px-8 py-10">
+            <div
+              className={
+                areas
+                  ? 'mx-auto max-w-[1080px] px-4 py-6 md:px-8'
+                  : 'mx-auto max-w-[640px] px-8 py-10'
+              }
+            >
               {params.get('bot') ? (
                 <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
                   <ul className="mb-6 space-y-2 text-[13px]">

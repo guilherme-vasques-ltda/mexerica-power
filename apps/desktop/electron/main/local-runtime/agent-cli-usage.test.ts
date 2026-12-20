@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, test } from 'node:test'
 
-import { readAgentUsage, readClaudeTokenUsage } from './agent-cli-usage.ts'
+import { readAgentUsage } from './agent-cli-usage.ts'
 
 type FetchInput = string | URL | Request
 
@@ -23,23 +23,30 @@ function homeWith(file: string, contents: unknown): string {
   return home
 }
 
-function stubFetch(handler: (url: string, headers: Record<string, string>) => Response) {
+function stubFetch(
+  handler: (url: string, headers: Record<string, string>, init?: RequestInit) => Response,
+) {
   globalThis.fetch = ((input: FetchInput, init?: RequestInit) =>
     Promise.resolve(
-      handler(String(input), (init?.headers ?? {}) as Record<string, string>),
+      handler(String(input), (init?.headers ?? {}) as Record<string, string>, init),
     )) as typeof fetch
 }
 
-test('asks Anthropic with the credential this computer holds', async () => {
+test('reads Anthropic usage by GET without a prompt, using the signed-in account', async () => {
   const home = homeWith('.claude/.credentials.json', {
     claudeAiOauth: { accessToken: 'sk-ant-oat-local' },
   })
-  const seen: { url?: string; auth?: string; beta?: string } = {}
+  const seen: object[] = []
 
-  stubFetch((url, headers) => {
-    seen.url = url
-    seen.auth = headers.authorization
-    seen.beta = headers['anthropic-beta']
+  stubFetch((url, headers, init) => {
+    seen.push({
+      url,
+      auth: headers.authorization,
+      beta: headers['anthropic-beta'],
+      method: init?.method ?? 'GET',
+      body: init?.body,
+      redirect: init?.redirect,
+    })
 
     return Response.json({ seven_day: { utilization: 12, resets_at: null } })
   })
@@ -47,9 +54,16 @@ test('asks Anthropic with the credential this computer holds', async () => {
     assert.deepEqual(await readAgentUsage('claude-code', { HOME: home }), {
       seven_day: { utilization: 12, resets_at: null },
     })
-    assert.equal(seen.url, 'https://api.anthropic.com/api/oauth/usage')
-    assert.equal(seen.auth, 'Bearer sk-ant-oat-local')
-    assert.equal(seen.beta, 'oauth-2025-04-20')
+    assert.deepEqual(seen, [
+      {
+        url: 'https://api.anthropic.com/api/oauth/usage',
+        auth: 'Bearer sk-ant-oat-local',
+        beta: 'oauth-2025-04-20',
+        method: 'GET',
+        body: undefined,
+        redirect: 'error',
+      },
+    ])
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -77,13 +91,16 @@ test('sends the ChatGPT account id when Codex recorded one', async () => {
 
 test('no credential, a refusal, or an unreachable provider all report nothing', async () => {
   const empty = mkdtempSync(path.join(os.tmpdir(), 'usage-'))
+  const requests: string[] = []
 
-  stubFetch(() => {
+  stubFetch((url) => {
+    requests.push(url)
     throw new Error('the provider must not be asked without a credential')
   })
   try {
     assert.equal(await readAgentUsage('claude-code', { HOME: empty }), undefined)
     assert.equal(await readAgentUsage('codex', { HOME: empty }), undefined)
+    assert.equal(requests.length, 0)
   } finally {
     rmSync(empty, { recursive: true, force: true })
   }
@@ -91,10 +108,26 @@ test('no credential, a refusal, or an unreachable provider all report nothing', 
   const home = homeWith('.claude/.credentials.json', { claudeAiOauth: { accessToken: 'x' } })
 
   try {
-    stubFetch(() => new Response('rate limited', { status: 429 }))
-    assert.equal(await readAgentUsage('claude-code', { HOME: home }), undefined)
-    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as typeof fetch
-    assert.equal(await readAgentUsage('claude-code', { HOME: home }), undefined)
+    for (const answer of [
+      () => Response.redirect('https://api.anthropic.com/v1/messages', 307),
+      () => new Response(null, { status: 401 }),
+      () => new Response(null, { status: 403 }),
+      () => new Response(null, { status: 429 }),
+      () => new Response(null, { status: 503 }),
+      () => new Response('not JSON'),
+      () => {
+        throw new Error('offline')
+      },
+    ]) {
+      requests.length = 0
+      stubFetch((url, _headers, init) => {
+        requests.push(`${init?.method ?? 'GET'} ${url}`)
+
+        return answer()
+      })
+      assert.equal(await readAgentUsage('claude-code', { HOME: home }), undefined)
+      assert.deepEqual(requests, ['GET https://api.anthropic.com/api/oauth/usage'])
+    }
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -291,59 +324,64 @@ test('an Antigravity that is signed out or missing reports nothing', async () =>
   }
 })
 
-const windowHeaders = {
-  'anthropic-ratelimit-unified-5h-utilization': '0.42',
-  'anthropic-ratelimit-unified-5h-reset': '1796000000',
-  'anthropic-ratelimit-unified-7d-utilization': '0.1',
-  'anthropic-ratelimit-unified-7d-reset': '1796500000',
-}
-
-test('a one-year token reports its windows from the headers of a one-token message', async () => {
-  const seen: { url?: string; auth?: string } = {}
-
-  stubFetch((url, headers) => {
-    seen.url = url
-    seen.auth = headers.authorization
-
-    return new Response('{}', { status: 429, headers: windowHeaders })
+test('an active one-year token has no usage read and never uses another login', async () => {
+  const home = homeWith('.claude/.credentials.json', {
+    claudeAiOauth: { accessToken: 'test-account' },
   })
-  assert.deepEqual(await readClaudeTokenUsage('sk-ant-oat01-year'), {
-    five_hour: { utilization: 42, resets_at: '2026-11-30T00:53:20.000Z' },
-    seven_day: { utilization: 10, resets_at: '2026-12-05T19:46:40.000Z' },
-  })
-  assert.equal(seen.url, 'https://api.anthropic.com/v1/messages')
-  assert.equal(seen.auth, 'Bearer sk-ant-oat01-year')
-})
+  const tokenFile = path.join(home, '.claude', '.nuphos-oauth-token.json')
+  const writeToken = (expiresAt: number) =>
+    writeFileSync(
+      tokenFile,
+      JSON.stringify({ token: 'test-setup', expiresAt: new Date(expiresAt).toISOString() }),
+    )
+  const requests: string[] = []
 
-test('a token whose answer carries no window reports nothing', async () => {
-  stubFetch(() => new Response('{}', { status: 401 }))
-  assert.equal(await readClaudeTokenUsage('sk-ant-oat01-year'), undefined)
-})
+  stubFetch((url, headers, init) => {
+    requests.push(`${init?.method ?? 'GET'} ${url} ${headers.authorization}`)
 
-test('the one-year token file is read before the login, until it lapses', async () => {
-  const live = homeWith('.claude/.nuphos-oauth-token.json', {
-    token: 'sk-ant-oat01-file',
-    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-  })
-  const lapsed = homeWith('.claude/.nuphos-oauth-token.json', {
-    token: 'sk-ant-oat01-file',
-    expiresAt: new Date(Date.now() - 1000).toISOString(),
-  })
-  const auths: (string | undefined)[] = []
-
-  stubFetch((_url, headers) => {
-    auths.push(headers.authorization)
-
-    return new Response('{}', { headers: windowHeaders })
+    return Response.json({ seven_day: { utilization: 12 } })
   })
   try {
-    assert.ok(await readAgentUsage('claude-code', { HOME: live }))
-    assert.deepEqual(auths, ['Bearer sk-ant-oat01-file'])
-    assert.equal(await readAgentUsage('claude-code', { HOME: lapsed }), undefined)
-    assert.equal(auths.length, 1)
+    writeToken(Date.now() + 86_400_000)
+    assert.deepEqual(await readAgentUsage('claude-code', { HOME: home }), {
+      usageUnavailable: 'unsupported-credential',
+    })
+    assert.deepEqual(requests, [])
+
+    writeToken(Date.now() - 1000)
+    assert.deepEqual(await readAgentUsage('claude-code', { HOME: home }), {
+      seven_day: { utilization: 12 },
+    })
+    assert.deepEqual(requests, [
+      'GET https://api.anthropic.com/api/oauth/usage Bearer test-account',
+    ])
   } finally {
-    rmSync(live, { recursive: true, force: true })
-    rmSync(lapsed, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('an API-key connection cannot read quota from a leftover Claude account login', async () => {
+  const home = homeWith('.claude/.credentials.json', {
+    claudeAiOauth: { accessToken: 'test-account' },
+  })
+  const requests: string[] = []
+
+  stubFetch((url) => {
+    requests.push(url)
+
+    return Response.json({ seven_day: { utilization: 12 } })
+  })
+  try {
+    writeFileSync(
+      path.join(home, '.claude', 'settings.json'),
+      JSON.stringify({ env: { ANTHROPIC_API_KEY: 'test-api-key' } }),
+    )
+    assert.deepEqual(await readAgentUsage('claude-code', { HOME: home }), {
+      usageUnavailable: 'unsupported-credential',
+    })
+    assert.deepEqual(requests, [])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
   }
 })
 

@@ -38,6 +38,7 @@ export const agentChannels = {
       decisionReplyTo?: string
       offlineComputerPolicy?: 'ask'
       attachmentScope?: string
+      responsesAttachments?: { version: 1; receipt: string; turnId: string }
       noFreshReplay?: boolean
       baseIndex?: number
       locale?: string
@@ -92,6 +93,7 @@ export const agentChannels = {
       ownerId?: string
       search?: string
       archived?: agent.ConversationsArchivedFilter
+      lifecycle?: agent.ConversationsLifecycleFilter
       sort?: agent.ConversationsSort
       pendingDecision?: boolean
     },
@@ -114,6 +116,18 @@ export const agentChannels = {
     archived: boolean,
     teamId?: string,
   ) => agent.setConversationArchived(sessionId, archived, teamId),
+  'agent:setConversationLifecycle': (
+    _e: unknown,
+    sessionId: string,
+    change: import('../../shared/mexerica/conversation-lifecycle.ts').ConversationLifecycleChange,
+    teamId?: string,
+  ) => agent.setConversationLifecycle(sessionId, change, teamId),
+  'agent:getConversationLifecycle': (
+    _e: unknown,
+    sessionId: string,
+    teamId?: string,
+    taskCompletion?: boolean,
+  ) => agent.getConversationLifecycle(sessionId, teamId, taskCompletion),
   'agent:setConversationWatched': (
     _e: unknown,
     sessionId: string,

@@ -12,13 +12,17 @@ import { botVoiceCollection, mongoBotVoiceStore } from './bot-voice-store'
 import { VOICE_IMPLEMENTED } from './capabilities'
 import { accountDeletionPending } from './key-store'
 import { RelaySlots } from './relay/limits'
+import { mongoReservePreferences } from './reserve-preferences'
 import { createMexericaVoiceRoutes } from './routes'
+import { voicePreferenceCollection } from './speech-voices'
 import { fakeLiveSocket, gptLiveSays, memoryDeps } from './test-doubles'
+import { preflightReserve } from './voice-reserve'
 
 import type { Area, AreaView, SavedArea } from './bot-voice-areas'
 import type { VoiceCapabilities, VoiceProvider } from './capabilities'
 import type { RelayDeps } from './relay/relay-deps'
 import type { VoiceRouteDeps } from './routes'
+import type { ReserveView } from './voice-reserve'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -71,6 +75,7 @@ const config: MexericaVoiceSettings = {
   realtime: true,
   stt: false,
   botVoice: true,
+  settingsV2: true,
   maxCalls: 10,
   maxCallsPerPerson: 3,
   maxCallSeconds: 1800,
@@ -100,6 +105,7 @@ const cleanup = async () => {
   await botVoiceCollection().deleteMany({ _id: { $in: all } })
   await botToolsCollection().deleteMany({ _id: { $in: all } })
   await accountRequests().deleteOne({ _id: owner })
+  await voicePreferenceCollection().deleteMany({ _id: { $in: [owner, listener] } })
 }
 
 function jsonBody(body: unknown): Record<string, unknown> {
@@ -195,8 +201,27 @@ function harness(overrides: Partial<Parameters<typeof memoryDeps>[0]> = {}, sett
       updatedAt: new Date(),
     })
 
-  return { send, get, save, key, slots, open, deps }
+  return { app, send, get, save, key, slots, open, deps }
 }
+
+const fallback = {
+  primaryProvider: 'xai',
+  choice: {
+    provider: 'google',
+    model: 'gemini-3.8-flash-tts',
+    voice: 'Kore',
+    tuning: { tone: 'calm' },
+  },
+  acceptedNoticeVersion: 1,
+} as const
+const elevenRead = { provider: 'elevenlabs', model: 'eleven_v4', voice: 'testvoice123' } as const
+const elevenFallback = { ...fallback, primaryProvider: 'elevenlabs' } as const
+const reserveDeps = () => ({
+  reservePreferences: mongoReservePreferences(),
+  reserveSession: () => Promise.resolve(true),
+})
+const dnsTemporary = () =>
+  Object.assign(new Error('the test resolver is temporarily unavailable'), { code: 'EAI_AGAIN' })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'voice areas with MongoDB and simulated providers',
@@ -215,10 +240,472 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await closeDb()
     })
 
+    test('Bot read-aloud uses the authorized backup after proven pre-send DNS failure, with one sink and one receipt', async () => {
+      const queried: string[] = []
+      const sent: { route: string; payload: string }[] = []
+      const sink = Bun.serve({
+        hostname: 'localhost',
+        port: 0,
+        fetch: async (request) => {
+          sent.push({ route: new URL(request.url).pathname, payload: await request.text() })
+
+          return Response.json({
+            steps: [{ content: [{ data: Buffer.from(pcm).toString('base64') }] }],
+          })
+        },
+      })
+
+      try {
+        const { send, save, key } = harness({
+          ...reserveDeps(),
+          reserveCheck: preflightReserve((host) => {
+            queried.push(host)
+
+            return Promise.reject(dnsTemporary())
+          }),
+          upstream: (url, init) => fetch(new URL(`/${new URL(url).hostname}`, sink.url), init),
+        })
+
+        await Promise.all([key('xai'), key('google')])
+        const initial = await save(first, 'readAloud', reading)
+        const endpoint = `${path(first, 'readAloud')}?reserveVersion=1`
+        const before = await json<{ voice: VoiceCapabilities }>(await send('GET', '/capabilities'))
+
+        expect(before.voice.reserve?.readAloud?.primary).toContain('xai')
+        expect(before.voice.reserve?.readAloud?.primary).toContain('elevenlabs')
+        expect(before.voice.reserve?.readAloud?.secondary).toContain('elevenlabs')
+        const saved = await send('PATCH', endpoint, {
+          reserve: fallback,
+          ifRevision: initial.view.revision,
+        })
+
+        expect(saved.status).toBe(200)
+        const { view } = await json<{
+          view: { revision: string; reserve: ReserveView<'readAloud'> }
+        }>(saved)
+
+        expect(view.reserve.active).toBe(true)
+        expect(view.reserve).not.toHaveProperty('acceptedAt')
+
+        const result = await send('POST', '/speech', {
+          botId: first,
+          text: 'Frase fictícia',
+          reserveVersion: 1,
+          reserveRevision: view.revision,
+        })
+
+        expect(result.status).toBe(200)
+        expect(result.headers.get('x-mexerica-voice-reserve')).toBe('used')
+        expect(result.headers.get('access-control-expose-headers')).toContain(
+          'X-Mexerica-Voice-Reserve',
+        )
+        expect(
+          Buffer.from(await result.arrayBuffer())
+            .subarray(0, 4)
+            .toString(),
+        ).toBe('RIFF')
+        expect(queried).toEqual(['api.x.ai'])
+        expect(sent).toHaveLength(1)
+        expect(sent[0]).toMatchObject({ route: '/generativelanguage.googleapis.com' })
+        expect(sent[0]?.payload).toContain('Frase fictícia')
+        expect(usage).toHaveLength(1)
+        expect(usage[0]).toMatchObject({
+          provider: 'google',
+          botId: first,
+          payerUserId: owner,
+          units: { chars: 14 },
+        })
+      } finally {
+        await sink.stop(true)
+      }
+    })
+
+    test('legacy settings keep Bot backup private and dormant after primary changes; Todos obeys per-Bot CAS', async () => {
+      const { send, key, save, get } = harness({
+        ...reserveDeps(),
+        reserveCheck: preflightReserve(() => Promise.reject(dnsTemporary())),
+      })
+
+      await Promise.all([key('xai'), key('google')])
+      const a = await save(first, 'readAloud', reading)
+      const b = await save(second, 'readAloud', local)
+      const batch = await send('POST', '/bots/settings/readAloud/batch?reserveVersion=1', {
+        reserve: fallback,
+        bots: [
+          { botId: first, ifRevision: a.view.revision },
+          { botId: second, ifRevision: b.view.revision },
+        ],
+      })
+
+      expect(await batch.json()).toMatchObject({
+        results: [
+          { botId: first, ok: true, beforeReserve: null, view: { reserve: { active: true } } },
+          { botId: second, ok: false, code: 'voice_reserve_invalid' },
+        ],
+      })
+      const endpoint = `${path(first, 'readAloud')}?reserveVersion=1`
+
+      expect(await get(first, 'readAloud')).not.toHaveProperty('reserve')
+      expect((await send('GET', endpoint, undefined, 'listener')).status).toBe(404)
+      expect(
+        (await send('PATCH', endpoint, { reserve: null, ifRevision: a.view.revision })).status,
+      ).toBe(409)
+      await save(first, 'readAloud', local)
+      await save(first, 'readAloud', reading)
+      expect(await (await send('GET', endpoint)).json()).toMatchObject({
+        reserve: { active: false, choice: fallback.choice },
+      })
+    })
+
+    test('ElevenLabs to Google requires a fresh catalogue after preflight, for the Bot and the account', async () => {
+      let proof = false
+      const hits: string[] = []
+      const { send, key, save, deps } = harness({
+        ...reserveDeps(),
+        reserveCheck: preflightReserve((host) => {
+          hits.push(`probe:${host}`)
+
+          return proof ? Promise.reject(dnsTemporary()) : Promise.resolve('fixture')
+        }),
+        upstream: (url) => {
+          if (url.startsWith('https://api.elevenlabs.io/v2/voices')) {
+            hits.push('catalogue')
+
+            return Promise.resolve(Response.json({ voices: [{ voice_id: elevenRead.voice }] }))
+          }
+          if (url.startsWith('https://api.elevenlabs.io/v1/text-to-speech/')) {
+            hits.push('primary')
+
+            return Promise.resolve(new Response(Uint8Array.of(73, 68, 51, 3)))
+          }
+          hits.push('google')
+
+          return Promise.resolve(
+            Response.json({
+              steps: [{ content: [{ data: Buffer.from(pcm).toString('base64') }] }],
+            }),
+          )
+        },
+      })
+
+      await Promise.all([key('elevenlabs'), key('google')])
+      await deps.choices.save(owner, 'elevenlabs', elevenRead)
+      const main = await save(first, 'readAloud', { enabled: true, choice: elevenRead })
+      const configured = await send('PATCH', `${path(first, 'readAloud')}?reserveVersion=1`, {
+        reserve: elevenFallback,
+        ifRevision: main.view.revision,
+      })
+
+      expect(configured.status).toBe(200)
+      expect(hits).toEqual(['catalogue', 'catalogue'])
+      const { view } = await json<{ view: { revision: string } }>(configured)
+      const account = await send('PATCH', '/reserve/readAloud', {
+        value: elevenFallback,
+        ifRevision: '0',
+      })
+
+      expect(account.status).toBe(200)
+      expect(hits).toEqual(['catalogue', 'catalogue', 'catalogue'])
+      const { revision } = await json<{ revision: string }>(account)
+      const fromBot = { botId: first, reserveRevision: view.revision }
+      const fromAccount = { provider: 'elevenlabs', reserveRevision: revision }
+      const read = (body: typeof fromBot | typeof fromAccount) =>
+        send('POST', '/speech', { ...body, text: 'fixture', reserveVersion: 1 })
+
+      hits.splice(0)
+      const primary = await read(fromBot)
+
+      expect(primary.headers.get('content-type')).toBe('audio/mpeg')
+      expect(primary.headers.get('x-mexerica-voice-reserve')).toBeNull()
+      expect(hits).toEqual(['probe:api.elevenlabs.io', 'catalogue', 'primary'])
+      proof = true
+      for (const source of [fromBot, fromAccount]) {
+        hits.splice(0)
+        const alternate = await read(source)
+
+        expect(alternate.headers.get('content-type')).toBe('audio/wav')
+        expect(alternate.headers.get('x-mexerica-voice-reserve')).toBe('used')
+        expect(hits).toEqual(['probe:api.elevenlabs.io', 'catalogue', 'google'])
+      }
+    })
+
+    test('saving or using an ElevenLabs reserve never trusts a missing voice or a failed catalogue', async () => {
+      let result = 'owned'
+      const hits: string[] = []
+      const { send, key, save, deps } = harness({
+        ...reserveDeps(),
+        reserveCheck: preflightReserve(() => {
+          hits.push('probe')
+
+          return Promise.reject(dnsTemporary())
+        }),
+        upstream: (url) => {
+          if (!url.startsWith('https://api.elevenlabs.io/v2/voices')) {
+            hits.push('content')
+
+            return Promise.resolve(new Response(Uint8Array.of(73, 68, 51)))
+          }
+          hits.push('catalogue')
+          if (result === 'owned' || result === 'removed')
+            return Promise.resolve(
+              Response.json({ voices: result === 'owned' ? [{ voice_id: elevenRead.voice }] : [] }),
+            )
+
+          return Promise.resolve(new Response(null, { status: Number(result) }))
+        },
+      })
+
+      await Promise.all([key('elevenlabs'), key('google')])
+      await deps.choices.save(owner, 'elevenlabs', elevenRead)
+      const main = await save(first, 'readAloud', { enabled: true, choice: elevenRead })
+      const botEndpoint = `${path(first, 'readAloud')}?reserveVersion=1`
+      const saveBot = () =>
+        send('PATCH', botEndpoint, { reserve: elevenFallback, ifRevision: main.view.revision })
+      const saveAccount = () =>
+        send('PATCH', '/reserve/readAloud', { value: elevenFallback, ifRevision: '0' })
+
+      result = 'removed'
+      expect((await saveBot()).status).toBe(422)
+      expect((await saveAccount()).status).toBe(422)
+      result = 'owned'
+      const { view } = await json<{ view: { revision: string } }>(await saveBot())
+      const { revision } = await json<{ revision: string }>(await saveAccount())
+
+      for (const failure of ['removed', '429', '503', '401']) {
+        result = failure
+        for (const source of [
+          { botId: first, reserveRevision: view.revision },
+          { provider: 'elevenlabs', reserveRevision: revision },
+        ]) {
+          await key('elevenlabs')
+          hits.splice(0)
+          const response = await send('POST', '/speech', {
+            ...source,
+            text: 'fixture',
+            reserveVersion: 1,
+          })
+
+          expect(response.status).not.toBe(200)
+          expect(response.headers.get('x-mexerica-voice-reserve')).toBeNull()
+          expect(hits).toEqual(['probe', 'catalogue'])
+        }
+      }
+      expect(usage).toHaveLength(0)
+    })
+
+    test('ambiguous, partial and revoked attempts never send to the reserve; an accepted malformed response still meters the primary', async () => {
+      const hits: string[] = []
+      let proof = false
+      let alive = true
+      let kind: 'status' | 'partial' | 'malformed' = 'status'
+      const { send, key } = harness({
+        ...reserveDeps(),
+        reserveSession: () => Promise.resolve(alive),
+        reserveCheck: preflightReserve(() =>
+          proof ? Promise.reject(dnsTemporary()) : Promise.resolve('test'),
+        ),
+        upstream: async (url) => {
+          hits.push(new URL(url).hostname)
+          if (kind === 'status') return new Response(null, { status: 503 })
+          if (kind === 'partial')
+            return new Response(
+              new ReadableStream({
+                pull: (stream) => {
+                  stream.enqueue(Uint8Array.of(73, 68, 51))
+                  stream.error(new Error('truncated fixture'))
+                },
+              }),
+            )
+
+          return Response.json({ steps: [] })
+        },
+      })
+
+      await Promise.all([key('xai'), key('google')])
+      const endpoint = '/reserve/readAloud'
+      const saved = await send('PATCH', endpoint, { value: fallback, ifRevision: '0' })
+
+      expect(saved.status).toBe(200)
+      const { revision } = await json<{ revision: string }>(saved)
+      const run = () =>
+        send('POST', '/speech', {
+          provider: 'xai',
+          text: 'fixture',
+          reserveVersion: 1,
+          reserveRevision: revision,
+        })
+
+      expect((await run()).status).toBe(503)
+      kind = 'partial'
+      const partial = await run()
+
+      expect(partial.status).toBe(200)
+      await expect(partial.arrayBuffer()).rejects.toThrow()
+      proof = true
+      alive = false
+      expect((await run()).status).toBe(401)
+      expect(hits).toEqual(['api.x.ai', 'api.x.ai'])
+
+      kind = 'malformed'
+      proof = false
+      const second = await send('PATCH', endpoint, {
+        value: { primaryProvider: 'google', choice: provider, acceptedNoticeVersion: 1 },
+        ifRevision: revision,
+      })
+      const next = await json<{ revision: string }>(second)
+
+      expect(
+        (
+          await send('POST', '/speech', {
+            provider: 'google',
+            text: 'fixture',
+            reserveVersion: 1,
+            reserveRevision: next.revision,
+          })
+        ).status,
+      ).toBe(503)
+      expect(usage.filter((entry) => entry.provider === 'google')).toMatchObject([
+        { ok: false, units: { chars: 7 } },
+      ])
+      expect(hits).toEqual(['api.x.ai', 'api.x.ai', 'generativelanguage.googleapis.com'])
+    })
+
+    test('dictation uploads the original recording at most once after proof, and an unmarked request stays legacy', async () => {
+      const destinations: string[] = []
+      let probes = 0
+      const { app, send, key } = harness(
+        {
+          ...reserveDeps(),
+          reserveCheck: preflightReserve(() => {
+            probes += 1
+
+            return Promise.reject(dnsTemporary())
+          }),
+          upstream: async (url) => {
+            destinations.push(new URL(url).hostname)
+
+            return url.includes('googleapis')
+              ? Response.json({ output_text: 'resultado' })
+              : Response.json({ text: 'original' })
+          },
+        },
+        { ...config, stt: true, dictationProviders: ['xai', 'google'] },
+      )
+
+      await Promise.all([key('xai'), key('google')])
+      const configured = await send('PATCH', '/reserve/dictation', {
+        ifRevision: '0',
+        value: { primaryProvider: 'xai', choice: { provider: 'google' }, acceptedNoticeVersion: 1 },
+      })
+
+      expect(configured.status).toBe(200)
+      const { revision } = await json<{ revision: string }>(configured)
+      const submit = (marked: boolean) => {
+        const form = new FormData()
+
+        form.set('provider', 'xai')
+        form.set('file', new File([pcm], 'fixture.wav', { type: 'audio/wav' }))
+        form.set('seconds', '3')
+        if (marked) {
+          form.set('reserveVersion', '1')
+          form.set('reserveRevision', revision)
+        }
+
+        return app.request('/transcription', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer mine' },
+          body: form,
+        })
+      }
+      const legacy = await submit(false)
+
+      expect(await legacy.json()).toMatchObject({ text: 'original' })
+      expect(legacy.headers.get('x-mexerica-voice-reserve')).toBeNull()
+      const result = await submit(true)
+
+      expect(result.status).toBe(200)
+      expect(await result.json()).toMatchObject({ text: 'resultado' })
+      expect(result.headers.get('x-mexerica-voice-reserve')).toBe('used')
+      expect(probes).toBe(1)
+      expect(destinations).toEqual(['api.x.ai', 'generativelanguage.googleapis.com'])
+      expect(usage).toMatchObject([
+        { provider: 'xai', service: 'voice-dictation', units: { seconds: 3 } },
+        { provider: 'google', service: 'voice-dictation', units: { seconds: 3 } },
+      ])
+    })
+
+    test('account reserve needs the current notice and revision and a working key for both sides', async () => {
+      let onProbe = () => Promise.resolve()
+      const { send, key, deps } = harness({
+        ...reserveDeps(),
+        reserveCheck: preflightReserve(async () => {
+          await onProbe()
+          throw dnsTemporary()
+        }),
+      })
+
+      await Promise.all([key('xai'), key('google')])
+      const endpoint = '/reserve/readAloud'
+      const update = (value: unknown, ifRevision = '0', token = 'mine') =>
+        send('PATCH', endpoint, { value, ifRevision }, token)
+      const refused = await update({ ...fallback, acceptedNoticeVersion: 0 })
+
+      expect(await refused.json()).toMatchObject({
+        error: { code: 'voice_reserve_notice_required' },
+      })
+      const saved = await update(fallback)
+
+      expect(saved.status).toBe(200)
+      const { revision } = await json<{ revision: string }>(saved)
+
+      expect(await (await send('GET', endpoint, undefined, 'listener')).json()).toEqual({
+        value: null,
+        revision: '0',
+      })
+      expect((await update(null)).status).toBe(409)
+
+      onProbe = async () => {
+        await deps.store.remove(owner, 'google')
+      }
+      const result = await send('POST', '/speech', {
+        provider: 'xai',
+        text: 'fixture',
+        reserveVersion: 1,
+        reserveRevision: revision,
+      })
+
+      expect(await result.json()).toMatchObject({ error: { code: 'voice_key_missing' } })
+      expect(requests).toHaveLength(0)
+      expect(usage).toHaveLength(0)
+    })
+
+    test('a later speech chunk cannot switch to a different saved voice during playback', async () => {
+      const { send, key, save } = harness()
+
+      await key('xai')
+      const { view } = await save(first, 'readAloud', reading)
+      const payload = { botId: first, text: 'First part', ifRevision: view.revision }
+
+      expect((await send('POST', '/speech', payload)).status).toBe(200)
+      await save(first, 'readAloud', local)
+      const next = await send('POST', '/speech', { ...payload, text: 'Second part' })
+
+      expect(next.status).toBe(409)
+      expect(requests).toHaveLength(1)
+      expect(usage).toHaveLength(1)
+    })
+
     test('the additive offer uses only supported controls on models already announced', async () => {
       const { send } = harness()
       const { voice } = await json<{ voice: VoiceCapabilities }>(await send('GET', '/capabilities'))
 
+      expect(voice.botVoiceAreas?.dictationModels).toEqual({})
+      const enabled = harness({}, { ...config, stt: true, dictationProviders: ['openai'] })
+      const dictation = await json<{ voice: VoiceCapabilities }>(
+        await enabled.send('GET', '/capabilities'),
+      )
+
+      expect(dictation.voice.botVoiceAreas?.dictationModels).toEqual({ openai: 'gpt-transcribe' })
       expect(voice.botVoice).toBe(1)
       expect(voice.botVoiceAreas).toMatchObject({
         version: 1,
@@ -238,6 +725,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       )
       expect(voice.botVoiceAreas?.tuning.live.map((row) => row.provider)).toEqual(['openai'])
       const old = harness({}, { ...config, botVoice: false })
+      const legacy = harness({}, { ...config, settingsV2: false })
+      const legacyOffer = await json<{ voice: VoiceCapabilities }>(
+        await legacy.send('GET', '/capabilities'),
+      )
+
+      expect(legacyOffer.voice.botVoice).toBe(1)
+      expect(legacyOffer.voice.botVoiceAreas).toBeUndefined()
+      expect(legacyOffer.voice.reserve).toBeUndefined()
+      expect((await legacy.send('GET', path(first, 'readAloud'))).status).toBe(404)
 
       expect(
         (await json<{ voice: VoiceCapabilities }>(await old.send('GET', '/capabilities'))).voice

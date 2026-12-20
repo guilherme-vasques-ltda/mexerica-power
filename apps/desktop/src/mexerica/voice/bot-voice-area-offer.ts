@@ -5,9 +5,9 @@ import {
   VOICE_PACES,
   VOICE_TONES,
   voiceModel,
-} from './bot-voice-areas.ts'
+} from '../../../shared/mexerica/voice/bot-voice-areas.ts'
 
-import type { CloudRead, ReadTuning } from './bot-voice-areas.ts'
+import type { CloudRead, ReadTuning } from '../../../shared/mexerica/voice/bot-voice-areas.ts'
 
 type Control = { min: number; max: number; step: number } | { values: string[] }
 export type ModelControls = {
@@ -18,6 +18,7 @@ export type ModelControls = {
 export type BotVoiceAreasOffer = {
   version: 1
   maxBots: 50
+  dictationModels?: Record<string, string>
   tools?: { translation: boolean }
   tuning: { readAloud: ModelControls[]; live: ModelControls[] }
 }
@@ -63,15 +64,23 @@ function modelControls(input: unknown): ModelControls[] {
 }
 
 export function parseBotVoiceAreas(input: unknown): BotVoiceAreasOffer | undefined {
-  const { version, maxBots, tools, tuning } = areaObject(input)
+  const { version, maxBots, tools, tuning, dictationModels } = areaObject(input)
 
   if (version !== 1 || maxBots !== 50) return undefined
   const { translation } = areaObject(tools)
   const offers = areaObject(tuning)
+  const models = Object.fromEntries(
+    Object.entries(areaObject(dictationModels)).flatMap(([provider, model]) => {
+      const id = voiceModel(model)
+
+      return id && /^[a-z0-9._-]+$/iu.test(id) ? [[provider, id]] : []
+    }),
+  )
 
   return {
     version,
     maxBots,
+    ...(Object.keys(models).length > 0 && { dictationModels: models }),
     ...(typeof translation === 'boolean' && { tools: { translation } }),
     tuning: { readAloud: modelControls(offers.readAloud), live: modelControls(offers.live) },
   }

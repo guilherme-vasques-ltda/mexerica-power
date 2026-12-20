@@ -5,25 +5,27 @@ import { AppError } from '@/lib/errors'
 import { isTeamIdShape } from '@/lib/team-id'
 import { botToolArea, saveBotToolArea } from '@/mexerica/transcription/bot-tools'
 
-import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
-import { botVoiceBadge, savedBotVoice, sentBotVoice } from './bot-voice'
 import {
   areaBotId,
   areaErrorCode,
   areaOf,
   areaRevision,
   invalidArea,
+  legacyArea,
   onlyFields,
   sentArea,
 } from './bot-voice-areas'
-import { viewVoiceArea } from './bot-voice-store'
+import { mountLegacyBotVoiceRoutes } from './bot-voice-legacy-routes'
+import { botReadReserve, viewVoiceArea } from './bot-voice-store'
+import { checkReserveVoice, reserveWorkingKey } from './reserve-preferences'
+import { reserveInvalid, sentReserve } from './voice-reserve'
 
 import type { AccountVoices } from './account-voices'
-import type { BotVoiceBadge, BotVoice } from './bot-voice'
 import type { Area, AreaValues, SavedArea } from './bot-voice-areas'
 import type { BotVoiceStore } from './bot-voice-store'
 import type { VoiceCapabilities } from './capabilities'
 import type { VoiceKeyStore } from './keys'
+import type { ReserveEntry, ReserveOffer } from './voice-reserve'
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
 
@@ -33,14 +35,13 @@ type Ctx = Context<AuthedEnv>
 
 export type BotVoiceDeps = {
   bots: BotVoiceStore
-  store: Pick<VoiceKeyStore, 'list'>
+  store: Pick<VoiceKeyStore, 'list' | 'get'>
   ownedBot: (c: Ctx, botId: string) => Promise<OwnedBot | null>
   /** The maker's own voices, for a provider that reads with them. */
   account?: AccountVoices
   now: () => Date
 }
 
-/** Bots one listing may ask about at once. */
 export const BOT_VOICE_IDS_MAX = 50
 
 const notFound = () => new AppError(404, 'not_found', 'Bot not found')
@@ -69,6 +70,8 @@ const settingsBodyLimit = bodyLimit({
 })
 
 const forTools = (bot: OwnedBot) => ({ botId: bot.botId, teamId: bot.teamId, ownerId: bot.userId })
+const wantsReserve = (c: Ctx, area: Area) =>
+  area === 'readAloud' && c.req.query('reserveVersion') === '1'
 
 function mountAreaRoutes(
   app: Hono<AuthedEnv>,
@@ -83,10 +86,13 @@ function mountAreaRoutes(
 
     return voice
   }
-  const read = async (bot: OwnedBot, area: Area) =>
-    area === 'tools'
-      ? botToolArea(forTools(bot))
-      : viewVoiceArea(await deps.bots.profile(bot), area)
+  const read = async (bot: OwnedBot, area: Area, reserve: boolean, voice: VoiceCapabilities) => {
+    if (area === 'tools') return botToolArea(forTools(bot))
+    const profile = await deps.bots.profile(bot)
+    const view = viewVoiceArea(profile, area)
+
+    return reserve ? { ...view, reserve: botReadReserve(profile, voice.reserve) } : view
+  }
   const target = async (c: Ctx, botId: string) => {
     const bot = await scopedVoiceBot(c, botId, deps.ownedBot)
 
@@ -94,7 +100,11 @@ function mountAreaRoutes(
 
     return bot
   }
-  const validate = async (bot: OwnedBot, area: Area, value: AreaValues[Area] | null) => {
+  const validate = async (
+    bot: OwnedBot,
+    area: Area,
+    value: AreaValues[Area] | null | undefined,
+  ) => {
     if (area === 'tools' || !value || !('enabled' in value) || !value.enabled) return
     const choice = value.choice
 
@@ -104,18 +114,15 @@ function mountAreaRoutes(
 
     if (!keys.some((key) => key.provider === provider && key.status === 'ok'))
       throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-    if (area === 'readAloud' && ACCOUNT_VOICE_PROVIDERS.includes(provider)) {
-      const voices = await (deps.account?.(bot.userId, provider) ?? Promise.resolve([]))
-
-      if (!voices.some((voice) => voice.id === choice.voice))
-        throw new AppError(422, 'voice_choice_invalid', 'This voice is not in your account')
-    }
+    if (area === 'readAloud') await checkReserveVoice(deps.account, bot.userId, choice)
   }
   const write = async (
+    c: Ctx,
     bot: OwnedBot,
     area: Area,
-    value: AreaValues[Area] | null,
+    value: AreaValues[Area] | null | undefined,
     ifRevision: string,
+    reserve?: { choice?: ReserveEntry<'readAloud'> | null; offer: ReserveOffer | undefined },
   ): Promise<SavedArea<Area>> => {
     switch (area) {
       case 'tools':
@@ -126,16 +133,75 @@ function mountAreaRoutes(
           deps.now(),
         )
       case 'readAloud':
-        return deps.bots.saveArea(bot, area, value as AreaValues['readAloud'] | null, ifRevision)
+        return saveReadArea(
+          c,
+          bot,
+          value as AreaValues['readAloud'] | null | undefined,
+          ifRevision,
+          reserve,
+        )
       case 'live':
         return deps.bots.saveArea(bot, area, value as AreaValues['live'] | null, ifRevision)
     }
+  }
+  const saveReadArea = async (
+    c: Ctx,
+    bot: OwnedBot,
+    value: AreaValues['readAloud'] | null | undefined,
+    revision: string,
+    reserve?: { choice?: ReserveEntry<'readAloud'> | null; offer: ReserveOffer | undefined },
+  ) => {
+    if (reserve?.choice) {
+      const profile = await deps.bots.profile(bot)
+      const proposed =
+        value === undefined
+          ? viewVoiceArea(profile, 'readAloud').value
+          : (value ?? legacyArea('readAloud', profile?.choice))
+
+      if (!proposed.enabled || proposed.choice?.provider !== reserve.choice.primaryProvider)
+        throw reserveInvalid()
+      await reserveWorkingKey(deps.store, bot.userId, reserve.choice.primaryProvider)
+      await reserveWorkingKey(deps.store, bot.userId, reserve.choice.choice.provider)
+      if (!value) await checkReserveVoice(deps.account, bot.userId, proposed.choice)
+      await checkReserveVoice(deps.account, bot.userId, reserve.choice.choice)
+    }
+    const current = reserve?.choice ? await target(c, bot.botId) : bot
+
+    return deps.bots.saveArea(current, 'readAloud', value, revision, reserve)
+  }
+  const changes = (
+    area: Area,
+    c: Ctx,
+    voice: VoiceCapabilities,
+    raw: unknown,
+    fields: string[],
+  ) => {
+    const enabled = wantsReserve(c, area)
+    const body = onlyFields(raw, enabled ? [...fields, 'value', 'reserve'] : [...fields, 'value'])
+
+    if (enabled && body.value === undefined && body.reserve === undefined) throw reserveInvalid()
+    const value =
+      enabled && body.value === undefined
+        ? undefined
+        : sentArea(area, body.value, voice, deps.now())
+    const reserve = enabled
+      ? {
+          offer: voice.reserve,
+          choice:
+            body.reserve === undefined
+              ? undefined
+              : sentReserve('readAloud', body.reserve, voice, deps.now()),
+        }
+      : undefined
+
+    return { body, value, reserve }
   }
 
   app.get('/settings/:area', async (c) => {
     const area = areaOf(c.req.param('area'))
 
-    offer(area)
+    const voice = offer(area)
+
     teamOf(c)
     const ids = [...new Set((c.req.query('ids') ?? '').split(',').filter(Boolean))]
 
@@ -144,7 +210,7 @@ function mountAreaRoutes(
       ids.map(async (id) => {
         const bot = await scopedVoiceBot(c, areaBotId(id), deps.ownedBot)
 
-        return bot ? [[id, await read(bot, area)] as const] : []
+        return bot ? [[id, await read(bot, area, wantsReserve(c, area), voice)] as const] : []
       }),
     )
 
@@ -153,28 +219,33 @@ function mountAreaRoutes(
   app.get('/:botId/settings/:area', async (c) => {
     const area = areaOf(c.req.param('area'))
 
-    offer(area)
+    const voice = offer(area)
 
-    return c.json(await read(await target(c, c.req.param('botId')), area))
+    return c.json(
+      await read(await target(c, c.req.param('botId')), area, wantsReserve(c, area), voice),
+    )
   })
   app.patch('/:botId/settings/:area', settingsBodyLimit, async (c) => {
     const area = areaOf(c.req.param('area'))
     const voice = offer(area)
     const bot = await target(c, c.req.param('botId'))
-    const body = onlyFields(await c.req.json().catch(() => null), ['value', 'ifRevision'])
+    const { body, value, reserve } = changes(area, c, voice, await c.req.json().catch(() => null), [
+      'ifRevision',
+    ])
     const ifRevision = areaRevision(body.ifRevision)
-    const value = sentArea(area, body.value, voice, deps.now())
 
     await validate(bot, area, value)
 
-    return c.json(await write(await target(c, bot.botId), area, value, ifRevision))
+    return c.json(await write(c, await target(c, bot.botId), area, value, ifRevision, reserve))
   })
   app.post('/settings/:area/batch', settingsBodyLimit, async (c) => {
     const area = areaOf(c.req.param('area'))
     const voice = offer(area)
 
     teamOf(c)
-    const body = onlyFields(await c.req.json().catch(() => null), ['bots', 'value'])
+    const { body, value, reserve } = changes(area, c, voice, await c.req.json().catch(() => null), [
+      'bots',
+    ])
 
     if (!Array.isArray(body.bots) || body.bots.length < 1 || body.bots.length > BOT_VOICE_IDS_MAX)
       throw invalidArea()
@@ -185,7 +256,6 @@ function mountAreaRoutes(
     })
 
     if (new Set(bots.map((bot) => bot.botId)).size !== bots.length) throw invalidArea()
-    const value = sentArea(area, body.value, voice, deps.now())
     let checked: Promise<void> | undefined
     const results = []
 
@@ -198,7 +268,7 @@ function mountAreaRoutes(
         results.push({
           botId,
           ok: true,
-          ...(await write(await target(c, botId), area, value, ifRevision)),
+          ...(await write(c, await target(c, botId), area, value, ifRevision, reserve)),
         })
       } catch (error) {
         results.push({ botId, ok: false, code: areaErrorCode(error) })
@@ -218,72 +288,8 @@ export function botVoiceRoutes(offer: () => VoiceCapabilities | undefined, deps:
 
     return voice
   }
-  const view = async (bot: OwnedBot, choice: BotVoice, voice: VoiceCapabilities) => {
-    const badge: BotVoiceBadge = botVoiceBadge(choice, voice, await deps.store.list(bot.userId))
 
-    return { voice: choice, badge }
-  }
-  const owned = async (c: Ctx) => {
-    const bot = await deps.ownedBot(c, c.req.param('botId') ?? '')
-
-    if (!bot) throw new AppError(404, 'not_found', 'Bot not found')
-
-    return bot
-  }
-
-  app.get('/', async (c) => {
-    const voice = available()
-    const ids = [...new Set((c.req.query('ids') ?? '').split(',').filter(Boolean))]
-
-    if (ids.length > BOT_VOICE_IDS_MAX)
-      throw new AppError(
-        422,
-        'invalid_input',
-        `Ask about at most ${String(BOT_VOICE_IDS_MAX)} Bots`,
-      )
-    const bots = (await Promise.all(ids.map((id) => deps.ownedBot(c, id)))).filter(
-      (bot): bot is OwnedBot => bot !== null,
-    )
-    const saved = await deps.bots.saved(
-      bots.map((bot) => bot.botId),
-      bots,
-    )
-    const views = await Promise.all(
-      bots.map(
-        async (bot) =>
-          [bot.botId, await view(bot, savedBotVoice(saved.get(bot.botId), voice), voice)] as const,
-      ),
-    )
-
-    return c.json({ bots: Object.fromEntries(views) })
-  })
-  app.get('/:botId', async (c) => {
-    const voice = available()
-    const bot = await owned(c)
-    const saved = await deps.bots.saved([bot.botId], [bot])
-
-    return c.json(await view(bot, savedBotVoice(saved.get(bot.botId), voice), voice))
-  })
-  app.put('/:botId', async (c) => {
-    const voice = available()
-    const bot = await owned(c)
-    const choice = sentBotVoice(await c.req.json().catch(() => null), voice)
-    const reader = choice.mode === 'custom' ? choice.readAloud : null
-
-    if (
-      reader &&
-      reader.provider !== 'device' &&
-      ACCOUNT_VOICE_PROVIDERS.includes(reader.provider) &&
-      !(await (deps.account?.(bot.userId, reader.provider) ?? Promise.resolve([]))).some(
-        (own) => own.id === reader.voice,
-      )
-    )
-      throw new AppError(422, 'voice_choice_invalid', 'This voice is not in your account')
-
-    await deps.bots.save(bot, choice)
-
-    return c.json(await view(bot, choice, voice))
-  })
+  mountLegacyBotVoiceRoutes(app, deps, available, BOT_VOICE_IDS_MAX)
   mountAreaRoutes(app, deps, available)
 
   return app

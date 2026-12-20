@@ -4,12 +4,17 @@ import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
+import { watchWorker } from '../resource-monitor/worker.ts'
 
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
+import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
+import type { UsageEvent } from '../resource-monitor/worker.ts'
 import type { ManagedGrant } from './managed.ts'
-import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+import type { AttachmentIntent } from './responses-attachment-host.ts'
+import type { ResponsesHistory } from './responses-history.ts'
+import type { ModelCallUsage } from './responses-turn-usage.ts'
 
 export type EngineTool = {
   name: string
@@ -26,8 +31,11 @@ export type Turn = {
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
+  onModelCall?: (call: ModelCallUsage) => void
   signal?: AbortSignal
+  monitorStop?: () => void
   grant?: ManagedGrant
+  attachments?: AttachmentIntent
   access?: {
     team: string
     chat: string
@@ -41,20 +49,26 @@ type Launch = {
   home: string
   bytes: Buffer
   signal: AbortSignal
-  protocol: CompatibleProtocol
+  monitorAccount?: AbortSignal
+  protocol: ProviderProtocol
   model: string
   history?: unknown[]
+  responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
+  claimToolCall?: (callId: string) => boolean
+  responsesInput?: (body: Record<string, unknown>) => void
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
 }
 
-type Reply = { history: unknown[]; tokens: number }
+type Reply = { history: unknown[]; tokens: number; checkpoint?: unknown; operations?: unknown[] }
 type WorkerEvent =
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
-  | { kind: 'tool'; name: string; args: unknown }
+  | { kind: 'modelCallUsage'; call: ModelCallUsage }
+  | { kind: 'tool'; name: string; args: unknown; id?: string }
+  | UsageEvent
   | ({ kind: 'done' } & Reply)
   | { kind: 'error' }
 
@@ -86,13 +100,14 @@ type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge>>
 
 /** Use the exact verified bytes. A probe stops after inspecting the initialized agent. */
 function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
-  const { home, signal, tools, check, model, protocol } = launch
+  const { home, signal, tools, check, model, protocol, monitorAccount } = launch
   const { origin } = bridge
   const expected = expectedSettings(origin, protocol, model, tools)
 
   check()
   const child = startWorker(launch)
   let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
+  let monitor: ReturnType<typeof watchWorker>
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
   const result = new Promise<Reply>((resolve, reject) => {
@@ -112,11 +127,21 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           if (typeof message.text !== 'string') return fail()
           request.text(message.text)
           break
+        case 'modelCallUsage':
+          if (protocol === 'openai-responses') request.onModelCall?.(message.call)
+          break
         case 'tool': {
           check()
           const tool = tools.find(({ name }) => name === message.name)
 
           if (!tool) return fail()
+          if (
+            protocol === 'openai-responses' &&
+            (typeof message.id !== 'string' ||
+              !/^[A-Za-z0-9_-]{1,64}$/u.test(message.id) ||
+              !launch.claimToolCall?.(message.id))
+          )
+            return fail()
           void tool
             .run(message.args, signal)
             .then((value) => {
@@ -136,11 +161,13 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             message.tokens < 0
           )
             return fail()
+          if (protocol === 'openai-responses' && !Array.isArray(message.operations)) return fail()
           stage = 'closed'
           resolve(message)
           break
         case 'ready':
         case 'settings':
+        case 'resourceUsage':
         case 'error':
           fail()
       }
@@ -190,17 +217,29 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             return resolve({ history: [], tokens: 0 })
           }
           stage = 'active'
+          if (monitorAccount && turn.access && turn.monitorStop)
+            monitor = watchWorker(
+              child,
+              { account: monitorAccount, team: turn.access.team, chat: turn.access.chat, signal },
+              turn.monitorStop,
+            )
           activity()
           child.send({
             ticket: bridge.localSession(),
             prompt: turn.prompt,
             systemPrompt: turn.systemPrompt,
             history: launch.history,
+            responses: launch.responses,
           })
 
           return
         }
         if (stage !== 'active' || !turn) return fail()
+        if (message.kind === 'resourceUsage') {
+          monitor?.receive(message)
+
+          return
+        }
         activity()
         receive(message, turn)
       } catch {
@@ -211,9 +250,10 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   })
 
   return result.finally(() => {
+    monitor?.close()
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
-    child.kill()
+    if (child.exitCode === null && child.signalCode === null) child.kill()
   })
 }
 
@@ -223,6 +263,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
     baseUrl,
     models: [launch.model],
     key: launch.key,
+    responsesInput: launch.responsesInput,
   })
 
   try {
@@ -234,7 +275,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
 
 export async function inspectWorker(
   { home, bytes, check, tools }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools'>,
-  { model, protocol, baseUrl }: { model: string; protocol: CompatibleProtocol; baseUrl: string },
+  { model, protocol, baseUrl }: { model: string; protocol: ProviderProtocol; baseUrl: string },
 ) {
   await runTurn(
     {

@@ -1,6 +1,10 @@
 import SwiftUI
+#if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+import AVFAudio
+import UIKit
+#endif
 
-/// Settings -> Voice, listed only when the server offers voice or transcription.
+/// Settings -> Voice, including local options without a server offer.
 /// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
     @Environment(AuthSession.self) private var session
@@ -14,12 +18,12 @@ struct VoiceSettingsLink: View {
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        } else if TranscriptionCapabilities.opensVoiceEntry(
+        } else if CarPlayVoiceSettings.report(for: session.token) != nil || TranscriptionCapabilities.opensVoiceEntry(
                     savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
                         || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)),
                     transcription: transcription, keyToRemove: VoiceOffer.shared.transcriptionKeyToRemove(for: session.token)) {
             NavigationLink {
-                List {
+                VoiceSettingsList {
                     if let transcription { TranscriptionSettingsSection(offer: transcription) }
                     // A provider picked earlier keeps the choice reachable, so the person can go back to
                     // standard dictation even where the server no longer offers voice to text.
@@ -29,9 +33,6 @@ struct VoiceSettingsLink: View {
                     SavedVoiceKeysSection()
                     SavedTranscriptionKeySection()
                 }
-                    .scrollContentBackground(.hidden)
-                    .background(Theme.canvas)
-                    .navigationTitle("Voice")
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
@@ -57,9 +58,6 @@ struct VoiceSettingsView: View {
 
     var body: some View {
         screen
-        .scrollContentBackground(.hidden)
-        .background(Theme.canvas)
-        .navigationTitle("Voice")
         .task { if !voice.keys.isEmpty { await reload() } }
         .modifier(BotVoicesOfferLoader())
         .sheet(isPresented: $connecting) { connections }
@@ -80,9 +78,9 @@ struct VoiceSettingsView: View {
                     .environment(store)
             }
         case nil:
-            List { ProgressView().frame(maxWidth: .infinity).listRowBackground(Theme.surface) }
+            VoiceSettingsList { ProgressView().frame(maxWidth: .infinity).listRowBackground(Theme.surface) }
         default:
-            List {
+            VoiceSettingsList {
                 if voice.settingsV2 { blocks } else { earlierScreen }
             }
         }
@@ -437,6 +435,109 @@ private struct KeyFailureAlert: ViewModifier {
             Text(failure ?? "")
         }
     }
+}
+
+private enum CarPlayVoiceSettings {
+    @MainActor
+    static var isAvailable: Bool {
+        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+        if #available(iOS 26.4, *) {
+            return UIDevice.current.userInterfaceIdiom == .phone
+        }
+        #endif
+        return false
+    }
+
+    @MainActor
+    static func report(for token: String?) -> String? {
+        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+        if #available(iOS 26.4, *), isAvailable, let token {
+            return CarPlayDiagnostics.report(for: token)
+        }
+        #endif
+        return nil
+    }
+}
+
+struct VoiceSettingsList<Content: View>: View {
+    @Environment(AuthSession.self) private var session
+    @ViewBuilder let content: () -> Content
+    #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var microphonePermission = AVAudioApplication.shared.recordPermission
+    @State private var requestingMicrophone = false
+    #endif
+
+    var body: some View {
+        List {
+            #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+            if CarPlayVoiceSettings.isAvailable {
+                microphoneSection
+            }
+            #endif
+            if let report = CarPlayVoiceSettings.report(for: session.token) {
+                Section {
+                    ShareLink(item: report, preview: SharePreview(Text("CarPlay report"))) {
+                        Label { Text("Share CarPlay report") } icon: {
+                            Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                        }
+                    }
+                } footer: {
+                    Text("This summary of your last CarPlay call attempt has no audio or messages and is only shared if you choose.")
+                }
+                .listRowBackground(Theme.surface)
+            }
+            content()
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.canvas)
+        .navigationTitle("Voice")
+        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active, CarPlayVoiceSettings.isAvailable {
+                microphonePermission = AVAudioApplication.shared.recordPermission
+            }
+        }
+        #endif
+    }
+
+    #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
+    @ViewBuilder
+    private var microphoneSection: some View {
+        if microphonePermission == .undetermined || microphonePermission == .denied {
+            Section {
+                if microphonePermission == .undetermined {
+                    Button("Allow microphone access") { Task { await requestMicrophone() } }
+                        .disabled(requestingMicrophone)
+                } else {
+                    Button("Open Settings") {
+                        if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+                    }
+                }
+            } header: {
+                Text("CarPlay microphone")
+            } footer: {
+                if microphonePermission == .denied {
+                    Text("Allow the microphone for Mexerica in the Settings app to call.")
+                } else {
+                    Text("Allow the microphone before driving to talk on CarPlay.")
+                }
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    private func requestMicrophone() async {
+        guard scenePhase == .active, !requestingMicrophone else { return }
+        microphonePermission = AVAudioApplication.shared.recordPermission
+        guard microphonePermission == .undetermined else { return }
+        requestingMicrophone = true
+        defer { requestingMicrophone = false }
+        _ = await AVAudioApplication.requestRecordPermission()
+        microphonePermission = AVAudioApplication.shared.recordPermission
+    }
+    #endif
 }
 
 /// Keys saved while voice was on, shown where the offer has none to manage: they can only be removed.

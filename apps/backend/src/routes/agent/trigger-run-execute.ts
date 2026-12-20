@@ -11,6 +11,7 @@ import { registry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { logError } from '@/lib/observability'
+import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
@@ -246,6 +247,21 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     })
 
     chatSpan.end()
+    if (source === 'agent.resource') {
+      await run.activityRecorded
+      const aborted = run.abortController.signal.aborted
+      const outcome = classifyTurn({
+        frames: run.frames,
+        aborted,
+        awaitingAuthorization: run.awaitingAuthorization,
+        awaitingDecision: run.awaitingDecision,
+      })
+
+      if (!ended && (aborted || outcome?.kind !== 'finished'))
+        return { status: 'completed', finishReason: 'incomplete' }
+
+      return { status: 'completed', finishReason: ended ?? run.lastFinishReason ?? 'stop' }
+    }
 
     return { status: 'completed', finishReason: ended ?? 'stop' }
   } catch (err) {

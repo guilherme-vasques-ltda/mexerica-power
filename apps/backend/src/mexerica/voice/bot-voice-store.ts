@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 
 import { MongoServerError } from 'mongodb'
 
@@ -7,16 +8,31 @@ import { AppError } from '@/lib/errors'
 
 import { areaConflict, legacyArea } from './bot-voice-areas'
 import { accountDeletionRequested } from './key-store'
+import { reserveView } from './voice-reserve'
 
 import type { BotVoice } from './bot-voice'
 import type { AreaEntry, AreaValues, AreaView, SavedArea, SpeakingArea } from './bot-voice-areas'
+import type { ReserveEntry, ReserveOffer, ReserveView } from './voice-reserve'
 import type { OwnedBot } from '@/mexerica/bot-storage/access'
 
 export type BotVoiceProfile = {
   choice?: BotVoice
   legacyRevision?: string
   updatedAt: Date
-} & { [A in SpeakingArea]?: AreaEntry<A> }
+  readAloud?: AreaEntry<'readAloud'> & { reserve?: ReadReserve }
+  live?: AreaEntry<'live'>
+}
+
+type ReadReserve = {
+  entry: ReserveEntry<'readAloud'>
+  dormant?: true
+  legacyRevision?: string
+}
+
+type ReserveWrite = {
+  choice?: ReserveEntry<'readAloud'> | null
+  offer: ReserveOffer | undefined
+}
 
 type BotVoiceDoc = BotVoiceProfile & {
   /** The Bot's session id. */
@@ -34,9 +50,15 @@ export type BotVoiceStore = {
   saveArea<A extends SpeakingArea>(
     bot: OwnedBot,
     area: A,
-    value: AreaValues[A] | null,
+    value: AreaValues[A] | null | undefined,
     ifRevision: string,
-  ): Promise<SavedArea<A>>
+    reserve?: ReserveWrite,
+  ): Promise<
+    SavedArea<A> & {
+      view: AreaView<A> & { reserve?: ReserveView<'readAloud'> | null }
+      beforeReserve?: ReserveView<'readAloud'> | null
+    }
+  >
 }
 
 const legacyRevision = (profile: BotVoiceProfile | null) =>
@@ -57,6 +79,76 @@ export function viewVoiceArea<A extends SpeakingArea>(
     revision: inherited ? `${entry?.revision ?? '0'}:${legacyRevision(profile)}` : entry.revision,
     inherited,
   }
+}
+
+export function botReadReserve(profile: BotVoiceProfile | null, offer: ReserveOffer | undefined) {
+  const saved = profile?.readAloud?.reserve
+  const current = viewVoiceArea(profile, 'readAloud')
+  const { choice, enabled } = current.value
+
+  return reserveView(
+    'readAloud',
+    saved?.entry,
+    offer,
+    Boolean(
+      saved &&
+      enabled &&
+      !saved.dormant &&
+      (!current.inherited || saved.legacyRevision === legacyRevision(profile)) &&
+      choice?.provider === saved.entry.primaryProvider,
+    ),
+  )
+}
+
+export function nextVoiceArea<A extends SpeakingArea>(
+  profile: BotVoiceProfile | null,
+  area: A,
+  value: AreaValues[A] | null | undefined,
+  revision: string,
+  change?: ReserveWrite,
+) {
+  const chosen = value === undefined ? (voiceAreaEntry(profile, area)?.value ?? null) : value
+  const entry = { value: chosen, revision }
+
+  if (area !== 'readAloud' || change?.choice === null) return entry
+  const saved = profile?.readAloud?.reserve
+  const reserve: ReadReserve | undefined = change?.choice
+    ? {
+        entry: change.choice,
+        ...(chosen === null ? { legacyRevision: legacyRevision(profile) } : {}),
+      }
+    : saved
+
+  if (!reserve) return entry
+  const prior = viewVoiceArea(profile, area)
+  const changed = !isDeepStrictEqual(prior.value, chosen ?? legacyArea(area, profile?.choice))
+  const originChanged = prior.inherited !== (chosen === null)
+
+  return {
+    ...entry,
+    reserve:
+      !change?.choice && (changed || originChanged)
+        ? { ...reserve, dormant: true as const }
+        : reserve,
+  }
+}
+
+export function savedVoiceArea<A extends SpeakingArea>(
+  current: BotVoiceProfile | null,
+  next: BotVoiceProfile,
+  area: A,
+  reserve?: ReserveWrite,
+) {
+  const view = viewVoiceArea(next, area)
+  const before = voiceAreaEntry(current, area)?.value ?? null
+
+  return reserve && area === 'readAloud'
+    ? {
+        view: { ...view, reserve: botReadReserve(next, reserve.offer) },
+        before,
+        beforeReserve: botReadReserve(current, reserve.offer),
+      }
+    : { view, before }
 }
 
 /** How each Bot speaks, in a collection of Mexerica's own, apart from the Bot's own record. */
@@ -117,7 +209,7 @@ export function mongoBotVoiceStore(deletionRequested = accountDeletionRequested)
       await afterWrite(userId)
     },
     profile,
-    async saveArea(bot, area, value, ifRevision) {
+    async saveArea(bot, area, value, ifRevision, reserve) {
       const owned = scope(bot)
       const collection = botVoiceCollection()
       const row = await collection.findOne({ _id: owned._id })
@@ -126,20 +218,20 @@ export function mongoBotVoiceStore(deletionRequested = accountDeletionRequested)
 
       if (view.revision !== ifRevision) throw areaConflict()
       const entry = voiceAreaEntry(current, area)
-      const revision = randomUUID()
+      const nextEntry = nextVoiceArea(current, area, value, randomUUID(), reserve)
       const options = { returnDocument: 'after' as const }
 
       if (row && !current) {
         const next = await collection.findOneAndReplace(
           { _id: owned._id, teamId: row.teamId, userId: row.userId },
-          { ...owned, updatedAt: new Date(), [area]: { value, revision } },
+          { ...owned, updatedAt: new Date(), [area]: nextEntry },
           options,
         )
 
         if (!next) throw areaConflict()
         await afterWrite(bot.userId)
 
-        return { view: viewVoiceArea(next, area), before: null }
+        return savedVoiceArea(current, next, area, reserve)
       }
       const path = `${area}.revision`
       const filter = {
@@ -156,7 +248,7 @@ export function mongoBotVoiceStore(deletionRequested = accountDeletionRequested)
           : {}),
       }
       const update = {
-        $set: { [area]: { value, revision } },
+        $set: { [area]: nextEntry },
         $setOnInsert: { ...owned, updatedAt: new Date() },
       }
       const next = await collection
@@ -170,7 +262,7 @@ export function mongoBotVoiceStore(deletionRequested = accountDeletionRequested)
       if (!next) throw areaConflict()
       await afterWrite(bot.userId)
 
-      return { view: viewVoiceArea(next, area), before: entry?.value ?? null }
+      return savedVoiceArea(current, next, area, reserve)
     },
   }
 }

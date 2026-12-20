@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter 换行</string>
+    <string name="mexerica_composer_send_newline_help">在实体键盘上用 Ctrl+Enter 发送。回复进行中时，消息会排队等候。</string>
+</resources>

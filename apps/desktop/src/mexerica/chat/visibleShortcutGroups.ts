@@ -1,11 +1,17 @@
-import { EFFORT_STEP_COMBOS } from './effortStep.ts'
+import { isMac } from '../../lib/platform.ts'
+
+import { effortStepCombos } from './effortStep.ts'
 
 import type { ShortcutGroup } from '../../lib/shortcutsCatalog'
 
 /** Hides the effort rows from the shortcuts sheet while their shortcuts are turned off. */
-export function visibleShortcutGroups(groups: ShortcutGroup[], effortOn: boolean): ShortcutGroup[] {
+export function visibleShortcutGroups(
+  groups: ShortcutGroup[],
+  effortOn: boolean,
+  mac: boolean = isMac,
+): ShortcutGroup[] {
   if (effortOn) return groups
-  const effortCombos = EFFORT_STEP_COMBOS as readonly string[]
+  const effortCombos: readonly string[] = effortStepCombos(mac)
 
   return groups.map((group) => ({
     ...group,

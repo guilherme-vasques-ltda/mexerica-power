@@ -34,11 +34,14 @@ const sentences: Record<string, string> = {
 
 export function previewSentence(language: string): string {
   const tag = callLanguage(language).toLowerCase()
+
   if (tag.startsWith('zh-'))
     return /-(tw|hk|mo|hant)\b/u.test(tag) ? sentences['zh-tw']! : sentences['zh-cn']!
   const base = tag.split('-')[0]!
+
   if (base === 'pt') return tag === 'pt-pt' ? sentences['pt-pt']! : sentences['pt-br']!
   if (base === 'zh') return sentences['zh-cn']!
   if (Object.hasOwn(sentences, tag)) return sentences[tag]!
+
   return Object.hasOwn(sentences, base) ? sentences[base]! : sentences.en!
 }

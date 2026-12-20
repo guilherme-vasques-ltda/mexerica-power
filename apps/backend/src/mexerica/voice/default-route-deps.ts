@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { meterVoiceUse } from '@/mexerica/metering/sources'
+import { sessionIsLive } from '@/mexerica/session-tunnels'
 import { transcriptionCapabilities } from '@/mexerica/transcription/capabilities'
 
 import { mongoAudioToolsStore } from './audio-tools/store'
@@ -12,7 +13,9 @@ import { mongoVoiceCostDeps } from './cost/cap'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal } from './keys'
 import { openProviderSocket } from './provider-socket'
+import { mongoReservePreferences } from './reserve-preferences'
 import { mongoSpeechChoiceStore } from './speech-voices'
+import { preflightReserve } from './voice-reserve'
 
 import type { VoiceRouteDeps } from './routes'
 
@@ -33,6 +36,9 @@ export const defaultDeps = (): VoiceRouteDeps => ({
   botStorage: () => config.mexericaBotStorage.enabled,
   cost: mongoVoiceCostDeps(),
   meterVoice: meterVoiceUse,
+  reservePreferences: mongoReservePreferences(),
+  reserveCheck: preflightReserve(),
+  reserveSession: sessionIsLive,
   botToolOffer: () => {
     const { transcription, translation } = transcriptionCapabilities(
       config.mexericaTranscription,

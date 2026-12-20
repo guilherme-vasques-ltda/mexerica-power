@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
-import { test } from 'bun:test'
+import { test } from 'node:test'
 
-import { parseAreaBatch, parseAreaResults, parseAreaView } from './bot-voice-areas'
-import { controlsFor, parseBotVoiceAreas } from './bot-voice-area-offer'
-import { offerForOrigin, parseVoiceCapabilities } from './contract'
+import {
+  parseAreaBatch,
+  parseAreaResults,
+  parseAreaView,
+} from '../../../shared/mexerica/voice/bot-voice-areas.ts'
+
+import { controlsFor, parseBotVoiceAreas } from './bot-voice-area-offer.ts'
+import { offerForOrigin, parseVoiceCapabilities } from './contract.ts'
 
 test('only discovery version 1 opens the new voice areas; legacy offer remains available', () => {
   const offer = { version: 1, botVoice: 1, limits: { maxCallSeconds: 1800, silenceSeconds: 60 } }
@@ -25,6 +30,7 @@ test('controls are bounded to the provider and model that announced them', () =>
   const draft = {
     version: 1,
     maxBots: 50,
+    dictationModels: { openai: 'gpt-transcribe', xai: null, google: 'not a model id' },
     tuning: {
       readAloud: [
         { provider: 'elevenlabs', controls: { speed: { min: 0.7, max: 1.2, step: 0.05 } } },
@@ -40,6 +46,8 @@ test('controls are bounded to the provider and model that announced them', () =>
     },
   }
   const parsed = parseBotVoiceAreas(draft)
+
+  assert.deepEqual(parsed?.dictationModels, { openai: 'gpt-transcribe' })
 
   assert.ok(parsed)
   assert.deepEqual(controlsFor(parsed.tuning.readAloud, 'elevenlabs', 'fixture'), {

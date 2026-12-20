@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+          "version": "repo-file-v1:sha256:d7f81b5c679cdb07dcecc354becc41e21944becc89fba074d63ccb36337cb6f7"
         }
       ]
     },
@@ -214,7 +214,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+          "version": "repo-file-v1:sha256:623adf40e63114f03b541754fdc9312f6fbe9556cd01fe9cb1cf3a3ac281b6d2"
         },
         {
           "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -334,7 +334,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
-          "version": "repo-file-v1:sha256:933f241dc7a38f2fe95654e6010ebf651a5032fd76ac7f24aecc49593eb41071"
+          "version": "repo-file-v1:sha256:623adf40e63114f03b541754fdc9312f6fbe9556cd01fe9cb1cf3a3ac281b6d2"
         },
         {
           "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
@@ -450,7 +450,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx#L48-L54",
-          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
+          "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg2NWVkMjk4MDA1ZTNhNTI3ODI0MzQzNWQwYjZjODFhODllYTdkN2E5YmNmMmI5OTFkYzVmNjc3YjIxM2VkOSJ9"
         }
       ]
     },
@@ -522,7 +522,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
-          "version": "repo-file-v1:sha256:19ac4663a7e9ec2884b7382238ef241bafac4a1037edb2efe1fe03332f990b4b"
+          "version": "repo-file-v1:sha256:75c517bf69ea6bf552420ce5555ad075ec7d4c98946a7ecbbc58d21dd7c812d7"
         }
       ]
     },
@@ -550,7 +550,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
+          "version": "repo-file-v1:sha256:d44ed3706f6a4f3866ca0c486e37d6c9025dbbfa652313e34427ec76c5667575"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
@@ -592,11 +592,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
-          "version": "repo-file-v1:sha256:6b89e4c63afb5639e2e2774b3aa9fe10fe967232a6efa1eafae0d84dbe40df4c"
+          "version": "repo-file-v1:sha256:e68da9a0fe9e3b38f48692816d1c9c55094fcdf79db458f14f638bfd09510c05"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:1d3890185b09d116cb989c1a32aa41835f3c100bb76958a67318007c4152bdfd"
+          "version": "repo-file-v1:sha256:0c60cc0b75cbee6a0968078513136935ee036464389a7384e76a529edbf804a5"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -632,11 +632,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
-          "version": "repo-file-v1:sha256:2fa5ef789a8ee9f89aa6c61c8bee416ac09d14b03461cd13cb6139d410b817d0"
+          "version": "repo-file-v1:sha256:18bba19f437df57a91256a34878a0bd5671d9e5b9c469570d450c822666b505f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
-          "version": "repo-file-v1:sha256:17681dd7f372b0e95feecbc5c5a701535d4439635f62c1fa23e9bab001931136"
+          "version": "repo-file-v1:sha256:dcdd1eb14fe4abb4d4446996ff5eeaf1f93f66fbe216e2368705ccdb721031cd"
         }
       ]
     },
@@ -704,7 +704,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
-          "version": "repo-file-v1:sha256:f03a0d636e77f02e9796a4c837b89bd615df8d75b3db1655f293d48ac888d36f"
+          "version": "repo-file-v1:sha256:cfb1fc7677ca07ce270640602d46037fe2abaa75903c02d98ebad5aa3d7e599a"
         }
       ]
     },
@@ -740,7 +740,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
-          "version": "repo-file-v1:sha256:c9cb4b06d3c4b6407e6a3d0176eea2c8d53f527e2165298e0f89dce4cff8f1b8"
+          "version": "repo-file-v1:sha256:6334cb401de49628bcd5ab3301652d82f36b3765ac5585db34db246512e29a6b"
         }
       ]
     },
@@ -750,15 +750,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
+          "version": "repo-file-v1:sha256:f437405e78061dbbcc922d1cfd2633c6759fb4d6f76b7211fe611d2422690b9f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:9dd439a2ef03f52f95534c9de8aa92f4645bdad87ebc5cbc44b9094b654fac32"
+          "version": "repo-file-v1:sha256:d6225778449e5823330ba382791df522abcff4e8660466186a53f9368a957ee2"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:3f3c7aad98aed03df7e7db222a998f7013b34e09cfe8aa39a4da9cc907dbed71"
+          "version": "repo-file-v1:sha256:2a8fa57939be217ada81f85374cd97846a0d79567986aff154205ac75f23198c"
         }
       ]
     },
@@ -804,7 +804,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
+          "version": "repo-file-v1:sha256:d44ed3706f6a4f3866ca0c486e37d6c9025dbbfa652313e34427ec76c5667575"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
@@ -892,11 +892,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -914,7 +914,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+          "version": "repo-file-v1:sha256:d7f81b5c679cdb07dcecc354becc41e21944becc89fba074d63ccb36337cb6f7"
         }
       ]
     },

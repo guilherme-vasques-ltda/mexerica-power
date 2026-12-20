@@ -10,6 +10,7 @@ import {
 } from '../../lib/runtimeExecution'
 import { sidebarTaskState } from '../../lib/sidebarTaskState'
 import { awaitsToolApproval, rowDot } from '../../lib/subAgentState'
+import { WokeBadge } from '../../mexerica/conversation-lifecycle/WokeBadge'
 import { conversationProjectId } from '../../mexerica/projects/sidebar'
 import { runFailed } from '../../mexerica/home/runFailed'
 import { botOfChannel } from '../channels/botChannel'
@@ -40,6 +41,7 @@ export function chatSidebarItem({
   runtimeState,
   unread,
   picked,
+  lifecycleEnabled = false,
 }: {
   conversation: AgentConversation
   teamId: string
@@ -48,6 +50,8 @@ export function chatSidebarItem({
   unread: boolean
   /** A face picked in this app since the list loaded (null: taken away), which wins. */
   picked?: string | null
+  /** The server announced lifecycle and the local switch is on. */
+  lifecycleEnabled?: boolean
 }): Item {
   const isBot = isBotRow(conversation, picked)
   const waiting =
@@ -123,9 +127,18 @@ export function chatSidebarItem({
       }),
     ).href,
     trailing: status,
+    ...(conversation.lifecycle && { lifecycle: conversation.lifecycle }),
     // A phone viewing this chat's dock tab shows here too, where the tab itself may be out of
     // sight. Not in the trailing slot: hover swaps that for the row's actions, hiding Stop.
-    note: <PhoneViewingBadge sessionId={conversation.sessionId} />,
+    note:
+      lifecycleEnabled && conversation.lifecycle?.wokeReason ? (
+        <>
+          <PhoneViewingBadge sessionId={conversation.sessionId} />
+          <WokeBadge reason={conversation.lifecycle.wokeReason} />
+        </>
+      ) : (
+        <PhoneViewingBadge sessionId={conversation.sessionId} />
+      ),
     // Only a status that shows: a folded parent shows the first one.
     foldedStatus: chatRowIndicator(runtimeState, false) === 'none' ? undefined : status,
     dot,

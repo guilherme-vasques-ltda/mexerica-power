@@ -10,9 +10,11 @@ import {
   day,
   equalProject,
   invalid,
+  laterProviders,
   missing,
   publicDestination,
   publicPlan,
+  visibleTo,
 } from './contract'
 import { draftSteps } from './draft'
 import { forgetConnection } from './overview-cursors'
@@ -59,15 +61,14 @@ export async function snapshot(
   deps: Services,
   scope: Scope,
   sessionId?: string,
+  known: readonly Provider[] = laterProviders,
 ): Promise<Snapshot> {
   const providers = deps.available(scope)
   const audience = sessionId ? await deps.identify(scope, sessionId) : undefined
   const botId = audience?.botId
   const connections = await deps.store.connections(scope)
   const destinations = connections
-    .filter(
-      (c) => !botId || (providers.includes(c.target.provider) && Object.hasOwn(c.grants, botId)),
-    )
+    .filter((c) => visibleTo(c, known, providers, botId))
     .map((c) => ({
       ...publicDestination(c),
       ...(botId ? { grants: { [botId]: c.grants[botId]! } } : {}),
@@ -77,7 +78,10 @@ export async function snapshot(
   return {
     destinations,
     plans: plans.filter((p) => !audience || p.sessionId === audience.sessionId).map(publicPlan),
-    providers: botId ? [...new Set(destinations.map((d) => d.target.provider))] : providers,
+    providers: botId
+      ? [...new Set(destinations.map((d) => d.target.provider))]
+      : providers.filter((p) => !laterProviders.includes(p)),
+    services: providers,
     features: config.projectsArea ? ['overview', 'projectLink', 'captainChat'] : ['overview'],
     overviewProviders: providers.filter((p) => viewsProjects(deps.adapters[p])),
   }

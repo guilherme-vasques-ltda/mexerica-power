@@ -118,6 +118,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Shows how many conversations wait for you and how many failed.'),
     t('Document sections'),
     t('Shows a map to jump to any part of a long document.'),
+    t('What the Bot changed'),
+    t('Shows what the Bot changed in each task.'),
     t('Technical activity'),
   ],
   [NOTICES_SECTION]: [
@@ -185,7 +187,14 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Check for updates'),
     t('Download installer'),
   ],
-  [HELP_SECTION]: [t('Keyboard shortcuts'), t("What's new"), t('Full changelog')],
+  [HELP_SECTION]: [
+    t('Keyboard shortcuts'),
+    t("What's new"),
+    t('Full changelog'),
+    t('About Mexerica'),
+    t('Version'),
+    t('Privacy policy'),
+  ],
 }
 
 /** Each word as written and, when it has accents, without them: "preferencias" finds it too. */

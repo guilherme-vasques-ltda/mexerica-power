@@ -20,10 +20,7 @@ export const SPEECH_MAX_CHARS = 4000
  */
 export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
 
-/**
- * Each provider's text-to-speech call, with the model and voice the person chose from the offered
- * ones, or, for ElevenLabs, from the voices already in their account.
- */
+/** Use the chosen model and voice, including the person's own ElevenLabs voices. */
 export const SPEECH: Record<
   Exclude<VoiceProvider, 'meta'>,
   {
@@ -210,6 +207,20 @@ function capped(body: ReadableStream<Uint8Array>, max: number) {
   )
 }
 
+type GoogleSpeechUsage = { total_input_tokens?: unknown; total_output_tokens?: unknown }
+
+const positiveTokenCount = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isSafeInteger(n) && n > 0
+
+function measuredSpeech(usage: GoogleSpeechUsage | undefined) {
+  const inputTokens = usage?.total_input_tokens
+  const outputTokens = usage?.total_output_tokens
+
+  return positiveTokenCount(inputTokens) && positiveTokenCount(outputTokens)
+    ? { usage: { inputTokens, outputTokens } }
+    : {}
+}
+
 /**
  * Asks the provider for the audio of `text` with the person's key and hands it straight back.
  * Nothing is kept; the provider's own error text is never read or passed on.
@@ -225,6 +236,7 @@ export async function synthesize(
 ): Promise<{
   body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
   type: string
+  usage?: { inputTokens: number; outputTokens: number }
 }> {
   if (provider === 'meta') throw new AppError(404, 'not_found', 'Unknown voice provider')
   const { url, init } = SPEECH[provider].request(key, text, choice)
@@ -264,6 +276,7 @@ export async function synthesize(
     }
   })() as {
     steps?: { content?: { data?: string; mime_type?: string; mimeType?: string }[] }[]
+    usage?: GoogleSpeechUsage
   } | null
   const audio = json?.steps
     ?.flatMap((step) => step.content ?? [])
@@ -276,9 +289,11 @@ export async function synthesize(
 
   // Bare PCM gains the 44-byte WAV header, so it must leave room for it.
   if (bytes.byteLength + (wav ? 0 : 44) > maxBytes) throw tooLarge()
-  if (wav) return { body: bytes, type: 'audio/wav' }
+  const measuredUsage = measuredSpeech(json?.usage)
+
+  if (wav) return { body: bytes, type: 'audio/wav', ...measuredUsage }
   const mime = (audio.mime_type ?? audio.mimeType ?? '').toLowerCase()
   const rate = Number(/rate=(\d+)/u.exec(mime)?.[1] ?? 24_000)
 
-  return { body: pcmToWav(bytes, rate), type: 'audio/wav' }
+  return { body: pcmToWav(bytes, rate), type: 'audio/wav', ...measuredUsage }
 }

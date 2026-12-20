@@ -187,6 +187,10 @@ enum LiveCallModelTests {
         check(state.playback.frame() == nil, "a binary without its audio is dropped")
         _ = state.receive(.audio(seq: 2), nowMs: 0)
         check(state.playback.frame() == 2 && state.playback.playing, "frame 2 queued")
+        var rejected = state
+        check(rejected.rejectPlayback().contains(.close(hangUp: true)), "unscheduled audio closes the call without a played acknowledgement")
+        check(rejected.ended && !rejected.playback.playing && rejected.playback.owed == nil, "unscheduled audio clears the outstanding playback")
+        check(rejected.playback.heard(seq: 2, ms: 40, nowMs: 1000) == nil, "a late callback after failure can never count as played")
         check(state.playback.heard(seq: 1, ms: 40, nowMs: 1000) == #"{"type":"played","seq":1,"ms":40}"#, "the first heard frame is reported")
         check(state.playback.heard(seq: 2, ms: 40, nowMs: 1010) == nil && state.playback.owed == 2,
               "the last frame 10 ms later is owed, not sent: never two played within the floor")

@@ -2,35 +2,36 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import { ipcRenderer } from 'electron'
 
+import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
-import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
-import { transcriptionPreloadApi } from './transcription-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
-import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
+import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { machineMemoryPreloadApi } from './machine-memory-preload'
+import { mcpExtrasPreloadApi } from './mcp-extras-preload'
 import { mcpIconsPreloadApi } from './mcp-icons-preload'
+import { memoryPreloadApi } from './memory-preload'
+import { personalAreasPreloadApi } from './personal-areas-preload'
+import { pluginComponentsPreloadApi } from './plugin-components-preload'
+import { pluginsPreloadApi } from './plugins-preload'
+import { projectsPreloadApi } from './projects-preload'
+import { sealedPreloadApi } from './sealed-preload'
+import { searchPreloadApi } from './search-preload'
+import { sessionRecentsPreloadApi } from './session-recents-preload'
+import { sharedTasksPreloadApi } from './shared-tasks-preload'
+import { skillApprovalPreloadApi } from './skill-approval-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
-import { skillApprovalPreloadApi } from './skill-approval-preload'
-import { mcpExtrasPreloadApi } from './mcp-extras-preload'
-import { memoryPreloadApi } from './memory-preload'
-import { pluginsPreloadApi } from './plugins-preload'
-import { pluginComponentsPreloadApi } from './plugin-components-preload'
-import { sealedPreloadApi } from './sealed-preload'
-import { personalAreasPreloadApi } from './personal-areas-preload'
-import { searchPreloadApi } from './search-preload'
-import { sharedTasksPreloadApi } from './shared-tasks-preload'
-import { projectsPreloadApi } from './projects-preload'
-import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
+import { transcriptionPreloadApi } from './transcription-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
@@ -50,6 +51,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    ...equivalentModelPreloadApi,
     ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
@@ -151,9 +153,41 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       provider: string,
       text: string,
       choice?: { model: string | null; voice: string },
-    ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
-    mexericaSpeakAsBot: (requestId: string, teamId: string, botId: string, text: string) =>
-      ipcRenderer.invoke('mexerica:speakAsBot', requestId, teamId, botId, text),
+      reserveRevision?: string,
+      account?: string,
+    ) =>
+      ipcRenderer.invoke(
+        'mexerica:speak',
+        requestId,
+        provider,
+        text,
+        choice,
+        reserveRevision,
+        account,
+      ),
+    mexericaSpeakAsBot: (
+      requestId: string,
+      teamId: string,
+      botId: string,
+      text: string,
+      ifRevision: string,
+      reserveRevision?: string,
+      account?: string,
+    ) =>
+      ipcRenderer.invoke(
+        'mexerica:speakAsBot',
+        requestId,
+        teamId,
+        botId,
+        text,
+        ifRevision,
+        reserveRevision,
+        account,
+      ),
+    mexericaVoiceReserve: (area: string, account: string) =>
+      ipcRenderer.invoke('mexerica:voiceReserve', area, account),
+    mexericaSaveVoiceReserve: (area: string, value: unknown, revision: string, account: string) =>
+      ipcRenderer.invoke('mexerica:saveVoiceReserve', area, value, revision, account),
     mexericaReadVoicePreview: (requestId: string, choice: unknown, language: string) =>
       ipcRenderer.invoke('mexerica:readVoicePreview', requestId, choice, language),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
@@ -163,14 +197,19 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:botVoice', teamId, botId),
     mexericaSaveBotVoice: (teamId: string, botId: string, voice: unknown) =>
       ipcRenderer.invoke('mexerica:saveBotVoice', teamId, botId, voice),
-    mexericaBotVoiceArea: (teamId: string, botId: string, area: string) =>
-      ipcRenderer.invoke('mexerica:botVoiceArea', teamId, botId, area),
-    mexericaBotVoiceAreaList: (teamId: string, area: string, botIds: string[]) =>
-      ipcRenderer.invoke('mexerica:botVoiceAreaList', teamId, area, botIds),
-    mexericaSaveBotVoiceArea: (teamId: string, botId: string, area: string, body: unknown) =>
-      ipcRenderer.invoke('mexerica:saveBotVoiceArea', teamId, botId, area, body),
-    mexericaSaveBotVoiceAreaBatch: (teamId: string, area: string, body: unknown) =>
-      ipcRenderer.invoke('mexerica:saveBotVoiceAreaBatch', teamId, area, body),
+    mexericaBotVoiceArea: (teamId: string, botId: string, area: string, version?: 1) =>
+      ipcRenderer.invoke('mexerica:botVoiceArea', teamId, botId, area, version),
+    mexericaBotVoiceAreaList: (teamId: string, area: string, botIds: string[], version?: 1) =>
+      ipcRenderer.invoke('mexerica:botVoiceAreaList', teamId, area, botIds, version),
+    mexericaSaveBotVoiceArea: (
+      teamId: string,
+      botId: string,
+      area: string,
+      body: unknown,
+      version?: 1,
+    ) => ipcRenderer.invoke('mexerica:saveBotVoiceArea', teamId, botId, area, body, version),
+    mexericaSaveBotVoiceAreaBatch: (teamId: string, area: string, body: unknown, version?: 1) =>
+      ipcRenderer.invoke('mexerica:saveBotVoiceAreaBatch', teamId, area, body, version),
     mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
       ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
     mexericaTranscribe: (
@@ -178,7 +217,18 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       provider: string,
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
-    ) => ipcRenderer.invoke('mexerica:transcribe', account, provider, file, prompt),
+      reserveRevision?: string,
+      requestId?: string,
+    ) =>
+      ipcRenderer.invoke(
+        'mexerica:transcribe',
+        account,
+        provider,
+        file,
+        prompt,
+        reserveRevision,
+        requestId,
+      ),
     mexericaTranscribeOnServer: (
       account: string,
       teamId: string,

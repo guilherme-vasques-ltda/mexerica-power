@@ -54,6 +54,13 @@ export async function initTriggerScheduler(): Promise<boolean> {
     // A stall during a job names it, as it names the requests being served.
     async (job, token) =>
       serving('job', job.name, async () => {
+        if (job.name === 'reconcile-openai-async') {
+          const { reconcileOpenAIAsync } = await import('@/mexerica/openai-async/worker')
+
+          await reconcileOpenAIAsync()
+
+          return
+        }
         if (job.name === 'task-report') {
           const { deliverTaskReport } = await import('./task-report-delivery')
 
@@ -158,6 +165,11 @@ export async function initTriggerScheduler(): Promise<boolean> {
     }
   })
 
+  await _queue.upsertJobScheduler(
+    'openai-async-reconciliation',
+    { every: 30_000 },
+    { name: 'reconcile-openai-async', opts: { removeOnComplete: 1, removeOnFail: 10 } },
+  )
   await _queue.upsertJobScheduler(
     'task-report-recovery',
     { every: 60_000 },
