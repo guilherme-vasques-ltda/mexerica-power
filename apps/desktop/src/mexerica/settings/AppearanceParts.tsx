@@ -5,6 +5,7 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
+import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
@@ -75,6 +76,7 @@ export function AppearanceWithParts({
         {appearance}
         <ContentMinimapPreference />
         <ActivityDetailPreference />
+        <NextPromptPreference />
         <WindowCapturePreference />
       </div>
       {teamId && berga && (

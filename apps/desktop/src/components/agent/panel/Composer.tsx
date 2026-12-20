@@ -7,6 +7,7 @@ import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { NextPromptBar } from '../../../mexerica/next-prompt/NextPromptBar'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
@@ -83,6 +84,7 @@ export function Composer({
   placeholder,
   promptSuggestion,
   promptSuggestionId,
+  nextPrompt,
   recall,
   agentMenu,
   workspaceControl,
@@ -136,6 +138,7 @@ export function Composer({
   placeholder?: string
   promptSuggestion?: string | null
   promptSuggestionId?: string
+  nextPrompt?: import('../../../../shared/mexerica/next-prompt').NextPromptCapability
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
@@ -274,6 +277,16 @@ export function Composer({
               onReplaceImage={state.replaceImageAttachment}
             />
           )}
+          {!readOnly && !hero && (
+            <NextPromptBar
+              offer={canCompleteSuggestion ? state.nextPrompt : null}
+              capability={nextPrompt}
+              session={modelSession}
+              idle={!streaming && !state.hasEditorContent && filePaths.length === 0}
+              editorRef={state.ref}
+              onAct={actions.actOnNextPrompt}
+            />
+          )}
           <ComposerCard
             editor={
               readOnly ? (
@@ -288,7 +301,7 @@ export function Composer({
                   hero={hero}
                   streaming={streaming}
                   hasEditorContent={state.hasEditorContent}
-                  canCompleteSuggestion={canCompleteSuggestion}
+                  canCompleteSuggestion={canCompleteSuggestion && !state.nextPrompt}
                   displayedPlaceholder={
                     (canCompleteSuggestion && state.nextPrompt?.text) || state.displayedPlaceholder
                   }

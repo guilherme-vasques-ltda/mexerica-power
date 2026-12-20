@@ -574,6 +574,8 @@ fun ConversationScreen(
                     ChatComposer(
                         nextPromptOffer = { session.nextPromptOffer },
                         dismissNextPrompt = session::dismissNextPrompt,
+                        nextPromptCapability = { session.nextPrompt },
+                        setNextPromptGeneration = session::setNextPromptGeneration,
                         modelSettings = session.modelSettings,
                         followsBot = session.followsBot,
                         agentProvider = if (session.isNew) null else session.agentRuntime,

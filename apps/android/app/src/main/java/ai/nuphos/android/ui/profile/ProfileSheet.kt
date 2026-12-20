@@ -118,6 +118,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                             })
                     }
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
+                    ai.nuphos.android.mexerica.nextprompt.NextPromptSetting()
                 },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
                 workspaceSettings = if (onWorkspace != null || workspacePicker != null || membersPage != null) ({

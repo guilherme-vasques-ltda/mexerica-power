@@ -4,6 +4,7 @@ package ai.nuphos.android.ui.chat
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.camera.CameraShot
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.nextprompt.NextPromptControls
 import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
 import ai.nuphos.android.mexerica.nextprompt.NextPromptPreference
 import ai.nuphos.android.model.Words
@@ -208,6 +209,8 @@ fun ChatComposer(
     promptSuggestion: () -> String? = { null },
     nextPromptOffer: (() -> NextPromptOffer?)? = null,
     dismissNextPrompt: (NextPromptOffer) -> Boolean = { false },
+    nextPromptCapability: () -> ai.nuphos.android.mexerica.nextprompt.NextPromptCapability? = { null },
+    setNextPromptGeneration: suspend (Boolean) -> Boolean = { false },
     onRejectedRestored: () -> Unit = {},
     /** A share sent here: taken in once, above any draft, as iOS does. */
     sharedSubmission: ComposerSubmission? = null,
@@ -711,7 +714,6 @@ fun ChatComposer(
             false
         }
     }
-    val suggestedNextLabel = stringResource(R.string.composer_suggested_next)
     // What the corner does with a draft; Stop keeps its own button beside it, as on iOS.
     val sendAction = ComposerAction.current(isStreaming = turnAhead, hasPayload = hasPayload,
         canSteer = canSteer && canSubmit, sendsDuringTurn = sendsDuringTurn, canStop = false)
@@ -721,37 +723,7 @@ fun ChatComposer(
     val showExpandedChrome = expanded && (!taskComposer || !voice.active)
     Column(modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 8.dp)) {
-    if (suggestion != null) {
-        // iOS `SuggestionChip` (ConversationView.swift:1245-1269): start-aligned pill, sunken fill, 12x7 padding.
-        Surface(
-            onClick = { actOnNextPrompt(suggestion, insert = true) },
-            shape = CircleShape,
-            color = colors.surfaceContainerHigh,
-            modifier = Modifier
-                .testTag("composer-suggestion-chip")
-                .semantics { contentDescription = suggestedNextLabel },
-        ) {
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painterResource(R.drawable.composer_lucide_sparkles),
-                    contentDescription = null,
-                    modifier = Modifier.size(12.dp),
-                    tint = colors.secondary,
-                )
-                Text(
-                    suggestion.text,
-                    style = IosText.footnote,
-                    color = colors.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
     // iOS `ChatComposerBar` (ChatComposerBar.swift:158-162, Theme.swift:16, 42): 24pt continuous card on raised surface with hairline ring.
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("chat-composer-surface")

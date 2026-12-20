@@ -457,6 +457,8 @@ struct ConversationView: View {
                 nextPromptScope: "\(session.teamId):\(session.sessionId)",
                 nextPrompt: { session.nextPromptOffer },
                 dismissNextPrompt: session.dismissNextPrompt,
+                nextPromptCapability: { session.nextPrompt },
+                setNextPromptGeneration: session.setNextPromptGeneration,
                 mentions: MentionSource(
                     teamId: session.teamId,
                     // Only someone who may change the session's devices can bring one in,

@@ -20,6 +20,8 @@ struct ChatComposerBar<Controls: View>: View {
     var nextPromptScope: String? = nil
     var nextPrompt: (() -> NextPromptOffer?)? = nil
     var dismissNextPrompt: ((NextPromptOffer) -> Bool)? = nil
+    var nextPromptCapability: (() -> NextPromptCapability?)? = nil
+    var setNextPromptGeneration: ((Bool) async throws -> Bool)? = nil
     /// What an `@` offers: the viewer's devices and other sessions; nil offers none.
     var mentions: MentionSource? = nil
     /// The team voice input transcribes for; nil hides the microphone.
@@ -98,8 +100,11 @@ struct ChatComposerBar<Controls: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let offer = availableNextPrompt {
-                SuggestionChip(text: offer.text) { _ = actOnNextPrompt(offer, insert: true) }
+            if nextPromptScope != nil {
+                NextPromptBar(
+                    offer: availableNextPrompt, capability: nextPromptCapability?(), idle: nextPromptIdle,
+                    account: auth.user?.id, onAct: actOnNextPrompt, setGeneration: setNextPromptGeneration
+                )
             }
             composerSurface
         }
@@ -108,6 +113,11 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private var availableNextPrompt: NextPromptOffer? {
+        guard nextPromptIdle, let scope = nextPromptScope, let offer = nextPrompt?(), offer.scope == scope else { return nil }
+        return offer
+    }
+
+    private var nextPromptIdle: Bool {
         guard let scope = nextPromptScope, activeNextPromptScope == scope,
               NextPromptPreference.shared.shows(account: auth.user?.id), NextPromptOffer.canInsert(
             draft: text, attachments: attachments.count,
@@ -115,9 +125,8 @@ struct ChatComposerBar<Controls: View>: View {
                 showPhotos || showFiles || showCamera || !photoItems.isEmpty || importingAttachments > 0 ||
                 dictation != nil || transcription != nil || attachmentError != nil,
             composing: composing
-        ) else { return nil }
-        guard let offer = nextPrompt?(), offer.scope == scope else { return nil }
-        return offer
+        ) else { return false }
+        return true
     }
 
     private func actOnNextPrompt(_ offer: NextPromptOffer, insert: Bool) -> Bool {

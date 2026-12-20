@@ -493,6 +493,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       promptSuggestionId={
                         shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id
                       }
+                      nextPrompt={shown.isBot ? undefined : shown.nextPrompt}
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
                       queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}

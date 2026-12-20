@@ -5,7 +5,7 @@ import type { NextPromptCapability } from '../../../shared/mexerica/next-prompt'
 export async function updateNextPromptGeneration(
   scope: { sessionId: string; teamId: string; nextPrompt?: NextPromptCapability | null },
   generationEnabled: boolean,
-  write = window.api?.agentSetNextPromptGeneration,
+  write = window.api?.agentSetNextPromptGeneration?.bind(window.api),
 ) {
   if (!canSetNextPromptGeneration(scope.nextPrompt) || !write) return null
   const result = await write(scope.sessionId, scope.teamId, generationEnabled)
