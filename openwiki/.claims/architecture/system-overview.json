@@ -522,7 +522,7 @@
         },
         {
           "resource": "repo://apps/extension/src/panel.ts",
-          "version": "repo-file-v1:sha256:857df6a009bb0f161d0f28369b96f84af52b5a441bea74f1cf4ed39153fef440"
+          "version": "repo-file-v1:sha256:207bccfd52a2a1e2dd46c2854eb71f88cb10d209f59abe16a401fcc85426b6da"
         },
         {
           "resource": "repo://apps/extension/test/berga-and-regressions.test.ts",

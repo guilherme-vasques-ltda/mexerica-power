@@ -18,6 +18,7 @@ export async function admitChatPost(
   resumeParams: ResumeParams & Omit<QueueableChat, 'snapshot'>,
   appClick: AppClick | undefined,
   fromAgent: boolean,
+  directOnly = false,
 ) {
   const {
     body,
@@ -35,6 +36,18 @@ export async function admitChatPost(
   const runtimeSnapshot = conversationForResume?.claudeCodePreview
     ? await conversationExecutionState(conversationForResume)
     : undefined
+
+  if (directOnly) {
+    await admitRuntimeChat(runtimeSnapshot, {
+      attached: conversationForResume?.claudeCodePreview ? conversationForResume : undefined,
+      replying: false,
+      read: conversationExecutionState,
+    })
+    releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
+    if (!releaseAgentRunClaim) throw refusal('The agent cannot accept a message yet')
+
+    return { releaseAgentRunClaim, queuedItem }
+  }
 
   if (!readOnlyResume) {
     // Queue unavailable runtimes, matching queued-turn.ts ready.

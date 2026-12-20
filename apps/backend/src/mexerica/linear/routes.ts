@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
@@ -13,6 +14,9 @@ import { connectAccount } from './connect'
 import { disconnectAccount, renameAccount } from './connections'
 import { setAccountBot, setNewBots } from './grants'
 import { linearStatus } from './status'
+import { taskConfirmInput, taskPreviewInput } from './task-contract'
+import { currentTaskOwner } from './task-destination'
+import { confirmLinearTask, previewLinearTask } from './task-service'
 
 import type { LinearDeps, Owner } from './connections'
 import type { AuthVariables } from '@/lib/identity/request-variables'
@@ -64,6 +68,35 @@ export function createLinearRoutes(deps: LinearDeps = {}) {
   }
 
   team.get('/', async (c) => c.json(await linearStatus(await owner(c))))
+
+  team.use('/task/*', requireEnabled)
+  team.use(
+    '/task/*',
+    bodyLimit({
+      maxSize: 20_000,
+      onError: () => {
+        throw new AppError(413, 'payload_too_large', 'The task request is too large')
+      },
+    }),
+  )
+  team.post('/task/preview', zv('json', taskPreviewInput), async (c) =>
+    c.json(
+      await previewLinearTask(
+        await currentTaskOwner(c.get('teamId'), c.get('userId')),
+        c.req.valid('json'),
+        deps,
+      ),
+    ),
+  )
+  team.post('/task/confirm', zv('json', taskConfirmInput), async (c) =>
+    c.json(
+      await confirmLinearTask(
+        await currentTaskOwner(c.get('teamId'), c.get('userId')),
+        c.req.valid('json'),
+        deps,
+      ),
+    ),
+  )
 
   team.use('/keys', requireEnabled)
   team.use('/keys/*', requireEnabled)

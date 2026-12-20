@@ -12,6 +12,7 @@ import { expectedSettings } from './policy.ts'
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { UsageEvent } from '../resource-monitor/worker.ts'
 import type { ManagedGrant } from './managed.ts'
+import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
 
@@ -34,6 +35,7 @@ export type Turn = {
   signal?: AbortSignal
   monitorStop?: () => void
   grant?: ManagedGrant
+  attachments?: AttachmentIntent
   access?: {
     team: string
     chat: string
@@ -53,6 +55,7 @@ type Launch = {
   history?: unknown[]
   responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
   claimToolCall?: (callId: string) => boolean
+  responsesInput?: (body: Record<string, unknown>) => void
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
@@ -260,6 +263,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
     baseUrl,
     models: [launch.model],
     key: launch.key,
+    responsesInput: launch.responsesInput,
   })
 
   try {

@@ -5,29 +5,26 @@ import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
 import { bergaActsAllowed } from '@/config/mexerica-voice'
-import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import { meterVoiceUse } from '@/mexerica/metering/sources'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { accountVoicesFor } from './account-voices'
 import { audioToolRoutes } from './audio-tools/routes'
-import { mongoAudioToolsStore } from './audio-tools/store'
-import { mongoBotVoiceStore } from './bot-voice-store'
-import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
-import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
-import { requireVoiceConsent, requireVoiceOn, requireVoicePerson, savedConsent } from './consent'
-import { mongoVoiceCostDeps, overCapGuard } from './cost/cap'
+import { botVoiceRoutes } from './bot-voice-routes'
+import { voiceCapabilities } from './capabilities'
+import { requireVoiceConsent, requireVoiceOn, requireVoicePerson } from './consent'
+import { overCapGuard } from './cost/cap'
 import { voiceCostRoutes } from './cost/routes'
+import { defaultDeps } from './default-route-deps'
 import { requireKeyOwner } from './key-owner'
-import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
-import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { mountMuseTerms, mountMuseTermsRevocation, mongoMuseTermsStore } from './muse-terms'
-import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
 import { mountBergaDrive } from './relay/berga-drive'
+import { mountReservePreferences } from './reserve-preferences'
+import { voiceRouteOffer } from './route-offer'
 import { mountSpeechRoute } from './speech-route'
-import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
+import { speechVoiceRoutes } from './speech-voices'
 import { mountTranscriptionRoute } from './transcription-route'
 
 export { requireVoicePerson } from './consent'
@@ -35,14 +32,18 @@ export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
-import type { BergaDriveOptions } from './relay/berga-drive'
-import type { VoiceProvider } from './capabilities'
+import type { VOICE_IMPLEMENTED, VoiceCapabilities, VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { VoiceCostDeps } from './cost/cap'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { openProviderSocket } from './provider-socket'
+import type { BergaDriveOptions } from './relay/berga-drive'
+import type { ReservePreferences } from './reserve-preferences'
 import type { SpeechChoiceStore } from './speech-voices'
 import type { DictationDeps } from './transcription-route'
+import type { ReserveCheck } from './voice-reserve'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+import type { meterVoiceUse } from '@/mexerica/metering/sources'
 import type { AuthVariables } from '@/middleware/auth'
 
 /** The voice routes as they are mounted, each with the signed-in person. */
@@ -70,6 +71,10 @@ export type VoiceRouteDeps = {
   cost?: VoiceCostDeps
   /** Keeps a read-aloud or a dictation in the usage record, counts only. */
   meterVoice?: typeof meterVoiceUse
+  botToolOffer?: () => NonNullable<VoiceCapabilities['botVoiceAreas']>['tools']
+  reservePreferences?: ReservePreferences
+  reserveCheck?: ReserveCheck
+  reserveSession?: (userId: string, signInId: string) => Promise<boolean>
 } & Omit<BotVoiceDeps, 'store'> &
   BergaDriveOptions &
   DictationDeps
@@ -79,25 +84,6 @@ export const VOICE_KEY_CHECKS_PER_HOUR = 30
 /** Dictations one person may send to a provider per hour. */
 export const VOICE_TRANSCRIPTIONS_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
-
-const defaultDeps = (): VoiceRouteDeps => ({
-  store: mongoVoiceKeyStore(),
-  choices: mongoSpeechChoiceStore(),
-  sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
-  upstream: fetch,
-  openProviderSocket,
-  now: () => new Date(),
-  consented: savedConsent,
-  implemented: VOICE_IMPLEMENTED,
-  deletionPending: accountDeletionPending,
-  removeAll: deleteAllVoiceKeys,
-  bots: mongoBotVoiceStore(),
-  ownedBot,
-  audioTools: mongoAudioToolsStore(),
-  botStorage: () => config.mexericaBotStorage.enabled,
-  cost: mongoVoiceCostDeps(),
-  meterVoice: meterVoiceUse,
-})
 
 export function createMexericaVoiceRoutes(
   settings: MexericaVoiceSettings = config.mexericaVoice,
@@ -163,6 +149,7 @@ export function createMexericaVoiceRoutes(
     '/speech/*',
     '/transcription',
     '/dictation/*',
+    '/reserve/*',
     '/bots',
     '/bots/*',
     '/relay/berga-drive',
@@ -174,16 +161,17 @@ export function createMexericaVoiceRoutes(
   // a call already running goes on. Bots' audio tools and file transcription are not stopped here.
   const costOn = () => settings.enabled && settings.cost === true
 
-  for (const path of ['/speech', '/transcription', '/relay/calls', '/realtime/*'])
+  for (const path of [
+    '/speech',
+    '/speech/preview',
+    '/transcription',
+    '/relay/calls',
+    '/realtime/*',
+  ])
     app.use(path, overCapGuard(costOn, deps.cost, deps.now))
 
   const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
-  const offer = () =>
-    voiceCapabilities(
-      offered(),
-      canSeal(deps.sealer) ? deps.implemented : { ...deps.implemented, keys: [] },
-      deps.now(),
-    )
+  const offer = () => voiceRouteOffer(offered(), deps)
 
   // Acting by voice is offered to the people it is on for, in the team they ask about, and nobody else.
   const actsHere = (c: {
@@ -203,6 +191,8 @@ export function createMexericaVoiceRoutes(
     return c.json(voice ? { voice } : {})
   })
   const account = accountVoicesFor(deps)
+
+  mountReservePreferences(app, deps, offer, account)
 
   if (deps.cost)
     app.route(

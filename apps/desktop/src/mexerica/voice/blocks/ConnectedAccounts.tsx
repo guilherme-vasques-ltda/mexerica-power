@@ -1,9 +1,15 @@
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+
+import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { providerMarkFor } from '../../connect-ai/logos/marks'
+import { ProviderMark } from '../../connect-ai/logos/ProviderLogo'
 import { voiceKeyPageLabel } from '../key-test'
 import { VOICE_PROVIDER_INFO } from '../providers'
-import { SettingsCard } from '../SettingsCard'
-import { TRANSCRIPTION_KEY_PAGES } from '../transcription-names'
+import { retentionText, TRANSCRIPTION_KEY_PAGES, TRANSCRIPTION_NAMES } from '../transcription-names'
+import { SavedTranscriptionKeys } from '../TranscriptionSettings'
 import {
   TRANSCRIPTION_KEY_VAULT,
   useTranscriptionCapabilities,
@@ -13,121 +19,243 @@ import {
 } from '../use-voice'
 import { VoiceKeyRow } from '../VoiceKeys'
 
+import { AccountRow } from './AccountRow'
 import { keyUses } from './voice-blocks'
 
 import type { VoiceCapabilities } from '../contract'
+import type { VoiceKeyTestResult } from '../key-test'
+import type { TranscriptionProvider } from '../transcription'
 import type { ReactNode } from 'react'
 
-function AccountRow({
-  name,
-  uses,
-  children,
+function KeyListStatus({
+  error,
+  loading,
+  retry,
 }: {
-  name: string
-  uses: string[]
-  children: ReactNode
+  error: boolean
+  loading: boolean
+  retry: () => void
 }) {
-  return (
-    <div className="space-y-2 px-4 py-3">
-      <div>
-        <div className="text-[13px] font-medium text-main">{name}</div>
-        <div className="text-[12px] text-tertiary">
-          {uses.length
-            ? t('Used for: {uses}', { uses: uses.join(', ') })
-            : t('Nothing on this server uses it yet.')}
-        </div>
+  if (error)
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
+        <Button size="xs" variant="secondary" onClick={retry}>
+          {t('Try again')}
+        </Button>
       </div>
-      {children}
-    </div>
-  )
+    )
+
+  return loading ? (
+    <p role="status" className="text-[12px] text-secondary">
+      {t('Loading your saved keys…')}
+    </p>
+  ) : null
 }
 
-/** One key per provider, saved once and used by every block that provider serves. */
-export function ConnectedAccounts({ userId, voice }: { userId: string; voice: VoiceCapabilities }) {
+function useTestFeedback() {
+  const [results, setResults] = useState<Partial<Record<string, VoiceKeyTestResult | null>>>({})
+
+  return (provider: string) => ({
+    result: results[provider] ?? null,
+    setResult: (result: VoiceKeyTestResult | null) =>
+      setResults((current) => ({ ...current, [provider]: result })),
+  })
+}
+
+export function ConnectedAccounts({
+  userId,
+  voice,
+  removable,
+  showMarks = false,
+}: {
+  userId: string
+  voice: VoiceCapabilities
+  removable: ReactNode
+  showMarks?: boolean
+}) {
   const query = useVoiceKeysQuery(userId, voice.keys.length > 0)
   const transcription = useTranscriptionCapabilities(userId)
-  const transcriptionKeys = useTranscriptionKeysQuery(userId, Boolean(transcription?.personalKey))
+  const transcriptionKeys = useTranscriptionKeysQuery(userId, true)
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<string>()
+  const testFeedback = useTestFeedback()
   const deepgramKey = transcriptionKeys.data?.find((key) => key.provider === 'deepgram')
-  // Offered, or saved before the server stopped offering it, so it can still be removed.
   const deepgramDictates = Boolean(voice.dictation?.providers.includes('deepgram'))
-  const deepgram = Boolean(
-    transcription?.choice?.providers.includes('deepgram') || deepgramDictates || deepgramKey,
-  )
+  const deepgramTranscribes = Boolean(transcription?.choice?.providers.includes('deepgram'))
+  const mamute = Boolean(transcription?.personalKey)
+  const deepgram = deepgramDictates || deepgramTranscribes || (mamute && Boolean(deepgramKey))
+  const transcriptionProviders: TranscriptionProvider[] = []
 
-  if (!voice.keys.length && !transcription?.personalKey) return null
+  if (mamute) transcriptionProviders.push('mamute')
+  if (deepgram) transcriptionProviders.push('deepgram')
+
+  const retiredTranscriptionKeys =
+    transcriptionKeys.data?.filter((key) => !transcriptionProviders.includes(key.provider)) ?? []
+  const toggle = (provider: string) =>
+    setSelected((current) => (current === provider ? undefined : provider))
+  const connected = [
+    ...voice.keys
+      .filter((provider) =>
+        query.data?.some((key) => key.provider === provider && key.status === 'ok'),
+      )
+      .map((provider) => ({ provider, name: VOICE_PROVIDER_INFO[provider].name })),
+    ...transcriptionProviders
+      .filter((provider) =>
+        transcriptionKeys.data?.some((key) => key.provider === provider && key.status === 'ok'),
+      )
+      .map((provider) => ({ provider, name: TRANSCRIPTION_NAMES[provider] })),
+  ]
+
+  if (
+    !voice.keys.length &&
+    !transcriptionProviders.length &&
+    !retiredTranscriptionKeys.length &&
+    !removable
+  )
+    return null
 
   return (
-    <SettingsCard
-      title={t('Connected accounts')}
-      description={t(
-        'One key per provider serves everything that provider does. It is stored encrypted and never shown again.',
-      )}
-    >
-      {query.isError && (
-        <div className="flex items-center gap-3 px-4 py-3">
-          <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
-          <Button size="xs" variant="secondary" onClick={() => void query.refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
-      {voice.keys.length > 0 && query.data === undefined && !query.isError && (
-        <p className="px-4 py-3 text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
-      )}
-      {query.data !== undefined &&
-        voice.keys.map((provider) => (
-          <AccountRow
-            key={provider}
-            name={VOICE_PROVIDER_INFO[provider].name}
-            uses={keyUses(voice, provider)}
+    <>
+      <div className="flex items-center gap-3">
+        {showMarks && connected.length > 0 && (
+          <ul
+            aria-label={t('Connected services')}
+            className="hidden items-center -space-x-1 md:flex rtl:space-x-reverse"
           >
-            <VoiceKeyRow
-              bare
-              userId={userId}
-              provider={provider}
-              vault={VOICE_KEY_VAULT}
-              name={VOICE_PROVIDER_INFO[provider].name}
-              link={{
-                href: VOICE_PROVIDER_INFO[provider].keysUrl,
-                label: voiceKeyPageLabel(provider),
-              }}
-              saved={query.data.find((key) => key.provider === provider)}
-            />
-          </AccountRow>
-        ))}
-      {transcription?.personalKey && transcriptionKeys.data !== undefined && (
-        <AccountRow name="Mamute" uses={[t('Transcribe audio and video')]}>
-          <VoiceKeyRow
-            bare
-            userId={userId}
-            provider="mamute"
-            vault={TRANSCRIPTION_KEY_VAULT}
-            name="Mamute"
-            saved={transcriptionKeys.data.find((key) => key.provider === 'mamute')}
-          />
-        </AccountRow>
-      )}
-      {deepgram && transcriptionKeys.data !== undefined && (
-        <AccountRow
-          name="Deepgram"
-          uses={[
-            ...(deepgramDictates ? [t('Dictation')] : []),
-            ...(transcription?.choice?.providers.includes('deepgram')
-              ? [t('Transcribe audio and video')]
-              : []),
-          ]}
+            {connected.map(({ provider, name }) => {
+              const mark = providerMarkFor(provider)
+
+              return (
+                <li
+                  key={provider}
+                  title={name}
+                  aria-label={name}
+                  className="grid size-[26px] place-items-center rounded-full border border-line-control bg-surface-muted text-[12px] font-semibold text-primary"
+                >
+                  {mark ? (
+                    <ProviderMark id={mark} className="size-4" />
+                  ) : (
+                    <span aria-hidden>{name.charAt(0)}</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <Button
+          onClick={() => {
+            setSelected(undefined)
+            setOpen(true)
+          }}
+          aria-haspopup="dialog"
         >
-          <VoiceKeyRow
-            bare
-            userId={userId}
-            provider="deepgram"
-            vault={TRANSCRIPTION_KEY_VAULT}
-            name="Deepgram"
-            link={{ href: TRANSCRIPTION_KEY_PAGES.deepgram!, label: t('Get a Deepgram key') }}
-            saved={deepgramKey}
-          />
-        </AccountRow>
-      )}
-    </SettingsCard>
+          <Plus aria-hidden className="size-3.5" />
+          {t('Add connection')}
+        </Button>
+      </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t('Add connection')}
+        description={t(
+          'One key per provider serves everything that provider does. It is stored encrypted and never shown again.',
+        )}
+        width={560}
+      >
+        <div className="space-y-3 px-5 pb-5">
+          {voice.keys.length > 0 && (
+            <KeyListStatus
+              error={query.isError}
+              loading={query.data === undefined}
+              retry={() => void query.refetch()}
+            />
+          )}
+          {(mamute || deepgram) && (
+            <KeyListStatus
+              error={transcriptionKeys.isError}
+              loading={transcriptionKeys.data === undefined}
+              retry={() => void transcriptionKeys.refetch()}
+            />
+          )}
+          <ul className="space-y-1">
+            {query.data !== undefined &&
+              voice.keys.map((provider) => {
+                const { name, keysUrl } = VOICE_PROVIDER_INFO[provider]
+                const saved = query.data.find((key) => key.provider === provider)
+
+                return (
+                  <AccountRow
+                    key={provider}
+                    provider={provider}
+                    name={name}
+                    uses={keyUses(voice, provider)}
+                    status={saved?.status}
+                    open={open && selected === provider}
+                    onToggle={() => toggle(provider)}
+                  >
+                    <VoiceKeyRow
+                      bare
+                      hideKeySuffix
+                      userId={userId}
+                      provider={provider}
+                      vault={VOICE_KEY_VAULT}
+                      name={name}
+                      link={{ href: keysUrl, label: voiceKeyPageLabel(provider) }}
+                      saved={saved}
+                      testFeedback={testFeedback(provider)}
+                    />
+                  </AccountRow>
+                )
+              })}
+            {transcriptionKeys.data !== undefined &&
+              transcriptionProviders.map((provider) => {
+                const name = TRANSCRIPTION_NAMES[provider]
+                const saved = transcriptionKeys.data.find((key) => key.provider === provider)
+                const page = TRANSCRIPTION_KEY_PAGES[provider]
+                const uses = [
+                  ...(provider === 'deepgram' && deepgramDictates ? [t('Dictation')] : []),
+                  ...(provider === 'mamute' || deepgramTranscribes
+                    ? [t('Transcribe audio and video')]
+                    : []),
+                ]
+
+                return (
+                  <AccountRow
+                    key={provider}
+                    provider={provider}
+                    name={name}
+                    uses={uses}
+                    status={saved?.status}
+                    open={open && selected === provider}
+                    onToggle={() => toggle(provider)}
+                  >
+                    <p className="text-[12px] text-secondary">{retentionText(provider)}</p>
+                    <VoiceKeyRow
+                      bare
+                      hideKeySuffix
+                      userId={userId}
+                      provider={provider}
+                      vault={TRANSCRIPTION_KEY_VAULT}
+                      name={name}
+                      link={page ? { href: page, label: t('Get a Deepgram key') } : undefined}
+                      saved={saved}
+                      testFeedback={testFeedback(provider)}
+                    />
+                  </AccountRow>
+                )
+              })}
+          </ul>
+          {removable}
+          {retiredTranscriptionKeys.length > 0 && (
+            <SavedTranscriptionKeys
+              userId={userId}
+              saved={retiredTranscriptionKeys}
+              hideKeySuffix
+            />
+          )}
+        </div>
+      </Modal>
+    </>
   )
 }

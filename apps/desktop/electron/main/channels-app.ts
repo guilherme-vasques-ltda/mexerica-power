@@ -25,6 +25,7 @@ import { getChangelogState } from './changelog'
 import { fileTransferReadChannels } from './channels-file-transfer'
 import { updaterChannels } from './channels-updater'
 import { pickPaths, savePastedAttachments } from './dialogs'
+import { rememberResponsesAttachmentPaths } from '../mexerica/responses-attachment-channels.ts'
 import { claimFirstLaunchPending } from './first-launch'
 import { setMainLocale } from './i18n-electron.ts'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
@@ -188,8 +189,13 @@ export const appChannels = {
     }
     await shell.openExternal(parsed.toString())
   },
-  'dialog:selectLocalFile': async (e: IpcMainInvokeEvent) =>
-    pickPaths(e, ['openFile', 'multiSelections']),
+  'dialog:selectLocalFile': async (e: IpcMainInvokeEvent) => {
+    const paths = await pickPaths(e, ['openFile', 'multiSelections'])
+
+    await rememberResponsesAttachmentPaths(e, paths)
+
+    return paths
+  },
   'dialog:selectLocalFolder': async (e: IpcMainInvokeEvent) =>
     pickPaths(e, ['openDirectory', 'multiSelections']),
   // Continues one of those sessions as a Nuphos conversation on a team agent.
