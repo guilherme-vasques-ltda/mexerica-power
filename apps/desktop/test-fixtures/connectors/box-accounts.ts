@@ -1,3 +1,9 @@
+import type {
+  BoxAccount,
+  BoxAccountBind,
+  BoxAccountChange,
+} from '../../shared/mexerica/box-accounts'
+
 // Computer accounts for the preview, fictional data; `&box=accounts` shows two, `&box=empty`
 // a server whose provider takes accounts but has none yet, and `&membro=1` a non-administrator.
 const limits = { maxRunning: 2, sizes: ['small', 'medium'], autoStopHours: 8, createsPerDay: 5 }
@@ -8,7 +14,8 @@ export function boxAccountsMocks(
   const mode = params.get('box')
 
   if (mode !== 'accounts' && mode !== 'empty') return {}
-  let accounts =
+  let nextId = 3
+  let accounts: BoxAccount[] =
     mode === 'accounts'
       ? [
           {
@@ -43,16 +50,33 @@ export function boxAccountsMocks(
         },
       ]),
     mexericaBoxAccountsList: () => Promise.resolve({ providers, accounts }),
-    mexericaBoxAccountBind: (_team: string, bind: { label: string; provider: string }) => {
-      const account = {
-        ...bind,
-        id: `box-${String(accounts.length + 1)}`,
+    mexericaBoxAccountBind: (_team: string, { label, provider, limits }: BoxAccountBind) => {
+      const account: BoxAccount = {
+        label,
+        provider,
+        id: `box-${String(nextId++)}`,
         limits,
         createdAt: '2026-12-20T00:00:00.000Z',
         keyRejected: false,
       }
 
       accounts = [...accounts, account]
+
+      return Promise.resolve(account)
+    },
+    mexericaBoxAccountChange: (_team: string, id: string, change: BoxAccountChange) => {
+      const { label, limits, apiKey } = change
+      const existing = accounts.find((account) => account.id === id)
+
+      if (!existing) return Promise.reject(new Error('No such fictional account'))
+      const account = {
+        ...existing,
+        label: label ?? existing.label,
+        limits: limits ?? existing.limits,
+        keyRejected: apiKey ? false : existing.keyRejected,
+      }
+
+      accounts = accounts.map((row) => (row.id === id ? account : row))
 
       return Promise.resolve(account)
     },

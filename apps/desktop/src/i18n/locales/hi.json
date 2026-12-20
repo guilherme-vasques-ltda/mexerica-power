@@ -10686,7 +10686,7 @@
   "Withdraw method and Skill": "निकासी विधि और Skill",
   "Withdrawing stops future sends; audio that already reached Meta is not deleted.": "स्वीकृति वापस लेने से आगे भेजना बंद हो जाता है; जो ऑडियो पहले ही Meta तक पहुँच चुका है, वह हटाया नहीं जाता।",
   "Withdrawn": "वापस ले लिया गया",
-  "Within these limits the Bot creates a computer without asking. Beyond them, or on a turn nobody is watching, it asks first or does not create it.": "इन सीमाओं के भीतर Bot बिना पूछे कंप्यूटर बनाता है। इनसे ऊपर, या ऐसी बारी में जिसे कोई नहीं देख रहा, वह पहले पूछता है या नहीं बनाता।",
+  "Within these limits, the Bot creates a computer without asking. If a limit is exceeded or there is no account, it asks for confirmation. If no one is present, it does not create a computer.": "इन सीमाओं के भीतर Bot बिना पूछे कंप्यूटर बनाता है। कोई सीमा पार होने पर या खाता न होने पर वह पुष्टि माँगता है। अगर कोई मौजूद नहीं है, तो वह कंप्यूटर नहीं बनाता।",
   "Without the routine, Grok answers only when you ask there: “check my messages on Mexerica”.": "रूटीन के बिना, Grok केवल तब जवाब देता है जब आप वहाँ पूछते हैं: “Mexerica पर मेरे संदेश देखो”।",
   "Without them, Mexerica cannot do this: {list}.": "इनके बिना Mexerica यह नहीं कर सकता: {list}।",
   "Without this declaration, this connection keeps working as it does today. New operations that send private content to Google need it.": "इस घोषणा के बिना भी यह कनेक्शन आज की तरह काम करता है। Google को निजी सामग्री भेजने वाले नए कामों के लिए यह ज़रूरी है।",

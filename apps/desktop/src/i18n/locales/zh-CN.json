@@ -10686,7 +10686,7 @@
   "Withdraw method and Skill": "撤回方法和技能",
   "Withdrawing stops future sends; audio that already reached Meta is not deleted.": "撤回同意会停止今后的发送；已经到达 Meta 的音频不会被删除。",
   "Withdrawn": "已撤回",
-  "Within these limits the Bot creates a computer without asking. Beyond them, or on a turn nobody is watching, it asks first or does not create it.": "在这些限制内，Bot 无需询问即可创建电脑。超出限制，或在无人查看的回合中，它会先询问或不创建。",
+  "Within these limits, the Bot creates a computer without asking. If a limit is exceeded or there is no account, it asks for confirmation. If no one is present, it does not create a computer.": "在限制范围内，Bot 会直接创建电脑。如果超出限制或没有账号，Bot 会请求确认。如果没有人在场，Bot 不会创建电脑。",
   "Without the routine, Grok answers only when you ask there: “check my messages on Mexerica”.": "没有例程时，Grok 只会在你那边请求时回复：“查看我在 Mexerica 的消息”。",
   "Without them, Mexerica cannot do this: {list}.": "没有这些权限，Mexerica 无法：{list}。",
   "Without this declaration, this connection keeps working as it does today. New operations that send private content to Google need it.": "没有此声明，此连接仍照常工作。向 Google 发送私密内容的新操作需要此声明。",

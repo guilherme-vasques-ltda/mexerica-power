@@ -10686,7 +10686,7 @@
   "Withdraw method and Skill": "Retirer la méthode et la Skill",
   "Withdrawing stops future sends; audio that already reached Meta is not deleted.": "Retirer votre acceptation arrête les envois futurs ; l’audio déjà reçu par Meta n’est pas supprimé.",
   "Withdrawn": "Retiré",
-  "Within these limits the Bot creates a computer without asking. Beyond them, or on a turn nobody is watching, it asks first or does not create it.": "Dans ces limites, le Bot crée l’ordinateur sans demander. Au-delà, ou pendant un tour que personne ne suit, il demande d’abord ou ne le crée pas.",
+  "Within these limits, the Bot creates a computer without asking. If a limit is exceeded or there is no account, it asks for confirmation. If no one is present, it does not create a computer.": "Dans ces limites, le Bot crée un ordinateur sans demander. Si une limite est dépassée ou qu’il n’y a pas de compte, il demande une confirmation. Si personne n’est présent, il ne crée pas d’ordinateur.",
   "Without the routine, Grok answers only when you ask there: “check my messages on Mexerica”.": "Sans la routine, Grok ne répond que lorsque vous le demandez là-bas : « consulte mes messages sur Mexerica ».",
   "Without them, Mexerica cannot do this: {list}.": "Sans elles, Mexerica ne peut pas {list}.",
   "Without this declaration, this connection keeps working as it does today. New operations that send private content to Google need it.": "Sans cette déclaration, cette connexion fonctionne comme aujourd’hui. Les nouvelles opérations qui envoient du contenu privé à Google en ont besoin.",

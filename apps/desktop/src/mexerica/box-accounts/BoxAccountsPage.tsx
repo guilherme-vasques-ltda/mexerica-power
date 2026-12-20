@@ -124,7 +124,7 @@ export function BoxAccountsPage({
       bots={[]}
       empty={t('No account connected yet.')}
       footnote={t(
-        'Within these limits the Bot creates a computer without asking. Beyond them, or on a turn nobody is watching, it asks first or does not create it.',
+        'Within these limits, the Bot creates a computer without asking. If a limit is exceeded or there is no account, it asks for confirmation. If no one is present, it does not create a computer.',
       )}
     >
       {admin && state.providers.length > 0 && editing === null && (

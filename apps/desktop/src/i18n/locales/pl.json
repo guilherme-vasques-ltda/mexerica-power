@@ -10686,7 +10686,7 @@
   "Withdraw method and Skill": "Wycofaj metodę i Skill",
   "Withdrawing stops future sends; audio that already reached Meta is not deleted.": "Wycofanie akceptacji zatrzymuje kolejne wysyłki; nagranie, które już dotarło do Meta, nie zostanie usunięte.",
   "Withdrawn": "Wycofane",
-  "Within these limits the Bot creates a computer without asking. Beyond them, or on a turn nobody is watching, it asks first or does not create it.": "W tych granicach Bot tworzy komputer bez pytania. Powyżej nich lub w turze, której nikt nie śledzi, najpierw pyta albo go nie tworzy.",
+  "Within these limits, the Bot creates a computer without asking. If a limit is exceeded or there is no account, it asks for confirmation. If no one is present, it does not create a computer.": "W tych granicach Bot tworzy komputer bez pytania. Jeśli limit zostanie przekroczony lub nie ma konta, prosi o potwierdzenie. Gdy nikogo nie ma, Bot nie tworzy komputera.",
   "Without the routine, Grok answers only when you ask there: “check my messages on Mexerica”.": "Bez rutyny Grok odpowiada tylko wtedy, gdy go tam poprosisz: „sprawdź moje wiadomości w Mexerica”.",
   "Without them, Mexerica cannot do this: {list}.": "Bez nich Mexerica nie może: {list}.",
   "Without this declaration, this connection keeps working as it does today. New operations that send private content to Google need it.": "Bez tej deklaracji to połączenie działa tak jak dziś. Potrzebują jej nowe operacje, które wysyłają prywatne treści do Google.",

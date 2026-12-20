@@ -2,7 +2,7 @@
 // connect, change and remove an account, and that the key never comes back nor shows in the row.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { closeDb, connectDb } from '@/lib/db'
@@ -13,10 +13,13 @@ import { boxDriverRegistry } from '../box-drivers/registry'
 import { fakeBoxDriver } from '../box-drivers/testing'
 
 import { createBoxAccountRoutes } from './routes'
-import { boxAccountKey, boxAccountsCollection } from './store'
+import * as store from './store'
 
-import type { NuphosTeamRole } from '@/lib/identity/types'
+import type { BoxAccountView } from './view'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
+import type { NuphosTeamRole } from '@/lib/identity/types'
+
+const { boxAccountKey, boxAccountsCollection } = store
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const teamId = `team-${randomUUID()}`
@@ -198,6 +201,31 @@ describe.skipIf(!mongoEnabled)('cloud machine accounts with MongoDB', () => {
     expect(await boxAccountKey(teamId, id)).toBe(NEW_KEY)
   })
 
+  test('editing with the key field blank keeps the account without verifying or replacing its key', async () => {
+    const { accounts } = (await (await send('EDITOR', 'GET', '/')).json()) as {
+      accounts: BoxAccountView[]
+    }
+    const id = accounts[0]?.id ?? ''
+    const next = { ...limits, maxRunning: 3, sizes: ['medium'], autoStopHours: 6, createsPerDay: 7 }
+
+    using verification = spyOn(agent.account, 'verifyKey')
+    using replacement = spyOn(store, 'replaceBoxAccountKey')
+
+    const blank = await send('ADMINISTRATOR', 'PATCH', `/${id}`, { apiKey: '', limits: next })
+
+    expect(blank.status).toBe(400)
+    const changed = await send('ADMINISTRATOR', 'PATCH', `/${id}`, { limits: next })
+
+    expect(changed.status).toBe(200)
+    expect(verification).not.toHaveBeenCalled()
+    expect(replacement).not.toHaveBeenCalled()
+
+    const list = (await (await send('EDITOR', 'GET', '/')).json()) as { accounts: BoxAccountView[] }
+
+    expect(list).toMatchObject({ accounts: [{ id, limits: next }] })
+    expect(list.accounts[0]).not.toHaveProperty('keyRejectedAt')
+  })
+
   test('an account with machines on it stays; without them an administrator removes it', async () => {
     const id = (await boxAccountsCollection().findOne({ teamId }))?._id ?? ''
 
@@ -209,23 +237,33 @@ describe.skipIf(!mongoEnabled)('cloud machine accounts with MongoDB', () => {
     expect(await boxAccountsCollection().countDocuments({ teamId })).toBe(0)
   })
 
-  test('an envelope copied onto another account opens nowhere', async () => {
-    const a = (await (
-      await send('ADMINISTRATOR', 'POST', '/', {
-        provider: 'agent',
-        label: 'A',
-        apiKey: KEY,
-        limits,
-      })
-    ).json()) as { id: string }
-    const b = (await (
-      await send('ADMINISTRATOR', 'POST', '/', {
-        provider: 'agent',
-        label: 'B',
-        apiKey: NEW_KEY,
-        limits,
-      })
-    ).json()) as { id: string }
+  test('a team can connect two accounts for one provider, but a key is bound to its own account', async () => {
+    const first = await send('ADMINISTRATOR', 'POST', '/', {
+      provider: 'agent',
+      label: 'A',
+      apiKey: KEY,
+      limits,
+    })
+    const second = await send('ADMINISTRATOR', 'POST', '/', {
+      provider: 'agent',
+      label: 'B',
+      apiKey: NEW_KEY,
+      limits,
+    })
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    const a = (await first.json()) as { id: string }
+    const b = (await second.json()) as { id: string }
+    const list = (await (await send('EDITOR', 'GET', '/')).json()) as { accounts: BoxAccountView[] }
+
+    expect(a.id).not.toBe(b.id)
+    expect(list.accounts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: a.id, provider: 'agent' }),
+        expect.objectContaining({ id: b.id, provider: 'agent' }),
+      ]),
+    )
     const rowA = await boxAccountsCollection().findOne({ _id: a.id })
 
     await boxAccountsCollection().updateOne({ _id: b.id }, { $set: { secret: rowA?.secret } })
