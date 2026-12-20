@@ -4,7 +4,6 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { logError } from '@/lib/observability'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
-import type { DeliveryOutcome } from '@/routes/webhook-delivery'
 import type { Collection, ObjectId } from 'mongodb'
 
 export const WEBHOOK_DELIVERY_STATUSES = ['fired', 'held', 'filtered', 'paused', 'failed'] as const
@@ -80,6 +79,13 @@ export function buildLastWebhookDelivery(
     at,
   }
 }
+
+/** Same shape as `DeliveryOutcome` in routes/webhook-delivery, kept here so this module stays below the routes layer. */
+type DeliveryOutcome =
+  | { kind: 'fired' }
+  | { kind: 'held'; firesInSeconds: number }
+  | { kind: 'paused'; reason: string }
+  | { kind: 'retry'; reason: string; retryAfterSeconds: number }
 
 /** Maps a `deliverToTrigger` outcome into the compact diagnostic fields. */
 export function deliveryOutcomeStatus(
