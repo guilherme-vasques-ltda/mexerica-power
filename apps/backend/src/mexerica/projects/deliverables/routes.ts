@@ -1,6 +1,7 @@
 // Project deliverables (MEP-1296), mounted at /teams/:teamId/mexerica-project-deliverables. Its
 // own router: a deliverable holds up to 200 KB of text, past the projects router's 64 KB limit.
 // People only, like projects; with MEXERICA_PROJECT_DELIVERABLES off every route answers 404.
+// Their comments (MEP-1306) ride on the same router.
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
@@ -11,6 +12,9 @@ import { zv } from '@/lib/validate'
 
 import { PROJECT_ID } from '../schema'
 import { mongoProjectStore } from '../store'
+
+import { createCommentRoutes } from './comments/routes'
+import { mongoCommentStore } from './comments/store'
 
 import {
   DELIVERABLE_ID,
@@ -28,6 +32,7 @@ import {
 import { mongoDeliverableStore } from './store'
 
 import type { ProjectActor } from '../service'
+import type { CommentStore } from './comments/store'
 import type { DeliverableDeps } from './service'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
@@ -56,7 +61,11 @@ const removal = zv(
 )
 
 export function createDeliverableRoutes(
-  deps: Partial<DeliverableDeps> & { enabled?: () => boolean } = {},
+  deps: Partial<DeliverableDeps> & {
+    enabled?: () => boolean
+    comments?: () => boolean
+    commentStore?: CommentStore
+  } = {},
 ) {
   const live: DeliverableDeps = {
     projects: deps.projects ?? mongoProjectStore,
@@ -135,6 +144,18 @@ export function createDeliverableRoutes(
 
     return c.body(null, 204)
   })
+  app.route(
+    '/',
+    createCommentRoutes(
+      {
+        projects: live.projects,
+        deliverables: live.store,
+        comments: deps.commentStore ?? mongoCommentStore,
+        now: live.now,
+      },
+      deps.comments,
+    ),
+  )
 
   return app
 }

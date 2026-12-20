@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Azioni di scorrimento</string>
+    <string name="mexerica_swipe_right">Scorri a destra</string>
+    <string name="mexerica_swipe_left">Scorri a sinistra</string>
+    <string name="mexerica_swipe_full">Scorrimento completo</string>
+    <string name="mexerica_swipe_full_help">Nella lista dei Bot, scorri fino in fondo per agire senza toccare il pulsante. Archiviare un Bot chiede comunque prima conferma.</string>
+    <string name="mexerica_swipe_none">Nessuna</string>
+</resources>

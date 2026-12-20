@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
+import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
@@ -62,6 +63,7 @@ export const mexericaAppChannels = {
   ...memoryMethodChannels,
   ...projectMemoryChannels,
   ...voiceChannels,
+  ...windowCaptureChannels,
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,

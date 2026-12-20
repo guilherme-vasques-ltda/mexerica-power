@@ -54,7 +54,8 @@
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",
     "test-fixtures/connect-ai/*.tsx",
-    "test-fixtures/effort-shortcuts/*.tsx"
+    "test-fixtures/effort-shortcuts/*.tsx",
+    "test-fixtures/window-capture/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.
