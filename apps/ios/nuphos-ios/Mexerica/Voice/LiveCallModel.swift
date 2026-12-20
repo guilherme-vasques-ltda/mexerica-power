@@ -57,6 +57,13 @@ nonisolated enum LiveCallModel {
         return body
     }
 
+    static func socketURL(_ url: URL) -> URL? {
+        guard VoiceCapabilities.originIsSafe(url),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        components.scheme = components.scheme?.lowercased() == "https" ? "wss" : "ws"
+        return components.url
+    }
+
     /// `{call: {id, protocol, audio, limits}}`: only a call in the protocol and audio this app speaks.
     static func openedCall(_ data: Data) -> String? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -313,5 +320,34 @@ nonisolated enum LiveCallAudioProfile: Equatable, Sendable {
         if speaking { return false }
         guard let msSinceVoice else { return true }
         return msSinceVoice >= Self.carEchoTailMs
+    }
+}
+
+nonisolated struct LiveCallInputStartup {
+    enum Problem { case missingTap, conversion }
+
+    private var sawBuffer = false
+    private var sawPCM = false
+
+    mutating func observedBuffer() { sawBuffer = true }
+    mutating func observedPCM() { sawPCM = true }
+
+    var problem: Problem? { sawPCM ? nil : sawBuffer ? .conversion : .missingTap }
+}
+
+nonisolated struct LiveCallOutputQueue {
+    private(set) var queued = 0
+    private(set) var voices = 0
+
+    mutating func enqueue(audible: Bool) {
+        queued += 1
+        if audible { voices += 1 }
+    }
+
+    mutating func complete(audible: Bool) -> Bool {
+        queued = max(0, queued - 1)
+        guard audible else { return false }
+        voices = max(0, voices - 1)
+        return voices == 0
     }
 }

@@ -47,6 +47,7 @@ nonisolated final class CarPlayAttempt: @unchecked Sendable {
         case signedOut, unavailable, notSetUp, noComputer, consent, screenUnavailable
         case permissionNotGranted, permissionDenied, transport, timeout, provider, protocolMismatch, refused
         case audioSetup, playbackRejected, interrupted, routeChanged, routeUnavailable, configurationChanged, audioFormatChanged
+        case missingTap, captureConversion
     }
 
     enum ServerReason: String {

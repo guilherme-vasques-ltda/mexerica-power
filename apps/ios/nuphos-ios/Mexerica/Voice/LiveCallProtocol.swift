@@ -3,6 +3,9 @@ import Foundation
 /// What the server says on a live call's socket (protocol version 1). Audio comes as binary frames, each one
 /// right after its `audio {seq}`. A message this app does not know reads as nil and is ignored.
 nonisolated enum LiveCallServerMessage: Equatable, Sendable {
+    static let maximumMessageBytes = 24_000 * 2 * 30
+    static let maximumTextBytes = 64 * 1024
+
     case ready(maxCallSeconds: Int, silenceSeconds: Int?)
     case phase(String)
     case audio(seq: Int)
@@ -15,7 +18,8 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     case ping(n: Int)
 
     static func parse(_ text: String) -> LiveCallServerMessage? {
-        guard let root = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any],
+        guard text.utf8.count <= maximumTextBytes,
+              let root = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any],
               let type = root["type"] as? String else { return nil }
         let text = { (key: String) in (root[key] as? String).flatMap { $0.isEmpty || $0.count > 64 ? nil : $0 } }
         switch type {
@@ -76,15 +80,18 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
     private(set) var owed: Int?
     private var reportedAt = -Int.max / 2
     private var rejected = false
+    private var lastAudible = 0
+    private var lastHeard = 0
 
     mutating func announce(_ seq: Int) { announced = seq }
 
     /// The seq of a binary frame that should play, or nil for one without an `audio` or already flushed.
-    mutating func frame() -> Int? {
+    mutating func frame(audible: @autoclosure () -> Bool = true) -> Int? {
         guard !rejected, let seq = announced else { return nil }
         announced = nil
         guard seq > flushed else { return nil }
         queued += 1
+        if audible() { lastAudible = max(lastAudible, seq) }
         return seq
     }
 
@@ -100,6 +107,7 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
     mutating func heard(seq: Int, ms: Int, nowMs: Int) -> String? {
         guard !rejected, seq > flushed else { return nil }
         queued = max(0, queued - 1)
+        lastHeard = max(lastHeard, seq)
         heardMs += ms
         owe(seq)
         return due(nowMs: nowMs)
@@ -115,6 +123,7 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
     }
 
     var playing: Bool { queued > 0 }
+    var speaking: Bool { playing && lastAudible > max(flushed, lastHeard) }
 
     mutating func reject() {
         rejected = true
@@ -142,6 +151,7 @@ nonisolated enum LiveCallWords {
         case "consent": String(localized: "Voice is off for this account now.")
         case "connection": String(localized: "The provider's connection reached its time limit. Call again.")
         case "audio": String(localized: "Could not open the microphone.")
+        case "playback", "protocol": String(localized: "The call was cut off.")
         case "unreachable": String(localized: "Could not connect the call. Try again.")
         default: String(localized: "The voice provider ended the call.")
         }
@@ -226,11 +236,11 @@ nonisolated struct LiveCallState: Sendable {
 
     mutating func rejectPlayback() -> [Effect] {
         playback.reject()
-        return fail(LiveCallWords.ended("audio"))
+        return fail(LiveCallWords.ended("playback"))
     }
 
     /// The socket closed without an `ended`: the call was cut off.
-    mutating func dropped() -> [Effect] { end(LiveCallWords.ended("dropped"), hangUp: false) }
+    mutating func dropped(_ why: String? = nil) -> [Effect] { end(why ?? LiveCallWords.ended("dropped"), hangUp: false) }
 
     private mutating func end(_ why: String?, hangUp: Bool) -> [Effect] {
         guard !ended else { return [] }

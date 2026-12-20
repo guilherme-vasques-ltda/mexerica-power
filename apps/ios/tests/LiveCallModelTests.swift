@@ -64,6 +64,18 @@ enum LiveCallModelTests {
               "the call id is read")
         check(LiveCallModel.openedCall(Data(#"{"call":{"id":"abc","protocol":2,"audio":"pcm16-24k"}}"#.utf8)) == nil, "another protocol is refused")
         check(LiveCallModel.openedCall(Data(#"{"call":{"id":"../x","protocol":1,"audio":"pcm16-24k"}}"#.utf8)) == nil, "an id that is not plain is refused")
+        let secure = URL(string: "https://example.test/base/relay/calls/demo/socket?teamId=team")!
+        let local = URL(string: "http://127.0.0.1:4321/relay/calls/demo/socket")!
+        check(LiveCallModel.socketURL(secure)?.absoluteString == "wss://example.test/base/relay/calls/demo/socket?teamId=team",
+              "a TLS WebSocket keeps the selected origin, path and scope")
+        check(LiveCallModel.socketURL(local)?.absoluteString == "ws://127.0.0.1:4321/relay/calls/demo/socket",
+              "loopback can use a local WebSocket")
+        check(LiveCallModel.socketURL(URL(string: "http://example.test/relay")!) == nil, "a remote cleartext WebSocket is refused")
+        let api = (try? String(contentsOfFile: "nuphos-ios/Mexerica/Voice/LiveCallAPI.swift", encoding: .utf8)) ?? ""
+        check(api.contains("task.maximumMessageSize = LiveCallServerMessage.maximumMessageBytes"), "the transport accepts the relay's bounded output")
+        check(LiveCallServerMessage.maximumMessageBytes == 24_000 * 2 * 30, "the socket cap matches the relay's thirty-second output budget")
+        let playback = (try? String(contentsOfFile: "nuphos-ios/Mexerica/Voice/LiveCallAudio.swift", encoding: .utf8)) ?? ""
+        check(!playback.isEmpty && !playback.contains("|| !fromCar"), "iPhone playback rejection must also reach the call")
 
         // Google's terms: a 409 asks for them; the text is the plain one.
         check(LiveCallModel.asksForGeminiTerms(LiveCallRefusal.parse(Data(#"{"error":{"code":"voice_gemini_terms_required"}}"#.utf8), status: 409)),
@@ -147,6 +159,20 @@ enum LiveCallModelTests {
         let audioSource = (try? String(contentsOfFile: "nuphos-ios/Mexerica/Voice/LiveCallAudio.swift", encoding: .utf8)) ?? ""
         check(audioSource.contains("setCategory(.playAndRecord, mode: .voiceChat,") && audioSource.contains("input.setVoiceProcessingEnabled(true)"),
               "the live call's audio keeps echo cancellation on")
+        check(LiveCallAudioProfile.pick(fromCar: false, routeIsCar: true) == .car, "an iPhone-launched call wired to the car uses its routes")
+        var input = LiveCallInputStartup()
+        check(input.problem == .missingTap, "no tap is distinct from silence")
+        input.observedBuffer()
+        check(input.problem == .conversion, "tap without converted PCM is distinct from silence")
+        input.observedPCM()
+        check(input.problem == nil, "even converted PCM with only zero samples proves capture")
+        var output = LiveCallOutputQueue()
+        output.enqueue(audible: true)
+        output.enqueue(audible: false)
+        check(output.queued == 2 && output.voices == 1, "silent output stays queued for playback but does not count as voice")
+        check(output.complete(audible: true), "the echo tail starts when the last audible frame finishes")
+        check(LiveCallAudioProfile.car.listens(speaking: output.voices > 0, msSinceVoice: 300), "queued zeros never keep the car mic blocked")
+        check(!output.complete(audible: false) && output.queued == 0, "silent completion does not extend the echo tail")
 
         // The relay protocol, app to server.
         check(object(LiveCallAppMessage.mute(true)).count == 2 && object(LiveCallAppMessage.mute(true))["on"] as? Bool == true, "mute")
@@ -191,6 +217,23 @@ enum LiveCallModelTests {
         check(rejected.rejectPlayback().contains(.close(hangUp: true)), "unscheduled audio closes the call without a played acknowledgement")
         check(rejected.ended && !rejected.playback.playing && rejected.playback.owed == nil, "unscheduled audio clears the outstanding playback")
         check(rejected.playback.heard(seq: 2, ms: 40, nowMs: 1000) == nil, "a late callback after failure can never count as played")
+        var quiet = LiveCallPlayback()
+        let silence = Data(count: 96 * 1024)
+        quiet.announce(1)
+        check(quiet.frame(audible: silence.contains { $0 != 0 }) == 1 && quiet.playing && !quiet.speaking,
+              "a large silent relay frame is queued but is not speech")
+        quiet.announce(2)
+        check(quiet.frame(audible: Data([0, 1]).contains { $0 != 0 }) == 2 && quiet.speaking, "nonzero PCM marks speech")
+        for seq in 3...20 {
+            quiet.announce(seq)
+            _ = quiet.frame(audible: false)
+        }
+        _ = quiet.heard(seq: 1, ms: 2048, nowMs: 2048)
+        check(quiet.speaking, "earlier silence does not hide queued speech")
+        _ = quiet.heard(seq: 2, ms: 40, nowMs: 2088)
+        check(!quiet.speaking && quiet.playing && quiet.heardMs == 2088, "continuous silence must not keep Speaking or fake a flush")
+        _ = quiet.flush(20, nowMs: 3000)
+        check(!quiet.speaking && !quiet.playing, "a flush clears audible and silent queues")
         check(state.playback.heard(seq: 1, ms: 40, nowMs: 1000) == #"{"type":"played","seq":1,"ms":40}"#, "the first heard frame is reported")
         check(state.playback.heard(seq: 2, ms: 40, nowMs: 1010) == nil && state.playback.owed == 2,
               "the last frame 10 ms later is owed, not sent: never two played within the floor")
