@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import {
   quotaLeftPercent,
   quotaNote,
+  quotaWindowLabel,
   quotaWindowLine,
   quotaWindowTone,
 } from '../../lib/runtimeQuota'
@@ -48,7 +49,7 @@ export function StatsSubscriptions({ teamId }: { teamId: string }) {
                 return (
                   <div key={window.id} title={quotaWindowLine(window, new Date())}>
                     <div className="mb-2 flex items-center justify-between gap-4 text-xs text-secondary">
-                      <span>{window.label}</span>
+                      <span>{quotaWindowLabel(window)}</span>
                       <span>
                         {quotaWindowTone(window) === 'exhausted'
                           ? t('Limit')
@@ -58,7 +59,7 @@ export function StatsSubscriptions({ teamId }: { teamId: string }) {
                     <div className="flex items-center gap-3">
                       <div
                         role="progressbar"
-                        aria-label={`${agentName(instance)} · ${window.label}`}
+                        aria-label={`${agentName(instance)} · ${quotaWindowLabel(window)}`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={left}

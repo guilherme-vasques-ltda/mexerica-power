@@ -7,6 +7,7 @@ import { fallbackModelsCapabilities } from '../ai-fallback/routes'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
+import { resourceMonitorCapabilities } from '../resource-monitor/capability'
 import { turnUndoCapabilities } from '../turn-undo/meta'
 
 import { defaultModelCapabilities } from './routes'
@@ -72,6 +73,7 @@ export const mexericaBotCapabilities = () => ({
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
   ...fallbackModelsCapabilities(),
+  ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
 })
 

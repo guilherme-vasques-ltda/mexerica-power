@@ -132,6 +132,7 @@ export function chatTurn(
         },
       },
       signal: stop.signal,
+      monitorStop: cancel,
       revision,
       prompt,
       systemPrompt: instructions(systemPrompt),

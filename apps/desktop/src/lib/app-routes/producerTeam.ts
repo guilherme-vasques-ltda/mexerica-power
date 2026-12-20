@@ -2,6 +2,7 @@
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page.ts'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract.ts'
+import { RESOURCE_MONITOR_PAGE } from '../../mexerica/resource-monitor/contract.ts'
 import { SHARED_TASKS_PAGE } from '../../mexerica/shared-tasks/contract.ts'
 import { LINEAR_PAGE_KEY } from '../linearNav.ts'
 
@@ -218,6 +219,8 @@ export function teamPageLocation(
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/people`)
   if (active === PERSONAL_NOTES_PAGE)
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/notes`)
+  if (active === RESOURCE_MONITOR_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/bot-resource-use`)
   if (active === BERGA_TOWER_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/berga`)
   if (active === SHARED_TASKS_PAGE)
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/shared-tasks`)
