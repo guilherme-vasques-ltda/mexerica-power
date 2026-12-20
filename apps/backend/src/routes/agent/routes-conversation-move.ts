@@ -5,8 +5,20 @@ import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { computerUseGap } from '@/lib/agent/devices/conversation-computer'
 import { addTeamUse } from '@/lib/agent/devices/device-grants'
 import { moveConversationRuntime } from '@/lib/claude-code-preview/conversation-runtime-move'
+import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
+import {
+  beginConversationFileImport,
+  conversationFileMoveView,
+  kickConversationFileImport,
+  latestConversationFileMove,
+  previewConversationFiles,
+  previewFilesDestination,
+  retryConversationFileMove,
+  sourceSupportsConversationFiles,
+  stageConversationMoveFiles,
+} from '@/mexerica/conversation-move/carry-files'
 import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -25,6 +37,11 @@ async function ownedConversation(c: Context, teamIdCandidate?: string) {
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
 
   return { conversation, userId }
+}
+
+function assertMoveOwner(conversation: AgentConversation, userId: string) {
+  if (conversation.userId !== userId)
+    throw new AppError(403, 'conversation_read_only', 'Only the conversation owner can move it.')
 }
 
 /** Participants who would lose reply on `runtimeId`: they cannot use its computer. */
@@ -48,12 +65,35 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   const destination = await moveDestination(conversation, runtimeId, userId)
   const gap = await participantsLosingReply(conversation, userId, runtimeId)
   const names = await buildConversationOwnerMap(conversation.teamId, gap?.needing ?? [])
+  // Mexerica (MEP-1353): only a projectless conversation with a source that can build the
+  // manifest advertises its own files; the key's presence is the carryFiles capability.
+  let carried: { files: unknown; filesDestination: 'ok' | 'unsupported' } | undefined
+
+  if (
+    !conversation.mexericaProjectId &&
+    conversation.teamId &&
+    conversation.runtimeId &&
+    (await sourceSupportsConversationFiles(conversation.teamId, userId, conversation.runtimeId))
+  ) {
+    const [files, filesDestination] = await Promise.all([
+      previewConversationFiles(
+        conversation.teamId,
+        userId,
+        conversation.runtimeId,
+        conversation.sessionId,
+      ),
+      previewFilesDestination(conversation.teamId, userId, runtimeId),
+    ])
+
+    carried = { files, filesDestination }
+  }
 
   return c.json({
     computer: gap?.computer ? { deviceId: gap.computer.deviceId, label: gap.computer.label } : null,
     losing: (gap?.needing ?? []).map((id) => ({ id, name: names.get(id)?.name ?? 'Unknown user' })),
     canGrant: gap?.canGrant ?? false,
     ...destination,
+    ...(carried ?? {}),
   })
 })
 
@@ -68,6 +108,7 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       mode: z.enum(['history', 'workspace']).optional(),
       teamId: z.string().optional(),
       grantComputerUse: z.boolean().optional(),
+      carryFiles: z.boolean().optional(),
     })
     .strict()
     .parse(await c.req.json())
@@ -85,15 +126,36 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
     )
   // Mexerica (MEP-1018): the project folder goes along where the destination has it.
   const workspace = await movedWorkspace(conversation, body.runtimeId, userId)
+  // Mexerica (MEP-1353): a projectless conversation may carry its own files; project folders
+  // keep following MEP-1018 alone. Old apps never send carryFiles.
+  const carriesFiles = body.carryFiles === true && !conversation.mexericaProjectId
+  let staged: Awaited<ReturnType<typeof stageConversationMoveFiles>> | undefined
+
+  if (carriesFiles)
+    await assertRuntimeFileImportSupported(conversation.teamId ?? '', userId, body.runtimeId)
   const moved = await moveConversationRuntime(conversation, body.runtimeId, userId, {
     workspace,
+    ...(carriesFiles
+      ? {
+          beforeCommit: async () => {
+            staged = await stageConversationMoveFiles({
+              teamId: conversation.teamId ?? '',
+              userId,
+              sessionId: conversation.sessionId,
+              fromRuntimeId: conversation.runtimeId ?? '',
+              toRuntimeId: body.runtimeId,
+              sourceHomeEpoch: conversation.sessionHomeEpoch ?? 0,
+            })
+          },
+        }
+      : {}),
     by: {
       actorId: userId,
       via: 'runtime_move',
       client: requestClient((name) => c.req.header(name)),
     },
   })
-
+  const files = staged ? await beginConversationFileImport(staged.moveId) : undefined
   const by = { actorUserId: userId, via: 'conversation_move' as const }
 
   if (
@@ -102,5 +164,36 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
   )
     throw new AppError(404, 'device_not_found', 'Device is not available')
 
-  return c.json(moved)
+  return c.json(files ? { ...moved, files } : moved)
+})
+
+agent.get('/conversations/:sessionId/runtime-move/files', async (c) => {
+  const { conversation, userId } = await ownedConversation(c)
+
+  assertMoveOwner(conversation, userId)
+  const record = await latestConversationFileMove(
+    conversation.teamId ?? '',
+    userId,
+    conversation.sessionId,
+  )
+
+  if (!record) throw new AppError(404, 'not_found', 'File move not found')
+
+  return c.json(conversationFileMoveView(record))
+})
+
+agent.post('/conversations/:sessionId/runtime-move/files/retry', async (c) => {
+  const { conversation, userId } = await ownedConversation(c)
+
+  assertMoveOwner(conversation, userId)
+  const record = await retryConversationFileMove(
+    conversation.teamId ?? '',
+    userId,
+    conversation.sessionId,
+  )
+
+  if (!record) throw new AppError(404, 'not_found', 'File move not found')
+  if (record.status === 'importing') kickConversationFileImport(record._id)
+
+  return c.json(conversationFileMoveView(record))
 })

@@ -204,8 +204,19 @@ export async function importRuntimeFile(input: {
     { action: 'import', url: input.url, size: input.size, sha256: input.sha256 },
     110_000,
   )
-  const result = JSON.parse(output) as { imported?: unknown; size?: unknown; sha256?: unknown }
+  const result = JSON.parse(output) as {
+    imported?: unknown
+    size?: unknown
+    sha256?: unknown
+    error?: unknown
+  }
 
+  if (result.error === 'file_import_failed')
+    throw new AppError(
+      409,
+      'file_import_failed',
+      'The destination computer could not verify the file.',
+    )
   if (result.imported !== true || result.size !== input.size || result.sha256 !== input.sha256)
     throw unavailable()
 }
