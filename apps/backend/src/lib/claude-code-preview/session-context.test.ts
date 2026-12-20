@@ -3,6 +3,21 @@ import { expect, test } from 'bun:test'
 import { parseSessionConfigOptions } from './session-config-options'
 import { previewSessionPrincipalChanged, turnDefaults, workspaceDirectory } from './session-context'
 
+test('changing suggestion generation refreshes the live Claude session in both directions', () => {
+  const disabled = { env: { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: '0' } }
+  const enabled = { env: {} }
+
+  expect(
+    previewSessionPrincipalChanged({ userId: 'owner', runtime: enabled }, 'owner', disabled),
+  ).toBe(true)
+  expect(
+    previewSessionPrincipalChanged({ userId: 'owner', runtime: disabled }, 'owner', enabled),
+  ).toBe(true)
+  expect(
+    previewSessionPrincipalChanged({ userId: 'owner', runtime: disabled }, 'owner', disabled),
+  ).toBe(false)
+})
+
 test('a turn sends the settings stored now, not those the session opened with', () => {
   const session = { runtime: { defaults: { model: 'sol', effort: 'low' } } }
   // Switched to luna in the chat after the session opened; no turn has run since.

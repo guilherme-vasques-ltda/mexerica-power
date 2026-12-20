@@ -5,8 +5,9 @@ import type {
   ConversationLifecycleState,
   ConversationWakeReason,
 } from './contract'
+import type { TaskCompletionFields } from '@/mexerica/task-completion/policy'
 
-export type MemberLifecycleFields = {
+export type MemberLifecycleFields = TaskCompletionFields & {
   memberSettledAt?: Record<string, Date>
   memberSnoozedUntil?: Record<string, Date>
   memberSnoozeWoke?: Record<string, { reason: ConversationWakeReason; at: Date }>
@@ -42,14 +43,16 @@ export function hasUserLifecycle(
   return Boolean(
     conversation?.memberSettledAt?.[userId] ||
     conversation?.memberSnoozedUntil?.[userId] ||
-    conversation?.memberSnoozeWoke?.[userId],
+    conversation?.memberSnoozeWoke?.[userId] ||
+    conversation?.taskCompletion?.members.includes(userId),
   )
 }
 
 export function hasAnyLifecycle(conversation: MemberLifecycleFields | null | undefined): boolean {
   return Boolean(
     Object.keys(conversation?.memberSettledAt ?? {}).length ||
-    Object.keys(conversation?.memberSnoozedUntil ?? {}).length,
+    Object.keys(conversation?.memberSnoozedUntil ?? {}).length ||
+    conversation?.taskCompletion?.members.length,
   )
 }
 

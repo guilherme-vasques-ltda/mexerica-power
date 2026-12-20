@@ -22,9 +22,14 @@ export async function setConversationLifecycle(
 export async function getConversationLifecycle(
   sessionId: string,
   teamId?: string,
+  taskCompletion?: boolean,
 ): Promise<ConversationLifecycleStatus> {
+  const query = teamQuery(teamId)
+  const separator = query ? '&' : '?'
+  const completion = taskCompletion === true ? `${separator}taskCompletion=true` : ''
+
   return callJson<ConversationLifecycleStatus>(
     'GET',
-    `/agent/conversations/${encodeURIComponent(sessionId)}/lifecycle${teamQuery(teamId)}`,
+    `/agent/conversations/${encodeURIComponent(sessionId)}/lifecycle${query}${completion}`,
   )
 }

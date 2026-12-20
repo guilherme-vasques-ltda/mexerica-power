@@ -3,10 +3,9 @@
 import { withTransaction } from '@/lib/db'
 import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/indexer'
 
-import { fallbackTitle } from '../title-fallback'
-
 import { upsertConversationShell } from './conversations'
-import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { agentConversations, agentMessages } from './shared'
+import { recordTranscript } from './transcript-conversation-record'
 import { messageWrites, STORED_MESSAGE_FIELDS } from './transcript-message-writes'
 import { withTranscriptWriteLock } from './transcript-write-lock'
 
@@ -64,33 +63,6 @@ export async function appendReceiptedTranscript(
 ) {
   await conversationShell(data, session)
   await appendMessages(data, session)
-}
-
-async function recordTranscript(
-  data: ConversationTranscriptSync,
-  count: number,
-  now: Date,
-  // An append's messages may be a recent window, whose first is not the conversation's.
-  setFirstMessage = true,
-  session?: ClientSession,
-) {
-  const set: Record<string, unknown> = {
-    ...(setFirstMessage ? { firstMessage: data.firstMessage.slice(0, 500) } : {}),
-    messageCount: count,
-    transcriptUpdatedAt: now,
-    transcriptWrittenAt: now,
-    lastActiveAt: now,
-    ...(data.teamId ? { teamId: data.teamId } : {}),
-    ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
-  }
-
-  if (!data.preserveTitle) set.title = data.title || fallbackTitle(data.firstMessage)
-
-  await agentConversations().updateOne(
-    withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    { $set: set },
-    { session },
-  )
 }
 
 /** Makes the stored transcript exactly `data.messages`: what it omits is deleted. */
@@ -285,7 +257,14 @@ async function appendMessages(data: ConversationTranscriptSync, session?: Client
   // By count, like getConversationMessagesHead: racing persists can leave index holes.
   const count = before + added.messages.length
 
-  await recordTranscript(data, count, now, before === 0, session)
+  await recordTranscript(
+    data,
+    count,
+    now,
+    before === 0,
+    session,
+    added.messages.at(-1)?.role === 'user',
+  )
 
   // The newest index this append knows: a later message, even a racing one, lands above it.
   return { count, lastIndex: offset + added.messages.length - 1 }

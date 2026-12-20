@@ -63,10 +63,11 @@ export function buildResourceTurnJob(
     deliveryId: string
     ci?: { id: string; summary: string }
     summary: string
+    mergedAt?: string
     decision: Extract<ResourceWakeDecision, { allow: true }>
   },
 ): ResourceTurn {
-  const { deliveryId, ci, summary, decision } = meta
+  const { deliveryId, ci, summary, decision, mergedAt } = meta
 
   return {
     sessionId,
@@ -74,6 +75,7 @@ export function buildResourceTurnJob(
     messageId: githubResourceMessageId(sessionId, resourceId, deliveryId, ci?.id),
     summary: ci ? ci.summary : summary,
     ...(!ci ? { deliveryId } : {}),
+    ...(mergedAt ? { mergedAt } : {}),
     ...(decision.actorUserId ? { actorUserId: decision.actorUserId } : {}),
     ...(decision.githubActorLogin ? { githubActorLogin: decision.githubActorLogin } : {}),
     ...(decision.githubSenderId ? { githubSenderId: decision.githubSenderId } : {}),
@@ -84,7 +86,6 @@ export function buildResourceTurnJob(
   }
 }
 
-/** Reserve `(github, deliveryId, sessionId)` in MongoDB before durably enqueuing a Bot resource turn. */
 export async function enqueueGuardedResourceTurn(
   conversation: AgentConversation,
   resource: SessionResource,
@@ -92,6 +93,7 @@ export async function enqueueGuardedResourceTurn(
     deliveryId: string
     ci?: { id: string; summary: string }
     summary: string
+    mergedAt?: string
     decision: Extract<ResourceWakeDecision, { allow: true }>
   },
   enqueue: (data: ResourceTurn) => Promise<void>,

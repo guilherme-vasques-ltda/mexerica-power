@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
@@ -12,6 +13,7 @@ import {
   isBridgeProvider,
 } from '../../../shared/mexerica/bot-bridge'
 import { readCapabilities } from '../../../shared/mexerica/bot-bridge-capabilities'
+import { withDelivery } from './connectionState'
 
 import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 
@@ -69,10 +71,15 @@ export function useExternalBots(teamId: string) {
     },
     queryClient,
   )
+  const offer = useExternalCapabilities(teamId).delivery
+  const links = useMemo(
+    () => (query.isSuccess ? withDelivery(query.data ?? [], offer) : []),
+    [query.isSuccess, query.data, offer],
+  )
 
   return {
     available: query.isSuccess,
-    links: query.isSuccess ? (query.data ?? []) : [],
+    links,
     refresh: () => queryClient.invalidateQueries({ queryKey: key(teamId, user) }),
   }
 }

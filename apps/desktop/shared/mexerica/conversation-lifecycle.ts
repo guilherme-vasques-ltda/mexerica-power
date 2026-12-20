@@ -1,10 +1,13 @@
 export type ConversationLifecycleWokeReason = 'approval' | 'question' | 'failed'
 
+export type TaskCompletionStatus = { completedAt: string | null; never: boolean }
+
 /** Per-user state of a conversation, as the list row and the conversation view announce it. */
 export type ConversationLifecycle = {
   settledAt: string | null
   snoozedUntil: string | null
   wokeReason: ConversationLifecycleWokeReason | null
+  automaticCompletion?: TaskCompletionStatus
 }
 
 export type ConversationLifecycleFilter = 'active' | 'settled' | 'snoozed'

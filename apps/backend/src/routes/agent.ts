@@ -39,6 +39,7 @@ import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { createConversationLifecycleRoutes } from '@/mexerica/conversation-lifecycle/routes'
+import { createNextPromptRoutes } from '@/mexerica/next-prompt/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
@@ -52,6 +53,8 @@ import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-aud
 import { createDeviceShareRoutes } from './agent/routes-devices-share'
 import { sessionConfigRoutes } from './agent/routes-session-config'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
+
+import type { AuthVariables } from '@/middleware/auth'
 
 agent.route('/', conversationParticipantsRoutes)
 agent.route('/', sessionConfigRoutes)
@@ -67,6 +70,12 @@ agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createChatUiRoutes())
+agent.route(
+  '/',
+  createNextPromptRoutes<{ Variables: AuthVariables }>((c) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c)),
+  ),
+)
 agent.route(
   '/',
   createConversationLifecycleRoutes((c, teamId) =>
