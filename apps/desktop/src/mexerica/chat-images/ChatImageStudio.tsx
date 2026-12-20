@@ -13,8 +13,8 @@ import { ChatImagePreview } from './ChatImagePreview'
 import { chatImageCatalogQuery } from './chatImageQuery'
 import { useChatImageRequest } from './useChatImageRequest'
 
+import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
 import type { ChatImageFormValue } from './chatImageDraft'
-import type { ChatImageScope } from './contract'
 
 type View = { kind: 'list' } | { kind: 'image'; id: string } | { kind: 'form'; sourceId?: string }
 

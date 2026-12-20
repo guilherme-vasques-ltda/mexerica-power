@@ -1,5 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
 
+import { CHAT_IMAGE_PROMPT_LIMIT } from '../../../shared/mexerica/chat-images'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
@@ -9,17 +10,16 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { chatImageModelLabel } from './chatImageCopy'
 import { chatImageDraft } from './chatImageDraft'
-import { CHAT_IMAGE_PROMPT_LIMIT } from './contract'
 import { useChatImageUrl } from './useChatImageUrl'
 
-import type { ChatImageFormValue } from './chatImageDraft'
 import type {
   ChatImageAttachment,
   ChatImageDraft,
   ChatImageModel,
   ChatImageProvider,
   ChatImageScope,
-} from './contract'
+} from '../../../shared/mexerica/chat-images'
+import type { ChatImageFormValue } from './chatImageDraft'
 
 export function ChatImageForm({
   scope,

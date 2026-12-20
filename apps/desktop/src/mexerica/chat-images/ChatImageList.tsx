@@ -6,7 +6,7 @@ import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
 
 import { CHAT_IMAGE_LIMIT, chatImageDate } from './chatImageCopy'
 
-import type { ChatImageCatalog } from './contract'
+import type { ChatImageCatalog } from '../../../shared/mexerica/chat-images'
 
 export function ChatImageList({
   catalog,

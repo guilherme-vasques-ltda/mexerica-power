@@ -13,8 +13,8 @@ import { VisionDialog } from '../vision/VisionDialog'
 
 import { WikiExcerpt } from './WikiExcerpt'
 
+import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
 import type { ComposerState } from '../../components/agent/panel/useComposerState'
-import type { ChatImageScope } from '../chat-images/contract'
 
 export function useDraftSources(
   state: Pick<ComposerState, 'ref' | 'readText' | 'syncEmpty'>,

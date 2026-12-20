@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import type { ChatImageScope } from '../chat-images/contract'
+import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
 
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('../drive/useDriveEnabled', () => ({ useDriveEnabled: () => false }))

@@ -10,7 +10,7 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { chatImageDate } from './chatImageCopy'
 import { useChatImageUrl } from './useChatImageUrl'
 
-import type { ChatImageAttachment, ChatImageScope } from './contract'
+import type { ChatImageAttachment, ChatImageScope } from '../../../shared/mexerica/chat-images'
 
 export function ChatImagePreview({
   scope,

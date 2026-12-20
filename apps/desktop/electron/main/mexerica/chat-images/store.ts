@@ -21,7 +21,7 @@ import { MAX_CHAT_IMAGE_BYTES } from './provider.ts'
 import type {
   ChatImageAttachment,
   ChatImageScope,
-} from '../../../../src/mexerica/chat-images/contract.ts'
+} from '../../../../shared/mexerica/chat-images.ts'
 
 type ImageOwner = { api: string; userId: string }
 type Cipher = {

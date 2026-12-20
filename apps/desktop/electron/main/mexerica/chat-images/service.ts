@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { CHAT_IMAGE_MODELS } from '../../../../src/mexerica/chat-images/contract.ts'
+import { CHAT_IMAGE_MODELS } from '../../../../shared/mexerica/chat-images.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 import { engineProtocol } from '../engine/policy.ts'
 
@@ -15,7 +15,7 @@ import type {
   ChatImagePrepared,
   ChatImageResult,
   ChatImageScope,
-} from '../../../../src/mexerica/chat-images/contract.ts'
+} from '../../../../shared/mexerica/chat-images.ts'
 import type { SignedIn } from '../../../account-request.ts'
 import type { VisionCard } from '../vision/cards.ts'
 import type { createChatImageStore } from './store.ts'

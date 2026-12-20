@@ -9,7 +9,7 @@ import { cleanVisionImage } from '../vision/image.ts'
 import type {
   ChatImageDraft,
   ChatImageFailure,
-} from '../../../../src/mexerica/chat-images/contract.ts'
+} from '../../../../shared/mexerica/chat-images.ts'
 import type { ReadableStream } from 'node:stream/web'
 
 export const MAX_CHAT_IMAGE_BYTES = 8 * 1024 * 1024
