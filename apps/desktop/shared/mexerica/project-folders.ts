@@ -36,6 +36,23 @@ export type FolderOperation =
   | { kind: 'clones'; projectId: string }
   /** Stops a clone that is still running. */
   | { kind: 'cancelClone'; projectId: string; fullName: string }
+  /** Starts a new project folder here, optionally publishing it to GitHub. */
+  | {
+      kind: 'startFromScratch'
+      projectId: string
+      repoName: string
+      github?: { owner: string; isPublic: boolean }
+    }
+  /** Git folders inside the project folder here that are not on GitHub yet. */
+  | { kind: 'localRepos'; projectId: string }
+  /** Publishes one local Git folder as a new GitHub repository. */
+  | {
+      kind: 'publishLocal'
+      projectId: string
+      name: string
+      owner: string
+      isPublic: boolean
+    }
 
 /** Everything the renderer may ask main about projects. */
 export type AnyProjectOperation = ProjectOperation | FolderOperation
@@ -48,6 +65,9 @@ const LOCAL_FOLDER_KINDS = new Set([
   'cloneRepo',
   'clones',
   'cancelClone',
+  'startFromScratch',
+  'localRepos',
+  'publishLocal',
 ])
 
 const FOLDER_KINDS = new Set(['folders', 'forgetComputer', ...LOCAL_FOLDER_KINDS])

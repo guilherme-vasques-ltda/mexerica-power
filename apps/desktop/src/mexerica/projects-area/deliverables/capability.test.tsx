@@ -127,6 +127,7 @@ mock.module('../../projects/client', () => ({
   createProject: async () => project,
   removeProject: async () => undefined,
   updateProject: async () => project,
+  request: async () => undefined,
   loadArea: async () => ({
     groups: [{ id: groupId, name: 'Front end', order: 1 }],
     placements: [],
