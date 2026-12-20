@@ -39,6 +39,8 @@ export function requireRole(
 }
 
 /** A person signed in to the app: not a CLI token, a Bot or a task acting for them. */
+export const requireTeamAdmin = requireTeamRole('ADMINISTRATOR')
+
 export const isAppSession = (c: ScopeContext) =>
   !!c.get('sessionId') && !c.get('cliToken') && !c.get('agentRun')
 

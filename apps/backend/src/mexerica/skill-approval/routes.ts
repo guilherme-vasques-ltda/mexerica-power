@@ -20,9 +20,8 @@ import {
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
-import { requireTeamRole } from '@/middleware/auth'
 
-import { appSessionGate } from '../skill-packs/scope-gates'
+import { appSessionGate, requireTeamAdmin } from '../skill-packs/scope-gates'
 import { holdLocalSkillEdit } from '../skill-packs/stored-origins'
 
 import { dropKept, editView, keptKey } from './edits'
@@ -112,7 +111,7 @@ const decisionSchema = z.object({
 })
 
 const requireAppSession = appSessionGate('skill approvals')
-const requireAdmin = requireTeamRole('ADMINISTRATOR')
+const requireAdmin = requireTeamAdmin
 
 const teamIdOf = (c: ScopeContext) => parseObjectId(c.get('teamId'), 'teamId').toHexString()
 const teamScopeOf = (c: ScopeContext) => teamSkillsScope(teamIdOf(c))
