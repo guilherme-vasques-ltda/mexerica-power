@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
-import { voiceCapabilities } from './capabilities'
+import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps, READ_ALOUD_KEPT } from './test-doubles'
 
@@ -47,10 +47,11 @@ test('OpenAI reads aloud until the day it shuts its speech models down, then lea
   })
 })
 
-function harness(now: Date) {
+function harness(now: Date, implemented = READ_ALOUD_KEPT) {
   const calls: string[] = []
   const deps = memoryDeps({
     now: () => now,
+    implemented,
     upstream: (input) => {
       calls.push(input)
 
@@ -80,7 +81,7 @@ function harness(now: Date) {
     updatedAt: now,
   })
 
-  return { calls, send }
+  return { calls, deps, send }
 }
 
 test('from that day a reading or a choice for OpenAI is refused without calling it', async () => {
@@ -103,4 +104,26 @@ test('from that day a reading or a choice for OpenAI is refused without calling 
 
   expect(Object.keys(offered.voices)).toEqual(['google', 'xai'])
   expect(after.calls).toEqual([])
+})
+
+test('the actual offer refuses old saved and explicit OpenAI choices before and after the cutoff', async () => {
+  for (const now of [lastDay, shutdown]) {
+    const { calls, deps, send } = harness(now, VOICE_IMPLEMENTED)
+    const choice = { model: 'gpt-4o-mini-tts', voice: 'cedar' }
+
+    await deps.choices.save(person, 'openai', choice)
+    const offer = voiceCapabilities(on, VOICE_IMPLEMENTED, now)!
+    expect(offer.tts).not.toContain('openai')
+    expect(offer.speechVoices).not.toContain('openai')
+    for (const body of [
+      { provider: 'openai', text: 'Oi' },
+      { provider: 'openai', text: 'Oi', ...choice },
+    ]) {
+      const response = await send('POST', '/speech', body)
+      expect(response.status).toBe(404)
+      expect(((await response.json()) as { error: { code: string } }).error.code).toBe('not_found')
+    }
+    expect((await deps.choices.saved(person)).openai).toEqual(choice)
+    expect(calls).toEqual([])
+  }
 })
