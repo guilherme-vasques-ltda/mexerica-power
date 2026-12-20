@@ -22,6 +22,20 @@
 - **Limits:** the connection renews by itself while Grok uses it and ends after 30 days without use; each message waits up to 30 minutes for Grok; up to 40 messages can wait at once. Text only.
 - **Disconnect:** on the page, **Disconnect** (remove the connector and the routine in Grok too). Click the status at the top of the chat to open the page again.
 
+## Muse (external Bot)
+- **What it is:** Muse keeps running in Muse; Mexerica only carries the conversation to it. Muse has no way to be notified, so it comes by on its own every 15 minutes: answers take a while. Shown only when the server offers it.
+- **Connect:** **Bots → + → Connect Muse**. A private chat named "Muse" (then "Muse 2"…) opens on the **Connection with Muse** page: in Muse, add a connector named "Mexerica" with the address (**Copy address**) and, under **Headers**, `Authorization` with the value (**Copy value**, shown only right after connecting); then **Copy message for Muse** and paste it in your chat with Muse, so it comes by every 15 minutes, fetches your messages and answers in the chat.
+- **Status:** "Not connected in Muse yet", "Waiting for Muse to come by (every 15 min)", "Muse last came by 5 min ago". Same limits and **Disconnect** as Grok (remove the connector in Muse too).
+
+## Capy Captains and Devin (external agents)
+- **What it is:** chat with your Capy Captains or with Devin from a private chat in Mexerica. They keep running in Capy or Devin, on your own account there; Mexerica sends what you write through their official API with your key and brings the answers back to the chat. Shown only when the server offers it.
+- **Connect:** **Bots → + → Talk to a Capy Captain** (or **Talk to Devin**). The first time, paste your key: in Capy, **Settings › API** (the key starts with `capy_` and shows only once); in Devin, **Settings › API keys**, plus your Devin organization (starts with `org-`). **Test and save** checks it. The key is stored encrypted on the Mexerica server, never comes back to the app or to the Bots, and is deleted when you disconnect.
+- **Pick who to talk to:** Capy lists your Captains (archived ones are left out); **Start chat** opens a private chat named after the Captain. All Captain chats sit together under one **Capy** row in the list, folded until you open it. Each chat with Devin is a new Devin session.
+- **How answers come:** after each message, Mexerica reads the answers for a few hours (every few seconds, then less often), and only what comes after the chat was opened: the Captain's earlier history stays in Capy. Long answers are cut at 8,000 characters. Text only.
+- **Status** (top of the chat and on its page): "Connected to Capy", "Sending to Capy…", "<Captain> answers here", "Capy did not accept the key. Paste a new key." (with **Paste a new key**), "Capy refused the last message. Start a new chat."
+- **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Capy, Devin) count together, up to 12 per person.
+- **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
+
 ## Subtasks, Fork, Task Plan, Background & Shared Tasks
 - **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Fork into an isolated worktree** when applicable) branches a conversation without altering the original.
@@ -39,7 +53,7 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
 ## Context Usage & Automatic Pruning
-- When idle, chats display **`{percent}% of context used`** when the AI reports it.
+- When idle, chats display **`{percent}% of the conversation space used`** when the AI reports it.
 - **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
 
 ## Maps in Chat

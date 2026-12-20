@@ -33,6 +33,10 @@ export type LinearToolDeps = {
   accounts?: (ctx: PreviewToolContext, verb: LinearVerb) => Promise<LinearAccessAccount[]>
   actorVerified?: (ctx: PreviewToolContext) => Promise<boolean>
   consumeLimit?: typeof consumeLinearToolCall
+  /** Operation lease duration; tests inject a short one. */
+  operationLeaseMs?: number
+  /** How often an active operation renews its lease; defaults to a third of the lease. */
+  operationRenewMs?: number
 }
 
 export const defaultLinearToolDeps = (): LinearToolDeps => ({})

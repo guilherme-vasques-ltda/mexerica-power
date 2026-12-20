@@ -11,8 +11,9 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { externalLinks, internal } from '../internal-audience'
 
+import type { AgentState } from './agents'
 import type { Bell } from './bell-rules'
-import type { BridgeProvider } from './providers'
+import type { ExternalBotProvider } from './providers'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
@@ -34,7 +35,7 @@ export type Link = Scope & {
   name: string
   account: string
   /** Absent on links stored before providers existed: those are Grok links. */
-  provider?: BridgeProvider
+  provider?: ExternalBotProvider
   expiresAt: Date
   invite?: string
   bearer?: string
@@ -42,6 +43,8 @@ export type Link = Scope & {
   seenAt?: Date
   /** Grok links only: the routine webhook that wakes Grok. */
   bell?: Bell
+  /** Capy and Devin chats only: where Mexerica sends and reads through their API. */
+  agent?: AgentState
   grants: Grant[]
   turns: Turn[]
 }

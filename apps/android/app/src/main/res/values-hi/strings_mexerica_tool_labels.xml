@@ -20,4 +20,15 @@
     <string name="mexerica_tool_linear_list_projects">Linear प्रोजेक्ट सूचीबद्ध करें</string>
     <string name="mexerica_tool_linear_get_project">Linear प्रोजेक्ट पढ़ें</string>
     <string name="mexerica_tool_linear_list_cycles">Linear चक्र सूचीबद्ध करें</string>
+    <string name="mexerica_tool_linear_create_issue">Linear में समस्या बनाएँ</string>
+    <string name="mexerica_tool_linear_create_label">Linear में लेबल बनाएँ</string>
+    <string name="mexerica_tool_linear_project_update">Linear प्रोजेक्ट अपडेट पोस्ट करें</string>
+    <string name="mexerica_tool_linear_comment">Linear समस्या पर टिप्पणी करें</string>
+    <string name="mexerica_tool_linear_update_issue">Linear समस्या बदलें</string>
+    <string name="mexerica_tool_linear_set_status">Linear समस्या की स्थिति बदलें</string>
+    <string name="mexerica_tool_linear_set_labels">Linear समस्या के लेबल बदलें</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Linear समस्या ले जाएँ</string>
+    <string name="mexerica_tool_linear_link_pr">पुल अनुरोध को Linear से जोड़ें</string>
+    <string name="mexerica_tool_linear_relate_issues">Linear समस्याओं को आपस में जोड़ें</string>
+    <string name="mexerica_tool_linear_link_conversation">Linear समस्या को बातचीत से जोड़ें</string>
 </resources>
