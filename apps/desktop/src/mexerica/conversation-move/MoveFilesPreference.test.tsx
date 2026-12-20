@@ -28,7 +28,7 @@ beforeEach(() => {
   setCarryFilesSetting(true)
 })
 
-test('the Appearance switch starts on and saves the local preference', async () => {
+test('the Este computador card starts on and saves the local preference', async () => {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -40,7 +40,7 @@ test('the Appearance switch starts on and saves the local preference', async () 
   const phrase =
     'When a conversation without a project moves to another computer, its own files go too (up to 200 MB).'
 
-  assert.equal(container.querySelector('legend')?.textContent, 'Conversations')
+  assert.equal(container.querySelector('h2')?.textContent, 'Conversations')
   assert.ok(container.textContent?.includes(title))
   assert.ok(container.textContent?.includes(phrase))
   assert.equal(control.getAttribute('aria-label'), title)

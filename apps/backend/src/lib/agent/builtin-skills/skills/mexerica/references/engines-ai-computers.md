@@ -23,7 +23,7 @@ Connect and manage all AI sources in one screen:
 ### Moving a Conversation With Its Files (Desktop)
 - A conversation without a project can move to another computer together with its own files (the files the Bot created or received in that conversation, up to **500 files** and **200 MB**, with each file up to **25 MB**). A conversation in a project keeps moving its project folder as before.
 - Before moving, Desktop asks for confirmation and says how many files and how much space go along; the button reads **Move with files**. If the files are over the limit, the destination computer needs an updated Mexerica app, or the files cannot be read there, only the conversation moves and a message says the files stay on this computer.
-- **Setting:** in **Settings → Appearance**, **Bring the conversation's files when moving** is on by default. Turn it off to always move only the conversation; a message before moving still says the files stay behind when the conversation has files.
+- **Setting:** in **Settings → Computers & AI → This computer**, **Bring the conversation's files when moving** is on by default. Turn it off to always move only the conversation; a message before moving still says the files stay behind when the conversation has files.
 - After the conversation moves, its files finish copying in the background. When it ends, one message says the files were copied, or that some could not be verified (with **Try again**), or that the copy failed (with **Try again** when it can be retried). A failed copy never moves the conversation back: the conversation already moved, and its files stay on the previous computer.
 
 ### This Computer (`Settings → This computer`)
