@@ -57,8 +57,7 @@ import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { skybergaModules } from '@/mexerica/skyberga/wiring'
-import { loopToolModule } from '@/mexerica/loops/tools'
-import { workflowToolModule } from '@/mexerica/workflows/tools'
+import { followUpToolModule } from '@/mexerica/workflows/tool-wiring'
 import { supportReportToolModule } from '@/mexerica/support-tickets/tools'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
@@ -235,8 +234,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => personalAreasToolModule(ctx),
   (ctx) => projectDeliverablesToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
-  () => Promise.resolve(loopToolModule()),
-  () => Promise.resolve(workflowToolModule()),
+  () => Promise.resolve(followUpToolModule()),
   () => Promise.resolve(supportReportToolModule()),
   (ctx) => import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
 ]
@@ -262,8 +260,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
-        loopToolModule(),
-        workflowToolModule(),
+        followUpToolModule(),
         await personalAreasToolModule(ctx),
         personalMemoryOnly(await memoryTools(ctx)),
       ]),
