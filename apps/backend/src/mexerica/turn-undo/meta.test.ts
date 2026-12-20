@@ -36,7 +36,13 @@ describe('turnUndoMeta', () => {
   test('adds nothing else to the prompt', () => {
     const meta = turnUndoMeta(turn, true)[TURN_META] as Record<string, unknown>
 
-    expect(Object.keys(meta).sort()).toEqual(['owner', 'sessionId', 'teamId', 'turnKey', 'v'])
+    expect(Object.keys(meta).sort((a, b) => a.localeCompare(b))).toEqual([
+      'owner',
+      'sessionId',
+      'teamId',
+      'turnKey',
+      'v',
+    ])
   })
 
   test('promptMeta carries the round next to the session meta', () => {
