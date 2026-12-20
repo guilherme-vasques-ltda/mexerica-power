@@ -29,7 +29,7 @@ test('offers the current folder, a new branch and an unbound worktree, and disab
 
       assert.deepEqual(
         options.map((option) => option.textContent?.trim()),
-        ['Current folder', 'New worktree', record.branch],
+        ['Current folder', 'New isolated copy', record.branch],
       )
       await act(async () => {
         options[1].dispatchEvent(
@@ -51,12 +51,11 @@ test('offers the current folder, a new branch and an unbound worktree, and disab
       )
       assert.equal(body.querySelector<HTMLButtonElement>('[role=combobox]')?.disabled, true)
       assert.equal(
-        body
-          .querySelector('input[aria-label="Work copy branch name"]')
-          ?.getAttribute('aria-invalid'),
+        body.querySelector('input[aria-label="Isolated copy name"]')?.getAttribute('aria-invalid'),
         'true',
       )
-      assert.match(body.textContent, /Preparing worktree/)
+      assert.match(body.textContent, /Preparing isolated copy/)
+      assert.match(body.textContent, /From main/)
       assert.match(body.querySelector('[role=alert]')?.textContent ?? '', /Use letters/)
     },
     (channel) =>
