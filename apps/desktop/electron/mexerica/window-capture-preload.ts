@@ -5,6 +5,7 @@ export const windowCaptureApi = {
   windowCaptureGetState: () => ipcRenderer.invoke('window-capture:getState'),
   windowCaptureSetEnabled: (enabled: boolean) =>
     ipcRenderer.invoke('window-capture:setEnabled', enabled),
+  windowCaptureStart: () => ipcRenderer.invoke('window-capture:start'),
   windowCaptureList: () => ipcRenderer.invoke('window-capture:list'),
   windowCaptureCapture: (id: string) => ipcRenderer.invoke('window-capture:capture', id),
   windowCaptureRequestPermission: () => ipcRenderer.invoke('window-capture:requestPermission'),

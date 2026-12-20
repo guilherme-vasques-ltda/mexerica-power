@@ -1989,6 +1989,7 @@
   "Could not attach the window": "창을 첨부하지 못했습니다",
   "Could not cancel sign-in": "로그인을 취소할 수 없습니다",
   "Could not cancel {name} sign-in": "{name} 로그인을 취소할 수 없습니다",
+  "Could not capture the window.": "창을 캡처할 수 없습니다.",
   "Could not change Open Nuphos at login": "'로그인 시 Nuphos 열기'를 변경할 수 없습니다",
   "Could not change WhatsApp": "WhatsApp을 변경할 수 없습니다",
   "Could not change automatic sync": "자동 동기화 설정을 변경할 수 없습니다",

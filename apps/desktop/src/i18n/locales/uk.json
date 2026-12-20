@@ -1989,6 +1989,7 @@
   "Could not attach the window": "Не вдалося прикріпити вікно",
   "Could not cancel sign-in": "Не вдалося скасувати вхід",
   "Could not cancel {name} sign-in": "Не вдалося скасувати вхід {name}",
+  "Could not capture the window.": "Не вдалося зробити знімок вікна.",
   "Could not change Open Nuphos at login": "Не вдалося змінити Open Nuphos під час входу",
   "Could not change WhatsApp": "Не вдалося змінити WhatsApp",
   "Could not change automatic sync": "Не вдалося змінити автоматичну синхронізацію",

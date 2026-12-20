@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../../i18n'
-import { setWindowCapturePickerOpen } from '../../../mexerica/window-capture/pickerStore'
+import { startWindowCapture } from '../../../mexerica/window-capture/pickerStore'
 import { useWindowCaptureEnabled } from '../../../mexerica/window-capture/preference'
 import {
   Menu,
@@ -133,7 +133,7 @@ export function ComposerAttachmentMenu({
             icon={<Monitor className="w-3.5 h-3.5" strokeWidth={2} />}
             onClick={() => {
               onOpenChange(false)
-              setWindowCapturePickerOpen(true)
+              void startWindowCapture()
             }}
             title={t('Capture window')}
           >

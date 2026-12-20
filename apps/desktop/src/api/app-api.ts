@@ -49,6 +49,8 @@ export const appApi = {
     window.api?.windowCaptureGetState?.() ?? Promise.resolve({ enabled: true }),
   windowCaptureSetEnabled: (enabled: boolean) =>
     window.api?.windowCaptureSetEnabled?.(enabled) ?? Promise.resolve({ enabled }),
+  windowCaptureStart: () =>
+    window.api?.windowCaptureStart?.() ?? Promise.resolve({ ok: false, picker: false }),
   windowCaptureList: () =>
     window.api?.windowCaptureList?.() ?? Promise.resolve({ ok: false, reason: 'failed' as const }),
   windowCaptureCapture: (id: string) =>

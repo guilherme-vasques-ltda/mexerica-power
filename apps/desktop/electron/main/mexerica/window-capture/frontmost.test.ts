@@ -45,6 +45,12 @@ test('isProtectedSurface refuses payment, system, password-manager and own apps'
     isProtectedSurface(surface({ bundleId: 'computer.mexerica.desktop', appName: 'Mexerica' })),
     true,
   )
+  assert.equal(
+    isProtectedSurface(
+      surface({ bundleId: 'com.apple.Safari', appName: 'Safari', windowTitle: 'Nubank — conta' }),
+    ),
+    true,
+  )
   assert.equal(isProtectedSurface(surface()), false)
 })
 

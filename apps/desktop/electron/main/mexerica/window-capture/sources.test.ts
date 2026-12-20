@@ -66,3 +66,8 @@ test('eligibleSources drops windows of apps the person protected', () => {
     ['window:2:0'],
   )
 })
+
+test('isProtectedWindowName matches a protected name inside a longer word', () => {
+  assert.equal(sources.isProtectedWindowName('KeePassXC'), true)
+  assert.equal(sources.isProtectedWindowName('Notes'), false)
+})

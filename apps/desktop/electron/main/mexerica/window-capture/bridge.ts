@@ -92,38 +92,46 @@ function sendToWindow(win: BrowserWindow, channel: string, payload?: unknown): v
   else win.webContents.send(channel, payload)
 }
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function captureOnMac(behindApp: boolean): Promise<void> {
+  if (await screenBlocked()) {
+    sendToWindow(showMainWindow(), WINDOW_CAPTURE_RESULT, { ok: false, reason: 'permission' })
+
+    return
+  }
+  if (behindApp) {
+    app.hide()
+    await wait(400)
+  }
+  const result = await captureFrontmostWindow({ userApps: userProtectedApps() })
+  const win = showMainWindow()
+
+  if (result.kind === 'captured')
+    sendToWindow(win, WINDOW_CAPTURE_RESULT, {
+      ok: true,
+      bytes: result.bytes,
+      text: result.text,
+      count: result.count,
+    })
+  else
+    sendToWindow(win, WINDOW_CAPTURE_RESULT, {
+      ok: false,
+      reason: result.kind === 'refused' ? 'protected' : 'failed',
+    })
+}
+
 async function onShortcut(): Promise<void> {
   if (!state.enabled) return
   const focused = BrowserWindow.getFocusedWindow()
+  const ownFocused = Boolean(focused && !focused.isDestroyed())
 
-  if (focused && !focused.isDestroyed() && BrowserWindow.fromWebContents(focused.webContents)) {
-    sendToWindow(focused, WINDOW_CAPTURE_OPEN_PICKER)
-
-    return
-  }
   if (process.platform === 'darwin') {
-    const result = await captureFrontmostWindow({ userApps: userProtectedApps() })
-    const win = showMainWindow()
-
-    if (result.kind === 'refused') {
-      sendToWindow(win, WINDOW_CAPTURE_RESULT, { ok: false, reason: 'protected' })
-
-      return
-    }
-    if (result.kind === 'captured')
-      sendToWindow(win, WINDOW_CAPTURE_RESULT, {
-        ok: true,
-        bytes: result.bytes,
-        text: result.text,
-        count: result.count,
-      })
-    else sendToWindow(win, WINDOW_CAPTURE_OPEN_PICKER)
+    await captureOnMac(ownFocused)
 
     return
   }
-  const win = showMainWindow()
-
-  sendToWindow(win, WINDOW_CAPTURE_OPEN_PICKER)
+  sendToWindow(ownFocused && focused ? focused : showMainWindow(), WINDOW_CAPTURE_OPEN_PICKER)
 }
 
 export function initWindowCapture(): void {
@@ -155,8 +163,16 @@ export const windowCaptureChannels = {
     appWindow(event as never) ? state : { enabled: true },
   'window-capture:setEnabled': (event: unknown, enabled: unknown) =>
     appWindow(event as never) ? configureWindowCapture(enabled) : state,
+  'window-capture:start': (event: unknown) => {
+    if (!appWindow(event as never) || !state.enabled) return { ok: false }
+    if (process.platform !== 'darwin') return { ok: true, picker: true }
+    void captureOnMac(true)
+
+    return { ok: true, picker: false }
+  },
   'window-capture:list': async (event: unknown) => {
-    if (!appWindow(event as never)) return { ok: false, reason: 'failed' }
+    if (!appWindow(event as never) || !state.enabled || process.platform === 'darwin')
+      return { ok: false, reason: 'failed' }
     if (await screenBlocked()) return { ok: false, reason: 'permission' }
     try {
       return { ok: true, sources: await listWindowSources(protectedNames()) }
@@ -165,7 +181,8 @@ export const windowCaptureChannels = {
     }
   },
   'window-capture:capture': async (event: unknown, id: unknown) => {
-    if (!appWindow(event as never)) return { ok: false, reason: 'failed' }
+    if (!appWindow(event as never) || !state.enabled || process.platform === 'darwin')
+      return { ok: false, reason: 'failed' }
     if (await screenBlocked()) return { ok: false, reason: 'permission' }
 
     return captureSource(id, { protectedNames: protectedNames() })

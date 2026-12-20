@@ -43,7 +43,7 @@ export type FrontmostEnv = {
 }
 
 export function isProtectedSurface(
-  surface: Pick<FrontmostSurface, 'bundleId' | 'appName' | 'appPid'>,
+  surface: Pick<FrontmostSurface, 'bundleId' | 'appName' | 'appPid' | 'windowTitle'>,
   userApps: readonly UserProtectedApp[] = [],
 ): boolean {
   return (
@@ -53,7 +53,8 @@ export function isProtectedSurface(
       (bundle) => surface.bundleId === bundle || surface.bundleId.startsWith(`${bundle}.`),
     ) ||
     matchesProtectedApp(systemApps, surface) ||
-    isProtectedWindowName(surface.appName)
+    isProtectedWindowName(surface.appName) ||
+    isProtectedWindowName(surface.windowTitle)
   )
 }
 

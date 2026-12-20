@@ -17,7 +17,7 @@ const wordMatch = (name: string, entry: string) => {
   if (!key) return false
   const hay = normalize(name)
 
-  if (hay === key) return true
+  if (hay === key || (key.length >= 5 && hay.includes(key))) return true
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
   return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'u').test(hay)

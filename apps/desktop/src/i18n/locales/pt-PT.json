@@ -1989,6 +1989,7 @@
   "Could not attach the window": "Não foi possível anexar a janela",
   "Could not cancel sign-in": "Não foi possível cancelar o login",
   "Could not cancel {name} sign-in": "Não foi possível cancelar o login de {name}",
+  "Could not capture the window.": "Não foi possível capturar a janela.",
   "Could not change Open Nuphos at login": "Não foi possível alterar Abrir o Nuphos ao entrar",
   "Could not change WhatsApp": "Não foi possível alterar o WhatsApp",
   "Could not change automatic sync": "Não foi possível alterar a sincronização automática",

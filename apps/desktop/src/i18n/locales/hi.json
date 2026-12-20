@@ -1989,6 +1989,7 @@
   "Could not attach the window": "विंडो संलग्न नहीं कर सके",
   "Could not cancel sign-in": "साइन-इन रद्द नहीं किया जा सका",
   "Could not cancel {name} sign-in": "{name} साइन-इन रद्द नहीं किया जा सका",
+  "Could not capture the window.": "विंडो कैप्चर नहीं हो सकी।",
   "Could not change Open Nuphos at login": "लॉगिन पर ओपन Nuphos को नहीं बदला जा सका",
   "Could not change WhatsApp": "WhatsApp नहीं बदला जा सका",
   "Could not change automatic sync": "स्वचालित समन्वयन नहीं बदला जा सका",

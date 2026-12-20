@@ -1989,6 +1989,7 @@
   "Could not attach the window": "Impossibile allegare la finestra",
   "Could not cancel sign-in": "Impossibile annullare l'accesso",
   "Could not cancel {name} sign-in": "Impossibile annullare l'accesso {name}",
+  "Could not capture the window.": "Impossibile acquisire la finestra.",
   "Could not change Open Nuphos at login": "Impossibile modificare Open Nuphos all'accesso",
   "Could not change WhatsApp": "Impossibile modificare WhatsApp",
   "Could not change automatic sync": "Impossibile modificare la sincronizzazione automatica",

@@ -1989,6 +1989,7 @@
   "Could not attach the window": "Nie udało się załączyć okna",
   "Could not cancel sign-in": "Nie można anulować logowania",
   "Could not cancel {name} sign-in": "Nie można anulować logowania {name}",
+  "Could not capture the window.": "Nie udało się przechwycić okna.",
   "Could not change Open Nuphos at login": "Nie można zmienić Otwórz Nuphos przy logowaniu",
   "Could not change WhatsApp": "Nie można zmienić WhatsApp",
   "Could not change automatic sync": "Nie można zmienić automatycznej synchronizacji",

@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { api } from '../../api'
+
 let open = false
 const listeners = new Set<() => void>()
 
@@ -23,4 +25,10 @@ export function useWindowCapturePickerOpen(): boolean {
     () => open,
     () => false,
   )
+}
+
+export async function startWindowCapture(): Promise<void> {
+  const started = await api.windowCaptureStart()
+
+  if (started.picker) setWindowCapturePickerOpen(true)
 }

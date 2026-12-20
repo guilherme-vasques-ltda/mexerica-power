@@ -297,6 +297,7 @@ export type WindowAppApi = MexericaWindowApi &
     onGlobalDictationCancel?(listener: (payload: { meeting: boolean }) => void): () => void
     windowCaptureGetState?(): Promise<{ enabled: boolean }>
     windowCaptureSetEnabled?(enabled: boolean): Promise<{ enabled: boolean }>
+    windowCaptureStart?(): Promise<{ ok: boolean; picker?: boolean }>
     windowCaptureList?(): Promise<
       import('../mexerica/window-capture/types.ts').WindowCaptureListResult
     >
