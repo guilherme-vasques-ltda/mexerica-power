@@ -1,5 +1,6 @@
 import { t } from '../i18n'
 import { SHORTCUT_GROUPS } from '../lib/shortcutsCatalog'
+import { EffortShortcutsSwitch } from '../mexerica/chat/EffortShortcutsSwitch'
 
 import { Modal } from './Modal'
 import { Kbd } from './ui/kbd'
@@ -37,6 +38,7 @@ export function ShortcutsHelpModal({ open, onClose }: Props) {
           </section>
         ))}
       </div>
+      <EffortShortcutsSwitch />
     </Modal>
   )
 }
