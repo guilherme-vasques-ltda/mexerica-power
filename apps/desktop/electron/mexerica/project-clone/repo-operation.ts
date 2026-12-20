@@ -1,20 +1,24 @@
 // Clones a repository of a project from its server record (MEP-1383): the renderer only names
 // the project and repository; the repositories and default folder come from the server.
 import { FOLDER_MOVED } from '../../../shared/mexerica/project-folders.ts'
-import { parseProject, projectRequest } from '../../../src/mexerica/projects/contract.ts'
 
 import { repoFullName } from './clone.ts'
 
 import type { RepoCloneState } from '../../../shared/mexerica/project-clone.ts'
-import type { ProjectResponse } from '../../../src/mexerica/projects/contract.ts'
 import type { SignedIn } from '../../account-request.ts'
 
 export const CLONE_GENERIC_ERROR = 'Could not clone the repository'
+
+export type CloneProject = { id: string; folder: string; repos: { fullName: string }[] }
+type RepoCloneResponse =
+  { ok: true; value: unknown } | { ok: false; status: number; message: string }
 
 export type RepoCloneRequest = { projectId: unknown; fullName: unknown }
 
 export type RepoCloneOperationDeps = {
   account: SignedIn
+  listRoute: (teamId: string) => string
+  parseProject: (value: unknown) => CloneProject | null
   fetchProjects: (route: string) => Promise<unknown>
   localFolder: (target: { projectId: string; folder: string }) => Promise<string | null>
   startClone: (
@@ -30,16 +34,17 @@ export async function runRepoClone(
   teamId: string,
   op: RepoCloneRequest,
   deps: RepoCloneOperationDeps,
-): Promise<ProjectResponse> {
+): Promise<RepoCloneResponse> {
   try {
     if (typeof op.projectId !== 'string' || !UUID.test(op.projectId))
       throw new Error('Invalid project')
     const { fullName } = repoFullName(op.fullName)
-    const { path: route } = projectRequest(teamId, { kind: 'list' })
-    const answer = (await deps.fetchProjects(route)) as { projects?: unknown } | null
+    const answer = (await deps.fetchProjects(deps.listRoute(teamId))) as {
+      projects?: unknown
+    } | null
     const listed = Array.isArray(answer?.projects) ? answer.projects : []
     const project = listed
-      .map((item) => parseProject(item))
+      .map((item) => deps.parseProject(item))
       .find((item) => item?.id === op.projectId)
 
     if (!project) throw new Error('Invalid project')

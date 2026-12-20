@@ -7,6 +7,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { FOLDER_MOVED, folderRequest } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { parseProject, projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
 import { JsonStore } from '../project-workspaces/store.ts'
 
@@ -25,8 +26,9 @@ import {
 } from './project-folders-core.ts'
 
 import type { FolderOperation } from '../../shared/mexerica/project-folders.ts'
-import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 import type { PickedFolders } from './project-folders-core.ts'
+
+type ProjectResponse = { ok: true; value: unknown } | { ok: false; status: number; message: string }
 
 let store: JsonStore<PickedFolders> | undefined
 
@@ -164,6 +166,8 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
 
         return await runRepoClone(teamId, op, {
           account,
+          listRoute: (id) => projectRequest(id, { kind: 'list' }).path,
+          parseProject,
           fetchProjects: (route) => callJson('GET', route, undefined, 15_000, account),
           localFolder: (target) => localFolder(teamId, target),
           startClone: (input, ctx) => startClone(teamId, input, ctx),

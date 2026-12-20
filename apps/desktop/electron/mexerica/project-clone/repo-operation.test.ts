@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { parseProject, projectRequest } from '../../../src/mexerica/projects/contract.ts'
+
 import { CLONE_GENERIC_ERROR, runRepoClone } from './repo-operation.ts'
 
 import type { RepoCloneState } from '../../../shared/mexerica/project-clone.ts'
@@ -50,6 +52,8 @@ function deps(options: Partial<RepoCloneOperationDeps> = {}) {
   const started: { report?: () => Promise<unknown> } = {}
   const base: RepoCloneOperationDeps = {
     account,
+    listRoute: (id) => projectRequest(id, { kind: 'list' }).path,
+    parseProject,
     fetchProjects: async (route) => {
       seen.routes.push(route)
 
