@@ -257,6 +257,8 @@ test('the bar shows the selection, downloads only the selected items and saves t
     assert.equal(button(view, 'Baixar tudo (.zip)').disabled, false)
 
     await pick(view, 'Plano da vitrine')
+    assert.ok(view.container.textContent?.includes('1 selecionado'))
+    assert.equal(view.container.textContent?.includes('1 selecionados'), false)
     await pick(view, 'Página de vendas')
     await pick(view, 'Revisão de dezembro')
     assert.ok(view.container.textContent?.includes('3 selecionados'))

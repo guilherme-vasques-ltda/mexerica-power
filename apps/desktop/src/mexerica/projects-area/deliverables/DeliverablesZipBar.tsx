@@ -26,7 +26,9 @@ export function DeliverablesZipBar({
       {selectedCount > 0 && (
         <span className="flex items-center gap-1">
           <span className="text-[12px] tabular-nums text-tertiary">
-            {t('{count} selected', { count: String(selectedCount) })}
+            {selectedCount === 1
+              ? t('1 selected')
+              : t('{count} selected', { count: String(selectedCount) })}
           </span>
           <Button size="xs" variant="ghost" disabled={busy !== null} onClick={onClearSelection}>
             {t('Clear selection')}
