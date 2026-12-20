@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">ডিকটেশন (মাইক্রোফোন)</string>
+    <string name="mexerica_voice_block_dictation_help">আপনি মাইক্রোফোন বোতামে কথা বলেন এবং পাঠ্যটি বার্তা বাক্সে উপস্থিত হয়।</string>
+    <string name="mexerica_voice_tag_included">অন্তর্ভুক্ত</string>
+    <string name="mexerica_voice_tag_paid">আপনার চাবি সহ প্রদানকারীকে অর্থ প্রদান করা হয়েছে</string>
+    <string name="mexerica_voice_tag_needs_connecting">সংযোগ প্রয়োজন</string>
+    <string name="mexerica_voice_block_read_title">Bot ভয়েস (জোরে পড়ুন)</string>
+    <string name="mexerica_voice_block_read_help">প্রতিটি উত্তরের নিচে লিসেন বোতাম: Bot যা লিখেছে তা পড়ে।</string>
+    <string name="mexerica_voice_phone_voice">এই ফোনের কণ্ঠ</string>
+    <string name="mexerica_voice_tag_free">বিনামূল্যে</string>
+    <string name="mexerica_voice_block_live_title">লাইভ কথোপকথন</string>
+    <string name="mexerica_voice_tag_costs_more">বেশি খরচ হয়</string>
+    <string name="mexerica_voice_block_live_help">Bot-এর সাথে একটি কল: আপনি কথা বলেন এবং এটি এখনই উচ্চস্বরে উত্তর দেয়।</string>
+    <string name="mexerica_voice_block_live_unavailable">এই সার্ভারে এই মুহূর্তে লাইভ কথোপকথন উপলব্ধ নেই৷</string>
+    <string name="mexerica_voice_block_transcription_title">অডিও এবং ভিডিও প্রতিলিপি</string>
+    <string name="mexerica_voice_block_transcription_help">আপনার Bots তারা প্রাপ্ত অডিও এবং ভিডিও বার্তাগুলিকে পাঠ্যে পরিণত করতে পারে৷</string>
+    <string name="mexerica_voice_block_transcription_unavailable">অডিও এবং ভিডিও প্রতিলিপি এই সার্ভারে উপলব্ধ নেই.</string>
+    <string name="mexerica_voice_block_tools_title">Bots এর জন্য অডিও টুল</string>
+    <string name="mexerica_voice_tag_soon">শীঘ্রই আসছে</string>
+    <string name="mexerica_voice_block_tools_help">শীঘ্রই আপনার Bots আপনার সংযুক্ত একটি পরিষেবার সাথে বর্ণনা এবং ভয়েসের মতো অডিও তৈরি করতে সক্ষম হবে৷</string>
+    <string name="mexerica_voice_block_tools_empty">এখনও সেট আপ করার কিছু নেই. এখানে কিছুই ব্যবহার বা বিল করা হয় না.</string>
+    <string name="mexerica_voice_accounts_title">সংযুক্ত অ্যাকাউন্ট</string>
+    <string name="mexerica_voice_accounts_help">প্রদানকারীর প্রতি একটি কী প্রদানকারী যা কিছু করে তা পরিবেশন করে। এটি এনক্রিপ্ট করা সংরক্ষিত হয় এবং আর কখনও দেখানো হয় না।</string>
+    <string name="mexerica_voice_used_for">এর জন্য ব্যবহৃত: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">এই সার্ভারের কিছুই এখনও এটি ব্যবহার করে না।</string>
+    <string name="mexerica_voice_use_dictation">ডিকটেশন</string>
+    <string name="mexerica_voice_use_bot_voice">Bot ভয়েস</string>
+</resources>

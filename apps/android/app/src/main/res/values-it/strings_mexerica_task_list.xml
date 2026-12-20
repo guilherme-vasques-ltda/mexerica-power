@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_task_done">Fatto</string>
+    <string name="mexerica_task_pending">In sospeso</string>
+    <string name="mexerica_task_progress">%1$d di %2$d</string>
+</resources>

@@ -79,7 +79,7 @@ internal fun WorkspacePickerContent(
             ) {
                 TeamAvatar(team, TeamPickerMetrics.AVATAR.dp)
                 Text(team.name, Modifier.weight(1f), style = IosText.body, fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (current) Icon(painterResource(R.drawable.team_lucide_check), stringResource(R.string.profile_workspace_current),
                     Modifier.size(TeamPickerMetrics.GLYPH.dp).testTag("team-current"), tint = MaterialTheme.colorScheme.onSurface)
             }

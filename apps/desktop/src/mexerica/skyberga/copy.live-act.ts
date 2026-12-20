@@ -78,4 +78,92 @@ export const LIVE_ACT_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveActKey, 
     'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
       'Mati, Skyberga hanya menunjukkan. Nyala, sesi dimulai di Act, dan Anda bisa beralih ke Show me atau Background.',
   },
+  'es-AR': {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Acá Live actúa por su cuenta: hace clic, escribe y cambia de app por vos. Solo frena y te pregunta en campos de contraseña, la Bóveda y pagos.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Si cambiás a otra ventana o app, Live pasa a ver la nueva y enviarla al proveedor, sin volver a preguntar.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Apagado, Skyberga solo muestra. Encendido, las sesiones empiezan en Act y podés cambiar a Show me o Background.',
+  },
+  'pt-PT': {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Aqui o Live age sozinho: clica, escreve e muda de app por si. Só para e lhe pede em campos de palavra-passe, no Cofre e em pagamentos.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Se mudar para outra janela ou app, o Live passa a ver a nova e a enviá-la ao fornecedor, sem perguntar novamente.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Desativado, o Skyberga apenas mostra. Ativado, as sessões começam em Act e pode mudar para Show me ou Background.',
+  },
+  hi: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'यहाँ Live खुद काम करता है: यह आपके लिए क्लिक करता है, टाइप करता है और ऐप बदलता है। यह सिर्फ़ पासवर्ड फ़ील्ड, वॉल्ट और भुगतान पर रुककर आपसे पूछता है।',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'यदि आप किसी दूसरी विंडो या ऐप पर जाते हैं, तो Live नई विंडो देखता है और दोबारा पूछे बिना उसे प्रदाता को भेज देता है।',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'बंद होने पर, Skyberga केवल दिखाता है। चालू होने पर, सत्र Act में शुरू होते हैं और आप Show me या Background पर बदल सकते हैं।',
+  },
+  it: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Qui Live agisce da solo: fa clic, scrive e cambia app per te. Si ferma e ti chiede solo nei campi password, nella Cassaforte e nei pagamenti.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Se passi a un’altra finestra o app, Live vede la nuova e la invia al provider, senza chiedere di nuovo.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Disattivato, Skyberga mostra soltanto. Attivato, le sessioni iniziano in Act e puoi passare a Show me o Background.',
+  },
+  bn: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'এখানে Live নিজেই কাজ করে: আপনার হয়ে ক্লিক করে, টাইপ করে এবং অ্যাপ বদলায়। শুধু পাসওয়ার্ড ক্ষেত্র, ভল্ট ও পেমেন্টে থেমে আপনাকে জিজ্ঞেস করে।',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'আপনি অন্য উইন্ডো বা অ্যাপে গেলে, Live নতুনটি দেখে এবং আবার না জিজ্ঞেস করেই প্রদানকারীর কাছে পাঠায়।',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'বন্ধ থাকলে Skyberga শুধু দেখায়। চালু থাকলে সেশন Act-এ শুরু হয় এবং আপনি Show me বা Background-এ যেতে পারেন।',
+  },
+  ru: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Здесь Live действует сам: нажимает, печатает и переключает приложения за вас. Он останавливается и спрашивает только на полях пароля, в Хранилище и при оплате.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Если переключиться на другое окно или приложение, Live видит новое и отправляет его провайдеру без повторного вопроса.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Когда выключено, Skyberga только показывает. Когда включено, сессии начинаются в Act, и можно переключиться на Show me или Background.',
+  },
+  ur: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'یہاں Live خود کام کرتا ہے: یہ آپ کے لیے کلک کرتا ہے، ٹائپ کرتا ہے اور ایپس بدلتا ہے۔ یہ صرف پاس ورڈ فیلڈ، والٹ اور ادائیگی پر رک کر آپ سے پوچھتا ہے۔',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'اگر آپ کسی دوسری ونڈو یا ایپ پر جائیں، تو Live نئی ونڈو دیکھتا ہے اور دوبارہ پوچھے بغیر فراہم کنندہ کو بھیج دیتا ہے۔',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'بند ہونے پر Skyberga صرف دکھاتا ہے۔ آن ہونے پر سیشن Act میں شروع ہوتے ہیں اور آپ Show me یا Background پر بدل سکتے ہیں۔',
+  },
+  gn: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Ko’ápe Live ojapo ha’eñohápe: oklika, ohaikuaáva ha omoambue app nderehehápe. Opyta ha oporandu ñe’ẽñemi renda, Ryru ha ñehepýpe añoite.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Ereko ramo ambue ventana térã app, Live ohecha pe pyahu ha omondo ome’ẽvape, oporanduve’ỹre.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Ogue ramo, Skyberga ohechaukánte. Omyendy ramo, ñemongeta oñepyrũ Act-pe ha ikatu emoambue Show me térã Background-pe.',
+  },
+  de: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Hier handelt Live selbstständig: Es klickt, tippt und wechselt Apps für dich. Es stoppt und fragt nur bei Passwortfeldern, im Tresor und bei Zahlungen.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Wenn du zu einem anderen Fenster oder einer anderen App wechselst, sieht Live das neue Fenster und sendet es ohne erneute Nachfrage an den Anbieter.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Aus: Skyberga zeigt nur. Ein: Sitzungen starten in Act, und du kannst zu Show me oder Background wechseln.',
+  },
+  pl: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Tutaj Live działa samodzielnie: klika, pisze i przełącza aplikacje za ciebie. Zatrzymuje się i pyta tylko przy polach haseł, w Sejfie i przy płatnościach.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Jeśli przełączysz się na inne okno lub aplikację, Live zobaczy nowe i wyśle je do dostawcy bez ponownego pytania.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Wyłączone: Skyberga tylko pokazuje. Włączone: sesje zaczynają się w trybie Act i możesz przełączyć na Show me lub Background.',
+  },
+  uk: {
+    'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.':
+      'Тут Live діє самостійно: натискає, друкує та перемикає застосунки за вас. Він зупиняється й питає лише в полях пароля, у Сховищі та під час оплати.',
+    'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.':
+      'Якщо перемкнутися на інше вікно чи застосунок, Live бачить нове й надсилає його постачальнику без повторного запиту.',
+    'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.':
+      'Коли вимкнено, Skyberga лише показує. Коли ввімкнено, сесії починаються в Act, і ви можете перемкнутися на Show me або Background.',
+  },
 }

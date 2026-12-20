@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">আপনার ভয়েস কী</string>
+    <string name="mexerica_voice_keys_help">লাইভ কল এবং প্রদানকারীর ভয়েস আপনার নিজস্ব কী ব্যবহার করে, প্রদানকারীর দ্বারা আপনাকে বিল করা হয়। কী চেক করা হয়, তারপর সার্ভারে এনক্রিপ্ট করা হয়; এটি আর কখনও দেখানো হয় না এবং কখনও আপনার Bots বা চ্যাটে পৌঁছায় না৷</string>
+    <string name="mexerica_voice_key_none">কোন চাবি নেই</string>
+    <string name="mexerica_voice_key_ending">%1$s-এ কী শেষ</string>
+    <string name="mexerica_voice_key_broken">%1$s-এ শেষ হওয়া কী কাজ করা বন্ধ করে দিয়েছে</string>
+    <string name="mexerica_voice_key_paste">একটি কী পেস্ট করুন</string>
+    <string name="mexerica_voice_key_replace">কী প্রতিস্থাপন করুন</string>
+    <string name="mexerica_voice_key_save">সংরক্ষণ করুন</string>
+    <string name="mexerica_voice_key_test">পরীক্ষা</string>
+    <string name="mexerica_voice_key_remove">সরান</string>
+    <string name="mexerica_voice_key_invalid">প্রদানকারী এই কী গ্রহণ করেনি।</string>
+    <string name="mexerica_voice_key_malformed">এটি একটি অ্যাক্সেস কী মত দেখাচ্ছে না.</string>
+    <string name="mexerica_voice_key_limited">অনেক বেশি কী চেক। পরে আবার চেষ্টা করুন.</string>
+    <string name="mexerica_voice_key_unreachable">ভয়েস প্রদানকারীর কাছে পৌঁছানো যায়নি। আবার চেষ্টা করুন</string>
+    <string name="mexerica_voice_key_testing">পরীক্ষা করা হচ্ছে...</string>
+    <string name="mexerica_voice_key_works">এই কী কাজ করে।</string>
+    <string name="mexerica_voice_key_test_failed">চাবি পরীক্ষা করা যায়নি. আবার চেষ্টা করুন</string>
+    <string name="mexerica_voice_key_get_openai">একটি OpenAI কী পান</string>
+    <string name="mexerica_voice_key_get_google">একটি Google কী পান</string>
+    <string name="mexerica_voice_key_get_xai">একটি Grok (xAI) কী পান</string>
+</resources>

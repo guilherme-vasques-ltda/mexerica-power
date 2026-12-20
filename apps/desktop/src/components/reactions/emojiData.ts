@@ -103,6 +103,94 @@ const LOADERS: Record<Locale, { locale: string; load: Loader }> = {
         import('emojibase-data/zh-hant/messages.json'),
       ]),
   },
+  'es-AR': {
+    locale: 'es',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/es/data.json'),
+        import('emojibase-data/es/messages.json'),
+      ]),
+  },
+  'pt-PT': {
+    locale: 'pt',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/pt/data.json'),
+        import('emojibase-data/pt/messages.json'),
+      ]),
+  },
+  hi: {
+    locale: 'hi',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/hi/data.json'),
+        import('emojibase-data/hi/messages.json'),
+      ]),
+  },
+  it: {
+    locale: 'it',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/it/data.json'),
+        import('emojibase-data/it/messages.json'),
+      ]),
+  },
+  bn: {
+    locale: 'bn',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/bn/data.json'),
+        import('emojibase-data/bn/messages.json'),
+      ]),
+  },
+  ru: {
+    locale: 'ru',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/ru/data.json'),
+        import('emojibase-data/ru/messages.json'),
+      ]),
+  },
+  ur: {
+    locale: 'en',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/en/data.json'),
+        import('emojibase-data/en/messages.json'),
+      ]),
+  },
+  gn: {
+    locale: 'en',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/en/data.json'),
+        import('emojibase-data/en/messages.json'),
+      ]),
+  },
+  de: {
+    locale: 'de',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/de/data.json'),
+        import('emojibase-data/de/messages.json'),
+      ]),
+  },
+  pl: {
+    locale: 'pl',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/pl/data.json'),
+        import('emojibase-data/pl/messages.json'),
+      ]),
+  },
+  uk: {
+    locale: 'uk',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/uk/data.json'),
+        import('emojibase-data/uk/messages.json'),
+      ]),
+  },
 }
 
 /** The emojibase locale the picker names emoji in for an app locale. */

@@ -2,7 +2,9 @@ import { BrowserWindow } from 'electron'
 
 import {
   capabilitiesFromResponse,
+  MUSE_TERMS_VERSION,
   offerForOrigin,
+  parseMuseTerms,
   parseVoiceKey,
   parseVoiceKeys,
   readJsonUpTo,
@@ -22,6 +24,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 import { audioToolsChannels } from './audio-tools.ts'
 import { botVoiceChannels } from './bot-voice.ts'
 import { transcriptionChannels } from './transcription.ts'
+import { voiceCostChannels } from './voice-cost.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 import { readOffer, voiceRequest } from './voice-request.ts'
 
@@ -33,7 +36,7 @@ import {
   transcribeWithProvider,
 } from './voice-transcription.ts'
 
-import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { SpeechToText, VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 import type { SpeechChoice } from '../../src/mexerica/voice/speech-voices.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -158,6 +161,8 @@ async function speakFor(
   }
 }
 
+const MUSE_TERMS = '/mexerica-voice/dictation/muse-terms'
+
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
   'mexerica:voiceCapabilities': () => readVoiceCapabilities(),
@@ -169,6 +174,7 @@ export const voiceChannels = {
   ...transcriptionChannels,
   ...botVoiceChannels,
   ...audioToolsChannels,
+  ...voiceCostChannels,
   'mexerica:speak': (
     _e: unknown,
     requestId: string,
@@ -176,14 +182,22 @@ export const voiceChannels = {
     text: string,
     choice?: SpeechChoice,
   ) => speakFor(requestId, provider, text, choice),
+  'mexerica:museTerms': async () => parseMuseTerms(await voiceRequest('GET', MUSE_TERMS)),
+  'mexerica:acceptMuseTerms': async (_e: unknown, version: unknown) => {
+    if (version !== MUSE_TERMS_VERSION) {
+      throw buildAtlasError('Update the app to use Muse', 'voice_muse_terms_changed')
+    }
+
+    return parseMuseTerms(await voiceRequest('PUT', MUSE_TERMS, { version }))
+  },
   'mexerica:speechVoices': () => speechVoices.list(),
   'mexerica:saveSpeechVoice': (_e: unknown, provider: VoiceProvider, choice: SpeechChoice) =>
     speechVoices.save(provider, choice),
   'mexerica:transcribe': (
     _e: unknown,
     account: string,
-    provider: VoiceProvider,
-    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    provider: SpeechToText,
+    file: { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number },
     prompt?: string,
   ) => transcribeWithProvider(account, provider, file, prompt),
   'mexerica:transcribeOnServer': (

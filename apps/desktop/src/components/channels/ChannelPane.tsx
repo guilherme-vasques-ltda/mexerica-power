@@ -7,6 +7,9 @@ import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { ExternalBotContext } from '../../mexerica/bot-bridge/ExternalBotContext'
+import { ExternalBotHint } from '../../mexerica/bot-bridge/ExternalBotHint'
+import { ExternalBotPage } from '../../mexerica/bot-bridge/ExternalBotPage'
+import { forgetFreshCredential, freshCredential } from '../../mexerica/bot-bridge/freshCredential'
 import {
   bridgeCall,
   chooseExternalDestination,
@@ -110,6 +113,20 @@ export function ChannelPane({
     ownerId: user.id,
     externalLinkId: bot.id,
   }))
+
+  // Mexerica: the Grok connection opens as a page of the chat; a link just made opens on it.
+  const [connectionPage, setConnectionPage] = useState<string>()
+  const [askedGrok, setAskedGrok] = useState<string>()
+  const showConnection =
+    bridgeBots.length > 0 &&
+    (connectionPage === channelId || freshCredential(channelId) !== undefined)
+  const grokWaiting = bridgeBots.some((item) =>
+    item.conversations.some(
+      (grant) =>
+        grant.channel === channelId &&
+        (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId)),
+    ),
+  )
 
   useConversationRead(channelId, visible)
   const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
@@ -216,8 +233,10 @@ export function ChannelPane({
     try {
       await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
       externalRequest.current = undefined
+      setAskedGrok(channelId)
       stickToBottom()
       refresh()
+      void externalBots.refresh()
 
       return true
     } catch (error) {
@@ -313,10 +332,9 @@ export function ChannelPane({
             {titlebarLeading}
             {bridgeBots.length > 0 ? (
               <ExternalBotContext
-                teamId={teamId}
                 channel={channelId}
                 bots={bridgeBots}
-                refresh={externalBots.refresh}
+                onOpen={() => setConnectionPage(channelId)}
               />
             ) : (
               externalDirect && (
@@ -332,118 +350,138 @@ export function ChannelPane({
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenComputers={onOpenAgentSettings}
       />
-      <HeaderEdge className="relative flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div
-            ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"
-          >
-            {/* The column: one box, so its height says when anything below grows, and
+      {showConnection ? (
+        <ExternalBotPage
+          teamId={teamId}
+          channel={channelId}
+          title={title}
+          bots={bridgeBots}
+          refresh={externalBots.refresh}
+          onOpenChat={onOpenSession}
+          onClose={() => {
+            forgetFreshCredential(channelId)
+            setConnectionPage(undefined)
+          }}
+        />
+      ) : (
+        <HeaderEdge className="relative flex min-h-0 flex-1">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div
+              ref={scrollRef}
+              className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"
+            >
+              {/* The column: one box, so its height says when anything below grows, and
             the one width every row takes, the composer's own. */}
-            <ChatColumn>
-              {/* A Bot already writing its first message needs no introduction. */}
-              {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
-                <ChannelEmptyState
-                  faces={detail.faces}
-                  title={title}
-                  bot={Boolean(bot)}
-                  banner={questions.banner}
-                  onOpenEarlier={
-                    earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
-                  }
-                />
-              )}
-              {detail && (
-                <VisualizePromptContext.Provider value={prompt.actions}>
-                  <ChannelMessages
-                    messages={messages}
-                    events={events}
-                    agents={agents}
-                    viewerId={user.id}
-                    teamId={teamId}
-                    onOpenBot={openBot}
-                    onOpenNuphosLink={onOpenNuphosLink}
-                    channelId={channelId}
-                    extraRows={timelineRows}
-                    fallbackBot={fallbackBot}
-                    onReply={detail.readOnly ? undefined : handleReply}
+              <ChatColumn>
+                {/* A Bot already writing its first message needs no introduction. */}
+                {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
+                  <ChannelEmptyState
+                    faces={detail.faces}
+                    title={title}
+                    bot={Boolean(bot)}
+                    banner={questions.banner}
+                    onOpenEarlier={
+                      earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
+                    }
                   />
-                </VisualizePromptContext.Provider>
-              )}
-              {pluginPlans.pinned}
+                )}
+                {detail && (
+                  <VisualizePromptContext.Provider value={prompt.actions}>
+                    <ChannelMessages
+                      messages={messages}
+                      events={events}
+                      agents={agents}
+                      viewerId={user.id}
+                      teamId={teamId}
+                      onOpenBot={openBot}
+                      onOpenNuphosLink={onOpenNuphosLink}
+                      channelId={channelId}
+                      extraRows={timelineRows}
+                      fallbackBot={fallbackBot}
+                      onReply={detail.readOnly ? undefined : handleReply}
+                    />
+                  </VisualizePromptContext.Provider>
+                )}
+                {pluginPlans.pinned}
+              </ChatColumn>
+            </div>
+            <ChatColumn className="@container">
+              {/* Inset the composer past the faces on both sides once the column is wide enough. */}
+              <div
+                ref={setComposer}
+                className="relative px-0 @[480px]:px-[2.375rem]"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && replying && !event.defaultPrevented)
+                    setReplying(null)
+                }}
+              >
+                <Composer
+                  aboveStatus={
+                    replying ? (
+                      <ReplyingBanner reply={replying} onCancel={setReplying} />
+                    ) : grokWaiting ? (
+                      <ExternalBotHint bots={bridgeBots} channel={channelId} />
+                    ) : (
+                      bot &&
+                      botOwned && (
+                        <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+                      )
+                    )
+                  }
+                  onSend={send}
+                  onStop={() => {}}
+                  readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
+                  pendingSeed={prompt.seed}
+                  onSeedConsumed={prompt.consumed}
+                  draftKey={composerDraftKey(teamId, channelId)}
+                  dropRegisterRef={dropRef}
+                  mentionScope={{
+                    teamId,
+                    sessionId: channelId,
+                    only: { agents: [...agents, ...virtualAgents], selfId: user.id },
+                  }}
+                  placeholder={t('Message {name}', { name: title })}
+                  runtimeControl={controls.runtimeControl}
+                  modelSession={controls.modelSession}
+                />
+              </div>
             </ChatColumn>
           </div>
-          <ChatColumn className="@container">
-            {/* Inset the composer past the faces on both sides once the column is wide enough. */}
-            <div
-              ref={setComposer}
-              className="relative px-0 @[480px]:px-[2.375rem]"
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && replying && !event.defaultPrevented) setReplying(null)
-              }}
-            >
-              <Composer
-                aboveStatus={
-                  replying ? (
-                    <ReplyingBanner reply={replying} onCancel={setReplying} />
-                  ) : (
-                    bot &&
-                    botOwned && <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                  )
-                }
-                onSend={send}
-                onStop={() => {}}
-                readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
-                pendingSeed={prompt.seed}
-                onSeedConsumed={prompt.consumed}
-                draftKey={composerDraftKey(teamId, channelId)}
-                dropRegisterRef={dropRef}
-                mentionScope={{
-                  teamId,
-                  sessionId: channelId,
-                  only: { agents: [...agents, ...virtualAgents], selfId: user.id },
-                }}
-                placeholder={t('Message {name}', { name: title })}
-                runtimeControl={controls.runtimeControl}
-                modelSession={controls.modelSession}
-              />
-            </div>
-          </ChatColumn>
-        </div>
-        {bot && botOwned && <IncognitoSidePanel teamId={teamId} bot={bot} />}
-        {paneBot && (
-          <BotWhatsappPane
-            teamId={teamId}
-            bot={paneBot}
-            owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
-            runtime={paneBot === bot ? controls.runtime : undefined}
-          />
-        )}
-        {bot && (
-          <BotDetailsPanel
-            teamId={teamId}
-            bot={bot}
-            title={title}
-            agents={agents}
-            loading={!detail}
-            owned={botOwned}
-            botState={botState}
-            onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
-            onEdited={refresh}
-            onOpenSession={onOpenSession}
-            onOpenLink={onOpenNuphosLink}
-            onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
-            credentials={questions.credentials}
-            runtime={controls.runtime}
-          />
-        )}
-        {!bot && (
-          <GroupBotDetails
-            {...{ teamId, user, agents, refresh, named, onOpenSession, onOpenTask }}
-            onOpenLink={onOpenNuphosLink}
-          />
-        )}
-      </HeaderEdge>
+          {bot && botOwned && <IncognitoSidePanel teamId={teamId} bot={bot} />}
+          {paneBot && (
+            <BotWhatsappPane
+              teamId={teamId}
+              bot={paneBot}
+              owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
+              runtime={paneBot === bot ? controls.runtime : undefined}
+            />
+          )}
+          {bot && (
+            <BotDetailsPanel
+              teamId={teamId}
+              bot={bot}
+              title={title}
+              agents={agents}
+              loading={!detail}
+              owned={botOwned}
+              botState={botState}
+              onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
+              onEdited={refresh}
+              onOpenSession={onOpenSession}
+              onOpenLink={onOpenNuphosLink}
+              onEditTrigger={(text) => setRestore({ text, nonce: Date.now() })}
+              credentials={questions.credentials}
+              runtime={controls.runtime}
+            />
+          )}
+          {!bot && (
+            <GroupBotDetails
+              {...{ teamId, user, agents, refresh, named, onOpenSession, onOpenTask }}
+              onOpenLink={onOpenNuphosLink}
+            />
+          )}
+        </HeaderEdge>
+      )}
     </FileDropZone>
   )
 }

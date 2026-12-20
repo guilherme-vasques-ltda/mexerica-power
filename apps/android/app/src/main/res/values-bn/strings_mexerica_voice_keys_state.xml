@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">আপনার সংরক্ষিত কী লোড হচ্ছে...</string>
+    <string name="mexerica_voice_provider_limited">প্রদানকারী অনুরোধ সীমিত করা হয়. কয়েক মিনিট অপেক্ষা করুন এবং আবার চেষ্টা করুন।</string>
+    <string name="mexerica_voice_keys_failed">আপনার সংরক্ষিত কীগুলি লোড করা যায়নি৷</string>
+</resources>

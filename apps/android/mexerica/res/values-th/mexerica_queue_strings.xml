@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">ส่งตอนนี้</string>
+    <string name="mexerica_queue_send_now_hint">ส่งตอนนี้จะเข้าร่วมรอบที่กำลังทำงานอยู่ และอาจขัดจังหวะเครื่องมือที่กำลังทำงาน</string>
+    <string name="mexerica_queue_reorder_failed">ไม่สามารถเปลี่ยนลำดับได้ คิวกลับไปเป็นลำดับของเซิร์ฟเวอร์แล้ว</string>
+    <string name="mexerica_queue_drag">กดค้างไว้แล้วลากเพื่อจัดลำดับใหม่</string>
+    <string name="mexerica_queue_edit">แก้ไข</string>
+</resources>

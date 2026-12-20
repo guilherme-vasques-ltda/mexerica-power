@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">منصوبہ</string>
+    <string name="plans_back">پیچھے</string>
+    <string name="plans_actions">اعمال</string>
+    <string name="plans_mark_unplanned">غیر منصوبہ بند نشان زد کریں</string>
+    <string name="plans_plan_number">پلان %1$s</string>
+    <string name="plans_untitled">بلا عنوان منصوبہ</string>
+    <string name="plans_still_building">AI ابھی یہ منصوبہ بنا رہی ہے — منظوری سے پہلے مراحل، لاگت اور خطرات آئیں گے۔</string>
+    <string name="plans_decisions">فیصلے</string>
+    <string name="plans_steps">قدم</string>
+    <string name="plans_cost">لاگت</string>
+    <string name="plans_cost_one_time">ایک بار %1$s</string>
+    <string name="plans_cost_monthly">ماہانہ %1$s</string>
+    <string name="plans_cost_savings">بچت %1$s</string>
+    <string name="plans_risk">خطرہ</string>
+    <string name="plans_risk_worst_case">بدترین صورت %1$s</string>
+    <string name="plans_approval">منظوری</string>
+    <string name="plans_approval_requester">درخواست گزار %1$s</string>
+    <string name="plans_approval_team">ٹیم %1$d/%2$d</string>
+    <string name="plans_loading">پلان لوڈ ہو رہا ہے…</string>
+    <string name="plans_unplan_confirm_title">منصوبہ %1$s غیر منصوبہ بند نشان زد کریں؟</string>
+    <string name="plans_unplan_confirm_body">منصوبہ حوالے کے لیے رہے گا مگر اب نہیں چلے گا۔</string>
+    <string name="plans_error_title">کچھ غلط ہو گیا</string>
+    <string name="plans_ok">ٹھیک ہے</string>
+    <string name="plans_approval_notice_title">پلان کی منظوری</string>
+    <string name="plans_approval_already_recorded">اس منصوبے پر آپ کی منظوری پہلے ہی درج ہے۔</string>
+    <string name="plans_approve_failed">منصوبہ منظور نہیں ہو سکا۔</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d مرحلہ</item>
+        <item quantity="other">%1$d مراحل</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d کام</item>
+        <item quantity="other">%1$d کام</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d کمانڈ</item>
+        <item quantity="other">%1$d کمانڈز</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">%1$d منظوری درج ہو گئی۔</item>
+        <item quantity="other">%1$d منظوریاں درج ہو گئیں۔</item>
+    </plurals>
+</resources>

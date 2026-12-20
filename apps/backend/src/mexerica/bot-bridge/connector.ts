@@ -10,6 +10,7 @@ import {
   conflict,
   dueDeletion,
   hash,
+  linkLife,
   live,
   member,
   turnActive,
@@ -45,6 +46,10 @@ export async function connector(
   const scope = { teamId: binding.teamId, userId: binding.userId }
 
   await member(scope)
+  await bridgeLinks().updateOne({ _id: binding._id, bearer: binding.bearer }, [
+    { $set: { seenAt: '$$NOW', expiresAt: linkLife() } },
+    { $unset: 'bell.missedAt' },
+  ])
   const grant = binding.grants.find(
     (item) =>
       !item.paused &&
@@ -133,7 +138,7 @@ export async function connector(
             sender: {
               type: 'agent',
               id: binding._id,
-              displayName: `${binding.name} · Grok Bot · ${binding.account}`,
+              displayName: binding.name,
             },
             sentAt: new Date().toISOString(),
             replyTo: {

@@ -165,7 +165,8 @@
         "Contents/Resources/local-runtime/cua-permission",
         "Contents/Resources/local-runtime/mac-screen-host",
         "Contents/Resources/local-runtime/skyberga-guard",
-        "Contents/Resources/local-runtime/skyberga-overlay"
+        "Contents/Resources/local-runtime/skyberga-overlay",
+        "Contents/Resources/local-runtime/rtc-host"
       ]
     },
     "win": {
@@ -199,7 +200,9 @@
         "filter": [
           "**/*",
           "!mexerica-engine{,/**}",
-          "!engine-inventory.json"
+          "!engine-inventory.json",
+          "!adapters/*/node_modules/**/*.{map,ts,mts,cts}",
+          "!adapters/*/node_modules/**/{README,readme,Readme,CHANGELOG,changelog,HISTORY,History}{,.md,.markdown,.txt}"
         ]
       },
       {

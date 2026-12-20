@@ -18,7 +18,8 @@ import {
   stripOpenAbApprovalPrefix,
   toChatWireMessage,
 } from '../src/panel/chat-stream'
-import { setLocale, t } from '../src/shared/i18n'
+import { isRtl, LOCALE_OPTIONS, matchLocale, setLocale, t } from '../src/shared/i18n'
+import { SUPPORTED_LOCALES } from '../src/shared/storage'
 import {
   cleanPageRead,
   formatPageContextForPrompt,
@@ -421,11 +422,49 @@ describe('SSE parser & i18n', () => {
     ).toBe('Olá Mexerica!')
   })
 
-  test('supports pt-BR and en locales without forbidden product wording', () => {
+  test('supports all 21 locales with matchLocale, RTL, and no forbidden product wording', () => {
+    expect(SUPPORTED_LOCALES).toHaveLength(21)
+    expect(LOCALE_OPTIONS).toHaveLength(21)
+
+    expect(matchLocale('pt-PT')).toBe('pt-PT')
+    expect(matchLocale('pt_PT.UTF-8')).toBe('pt-PT')
+    expect(matchLocale('pt-BR')).toBe('pt-BR')
+    expect(matchLocale('pt')).toBe('pt-BR')
+    expect(matchLocale('es-AR')).toBe('es-AR')
+    expect(matchLocale('es_AR')).toBe('es-AR')
+    expect(matchLocale('es-ES')).toBe('es')
+    expect(matchLocale('es')).toBe('es')
+    expect(matchLocale('zh-TW')).toBe('zh-TW')
+    expect(matchLocale('zh-Hant')).toBe('zh-TW')
+    expect(matchLocale('zh-CN')).toBe('zh-CN')
+    expect(matchLocale('zh')).toBe('zh-CN')
+    expect(matchLocale('in')).toBe('id')
+    expect(matchLocale('ur-PK')).toBe('ur')
+    expect(matchLocale('gn-PY')).toBe('gn')
+    expect(matchLocale('xx-YY')).toBe('en')
+
+    expect(isRtl('ur')).toBe(true)
+    expect(isRtl('en')).toBe(false)
+    expect(isRtl('pt-BR')).toBe(false)
+
     setLocale('pt-BR')
     expect(t('usePage')).toBe('Usar página')
     setLocale('en')
     expect(t('usePage')).toBe('Use page')
+
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(setLocale(locale)).toBe(locale)
+      expect(t('usePage').length).toBeGreaterThan(0)
+      expect(t('continueWithProvider', { provider: 'GitHub' })).toContain('GitHub')
+      expect(t('codePrompt', { email: 'a@b.com' })).toContain('a@b.com')
+      expect(t('talkingToBot', { name: 'Berga' })).toContain('Berga')
+      expect(t('xLinkLinked', { username: 'gui' })).toContain('gui')
+      expect(t('dropFilesHint', { n: 5 })).toContain('5')
+      expect(t('insertTagHint', { tag: '@img1' })).toContain('@img1')
+      expect(t('runtimeLabel')).not.toMatch(/\bruntime\b|\bharness\b|mexerica engine/i)
+      expect(t('runtimeAuto')).not.toMatch(/\bruntime\b|\bharness\b|mexerica engine/i)
+      expect(t('modelRuntime')).not.toMatch(/\bruntime\b|\bharness\b|mexerica engine/i)
+    }
   })
 })
 

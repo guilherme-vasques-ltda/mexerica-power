@@ -1,9 +1,9 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
-import { VOICE_PROVIDER_INFO } from '../providers'
+import { speechToTextName } from '../providers'
 
-import type { VoiceKey, VoiceProvider } from '../contract'
+import type { DictationKey, SpeechToText } from '../dictation-offer'
 
 export type VoiceTagTone = 'good' | 'paid' | 'attention' | 'soon'
 
@@ -28,7 +28,7 @@ export function VoiceTag({ tone, children }: { tone: VoiceTagTone; children: str
   )
 }
 
-const hasWorkingKey = (provider: VoiceProvider, keys: VoiceKey[] | undefined) =>
+const hasWorkingKey = (provider: SpeechToText, keys: DictationKey[] | undefined) =>
   Boolean(keys?.some((key) => key.provider === provider && key.status === 'ok'))
 
 /** A provider's tag: paid with the person's key once it works, else the account still to connect. */
@@ -36,8 +36,8 @@ export function ProviderTag({
   provider,
   keys,
 }: {
-  provider: VoiceProvider
-  keys: VoiceKey[] | undefined
+  provider: SpeechToText
+  keys: DictationKey[] | undefined
 }) {
   return hasWorkingKey(provider, keys) ? (
     <VoiceTag tone="paid">{t('Paid to the provider, with your key')}</VoiceTag>
@@ -51,10 +51,13 @@ export function VoiceOptionLines({
   standard,
   providers,
   keys,
+  note,
 }: {
   standard?: { name: string; tag: string }
-  providers: VoiceProvider[]
-  keys: VoiceKey[] | undefined
+  providers: SpeechToText[]
+  keys: DictationKey[] | undefined
+  /** A plain sentence under a provider, such as what it does with the audio. */
+  note?: (provider: SpeechToText) => string | null
 }) {
   return (
     <ul className="space-y-1">
@@ -65,12 +68,12 @@ export function VoiceOptionLines({
         </li>
       )}
       {providers.map((provider) => (
-        <li
-          key={provider}
-          className="flex items-center justify-between gap-3 text-[12px] text-secondary"
-        >
-          <span>{VOICE_PROVIDER_INFO[provider].name}</span>
-          <ProviderTag provider={provider} keys={keys} />
+        <li key={provider} className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+            <span>{speechToTextName(provider)}</span>
+            <ProviderTag provider={provider} keys={keys} />
+          </div>
+          {note?.(provider) && <p className="text-[11px] text-tertiary">{note(provider)}</p>}
         </li>
       ))}
     </ul>

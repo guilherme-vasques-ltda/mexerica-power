@@ -1,6 +1,6 @@
 # Skyberga (macOS Screen Assistant)
 
-Skyberga is Mexerica's floating screen assistant for **macOS only** (uses the packaged `cua-driver >= 0.76.0` engine; telemetry and auto-update off). Server flag `MEXERICA_SKYBERGA_ENABLED` is on by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
+Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is available on servers by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
 
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
@@ -8,27 +8,38 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (uses the pa
 - **Microphone:** needed only for **Skyberga Live** voice sessions.
 
 ## Three Modes & Controls
-Every session starts safely in **Show me**:
+With **Allow the modes that act** on (the default), every session starts in **Act**. With it off, sessions start in **Show me** and Skyberga only shows. You can switch modes in the HUD at any time:
 1. **Show me (`show`):** reads and draws visual callouts on your screen to guide you where to click — performs **zero** clicks or typing.
-2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor; still requires explicit mode switch and per-action approval.
-3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser — always gated by per-action approval.
+2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor.
+3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser.
+
+**No per-action approval:** in Background and Act, Skyberga acts right away. It stops and asks you (approval card with a "Why" line) only at the **fixed lock**, which cannot be turned off: a **password field**, the **Vault** (or a verification / one-time code field), and **payments** (a closed list of payment and bank sites and apps, and card fields such as card number, CVV or expiry). Live keys, scrolling, opening apps and opening sites never ask: on a locked target they simply stop and tell you that part is yours.
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
 ## Features Inside Skyberga
 - **Point and Ask (`Ctrl+Shift`):** hold shortcut to click UI elements or drag a region (min `16×16` pt), drop up to **5 pins**, inspect crops (60 s TTL in memory), copy answers, or paste into the target (Act mode only, never into protected surfaces).
-- **Draw on screen (`ink`, on by default in Show me):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
+- **Draw on screen (`ink`, on by default, in Show me and Act):** draws boxes, arrows, highlights, numbered steps, and answer cards directly over the screen (`6 s` default TTL, `15 s` for answers). Strips links/HTML and blocks secret/OTP/password requests.
 - **Skyberga Quick (`Settings → Skyberga`):**
   - *Draw on screen* (on by default).
-  - *Instant commands* (on by default): closed grammar (`clear`, `pause`, `stop`, `cancel`, `open_url` http/https without credentials, `open_app` in Act mode). Scroll, tab hotkeys, find, and OCR click-by-label are not wired in production yet.
+  - *Instant commands* (on by default): closed grammar (`clear`, `pause`, `stop`, `cancel`, `open_url` http/https without credentials, and in Act mode `open_app`, scroll, tabs, zoom, back/forward and find). Find only opens the search bar (⌘F); Skyberga does not type the term for you. Quick never types or pastes. Other commands, including OCR click-by-label, go to the AI model you chose, so they are not handled only on this computer.
   - *Block Live mode* (off by default): disables Skyberga Live (does not affect normal chat dictation).
-- **Skyberga Live:** live voice + screen (max 1 fps, 960 px) with 4 providers and no silent fallback:
-  - `gemini_live` (~$0.023/min voice, ~$0.038/min voice+screen — Cloud or BYOK)
-  - `openai_realtime` (~$0.05/min voice, ~$0.07/min voice+screen — Cloud or BYOK)
-  - `gemini_duplex` (natural conversation beta, **BYOK only**, charges even in silence)
-  - `openai_live` (**BYOK only**, voice only)
+- **Skyberga Live:** live voice + screen (max 1 fps, 960 px). In one session it listens, sees the screen, talks and, in Act, does things for you:
+  - clicks, right-clicks, types and scrolls on a control;
+  - presses keys, including Enter, ⌘A, ⌘C, ⌘V, Delete, ⌘W and ⌘Q (never lock screen, log out or force quit, and never on Mexerica itself);
+  - scrolls the whole window, opens or switches apps, and opens http/https sites;
+  - points at things with an arrow and a short note such as "click here", in Show me and Act.
+  - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
+  - Live follows the window or app you switch to without asking again.
+  - Providers (4, with no silent fallback):
+    - `gemini_live` (voice, or voice + screen — Cloud or BYOK)
+    - `openai_realtime` (voice, or voice + screen — Cloud or BYOK)
+    - `gemini_duplex` (natural conversation beta, **BYOK only**, charges even in silence)
+    - `openai_live` (**BYOK only**, voice only)
+  - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
 
 ## Protected Apps & Safety Boundaries
 - **Always blocked from reading/acting:** password managers (1Password, Bitwarden, Keychain Access, Passwords, KeePass, LastPass, Dashlane, Proton Pass), System Settings, Privacy & Security, banking apps/sites (Nubank, Itaú, Bradesco, Santander, Chase, HSBC, Revolut, Wise, Inter, Caixa, etc.), Mexerica itself, and terminals (Terminal, iTerm2, Warp, Ghostty, Alacritty, Kitty — Show me only). You can block up to **100 additional `.app`s**.
-- **Action security:** blocks destructive commands (`sudo`, `rm`, `dd`, `diskutil`, `chmod`, `git reset|push`, `drop table`). Approval tickets are single-use HMAC-SHA-256 with a **20 s** TTL and require a fresh screen snapshot.
+- **Bots on your own computer:** the same fixed lock (password, verification code and card fields, password apps, Mexerica itself) also guards your Bots when they use this computer's screen and apps. Browsers are no longer off limits to your Bots by default; turn on **Keep bots out of browsers** in the computer's settings ("How free your bots are here") to keep them out. A team computer keeps the stricter mode. See the AI and computers guide.
+- **Action security:** blocks destructive commands (`sudo`, `rm`, `dd`, `diskutil`, `chmod`, `git reset|push`, `drop table`). Approval tickets used at the fixed lock are single-use HMAC-SHA-256 with a **20 s** TTL and require a fresh screen snapshot.

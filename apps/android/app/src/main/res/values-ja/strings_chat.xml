@@ -135,7 +135,7 @@
     <string name="chat_upload_cancel">アップロードをキャンセル</string>
     <string name="chat_upload_retry">添付ファイル付きメッセージを再試行</string>
     <string name="chat_upload_remove">添付ファイル付きメッセージを削除</string>
-    <string name="chat_computers_and_runtimes">コンピュータとランタイム</string>
+    <string name="chat_computers_and_runtimes">コンピューターと AI</string>
     <string name="chat_agent_fallback_title">タスク</string>
     <string name="chat_memory_updated">メモリを更新しました</string>
     <string name="chat_reasoning_thinking">考え中…</string>

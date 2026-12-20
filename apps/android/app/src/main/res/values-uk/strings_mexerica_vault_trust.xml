@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Не підтверджено на цьому пристрої</string>
+    <string name="vault_confirm">Підтвердити</string>
+    <string name="vault_confirm_title">Підтвердити %1$s</string>
+    <string name="vault_confirm_body">Відкрийте Сейф на %1$s і перевірте цей код:\n\n%2$s\n\nПідтверджуйте, лише якщо вони збігаються.</string>
+    <string name="vault_confirm_match">Вони збігаються</string>
+    <string name="vault_remove_elsewhere">Ваші інші пристрої перестають довіряти йому, коли відкривають Сховище. Якщо його було втрачено або вкрадено, також завершіть його сесії.</string>
+    <string name="vault_removed_session_ended">%1$s покинув Сейф, і його сесію завершено.</string>
+    <string name="vault_removed_session_kept">%1$s покинув Сховище, але його сеанс не завершився. Якщо його було втрачено або вкрадено, завершіть його сеанс на пристроях, на яких виконано вхід.</string>
+    <string name="vault_removed_this_device">Цей пристрій залишив Сейф. Ви все ще ввійшли в цей обліковий запис.</string>
+    <string name="vault_error_approver_required">Зробіть це з іншого пристрою в Сейфі.</string>
+    <string name="vault_error_proof_failed">Не вдалося підтвердити цей пристрій.</string>
+    <string name="vault_error_proof_limit">Забагато спроб. Спробуйте за кілька хвилин.</string>
+    <string name="vault_error_last_enrolled">Це останній пристрій у Сейфі; він залишається.</string>
+    <string name="vault_error_session_required">Увійдіть на цьому пристрої.</string>
+</resources>

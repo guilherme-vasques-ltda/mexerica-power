@@ -17,6 +17,9 @@ import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
+import { readFocus } from './confirm-policy.ts'
+import type { AxFacts } from './confirm-policy.ts'
+import type { LiveKeysInput } from './live-keys.ts'
 import type { QuickInput } from './quick-input.ts'
 import type { createActionRunner } from './action-runner.ts'
 
@@ -58,6 +61,21 @@ export function desktopDriver(
         return null
 
       return { ...value, category: 'ordinary' }
+    } catch {
+      return null
+    }
+  }
+  /** The control that takes the next key in this front window, decoded for the fixed lock. */
+  function focus(target: WindowAddress): AxFacts | null {
+    try {
+      return readFocus(
+        execFileSync(executable, ['--focus', String(target.appPid), String(target.windowId)], {
+          encoding: 'utf8',
+          timeout: 250,
+          maxBuffer: 16384,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
+      )
     } catch {
       return null
     }
@@ -156,13 +174,17 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
-  function prepareQuickInput(input: QuickInput, target: PointWindow, signal: AbortSignal) {
+  function prepareQuickInput(
+    input: QuickInput | LiveKeysInput,
+    target: PointWindow,
+    signal: AbortSignal,
+  ) {
     return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted, in Act only. */
   function prepareWindowRequest(
-    input: QuickInput | { action: 'paste'; text: string },
+    input: QuickInput | LiveKeysInput | { action: 'paste'; text: string },
     target: PointWindow,
     signal: AbortSignal,
   ) {
@@ -209,6 +231,7 @@ export function desktopDriver(
 
   return {
     surface,
+    focus,
     snapshot,
     locate,
     metadata,

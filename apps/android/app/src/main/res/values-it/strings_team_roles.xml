@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">Amministratore</string>
+    <string name="team_role_editor">Editore</string>
+    <string name="team_role_viewer">Visualizzatore</string>
+    <string name="team_role_summary_administrator">Tutto ciò che un editor può fare, oltre a membri, integrazioni e impostazioni del team.</string>
+    <string name="team_role_summary_editor">Modifica il lavoro condiviso del team e ne utilizza le credenziali, ma non può connettere integrazioni o gestire i membri.</string>
+    <string name="team_role_summary_viewer">Vede il lavoro del team, chatta con Bots ed esegue query sul database di sola lettura, ma non può modificare il lavoro condiviso o utilizzare credenziali cloud, Kubernetes o Git.</string>
+    <string name="team_role_can">Può</string>
+    <string name="team_role_cannot">Non posso</string>
+    <string name="team_capability_view_team">Visualizza i membri del team, le bacheche, i dashboard e gli account collegati</string>
+    <string name="team_capability_chat">Chatta con Bots e lavora nelle attività</string>
+    <string name="team_capability_query_databases">Esegui query di sola lettura sui database del team</string>
+    <string name="team_capability_use_credentials">Utilizza le credenziali cloud, Kubernetes e Git del team</string>
+    <string name="team_capability_edit_shared_work">Crea e modifica bacheche, progetti, diagrammi di architettura e dashboard del team</string>
+    <string name="team_capability_change_databases">Redigere, approvare ed eseguire modifiche al database</string>
+    <string name="team_capability_change_monitors">Aggiungi, modifica e metti in pausa i monitoraggi del tempo di attività</string>
+    <string name="team_capability_write_team_knowledge">Scrivi le Skills, le istruzioni e i ricordi della squadra</string>
+    <string name="team_capability_create_triggers">Crea trigger che iniziano a funzionare su una pianificazione o un evento</string>
+    <string name="team_capability_rename_team">Rinominare la squadra e cambiarne l\'immagine</string>
+    <string name="team_capability_connect_integrations">Connetti o rimuovi account cloud, cluster, database e altre integrazioni</string>
+    <string name="team_capability_manage_members">Invita persone, cambia ruoli e rimuovi membri</string>
+    <string name="team_capability_manage_team_settings">Gestisci server webhooks, MCP, strumento AI e domini di posta elettronica consentiti</string>
+    <string name="team_role_change_confirm">Cambiare %1$s in %2$s? %3$s</string>
+</resources>

@@ -20,6 +20,8 @@ import { createBotBridge } from './routes'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AuthVariables } from '@/middleware/auth'
 
+process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '22'.repeat(32)
+
 test.skipIf(!process.env.TEST_MONGODB_URI)(
   'signed-in private bridge persists scoped posts without waking the channel',
   async () => {
@@ -164,6 +166,26 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await mutate(direct)).status).toBe(200)
       expect((await mutate({ ...direct, channel: room, mode: 'room' })).status).toBe(200)
       expect(await (await mutate({ kind: 'list' }, foreign)).json()).toEqual([])
+      expect(await (await mutate({ kind: 'list' })).json()).toMatchObject([
+        { id: offer.id, seenAt: null },
+      ])
+      expect(await (await mutate({ kind: 'capabilities' })).json()).toMatchObject({
+        providers: [{ id: 'grok' }, { id: 'muse' }],
+      })
+      expect((await mutate({ ...accept, provider: 'capy' })).status).toBe(400)
+      const muse = (await (
+        await mutate({ ...accept, name: 'Muse', provider: 'muse' })
+      ).json()) as typeof offer
+
+      await mutate({ ...muse, kind: 'enroll' })
+      const listed = (await (await mutate({ kind: 'list' })).json()) as { id: string }[]
+
+      expect(listed.find((link) => link.id === muse.id)).toMatchObject({
+        provider: 'Muse',
+        providerId: 'muse',
+        wake: 'poll',
+      })
+      await mutate({ kind: 'revoke', id: muse.id })
       expect((await mutate(accept, token, otherTeamId)).status).toBe(404)
       expect((await mutate({ ...direct, channel: foreignChat })).status).toBe(404)
       const otherOffer = (await (await mutate(accept, foreign, otherTeamId)).json()) as typeof offer
@@ -231,12 +253,47 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           account: 'Conta A',
           provider: 'Grok Bot',
           activation: 'manual',
+          providerId: 'grok',
+          wake: 'bell',
+          seenAt: expect.any(String),
+          expiresAt: expect.any(String),
+          renews: true,
+          bell: { configured: false },
           conversations: [
-            { channel: privateChat, kind: 'direct' },
-            { channel: room, kind: 'room' },
+            { channel: privateChat, kind: 'direct', waiting: false },
+            { channel: room, kind: 'room', waiting: false },
           ],
         },
       ])
+      // The connection lasts 30 days and renews each time the connector uses it.
+      const life = (await bridgeLinks().findOne({ _id: offer.id }))!.expiresAt.getTime()
+
+      expect(life - Date.now()).toBeGreaterThan(29 * 86_400_000)
+      const routineKey = 'gk_' + 'Q7w6'.repeat(8)
+      const bell = { kind: 'bell', id: offer.id, url: 'https://grok.com/r/abc', key: routineKey }
+
+      expect((await mutate({ ...bell, url: 'https://example.com/r' })).status).toBe(400)
+      expect((await mutate({ ...bell, key: 'short' })).status).toBe(400)
+      expect((await mutate(bell, foreign)).status).toBe(404)
+      expect((await mutate({ ...bell, key: `Authorization: Bearer ${routineKey}` })).status).toBe(
+        200,
+      )
+      const stored = (await bridgeLinks().findOne({ _id: offer.id }))!
+
+      expect(JSON.stringify(stored.bell)).not.toContain(routineKey)
+      const listedBell = await (await mutate({ kind: 'list' })).text()
+
+      expect(listedBell).not.toContain(routineKey)
+      expect(listedBell).not.toContain('/r/abc')
+      expect(JSON.parse(listedBell)[0].bell).toEqual({
+        configured: true,
+        on: true,
+        host: 'grok.com',
+        state: 'idle',
+      })
+      expect((await mutate({ kind: 'bell-switch', id: offer.id, on: false })).status).toBe(200)
+      expect((await mutate({ kind: 'bell-test', id: offer.id })).status).toBe(404)
+      expect((await mutate({ kind: 'bell-switch', id: offer.id, on: true })).status).toBe(200)
       const ask = {
         kind: 'ask',
         id: offer.id,
@@ -248,6 +305,16 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect(retries.map((item) => item.status)).toEqual([200, 200])
       const privateTurn = (await retries[0]!.json()) as { id: string }
+      const waiting = (await (await mutate({ kind: 'list' })).json()) as {
+        conversations: { channel: string; kind: string; waiting: boolean }[]
+      }[]
+
+      expect(waiting[0]?.conversations).toEqual([
+        { channel: privateChat, kind: 'direct', waiting: true },
+        { channel: room, kind: 'room', waiting: false },
+      ])
+      // A message waits: the bell is due, while its content never reaches it.
+      expect((await bridgeLinks().findOne({ _id: offer.id }))!.bell?.dueAt).toBeInstanceOf(Date)
 
       expect(await retries[1]!.json()).toEqual(privateTurn)
       const roomTurn = (await (
@@ -330,12 +397,36 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(
         saved.find((item) => item.messageId === `bridge-reply-${replacement.id}`)?.metadata,
       ).toMatchObject({
-        sender: { type: 'agent', id: offer.id, displayName: 'Sabiá · Grok Bot · Conta A' },
+        sender: { type: 'agent', id: offer.id, displayName: 'Sabiá' },
       })
       const queued = async (text: string) =>
         (await (await mutate({ ...ask, channel: room, request: randomUUID(), text })).json()) as {
           id: string
         }
+      const before = await bridgeLinks().findOne({ _id: offer.id })
+      const roomEpoch = before?.grants.find((item) => item.channel === room)?.epoch ?? ''
+      const filler = (state: 'answered' | 'pending', minutes: number) =>
+        Array.from({ length: 40 }, () => ({
+          id: randomUUID(),
+          request: randomUUID(),
+          channel: room,
+          epoch: roomEpoch,
+          text: 'Antigo',
+          state,
+          expiresAt: new Date(Date.now() + minutes * 60_000),
+        }))
+
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', -1) } })
+      await queued('Depois de quarenta')
+      expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(1)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', 30) } })
+      await queued('Depois de quarenta respondidos')
+      expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(41)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('pending', 30) } })
+      expect(
+        (await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Cheio' })).status,
+      ).toBe(409)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: before?.turns ?? [] } })
       const expired = await queued('Prazo vence')
       const baseTime = Date.now()
 
@@ -515,6 +606,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         ).body,
       ).toMatchObject({ result: { isError: true } })
       await mutate({ kind: 'revoke', id: offer.id })
+      expect((await bridgeLinks().findOne({ _id: offer.id }))!.bell).toBeUndefined()
       expect((await rpc('pull_directed_message', {}, credential)).status).toBe(401)
       expect(wake).not.toHaveBeenCalled()
       expect(normalPost).not.toHaveBeenCalled()

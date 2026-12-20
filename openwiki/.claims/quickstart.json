@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
+          "version": "repo-file-v1:sha256:3ba86f32e32d4ab0a7938df29e91df3f08d7bca03efc9513e9a39156e3659615"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
+          "version": "repo-file-v1:sha256:3ba86f32e32d4ab0a7938df29e91df3f08d7bca03efc9513e9a39156e3659615"
         }
       ]
     },
@@ -28,11 +28,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:a6a72016615c94d5eae0730de53fea407546156ecc61e8de5dafa811417e9e15"
+          "version": "repo-file-v1:sha256:a792b01f58968117cfc07114b4e894870f8c847f73fa4e24952984d622ef749d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+          "version": "repo-file-v1:sha256:5d560f8211645212cef605422deff6e97cc142d03e1a0250501a397e44dec2d4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:f6c4e2fe0fb20035586639c57635a38263ca25fb55f8e3801a88ff7cbd06ee72"
+          "version": "repo-file-v1:sha256:38a7980a9a80e1907419085305d30d1740353331bb903d12c4466456f7e61c3b"
         }
       ]
     },
@@ -70,7 +70,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx",
-          "version": "repo-file-v1:sha256:63fc3424067cf0122741f3f12f098de542e38d852572c0e579e4272512205db8"
+          "version": "repo-file-v1:sha256:74054ce936ad1d265311b23f8061486be2ec25664f6d65221fd9eac9a007be4d"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
+          "version": "repo-file-v1:sha256:bea885461291d30b1a9a175b2043a359b6d44d9f4d330d9ba7e6539bfda1edd2"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
+          "version": "repo-file-v1:sha256:3ba86f32e32d4ab0a7938df29e91df3f08d7bca03efc9513e9a39156e3659615"
         }
       ]
     },
@@ -184,7 +184,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
+          "version": "repo-file-v1:sha256:3ba86f32e32d4ab0a7938df29e91df3f08d7bca03efc9513e9a39156e3659615"
         }
       ]
     },

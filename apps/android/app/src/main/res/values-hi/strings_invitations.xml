@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">टीम आमंत्रण</string>
+    <string name="invitations_banner_one">%1$s ने आपको आमंत्रित किया</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d टीम आमंत्रण</item>
+        <item quantity="other">%1$d टीम आमंत्रण</item>
+    </plurals>
+    <string name="invitations_review">समीक्षा</string>
+    <string name="invitations_retry">पुनः प्रयास करें</string>
+    <string name="invitations_empty_hint">नए आमंत्रण यहाँ दिखेंगे।</string>
+    <string name="invitations_accept">स्वीकार करो</string>
+    <string name="invitations_reject">अस्वीकार करें</string>
+    <string name="invitations_none">कोई लंबित निमंत्रण नहीं.</string>
+    <string name="invitations_gone">यह आमंत्रण पहले ही स्वीकार या वापस लिया जा चुका है।</string>
+    <string name="invitations_team_gone">यह टीम अब मौजूद नहीं है।</string>
+    <string name="invitations_forbidden">आप इस आमंत्रण का जवाब नहीं दे सकते।</string>
+    <string name="invitations_failed">आमंत्रण का जवाब नहीं दिया जा सका। फिर प्रयास करें।</string>
+</resources>

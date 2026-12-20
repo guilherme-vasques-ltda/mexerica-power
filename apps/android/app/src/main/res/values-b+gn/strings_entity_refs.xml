@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">Todo</string>
+    <string name="entity_schedule">Horario rehegua</string>
+    <string name="entity_inbox">Bandeja de entrada</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">Tembiaporã</string>
+    <string name="entity_done">Ojejapo</string>
+    <string name="entity_overdue">Ohasáma va’ekue</string>
+    <string name="entity_active">Activo</string>
+    <string name="entity_paused">Opytu’u’imi</string>
+    <string name="entity_ended">Oñemohu’ã</string>
+    <string name="entity_needs_reply">Oikotevê nde ñembohovái</string>
+    <string name="entity_answered">Ombohovái</string>
+    <string name="entity_snoozed">Opytu’u</string>
+    <string name="entity_withdrawn">Ojeretira</string>
+    <string name="entity_running">Oñani</string>
+    <string name="entity_waiting">Oha\'arõvo ndéve</string>
+    <string name="entity_archived">Ojearchiva</string>
+    <string name="entity_due_today">Ojehupytyva\'erã ko árape, %1$s</string>
+    <string name="entity_unavailable_title">Artículo ndojeguerekóiva</string>
+    <string name="entity_unavailable_detail">Ojepe’a térã noñembohasái nendive</string>
+    <string name="entity_unavailable">Ndojeguerekói</string>
+    <string name="entity_open_task">Tembiaporã Abierta rehegua</string>
+    <string name="entity_items">Umi mba’e</string>
+    <string name="entity_more">+%1$d hetave</string>
+</resources>

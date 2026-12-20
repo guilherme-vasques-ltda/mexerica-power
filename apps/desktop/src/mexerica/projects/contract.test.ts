@@ -193,3 +193,31 @@ test('project notes travel only checked, and read back without anything extra', 
     ],
   )
 })
+
+test('a repository turned off for Bots travels as said; one that says nothing stays silent', () => {
+  const repos = [
+    { fullName: 'acme/loja', branch: 'main', useWithBots: false },
+    { fullName: 'acme/site', branch: 'dev', useWithBots: true },
+    { fullName: 'acme/blog', branch: 'main' },
+    { fullName: 'acme/app', branch: 'main', useWithBots: 'no' },
+  ] as { fullName: string; branch: string; useWithBots?: boolean }[]
+  const sent = projectRequest('t1', { kind: 'create', project: { ...draft, repos } }).body as {
+    repos: unknown
+  }
+
+  assert.deepEqual(sent.repos, [
+    { fullName: 'acme/loja', branch: 'main', useWithBots: false },
+    { fullName: 'acme/site', branch: 'dev', useWithBots: true },
+    { fullName: 'acme/blog', branch: 'main' },
+    { fullName: 'acme/app', branch: 'main' },
+  ])
+  const read = parseProject({
+    id,
+    name: 'Loja',
+    folder: 'Mexerica/loja',
+    revision: 1,
+    repos: [...repos, { fullName: 'acme/x' }, null],
+  })
+
+  assert.deepEqual(read?.repos, sent.repos)
+})

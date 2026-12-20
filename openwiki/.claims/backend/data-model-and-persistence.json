@@ -210,7 +210,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
-          "version": "repo-file-v1:sha256:de27871241edf6d8d2b6617ed15b59ebf881756162900f4bf3f599c45a20a746"
+          "version": "repo-file-v1:sha256:932ade4fb2611163f1e9471b0d3562c8d63dc89030f6cd7b36f22d892d0954ce"
         }
       ]
     },
@@ -252,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:77afb240e81e8de5e647b1e4b3062d8e08de1f5ce71cce050a1a6bcb7d6246a7"
+          "version": "repo-file-v1:sha256:4fc74e9a1b4cebcf3d0e953df518a2b67d2c3a310484cb7bd6b245e6eaf0546c"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -502,7 +502,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
+          "version": "repo-file-v1:sha256:dd016eb5dc1738d40059f1012a078791f2911205e2180cfc44bc467cfe524ac7"
         }
       ]
     },
@@ -526,7 +526,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/meetings-data.ts",
@@ -562,7 +562,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/bot-store.ts",
-          "version": "repo-file-v1:sha256:491c5ca7e5abaf91e009560a6d9afb07aad25793316395d0bfb647eace4dc203"
+          "version": "repo-file-v1:sha256:f76fd6507e661b33e144b52dbc60ebf77eb08dc01b38a9d82ea3eda9bb5477b2"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/byok-recall.test.ts",
@@ -687,6 +687,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
           "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a7091b67d79815c26b1a388b9b0f6d9",
+      "statement": "For new Desktop crash reports, the backend keeps a single allowlisted metadata record in MongoDB, with a seven-day TTL and no retained minidump or duplicate native crash event. Legacy storage is not migrated or deleted.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts",
+          "version": "repo-file-v1:sha256:72bd5f341994d4f01f72d0a4c4950fdf3893519a8980c646c64cb980f3ea1f12"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
+          "version": "repo-file-v1:sha256:ac7b98a20a89729e088dae5d0cacb1270d0b3a526a97f994b8379a6f15af8cb9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/crash-reports.mongo.test.ts",
+          "version": "repo-file-v1:sha256:f26ac6a469bf7b46ba54098dbe566feb0f8a676fb19ca017c8c1bcad913cbbee"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
+          "version": "repo-file-v1:sha256:932ade4fb2611163f1e9471b0d3562c8d63dc89030f6cd7b36f22d892d0954ce"
         }
       ]
     }

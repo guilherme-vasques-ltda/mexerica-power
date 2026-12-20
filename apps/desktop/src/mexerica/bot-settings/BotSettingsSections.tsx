@@ -3,6 +3,7 @@ import { BotRuntimeSection } from '../../components/channels/BotRuntimeSection'
 import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
 import { BotAudioToolsSection } from '../voice/BotAudioToolsSection'
+import { BotVoiceCostSection } from '../voice/BotVoiceCostSection'
 import { BotVoiceSection } from '../voice/BotVoiceSection'
 import { BotWhatsappSection } from '../whatsapp/WhatsappSection'
 
@@ -40,6 +41,7 @@ export function BotSettingsSections({
       <BotWhatsappSection teamId={teamId} bot={bot} owned={owned} />
       <BotVoiceSection teamId={teamId} bot={bot} owned={owned} />
       <BotAudioToolsSection teamId={teamId} bot={bot} owned={owned} />
+      <BotVoiceCostSection bot={bot} owned={owned} />
       <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
     </>
   )

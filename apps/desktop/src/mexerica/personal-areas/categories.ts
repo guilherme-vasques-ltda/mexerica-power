@@ -13,6 +13,7 @@ const people: Default[] = [
   { key: 'providers', label: () => t('Service providers|category') },
 ]
 const notes: Default[] = [
+  { key: 'meetings', label: () => t('Meetings|category') },
   { key: 'personal', label: () => t('Personal|category') },
   { key: 'work', label: () => t('Work|category') },
   { key: 'remember', label: () => t('Remember|category') },

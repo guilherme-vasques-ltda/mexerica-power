@@ -14,7 +14,10 @@ export const OFFICIAL_MCP_IDS = [
 
 export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
 
+/** One account of the person. `id` and `name` come only from a server with several accounts. */
 export type OfficialMcpConnection = {
+  id?: string
+  name?: string
   provider: OfficialMcpId
   status: 'active' | 'reconnect' | 'closing'
   scopes: string[]
@@ -28,7 +31,10 @@ export type OfficialMcpProvider = {
   name: string
   available: boolean
   broadOnly: boolean
+  /** The oldest account; the only one a server from before several accounts knows. */
   connection?: OfficialMcpConnection
+  /** Every account, oldest first; present only when the server keeps several per provider. */
+  connections?: OfficialMcpConnection[]
 }
 
 /** What the browser's return finished: the connection, or why it did not. */
@@ -91,7 +97,11 @@ export function parseOfficialMcpConnection(value: unknown): OfficialMcpConnectio
     return null
   }
 
+  const id = typeof row.id === 'string' && /^[a-f0-9]{24}$/u.test(row.id) ? row.id : undefined
+  const name = typeof row.name === 'string' && row.name.trim() !== '' ? row.name : undefined
+
   return {
+    ...(id && name ? { id, name } : {}),
     provider: row.provider,
     status: row.status,
     scopes,
@@ -122,6 +132,15 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
       return []
     }
     const connection = parseOfficialMcpConnection(row.connection)
+    const connections = Array.isArray(row.connections)
+      ? row.connections.flatMap((item) => {
+          const account = parseOfficialMcpConnection(item)
+
+          return account?.id && account.provider === row.id && account.status !== 'closing'
+            ? [account]
+            : []
+        })
+      : undefined
 
     return [
       {
@@ -129,7 +148,11 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
         name: row.name,
         available: row.available,
         broadOnly: row.broadOnly,
-        ...(connection && connection.status !== 'closing' ? { connection } : {}),
+        ...(connections
+          ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }
+          : connection && connection.status !== 'closing'
+            ? { connection }
+            : {}),
       },
     ]
   })
@@ -156,7 +179,6 @@ export function newInitiator(): string {
     .replaceAll('=', '')
 }
 
-/** The sign-in page the server returned, opened only over https. */
 /** The host each provider's sign-in page is on, as the server pins it. */
 const AUTHORIZE_HOST: Record<OfficialMcpId, string> = {
   titanos: 'www.titanos.com.br',
@@ -180,7 +202,8 @@ export function isAuthorizeUrl(id: OfficialMcpId, value: unknown): value is stri
   )
 }
 
-export type OfficialMcpError = 'cancelled' | 'expired' | 'broad_consent' | 'unavailable' | 'failed'
+export type OfficialMcpError =
+  'cancelled' | 'expired' | 'broad_consent' | 'unavailable' | 'too_many' | 'failed'
 
 const ERRORS: Record<string, OfficialMcpError> = {
   access_denied: 'cancelled',
@@ -188,6 +211,7 @@ const ERRORS: Record<string, OfficialMcpError> = {
   official_mcp_not_found: 'expired',
   official_mcp_broad_consent: 'broad_consent',
   official_mcp_unavailable: 'unavailable',
+  official_mcp_too_many: 'too_many',
 }
 
 export const officialMcpError = (code: string | undefined): OfficialMcpError =>

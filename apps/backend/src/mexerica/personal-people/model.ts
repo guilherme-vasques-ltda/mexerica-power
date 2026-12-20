@@ -8,6 +8,9 @@ export const MAX_PEOPLE = 500
 const MAX_DATES = 20
 const MAX_ROUTINES = 20
 
+export const MAX_LOG = 30
+export const MAX_LOG_TEXT = 400
+
 const isLeap = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
@@ -51,6 +54,18 @@ const routine = z
     paused: z.boolean(),
   })
   .strict()
+/** One dated line on a contact: what was learned and, when it came from a chat, which one. */
+const logEntry = z
+  .object({
+    id,
+    at: z.string().datetime(),
+    text: z.string().trim().min(1).max(MAX_LOG_TEXT),
+    sessionId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,128}$/u)
+      .optional(),
+  })
+  .strict()
 const unique = (rows: { id: string }[]) => new Set(rows.map((row) => row.id)).size === rows.length
 
 export const fields = z
@@ -61,6 +76,8 @@ export const fields = z
     contact: z.string().trim().max(200).optional(),
     dates: z.array(namedDate).max(MAX_DATES).refine(unique),
     routines: z.array(routine).max(MAX_ROUTINES).refine(unique),
+    /** Only on servers that announce `personLog`; an older app leaves it out and keeps it. */
+    log: z.array(logEntry).max(MAX_LOG).refine(unique).optional(),
   })
   .strict()
 
@@ -78,6 +95,7 @@ export const operation = z.discriminatedUnion('kind', [
 
 export type Operation = z.infer<typeof operation>
 export type Fields = z.infer<typeof fields>
+export type LogEntry = z.infer<typeof logEntry>
 export type Person = Fields & { id: string; rev: number }
 export type Snapshot = { revision: number; people: Person[] }
 export type Result = { revision: number }

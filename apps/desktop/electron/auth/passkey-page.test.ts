@@ -149,14 +149,19 @@ test('a browser without toJSON still answers with base64url fields', () => {
 })
 
 test('every language the apps ship has the page text', () => {
-  assert.equal(LANGUAGES.length, 10)
+  assert.equal(LANGUAGES.length, 21)
   for (const language of LANGUAGES) {
     for (const value of Object.values(copyFor(language))) assert.ok(value.length > 0, language)
   }
-  assert.equal(pickLanguage('pt-PT'), 'pt-BR')
+  assert.equal(pickLanguage('pt-PT'), 'pt-PT')
+  assert.equal(pickLanguage('pt'), 'pt-BR')
+  assert.equal(pickLanguage('es-AR'), 'es-AR')
+  assert.equal(pickLanguage('es-MX'), 'es')
+  assert.equal(pickLanguage('ur-PK'), 'ur')
   assert.equal(pickLanguage('zh-TW'), 'zh-Hant')
   assert.equal(pickLanguage('zh-CN'), 'zh-Hans')
-  assert.equal(pickLanguage('de-DE'), 'en')
+  assert.equal(pickLanguage('de-DE'), 'de')
+  assert.equal(pickLanguage('sv-SE'), 'en')
   assert.equal(copyFor('pt-BR').go, 'Continuar')
 })
 

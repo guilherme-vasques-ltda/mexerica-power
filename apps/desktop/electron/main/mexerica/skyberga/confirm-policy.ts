@@ -59,8 +59,44 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
-type AxFacts = { role: string; label?: string; title?: string; description?: string }
+export type AxFacts = { role: string; label?: string; title?: string; description?: string }
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
+
+const axText = (value: unknown) =>
+  typeof value === 'string' && value.length <= 1024 ? value : value === undefined ? '' : null
+
+const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description'])
+
+/**
+ * The guard's focus answer: a focused control, or the window when AX says nothing is focused.
+ * An AX error, a missing kind or any other shape is null, which the lock reads as locked.
+ */
+export function focusFacts(value: unknown): AxFacts | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const { focus, role, label, title, description } = value as Record<string, unknown>
+  const names = [axText(label), axText(title), axText(description)]
+
+  if (
+    (focus !== 'control' && focus !== 'none') ||
+    !Object.keys(value).every((key) => FOCUS_KEYS.has(key)) ||
+    typeof role !== 'string' ||
+    !/^AX[A-Za-z]{1,48}$/.test(role) ||
+    names.includes(null)
+  )
+    return null
+  const [l, t, d] = names as string[]
+
+  return { role, ...(l && { label: l }), ...(t && { title: t }), ...(d && { description: d }) }
+}
+
+/** The guard's `--focus` output as text; anything that is not its JSON is null. */
+export function readFocus(output: string): AxFacts | null {
+  try {
+    return focusFacts(JSON.parse(output))
+  } catch {
+    return null
+  }
+}
 
 /** The lock for one raw AX node, read in main before any redaction. */
 export const axLock = ({ role, label, title, description }: AxFacts, place: AxPlace) =>

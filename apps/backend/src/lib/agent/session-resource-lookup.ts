@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- The native Linear resource hook bridges the origin lookup to the Mexerica module. */
 import { ObjectId } from 'mongodb'
 
 import { canPrincipalsUseAllowList } from '@/lib/byos/access'
@@ -10,6 +11,10 @@ import { withLinearAccessToken } from '@/lib/byos/linear-tokens'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import {
+  nativeLinearResourceAllowed,
+  resolveNativeLinearResource,
+} from '@/mexerica/linear/native-resources'
 import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
 import { resourceLinks, agentConversations } from './db'
@@ -31,6 +36,11 @@ export async function resourceCredentialAllowed(
 ) {
   if (!conversation.teamId || !(await getTeamMembership(conversation.userId, conversation.teamId)))
     return false
+  if (
+    resource.provider === 'linear' &&
+    (await nativeLinearResourceAllowed(conversation, resource, actorId))
+  )
+    return true
   const access = await effectiveCredentialAccess(conversation)
   const selected = {
     github: access?.githubInstallationIds,
@@ -109,6 +119,11 @@ export async function resolveResource(
 ): Promise<ResolvedResource> {
   const integrationId = inputIntegrationId(input)
 
+  if (input.provider === 'linear') {
+    const native = await resolveNativeLinearResource(conversation, actorId, input, known)
+
+    if (native) return native
+  }
   if (
     !(await resourceCredentialAllowed(
       conversation,

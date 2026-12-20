@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot réra</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot ra’anga</string>
+    <string name="mexerica_chat_settings_bot_model_config">Modelo ñemboheko</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Mboyve</string>
+    <string name="mexerica_chat_settings_after">Upéi</string>
+    <string name="mexerica_chat_settings_empty">(nandi)</string>
+    <string name="mexerica_chat_settings_expires">Ovaléva %1$s peve.</string>
+    <string name="mexerica_chat_settings_authorize">Oautorisa</string>
+    <string name="mexerica_chat_settings_keep">Eheja oĩháicha</string>
+    <string name="mexerica_chat_settings_executing">Oñemoambue hína…</string>
+    <string name="mexerica_chat_settings_done">Oĩma. Ñemboheko oñemoambue.</string>
+    <string name="mexerica_chat_settings_failed">Ñemoambue ndoikói. Mba’eve noñemoambuéi.</string>
+    <string name="mexerica_chat_settings_refused">Opyta oĩháicha. Mba’eve noñemoambuéi.</string>
+    <string name="mexerica_chat_settings_expired">Ko propuesta opáma. Mba’eve noñemoambuéi.</string>
+    <string name="mexerica_chat_settings_load_failed">Ndaikatúi ojehupi ko ñemoambue.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Nde desisión noñeñongatúi: nde añónte ikatu redesidi.</string>
+    <string name="mexerica_chat_settings_error_not_found">Nde desisión noñeñongatúi: kóva ndaiporivéima.</string>
+    <string name="mexerica_chat_settings_error_decided">Nde desisión noñeñongatúi: kóva ojejapóma.</string>
+    <string name="mexerica_chat_settings_error_busy">Nde desisión noñeñongatúi: oiko ambue ñemoambue. Eha’ã jey sapy’ami rire.</string>
+    <string name="mexerica_chat_settings_error_not_open">Nde desisión noñeñongatúi: ko tarjeta nojepe’avéima.</string>
+    <string name="mexerica_chat_settings_error_changed">Nde desisión noñeñongatúi: ñemboheko oñemoambue. Mba’eve noñemoambuéi.</string>
+    <string name="mexerica_chat_settings_error_failed">Nde desisión noñeñongatúi. Eha’ã jey sapy’ami rire.</string>
+    <string name="mexerica_chat_settings_tool_read">Oñemoñe’ẽ hína ñemboheko</string>
+    <string name="mexerica_chat_settings_tool_propose">Oje’e hína ñemboheko ñemoambue</string>
+    <string name="mexerica_chat_settings_unknown">Ndaikatúi ojeikuaa mba’épa oiko ko ñemoambuégui.</string>
+    <string name="mexerica_chat_settings_other_team">Eipe’a ko ñemongeta aty ehecha hag̃ua ñemoambue.</string>
+    <string name="mexerica_chat_settings_detail_read">Ñemboheko oñemoñe’ẽ.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Ñemoambue oje’e. Ehecha tarjeta remoneĩ hag̃ua.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Ndaikatúi oñemoñe’ẽ ñemboheko.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Ndaikatúi oje’e ñemoambue.</string>
+    <string name="mexerica_chat_settings_check_again">Ejesareko jey</string>
+</resources>

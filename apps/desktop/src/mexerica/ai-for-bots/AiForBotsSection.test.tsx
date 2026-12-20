@@ -24,6 +24,7 @@ notifyManager.setScheduler(queueMicrotask)
 const engines = { enabled: true, checking: false, scanning: false, engines: [] }
 let profiles: unknown[] = []
 const connects: unknown[] = []
+let guideOnServer = false
 
 Reflect.set(dom, 'api', {
   engineEnabled: async () => true,
@@ -50,11 +51,16 @@ Reflect.set(dom, 'api', {
   onMexericaEngineUpdates: () => () => {},
   mexericaEngineUpdatesScan: async () => engines,
   localRuntimeRefresh: async () => null,
+  mexericaBerga: async (_team: string, op: { kind: string }) =>
+    op.kind === 'capabilities'
+      ? { ok: true, value: guideOnServer ? { berga: 1, delegationGuide: 1 } : { berga: 1 } }
+      : { ok: true, value: { team: null, personal: null, canEditTeam: false, maxLength: 2000 } },
 })
 const availability = await import('../availability')
 
 mock.module('../availability', () => ({ ...availability, MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
+mock.module('../../views/settings/useAdminName', () => ({ useAdminName: () => 'Bia' }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
 mock.module('../connect-ai/state', () => ({
   useConnectAiLinks: () => [],
@@ -150,4 +156,51 @@ test('saved Pi connections keep the provider list visible even when a key needs 
     queryClient.clear()
     profiles = []
   }
+})
+
+test('the guide for choosing an AI shows only where the server offers it, and opens as a page', async () => {
+  for (const offered of [false, true]) {
+    guideOnServer = offered
+    queryClient.clear()
+    const container = dom.document.createElement('div')
+    const root = createRoot(container as unknown as HTMLElement)
+
+    try {
+      await act(async () => {
+        root.render(createElement(AiForBotsSection, { teamId: 'team' }))
+        await settle()
+      })
+      if (!offered) {
+        assert.doesNotMatch(container.textContent, /Guide for choosing an AI/)
+        assert.equal(button(container, 'Open the guide'), undefined)
+        continue
+      }
+      assert.match(container.textContent, /Guide for choosing an AI/)
+      const card = [...container.querySelectorAll('h3')].find(
+        (h) => h.textContent === 'Guide for choosing an AI',
+      )?.parentElement
+
+      assert.doesNotMatch(
+        card?.textContent ?? '',
+        /Optional/,
+        'no small caps label above the title',
+      )
+      await act(async () => {
+        button(container, 'Open the guide')?.dispatchEvent(
+          new dom.MouseEvent('click', { bubbles: true }) as unknown as Event,
+        )
+        await settle()
+      })
+      assert.ok(
+        container.querySelector('[data-testid="delegation-guide-page"]'),
+        'a page, not a window',
+      )
+      assert.equal(container.querySelector('[role="dialog"]'), null)
+      assert.match(container.textContent, /Your guide.*Team guide/s)
+    } finally {
+      await act(() => root.unmount())
+    }
+  }
+  guideOnServer = false
+  queryClient.clear()
 })

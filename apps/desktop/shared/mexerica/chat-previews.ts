@@ -4,7 +4,8 @@
 // previews off (/settings); an old server answers 404 and the card keeps the Bot's own title.
 // Maps in chat (MEP-1101) are drawn by the same server (/map) from map tiles it reads itself; a
 // server older than maps has no `maps` switch, and the card then shows only the list of places.
-export type ChatPreviewSettings = { linkPreviews: boolean; maps?: boolean }
+// Visuals in answers: a server older than the `visuals` switch has none to show.
+export type ChatPreviewSettings = { linkPreviews: boolean; maps?: boolean; visuals?: boolean }
 
 export type FetchedLinkPreview = {
   url: string
@@ -32,9 +33,11 @@ export function parseChatPreviewSettings(raw: unknown): ChatPreviewSettings | nu
 
   if (!body || typeof body.linkPreviews !== 'boolean') return null
 
-  return typeof body.maps === 'boolean'
-    ? { linkPreviews: body.linkPreviews, maps: body.maps }
-    : { linkPreviews: body.linkPreviews }
+  return {
+    linkPreviews: body.linkPreviews,
+    ...(typeof body.maps === 'boolean' ? { maps: body.maps } : {}),
+    ...(typeof body.visuals === 'boolean' ? { visuals: body.visuals } : {}),
+  }
 }
 
 /** The switches to change, only those given and only as booleans. */
@@ -44,6 +47,7 @@ export function chatPreviewSettingsPatch(raw: unknown): Partial<ChatPreviewSetti
   return {
     ...(typeof body.linkPreviews === 'boolean' ? { linkPreviews: body.linkPreviews } : {}),
     ...(typeof body.maps === 'boolean' ? { maps: body.maps } : {}),
+    ...(typeof body.visuals === 'boolean' ? { visuals: body.visuals } : {}),
   }
 }
 

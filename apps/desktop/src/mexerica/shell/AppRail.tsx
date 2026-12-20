@@ -52,7 +52,7 @@ export type AppRailProps = SettingsMenuProps &
     people?: { active: boolean; onOpen: () => void }
     notes?: { active: boolean; onOpen: () => void }
     plugins?: { active: boolean; onOpen: () => void }
-    /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
+    /** The Connectors page: whether it is shown, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
   }
 
@@ -112,6 +112,7 @@ export function AppRail({
             people?.active ||
             notes?.active ||
             plugins?.active ||
+            connectors?.open ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
               ? false

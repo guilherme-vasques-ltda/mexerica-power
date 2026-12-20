@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { teams, users } from '@/lib/identity/shared'
+import { ANONYMIZED_AT, REMOVED_PERSON_NAME } from '@/mexerica/removed-person'
 
 /** The valid ObjectIds among `ids`; anything else names no account. */
 function objectIds(ids: readonly string[]): ObjectId[] {
@@ -9,26 +10,35 @@ function objectIds(ids: readonly string[]): ObjectId[] {
   ).map((id) => new ObjectId(id))
 }
 
+type DirectoryUser = { name: string; username: string; avatarURL: string; removed?: true }
+
 /**
  * Display names for user ids, read from the accounts themselves so they are
  * current. Deleted accounts still resolve; an unknown id is left out.
  */
 export async function fetchDirectoryUsers(
   userIds: readonly string[],
-): Promise<Record<string, { name: string; username: string; avatarURL: string }>> {
+): Promise<Record<string, DirectoryUser>> {
   const ids = objectIds(userIds)
 
   if (!ids.length) return {}
   const docs = await users()
-    .find({ _id: { $in: ids } }, { projection: { name: 1, username: 1, avatarURL: 1 } })
+    .find(
+      { _id: { $in: ids } },
+      { projection: { name: 1, username: 1, avatarURL: 1, [ANONYMIZED_AT]: 1 } },
+    )
     .toArray()
-  const out: Record<string, { name: string; username: string; avatarURL: string }> = {}
+  const out: Record<string, DirectoryUser> = {}
 
   for (const doc of docs) {
+    // Mexerica: an anonymized account's random username names no one (MEP-1272).
+    const removed = ANONYMIZED_AT in doc
+
     out[doc._id.toHexString()] = {
-      name: doc.name ?? '',
-      username: doc.username ?? '',
-      avatarURL: doc.avatarURL ?? '',
+      name: removed ? REMOVED_PERSON_NAME : (doc.name ?? ''),
+      username: removed ? '' : (doc.username ?? ''),
+      avatarURL: removed ? '' : (doc.avatarURL ?? ''),
+      ...(removed ? { removed: true as const } : {}),
     }
   }
 

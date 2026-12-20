@@ -65,7 +65,9 @@ export function CatalogConnector({
           }
           className="min-w-0 flex-1 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
         >
-          <span className="block truncate text-[13px] font-medium text-main">{item.name}</span>
+          <span dir="auto" className="block truncate text-[13px] font-medium text-main">
+            {item.name}
+          </span>
           {tag && <span className="mt-0.5 flex">{tag}</span>}
         </button>
         <span

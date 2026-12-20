@@ -1,6 +1,11 @@
-import { DEFAULT_READ_ALOUD_PROVIDERS, DEFAULT_REALTIME_PROVIDERS } from '@/config/mexerica-voice'
+import {
+  DEFAULT_DICTATION_PROVIDERS,
+  DEFAULT_READ_ALOUD_PROVIDERS,
+  DEFAULT_REALTIME_PROVIDERS,
+} from '@/config/mexerica-voice'
 
 import { AUDIO_TOOLS } from './audio-tools/limits'
+import { DICTATION_PROVIDERS, MUSE_TERMS_VERSION } from './dictation'
 
 import {
   GEMINI_BOT_VERSION,
@@ -11,10 +16,12 @@ import {
 } from './relay/protocol'
 
 import type { AudioTool } from './audio-tools/limits'
+import type { DictationProvider } from './dictation'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs'] as const
+/** Meta's key only dictates with Muse here, while dictation offers it. */
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs', 'meta'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
 
 /** The providers that turn voice into text; ElevenLabs only reads aloud here. */
@@ -38,6 +45,8 @@ export const VOICE_IMPLEMENTED: {
   ttsEnds?: Partial<Record<VoiceProvider, Date>>
   /** Providers whose audio tools a Bot may use, on its maker's key. */
   audioTools?: readonly VoiceProvider[]
+  /** Dictation providers beyond \`stt\`, on the person's own key. */
+  dictation?: readonly DictationProvider[]
 } = {
   call: [],
   keys: VOICE_PROVIDERS,
@@ -51,6 +60,7 @@ export const VOICE_IMPLEMENTED: {
   // speech endpoint; the apps read with the device's voice from then on.
   ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },
   audioTools: ['elevenlabs'],
+  dictation: DICTATION_PROVIDERS,
 }
 
 /**
@@ -77,6 +87,13 @@ export function readAloudProviderAllowed(settings: MexericaVoiceSettings, provid
   if (!DEFAULT_READ_ALOUD_PROVIDERS.some((name) => name === provider)) return true
 
   return (settings.readAloudProviders ?? DEFAULT_READ_ALOUD_PROVIDERS).some(
+    (name) => name === provider,
+  )
+}
+
+/** Whether the dictation switch list lets this provider turn the microphone into text. */
+export function dictationProviderAllowed(settings: MexericaVoiceSettings, provider: string) {
+  return (settings.dictationProviders ?? DEFAULT_DICTATION_PROVIDERS).some(
     (name) => name === provider,
   )
 }
@@ -114,6 +131,13 @@ export type VoiceCapabilities = {
   botVoice?: 1
   /** Audio tools a person gives their Bots, per service; absent on servers before them or off. */
   audioTools?: { services: VoiceProvider[]; tools: AudioTool[]; dailyLimit: number }
+  /**
+   * Dictation providers beyond \`stt\`, under /transcription; absent on servers before them or off.
+   * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
+   */
+  dictation?: { providers: DictationProvider[]; museTerms?: number }
+  /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
+  cost?: 1
 }
 
 /**
@@ -146,21 +170,39 @@ export function voiceCapabilities(
   const tts = settings.tts ? withKey(implemented.tts).filter(reads) : []
   const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
   const audio = settings.audioTools ? withKey(implemented.audioTools ?? []) : []
+  const dictates = (provider: string) => dictationProviderAllowed(settings, provider)
+  // Deepgram's key is kept in the transcription vault, sealed the same way as the voice keys.
+  const dictation = settings.stt
+    ? (implemented.dictation ?? [])
+        .filter((p) => (p === 'deepgram' ? implemented.keys.length > 0 : withKey([p]).length > 0))
+        .filter(dictates)
+    : []
 
   return {
     version: 1,
     call,
-    // A key that only reads aloud or runs audio tools is asked for only while it may.
-    keys: implemented.keys.filter(
-      (p) => p !== 'elevenlabs' || tts.includes(p) || audio.includes(p),
+    // A key that only reads aloud, runs audio tools or dictates is asked for only while it may.
+    keys: implemented.keys.filter((p) =>
+      p === 'elevenlabs'
+        ? tts.includes(p) || audio.includes(p) || dictation.includes(p)
+        : p !== 'meta' || dictation.includes(p),
     ),
     realtime,
     tts,
-    stt: settings.stt ? withKey(implemented.stt) : [],
+    stt: settings.stt ? withKey(implemented.stt).filter(dictates) : [],
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
     ...(settings.botVoice ? { botVoice: 1 as const } : {}),
+    ...(settings.cost ? { cost: 1 as const } : {}),
+    ...(dictation.length
+      ? {
+          dictation: {
+            providers: dictation,
+            ...(dictation.includes('meta') ? { museTerms: MUSE_TERMS_VERSION } : {}),
+          },
+        }
+      : {}),
     ...(audio.length
       ? {
           audioTools: {

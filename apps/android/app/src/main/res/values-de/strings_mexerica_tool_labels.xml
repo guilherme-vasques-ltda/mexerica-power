@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Mit Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">Verwenden einer verbundenen App</string>
+    <string name="mexerica_tool_reading_file">Eine Datei lesen</string>
+    <string name="mexerica_tool_editing_file">Bearbeiten einer Datei</string>
+    <string name="mexerica_tool_running_command">Einen Befehl ausführen</string>
+    <string name="mexerica_tool_searching_files">Dateien durchsuchen</string>
+    <string name="mexerica_tool_opening_page">Öffnen einer Webseite</string>
+    <string name="mexerica_tool_searching_web">Suche im Internet</string>
+    <string name="mexerica_tool_running_subtask">Ausführen einer Unteraufgabe</string>
+    <string name="mexerica_tool_updating_todos">Aktualisierung der To-Do-Liste</string>
+    <string name="mexerica_tool_using_tool">Verwendung eines Werkzeugs</string>
+    <string name="mexerica_tool_linear_accounts">Linear-Konten anzeigen</string>
+    <string name="mexerica_tool_linear_search_issues">Linear-Probleme suchen</string>
+    <string name="mexerica_tool_linear_get_issue">Ein Linear-Problem lesen</string>
+    <string name="mexerica_tool_linear_list_comments">Linear-Kommentare lesen</string>
+    <string name="mexerica_tool_linear_my_issues">Meine Linear-Probleme anzeigen</string>
+    <string name="mexerica_tool_linear_team_context">Linear-Team lesen</string>
+    <string name="mexerica_tool_linear_list_projects">Linear-Projekte auflisten</string>
+    <string name="mexerica_tool_linear_get_project">Ein Linear-Projekt lesen</string>
+    <string name="mexerica_tool_linear_list_cycles">Linear-Zyklen auflisten</string>
+    <string name="mexerica_tool_linear_create_issue">Ein Linear-Problem erstellen</string>
+    <string name="mexerica_tool_linear_create_label">Ein Linear-Label erstellen</string>
+    <string name="mexerica_tool_linear_project_update">Projektupdate in Linear veröffentlichen</string>
+    <string name="mexerica_tool_linear_comment">Ein Linear-Problem kommentieren</string>
+    <string name="mexerica_tool_linear_update_issue">Ein Linear-Problem ändern</string>
+    <string name="mexerica_tool_linear_set_status">Status eines Linear-Problems ändern</string>
+    <string name="mexerica_tool_linear_set_labels">Labels eines Linear-Problems ändern</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Linear-Problem verschieben</string>
+    <string name="mexerica_tool_linear_link_pr">Pull Request mit Linear verknüpfen</string>
+    <string name="mexerica_tool_linear_relate_issues">Linear-Probleme verknüpfen</string>
+    <string name="mexerica_tool_linear_link_conversation">Linear-Problem mit Unterhaltung verknüpfen</string>
+</resources>

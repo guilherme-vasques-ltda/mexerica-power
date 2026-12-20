@@ -102,6 +102,10 @@ word for team), never a workspace. "Workspace" is only for a third-party
 service's own workspace, such as Slack, Notion or Linear, and for the local file
 workspace or working directory.
 
+Any new or changed text a person sees ships in all 21 languages the apps
+support. `node scripts/i18n-check.mjs` lists what is missing and helps fill it;
+see "Localization (i18n)" in `README.md`.
+
 Tests for behaviour, not for coverage. A test that would have caught the bug is
 worth more than three that restate the implementation.
 

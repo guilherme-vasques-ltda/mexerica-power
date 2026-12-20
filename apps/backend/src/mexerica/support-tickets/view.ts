@@ -1,5 +1,7 @@
 // What the card and Management read of a report. The card shows its person exactly what leaves;
 // Management shows the admins the ticket, by the person's internal id only.
+import { maskReport } from './mask'
+
 import type { SupportReport } from './store'
 
 export const PLATFORMS = ['macos', 'windows', 'linux', 'ios', 'android', 'cli'] as const
@@ -37,7 +39,9 @@ function cardStatus(report: SupportReport, now: Date) {
 }
 
 /** The card's view: what goes out, and whether it went. */
-export function cardView(report: SupportReport, now: Date) {
+export function cardView(stored: SupportReport, now: Date) {
+  const report = maskReport(stored)
+
   return {
     id: report._id.toHexString(),
     sessionId: report.sessionId,
@@ -55,7 +59,9 @@ export function cardView(report: SupportReport, now: Date) {
 }
 
 /** Management's view of a sent ticket. */
-export function ticketView(report: SupportReport) {
+export function ticketView(stored: SupportReport) {
+  const report = maskReport(stored)
+
   return {
     id: report._id.toHexString(),
     kind: report.kind,

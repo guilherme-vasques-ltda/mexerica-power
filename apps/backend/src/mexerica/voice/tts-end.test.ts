@@ -29,6 +29,7 @@ const on: MexericaVoiceSettings = {
   silenceMaxSeconds: 300,
   maxCalls: 20,
   maxCallsPerPerson: 1,
+  dictationProviders: ['openai', 'google', 'xai'],
 }
 const lastDay = new Date('2027-01-05T23:59:59Z')
 const shutdown = new Date('2027-01-06T00:00:00Z')

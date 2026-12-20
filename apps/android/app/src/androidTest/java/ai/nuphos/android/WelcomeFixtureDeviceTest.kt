@@ -53,15 +53,20 @@ class WelcomeFixtureDeviceTest {
         assertEquals(1, back)
     }
 
-    @Test fun languageMenuListsTheNineShippedLanguages() {
+    @Test fun languageMenuListsTheShippedLanguages() {
         render()
         compose.onNodeWithContentDescription("Language").performClick()
         step()
-        listOf("繁體中文", "简体中文", "日本語", "한국어", "ไทย", "Bahasa Indonesia", "Español", "Français").forEach {
+        listOf(
+            "繁體中文 (台灣)", "简体中文 (中国)", "日本語 (日本)", "한국어 (대한민국)", "ไทย (ประเทศไทย)",
+            "Bahasa Indonesia (Indonesia)", "Español (España)", "Español (Argentina)", "Português (Brasil)", "Português (Portugal)",
+            "Français (France)", "हिन्दी (भारत)", "Italiano (Italia)", "বাংলা (বাংলাদেশ)", "Русский (Россия)",
+            "اردو (پاکستان)", "Avañe'ẽ (Paraguái)", "Deutsch (Deutschland)", "Polski (Polska)", "Українська (Україна)",
+        ).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
-        // "English" is both the current label and a menu row.
-        assertEquals(2, compose.onAllNodesWithText("English").fetchSemanticsNodes().size)
+        // "English (United States)" is both the current label and a menu row.
+        assertEquals(2, compose.onAllNodesWithText("English (United States)").fetchSemanticsNodes().size)
     }
 
     @Test fun artIsDescribedForAccessibility() {

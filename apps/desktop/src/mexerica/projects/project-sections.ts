@@ -1,0 +1,29 @@
+// The sections of a project's page, in order. Geral and Repositórios live in the project's form;
+// every other section is one line below, and the page builds its navigation from this list.
+import { t } from '../../i18n'
+
+import { ProjectFolders } from './ProjectFolders'
+
+import type { ProjectCapabilities } from './client'
+import type { ServerProject } from './contract'
+import type { ComponentType } from 'react'
+
+export type ProjectSectionProps = { teamId: string; project: ServerProject }
+
+export type ProjectSection = {
+  /** Also its anchor on the page: `project-section-<id>`. */
+  id: string
+  label: () => string
+  /** Shown only where the server announces this; none means always. */
+  needs?: keyof ProjectCapabilities
+  /** None for the parts of the form above (Geral, Repositórios). */
+  Section?: ComponentType<ProjectSectionProps>
+}
+
+export const PROJECT_SECTIONS: ProjectSection[] = [
+  { id: 'general', label: () => t('General') },
+  { id: 'repositories', label: () => t('Repositories') },
+  { id: 'folders', label: () => t('Folders'), needs: 'folders', Section: ProjectFolders },
+]
+
+export const sectionAnchor = (id: string) => `project-section-${id}`

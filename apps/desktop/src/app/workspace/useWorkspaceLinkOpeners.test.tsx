@@ -125,13 +125,15 @@ test('a link to a page that lives in Settings keeps Settings open on that page',
   })
 })
 
-test('a Connectors link opens its dialog in view, as Archived opens its chat', async () => {
+test('a Connectors link opens its page in view, as Archived opens its chat', async () => {
   const { openInApp } = await import('./openInApp')
+  const { selectMainPageTab } = await import('./store/workspaceState')
 
   await paneUnderSettings(({ state, store }) => {
     openInApp(`/teams/${TEAM}/connectors`)
 
-    assert.ok(store.getState().connectorsDialog)
+    assert.equal(store.getState().mainPageOpen, true)
+    assert.equal(selectMainPageTab(store.getState())?.active, 'team.integrations')
     assert.equal(state.settingsOpen, false)
   })
 })
