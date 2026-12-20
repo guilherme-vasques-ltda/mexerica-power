@@ -3,6 +3,8 @@
 // person linked one, the conversations of a Capy project. One task, one state, one action.
 import { t } from '../../i18n/index.ts'
 
+import { runtimeHasProjectTools } from './deliverables/summary.ts'
+
 import type { Plan, ExternalThread } from '../plugins/contract'
 import type { ProjectArea } from '../projects/area-contract.ts'
 
@@ -26,7 +28,7 @@ export type AreaTask = {
   /** The person started it: they may instruct or stop it from here. */
   own?: boolean
   sessionId?: string
-  /** The agent's provider id; `mexerica-engine` is the included AI, which has no project tools. */
+  /** The agent's provider id; the included AI has no project tools. */
   agentRuntime?: string
   /** The server project the conversation belongs to; absent outside a project. */
   projectId?: string
@@ -178,7 +180,7 @@ export function sinceLabel(iso: string | null, now = Date.now()): string {
 export function deliverySummarySession(task: AreaTask, projectId: string): string | null {
   if (task.source !== 'native' || task.state !== 'done') return null
   if (!task.sessionId || task.projectId !== projectId) return null
-  if (task.agentRuntime === 'mexerica-engine') return null
+  if (!runtimeHasProjectTools(task.agentRuntime)) return null
 
   return task.sessionId
 }

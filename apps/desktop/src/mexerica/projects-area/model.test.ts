@@ -159,4 +159,9 @@ test('only a done native task in its project, not on the built-in AI, offers a d
   assert.equal(deliverySummarySession({ ...withSession, state: 'working' }, 'p1'), null)
   assert.equal(deliverySummarySession({ ...withSession, source: 'capy' }, 'p1'), null)
   assert.equal(deliverySummarySession({ ...withSession, sessionId: undefined }, 'p1'), null)
+  assert.equal(
+    deliverySummarySession({ ...withSession, agentRuntime: undefined }, 'p1'),
+    null,
+    'a conversation without a Bot runtime has no project tools',
+  )
 })

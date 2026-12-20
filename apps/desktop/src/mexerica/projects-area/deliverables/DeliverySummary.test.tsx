@@ -34,6 +34,7 @@ const started: {
   streamId: string
   sessionId: string
   teamId?: string
+  locale?: string
   messages: { role?: string; parts?: { type?: string; text?: string }[] }[]
 }[] = []
 let capability = 1
@@ -232,6 +233,7 @@ test('a completed task with no guide asks the Bot in its conversation, in the ap
     await settle(() => started.length === 1, 'the message to the Bot')
     assert.equal(started[0]?.sessionId, 's-ask')
     assert.equal(started[0]?.teamId, team)
+    assert.equal(started[0]?.locale, dom.navigator.language)
     assert.equal(started[0]?.messages[0]?.role, 'user')
     assert.equal(
       started[0]?.messages[0]?.parts?.[0]?.text,

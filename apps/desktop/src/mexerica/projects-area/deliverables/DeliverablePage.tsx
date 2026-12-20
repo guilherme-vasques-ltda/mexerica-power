@@ -290,7 +290,7 @@ export function DeliverablePage({
             onEdit={startEdit}
             onRemove={() => remove.mutate(item)}
             onOpenConversation={onOpenConversation}
-            summaryAction={<DeliverableSummaryAction teamId={teamId} item={item} />}
+            summaryAction={<DeliverableSummaryAction teamId={teamId} item={item} size="sm" />}
           />
           <DeliverableBody teamId={teamId} item={item} />
         </>

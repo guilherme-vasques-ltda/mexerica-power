@@ -20,28 +20,22 @@ import {
 } from './summary'
 
 import type { ButtonProps } from '../../../components/ui/button'
-import type { Deliverable } from './contract'
+import type { DeliverableSummary } from './contract'
 import type { AreaTask } from '../model'
 
-export function DeliverySummary({
+type Look = { size?: ButtonProps['size']; variant?: ButtonProps['variant'] }
+
+/** The action itself, for a conversation whose Bot has the deliverables tool. */
+function DeliverySummary({
   teamId,
   projectId,
   sessionId,
-  canAsk,
   size = 'xs',
   variant = 'secondary',
-}: {
-  teamId: string
-  projectId: string
-  sessionId?: string
-  /** The conversation's Bot has the deliverables tool: it belongs to the project and is not the included AI. */
-  canAsk: boolean
-  size?: ButtonProps['size']
-  variant?: ButtonProps['variant']
-}) {
+}: { teamId: string; projectId: string; sessionId: string } & Look) {
   const enabled = useDeliverablesEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
-  const ready = enabled && canAsk && Boolean(sessionId) && Boolean(userId)
+  const ready = enabled && Boolean(userId)
   const guides = useQuery(
     {
       ...deliverablesListQuery(teamId, userId, projectId, { kind: 'walkthrough' }),
@@ -52,7 +46,7 @@ export function DeliverySummary({
   const [asking, setAsking] = useState(false)
   const busy = useRef(false)
 
-  if (!ready || !guides.data || !sessionId) return null
+  if (!ready || !guides.data) return null
   const guide = newestWalkthrough(guides.data, sessionId)
 
   if (guide)
@@ -107,15 +101,21 @@ export function TaskDeliverySummary({
       teamId={summary.teamId}
       projectId={summary.projectId}
       sessionId={sessionId}
-      canAsk
-      size="xs"
       variant="ghost"
     />
   )
 }
 
-/** The summary action in a deliverable's header, when its conversation can have deliverables. */
-export function DeliverableSummaryAction({ teamId, item }: { teamId: string; item: Deliverable }) {
+/** The summary action of a deliverable, in the list and in its header, when its conversation
+ *  can have deliverables. */
+export function DeliverableSummaryAction({
+  teamId,
+  item,
+  ...look
+}: {
+  teamId: string
+  item: Pick<DeliverableSummary, 'kind' | 'projectId' | 'source'>
+} & Look) {
   const sessionId = item.kind === 'walkthrough' ? undefined : item.source.sessionId
   const sessions = useDeliverySessions(teamId, Boolean(sessionId))
 
@@ -125,13 +125,6 @@ export function DeliverableSummaryAction({ teamId, item }: { teamId: string; ite
   if (!conversationCanAskDeliverables(conversation, item.projectId)) return null
 
   return (
-    <DeliverySummary
-      teamId={teamId}
-      projectId={item.projectId}
-      sessionId={sessionId}
-      canAsk
-      size="sm"
-      variant="secondary"
-    />
+    <DeliverySummary teamId={teamId} projectId={item.projectId} sessionId={sessionId} {...look} />
   )
 }

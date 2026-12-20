@@ -65,6 +65,7 @@ test('a conversation can use deliverables only in its project and not on the bui
     false,
   )
   assert.equal(conversationCanAskDeliverables({ ...inProject, kind: 'channel' }, 'p1'), false)
+  assert.equal(conversationCanAskDeliverables({ mexericaProjectId: 'p1' }, 'p1'), false)
   assert.equal(conversationCanAskDeliverables(null, 'p1'), false)
   assert.equal(conversationCanAskDeliverables(undefined, 'p1'), false)
 })

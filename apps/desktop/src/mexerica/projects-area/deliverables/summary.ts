@@ -1,5 +1,6 @@
 // The delivery summary (MEP-1297): the newest walkthrough of a conversation opens in its page;
 // with none, a short translated request goes to the Bot through the app's own message path.
+import { getAgentLocale } from '../../../components/agent/panel/textUtils.ts'
 import { t } from '../../../i18n/index.ts'
 import { conversationProjectId } from '../../projects/sidebar.ts'
 
@@ -26,8 +27,13 @@ export function newestWalkthrough(
     )[0]
 }
 
-/** Whether the conversation's Bot has the deliverables tool: it needs its project and is not
- *  the included AI, which only chats. */
+/** Whether a Bot runtime gets the project tools: one runs the conversation and it is not the
+ *  included AI, which only chats. */
+export const runtimeHasProjectTools = (agentRuntime: unknown): boolean =>
+  typeof agentRuntime === 'string' && agentRuntime !== '' && agentRuntime !== 'mexerica-engine'
+
+/** Whether the conversation's Bot has the deliverables tool: it runs in its project on a Bot
+ *  runtime with project tools. */
 export function conversationCanAskDeliverables(
   conversation: object | null | undefined,
   projectId: string,
@@ -35,8 +41,7 @@ export function conversationCanAskDeliverables(
   if (!conversation) return false
   const row = conversation as { agentRuntime?: unknown; kind?: unknown }
 
-  if (row.kind === 'channel') return false
-  if (row.agentRuntime === 'mexerica-engine') return false
+  if (row.kind === 'channel' || !runtimeHasProjectTools(row.agentRuntime)) return false
 
   return conversationProjectId(conversation) === projectId
 }
@@ -58,6 +63,7 @@ export async function requestDeliverySummary(teamId: string, sessionId: string):
     streamId: crypto.randomUUID(),
     sessionId,
     teamId,
+    locale: getAgentLocale(),
     messages: [
       {
         id: crypto.randomUUID(),
