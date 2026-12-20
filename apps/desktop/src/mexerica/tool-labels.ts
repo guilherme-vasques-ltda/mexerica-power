@@ -3,12 +3,9 @@
 
 import { t } from '../i18n/index.ts'
 
-import { calendarToolLabel } from './agendas/tool-labels.ts'
 import { brandText } from './brand.ts'
-import { calendlyToolLabel } from './calendly/tool-labels.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
-import { linearToolLabel } from './linear/tool-labels.ts'
-import { audioToolLabel } from './voice/audio-tool-labels.ts'
+import { integrationToolLabel } from './integration-tool-labels.ts'
 
 const SERVER = /^[\w-]+$/u
 
@@ -57,12 +54,7 @@ function known(tool: string): string | null {
     case 'render_ui':
       return t('Show a visual block')
     default:
-      return (
-        calendarToolLabel(tool) ??
-        calendlyToolLabel(tool) ??
-        linearToolLabel(tool) ??
-        audioToolLabel(tool)
-      )
+      return integrationToolLabel(tool)
   }
 }
 
