@@ -16,12 +16,13 @@ import { mongoAudioToolsStore } from './audio-tools/store'
 import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
-import { requireVoiceConsent, savedConsent } from './consent'
+import { requireVoiceConsent, requireVoiceOn, requireVoicePerson, savedConsent } from './consent'
 import { mongoVoiceCostDeps, overCapGuard } from './cost/cap'
 import { voiceCostRoutes } from './cost/routes'
 import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { mountMuseTerms, mountMuseTermsRevocation, mongoMuseTermsStore } from './muse-terms'
 import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
 import { mountBergaDrive } from './relay/berga-drive'
@@ -29,6 +30,7 @@ import { mountSpeechRoute } from './speech-route'
 import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
 import { mountTranscriptionRoute } from './transcription-route'
 
+export { requireVoicePerson } from './consent'
 export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
@@ -42,16 +44,6 @@ import type { SpeechChoiceStore } from './speech-voices'
 import type { DictationDeps } from './transcription-route'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
-
-/** Only a person signed in to an app; a CLI token, a Bot or a task's run token cannot. */
-export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>(
-  async (c, next) => {
-    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
-      throw new AppError(403, 'session_required', 'Open the app to use voice')
-    }
-    await next()
-  },
-)
 
 /** The voice routes as they are mounted, each with the signed-in person. */
 export type VoiceApp = Hono<{ Variables: AuthVariables }>
@@ -112,10 +104,8 @@ export function createMexericaVoiceRoutes(
   deps: VoiceRouteDeps = defaultDeps(),
 ) {
   const app: VoiceApp = new Hono<{ Variables: AuthVariables }>()
-  const requireEnabled = createMiddleware(async (_c, next) => {
-    if (!settings.enabled) throw new AppError(404, 'not_found', 'Voice is not available')
-    await next()
-  })
+  const museTerms = deps.museTerms ?? mongoMuseTermsStore()
+  const requireEnabled = requireVoiceOn(settings)
   const providerOf = (value: string): VoiceProvider => {
     if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
 
@@ -159,6 +149,7 @@ export function createMexericaVoiceRoutes(
 
     return c.body(null, 204)
   })
+  mountMuseTermsRevocation(app, museTerms, requireAuth, requireVoicePerson)
   app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
   const refuseWhileDeleting = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
@@ -267,6 +258,9 @@ export function createMexericaVoiceRoutes(
   app.post('/keys/:provider/test', requireEnabled, async (c) => {
     const userId = c.get('userId')
     const provider = providerOf(c.req.param('provider'))
+
+    if (provider === 'meta' && !offer()?.keys.includes(provider))
+      throw new AppError(404, 'not_found', 'Unknown voice provider')
     const stored = await deps.store.get(userId, provider)
 
     if (!stored) throw new AppError(404, 'voice_key_missing', 'No key saved for this provider')
@@ -286,8 +280,15 @@ export function createMexericaVoiceRoutes(
 
   mountSpeechRoute(app, settings, deps, { offer, providerOf, account, markIfRefused })
   mountRealtimeRoutes(app, settings, deps)
+  mountMuseTerms(
+    app,
+    requireEnabled,
+    () => offer()?.dictation?.providers.includes('meta') === true,
+    museTerms,
+  )
   mountTranscriptionRoute(app, settings, deps, {
     offer,
+    museTerms,
     guard: requireEnabled,
     reserve: (userId) =>
       deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),

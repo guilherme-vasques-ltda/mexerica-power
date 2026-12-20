@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">关于 Mexerica</string>
+    <string name="mexerica_about_version">版本</string>
+    <string name="mexerica_about_version_unavailable">无法获取版本</string>
+    <string name="mexerica_about_copy">复制版本号</string>
+    <string name="mexerica_about_copied">已复制版本号</string>
+    <string name="mexerica_about_copy_failed">无法复制。请选中版本号手动复制。</string>
+    <string name="mexerica_about_open_failed">无法打开链接。请重试。</string>
+    <string name="mexerica_about_help">帮助</string>
+    <string name="mexerica_about_policies">政策</string>
+    <string name="mexerica_about_downloads">下载</string>
+    <string name="mexerica_about_documentation">文档</string>
+    <string name="mexerica_about_website">网站</string>
+    <string name="mexerica_about_terms">服务条款</string>
+    <string name="mexerica_about_privacy">隐私政策</string>
+    <string name="mexerica_about_security">安全</string>
+    <string name="mexerica_about_subprocessors">子处理者</string>
+    <string name="mexerica_about_license">许可证</string>
+    <string name="mexerica_about_notices">版权声明</string>
+    <string name="mexerica_about_art_license">美术素材许可</string>
+    <string name="mexerica_about_desktop">适用于 Mac、Windows 和 Linux 的应用</string>
+    <string name="mexerica_about_ios_beta">iPhone 和 iPad 测试版</string>
+    <string name="mexerica_about_ios_beta_note">TestFlight 测试版，名额有限</string>
+    <string name="mexerica_about_chrome">Chrome 扩展程序</string>
+    <string name="mexerica_about_policy_note">这些是产品的政策。你的个人隐私选项仍在应用设置中。</string>
+</resources>

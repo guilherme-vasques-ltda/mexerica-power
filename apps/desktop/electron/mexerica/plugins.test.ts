@@ -56,7 +56,10 @@ test('T3 OAuth token is used only in main HTTP request; renderer gets snapshot',
   assert.deepEqual(events[1], ['oauth', 'https://env.t3coderelay.com/mcp'])
   const request = events[2] as unknown[]
 
-  assert.deepEqual(request.slice(0, 2), ['POST', '/mexerica-plugins/team'])
+  assert.deepEqual(request.slice(0, 2), [
+    'POST',
+    '/mexerica-plugins/team?services=capy,devin,cursor,paradev,t3,cloudroom',
+  ])
   assert.equal((request[2] as { token: string }).token, 'oauth-secret')
   assert.equal(request[4], account)
 })

@@ -157,17 +157,19 @@ function validValue(schema: Fields, value: unknown): boolean {
     if (!visit(depth)) return false
     if (node.type === 'object') {
       const fields = plainRecord(data)
-      const properties = node.properties as Record<string, Fields>
+      const properties = node.properties as Partial<Record<string, Fields>>
 
       return Boolean(
         fields &&
         ((node.required as string[] | undefined) ?? []).every((key) =>
           Object.hasOwn(fields, key),
         ) &&
-        Object.entries(fields).every(
-          ([key, child]) =>
-            Object.hasOwn(properties, key) && check(properties[key], child, depth + 1),
-        ),
+        Object.entries(fields).every(([key, child]) => {
+          if (!Object.hasOwn(properties, key)) return false
+          const property = properties[key]
+
+          return property !== undefined && check(property, child, depth + 1)
+        }),
       )
     }
     if (node.type === 'array') {

@@ -96,9 +96,15 @@ test('each new refusal reads as its own sentence, never the provider text', () =
 })
 
 test('only the notice whose text this app shows can be accepted here', () => {
+  assert.equal(MUSE_TERMS_VERSION, 2)
   assert.equal(museTermsStep({ version: MUSE_TERMS_VERSION, accepted: false }), 'ask')
   assert.equal(museTermsStep({ version: MUSE_TERMS_VERSION, accepted: true }), 'ready')
   assert.equal(museTermsStep({ version: MUSE_TERMS_VERSION + 1, accepted: true }), 'upgrade')
+})
+
+test('an acceptance of the first notice never counts, even from a server that still asks for it', () => {
+  assert.equal(museTermsStep({ version: 1, accepted: true }), 'server')
+  assert.equal(museTermsStep({ version: 1, accepted: false }), 'server')
   assert.deepEqual(parseMuseTerms({ version: 1, accepted: 'yes' }), { version: 1, accepted: false })
   assert.throws(() => parseMuseTerms({ accepted: true }))
 })

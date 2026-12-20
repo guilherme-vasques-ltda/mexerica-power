@@ -45,7 +45,7 @@ type ModelAlias = {
   validUntil?: string
 }
 
-type Modality = 'text' | 'image' | 'audio' | 'video' | 'document' | 'data' | 'vector'
+export type Modality = 'text' | 'image' | 'audio' | 'video' | 'document' | 'data' | 'vector'
 type MediaPart = {
   modality: Modality
   via: 'native' | 'hosted-tool' | 'local-transform' | 'produced-attachment'
@@ -137,6 +137,7 @@ export type ModelUsage = Readonly<{
 export type ModelProfile = Readonly<{
   schemaVersion: typeof MODEL_PROFILE_SCHEMA_VERSION
   identity: ModelIdentity
+  canonicalModel?: string
   revision: string
   displayName: string
   reviewedAt: string

@@ -56,6 +56,7 @@ export async function renderUi<T>(
   const values = {
     window: Object.assign(dom, { api }),
     document: dom.document,
+    localStorage: dom.localStorage,
     navigator: dom.navigator,
     HTMLElement: dom.HTMLElement,
     HTMLInputElement: dom.HTMLInputElement,
@@ -69,7 +70,6 @@ export async function renderUi<T>(
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
     getComputedStyle: dom.getComputedStyle.bind(dom),
     IS_REACT_ACT_ENVIRONMENT: true,
-    localStorage: dom.localStorage,
   }
   const descriptors = new Map(
     Object.keys(values).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),

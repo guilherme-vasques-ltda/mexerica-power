@@ -12,6 +12,7 @@ export const REPLY_FAILURE_REASONS = [
   'timeout',
   'opencode_config',
   'no_model',
+  'chat_model_incompatible',
   'unknown',
 ] as const
 
@@ -24,6 +25,7 @@ type Hint = { cause?: string; reason?: string }
 const PATTERNS: [FailureReason, RegExp][] = [
   ['opencode_config', /could not validate the effective opencode configuration/i],
   ['no_model', /no model chosen: connect an ai or choose a model/i],
+  ['chat_model_incompatible', /^This model does not support chat\. Choose another model\.$/m],
   [
     'tools',
     /no endpoints found[^\n]*tool|does not support tool|tool (?:use|calling) is not supported|tools? (?:are|is) not supported/i,

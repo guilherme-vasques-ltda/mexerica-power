@@ -41,4 +41,5 @@
     <string name="reply_failed_opencode_config">Mexerica на этом компьютере устарела. Обновите приложение.</string>
     <string name="reply_failed_no_model">Модель не выбрана. Подключите ИИ или выберите модель для этого Bot.</string>
     <string name="reply_failed_unknown">Bot не смог ответить.</string>
+    <string name="reply_failed_chat_model_incompatible">Эта модель не поддерживает общение в чате. Выберите другую модель.</string>
 </resources>

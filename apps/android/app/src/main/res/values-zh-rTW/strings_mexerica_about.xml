@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">關於 Mexerica</string>
+    <string name="mexerica_about_version">版本</string>
+    <string name="mexerica_about_version_unavailable">無法取得版本</string>
+    <string name="mexerica_about_copy">複製版本號</string>
+    <string name="mexerica_about_copied">已複製版本號</string>
+    <string name="mexerica_about_copy_failed">無法複製。請選取版本號後手動複製。</string>
+    <string name="mexerica_about_open_failed">無法開啟連結。請再試一次。</string>
+    <string name="mexerica_about_help">說明</string>
+    <string name="mexerica_about_policies">政策</string>
+    <string name="mexerica_about_downloads">下載</string>
+    <string name="mexerica_about_documentation">文件</string>
+    <string name="mexerica_about_website">網站</string>
+    <string name="mexerica_about_terms">服務條款</string>
+    <string name="mexerica_about_privacy">隱私權政策</string>
+    <string name="mexerica_about_security">安全性</string>
+    <string name="mexerica_about_subprocessors">次處理者</string>
+    <string name="mexerica_about_license">授權條款</string>
+    <string name="mexerica_about_notices">著作權聲明</string>
+    <string name="mexerica_about_art_license">美術素材授權</string>
+    <string name="mexerica_about_desktop">適用於 Mac、Windows 和 Linux 的 App</string>
+    <string name="mexerica_about_ios_beta">iPhone 和 iPad 測試版</string>
+    <string name="mexerica_about_ios_beta_note">TestFlight 測試版，名額有限</string>
+    <string name="mexerica_about_chrome">Chrome 擴充功能</string>
+    <string name="mexerica_about_policy_note">這些是產品的政策。你的個人隱私選項仍在 App 設定中。</string>
+</resources>

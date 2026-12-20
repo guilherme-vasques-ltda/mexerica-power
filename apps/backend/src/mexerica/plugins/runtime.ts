@@ -12,7 +12,7 @@ import { internalBot } from '@/mexerica/drive/turn-audience'
 import { botAudience } from './audience'
 import { missing, providers } from './contract'
 import { paradev, t3 } from './mcp'
-import { capy, cursor, devin } from './rest'
+import { capy, cloudroom, cursor, devin } from './rest'
 import { allowed } from './service'
 import { mongoStore } from './store'
 
@@ -61,7 +61,7 @@ async function notify(who: Audience, id: string, text: string) {
 
 export const services: Services = {
   store: mongoStore,
-  adapters: { capy, devin, cursor, paradev, t3 },
+  adapters: { capy, devin, cursor, paradev, t3, cloudroom },
   identify,
   notify,
   audience: botAudience,
