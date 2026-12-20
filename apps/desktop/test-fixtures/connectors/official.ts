@@ -77,7 +77,8 @@ export const officialMocks = (params: URLSearchParams) => {
         return
       }
       const number = list.length + 1
-      const name = `${officialMcpName(provider)}${number > 1 ? ` ${number}` : ''}`
+      const service = officialMcpName(provider)
+      const name = number > 1 ? `${service} ${String(number)}` : service
       const connection = account((++sequence).toString(16).padStart(24, '0'), name, [], provider)
 
       list.push(connection)
