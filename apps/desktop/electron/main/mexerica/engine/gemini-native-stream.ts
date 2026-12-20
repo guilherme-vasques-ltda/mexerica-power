@@ -1,4 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import { parseSseEvent } from '../../../agent/stream-errors.ts'
+import { containsProviderKey } from '../compatible-provider-response.ts'
+
+import { geminiUsage } from './gemini-native-usage.ts'
+
+import type { GeminiPostUsage } from './gemini-native-usage.ts'
 
 export const geminiFailure = () => new Error('Gemini native turn unavailable')
 
@@ -13,7 +20,6 @@ export type GeminiPart = Readonly<Record<string, unknown>>
 export type GeminiCall = { name: string; args: Record<string, unknown>; id?: string }
 type Receive = {
   model: (model: string) => void
-  text: (value: string) => void
   current: () => void
 }
 
@@ -97,7 +103,7 @@ function readParts(content: unknown) {
   return parts as GeminiPart[]
 }
 
-function collectPart(part: GeminiPart, calls: GeminiCall[], show: (text: string) => void) {
+function collectPart(part: GeminiPart, calls: GeminiCall[], text: string[]) {
   if (
     (part.thoughtSignature !== undefined && typeof part.thoughtSignature !== 'string') ||
     (part.thought !== undefined && typeof part.thought !== 'boolean') ||
@@ -112,7 +118,7 @@ function collectPart(part: GeminiPart, calls: GeminiCall[], show: (text: string)
   }
   if (part.text !== undefined) {
     if (typeof part.text !== 'string') throw geminiFailure()
-    if (part.thought !== true && part.text) show(part.text)
+    if (part.thought !== true && part.text) text.push(part.text)
   }
 }
 
@@ -136,37 +142,41 @@ function completedCandidate(item: Record<string, unknown> | undefined) {
   if (typeof reason === 'string' && reason !== 'FINISH_REASON_UNSPECIFIED') return reason
 }
 
-export async function readGeminiStream(response: Response, signal: AbortSignal, receive: Receive) {
+async function readGeminiStream(
+  response: Response,
+  signal: AbortSignal,
+  receive: Receive,
+  key: string,
+) {
   const body = geminiBody(response)
   const parts: GeminiPart[] = []
   const calls: GeminiCall[] = []
-  const pending: string[] = []
+  const text: string[] = []
   let reportedModel: string | undefined
   let finish: string | undefined
   let usage: Record<string, unknown> | undefined
 
-  const show = (text: string) => {
-    signal.throwIfAborted()
-    if (reportedModel) receive.text(text)
-    else pending.push(text)
-  }
   const confirmModel = (value: unknown) => {
     if (value === undefined) return
     if (!modelId(value) || (reportedModel && reportedModel !== value)) throw geminiFailure()
     receive.model(value)
     reportedModel = value
-    for (const text of pending.splice(0)) show(text)
   }
 
   for await (const event of events(body, signal)) {
     receive.current()
-    if (!object(event) || event.error !== undefined) throw geminiFailure()
+    if (
+      !object(event) ||
+      event.error !== undefined ||
+      containsProviderKey(JSON.stringify(event), key)
+    )
+      throw geminiFailure()
     confirmModel(event.modelVersion)
     const item = candidate(event)
 
     if (item && finish) throw geminiFailure()
     for (const part of readParts(item?.content)) {
-      collectPart(part, calls, show)
+      collectPart(part, calls, text)
       parts.push(part)
     }
     finish ??= completedCandidate(item)
@@ -176,7 +186,95 @@ export async function readGeminiStream(response: Response, signal: AbortSignal, 
   return {
     parts,
     calls,
+    text,
     complete: finish === 'STOP' && reportedModel !== undefined,
     usage: finish && reportedModel ? usage : undefined,
+  }
+}
+
+type UsageReporter = (result: GeminiPostUsage) => void
+
+function reportUsage(onUsage: UsageReporter | undefined, result: GeminiPostUsage) {
+  try {
+    void Promise.resolve(onUsage?.(result)).catch(() => null)
+  } catch {
+    return
+  }
+}
+
+export async function postGemini({
+  transport,
+  signal,
+  url,
+  body,
+  key,
+  check,
+  dispatched,
+  onUsage,
+}: Readonly<{
+  transport: typeof fetch
+  signal: AbortSignal
+  url: string
+  body: string
+  key: string
+  check: (returned?: string) => void
+  dispatched: () => void
+  onUsage?: UsageReporter
+}>) {
+  if (containsProviderKey(body, key)) throw geminiFailure()
+  const id = randomUUID()
+  const dispatchedAt = Date.now()
+  let modelId: string | undefined
+  let outcome: GeminiPostUsage['outcome'] = 'failed'
+  let usage: ReturnType<typeof geminiUsage> = {}
+
+  try {
+    dispatched()
+    const response = await transport(url, {
+      method: 'POST',
+      signal,
+      redirect: 'error',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: {
+        accept: 'text/event-stream',
+        'content-type': 'application/json',
+        'x-goog-api-key': key,
+      },
+      body,
+    })
+
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => null)
+      throw geminiFailure()
+    }
+    const result = await readGeminiStream(
+      response,
+      signal,
+      {
+        current: () => check(modelId),
+        model: (returned) => {
+          modelId = returned
+          check(returned)
+        },
+      },
+      key,
+    )
+
+    check(modelId)
+    usage = geminiUsage(result.usage)
+    outcome = result.complete ? 'completed' : 'incomplete'
+    if (!result.complete) throw geminiFailure()
+
+    return { parts: result.parts, calls: result.calls, text: result.text, modelId }
+  } finally {
+    reportUsage(onUsage, {
+      id,
+      route: 'google-generate-content',
+      dispatchedAt,
+      ...(modelId !== undefined && { modelId }),
+      outcome: signal.aborted ? 'cancelled' : outcome,
+      ...usage,
+    })
   }
 }

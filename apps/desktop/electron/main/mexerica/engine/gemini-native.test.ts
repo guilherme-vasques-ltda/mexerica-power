@@ -24,7 +24,7 @@ const used = {
   totalTokenCount: 60,
 }
 
-test('streams visible Unicode, preserves opaque parts, and returns two named functions in one continuation', async (t) => {
+test('decodes visible Unicode, preserves opaque parts, and returns two named functions in one continuation', async (t) => {
   const { host, id: engineId } = setup(t)
   const output: string[] = []
   const ran: string[] = []
@@ -77,7 +77,7 @@ test('streams visible Unicode, preserves opaque parts, and returns two named fun
           frame([second], true, { usageMetadata: used }),
         )
       }
-      assert.deepEqual(output, ['Olá '])
+      assert.deepEqual(output, [])
       assert.deepEqual(body.contents.slice(1), [
         { role: 'model', parts: [{ text: 'Olá ' }, thought, first, second] },
         {

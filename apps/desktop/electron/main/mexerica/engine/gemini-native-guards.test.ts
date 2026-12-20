@@ -216,3 +216,118 @@ test('a second function round carries both original signatures and each result o
   assert.equal(index, 3)
   assert.deepEqual(ran, ['one', 'two'])
 })
+
+test('Gemini rejects reflected fixture credentials before visible text or tool approval', async (t) => {
+  const cases = ['whole text', 'split SSE', 'tool arguments', 'split continuation'] as const
+
+  for (const variant of cases)
+    await t.test(variant, async (subtest) => {
+      const { host, id } = setup(subtest)
+      const text: string[] = []
+      const first = credential.slice(0, -6)
+      const last = credential.slice(-6)
+      let posts = 0
+      let approvals = 0
+      let runs = 0
+      const action = tool(
+        'one',
+        async ({ version, key, name }) => {
+          runs++
+
+          return {
+            version,
+            key,
+            name,
+            outcome: 'returned',
+            output: 'text',
+            value: 'fixture result',
+          }
+        },
+        true,
+      )
+      const native = createGeminiNativeTurn({
+        model,
+        access,
+        tools: [
+          {
+            ...action,
+            definition: {
+              ...action.definition,
+              inputSchema: {
+                type: 'object',
+                properties: { value: { type: 'string' } },
+                additionalProperties: false,
+              },
+            },
+          },
+        ],
+        authorizeTool: () => true,
+        approval: ({ version, key, name }) => {
+          approvals++
+
+          return { version, key, name, decision: 'granted' }
+        },
+        async transport() {
+          posts++
+          if (variant === 'whole text') return stream(frame([{ text: credential }, call], true))
+          if (variant === 'split SSE')
+            return stream(frame([{ text: first }]), frame([{ text: last }, call], true))
+          if (variant === 'tool arguments')
+            return stream(
+              frame(
+                [{ ...call, functionCall: { ...call.functionCall, args: { value: credential } } }],
+                true,
+              ),
+            )
+
+          return posts === 1
+            ? stream(frame([{ text: first }, call], true))
+            : stream(frame([{ text: last }], true))
+        },
+      })
+
+      await host.connect(id, { ...config, model, baseUrl }, credential)
+      await assert.rejects(
+        host.turnWithToolExchange(
+          id,
+          { ...request, text: (part) => text.push(part) },
+          native.adapter,
+        ),
+        /Gemini/,
+      )
+      const continued = variant === 'split continuation'
+
+      assert.equal(text.length, 0)
+      assert.equal(approvals, continued ? 1 : 0)
+      assert.equal(runs, continued ? 1 : 0)
+      assert.equal(posts, continued ? 2 : 1)
+    })
+})
+
+test('Gemini does not place the fixture credential from a tool result in a continuation body', async (t) => {
+  const { host, id } = setup(t)
+  let posts = 0
+  let ran = false
+  const native = createGeminiNativeTurn({
+    model,
+    access,
+    tools: [
+      tool('one', async ({ version, key, name }) => {
+        ran = true
+
+        return { version, key, name, outcome: 'returned', output: 'text', value: credential }
+      }),
+    ],
+    authorizeTool: () => true,
+    async transport() {
+      posts++
+
+      return stream(frame([call], true))
+    },
+  })
+
+  await host.connect(id, { ...config, model, baseUrl }, credential)
+  await assert.rejects(host.turnWithToolExchange(id, request, native.adapter), /Gemini/)
+  assert.equal(ran, true)
+  assert.equal(posts, 1)
+})
