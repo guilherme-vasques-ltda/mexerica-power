@@ -7,9 +7,13 @@ import {
   readCatastropheGuard,
 } from '../../../shared/mexerica/approval-default.ts'
 
-import { resolveDefaultPermissionMode } from './mode.ts'
+import { APPROVAL_NOTICE_KEY, resolveDefaultPermissionMode } from './mode.ts'
 
-const empty = { getItem: () => null, setItem: () => undefined }
+// Never picked, and the one-time notice is on record.
+const empty = {
+  getItem: (key: string) => (key === APPROVAL_NOTICE_KEY ? '1' : null),
+  setItem: () => undefined,
+}
 const server = (answer: () => Promise<unknown>) => {
   const asked: string[] = []
 

@@ -7,6 +7,7 @@ import {
   nextTaskProjectId,
   takeNextTaskWorkspace,
 } from '../../../lib/taskProjects.ts'
+import { confirmedModeApi } from '../../../mexerica/approval-default/confirm.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -170,7 +171,9 @@ export function runStartChatWith(
       filePaths: deferredUpload?.filePaths ?? [],
       ...(userMsg.turnKind ? { turnKind: userMsg.turnKind } : {}),
     })
-    void window.api
+    void confirmedModeApi(window.api, () =>
+      setBypassBySession((prev) => ({ ...prev, [sessionId]: false })),
+    )
       .agentStart({
         streamId: sId,
         sessionId,

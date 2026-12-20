@@ -20,6 +20,7 @@ for (const [key, value] of Object.entries(browser))
 
 const { ActionApprovalSection } = await import('./ActionApprovalSection')
 const { catastropheGuardQuery } = await import('./useApprovalDefault')
+const { APPROVAL_NOTICE_KEY } = await import('./mode')
 const { PERMISSION_MODE_KEY } = await import('../../lib/permissionMode')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
@@ -51,6 +52,7 @@ async function pick(label: string) {
 }
 
 test('with the check and no pick, it shows Approve automatically and saves Ask first', async () => {
+  dom.localStorage.setItem(APPROVAL_NOTICE_KEY, '1')
   const { container, root } = await render(true)
   const trigger = container.querySelector('[role="combobox"]') as HTMLElement
 

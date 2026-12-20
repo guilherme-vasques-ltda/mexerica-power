@@ -1,6 +1,10 @@
 // MEP-1411: the mode new conversations start in when the person never picked one. The pick
 // itself stays where the composer keeps it (lib/permissionMode.ts), so a saved choice wins.
-import { PERMISSION_MODE_KEY, writeDefaultPermissionMode } from '../../lib/permissionMode.ts'
+import {
+  onDefaultPermissionModeWritten,
+  PERMISSION_MODE_KEY,
+  writeDefaultPermissionMode,
+} from '../../lib/permissionMode.ts'
 
 import type { PermissionMode } from '../../lib/permissionMode.ts'
 
@@ -11,7 +15,8 @@ export const APPROVAL_NOTICE_KEY = 'mexerica.approvalDefaultNotice'
 
 /**
  * A saved pick wins. Nothing saved: automatic approval when the server checks destructive
- * commands, asking first otherwise. A storage that cannot be read asks first.
+ * commands and the notice is on record, asking first otherwise. A storage that cannot be read
+ * asks first.
  */
 export function resolveDefaultPermissionMode(
   storage: ModeStorage,
@@ -20,11 +25,21 @@ export function resolveDefaultPermissionMode(
   try {
     const stored = storage.getItem(PERMISSION_MODE_KEY)
 
-    if (stored === null) return guarded ? 'bypass' : 'auto'
+    if (stored === null) return guarded && noticeRecorded(storage) ? 'bypass' : 'auto'
 
     return stored === 'bypass' ? 'bypass' : 'auto'
   } catch {
     return 'auto'
+  }
+}
+
+/** Nothing saved turns into automatic approval only once the notice is on record, so a storage
+ * that cannot keep the notice asks first. */
+export function noticeRecorded(storage: ModeStorage): boolean {
+  try {
+    return storage.getItem(APPROVAL_NOTICE_KEY) !== null
+  } catch {
+    return false
   }
 }
 
@@ -42,18 +57,8 @@ export function takeApprovalNotice(storage: ModeStorage, guarded: boolean): bool
   }
 }
 
-const listeners = new Set<() => void>()
+/** Settings' pick: saved where the composer reads it; every open composer follows. */
+export const saveDefaultPermissionMode = writeDefaultPermissionMode
 
-/** Settings' pick: saved where the composer reads it, and every open composer follows. */
-export function saveDefaultPermissionMode(storage: ModeStorage, mode: PermissionMode): void {
-  writeDefaultPermissionMode(storage, mode)
-  for (const listener of listeners) listener()
-}
-
-export function onDefaultPermissionModeSaved(listener: () => void): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
-}
+/** Any pick, from Settings or from a composer. */
+export const onDefaultPermissionModeSaved = onDefaultPermissionModeWritten

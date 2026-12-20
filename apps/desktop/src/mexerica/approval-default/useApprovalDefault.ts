@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { requestSettingsSection } from '../settings-link/openSettings'
 
+import { onCatastropheGuardRevalidated } from './confirm'
 import {
   ACTION_APPROVAL_SECTION,
   onDefaultPermissionModeSaved,
@@ -37,31 +38,38 @@ export function useCatastropheGuard(): boolean {
 
 let noticeShown = false
 
-/** The composer's default follows the server's answer and Settings, and the one-time notice shows. */
+/** The composer's default follows the server's answer and every pick, and the one-time notice shows. */
 export function useApprovalDefault(apply: (mode: PermissionMode) => void): void {
+  const user = useCurrentUser()
   const guarded = useCatastropheGuard()
+
+  useEffect(
+    () =>
+      onCatastropheGuardRevalidated((answer) =>
+        queryClient.setQueryData(catastropheGuardQuery(user?.id).queryKey, answer),
+      ),
+    [user?.id],
+  )
 
   useEffect(() => {
     const sync = () => apply(resolveDefaultPermissionMode(localStorage, guarded))
 
+    if (!noticeShown && takeApprovalNotice(localStorage, guarded)) {
+      noticeShown = true
+      toast.info(
+        t('Actions are now approved automatically'),
+        t('Dangerous commands still ask for confirmation. You can change this in Settings.'),
+        {
+          action: {
+            label: t('Open Settings'),
+            onClick: () => requestSettingsSection(ACTION_APPROVAL_SECTION),
+          },
+          timeoutMs: 0,
+        },
+      )
+    }
     sync()
 
     return onDefaultPermissionModeSaved(sync)
   }, [apply, guarded])
-
-  useEffect(() => {
-    if (noticeShown || !takeApprovalNotice(localStorage, guarded)) return
-    noticeShown = true
-    toast.info(
-      t('Actions are now approved automatically'),
-      t('Dangerous commands still ask for confirmation. You can change this in Settings.'),
-      {
-        action: {
-          label: t('Open Settings'),
-          onClick: () => requestSettingsSection(ACTION_APPROVAL_SECTION),
-        },
-        timeoutMs: 0,
-      },
-    )
-  }, [guarded])
 }
