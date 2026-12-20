@@ -255,5 +255,12 @@ export function usePastedSecretGuard(
     />
   )
 
-  return { hold, dialog, chips, onPaste, clearPending }
+  return {
+    hold,
+    dialog,
+    chips,
+    onPaste,
+    clearPending,
+    hasSecretDraft: pending.length > 0 || held !== null,
+  }
 }

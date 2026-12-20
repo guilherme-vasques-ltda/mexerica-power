@@ -80,7 +80,7 @@ function main(options: Side = {}) {
   const bridge = createMemoryBridge(session, { now: () => FIXTURE_NOW })
   const store = createMemorySettingsBridge({ enabled: true, ...settings })
   const reads: ((value: unknown) => void)[] = []
-  const state = { slowRead: false, hold: false }
+  const state = { slowRead: false, hold: false, screenSettings: 0 }
   const focus = new Set<(target?: unknown) => void>()
   const raw = {
     session: bridge,
@@ -102,6 +102,11 @@ function main(options: Side = {}) {
               'read' in options ? Promise.resolve(options.read) : memory.getSnapshot(),
             onSnapshot: memory.onSnapshot,
             onCaption: memory.onCaption,
+            openScreenSettings: () => {
+              state.screenSettings++
+
+              return Promise.resolve()
+            },
             command: (command: Command) => {
               sent.push(command)
               if (state.hold) return new Promise((resolve) => held.push(resolve))
@@ -121,6 +126,8 @@ function main(options: Side = {}) {
     store,
     reads,
     focus,
+    /** How many times the panel asked main to open the Screen Recording list. */
+    screenSettings: () => state.screenSettings,
     /** From now on main takes its time to answer a read of Settings. */
     slowReads() {
       state.slowRead = true
@@ -527,7 +534,7 @@ test('the Live button ends Live with one click, and leaves the session alone', a
   assert.deepEqual(hud.notices(), [])
 })
 
-test('each of the seven pauses says its reason and that microphone and screen are paused', async () => {
+test('each of the nine pauses says its reason and that microphone and screen are paused', async () => {
   for (const reason of LIVE_PAUSE_REASONS) {
     const side = main({ live: paused(reason) })
     const hud = await mount(side)
@@ -541,7 +548,13 @@ test('each of the seven pauses says its reason and that microphone and screen ar
       hud.one('[data-live-paused-media]')?.textContent,
       'Microphone and screen are paused. Nothing is being sent.',
     )
-    assert.match(hud.text(), /Live does not come back on its own\./)
+    assert.match(
+      hud.text(),
+      reason === 'screen_permission'
+        ? /Live comes back on its own once you allow it\./
+        : /Live does not come back on its own\./,
+      reason,
+    )
     // Nothing is shown as live, and there is nothing to mute or interrupt.
     assert.deepEqual(hud.media(), [], reason)
     assert.equal(hud.one('[data-live-state]'), null)
@@ -554,6 +567,38 @@ test('each of the seven pauses says its reason and that microphone and screen ar
     assert.deepEqual(types(side), [], reason)
     await hud.unmount()
   }
+})
+
+test('without the Screen Recording grant, the pause opens that list and says Live comes back alone', async () => {
+  const side = main({ live: paused('screen_permission') })
+  const hud = await mount(side)
+
+  assert.deepEqual(hud.notices(), ['paused'])
+  assert.match(hud.text(), /Live paused: Screen Recording is off/)
+  assert.equal(hud.button('Continue Live'), undefined)
+  await hud.click('Open Screen Recording')
+  assert.equal(side.screenSettings(), 1)
+  // Opening the list sends no Live command: main goes on by itself once the grant is given.
+  assert.deepEqual(types(side), [])
+  await hud.unmount()
+})
+
+test('a start that a pause stopped shows only the pause, not a second notice', async () => {
+  const side = main({
+    settings: { liveConfig: configs.openai, liveConsent: true },
+    answer: () => {
+      side.memory.publish({ ...paused('screen_permission'), revision: 50 })
+
+      return { ok: false, error: 'live_screen_unavailable' }
+    },
+  })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  await hud.click('Turn Live on')
+  assert.deepEqual(hud.notices(), ['paused'])
+  assert.equal(hud.one('[data-live-error]'), null)
+  await hud.unmount()
 })
 
 test('a pause never lifts on its own: going on is a click, and a new start of the same stream', async () => {

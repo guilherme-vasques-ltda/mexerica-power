@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_next_prompt_use">Użyj</string>
+    <string name="mexerica_next_prompt_dismiss">Odrzuć</string>
+    <string name="mexerica_next_prompt_options">Opcje sugestii</string>
+    <string name="mexerica_next_prompt_show_here">Pokazuj na tym urządzeniu</string>
+    <string name="mexerica_next_prompt_generate_here">Generuj w tym Zadaniu</string>
+    <string name="mexerica_next_prompt_hide_hint">Ukrycie dotyczy tylko Ciebie na tym urządzeniu. Nie zmienia tego, co widzą inni, ani nie zmniejsza użycia AI.</string>
+    <string name="mexerica_next_prompt_off_hint">Wyłączenie generowania zatrzymuje nowe sugestie dla wszystkich w tym Zadaniu.</string>
+    <string name="mexerica_next_prompt_off">Sugestie następnej wiadomości są wyłączone w tym Zadaniu.</string>
+    <string name="mexerica_next_prompt_turn_on">Włącz</string>
+    <string name="mexerica_next_prompt_saving">Zapisuję…</string>
+    <string name="mexerica_next_prompt_dismissed">Sugestia odrzucona.</string>
+    <string name="mexerica_next_prompt_hidden">Sugestie ukryte na tym urządzeniu. Możesz je ponownie pokazać w Ustawieniach.</string>
+    <string name="mexerica_next_prompt_turned_on">Sugestie włączone w tym Zadaniu.</string>
+    <string name="mexerica_next_prompt_turned_off">Sugestie wyłączone w tym Zadaniu.</string>
+    <string name="mexerica_next_prompt_failed">Nie udało się zmienić sugestii w tym Zadaniu. Spróbuj ponownie.</string>
+    <string name="mexerica_next_prompt_setting">Pokazuj sugerowaną następną wiadomość w Zadaniach na tym urządzeniu.</string>
+</resources>

@@ -11,6 +11,7 @@ import {
   runClaudeCodePreviewPrompt,
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/codex-turn-failure'
+import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { consumeTurnUsage } from '@/lib/claude-code-preview/preview-agent-update'
 import {
   createPreviewAssistantPartAccumulator,
@@ -408,7 +409,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   pauses.abort()
   if (wait && !receipt.accepted) throw new Error('The runtime did not acknowledge the held message')
   await receipt.accepted
-  await prepared.openPromptSuggestion()
+  if (!restricted && (await prompt).stopReason === 'end_turn' && !isEmptyTurnText(acc.text))
+    await prepared.openPromptSuggestion()
   try {
     await finishPreviewTurn({
       ...args,

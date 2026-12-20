@@ -12,6 +12,7 @@ import {
   useConversationLifecycleActions,
 } from '../../mexerica/conversation-lifecycle/queries'
 import { SnoozeUntilDialog } from '../../mexerica/conversation-lifecycle/SnoozeUntilDialog'
+import { useTaskCompletionMenu } from '../../mexerica/conversation-lifecycle/taskCompletion'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
 import { fromInlineStart, towardInlineStart } from '../../mexerica/shell/inline-direction'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
@@ -105,6 +106,7 @@ export const Sidebar = memo(function Sidebar({
     onBotArchiveSelect: chatShown && sidebarPage === 0 ? onSelect : undefined,
   })
   const { setState: setLifecycleState } = useConversationLifecycleActions(teamId)
+  const taskCompletion = useTaskCompletionMenu(teamId)
   const archiveGate = useConversationArchiveGate(teamId, archiveChat)
   const [snoozeTarget, setSnoozeTarget] = useState<string | null>(null)
   const changeLifecycle = (sessionId: string, change: ConversationLifecycleChange) => {
@@ -337,6 +339,7 @@ export const Sidebar = memo(function Sidebar({
           lifecycleEnabled={lifecycle.enabled}
           onLifecycleState={changeLifecycle}
           onPickSnoozeTime={setSnoozeTarget}
+          taskCompletion={taskCompletion}
         />
       )}
     </>

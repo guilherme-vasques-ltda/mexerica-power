@@ -90,6 +90,7 @@ export type TeamSession = {
   reattaching?: TeamPreviewClient
   reattached?: Promise<boolean>
   turnKey?: string
+  nextPromptExecutionId?: string
   turnOrigin?: AgentSessionOrigin
   handoffAdoptionId?: string
   activeTurn?: {
@@ -151,8 +152,7 @@ export function closeAutonomousTranscript(
   return true
 }
 
-// ACP requires a cwd, but OpenAB ignores it: the agent runs in the runtime's
-// `working_dir` (/workspace), or a conversation's chosen workspace via _meta.
+// ACP requires a cwd; OpenAB uses its working_dir or the conversation workspace in _meta instead.
 export const RUNTIME_CWD = '/workspace'
 
 export const MAX_PREVIEW_CONVERSATION_ID_LENGTH = 200

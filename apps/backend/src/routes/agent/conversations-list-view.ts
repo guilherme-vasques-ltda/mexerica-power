@@ -25,6 +25,7 @@ import { sessionDesktops, withDesktops } from '@/lib/claude-code-preview/session
 import { READY_FOR_NEXT_MESSAGE } from '@/lib/claude-code-preview/session-execution-state'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadsBySessionIds } from '@/lib/slack/agent-bot'
+import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 
 type ListedConversation = Record<string, unknown> & { userId: string; sessionId: string }
 
@@ -101,6 +102,7 @@ export async function serializeConversationList<T extends ListedConversation>(
   conversations: T[],
   viewer: Parameters<typeof serializeConversationForViewer>[1],
   teamId: string | undefined,
+  taskCompletion = false,
 ): Promise<Record<string, unknown>[]> {
   const sessionIds = conversations.map((conversation) => conversation.sessionId)
   const slackThreadsPromise: Promise<SlackAgentThreadSummary[]> = getSlackAgentThreadsBySessionIds(
@@ -162,6 +164,13 @@ export async function serializeConversationList<T extends ListedConversation>(
   const bots = conversations.filter(
     (conversation) => conversation.avatar && conversation.kind !== 'channel',
   )
+  const lifecycleByIndex = taskCompletion
+    ? Promise.all(
+        conversations.map((row) =>
+          viewerLifecycle(row as unknown as AgentConversation, viewer.id, true),
+        ),
+      )
+    : undefined
   const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     Promise.all(
@@ -197,6 +206,8 @@ export async function serializeConversationList<T extends ListedConversation>(
       : [],
   ])
 
+  const lifecycles = await lifecycleByIndex
+
   return conversations.map((conversation, index) => {
     const run = activeRuns[index]
     const runtimeState = withRunChannels(
@@ -219,6 +230,7 @@ export async function serializeConversationList<T extends ListedConversation>(
           answering[index],
         ),
       ),
+      ...(lifecycles ? { lifecycle: lifecycles[index] } : {}),
       linkedResources: [
         ...(threadResources.get(conversation.sessionId) ?? []),
         ...((conversation.linkedResources as unknown[] | undefined) ?? []),
