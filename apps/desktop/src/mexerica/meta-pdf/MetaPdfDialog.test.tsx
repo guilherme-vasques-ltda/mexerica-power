@@ -31,6 +31,7 @@ let view: MetaPdfConnectionView
 let proof: unknown
 let previewed: (input: { question: string }) => Promise<unknown>
 let ran: () => Promise<unknown>
+let tested: () => Promise<unknown>
 
 const offer = (patch: Partial<MetaPdfOffer> = {}): MetaPdfOffer => ({
   approvalId: 'approval-1',
@@ -57,6 +58,11 @@ function reset() {
   proof = proven()
   previewed = async () => ({ ok: true, value: offer() })
   ran = async () => ({ ok: true, value: answer })
+  tested = async () => {
+    proof = proven()
+
+    return { ok: true, value: proof }
+  }
   for (const key of Object.keys(calls)) delete calls[key]
 }
 reset()
@@ -81,12 +87,7 @@ const api: MetaPdfWindowApi = {
 
     return { ok: true, value: null }
   },
-  test: async (value) => {
-    log('test', value)
-    proof = proven()
-
-    return { ok: true, value: proof as never }
-  },
+  test: async (value) => log('test', value, tested() as never),
   available: async (value) => log('available', value, proof as never),
   preview: async (input) => log('preview', input, previewed(input) as never),
   run: async (input) => log('run', input, ran() as never),
@@ -297,6 +298,65 @@ test('a failed run is not repeated and does not claim nothing was sent', async (
   await click('Send to Meta')
   assert.match(text(), /may already have reached Meta/u)
   assert.match(text(), /not sent again/u)
+  assert.equal(calls.run?.length, 1)
+})
+
+const lost = {
+  'a new host that cannot tell': async () => ({ ok: false, issue: 'delivery_unknown' }),
+  'an older host that says failed': async () => ({ ok: false, issue: 'failed' }),
+  'an older host that says unavailable': async () => ({ ok: false, issue: 'unavailable' }),
+  'an older host that says cancelled': async () => ({ ok: false, issue: 'cancelled' }),
+  'a raw error or a lost answer': async () => {
+    throw new Error('IPC closed')
+  },
+  'an answer of an unknown shape': async () => ({ ok: false, issue: 'something_new' }),
+}
+
+for (const [name, failure] of Object.entries(lost)) {
+  test(`after Send, ${name} may have reached Meta and is not repeated`, async () => {
+    ran = failure
+    await show()
+    await type('textarea', question)
+    await click('Choose PDF and review')
+    await click('Send to Meta')
+    assert.match(text(), /The PDF may already have reached Meta\. It was not sent again\./u)
+    assert.doesNotMatch(text(), /Nothing was sent|Nothing more was sent|Try again/u)
+    assert.equal(button('Send to Meta'), undefined)
+    assert.equal(calls.run?.length, 1)
+  })
+
+  test(`after the test, ${name} may have charged and is not repeated`, async () => {
+    proof = null
+    tested = failure
+    await show()
+    await click('Test connection')
+    assert.match(
+      text(),
+      /The test may have reached Meta and made a charge\. It was not sent again\./u,
+    )
+    assert.doesNotMatch(text(), /Nothing was sent|Nothing more was sent|Try again/u)
+    assert.equal(calls.test?.length, 1)
+    assert.equal(body.querySelector('textarea'), null)
+  })
+}
+
+test('a test refused at its confirmation says nothing was sent', async () => {
+  proof = null
+  tested = async () => ({ ok: false, issue: 'consent_required' })
+  await show()
+  await click('Test connection')
+  assert.match(text(), /not approved, so nothing was sent/u)
+  assert.doesNotMatch(text(), /may have reached Meta/u)
+})
+
+test('a Send refused at its confirmation goes back to the review', async () => {
+  ran = async () => ({ ok: false, issue: 'consent_required' })
+  await show()
+  await type('textarea', question)
+  await click('Choose PDF and review')
+  await click('Send to Meta')
+  assert.match(text(), /Review it again/u)
+  assert.doesNotMatch(text(), /may already have reached Meta/u)
   assert.equal(calls.run?.length, 1)
 })
 

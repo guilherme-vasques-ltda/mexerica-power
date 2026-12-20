@@ -9,8 +9,7 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { QUESTION_LIMIT } from './api'
 import { limitsText, metaPdfIssueText } from './copy'
 
-import type { MetaPdfIssue } from '../../../shared/mexerica/meta-pdf'
-import type { MetaPdfAvailability } from './api'
+import type { MetaPdfAvailability, MetaPdfShownIssue } from './api'
 
 /** The question; the PDF itself is picked in the system window, never in this one. */
 export function MetaPdfAsk({
@@ -26,7 +25,7 @@ export function MetaPdfAsk({
   access: MetaPdfAvailability
   question: string
   preparing: boolean
-  issue?: MetaPdfIssue
+  issue?: MetaPdfShownIssue
   onChange: (question: string) => void
   onManage: () => void
   onCancel: () => void

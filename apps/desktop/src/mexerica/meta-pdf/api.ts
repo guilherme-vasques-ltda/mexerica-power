@@ -7,13 +7,15 @@ import type {
   MetaPdfDestination,
   MetaPdfIssue,
   MetaPdfOffer,
-  MetaPdfReply,
   MetaPdfResult,
   MetaPdfWindowApi,
 } from '../../../shared/mexerica/meta-pdf'
 
 export type { MetaPdfAvailability, MetaPdfWindowApi }
 export type MetaPdfConfigured = Extract<MetaPdfConnectionView, { status: 'configured' }>
+/** The host's issues plus `delivery_unknown`: a failure after the request may have left for Meta. */
+export type MetaPdfShownIssue = MetaPdfIssue | 'delivery_unknown'
+export type MetaPdfAnswer<T> = { ok: true; value: T } | { ok: false; issue: MetaPdfShownIssue }
 
 const METHODS = [
   'connection',
@@ -25,7 +27,7 @@ const METHODS = [
   'run',
   'discard',
 ] as const
-const ISSUES: ReadonlySet<unknown> = new Set<MetaPdfIssue>([
+const ISSUES: ReadonlySet<unknown> = new Set<MetaPdfShownIssue>([
   'unavailable',
   'invalid_media',
   'protected_pdf',
@@ -34,6 +36,7 @@ const ISSUES: ReadonlySet<unknown> = new Set<MetaPdfIssue>([
   'consent_required',
   'cancelled',
   'failed',
+  'delivery_unknown',
 ])
 
 export const QUESTION_LIMIT = 4000
@@ -53,15 +56,23 @@ export function metaPdfApi(): MetaPdfWindowApi | null {
 }
 
 /** A host answer as the window trusts it: a strange value is a failure, never a success. */
-export function answerOf<T>(raw: unknown, valid: (value: unknown) => value is T): MetaPdfReply<T> {
+export function answerOf<T>(raw: unknown, valid: (value: unknown) => value is T): MetaPdfAnswer<T> {
   const body = record(raw)
 
   if (body?.ok === true && valid(body.value)) return { ok: true, value: body.value }
   if (body?.ok === false && ISSUES.has(body.issue))
-    return { ok: false, issue: body.issue as MetaPdfIssue }
+    return { ok: false, issue: body.issue as MetaPdfShownIssue }
 
   return { ok: false, issue: 'failed' }
 }
+
+/**
+ * After a test or a Send left the window, only a refused confirmation is known to stop before
+ * Meta. Any other failure, a raw error or a lost answer, from a new host or an older one, may
+ * have reached Meta.
+ */
+export const afterDispatch = (issue: MetaPdfShownIssue): MetaPdfShownIssue =>
+  issue === 'consent_required' ? issue : 'delivery_unknown'
 
 export const anything = (_: unknown): _ is unknown => true
 

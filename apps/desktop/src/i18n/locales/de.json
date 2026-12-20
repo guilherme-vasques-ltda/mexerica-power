@@ -9074,6 +9074,7 @@
   "The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.": "Die Mexerica-Tools konnten nicht gestartet werden. Überprüfe die Proxy- (HTTPS_PROXY) und Zertifikatseinstellungen (NODE_EXTRA_CA_CERTS) der KI und versuche es dann erneut.",
   "The OAuth grant reports no scopes — reconnect the account to re-authorize.": "Der OAuth-Zuschuss meldet keine Bereiche – verbindest du das Konto erneut, um es erneut zu autorisieren.",
   "The PDF may already have reached Meta. It was not sent again.": "Das PDF ist vielleicht schon bei Meta angekommen. Es wurde nicht erneut gesendet.",
+  "The test may have reached Meta and made a charge. It was not sent again.": "Der Test ist vielleicht bei Meta angekommen und hat Kosten verursacht. Wir haben ihn nicht erneut gesendet.",
   "The S3 address of your region, like https://s3-us-east-1.mamutecloud.com.": "Die S3-Adresse deiner Region, z. B. https://s3-us-east-1.mamutecloud.com.",
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "Der öffentliche Endpunkt des TKE-Clusters verfügt über eine CIDR-Zulassungsliste, die deine aktuelle IP nicht enthält – füge sie unter {path} hinzu.",
   "The TRN of the role you created in step 2.": "Der TRN der Rolle, die du in Schritt 2 erstellt hast.",

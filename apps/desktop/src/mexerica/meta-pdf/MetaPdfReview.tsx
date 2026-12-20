@@ -7,7 +7,8 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { ceilingText, coverageText, metaPdfIssueText, sizeText } from './copy'
 
-import type { MetaPdfIssue, MetaPdfOffer } from '../../../shared/mexerica/meta-pdf'
+import type { MetaPdfOffer } from '../../../shared/mexerica/meta-pdf'
+import type { MetaPdfShownIssue } from './api'
 import type { ReactNode } from 'react'
 
 export function Row({
@@ -57,7 +58,7 @@ export function MetaPdfReview({
 }: {
   offer: MetaPdfOffer
   running: boolean
-  issue?: MetaPdfIssue
+  issue?: MetaPdfShownIssue
   now?: () => number
   onBack: () => void
   onReviewAgain: () => void

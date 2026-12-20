@@ -1,23 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { answerOf, anything, isAvailability, isConnectionView, isResult, offerFor } from './api'
+import {
+  afterDispatch,
+  answerOf,
+  anything,
+  isAvailability,
+  isConnectionView,
+  isResult,
+  offerFor,
+} from './api'
 
 import type {
   MetaPdfConnectionView,
-  MetaPdfIssue,
   MetaPdfOffer,
   MetaPdfResult,
 } from '../../../shared/mexerica/meta-pdf'
-import type { MetaPdfAvailability, MetaPdfWindowApi } from './api'
+import type { MetaPdfAvailability, MetaPdfShownIssue, MetaPdfWindowApi } from './api'
 
 export type MetaPdfPhase =
   | { kind: 'loading' }
-  | { kind: 'account'; issue?: MetaPdfIssue; busy?: 'connect' | 'test' | 'revoke' }
-  | { kind: 'ask'; issue?: MetaPdfIssue; preparing?: boolean }
-  | { kind: 'review'; offer: MetaPdfOffer; issue?: MetaPdfIssue }
+  | { kind: 'account'; issue?: MetaPdfShownIssue; busy?: 'connect' | 'test' | 'revoke' }
+  | { kind: 'ask'; issue?: MetaPdfShownIssue; preparing?: boolean }
+  | { kind: 'review'; offer: MetaPdfOffer; issue?: MetaPdfShownIssue }
   | { kind: 'running'; offer: MetaPdfOffer }
   | { kind: 'result'; offer: MetaPdfOffer; result: MetaPdfResult }
-  | { kind: 'stopped'; issue: MetaPdfIssue }
+  | { kind: 'stopped'; issue: MetaPdfShownIssue }
 
 const call = async <T>(work: () => Promise<T>, fallback: T) => {
   try {
@@ -29,7 +36,8 @@ const call = async <T>(work: () => Promise<T>, fallback: T) => {
 
 /**
  * Connection, proof, review and one run of exactly what was reviewed. A late answer after Back,
- * a new step or closing is dropped; a run whose answer is lost is never repeated.
+ * a new step or closing is dropped; a test or run whose answer is lost is never repeated
+ * and never reported as not sent.
  */
 export function useMetaPdfFlow(
   teamId: string,
@@ -50,7 +58,7 @@ export function useMetaPdfFlow(
   }, [api, teamId])
 
   const refresh = useCallback(
-    async (issue?: MetaPdfIssue) => {
+    async (issue?: MetaPdfShownIssue) => {
       const mine = ++turn.current
       const raw = await call(() => api.connection(teamId), { status: 'unavailable' } as const)
       const view: MetaPdfConnectionView = isConnectionView(raw) ? raw : { status: 'unavailable' }
@@ -100,7 +108,7 @@ export function useMetaPdfFlow(
     const result = answerOf(await call(() => api.test(teamId), null), isAvailability)
 
     if (mine !== turn.current) return
-    await refresh(result.ok ? undefined : result.issue)
+    await refresh(result.ok ? undefined : afterDispatch(result.issue))
   }, [api, refresh, teamId])
 
   const revoke = useCallback(async () => {
@@ -164,9 +172,9 @@ export function useMetaPdfFlow(
 
     if (mine !== turn.current) return
     if (result.ok) setPhase({ kind: 'result', offer, result: result.value })
-    else if (result.issue === 'consent_required')
+    else if (afterDispatch(result.issue) === 'consent_required')
       setPhase({ kind: 'review', offer, issue: 'consent_required' })
-    else setPhase({ kind: 'stopped', issue: result.issue })
+    else setPhase({ kind: 'stopped', issue: 'delivery_unknown' })
   }, [api, drop, now, phase, teamId])
 
   const back = useCallback(() => {

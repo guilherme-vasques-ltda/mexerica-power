@@ -9074,6 +9074,7 @@
   "The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.": "Umi tembipuru Mexerica ndaikatúi oñepyrũ. Ehecháke tembipuru AI proxy (HTTPS_PROXY) ha kuatia’atã (NODE_EXTRA_CA_CERTS) ñemboheko, upéi eñeha’ã jey.",
   "The OAuth grant reports no scopes — reconnect the account to re-authorize.": "Pe OAuth ñeme’ẽ omombe’u ndaiporiha ámbito — embojoaju jey cuenta eautorisa jey hag̃ua.",
   "The PDF may already have reached Meta. It was not sent again.": "PDF ikatu oguahẽma Meta-pe. Ndojemondojeýi.",
+  "The test may have reached Meta and made a charge. It was not sent again.": "Pe ñeha’ã ikatu og̃uahẽ Meta-pe ha ojapo peteĩ jehepyme’ẽ. Ndoromondói jey.",
   "The S3 address of your region, like https://s3-us-east-1.mamutecloud.com.": "Pe S3 dirección nde región rehegua, https://s3-us-east-1.mamutecloud.com-icha.",
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "TKE clúster punto paha público oguereko peteĩ CIDR permitido lista ndoikéiva nde IP ko’ag̃agua — emoĩ {path} guýpe.",
   "The TRN of the role you created in step 2.": "Pe TRN pe rol remoheñóiva’ekue paso 2-pe.",

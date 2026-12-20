@@ -1,7 +1,8 @@
 import { metaPdfLimits } from '../../../shared/mexerica/meta-pdf'
 import { locale, t } from '../../i18n'
 
-import type { MetaPdfCoverage, MetaPdfIssue } from '../../../shared/mexerica/meta-pdf'
+import type { MetaPdfCoverage } from '../../../shared/mexerica/meta-pdf'
+import type { MetaPdfShownIssue } from './api'
 
 /** The most a reading may cost, rounded up to the cent so it never shows less. */
 export const ceilingText = (micros: number, language: string = locale) =>
@@ -37,13 +38,14 @@ export const coverageText = ({ textThrough, visualThrough }: MetaPdfCoverage) =>
   })
 
 /** After Send only a refused review is known to stop before the PDF leaves; anything else may have reached Meta. */
-export function metaPdfRunIssueText(issue: MetaPdfIssue): string {
+export function metaPdfRunIssueText(issue: MetaPdfShownIssue): string {
   if (issue === 'consent_required') return metaPdfIssueText(issue)
 
   return t('The PDF may already have reached Meta. It was not sent again.')
 }
 
-export function metaPdfIssueText(issue: MetaPdfIssue): string {
+/** Outside a run, a delivery that may have happened is the voluntary test. */
+export function metaPdfIssueText(issue: MetaPdfShownIssue): string {
   switch (issue) {
     case 'unavailable':
       return t('Reading PDFs with Meta is not available right now. Nothing was sent.')
@@ -63,5 +65,7 @@ export function metaPdfIssueText(issue: MetaPdfIssue): string {
       return t('Cancelled. Nothing more was sent.')
     case 'failed':
       return t('Could not finish this. Try again.')
+    case 'delivery_unknown':
+      return t('The test may have reached Meta and made a charge. It was not sent again.')
   }
 }
