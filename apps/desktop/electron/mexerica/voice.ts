@@ -226,14 +226,15 @@ export const voiceChannels = {
     prompt?: string,
     reserve?: unknown,
     requestId?: unknown,
+    language?: unknown,
   ) => {
     const id = areaText(requestId)
 
-    return id && reserveRevision(reserve)
+    return id
       ? speakFor(id, (stop) =>
-          transcribeWithProvider(account, provider, file, prompt, reserve, stop),
+          transcribeWithProvider(account, provider, file, prompt, reserve, stop, language),
         )
-      : transcribeWithProvider(account, provider, file, prompt)
+      : transcribeWithProvider(account, provider, file, prompt, reserve, undefined, language)
   },
   'mexerica:transcribeOnServer': (
     _e: unknown,
@@ -241,7 +242,14 @@ export const voiceChannels = {
     teamId: string,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
-  ) => transcribeOnServer(account, teamId, file, prompt),
+    requestId?: unknown,
+  ) => {
+    const id = areaText(requestId)
+
+    return id
+      ? speakFor(id, (stop) => transcribeOnServer(account, teamId, file, prompt, stop))
+      : transcribeOnServer(account, teamId, file, prompt)
+  },
   'mexerica:transcribeAsNuphos': (
     _e: unknown,
     account: string,

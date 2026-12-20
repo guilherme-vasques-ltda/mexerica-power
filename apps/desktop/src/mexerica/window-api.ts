@@ -261,6 +261,7 @@ type MexericaBridge = AiBridge & {
     prompt?: string,
     reserveRevision?: string,
     requestId?: string,
+    language?: string,
   ): Promise<{ text: string; language: string | null; reserveUsed?: true }>
   /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
   mexericaTranscribeOnServer(
@@ -268,6 +269,7 @@ type MexericaBridge = AiBridge & {
     teamId: string,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
+    requestId?: string,
   ): Promise<{ text: string; language: string | null }>
   /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
   mexericaTranscribeAsNuphos(

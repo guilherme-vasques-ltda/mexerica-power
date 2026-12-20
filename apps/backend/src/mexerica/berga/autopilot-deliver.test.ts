@@ -114,6 +114,7 @@ function makeHarness(overrides: Partial<DeliverDeps> = {}) {
       findConversation: () => Promise.resolve(conv),
       externalLinks: () => Promise.resolve(new Set()),
       hasFullAccess: () => Promise.resolve(false),
+      hasTodoLoginWait: () => Promise.resolve(false),
       activeRuns: () => Promise.resolve(['idle']),
       queueState: () => Promise.resolve('idle'),
       readRecentMessages: () => Promise.resolve(msgs),

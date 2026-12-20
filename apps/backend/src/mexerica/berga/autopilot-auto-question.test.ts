@@ -124,6 +124,7 @@ function harness(
       externalLinks: () => Promise.resolve(new Set()),
       activeRuns: () => Promise.resolve(['idle']),
       hasFullAccess: () => Promise.resolve(false),
+      hasTodoLoginWait: () => Promise.resolve(false),
       queueState: () => Promise.resolve('idle'),
       readRecentMessages: () => Promise.resolve(messages),
       readOwnerSpan: () => Promise.resolve(span === undefined ? messages : span),
@@ -156,6 +157,21 @@ const grant = () =>
     },
     daytime,
   )
+
+test('an open todo that needs sign-in stops an automatic reply, even to an otherwise safe question', async () => {
+  const { deps, state, audits } = harness('Should I continue with the next step?')
+
+  await expect(
+    deliverAutopilotReply(
+      scope,
+      proposal._id,
+      { mode: 'auto', authorization: grant(), reply },
+      { ...deps, gate: { ...deps.gate, hasTodoLoginWait: async () => true } },
+    ),
+  ).rejects.toMatchObject({ code: 'berga_autopilot_todo_login_required' })
+  expect(state.launched).toBe(0)
+  expect(audits.at(-1)?.detailCode).toBe('berga_autopilot_todo_login_required')
+})
 
 describe('the agent question an autonomous reply would answer', () => {
   test('a plain question passes; risky, structural or secret-bearing ones do not', () => {

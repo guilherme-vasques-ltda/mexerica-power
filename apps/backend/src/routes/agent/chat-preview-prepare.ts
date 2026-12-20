@@ -23,6 +23,7 @@ import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
+import { todoNeedsLogin } from '@/lib/agent/todos'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
@@ -485,9 +486,13 @@ export async function preparePreviewTurn(
       })
     },
     openPromptSuggestion: () =>
-      openConversationPromptSuggestion(sessionId, teamId, requestId).catch((err: unknown) => {
-        traceAgentChatError('agent.chat.prompt_suggestion_open.error', err, args.run.trace, {})
-      }),
+      todoNeedsLogin(teamId, sessionId, args.userId)
+        .then((waiting) => {
+          if (!waiting) return openConversationPromptSuggestion(sessionId, teamId, requestId)
+        })
+        .catch((err: unknown) => {
+          traceAgentChatError('agent.chat.prompt_suggestion_open.error', err, args.run.trace, {})
+        }),
   }
 }
 
