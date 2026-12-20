@@ -218,6 +218,7 @@ chat_sources=(
   nuphos-ios/Models/Team.swift \
   nuphos-ios/Services/SignInSessions.swift \
   nuphos-ios/Services/NuphosAPI.swift \
+  nuphos-ios/Mexerica/TaskCompletionAPI.swift \
   nuphos-ios/Services/WorkspaceAPI.swift \
   nuphos-ios/Services/Chat/OpenQuestions.swift \
   nuphos-ios/Services/BotFaces.swift \
@@ -246,7 +247,7 @@ chat_sources=(
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"

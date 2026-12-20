@@ -23,12 +23,14 @@ import { withRunChannels } from '@/lib/claude-code-preview/runtime-execution-sna
 import { readRuntimeStates } from '@/lib/claude-code-preview/runtime-state-store'
 import { withSessionDesktops } from '@/lib/claude-code-preview/session-desktops'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
+import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
+import { taskCompletionListing } from '@/mexerica/task-completion/list'
 
 import { serializeTimelineEvents, timelineEventUserIds } from './conversation-timeline'
 import {
@@ -75,9 +77,6 @@ agent.get('/conversations', async (c) => {
   if (!teamId) {
     throw new AppError(403, 'forbidden', 'You are not a member of this team')
   }
-  // `scope` only matters when teamId is present — see getConversations. We
-  // accept it unconditionally so the desktop doesn't have to special-case the
-  // personal feed; the db layer ignores it there.
   const scopeParam = c.req.query('scope')
 
   if (
@@ -89,17 +88,12 @@ agent.get('/conversations', async (c) => {
     throw new AppError(400, 'invalid_request', "scope must be 'mine', 'team' or 'shared'")
   }
   const scope = scopeParam ?? undefined
-  // Optional single-member filter for the Chats reader. Only narrows team
-  // scope — in 'mine' the viewer is already the only owner — and it grants
-  // nothing new: team scope lists every member's conversations already.
   const ownerId = c.req.query('ownerId')?.trim() || undefined
 
-  // User ids share the team id's 24-hex ObjectId shape.
   if (ownerId && !isTeamIdShape(ownerId)) {
     throw new AppError(400, 'invalid_request', 'ownerId must be a valid user id')
   }
-  // Optional title/first-message substring filter for the history page.
-  // Capped so a client can't submit an unbounded regex source string.
+  // Cap the history search so it cannot submit an unbounded regex source.
   const search = c.req.query('search')?.trim().slice(0, 200) || undefined
   const archived = parseArchivedParam(c.req.query('archived'))
   const sort = parseSortParam(c.req.query('sort'), archived)
@@ -116,6 +110,7 @@ agent.get('/conversations', async (c) => {
     }
     limit = Math.max(1, Math.min(100, Math.trunc(parsed)))
   }
+  const taskCompletion = c.req.query('taskCompletion') === 'true'
   const result = await getConversations(userId, {
     limit,
     cursor,
@@ -126,6 +121,7 @@ agent.get('/conversations', async (c) => {
     archived,
     sort,
     lifecycle: parseLifecycleParam(c.req.query('lifecycle')),
+    taskCompletion: taskCompletion ? taskCompletionListing : undefined,
     ...(triggerIds ? { triggerIds } : {}),
     ...(c.req.query('pendingDecision') === 'true' ? { pendingDecision: true } : {}),
     ...(c.req.query('includeOnboarding') === 'true' ? { includeOnboarding: true } : {}),
@@ -139,6 +135,7 @@ agent.get('/conversations', async (c) => {
     [...result.conversations, ...result.parents],
     c.get('user'),
     teamId,
+    taskCompletion,
   )
 
   // `parents`: the page's threads' parents that sit on another page, so a
@@ -180,8 +177,6 @@ agent.get('/conversations/:sessionId', async (c) => {
   const probed = probe ? await conversationExecutionState(result.conversation) : undefined
   const { teamId: conversationTeamId } = result.conversation
   const openabSessionId = liveAttachment(result.conversation)?.openabSessionId
-  // An unreachable runtime answers the way the list does, never "disconnected":
-  // whether its Box is online is the agent's own status, not this session's.
   // A runtime still saying active once its run ended answers as resting, as the list does.
   const resting =
     probed && probed.state !== 'disconnected' && (probed.state !== 'active' || transportRun)
@@ -263,6 +258,11 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
+    lifecycle: await viewerLifecycle(
+      result.conversation,
+      viewer.id,
+      c.req.query('taskCompletion') === 'true',
+    ),
     ...(inherited ? { credentialSource: { sessionId: source.sessionId } } : {}),
     ...(await channelFacesField(result.conversation, viewer.id, ownerById)),
     ...(await questionsBotField(result.conversation, viewer.id)),

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import {
@@ -12,15 +12,20 @@ import {
 
 let archives = 0
 
-useAgentDb({
-  agentConversations: () => ({
-    updateMany: async () => {
-      archives += 1
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        find: (filter: Record<string, unknown>) => ({
+          toArray: async () => [],
+          batchSize: () => {
+            if (JSON.stringify(filter.archivedAt) === '{"$exists":false}') archives += 1
 
-      return { modifiedCount: 0 }
-    },
-    find: () => ({ toArray: async () => [] }),
-  }),
+            return (async function* () {})()
+          },
+        }),
+      }),
+    }) as never,
 })
 
 // Redis SET NX PX, shared by every replica in the test.
