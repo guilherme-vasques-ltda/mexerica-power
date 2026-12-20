@@ -11,28 +11,23 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { PageCrumbs } from '../shell/PageCrumbs'
+import { DeliverablesEntry } from '../projects-area/deliverables/DeliverablesEntry'
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
 import { FormActions } from './FormActions'
-import { leaveProjectPage, openProjectPage } from './project-page'
+import { ProjectPageFrame } from './PageFrame'
+import { useProjectPageHome } from './page-home'
+import { openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
 import { ProjectSections, SectionNav } from './ProjectSections'
-import {
-  refreshProjects,
-  useProjectManagementEnabled,
-  useProjectNotesEnabled,
-  useProjectsAreaEnabled,
-  useServerProject,
-} from './queries'
+import { refreshProjects, useProjectNotesEnabled, useServerProject } from './queries'
 import { RepoList } from './RepoList'
 import { projectSaveFailed } from './save-error'
 import { useFolderSection } from './useProjectSections'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
-import type { ReactNode } from 'react'
 
 const blank: ProjectDraft = {
   name: '',
@@ -44,9 +39,7 @@ const blank: ProjectDraft = {
 
 /** The page Projects shows for settings/new or settings/<id>: a new project, or one to change. */
 export function ProjectPage({ teamId, projectId }: { teamId: string; projectId?: string }) {
-  const listed = useProjectManagementEnabled(teamId)
-  const area = useProjectsAreaEnabled(teamId) || listed
-  const onClose = () => leaveProjectPage(teamId, area, listed)
+  const { area, listed, onClose } = useProjectPageHome(teamId)
 
   const created = listed ? (id: string) => openProjectPage(teamId, id) : onClose
 
@@ -80,36 +73,11 @@ function SavedProject({
     )
 
   return (
-    <PageFrame area={area} title={t('Project settings')} onClose={onClose}>
+    <ProjectPageFrame area={area} trail={[{ label: t('Project settings') }]} onClose={onClose}>
       <p role="status" className="text-[13px] text-secondary">
         {loading ? t('Loading…') : t('This project is no longer available.')}
       </p>
-    </PageFrame>
-  )
-}
-
-function PageFrame({
-  area,
-  title,
-  onClose,
-  children,
-}: {
-  area: boolean
-  title: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-      <div className="mx-auto w-full max-w-[640px] px-6 pt-6 pb-10">
-        <PageCrumbs
-          home={area ? t('Projects') : t('Tasks')}
-          onHome={onClose}
-          trail={[{ label: title }]}
-        />
-        {children}
-      </div>
-    </div>
+    </ProjectPageFrame>
   )
 }
 
@@ -174,7 +142,11 @@ function ProjectForm({
   const busy = save.isPending || remove.isPending
 
   return (
-    <PageFrame area={area} title={project ? project.name : t('New project')} onClose={onClose}>
+    <ProjectPageFrame
+      area={area}
+      trail={[{ label: project ? project.name : t('New project') }]}
+      onClose={onClose}
+    >
       <header
         id="project-section-general"
         tabIndex={-1}
@@ -190,6 +162,7 @@ function ProjectForm({
           )}
         </p>
       </header>
+      {project && <DeliverablesEntry teamId={teamId} projectId={project.id} />}
       {project && <SectionNav teamId={teamId} />}
       <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
         <label className="block space-y-1">
@@ -263,6 +236,6 @@ function ProjectForm({
           onClose={() => setRemoving(false)}
         />
       )}
-    </PageFrame>
+    </ProjectPageFrame>
   )
 }

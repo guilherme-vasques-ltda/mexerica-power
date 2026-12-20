@@ -1,0 +1,191 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Fictional deliverables for the Entregáveis preview: no account, no service, nothing is sent.
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createRoot } from 'react-dom/client'
+
+import type {
+  Deliverable,
+  DeliverablesOperation,
+} from '../../src/mexerica/projects-area/deliverables/contract'
+import type { ProjectOperation } from '../../src/mexerica/projects/contract'
+
+import { FILE_ID, PLAN_ID, PROJECT_ID, SPEC_ID, TEAM, author, items } from './entregaveis-data'
+
+const params = new URLSearchParams(location.search)
+const theme = params.get('theme') === 'light' ? 'light' : 'dark'
+const screen = params.get('screen') ?? 'list'
+
+localStorage.setItem('nuphos.locale', 'pt-BR')
+localStorage.setItem('nuphos.theme', theme)
+document.documentElement.classList.add(theme)
+
+const project = {
+  id: PROJECT_ID,
+  name: 'Loja da Ana',
+  folder: 'Mexerica/loja-da-ana',
+  repos: [],
+  instructions: '',
+  visibility: 'team',
+  memberIds: [],
+  createdBy: 'demo',
+  canEdit: true,
+  revision: 1,
+}
+
+const failure = (status: number, code: string, message: string) => ({
+  ok: false,
+  status,
+  message: `__ATLAS_API_ERROR__${JSON.stringify({ message, code })}`,
+})
+
+const api = {
+  mexericaProjects: async (_teamId: string, raw: ProjectOperation) => {
+    if (raw.kind === 'capabilities')
+      return {
+        ok: true,
+        value: {
+          projects: 1,
+          projectsArea: 1,
+          projectManagement: 0,
+          projectNotes: 0,
+          sealedProjectNotes: 0,
+          deliverables: screen === 'noserver' ? 0 : 1,
+        },
+      }
+    if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
+    const op = raw as DeliverablesOperation
+
+    if (op.kind === 'deliverables') {
+      if (screen === 'empty') return { ok: true, value: { items: [] } }
+      if (screen === 'loading') return new Promise(() => undefined)
+      if (screen === 'error') return failure(500, 'internal', 'Internal error')
+      if (screen === 'denied') return failure(404, 'project_not_found', 'Not found')
+      const summaries = items.map(({ content: _content, ...summary }) => summary)
+
+      return {
+        ok: true,
+        value: {
+          items: summaries.filter(
+            (item) =>
+              (!op.filter?.kind || item.kind === op.filter.kind) &&
+              (!op.filter?.status || item.status === op.filter.status),
+          ),
+        },
+      }
+    }
+    if (op.kind === 'deliverable') {
+      const item = items.find((entry) => entry.id === op.deliverableId)
+
+      return item
+        ? { ok: true, value: { item } }
+        : failure(404, 'deliverable_not_found', 'Not found')
+    }
+    if (op.kind === 'updateDeliverable') {
+      if (params.has('conflict'))
+        return failure(
+          409,
+          'deliverable_changed',
+          'The deliverables changed elsewhere; refresh and retry',
+        )
+      const index = items.findIndex((entry) => entry.id === op.deliverableId)
+
+      if (index === -1) return failure(404, 'deliverable_not_found', 'Not found')
+      const updated: Deliverable = {
+        ...items[index]!,
+        ...op.changes,
+        revision: items[index]!.revision + 1,
+        updatedAt: new Date().toISOString(),
+      }
+
+      items[index] = updated
+
+      return { ok: true, value: { item: updated } }
+    }
+    if (op.kind === 'removeDeliverable') return { ok: true, value: {} }
+    if (op.kind === 'createDeliverable') {
+      const created: Deliverable = {
+        id: '29999999-9999-4999-8999-999999999999',
+        projectId: PROJECT_ID,
+        folder: op.draft.folder ?? '',
+        kind: op.draft.kind,
+        title: op.draft.title,
+        status: op.draft.status ?? 'todo',
+        link: op.draft.link ?? null,
+        source: author('demo'),
+        revision: 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        canManage: true,
+        content: op.draft.content ?? '',
+      }
+
+      items.unshift(created)
+
+      return { ok: true, value: { item: created } }
+    }
+
+    return { ok: true, value: {} }
+  },
+  atlasListTeamMembers: async () => [
+    { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' },
+    { id: 'bia', name: 'Bia', username: 'bia', email: 'bia@example.invalid' },
+  ],
+}
+
+Object.assign(window, { api })
+const { queryClient } = await import('../../src/lib/query/client')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
+const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
+const { DeliverablesPage } =
+  await import('../../src/mexerica/projects-area/deliverables/DeliverablesPage')
+const { DeliverablePage } =
+  await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
+
+await import('@fontsource-variable/nunito')
+await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+
+const DETAIL: Record<string, string> = { readonly: SPEC_ID, file: FILE_ID }
+const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group']
+
+if (screen === 'group')
+  (await import('../../src/mexerica/projects-area/deliverables/navigation')).openGroupDeliverables(
+    TEAM,
+    PROJECT_ID,
+    ['demo-lume'],
+    'Lançamento',
+  )
+
+export function Demo() {
+  return (
+    <div className="flex min-h-screen bg-appBg text-main">
+      <main
+        style={{ height: 'calc(100vh - 1rem)' }}
+        className="m-2 flex flex-1 flex-col overflow-hidden rounded-2xl border border-main bg-main"
+      >
+        {LIST.includes(screen) ? (
+          <DeliverablesPage teamId={TEAM} projectId={PROJECT_ID} />
+        ) : (
+          <DeliverablePage
+            teamId={TEAM}
+            projectId={PROJECT_ID}
+            deliverableId={DETAIL[screen] ?? PLAN_ID}
+            onOpenConversation={() => undefined}
+          />
+        )}
+      </main>
+    </div>
+  )
+}
+
+createRoot(document.getElementById('root') ?? document.body).render(
+  <QueryClientProvider client={queryClient}>
+    <CurrentUserContext.Provider
+      value={{ id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' }}
+    >
+      <ToastProvider>
+        <Demo />
+      </ToastProvider>
+    </CurrentUserContext.Provider>
+  </QueryClientProvider>,
+)

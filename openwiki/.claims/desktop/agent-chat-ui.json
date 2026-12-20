@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:0c7f25a834cee9c6cd3f34f120f6553ebf61baae77f2647485a3117a5374f59f"
+          "version": "repo-file-v1:sha256:5a8449fd5bf2eac50b962f1846fbf4ab8cce557b97f3827d6a80b51986404810"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
@@ -596,7 +596,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:57b4f3c759871ef51d77db9d14ac5199110c3519565050ad7609e27a7343d37e"
+          "version": "repo-file-v1:sha256:9c969862aa584bc084999ca32d5283b7a6e4ba4cf70409a7d2b88771fe355c7a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",

@@ -9,6 +9,7 @@ import { BergaFace } from '../berga/Welcome'
 import { renameGroup } from '../projects/client'
 import { projectFolderForTask } from '../projects/task-folder'
 
+import { DeliverablesEntry } from './deliverables/DeliverablesEntry'
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
 import { tasksText } from './labels'
 import { countStates } from './model'
@@ -85,6 +86,7 @@ export function GroupView({
       <header className="projects-head">
         <h1>{group.name}</h1>
         <span className="projects-head-actions">
+          <DeliverablesEntry teamId={teamId} projectId={project.id} group={group} />
           {group.id && (
             <>
               <Button
