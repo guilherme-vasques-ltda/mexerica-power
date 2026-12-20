@@ -21,10 +21,12 @@ import {
 import { JsonStore } from './store.ts'
 import { checkoutWorktree } from './worktree-checkout.ts'
 import { repositoryLocks, sessionLocks } from './worktree-locks.ts'
+import { workspaceSetAction, workspaceSetStatus } from './worktree-set-actions.ts'
 import { createWorkspaceSet, requireWorkspaceSet } from './worktree-sets.ts'
 import { WorktreeStatusCache, gitOperation, verifiedWorktreeStatus } from './worktree-status.ts'
 
 import type { Registry, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
+import type { SetAction, SetActionAuthorize, SetActionMaintain } from './worktree-set-actions.ts'
 import type { CreateSetInput } from './worktree-sets.ts'
 
 const emptyRegistry = (): Registry => ({ version: 1, projects: [], worktrees: [], bindings: [] })
@@ -158,7 +160,7 @@ export class Worktrees {
 
         if (
           this.binding(sessionId) ||
-          registry.sets?.some((set) => set.sessionId === sessionId) ||
+          registry.sets?.some((set) => !set.closedAt && set.sessionId === sessionId) ||
           registry.worktrees.length >= 1000
         )
           throw new Error('Conversation already has a worktree or worktree limit reached')
@@ -191,6 +193,20 @@ export class Worktrees {
 
   listSets() {
     return workspaceSets(this.registry.read())
+  }
+
+  setStatus(id: string) {
+    return workspaceSetStatus(this, id)
+  }
+
+  setAction(
+    id: string,
+    action: SetAction,
+    authorize: SetActionAuthorize,
+    guard: () => void,
+    maintain: SetActionMaintain,
+  ) {
+    return workspaceSetAction(this, id, action, authorize, guard, maintain)
   }
 
   async attach(

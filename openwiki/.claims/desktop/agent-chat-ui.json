@@ -750,15 +750,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:67fa170741472a9f41139ef4aa5ddf090d68600f274c41970fba34c43aaae812"
+          "version": "repo-file-v1:sha256:81e05fa58933c0ab44d444d1c20f37c069fccc3ebcf708f0a16b3ee21308e573"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:d6225778449e5823330ba382791df522abcff4e8660466186a53f9368a957ee2"
+          "version": "repo-file-v1:sha256:185d072d8e916c6a70be0211dd3079b69a5fa8d8893307f306c4ff8230376644"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:2a8fa57939be217ada81f85374cd97846a0d79567986aff154205ac75f23198c"
+          "version": "repo-file-v1:sha256:a3a6ceffa0cd103f1122f465dc2132ef79b56e71a52ce9faf7c13344600b1e36"
         }
       ]
     },

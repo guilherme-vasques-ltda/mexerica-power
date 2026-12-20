@@ -14,6 +14,8 @@ import {
 } from './bindings.ts'
 import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
+import { runNativeConversation } from './native-conversation.ts'
+import { nativeTrial } from './native-trial.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { attachmentIngress } from './responses-attachment-host.ts'
@@ -21,7 +23,9 @@ import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
+import type { NativeProviderSource } from './native-provider-selection.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
+import type { NativeTrial } from './native-trial.ts'
 import type { Identity } from './profile.ts'
 import type { ResponsesAttachmentHost } from './responses-attachment-host.ts'
 import type { EngineTool, Turn } from './turn.ts'
@@ -34,6 +38,7 @@ type Options = Sources & {
   monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
+  nativeProviders?: NativeProviderSource
 }
 
 /** Main-process API only. No CLI, shell, remote create request or default account. */
@@ -243,17 +248,32 @@ export class EngineHost {
     await this.execute(id, turn, adapter)
   }
 
+  async nativeToolTest(request: NativeTrial) {
+    const source = this.options.nativeProviders
+
+    if (!source?.record) return 'route'
+    const { instanceId, model, conversation } = request
+    const turn = { model, conversation, prompt: '', text: () => undefined }
+    const ready = await this.ready(instanceId, turn)
+
+    return nativeTrial(source, ready, request, () => readBinding(this.options.keys, ready.account))
+  }
+
   private async execute(id: string, turn: Turn, adapter?: NativeToolAdapter) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
     const ready = await this.ready(id, turn)
+    const run = (request: Turn, selected?: NativeToolAdapter) =>
+      executeTurn(ready, request, {
+        adapter: selected,
+        responsesAttachments: this.options.responsesAttachments,
+        currentBinding: () => readBinding(this.options.keys, ready.account),
+        monitorAccount: () => this.options.monitorAccount?.(),
+      })
 
-    return executeTurn(ready, turn, {
-      adapter,
-      responsesAttachments: this.options.responsesAttachments,
-      currentBinding: () => readBinding(this.options.keys, ready.account),
-      monitorAccount: () => this.options.monitorAccount?.(),
-    })
+    return adapter
+      ? run(turn, adapter)
+      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run)
   }
 
   close() {

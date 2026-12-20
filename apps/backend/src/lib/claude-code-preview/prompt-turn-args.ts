@@ -3,6 +3,7 @@ import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
 import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
 import type { ProjectMemoryGrant } from './private-task'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { ComputerWaitDelivery } from '@/mexerica/computer-wait/dispatch'
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
@@ -45,6 +46,8 @@ export type PromptTurnArgs = {
   onPromptAccepted?: () => void
   /** Stable execution id (`activeTurnKey`) sent to OpenAB so runtime steering binds to this turn (MEP-900). */
   executionId?: string
+  captureCompletionSnapshot?: boolean
+  compaction?: { target?: CompactionTarget }
   /** Mints this turn's runtime env again; the running session gets it every 10 minutes. */
   renewRuntimeEnv?: Parameters<typeof renewTurnCredentials>[0]['mint']
 }

@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:7f8923a1fc11124612d7d157931bb63a773b07d0c818772a9f78c0cf6cd17ce9"
+          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
         }
       ]
     },
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:7f8923a1fc11124612d7d157931bb63a773b07d0c818772a9f78c0cf6cd17ce9"
+          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -524,7 +524,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:7f8923a1fc11124612d7d157931bb63a773b07d0c818772a9f78c0cf6cd17ce9"
+          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
         }
       ]
     },
@@ -534,7 +534,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:7f8923a1fc11124612d7d157931bb63a773b07d0c818772a9f78c0cf6cd17ce9"
+          "version": "repo-file-v1:sha256:6bfd218bf6325ae00f72b967c627e397d0ea09e25f608d490ab440aa558b23bb"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",

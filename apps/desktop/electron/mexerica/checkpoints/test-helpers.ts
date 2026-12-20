@@ -3,6 +3,10 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os'
 import path from 'node:path'
 
+import { folderIdentity } from '../../project-workspaces/paths.ts'
+
+import { begin, end } from './engine.ts'
+
 import type { Folder } from './types.ts'
 
 export function sandbox() {
@@ -31,4 +35,34 @@ export function sandbox() {
     write,
     done: () => rmSync(dir, { recursive: true, force: true }),
   }
+}
+
+const plenty = { free: () => Promise.resolve(Number.MAX_SAFE_INTEGER) }
+
+/** A sandbox whose folder has its real identity, as an accepted folder does. */
+export async function realBox() {
+  const box = sandbox()
+
+  box.folder.identity = (await folderIdentity(box.root)).identity
+
+  return box
+}
+
+/** One round of a conversation that runs `work`. */
+export async function round(box: ReturnType<typeof sandbox>, work: () => void, turnKey = 'r1') {
+  const budget = { totalUsed: 0 }
+  const begun = await begin(box.folder, [box.base], budget, new AbortController().signal, plenty)
+
+  work()
+  const record = await end(
+    box.folder,
+    [box.base],
+    budget,
+    { begun, turn: { teamId: 't', sessionId: 'c1', turnKey }, flags: [] },
+    { ...plenty, now: () => begun.at + Number(turnKey.slice(1)) },
+  )
+
+  if (!record) throw new Error('No change')
+
+  return record
 }

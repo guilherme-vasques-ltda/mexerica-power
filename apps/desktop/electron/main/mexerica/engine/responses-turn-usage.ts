@@ -8,10 +8,14 @@ type UsageField =
 
 export type ModelCallUsage = Partial<Record<UsageField, number | null>> & {
   id: string
-  modelId: string
+  modelId?: string
   dispatchedAt: number
   route: string
   outcome: 'completed' | 'incomplete' | 'cancelled' | 'failed'
+  newInputTokens?: number
+  toolInputTokens?: number
+  costInUsdTicks?: number | null
+  pricingContext?: 'google-paid-standard-text' | 'xai-text-local-tools-only'
 }
 
 export function turnUsage(operations: readonly unknown[]) {

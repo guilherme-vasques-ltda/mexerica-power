@@ -10,6 +10,12 @@ export function parseTriggerTimeout(value: unknown, clear?: true): number | null
   return value
 }
 
+export function triggerTurnLimits(seconds: number | undefined, maxMs: number) {
+  return seconds === undefined
+    ? {}
+    : { isolatedAutomation: true, triggerTimeoutMs: Math.min(seconds * 1000, maxMs) }
+}
+
 export class TriggerTimedOut extends Error {
   constructor() {
     super('The automation reached its time limit.')
