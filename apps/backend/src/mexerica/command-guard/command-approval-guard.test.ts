@@ -176,6 +176,7 @@ test('an unattended bulk operation cannot use reflection and needs someone to an
     'codex',
     { ...fullAccess('approved', []), reflect: async () => ({ outcome: 'allow' }) },
   )
+
   expect(await approve!(mac, bulk, substantive, false, false, { canRetry: true })).toBe(
     UNATTENDED_REFUSAL,
   )

@@ -50,6 +50,7 @@ export function mutatesCredentials(words: string[], at: number, cwd: string): bo
   const name = program(words[at] ?? '')
   const args = withoutRedirects(words.slice(at + 1))
   const paths = operands(args)
+
   if (/^--(?:help|version)$/u.test(args[0] ?? '')) return false
 
   if (name === 'dd')
@@ -68,6 +69,7 @@ export function mutatesCredentials(words: string[], at: number, cwd: string): bo
       ?.split('=')
       .slice(1)
       .join('=')
+
     if (target !== -1 || explicit !== undefined)
       return credentialTarget([explicit ?? args[target + 1] ?? ''], cwd)
 
@@ -82,9 +84,11 @@ export function mutatesCredentials(words: string[], at: number, cwd: string): bo
 export function changesInBulk(words: string[], at: number): boolean {
   const name = program(words[at] ?? '')
   const args = withoutRedirects(words.slice(at + 1))
+
   if (/^--(?:help|version)$/u.test(args[0] ?? '')) return false
 
   const pos = operands(args)
+
   if (copies.has(name) || moves.has(name)) {
     if (!args.some((arg) => arg === '--force' || shortOption(arg, 'f'))) return false
 

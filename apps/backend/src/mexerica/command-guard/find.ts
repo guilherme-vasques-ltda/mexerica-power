@@ -33,6 +33,7 @@ export function findsEverything(words: string[], at: number, { cwd }: { cwd: str
   const end = rest.findIndex((word, index) => index >= from && /^[-(!]/u.test(word))
   const paths = rest.slice(from, end === -1 ? rest.length : end)
   const targets = paths.length > 0 ? paths : ['.']
+
   if (credentialTarget(targets, cwd)) return CREDENTIAL_TARGET
   const narrowed =
     !rest.some((word) => FIND_WIDENING.has(word)) &&

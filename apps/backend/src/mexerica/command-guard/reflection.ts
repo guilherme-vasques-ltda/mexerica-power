@@ -92,6 +92,7 @@ export async function decideReflection(
     safeReceipt(input.receipt),
     offered,
   )
+
   if (result === 'prompt') return { outcome: result, receipt: offered }
   if (result === 'allow' || result === 'generic') return { outcome: result }
 
@@ -100,6 +101,7 @@ export async function decideReflection(
 
 export async function commandReflection(input: ReflectionRequest): Promise<ReflectionDecision> {
   const result = await withRedis((redis) => decideReflection(redis, input))
+
   if (result === null) {
     logEvent('info', 'agent.command_guard.reflect_fallback', { source: 'computer_tool' })
 
@@ -112,6 +114,7 @@ export async function commandReflection(input: ReflectionRequest): Promise<Refle
       generic: 'reflect_rejected_generic',
       allow: 'reflect_accepted',
     }[result.outcome]
+
     logEvent('info', `agent.command_guard.${event}`, { source: 'computer_tool' })
   }
 
@@ -133,7 +136,8 @@ export async function tryCommandReflection(
     command,
     ...(justification === undefined ? {} : { justification }),
     ...(attempt.submitted === undefined ? {} : { receipt: attempt.submitted }),
-  }).catch(() => undefined)
+  }).catch(() => null)
+
   if (result?.outcome === 'allow') return null
   if (result?.outcome === 'prompt') {
     attempt.offered = result.receipt

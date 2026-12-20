@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
+import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
 import {
@@ -23,8 +24,6 @@ import {
   commandReflection,
   tryCommandReflection,
 } from '@/mexerica/command-guard/reflection'
-
-import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
 import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
 
@@ -120,10 +119,7 @@ export const defaultCommandApprovalDeps: CommandApprovalDeps = {
   ownerBotChat: (conversationId, ownerUserId) => runInOwnerBotChat(conversationId, ownerUserId),
 }
 
-/**
- * How long a command card waits. The agent's MCP client gives up on a tool call after 60 s
- * (the MCP SDK's default request timeout, which OpenCode keeps), so the card answers first.
- */
+/** The card answers before the MCP client's 60 s request timeout. */
 export const COMMAND_CARD_WAIT_MS = 45_000
 
 export { SHOWN_COMMAND_CHARS, TOO_LONG }
@@ -183,6 +179,7 @@ export function commandApproval(
         reflect,
         deps.reflect,
       )
+
       if (result !== undefined) return result
     }
     // An automatic turn is asked only in its owner's Bot chat, and the card is the owner's
@@ -274,6 +271,7 @@ export function gateComputerTools(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
+
             if (action === null || !device) return inner.execute(input, options)
             const justification = name === 'local_exec' ? text(input.justification) : undefined
             const reflection: ReflectionAttempt | undefined = guard.risk
@@ -289,6 +287,7 @@ export function gateComputerTools(
             )
 
             const reviewReceipt = reflection?.offered
+
             if (refusal) return { error: refusal, ...(reviewReceipt && { reviewReceipt }) }
 
             return inner.execute(input, options)

@@ -24,8 +24,18 @@ const PROTECTED_CREDENTIAL_SUBPATHS = ['.ssh', '.gnupg', '.aws', '.kube', '.dock
 const ROOT_NAMES = [
   ...SYSTEM_PARENTS,
   ...HOME_PARENTS,
-  ...['root', 'dev', 'mnt', 'media', 'srv', 'snap', 'nix', 'lib32', 'lib64', 'libx32'],
-  ...['applications', 'volumes'],
+  'root',
+  'dev',
+  'mnt',
+  'media',
+  'srv',
+  'snap',
+  'nix',
+  'lib32',
+  'lib64',
+  'libx32',
+  'applications',
+  'volumes',
 ]
 const WINDOWS_SYSTEM = /^(?:windows|users|program files(?: \(x86\))?|programdata)$/iu
 const GLOB = /[*?[]/u

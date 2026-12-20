@@ -138,6 +138,7 @@ export async function handleOpenAbPermissionRequest(
   const call = permissionCall(request.toolCall, args.knownTool)
   const revealedTool = call.name
   const guard = commandGuard.guardToolCall(revealedTool, call.input, request.toolCall)
+
   commandGuard.recordGuardBlock(guard, 'permission_bridge')
   const guarded = guard.catastrophic || guard.risk === 'reflect'
   const mustAsk =
@@ -164,7 +165,6 @@ export async function handleOpenAbPermissionRequest(
   const allow = (layer: string, reason: string): OpenAbPermissionOutcome => {
     const allowed = allowOnce(request.options)
 
-    // Logged so a lost answer can be told apart from a request that never arrived.
     logEvent('info', 'agent.openab_permission.bypassed', {
       conversation_id: args.conversationId,
       tool_call_id: toolCallId,
