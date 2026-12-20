@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { hasPendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { runnableQueue, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentRuns, claimAgentRunForSession } from '@/lib/agent/run-admission'
@@ -5,6 +6,7 @@ import { addRunChannels, startAgentRunOwnership } from '@/lib/agent/run-store'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
+import { cancelIdleCompactionForSession } from '@/mexerica/idle-compaction/schedule'
 
 import { claimAgentRunOrEnqueue } from './claim-or-enqueue'
 import { AGENT_RUN_TTL_MS } from './constants'
@@ -84,6 +86,7 @@ export function createAgentRun(
     releaseOwnership: startAgentRunOwnership(userId, sessionId, streamId, {
       actorUserId: trace?.userId ?? userId,
       teamId: trace?.teamId,
+      turnKey: trace?.requestId,
       runtimeOwned: options.runtimeOwned,
       onCancellationRequested: () => {
         abortController.abort()
@@ -109,6 +112,7 @@ export function registerAgentRun(run: AgentRun): void {
     throw new AppError(503, 'server_draining', 'Server is shutting down; please retry')
   }
   agentRuns.set(run.key, run)
+  void cancelIdleCompactionForSession(run.sessionId, 'new_turn_started')
   traceAgentChatEvent('info', 'agent.chat.run.registered', run.trace, {
     run_key: run.key,
     frame_count: run.frames.length,

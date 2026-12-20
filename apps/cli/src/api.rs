@@ -35,6 +35,9 @@ impl std::fmt::Display for ApiError {
 impl std::error::Error for ApiError {}
 
 impl ApiError {
+    fn invalid_path() -> Self {
+        ApiError { status: 0, code: None, message: "Invalid request path.".into() }
+    }
     fn network(e: reqwest::Error) -> Self {
         ApiError { status: 0, code: None, message: format!("Could not reach Mexerica: {e}") }
     }
@@ -113,6 +116,9 @@ impl Api {
         query: &[(&str, &str)],
         body: Option<&Value>,
     ) -> Result<Value, ApiError> {
+        if !is_safe_request_path(path) {
+            return Err(ApiError::invalid_path());
+        }
         let mut request = self.request(method, path).query(query);
         if let Some(body) = body {
             request = request.json(body);
@@ -285,6 +291,9 @@ impl Api {
 
     /// Removed only when the server says so with 204; a page answering 200 is not its answer.
     pub(crate) async fn remove(&self, path: &str) -> Result<(), ApiError> {
+        if !is_safe_request_path(path) {
+            return Err(ApiError::invalid_path());
+        }
         let response = self.request(Method::DELETE, path).send().await.map_err(ApiError::network)?;
         removed_on_204(response.status(), &response.text().await.unwrap_or_default())
     }
@@ -515,6 +524,23 @@ impl Api {
     }
 }
 
+/// A request path must start with one `/` and carry no dot segments, backslashes, `?`, `#`,
+/// or percent-encoded dots, slashes, or backslashes. Callers pass query parameters separately.
+fn is_safe_request_path(path: &str) -> bool {
+    if !path.starts_with('/') || path.starts_with("//") {
+        return false;
+    }
+    path.split('/').all(|segment| {
+        let lower = segment.to_ascii_lowercase();
+        lower != "."
+            && lower != ".."
+            && !lower.contains("%2e")
+            && !lower.contains("%2f")
+            && !lower.contains("%5c")
+            && !segment.contains(['\\', '?', '#'])
+    })
+}
+
 /// A removal counts only on the server's 204.
 fn removed_on_204(status: StatusCode, body: &str) -> Result<(), ApiError> {
     match status {
@@ -530,7 +556,30 @@ fn removed_on_204(status: StatusCode, body: &str) -> Result<(), ApiError> {
 
 #[cfg(test)]
 mod voice_tests {
-    use super::{removed_on_204, StatusCode};
+    use super::{is_safe_request_path, removed_on_204, StatusCode};
+
+    #[test]
+    fn request_paths_reject_dot_and_encoded_segments() {
+        for good in ["/agent/plans/plan-1_2", "/agent/chat", "/a/b.c/d"] {
+            assert!(is_safe_request_path(good), "{good}");
+        }
+        for bad in [
+            "",
+            "agent/plans",
+            "//other/x",
+            "/a/../b",
+            "/a/./b",
+            "/a/%2e%2e/x",
+            "/a/%2E%2E",
+            "/a/b%2Fc",
+            "/a/b%5cc",
+            "/a\\b",
+            "/a/b?x=1",
+            "/a/b#x",
+        ] {
+            assert!(!is_safe_request_path(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn a_voice_key_is_removed_only_on_204() {

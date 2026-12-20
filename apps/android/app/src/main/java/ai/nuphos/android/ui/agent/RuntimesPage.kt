@@ -249,7 +249,7 @@ fun RuntimeInventory(store: RuntimesStore, onRuntime: (String) -> Unit, onAdd: (
                                     }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         val provider = runtime.engineDescription ?: ai.nuphos.android.mexerica.runtimeKindName(runtime, inventoryProviderName(runtime.provider))
-                                        val name = runtime.local?.agentLabel ?: if (runtime.local != null) provider else runtime.label
+                                        val name = ai.nuphos.android.model.RuntimeIdentity.shown(runtime.local?.agentLabel ?: if (runtime.local != null) provider else runtime.label)
                                         Text(name, style = MaterialTheme.typography.titleMedium)
                                         if (name != provider) Text(provider, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         when {

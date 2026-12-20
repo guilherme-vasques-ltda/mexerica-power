@@ -107,7 +107,7 @@ echo -n "..." | "$MEXERICA_CLI" vault set NAME        # save an item; the value 
 Claude Code and Codex you already have installed show up in every team you
 belong to while it runs. Only you can start an agent on them, but once
 you move an agent onto this computer, anyone in that team can continue
-it, and their messages run commands here, as you. It needs Node.js 22 or newer. Before running the agent, stage a local runtime (OpenAB and the ACP adapters)
+it, and their messages run commands here, as you. It needs Node.js 22 or newer (it fetches Node.js 26 when none is found). Before running the agent, stage a local runtime (OpenAB and the ACP adapters)
 and set `NUPHOS_LOCAL_RUNTIME_DIR` as shown below. On macOS it reuses your terminal Claude
 login; if none exists, it asks you to sign in to that shared login. Linux and
 Windows use a separate Claude sign-in for Mexerica. Codex uses your `codex login`. It

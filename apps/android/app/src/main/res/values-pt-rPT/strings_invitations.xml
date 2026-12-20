@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">Convites para a equipa</string>
+    <string name="invitations_banner_one">%1$s convidou você</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d convite de equipa</item>
+        <item quantity="other">%1$d convites de equipa</item>
+    </plurals>
+    <string name="invitations_review">Revisar</string>
+    <string name="invitations_retry">Tentar de novo</string>
+    <string name="invitations_empty_hint">Novos convites aparecem aqui.</string>
+    <string name="invitations_accept">Aceitar</string>
+    <string name="invitations_reject">Rejeitar</string>
+    <string name="invitations_none">Nenhum convite pendente.</string>
+    <string name="invitations_gone">Este convite já foi respondido ou retirado.</string>
+    <string name="invitations_team_gone">Esta equipa não existe mais.</string>
+    <string name="invitations_forbidden">Você não pode responder a este convite.</string>
+    <string name="invitations_failed">Não foi possível responder ao convite. Tente de novo.</string>
+</resources>

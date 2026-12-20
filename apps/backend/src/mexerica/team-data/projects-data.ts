@@ -8,6 +8,7 @@ import type { TeamDataEntry } from './registry'
 const noteKeys = () => db().collection('mexerica_project_note_keys')
 const groups = () => db().collection('mexerica_project_groups')
 const placements = () => db().collection('mexerica_project_placements')
+const folders = () => db().collection('mexerica_project_folders')
 const projects = () => db().collection<{ memberIds: string[] }>('mexerica_projects')
 
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
@@ -54,3 +55,14 @@ export const PROJECT_AREA_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: (userId) => placements().deleteMany({ userId }),
   },
 ]
+
+/** What each person's computers said about a project's folders: never a path (MEP-1314). */
+export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {
+  collection: 'mexerica_project_folders',
+  holds:
+    "Per person, project and computer: the computer's name, an opaque reference and whether each repository's folder is ready; never a path",
+  exported: false,
+  why: 'A state of computers in this team; the paths stay on each computer',
+  eraseTeam: (teamId) => folders().deleteMany({ teamId: sameTeam(teamId) }),
+  eraseAccount: (userId) => folders().deleteMany({ userId }),
+}

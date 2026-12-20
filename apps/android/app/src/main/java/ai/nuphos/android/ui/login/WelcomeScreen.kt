@@ -120,7 +120,9 @@ fun SignedOutEntry() {
     var signingIn by rememberSaveable { mutableStateOf(false) }
     var showServer by remember { mutableStateOf(false) }
     val failed = (auth.state as? AuthSession.State.SignedOut)?.error != null
-    val screen = if (!MobileOnboardingSwitch.enabled) SignedOutGate.Screen.SignIn(backToWelcome = false) else SignedOutGate.screen(
+    // Signed-out Cloud users always start on the welcome with its language picker (as on iOS),
+    // while `MobileOnboardingSwitch.CLOUD_TOUR_ENABLED` continues gating the post-login tour.
+    val screen = SignedOutGate.screen(
         onCloud = BackendOrigin.isCloud(auth.serverOrigin), anyServer = MobileOnboardingSwitch.anyServer,
         signingIn = signingIn || auth.state is AuthSession.State.SigningIn, failed = failed, addingAccount = auth.addingFrom != null)
     AnimatedContent(screen, transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) }, label = "signed-out") { current ->
@@ -222,12 +224,29 @@ private fun Actions(onSignIn: () -> Unit, onUseOwnServer: () -> Unit) {
     }
 }
 
-/** The ten languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
+/** The 21 languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
 private val languages = listOf(
-    Triple("en", "English", "en"), Triple("zh-Hant", "繁體中文", "zh-TW"), Triple("zh-Hans", "简体中文", "zh-CN"),
-    Triple("ja", "日本語", "ja"), Triple("ko", "한국어", "ko"), Triple("th", "ไทย", "th"),
-    Triple("id", "Bahasa Indonesia", "id"), Triple("es", "Español", "es"), Triple("fr", "Français", "fr"),
+    Triple("en", "English (United States)", "en"),
+    Triple("zh-Hant", "繁體中文 (台灣)", "zh-TW"),
+    Triple("zh-Hans", "简体中文 (中国)", "zh-CN"),
+    Triple("ja", "日本語 (日本)", "ja"),
+    Triple("ko", "한국어 (대한민국)", "ko"),
+    Triple("th", "ไทย (ประเทศไทย)", "th"),
+    Triple("id", "Bahasa Indonesia (Indonesia)", "id"),
+    Triple("es", "Español (España)", "es"),
+    Triple("es-AR", "Español (Argentina)", "es-AR"),
     Triple("pt-BR", "Português (Brasil)", "pt-BR"),
+    Triple("pt-PT", "Português (Portugal)", "pt-PT"),
+    Triple("fr", "Français (France)", "fr"),
+    Triple("hi", "हिन्दी (भारत)", "hi"),
+    Triple("it", "Italiano (Italia)", "it"),
+    Triple("bn", "বাংলা (বাংলাদেশ)", "bn"),
+    Triple("ru", "Русский (Россия)", "ru"),
+    Triple("ur", "اردو (پاکستان)", "ur"),
+    Triple("gn", "Avañe'ẽ (Paraguái)", "gn"),
+    Triple("de", "Deutsch (Deutschland)", "de"),
+    Triple("pl", "Polski (Polska)", "pl"),
+    Triple("uk", "Українська (Україна)", "uk"),
 )
 
 /** Picks the app's language before signing in; Android restarts the screen in it. */

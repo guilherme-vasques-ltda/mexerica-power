@@ -2,6 +2,7 @@ import { AlertTriangle, MessageCircle, MessagesSquare } from 'lucide-react'
 
 import { SummaryRow } from '../../components/agent/summary/ChatSummaryRows'
 import { SummarySection } from '../../components/agent/summary/SummarySection'
+import { useComponentInstalled } from '../plugins/use-plugin-components'
 
 import { openWhatsappPane } from './pane-state'
 import { refusalText, stateText, waText } from './texts'
@@ -27,8 +28,9 @@ function ConversationsRow({ teamId, bot }: { teamId: string; bot: string }) {
 }
 
 /**
- * The Bot panel's "WhatsApp" entry, for the Bot's owner only and only on a server that announces
- * WhatsApp by bot: an old server, the area off, or someone else's Bot shows nothing.
+ * The Bot panel's "WhatsApp" entry, for the Bot's owner only, only once the WhatsApp plugin is
+ * installed on this computer (Plugins page), and only on a server that announces WhatsApp by bot:
+ * the plugin not installed, an old server, the area off, or someone else's Bot shows nothing.
  */
 export function BotWhatsappSection({
   teamId,
@@ -39,10 +41,11 @@ export function BotWhatsappSection({
   bot: string
   owned: boolean
 }) {
+  const installed = useComponentInstalled('whatsapp-bridge')
   const capabilities = useWhatsappCapabilities()
-  const number = useWhatsappNumber(teamId, bot, owned && capabilities !== null).data
+  const number = useWhatsappNumber(teamId, bot, owned && installed && capabilities !== null).data
 
-  if (!owned || !capabilities) return null
+  if (!owned || !installed || !capabilities) return null
   const refusal = number?.turnRefusal
 
   return (

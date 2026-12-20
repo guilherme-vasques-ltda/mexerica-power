@@ -1,11 +1,12 @@
+import { parseOutcome } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
 import type {
   Autonomy,
   AutonomyRule,
-  BergaAttentionItem,
   BergaBot,
   BergaProposal,
   BergaRequest,
@@ -31,7 +32,7 @@ export function parseTowerItem(raw: Raw): TowerItem | null {
     ...(delivery ? { reportDelivery: delivery } : {}),
   }
 
-  return optional(item, raw, [
+  return optional(withRowExtras(item, raw), raw, [
     'botId',
     'botName',
     'parentSessionId',
@@ -94,21 +95,27 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     createdAt: text(raw.createdAt) ?? '',
     originSessionId: text(raw.originSessionId) ?? '',
     canStop: raw.canStop === true,
-    steps: list(raw.steps).map((step) =>
-      optional(
+    steps: list(raw.steps).map((step) => {
+      const outcome = parseOutcome(step.outcome)
+
+      return optional(
         {
           botId: text(step.botId) ?? '',
           ...(isRaw(step.route) && text(step.route.reason)
             ? { routingReason: text(step.route.reason) }
             : {}),
-          ...(step.reasonCode === 'stalled_after_retry' ? { reasonCode: step.reasonCode } : {}),
+          ...(step.reasonCode === 'stalled_after_retry' || step.reasonCode === 'missing_outcome'
+            ? { reasonCode: step.reasonCode }
+            : {}),
+          ...(outcome ? { outcome } : {}),
+          ...(step.held === true ? { held: true } : {}),
           title: text(step.title) ?? '',
           status: text(step.status) ?? '',
         },
         step,
         ['sessionId', 'reason'],
-      ),
-    ),
+      )
+    }),
   }
 }
 
@@ -117,6 +124,24 @@ export function parseBot(raw: Raw): BergaBot | null {
 
   if (!botId) return null
   const group = raw.access === 'group'
+  const join = isRaw(raw.meetingJoin) ? raw.meetingJoin : null
+  const status = join?.status
+  const meetingJoin: BergaBot['meetingJoin'] =
+    !group &&
+    raw.owned === true &&
+    (status === 'team' ||
+      status === 'managed' ||
+      status === 'paused' ||
+      status === 'key_rejected' ||
+      status === 'not_configured' ||
+      status === 'unknown')
+      ? {
+          status,
+          ...(typeof join?.chat === 'string' && (status === 'team' || status === 'managed')
+            ? { chat: join.chat }
+            : {}),
+        }
+      : undefined
   const bot: BergaBot = {
     botId,
     name: text(raw.name) ?? '',
@@ -126,6 +151,7 @@ export function parseBot(raw: Raw): BergaBot | null {
     capabilities: strings(raw.capabilities),
     ...(raw.access === 'delegate' || group ? { access: group ? 'group' : 'delegate' } : {}),
     ...(typeof raw.owned === 'boolean' ? { owned: raw.owned } : {}),
+    ...(meetingJoin ? { meetingJoin } : {}),
   }
 
   // A teammate's machine and rule are never shown, even if a server sent them.
@@ -161,7 +187,7 @@ function parseProposal(raw: Raw): BergaProposal | null {
       : {}),
   }
 
-  return optional(proposal, raw, ['botId', 'originSessionId'])
+  return optional(proposal, raw, ['botId', 'originSessionId', 'avatar', 'summary'])
 }
 
 function parseCriterion(raw: Raw, status: AutonomyRule['status']) {
@@ -249,29 +275,4 @@ export function parseTower(value: unknown): TowerPage {
   }
 }
 
-/** What waits on the person because it failed or was paused; an entry without its key, kind and title is dropped. */
-export function parseAttention(raw: unknown): BergaAttentionItem[] {
-  if (!isRaw(raw)) throw new Error('Invalid attention list')
-
-  return list(raw.items).flatMap((entry) => {
-    const key = text(entry.key)
-    const title = text(entry.title)
-
-    if (!key || !title || (entry.kind !== 'task_failed' && entry.kind !== 'routine_paused'))
-      return []
-
-    return [
-      optional(
-        {
-          key,
-          kind: entry.kind,
-          title,
-          at: text(entry.at) ?? '',
-          ...(entry.reasonCode === 'stalled_after_retry' ? { reasonCode: entry.reasonCode } : {}),
-        },
-        entry,
-        ['detail', 'sessionId'],
-      ),
-    ]
-  })
-}
+export { parseAttention } from './parse-attention.ts'

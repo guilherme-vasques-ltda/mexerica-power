@@ -17,6 +17,7 @@ import {
 import { queryMcpResponse } from './mcp-query-response'
 import { parseQueryRpc } from './mcp-query-rpc'
 import { wrapQuerySession } from './mcp-query-session'
+import { outsideOutputBlocks } from './outside-content'
 
 import type { McpQueryId, McpQueryReply } from './mcp-query-rpc'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -173,7 +174,7 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
   const response = await queryMcpResponse({ ...args, response: success(publicText) })
 
   expect(await response.json()).toMatchObject({
-    result: { content: [{ type: 'text', text: publicText }] },
+    result: { content: [...outsideOutputBlocks(), { type: 'text', text: publicText }] },
   })
   for (const text of [
     'Read https://example.org/docs?redirect=fixture%252dprivate%252dmarker',
@@ -453,7 +454,9 @@ test('checks live per-bot revision and read authorization before sending any byt
   expect(await allowed.json()).toEqual({
     jsonrpc: '2.0',
     id: 1,
-    result: { content: [{ type: 'text', text: 'Fixture search result' }] },
+    result: {
+      content: [...outsideOutputBlocks(), { type: 'text', text: 'Fixture search result' }],
+    },
   })
   expect(session).not.toBe('upstream-fixture-session')
   expect(calls[0]).toEqual({ url: row.url, body: search(), session: null })

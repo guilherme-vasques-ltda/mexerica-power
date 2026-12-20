@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -54,7 +55,7 @@ test('sentences name the Runtimes page by its French title', () => {
     'The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.',
   ]) {
     assert.ok(desktop[key]?.includes(page), key)
-    assert.ok(iosFr(key)?.includes(page), key)
+    assert.ok(iosFr(key)?.includes(`la page ${iosFr('Runtimes') ?? ''}`), key)
   }
   for (const key of [
     'You can connect more runtimes later on the Runtimes page.',
@@ -69,7 +70,7 @@ test('sentences name the Runtimes page by its French title', () => {
   )
 })
 
-test('a runtime is an "environnement d’exécution" in Desktop sentences', () => {
+test('a runtime is a "moteur" in Desktop sentences', () => {
   for (const key of [
     'Install this runtime to get started',
     'Local runtime detection is unavailable',
@@ -80,7 +81,8 @@ test('a runtime is an "environnement d’exécution" in Desktop sentences', () =
     'Runtime setup skipped',
     '{item} is no longer shared with {computer}, so this runtime can’t sign in. Choose another token or sign in with Claude.',
   ]) {
-    assert.match(desktop[key] ?? '', /environnements? d’exécution/, key)
+    assert.match(desktop[key] ?? '', /moteurs?/iu, key)
+    assert.doesNotMatch(desktop[key] ?? '', /environnements? d’exécution/, key)
     assert.doesNotMatch(desktop[key] ?? '', /runtime/i, key)
   }
 })

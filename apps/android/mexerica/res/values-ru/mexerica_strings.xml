@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reply_file_unavailable">Файл недоступен</string>
+    <string name="mexerica_mfa_verifying">Проверка…</string>
+    <string name="mexerica_mfa_use_authenticator">Используйте приложение для аутентификации</string>
+    <string name="mexerica_mfa_use_recovery">Используйте код восстановления</string>
+    <string name="mexerica_mfa_confirm_title">Подтвердите, что это вы</string>
+    <string name="mexerica_mfa_confirm_body">Введите код из приложения для аутентификации, чтобы продолжить.</string>
+    <string name="mexerica_mfa_continue">Продолжить</string>
+    <string name="mexerica_github_account_organization">Организация</string>
+    <string name="mexerica_github_account_user">Пользователь</string>
+</resources>

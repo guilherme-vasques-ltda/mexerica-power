@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">प्रमाणीकरण</string>
+    <string name="mexerica_auth_intro">इस खाते में साइन इन करने के तरीके।</string>
+    <string name="mexerica_auth_email_code">ईमेल कोड</string>
+    <string name="mexerica_auth_email_detail">हमेशा उपलब्ध। %1$s पर कोड भेजा जाता है।</string>
+    <string name="mexerica_auth_connected">जुड़ा हुआ</string>
+    <string name="mexerica_auth_not_connected">जुड़ा नहीं</string>
+    <string name="mexerica_auth_connect">कनेक्ट करें</string>
+    <string name="mexerica_auth_remove">हटाओ</string>
+    <string name="mexerica_auth_remove_title">%1$s साइन-इन हटाएं?</string>
+    <string name="mexerica_auth_remove_body">आप अभी भी ईमेल कोड से साइन इन कर सकते हैं, और जब चाहें तब %1$s को फिर से कनेक्ट कर सकते हैं।</string>
+    <string name="mexerica_auth_connect_done">साइन-इन विधि कनेक्ट की गई</string>
+    <string name="mexerica_auth_remove_done">साइन-इन विधि हटा दी गई</string>
+    <string name="mexerica_auth_connect_failed">साइन-इन विधि कनेक्ट नहीं हो सकी</string>
+    <string name="mexerica_auth_remove_failed">साइन-इन पद्धति को हटाया नहीं जा सका</string>
+    <string name="mexerica_auth_sign_in_again">साइन-इन तरीकों को बदलने के लिए साइन आउट करें और फिर से साइन इन करें।</string>
+    <string name="mexerica_auth_waiting">%1$s को जोड़ने के लिए ब्राउज़र में पूरा करें।</string>
+    <string name="mexerica_auth_last_method">इसे हटाने से पहले साइन इन का दूसरा तरीका रखें।</string>
+</resources>

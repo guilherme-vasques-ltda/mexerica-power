@@ -6,6 +6,10 @@ import {
   isLiveStartReplyFor,
   SKYBERGA_LIVE_IPC,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  isLiveCaption,
+  SKYBERGA_LIVE_CAPTION_IPC,
+} from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { LIVE_KEY_PROMPT } from './live-key-wire.ts'
 import type { createLiveKeyPrompt } from './live-key-prompt.ts'
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron'
@@ -68,31 +72,48 @@ export function registerLiveIpc(
     const initial = ownerOf()
 
     return args.length === 1 && initial
-      ? keyPrompt(args[0], () => {
-          const current = ownerOf()
+      ? keyPrompt(
+          args[0],
+          () => {
+            const current = ownerOf()
 
-          return (
-            current?.userId === initial.userId &&
-            current.deviceId === initial.deviceId &&
-            current.conversationId === initial.conversationId
-          )
-        })
+            return (
+              current?.userId === initial.userId &&
+              current.deviceId === initial.deviceId &&
+              current.conversationId === initial.conversationId
+            )
+          },
+          event.sender,
+        )
       : { saved: false }
   })
-  const unsub = live.subscribe((snapshot) => {
-    if (!isLiveSnapshot(snapshot)) return
+  const publish = (channel: string, value: unknown) => {
     for (const sender of views()) {
       try {
         if (!sender.isDestroyed() && owns(sender, sender.mainFrame))
-          sender.mainFrame.send(SKYBERGA_LIVE_IPC.snapshot, snapshot)
+          sender.mainFrame.send(channel, value)
       } catch {
         // A frame or its account can disappear between authentication and publication.
       }
     }
+  }
+  const unsub = live.subscribe((snapshot) => {
+    if (isLiveSnapshot(snapshot)) publish(SKYBERGA_LIVE_IPC.snapshot, snapshot)
+  })
+  const unsubCaption = live.caption.subscribe((caption) => {
+    const current = live.snapshot()
+
+    if (
+      isLiveCaption(caption) &&
+      current?.sessionId === caption.sessionId &&
+      current.generation === caption.generation
+    )
+      publish(SKYBERGA_LIVE_CAPTION_IPC, caption)
   })
 
   return () => {
     unsub()
+    unsubCaption()
     ipc.removeHandler(LIVE_KEY_PROMPT)
     ipc.removeHandler(SKYBERGA_LIVE_IPC.getSnapshot)
     ipc.removeHandler(SKYBERGA_LIVE_IPC.command)

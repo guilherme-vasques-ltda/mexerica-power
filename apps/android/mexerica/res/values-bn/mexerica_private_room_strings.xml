@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">ব্যক্তিগত কথোপকথন</string>
+    <string name="mexerica_private_warning">শুরুর আগে: এই কথোপকথন শুধু আপনার ডিভাইস ও Bot কম্পিউটারে থাকে।</string>
+    <string name="mexerica_private_warning_body">সব ডিভাইস ও Bot কম্পিউটার হারালে ইতিহাস ফিরে আসবে না। শুধু লেখা।</string>
+    <string name="mexerica_private_understand">আমি বুঝেছি</string>
+    <string name="mexerica_private_new">নতুন ব্যক্তিগত কথোপকথন</string>
+    <string name="mexerica_private_no_bot">এখনো কোনো Bot নেই।</string>
+    <string name="mexerica_private_no_bot_device">আপনার Bot কম্পিউটার এখনো ভল্টে নেই। সেখানে Mexerica খুলে অনুমোদন করুন।</string>
+    <string name="mexerica_private_approve_first">আগে Mexerica Desktop-এ (ভল্ট ডিভাইস) এই ডিভাইস অনুমোদন করুন।</string>
+    <string name="mexerica_private_failed">এটি করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_private_message_hint">বার্তা</string>
+    <string name="mexerica_private_notification">নতুন বার্তা</string>
+    <string name="mexerica_private_host_confirm_title">আপনার Bot কম্পিউটার নিশ্চিত করুন</string>
+    <string name="mexerica_private_host_confirm_body">নাম: %1$s\nID: %2$s\nফিঙ্গারপ্রিন্ট: %3$s\n\nএটি আপনার Bot কম্পিউটারের সাথে মেলে কি না দেখুন।</string>
+    <string name="mexerica_private_host_confirm_use">এই কম্পিউটার ব্যবহার করুন</string>
+    <string name="mexerica_private_host_pin_changed">এই Bot কম্পিউটারের কী বদলে গেছে। কিছু পাঠানো হয়নি। ডেস্কটপে ভল্ট ডিভাইস দেখুন।</string>
+    <string name="mexerica_private_host_ambiguous">আপনার Bot কম্পিউটার নিরাপদভাবে চেনা যায়নি। কিছু পাঠানো হয়নি।</string>
+</resources>

@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
+import { isQuickErrorCode } from '../../../../packages/skyberga/src/quick.ts'
+import { isEngineStatus } from '../../../../packages/skyberga/src/engine-status.ts'
 import {
   SKYBERGA_IPC,
   SKYBERGA_POINT_IPC,
@@ -16,7 +18,9 @@ import {
 import type { JevKeySource } from '../../../../packages/skyberga/src/v1.3.ts'
 import {
   HOST_IPC,
+  INK_STATE_IPC,
   isHostEvent,
+  isInkUpdate,
   isPanelRequest,
   isVoiceUpdate,
 } from '../main/mexerica/skyberga/host-wire.ts'
@@ -34,7 +38,12 @@ import {
 import type { SkybergaSettingsBridge } from '../main/mexerica/skyberga/settings-wire.ts'
 
 import type { SkybergaBridge, SkybergaPointBridge } from '../../../../packages/skyberga/src/v1.3.ts'
-import type { HostEvent, PanelRequest, VoiceUpdate } from '../main/mexerica/skyberga/host-wire.ts'
+import type {
+  HostEvent,
+  InkUpdate,
+  PanelRequest,
+  VoiceUpdate,
+} from '../main/mexerica/skyberga/host-wire.ts'
 import type { FocusTarget } from '../main/mexerica/skyberga/settings-wire.ts'
 
 type Listener = (event: unknown, value: unknown) => void
@@ -150,6 +159,11 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
       }
     },
     load: () => settingsResult(SETTINGS_IPC.load),
+    async engine() {
+      const value: unknown = await ipc.invoke(SETTINGS_IPC.engine)
+
+      return isEngineStatus(value) ? value : null
+    },
     async update(patch) {
       if (!isSettingsPatch(patch)) throw new Error('Invalid Skyberga settings')
 
@@ -184,15 +198,15 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
     },
   }
 
-  function listen<T>(check: (v: unknown) => v is T, listener: (v: T) => void) {
+  function listen<T>(check: (v: unknown) => v is T, listener: (v: T) => void, channel = HOST_IPC) {
     const forward = (_: unknown, v: unknown) => {
       if (check(v)) listener(v)
     }
 
-    ipc.on(HOST_IPC, forward)
+    ipc.on(channel, forward)
 
     return () => {
-      ipc.removeListener(HOST_IPC, forward)
+      ipc.removeListener(channel, forward)
     }
   }
 
@@ -206,12 +220,25 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})
       },
+      async sendText(text: string) {
+        const value = { type: 'send', text }
+
+        if (!isPanelRequest(value)) return null
+        const result = await ipc.invoke(HOST_IPC, value).catch(() => null)
+
+        return isQuickErrorCode(result) ||
+          result === 'computer_screen_locked' ||
+          result === 'quick_find_term_not_written'
+          ? result
+          : null
+      },
       onRequest: (listener: (event: HostEvent) => void) => listen(isHostEvent, listener),
       voice(sessionId: string, value: VoiceUpdate) {
         if (typeof sessionId === 'string' && isVoiceUpdate(value))
           void ipc.invoke(HOST_IPC, value, sessionId).catch(() => {})
       },
       onVoice: (listener: (value: VoiceUpdate) => void) => listen(isVoiceUpdate, listener),
+      onInk: (listener: (value: InkUpdate) => void) => listen(isInkUpdate, listener, INK_STATE_IPC),
     },
     session,
     settings,

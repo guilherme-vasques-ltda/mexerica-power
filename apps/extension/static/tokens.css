@@ -1,5 +1,5 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
-/* Aligned with packages/design-tokens/src/tokens.mjs (Ardósia Dark + Creme Light). */
+/* Aligned with the Mexerica Desktop: Ardósia Dark and the neutral Light (DESIGN.md). */
 
 :root {
   --mx-brand: #f58a1f;
@@ -53,19 +53,19 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  /* Creme (Light) — exact Mexerica Desktop light palette. */
-  --mx-canvas: #f3e9da;
-  --mx-sheet: #fff8ee;
-  --mx-panel: #fbf2e4;
-  --mx-raised: #fffdf9;
-  --mx-sunken: #f0e6d6;
-  --mx-hover: #e6dac6;
-  --mx-muted-fill: rgba(42, 28, 20, 0.06);
-  --mx-selected-fill: rgba(245, 138, 31, 0.14);
+  /* Light — the Mexerica Desktop light palette (neutral, MEP-1115). */
+  --mx-canvas: #f4f5f6;
+  --mx-sheet: #ffffff;
+  --mx-panel: #f9fafb;
+  --mx-raised: #ffffff;
+  --mx-sunken: #eeeff1;
+  --mx-hover: #e9ebed;
+  --mx-muted-fill: rgba(36, 36, 36, 0.06);
+  --mx-selected-fill: rgba(244, 122, 63, 0.14);
 
-  --mx-text: #2a1c14;
-  --mx-text-secondary: #5e4e42;
-  --mx-text-tertiary: #6b5a4d;
+  --mx-text: #242424;
+  --mx-text-secondary: #494b4e;
+  --mx-text-tertiary: #5e6064;
   --mx-text-inverse: #fff8ee;
   --mx-link: #9a4805;
 
@@ -73,10 +73,10 @@
   --mx-action-hover: #9a4406;
   --mx-action-active: #803704;
 
-  --mx-line: #eadfcf;
+  --mx-line: #dcdde0;
   --mx-hairline: rgba(42, 28, 20, 0.08);
   --mx-hairline-strong: rgba(42, 28, 20, 0.16);
-  --mx-focus: #6b5a4d;
+  --mx-focus: #b4530a;
 
   --mx-success: #3a7023;
   --mx-success-bg: rgba(58, 112, 35, 0.12);

@@ -42,27 +42,16 @@ async function fixture(t: TestContext) {
     row,
     input,
     session: new AbortController(),
-    elapsed: 0,
     switchOwner: false,
-    readyAfter: 12_000,
     links: [previous],
-    removed: [] as string[],
     offline: false,
-    discarded: [] as string[],
     moved: [] as string[],
-    agent: { instanceId: '', runtimeId: '' },
+    operations: [] as string[],
   }
 }
 
 let state: Awaited<ReturnType<typeof fixture>>
 
-mock.module('node:timers/promises', {
-  namedExports: {
-    setTimeout: async (wait: number) => {
-      state.elapsed += wait
-    },
-  },
-})
 mock.module('electron', { namedExports: { BrowserWindow: { fromWebContents: () => ({}) } } })
 mock.module('../account-request.ts', {
   namedExports: { stillCurrent: () => state.session.signal.throwIfAborted() },
@@ -71,8 +60,16 @@ mock.module('../agent/http.ts', {
   namedExports: {
     agentAccount: async () => ({ userId: 'owner', signal: state.session.signal }),
     callJson: async (method: string, _path: string, body: { runtimeId: string }) => {
-      if (method === 'GET')
+      if (method === 'GET') {
+        if (state.offline) throw new Error('Offline')
+        if (state.switchOwner) {
+          state.session.abort()
+          state.catalog.reset()
+          state.identity.owner = 'another'
+        }
+
         return { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+      }
       state.moved.push(body.runtimeId)
 
       return body
@@ -81,46 +78,13 @@ mock.module('../agent/http.ts', {
 })
 mock.module('../atlas/boxes.ts', {
   namedExports: {
-    createDeviceAgent: async () => {
-      const instanceId = randomUUID()
-
-      state.agent = { instanceId, runtimeId: `local_owner_device_opencode_${instanceId}` }
-
-      return state.agent
-    },
-    removeDeviceAgent: async (_device: string, _team: string, id: string, offline: boolean) => {
-      assert.equal(offline, true)
-      state.removed.push(id)
-      if (state.offline) throw new Error('Offline')
-    },
+    createDeviceAgent: () => state.operations.push('create'),
+    removeDeviceAgent: () => state.operations.push('remove'),
   },
 })
 mock.module('../atlas/runtime-instances.ts', {
   namedExports: {
-    listRuntimeInstances: async () => {
-      if (state.switchOwner) {
-        state.session.abort()
-        state.catalog.reset()
-        state.identity.owner = 'another'
-      }
-      const local = { ownerUserId: 'owner', deviceId: 'device', online: true, signedIn: true }
-      const { instanceId, runtimeId } = state.agent
-      const sourceInstanceId = state.catalog.current()?.profiles[0].sourceInstanceId
-
-      return [
-        {
-          id: state.row.runtimeId,
-          provider: 'mexerica-engine',
-          local: { ...local, engine: { origin: 'embedded', sourceInstanceId } },
-        },
-        {
-          id: runtimeId,
-          provider: 'opencode',
-          status: 'active',
-          local: { ...local, instanceId, signedIn: state.elapsed >= state.readyAfter },
-        },
-      ]
-    },
+    listRuntimeInstances: () => state.operations.push('list'),
   },
 })
 mock.module('../main/device-identity.ts', {
@@ -131,13 +95,12 @@ mock.module('../main/local-runtime/index.ts', {
     engineIssue: undefined,
     engineCatalog: {
       current: () => state.catalog.current(),
-      share: (...args: Parameters<typeof state.catalog.share>) => state.catalog.share(...args),
+      share: () => state.operations.push('share'),
     },
-    commitLocalAgent: assert.fail,
-    discardLocalAgent: async (id: string) => state.discarded.push(id),
+    commitLocalAgent: () => state.operations.push('commit'),
+    discardLocalAgent: () => state.operations.push('discard'),
     getLocalRuntimeState: assert.fail,
-    setLocalCustomProvider: async (_provider: string, _settings: unknown, id: string) =>
-      assert.equal(id, state.agent.instanceId),
+    setLocalCustomProvider: () => state.operations.push('copy-key'),
   },
 })
 mock.module('./connect-ai.ts', {
@@ -151,50 +114,44 @@ mock.module('./connect-ai.ts', {
 const { engineChannels } = await import('./engine-choice.ts')
 const change = () => engineChannels['agent:engineChange'](event, state.input)
 
-test('a slow first setup finishes before the selected Bot moves', async (t) => {
+test('a capable server never causes an external install for an embedded profile', async (t) => {
   state = await fixture(t)
-  await change()
-  assert.ok(state.elapsed >= state.readyAfter)
-  assert.deepEqual(state.moved, [state.agent.runtimeId])
-  assert.deepEqual(state.removed, [])
-  assert.deepEqual(state.discarded, [])
-  assert.deepEqual(state.links, [previous, { ...state.agent, card: 'other' }])
-  assert.equal((await state.catalog.refresh()).profiles[0].sourceInstanceId, state.agent.instanceId)
+  await assert.rejects(change(), /Connect a compatible provider/)
+  await checkUnchanged()
 })
 
-async function checkRolledBack() {
-  assert.deepEqual(state.removed, [state.agent.instanceId])
+async function checkUnchanged() {
+  assert.deepEqual(state.operations, [])
   assert.deepEqual(state.moved, [])
   assert.deepEqual(state.links, [previous])
   assert.deepEqual(state.catalog.current()?.profiles, [state.row])
   assert.deepEqual((await state.catalog.refresh()).profiles, [state.row])
 }
 
-test('an unfinished setup leaves the Bot on its original connection and allows another attempt', async (t) => {
+test('an existing OpenCode runtime cannot become a replacement for a connected Pi profile', async (t) => {
   state = await fixture(t)
-  state.readyAfter = Infinity
-  await assert.rejects(change(), /OpenCode setup failed/u)
-  await checkRolledBack()
-  state.readyAfter = 0
-  await change()
-  assert.deepEqual(state.moved, [state.agent.runtimeId])
+  state.input.runtimeId = 'local_owner_device_opencode_existing'
+  await assert.rejects(change(), /Connect a compatible provider/)
+  await checkUnchanged()
 })
 
-test('a failed catalog write removes only the newly added profile and card', async (t) => {
+test('refusing external setup never writes to the secure store or local catalog', async (t) => {
   state = await fixture(t)
+  let writes = 0
+
   state.keys.set = async () => {
-    throw new Error('Write failed')
+    writes++
   }
-  await assert.rejects(change(), /OpenCode setup failed/u)
-  await checkRolledBack()
+  await assert.rejects(change(), /Connect a compatible provider/)
+  assert.equal(writes, 0)
+  await checkUnchanged()
 })
 
 test('switching accounts discards a late setup response without editing the next account', async (t) => {
   state = await fixture(t)
   state.switchOwner = true
-  await assert.rejects(change())
-  assert.deepEqual(state.removed, [])
-  assert.deepEqual(state.discarded, [])
+  await assert.rejects(change(), { name: 'AbortError' })
+  assert.deepEqual(state.operations, [])
   assert.deepEqual(state.moved, [])
   assert.deepEqual(state.links, [previous])
   assert.equal(state.catalog.current(), undefined)
@@ -202,11 +159,9 @@ test('switching accounts discards a late setup response without editing the next
   assert.deepEqual((await state.catalog.refresh()).profiles, [state.row])
 })
 
-test('when the server is unreachable the failed installation is removed locally', async (t) => {
+test('an unreachable server leaves the embedded profile and OpenCode links intact', async (t) => {
   state = await fixture(t)
   state.offline = true
-  state.readyAfter = Infinity
-  await assert.rejects(change(), /OpenCode setup failed/u)
-  await checkRolledBack()
-  assert.deepEqual(state.discarded, [state.agent.instanceId])
+  await assert.rejects(change(), /Connect a compatible provider/)
+  await checkUnchanged()
 })

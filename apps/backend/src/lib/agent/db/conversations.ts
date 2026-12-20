@@ -52,6 +52,7 @@ export async function upsertConversationShell(
     ...initialReadGrants(data.source, data.parentGrants),
     ...(data.agentRuntime ? { agentRuntime: data.agentRuntime } : {}),
     ...(data.runtimeId ? { runtimeId: data.runtimeId, runtimeLabel: data.runtimeLabel } : {}),
+    ...(data.initialModel ? { initialSessionConfig: { model: data.initialModel } } : {}),
     ...(data.parentSessionId ? { parentSessionId: data.parentSessionId } : {}),
     // Mexerica: opened by a turn started from a live call, kept from its first write.
     ...(await bornMark(data)),
@@ -72,6 +73,7 @@ export async function upsertConversationShell(
     ...(data.instructions ? { instructions: data.instructions } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,
       provider: data.provider,
@@ -168,7 +170,10 @@ export async function setConversationPreviewContext(
 ): Promise<void> {
   await agentConversations().updateOne(
     { sessionId, teamId },
-    { $set: { claudeCodePreviewContext: context } },
+    {
+      $set: { claudeCodePreviewContext: context },
+      $inc: { claudeCodePreviewGeneration: 1 },
+    },
   )
 }
 

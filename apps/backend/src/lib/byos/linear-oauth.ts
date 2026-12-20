@@ -15,6 +15,9 @@ export type AuthorizeUrlInput = {
   scope: string
   /** 'user' authors as the authorising member (Personal Credentials). */
   actor?: 'app' | 'user'
+  /** PKCE S256 challenge for the member's own grant. */
+  codeChallenge?: string
+  prompt?: 'consent'
 }
 
 export function buildAuthorizeUrl({
@@ -23,6 +26,8 @@ export function buildAuthorizeUrl({
   state,
   scope,
   actor = 'app',
+  codeChallenge,
+  prompt,
 }: AuthorizeUrlInput): string {
   const params = new URLSearchParams({
     response_type: 'code',
@@ -33,6 +38,8 @@ export function buildAuthorizeUrl({
     // actor=app makes issues/comments authored by the Nuphos OAuth app rather
     // than impersonating the authorising user.
     actor,
+    ...(codeChallenge ? { code_challenge: codeChallenge, code_challenge_method: 'S256' } : {}),
+    ...(prompt ? { prompt } : {}),
   })
 
   return `${LINEAR_AUTHORIZE_URL}?${params.toString()}`
@@ -70,6 +77,7 @@ export async function exchangeCodeForTokens(
   clientSecret: string,
   code: string,
   redirectUri: string,
+  codeVerifier?: string,
 ): Promise<ExchangedTokens> {
   const res = await linearFetch(LINEAR_TOKEN_URL, {
     method: 'POST',
@@ -84,6 +92,7 @@ export async function exchangeCodeForTokens(
       code,
       grant_type: 'authorization_code',
       redirect_uri: redirectUri,
+      ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
     }).toString(),
   })
 

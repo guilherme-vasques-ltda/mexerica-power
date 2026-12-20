@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/data/TwoFactorApiTest.kt
   - id: openwiki-source-5c50c21499d0860103899d70
     resource: repo://apps/backend/src/config/core.ts
+  - id: openwiki-source-0772b6ce5dcd7acccd38ce09
+    resource: repo://apps/backend/src/lib/download-handoff-rate-limit.ts
   - id: openwiki-source-4a7999b868c56fa0e3712d04
     resource: repo://apps/backend/src/lib/identity/auth.ts
   - id: openwiki-source-dcf576d974c3599d70a9cd1a
@@ -23,6 +25,10 @@ sources:
     resource: repo://apps/backend/src/lib/identity/mfa.test.ts
   - id: openwiki-source-009b412a924b1354b3a01884
     resource: repo://apps/backend/src/lib/identity/mfa.ts
+  - id: openwiki-source-41ba660481028b01ab4a639c
+    resource: repo://apps/backend/src/lib/identity/password.test.ts
+  - id: openwiki-source-c099dd29c0f3a0da48740c0b
+    resource: repo://apps/backend/src/lib/identity/password.ts
   - id: openwiki-source-fcefe852e6cdf6a154335ef4
     resource: repo://apps/backend/src/lib/identity/sessions.ts
   - id: openwiki-source-208db8b51c9dd67e96cb497f
@@ -119,6 +125,8 @@ token runs the request inside that team (`runInTokenTeamScope`).
   the `mexerica-admin` tool to print codes (see
   [Self-hosting](../operations/self-hosting-deployment.md)).
 - **Password**: `/auth/password/sign-in` and `/auth/password/set`.
+  Password sign-in keeps enforcing its request limit if Redis is unavailable.
+  The backend counts attempts locally until shared counting resumes.
 - **Google / social**: `/auth/google/sign-in` and `routes/auth-social.ts`
   (`/auth/social/:provider/start`, `/auth/social/session`). OIDC helpers live in
   `lib/identity/google.ts` and `oidc.ts`.

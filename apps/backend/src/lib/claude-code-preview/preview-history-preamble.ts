@@ -3,12 +3,13 @@
 // turn, rendered as plain text for the first prompt of a freshly created inner
 // session. Split out of preview-transcript.ts, which sits at the max-lines
 // limit.
-import { renderAttributedMessage } from '@/lib/agent/message-metadata'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
+import { renderStoredMessage } from '@/mexerica/stored-message-text'
 
 import { backgroundWorkNotice } from './background-work'
 import { steeringHistoryText } from './steering-receipt'
 
+import type { StoredTextView } from '@/mexerica/stored-message-text'
 import type { UIMessage } from 'ai'
 
 /**
@@ -79,14 +80,14 @@ export function previewHistoryPreamble(
       .map(partText)
       .filter((value): value is string => value !== null && value.trim() !== '')
       .join('\n')
-    const render = (body: string) =>
-      `${message.role === 'user' ? 'User' : 'Assistant'}: ${renderAttributedMessage(message.id, body, message.metadata)}`
-    let line = render(text)
+    const render = (view?: StoredTextView) =>
+      `${message.role === 'user' ? 'User' : 'Assistant'}: ${renderStoredMessage(message.id, text, message.metadata, view)}`
+    let line = render()
 
     // Only the newest message is ever cut, and from its start: its end is the
     // latest correction or answer, the part an agent most needs.
     if (line.length > budget && lines.length === 0)
-      line = render(`…${text.slice(line.length - budget + 1)}`)
+      line = render({ start: { drop: line.length - budget + 1, marker: '…' } })
     if (line.length > budget) {
       omitted = true
       break

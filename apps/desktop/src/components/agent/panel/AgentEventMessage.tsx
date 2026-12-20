@@ -86,6 +86,7 @@ export function AgentEventMessage({
               <Avatar
                 src={post.sender.avatarURL}
                 name={post.sender.displayName}
+                removed={post.sender.removed}
                 size={16}
                 className="shrink-0 rounded-full"
               />

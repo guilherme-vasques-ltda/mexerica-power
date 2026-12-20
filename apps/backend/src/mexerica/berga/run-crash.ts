@@ -25,6 +25,19 @@ const CRASH_REASON: Record<string, string> = {
   th: 'ล้มเหลว: การทำงานของงานหยุดโดยไม่คาดคิด จะทำต่อที่นี่เมื่อกลับมาทำงานนั้นอีกครั้ง',
   'zh-CN': '失败：任务的运行意外结束。恢复该任务后会在此继续。',
   'zh-TW': '失敗：任務的執行意外結束。恢復該任務後會在此繼續。',
+  'pt-PT':
+    'Falhou: a execução da tarefa terminou de forma inesperada. Continua aqui se a tarefa for retomada.',
+  'es-AR':
+    'Falló: la ejecución de la tarea terminó de forma inesperada. Sigue acá si se retoma la tarea.',
+  hi: 'विफल: टास्क का चलना अचानक रुक गया। टास्क फिर से शुरू करने पर यह यहीं से जारी रहेगा।',
+  it: 'Non riuscito: l’esecuzione dell’attività si è interrotta in modo imprevisto. Riprende da qui se l’attività viene ripresa.',
+  bn: 'ব্যর্থ: টাস্কের চলা হঠাৎ থেমে গেছে। টাস্ক আবার শুরু করলে এখান থেকেই চলবে।',
+  ru: 'Ошибка: выполнение задачи неожиданно прервалось. Если задачу возобновить, она продолжится отсюда.',
+  ur: 'ناکام: ٹاسک کا چلنا اچانک رک گیا۔ ٹاسک دوبارہ شروع کرنے پر یہ یہیں سے جاری رہے گا۔',
+  gn: 'Ndoiporãi: tembiapo jeku’e opa ojeha’arõ’ỹre. Oku’éta ko’ápe tembiapo oñepyrũ jeýramo.',
+  de: 'Fehlgeschlagen: Die Ausführung der Aufgabe endete unerwartet. Sie geht hier weiter, wenn die Aufgabe fortgesetzt wird.',
+  pl: 'Niepowodzenie: wykonywanie zadania nieoczekiwanie się zakończyło. Będzie kontynuowane tutaj po wznowieniu zadania.',
+  uk: 'Помилка: виконання завдання несподівано завершилося. Якщо завдання відновити, воно продовжиться звідси.',
 }
 
 export const crashReason = (locale: string | undefined) =>

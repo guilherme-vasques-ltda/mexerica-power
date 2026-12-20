@@ -5,10 +5,10 @@
 import { z } from 'zod'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
+import { opensAsBot } from '@/mexerica/berga/guard'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 
 import { readBotTools, saveBotTools } from './bot-tools'
@@ -28,7 +28,7 @@ async function ownBot(c: Ctx) {
 
   if (
     !bot?.teamId ||
-    !isBot(bot) ||
+    !opensAsBot(c, bot) ||
     bot.userId !== userId ||
     !(await getTeamMembership(userId, bot.teamId))
   ) {

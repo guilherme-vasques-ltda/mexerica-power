@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_task_done">ہو گیا</string>
+    <string name="mexerica_task_pending">زیر التواء</string>
+    <string name="mexerica_task_progress">%1$d میں سے %2$d</string>
+</resources>

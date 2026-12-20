@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">検索</string>
     <string name="mexerica_home_tabs">メインタブ</string>
     <string name="mexerica_home_new_section">新しいセッション</string>
-    <string name="mexerica_home_no_section">セッションなし</string>
+    <string name="mexerica_home_no_section">マイボット</string>
     <string name="mexerica_home_hint">ボットを長押ししてセッションへドラッグします。セッション名をタップすると開閉できます</string>
     <string name="mexerica_home_hint_dismiss">ヒントを隠す</string>
     <string name="mexerica_home_section_open">開く</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">セッション名を変更</string>
     <string name="mexerica_home_delete">削除</string>
     <string name="mexerica_home_delete_title">セッション %1$s を削除しますか？</string>
-    <string name="mexerica_home_delete_body">ボットは「セッションなし」に戻ります。ボットは削除されません</string>
+    <string name="mexerica_home_delete_body">ボットは「マイボット」に戻ります。ボットは削除されません</string>
     <string name="mexerica_home_section_name">名前</string>
     <string name="mexerica_home_section_placeholder">例：ショップ、顧客、個人</string>
     <string name="mexerica_home_create">作成</string>

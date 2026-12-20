@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">گفتگو کا نام تبدیل کریں</string>
+    <string name="mx_tool_list_recent_conversations">حالیہ گفتگو کی فہرست بنائیں</string>
+    <string name="mx_tool_read_conversation">گفتگو پڑھیں</string>
+    <string name="mx_tool_update_self">اس Bot کو اپ ڈیٹ کریں</string>
+    <string name="mx_tool_create_bot">ایک Bot بنائیں</string>
+    <string name="mx_tool_transcribe_media">آڈیو یا ویڈیو کو نقل کریں</string>
+    <string name="mx_tool_translate_text">متن کا ترجمہ کریں</string>
+    <string name="mx_tool_render_ui">ایک بصری بلاک دکھائیں</string>
+    <string name="mx_step_naming_this_task">اس کام کو نام دینا</string>
+    <string name="mx_tool_failed">%1$s ناکام ہو گیا</string>
+</resources>

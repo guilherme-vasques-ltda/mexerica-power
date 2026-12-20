@@ -101,9 +101,10 @@ nonisolated extension BotStorageAPI {
         return "agent/teams/\(try BotStoragePaths.safeId(teamId))/mexerica-storage/\(rest)"
     }
 
-    private func teamCall(_ method: String, _ rest: String) async throws -> Data {
+    func teamCall(_ method: String, _ rest: String, json: [String: Any]? = nil) async throws -> Data {
         guard let url = BotStoragePaths.url(base, try Self.teamPath(teamId, rest)) else { throw URLError(.badURL) }
-        return try await Self.send(session, Self.request(url, method: method, token: token, clientHeader: clientHeader, consentVersion: consentVersion))
+        let request = Self.request(url, method: method, token: token, clientHeader: clientHeader, consentVersion: consentVersion)
+        return try await Self.send(session, json.map { Self.json(request, $0) } ?? request)
     }
 
     private func botCall(_ rest: String, body: [String: String] = [:]) async throws -> Data {

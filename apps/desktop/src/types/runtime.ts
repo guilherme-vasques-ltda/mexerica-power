@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { brandText } from '../mexerica/brand.ts'
+import { builtInAiName } from '../mexerica/engine/builtInName.ts'
 
 /** Every agent a team runtime can run. This computer's own agent is narrower: `LocalAgentProvider`. */
 export const AGENT_PROVIDERS = [
@@ -29,7 +30,12 @@ export const AGENT_PROVIDER: Record<
   codex: { label: 'Codex', account: 'ChatGPT' },
   grok: { label: 'Grok Build', account: 'xAI' },
   antigravity: { label: 'Antigravity', account: 'Google' },
-  'mexerica-engine': { label: 'Mexerica Engine', account: 'a model provider' },
+  'mexerica-engine': {
+    get label() {
+      return builtInAiName()
+    },
+    account: 'a model provider',
+  },
   opencode: { label: brandText('OpenCode'), account: 'a model provider' },
   hermes: { label: 'Hermes Agent', account: 'a model provider' },
   dsh: { label: 'DeepSeek Harness', account: 'a model provider', preview: true },

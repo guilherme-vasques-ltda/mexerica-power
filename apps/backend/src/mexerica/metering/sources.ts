@@ -18,6 +18,8 @@ export type ProviderUse = {
   ok: boolean
   at: Date
   context?: UsageContext
+  /** Mamute unless named. */
+  provider?: string
 }
 
 const MAMUTE = 'mamute'
@@ -40,8 +42,8 @@ export const meterAiUsage = (usage: AiUsage, caller: AiCaller) =>
     at: usage.createdAt,
   })
 
-export const meterTranscription = ({ context, ...use }: ProviderUse) =>
-  recordUsage({ ...context, ...use, service: 'transcription', provider: MAMUTE })
+export const meterTranscription = ({ context, provider, ...use }: ProviderUse) =>
+  recordUsage({ ...context, ...use, service: 'transcription', provider: provider ?? MAMUTE })
 
 export const meterTranslation = ({ context, ...use }: ProviderUse) =>
   recordUsage({ ...context, ...use, service: 'translation', provider: MAMUTE })
@@ -64,6 +66,17 @@ export const meterVoiceCall = (
     ok: summary.seconds > 0,
     at,
   })
+
+/** One read-aloud or dictation on the person's own key: characters read or seconds dictated. */
+export const meterVoiceUse = (use: {
+  requestId: string
+  service: 'voice-speech' | 'voice-dictation'
+  provider: string
+  model: string | null
+  payerUserId: string
+  units: UsageUnits
+  at: Date
+}) => recordUsage({ ...use, model: use.model ?? undefined, keySource: 'own', ok: true })
 
 /** One Jev classification that reached the model; the server's own key, input tokens only. */
 export const meterJevUse = (use: {

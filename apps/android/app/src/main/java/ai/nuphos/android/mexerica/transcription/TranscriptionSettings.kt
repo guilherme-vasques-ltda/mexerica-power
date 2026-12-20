@@ -2,7 +2,10 @@ package ai.nuphos.android.mexerica.transcription
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.voice.SavedVoiceKeys
+import ai.nuphos.android.mexerica.voice.VoiceAccountsTitle
+import ai.nuphos.android.mexerica.voice.VoiceBlock
 import ai.nuphos.android.mexerica.voice.VoiceKeys
+import ai.nuphos.android.mexerica.voice.VoiceUse
 import ai.nuphos.android.ui.LocalAuthSession
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,9 +21,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
-/** Settings -> Voice -> transcription of received audio and video, shown only when the server offers it; a key saved earlier can always be removed. */
+/**
+ * Settings -> Voice -> transcription of received audio and video, shown only when the server offers it; a key saved earlier can always be removed.
+ * As a block of the Voice screen it always shows, and the own key sits in the connected accounts.
+ */
 @Composable
-fun TranscriptionSettings() {
+fun TranscriptionSettings(block: Boolean = false) {
     val token = LocalAuthSession.current.token ?: return
     val api = remember(token) { TranscriptionApi(token) }
     var offer by remember(token) { mutableStateOf<TranscriptionOffer?>(null) }
@@ -30,16 +36,60 @@ fun TranscriptionSettings() {
     LaunchedEffect(api) { offer = api.offer(); loaded = true }
     LaunchedEffect(api, offer, refresh) { usage = if (offer?.managed == true) api.usage() else Result.success(null) }
     val current = offer
+    if (block) {
+        VoiceBlock(R.string.mexerica_voice_block_transcription_title, R.string.mexerica_voice_block_transcription_help, "transcription") {
+            Text(
+                stringResource(if (current == null) R.string.mexerica_voice_block_transcription_unavailable else R.string.mexerica_transcription_key_privacy),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (current != null) UsageLines(api, current, usage) { refresh++ }
+        }
+        if (loaded && (current == null || !api.ownKey(current))) SavedKeyToRemove(api)
+        return
+    }
     if (current == null) {
         if (loaded) SavedKeyToRemove(api)
         return
     }
     Text(stringResource(R.string.mexerica_transcription_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-transcription-settings"))
+    UsageLines(api, current, usage) { refresh++ }
+    if (api.ownKey(current)) VoiceKeys(
+        api.keys,
+        listOf(TranscriptionOffer.KEY_PROVIDER),
+        title = R.string.mexerica_transcription_key_title,
+        help = R.string.mexerica_transcription_key_privacy,
+        unreachableText = R.string.mexerica_transcription_key_unreachable,
+    ) { refresh++ } else SavedKeyToRemove(api)
+}
+
+/** On the Voice screen in blocks: the Mamute account among the connected accounts, where the server takes an own key. */
+@Composable
+fun TranscriptionAccount(titled: Boolean) {
+    val token = LocalAuthSession.current.token ?: return
+    val api = remember(token) { TranscriptionApi(token) }
+    var offer by remember(token) { mutableStateOf<TranscriptionOffer?>(null) }
+    LaunchedEffect(api) { offer = api.offer() }
+    val current = offer ?: return
+    if (!api.ownKey(current)) return
+    if (titled) VoiceAccountsTitle()
+    VoiceKeys(
+        api.keys,
+        listOf(TranscriptionOffer.KEY_PROVIDER),
+        title = null,
+        help = null,
+        unreachableText = R.string.mexerica_transcription_key_unreachable,
+        uses = mapOf(TranscriptionOffer.KEY_PROVIDER to listOf(VoiceUse.TRANSCRIPTION)),
+    ) {}
+}
+
+/** This month's minutes and any limit reached, for transcription and for translation. */
+@Composable
+private fun UsageLines(api: TranscriptionApi, current: TranscriptionOffer, usage: Result<TranscriptionUsage?>, retry: () -> Unit) {
     if (usage.isFailure) {
         Text(stringResource(R.string.mexerica_transcription_usage_failed), color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = { refresh++ }) { Text(stringResource(R.string.try_again)) }
+        TextButton(onClick = retry) { Text(stringResource(R.string.try_again)) }
     }
     usage.getOrNull()?.let { month ->
         Text(stringResource(R.string.mexerica_transcription_usage, duration(month.usedMinutes), duration(month.limitMinutes)),
@@ -51,13 +101,6 @@ fun TranscriptionSettings() {
         )
         month.translation?.let { TranslationUsageLines(it) }
     }
-    if (api.ownKey(current)) VoiceKeys(
-        api.keys,
-        listOf(TranscriptionOffer.KEY_PROVIDER),
-        title = R.string.mexerica_transcription_key_title,
-        help = R.string.mexerica_transcription_key_privacy,
-        unreachableText = R.string.mexerica_transcription_key_unreachable,
-    ) { refresh++ } else SavedKeyToRemove(api)
 }
 
 @Composable

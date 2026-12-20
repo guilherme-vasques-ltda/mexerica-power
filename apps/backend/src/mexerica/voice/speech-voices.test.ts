@@ -123,7 +123,7 @@ test('a saved choice reads every reply, and only listed models and voices are ke
   expect((await send('PUT', '/speech/voices/xai', { model: 'grok', voice: 'eve' })).status).toBe(
     422,
   )
-  expect((await send('PUT', '/speech/voices/elevenlabs', { voice: 'eve' })).status).toBe(404)
+  expect((await send('PUT', '/speech/voices/deepgram', { voice: 'eve' })).status).toBe(404)
 
   expect((await send('POST', '/speech', { provider: 'google', text: 'Oi' })).status).toBe(200)
   expect(calls.at(-1)?.body).toMatchObject({

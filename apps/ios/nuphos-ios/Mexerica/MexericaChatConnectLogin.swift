@@ -16,8 +16,9 @@ final class MexericaChatConnectLogin {
     /// `ASWebAuthenticationSession` must outlive `open(_:)`.
     private var session: ASWebAuthenticationSession?
 
-    func open(_ url: URL) async -> Outcome {
-        guard MexericaChatConnect.isConnectLink(url) else { return .failed }
+    /// Opens `url` when `allowed` accepts it (a Mexerica Plugins page unless told; the official MCP sign-ins pass theirs).
+    func open(_ url: URL, allowed: (URL) -> Bool = MexericaChatConnect.isConnectLink) async -> Outcome {
+        guard allowed(url) else { return .failed }
         return await withCheckedContinuation { continuation in
             let session = ASWebAuthenticationSession(url: url, callback: .customScheme("mexerica")) { callback, error in
                 if let callback {

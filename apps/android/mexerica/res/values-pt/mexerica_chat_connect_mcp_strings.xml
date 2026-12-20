@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">Seu próprio servidor MCP</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">Um administrador da equipe adiciona servidores MCP nas Configurações.</string>
+    <string name="mexerica_chat_connect_mcp_add">Adicionar um servidor MCP</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Este servidor não pode ser liberado para Bots pelo chat.</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">Todas as ações deste servidor, inclusive as novas</string>
+    <string name="mexerica_chat_connect_mcp_new">Novo servidor MCP</string>
+    <string name="mexerica_chat_connect_mcp_name">Nome</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">Cabeçalhos</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">Enviados com cada solicitação, por ex.: Authorization: Bearer &lt;key&gt;. Os valores são guardados criptografados e nunca mais são exibidos.</string>
+    <string name="mexerica_chat_connect_mcp_header_name">Nome do cabeçalho</string>
+    <string name="mexerica_chat_connect_mcp_header_value">Valor do cabeçalho</string>
+    <string name="mexerica_chat_connect_mcp_add_header">Adicionar cabeçalho</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">Remover cabeçalho</string>
+    <string name="mexerica_chat_connect_mcp_save">Salvar</string>
+    <string name="mexerica_chat_connect_mcp_missing">Informe um nome e uma URL válida para o servidor MCP.</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">Não foi possível salvar o servidor MCP</string>
+</resources>

@@ -258,16 +258,19 @@ export const SidebarNavItem = memo(function SidebarNavItem({
             {/* The row's state and fold chevron end the preview's first line, as
                 the iOS list's dot does, right under the time. */}
             <span className="flex items-start gap-2">
-              <span className="flex-1 min-w-0 line-clamp-2 break-words text-left text-[13px] leading-[17px] font-normal text-primary/[.52]">
+              <span
+                data-sidebar-row-preview
+                className="flex-1 min-w-0 line-clamp-2 break-words text-left text-[13px] leading-[17px] font-normal text-primary/[.52]"
+              >
                 {preview || t('No messages yet')}
               </span>
+              <Fenced className="flex-shrink-0 flex h-[17px] items-center">{edge}</Fenced>
               <span
                 id={`${id}-trailing`}
                 className="flex-shrink-0 flex h-[17px] items-center empty:hidden"
               >
                 {trailing}
               </span>
-              <Fenced className="flex-shrink-0 flex h-[17px] items-center">{edge}</Fenced>
             </span>
           </span>
         </>

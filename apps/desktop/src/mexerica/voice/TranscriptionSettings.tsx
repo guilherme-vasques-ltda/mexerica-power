@@ -3,7 +3,9 @@ import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 
 import { voiceKeyStatusText } from './providers'
-import { TRANSCRIPTION_PROVIDERS } from './transcription'
+import { SettingsCard } from './SettingsCard'
+import { TranscriptionChoice } from './TranscriptionChoice'
+import { retentionText, TRANSCRIPTION_NAMES } from './transcription-names'
 import {
   quotaExceededText,
   translationExceededText,
@@ -20,23 +22,57 @@ import {
 import { VoiceKeyRow } from './VoiceKeys'
 
 import type { SavedKey } from './saved-keys'
-import type { TranscriptionProvider } from './transcription'
+import type {
+  TranscriptionCapabilities,
+  TranscriptionProvider,
+  TranscriptionUsage,
+} from './transcription'
 
-const [PROVIDER] = TRANSCRIPTION_PROVIDERS
-
-/** Shown only where the server offers transcription, with the person's own key or managed minutes. */
-export function TranscriptionSettings({ userId }: { userId: string }) {
+/**
+ * Shown only where the server offers transcription, with the person's own key or managed minutes.
+ * As a block of the Voice screen it always shows, and the own key sits in the connected accounts.
+ */
+export function TranscriptionSettings({
+  userId,
+  block = false,
+}: {
+  userId: string
+  block?: boolean
+}) {
   const offer = useTranscriptionCapabilities(userId)
   const keys = useTranscriptionKeysQuery(userId, true)
   const managed = Boolean(offer?.managed)
   const fetched = useTranscriptionUsage(userId, managed)
   const usage = managed ? fetched : undefined
-  const removable = offer?.personalKey ? undefined : keys.data?.at(0)
+  const removable = offer?.personalKey ? [] : (keys.data ?? [])
+  const mamute = keys.data?.find((key) => key.provider === 'mamute')
+  const saved = removable.length > 0 && <SavedTranscriptionKeys userId={userId} saved={removable} />
+  const usageLines = usage && offer && <UsageLines usage={usage} offer={offer} />
 
-  if (!offer) return removable ? <SavedTranscriptionKey userId={userId} saved={removable} /> : null
-  const exceeded = usage ? quotaExceededText(usage, offer) : null
-  const translation = usage?.translation
-  const translationExceeded = translation ? translationExceededText(translation) : null
+  if (block)
+    return (
+      <>
+        <SettingsCard
+          title={t('Transcribe audio and video')}
+          description={t('Your Bots can turn the audio and video messages they receive into text.')}
+        >
+          <div className="space-y-2 px-4 py-3 text-[12px]">
+            {!offer && (
+              <p role="status" className="text-tertiary">
+                {t('Transcribing audio and video is not available on this server.')}
+              </p>
+            )}
+            {offer && !offer.choice && <p className="text-tertiary">{retentionText('mamute')}</p>}
+            {usageLines}
+          </div>
+          {offer?.choice && (
+            <TranscriptionChoice userId={userId} choice={offer.choice} keys={keys.data} />
+          )}
+        </SettingsCard>
+        {saved}
+      </>
+    )
+  if (!offer) return saved || null
 
   return (
     <div className="mt-8 space-y-4">
@@ -44,24 +80,11 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
       <p className="text-[12px] text-tertiary">
         {t('Your Bots can turn the audio and video messages they receive into text.')}
       </p>
-      {usage && (
-        <p className="text-[12px] text-secondary" role="status">
-          {usageText(usage)}
-        </p>
-      )}
-      {exceeded && <p className="text-[12px] text-warning">{exceeded}</p>}
-      {translation && (
-        <p className="text-[12px] text-secondary">{translationUsageText(translation)}</p>
-      )}
-      {translationExceeded && <p className="text-[12px] text-warning">{translationExceeded}</p>}
-      {removable && <SavedTranscriptionKey userId={userId} saved={removable} />}
+      {usageLines && <div className="space-y-4 text-[12px]">{usageLines}</div>}
+      {saved}
       {offer.personalKey && (
         <div className="space-y-2">
-          <p className="text-[12px] text-tertiary">
-            {t(
-              'Mamute keeps the audio and the text for 7 days and then deletes them on its own; they cannot be deleted sooner.',
-            )}
-          </p>
+          <p className="text-[12px] text-tertiary">{retentionText('mamute')}</p>
           {keys.isError && (
             <div className="flex items-center gap-3">
               <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
@@ -76,10 +99,10 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
           {keys.data !== undefined && (
             <VoiceKeyRow
               userId={userId}
-              provider={PROVIDER}
+              provider="mamute"
               vault={TRANSCRIPTION_KEY_VAULT}
               name="Mamute"
-              saved={keys.data.at(0)}
+              saved={mamute}
             />
           )}
         </div>
@@ -88,13 +111,37 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
   )
 }
 
-/** A key saved while the own key was offered, shown where it no longer is: it can only be removed. */
-function SavedTranscriptionKey({
+/** This month's minutes and any limit reached, for transcription and for translation. */
+function UsageLines({
+  usage,
+  offer,
+}: {
+  usage: TranscriptionUsage
+  offer: TranscriptionCapabilities
+}) {
+  const exceeded = quotaExceededText(usage, offer)
+  const translation = usage.translation
+  const translationExceeded = translation ? translationExceededText(translation) : null
+
+  return (
+    <>
+      <p className="text-secondary" role="status">
+        {usageText(usage)}
+      </p>
+      {exceeded && <p className="text-warning">{exceeded}</p>}
+      {translation && <p className="text-secondary">{translationUsageText(translation)}</p>}
+      {translationExceeded && <p className="text-warning">{translationExceeded}</p>}
+    </>
+  )
+}
+
+/** Keys saved while the own key was offered, shown where it no longer is: they can only be removed. */
+function SavedTranscriptionKeys({
   userId,
   saved,
 }: {
   userId: string
-  saved: SavedKey<TranscriptionProvider>
+  saved: SavedKey<TranscriptionProvider>[]
 }) {
   const change = useVoiceKeyChange(userId, TRANSCRIPTION_KEY_VAULT)
 
@@ -104,22 +151,29 @@ function SavedTranscriptionKey({
       <p className="text-[12px] text-tertiary">
         {t('Your own transcription key is off right now. You can still remove the key you saved.')}
       </p>
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-main p-3">
-        <div>
-          <div className="text-[13px] font-medium text-main">Mamute</div>
-          <div className="text-[12px] text-tertiary">
-            {voiceKeyStatusText(saved.status, saved.last4)}
-          </div>
-        </div>
-        <Button
-          size="xs"
-          variant="ghost"
-          disabled={change.isPending}
-          onClick={() => change.mutate({ kind: 'remove', provider: saved.provider })}
+      {saved.map((key) => (
+        <div
+          key={key.provider}
+          className="flex items-center justify-between gap-3 rounded-lg border border-main p-3"
         >
-          {t('Remove')}
-        </Button>
-      </div>
+          <div>
+            <div className="text-[13px] font-medium text-main">
+              {TRANSCRIPTION_NAMES[key.provider]}
+            </div>
+            <div className="text-[12px] text-tertiary">
+              {voiceKeyStatusText(key.status, key.last4)}
+            </div>
+          </div>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={change.isPending}
+            onClick={() => change.mutate({ kind: 'remove', provider: key.provider })}
+          >
+            {t('Remove')}
+          </Button>
+        </div>
+      ))}
     </div>
   )
 }

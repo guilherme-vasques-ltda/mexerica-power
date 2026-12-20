@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">ค้นหา</string>
     <string name="mexerica_home_tabs">แท็บหลัก</string>
     <string name="mexerica_home_new_section">เซสชันใหม่</string>
-    <string name="mexerica_home_no_section">ไม่มีเซสชัน</string>
+    <string name="mexerica_home_no_section">บอตของฉัน</string>
     <string name="mexerica_home_hint">กดบอตค้างไว้แล้วลากไปยังเซสชัน แตะชื่อเซสชันเพื่อเปิดหรือปิด</string>
     <string name="mexerica_home_hint_dismiss">ซ่อนเคล็ดลับ</string>
     <string name="mexerica_home_section_open">เปิด</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">เปลี่ยนชื่อเซสชัน</string>
     <string name="mexerica_home_delete">ลบ</string>
     <string name="mexerica_home_delete_title">ลบเซสชัน %1$s ไหม</string>
-    <string name="mexerica_home_delete_body">บอตจะกลับไปที่ไม่มีเซสชัน ไม่มีบอตถูกลบ</string>
+    <string name="mexerica_home_delete_body">บอตจะกลับไปที่บอตของฉัน ไม่มีบอตถูกลบ</string>
     <string name="mexerica_home_section_name">ชื่อ</string>
     <string name="mexerica_home_section_placeholder">เช่น ร้านค้า ลูกค้า ส่วนตัว</string>
     <string name="mexerica_home_create">สร้าง</string>

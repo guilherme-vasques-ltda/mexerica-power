@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // hono.ts — middleware that opens a server span around every HTTP request and
 // emits the RED histogram. It also extracts upstream W3C context so requests
 // arriving with a `traceparent` header continue the existing trace.
@@ -22,6 +23,7 @@ import {
 import { getTracer, cleanAttrs } from '@/otel/api'
 import { metricsRegistry } from '@/otel/metrics'
 import { maskStorageTickets } from '@/mexerica/bot-storage/ticket-mask'
+import { isSharedTaskPath } from '@/mexerica/shared-tasks/privacy'
 
 import type { MiddlewareHandler } from 'hono'
 
@@ -84,6 +86,11 @@ export const otelHono = (): MiddlewareHandler => {
   const m = metricsRegistry()
 
   return async (c, next) => {
+    if (isSharedTaskPath(c.req.path)) {
+      await next()
+
+      return
+    }
     const start = performance.now()
     const url = safeUrl(c.req.url)
     const method = c.req.method

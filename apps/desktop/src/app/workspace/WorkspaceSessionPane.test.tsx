@@ -4,7 +4,8 @@ import { test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { ConnectorsDialog } from './ConnectorsDialog'
+import { ConnectorsPage } from '../../mexerica/connectors/ConnectorsPage'
+
 import { WorkspaceSessionPane } from './WorkspaceSessionPane'
 
 import type { WorkspaceController } from './useWorkspaceController'
@@ -18,6 +19,6 @@ test('the session pane mounts nothing team-scoped without a team', () => {
   assert.equal(renderToStaticMarkup(createElement(WorkspaceSessionPane, { ws, user })), '')
 })
 
-test('the connectors dialog mounts nothing without a team', () => {
-  assert.equal(renderToStaticMarkup(createElement(ConnectorsDialog, { ws, user })), '')
+test('the connectors page mounts nothing outside the main page', () => {
+  assert.equal(renderToStaticMarkup(createElement(ConnectorsPage)), '')
 })

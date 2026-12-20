@@ -38,7 +38,7 @@ test('all five origins pin one model across configuration and every result branc
   expect(sky.JEV_SOURCES).toEqual(['cloud', 'byok', 'openrouter', 'gemini', 'openai'])
   expect(sky.JEV_MODELS).toEqual({
     cloud: 'jev-1.14.0',
-    byok: 'jev-1.14.0',
+    byok: 'jev-1.16.0',
     openrouter: 'typesafe/jev-1.14',
     gemini: 'gemini-decision-2',
     openai: 'gpt-6-luna',

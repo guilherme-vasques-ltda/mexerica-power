@@ -38,7 +38,7 @@ class MexericaHome(
     /** A Bot that goes into the Session being created ("New session with this Bot"). */
     var creatingWith by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
 
-    /** The row being dragged, and the group under it ("" = "No session"). */
+    /** The row being dragged, and the group under it ("" = "My Bots"). */
     var dragging by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
     var dropTarget by mutableStateOf<String?>(null)
     var moving by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
@@ -66,7 +66,7 @@ class MexericaHome(
         creatingSection = true
     }
 
-    /** Moves [row] into [to] (null = "No session"), with Undo back to where it was. */
+    /** Moves [row] into [to] (null = "My Bots"), with Undo back to where it was. */
     fun move(row: ai.nuphos.android.model.AgentConversation, to: String?, index: Int? = null) {
         val store = sections ?: return
         val current = store.sections

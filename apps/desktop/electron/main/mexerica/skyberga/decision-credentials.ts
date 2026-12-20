@@ -61,6 +61,17 @@ export function createDecisionCredentials(
   }
 
   return {
+    /** The key the person keeps in Connect your AI for this provider, read only in main. */
+    async existingKey(source: DirectSource, current: () => boolean) {
+      const peer = await getExisting(source)
+
+      if (!peer.account || !current()) return null
+
+      return existing.store.get(peer.account).catch(() => null)
+    },
+    async hasExisting(source: DirectSource) {
+      return (await getExisting(source)).account !== null
+    },
     async status(): Promise<JevKeyStatus> {
       const [byok, openrouter, gemini, openai, fromGemini, fromOpenAI] = await Promise.all([
         present(dedicated, jevKeyAccount('byok')),

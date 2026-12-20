@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">Участники команды</string>
+    <string name="members_entry">Члены</string>
+    <string name="members_section_members">Члены</string>
+    <string name="members_section_invitations">Ожидающие приглашения</string>
+    <string name="members_invite_title">Пригласить по почте</string>
+    <string name="members_email">Адрес эл. почты</string>
+    <string name="members_role">Роль</string>
+    <string name="members_invite">Пригласить</string>
+    <string name="members_owner">Владелец</string>
+    <string name="members_actions">Действия для %1$s</string>
+    <string name="members_resend">Отправить снова</string>
+    <string name="members_cancel_invite">Отменить приглашение</string>
+    <string name="members_remove">Удалить из команды</string>
+    <string name="members_remove_confirm">Удалить %1$s из команды? Доступ закроется сразу.</string>
+    <string name="members_cancel_confirm">Отменить приглашение для %1$s?</string>
+    <string name="members_leave">Покинуть команду</string>
+    <string name="members_leave_confirm">Выйти из команды? Вы потеряете доступ, пока вас снова не пригласят.</string>
+    <string name="members_invited">Приглашение отправлено %1$s.</string>
+    <string name="members_invited_no_email">Приглашение для %1$s создано, но письмо не отправлено.</string>
+    <string name="members_resent">Приглашение снова отправлено %1$s.</string>
+    <string name="members_resent_no_email">Приглашение для %1$s ещё открыто, но письмо не отправлено.</string>
+    <string name="members_cancelled">Приглашение для %1$s отменено.</string>
+    <string name="members_role_changed">%1$s теперь %2$s.</string>
+    <string name="members_removed">%1$s удалён из команды.</string>
+    <string name="members_load_failed">Не удалось загрузить участников команды.</string>
+    <string name="members_err_invalid_email">Введите действительный адрес электронной почты.</string>
+    <string name="members_err_invite">Не удалось отправить приглашение.</string>
+    <string name="members_err_member">Не удалось обновить участника.</string>
+    <string name="members_err_leave">Не удалось выйти из команды.</string>
+    <string name="members_err_owner_role">Роль владельца нельзя изменить.</string>
+    <string name="members_err_self_role">Нельзя изменить собственную роль.</string>
+    <string name="members_err_owner_remove">Владельца нельзя удалить.</string>
+    <string name="members_err_self_remove">Нельзя удалить себя. Используйте Выйти из команды.</string>
+    <string name="members_err_last_admin">Команде нужен хотя бы один администратор.</string>
+    <string name="members_err_owner_leave">Владелец не может выйти. Сначала передайте или удалите команду.</string>
+    <string name="members_err_last_admin_leave">Вы последний администратор. Сначала назначьте другого.</string>
+    <string name="members_err_member_gone">Этого участника уже нет.</string>
+    <string name="members_err_invite_gone">Это приглашение уже удалено.</string>
+    <string name="members_err_already_invited">Этот адрес уже приглашён.</string>
+    <string name="members_err_resend_too_soon">Это приглашение отправлено только что. Попробуйте через несколько минут.</string>
+    <string name="members_err_forbidden">Это могут делать только администраторы команды.</string>
+</resources>

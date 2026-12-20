@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 
+import { outsideOutputBlocks } from '@/mexerica/outside-content'
+
 import { publishMarkedOrdinaryResult } from './external-read'
 
 const result = { content: [{ type: 'text' as const, text: 'external-private-fixture' }] }
@@ -14,7 +16,7 @@ test('marks external data before publishing a sanitized result', async () => {
   })
 
   order.push('returned')
-  expect(answer).toEqual(result)
+  expect(answer).toEqual({ content: [...outsideOutputBlocks(), ...result.content] })
   expect(order).toEqual(['marker', 'returned'])
 })
 

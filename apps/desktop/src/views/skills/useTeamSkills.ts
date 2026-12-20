@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, parseAtlasError } from '../../api'
 import { useSilentTick } from '../../hooks/useSilentRefresh'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
+import { keepSkillManifest, keptSkillManifest } from '../../mexerica/skill-manifest-cache'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { canDeleteSkills, canEditSkills } from './skillsShared'
@@ -11,6 +12,7 @@ import type { LoadState, MenuState } from './skillsShared'
 import type {
   SkillScope,
   TeamSkillHistory,
+  TeamSkillManifest,
   TeamSkillObject,
   TeamSkillObjectDetail,
 } from '../../api'
@@ -35,7 +37,12 @@ export function useTeamSkills({
   onCount,
   onLoading,
 }: ListArgs) {
-  const [state, setState] = useState<LoadState>({ kind: 'loading' })
+  const keptState = (): LoadState => {
+    const manifest = keptSkillManifest(currentUserId, teamId, scope)
+
+    return manifest ? { kind: 'ready', manifest } : { kind: 'loading' }
+  }
+  const [state, setState] = useState<LoadState>(keptState)
   const [members, setMembers] = useState<TeamMember[]>([])
   const [teamNames, setTeamNames] = useState<ReadonlySet<string>>(new Set())
   const [selectedName, setSelectedName] = useState<string | null>(null)
@@ -85,6 +92,7 @@ export function useTeamSkills({
     api
       .teamSkillsGetManifest(teamId)
       .then((manifest) => {
+        keepSkillManifest(currentUserId, teamId, 'team', manifest)
         if (alive) setTeamNames(new Set(manifest.skills.map((skill) => skill.name)))
       })
       .catch(() => {
@@ -94,18 +102,21 @@ export function useTeamSkills({
     return () => {
       alive = false
     }
-  }, [teamId, scope, refreshKey])
+  }, [currentUserId, teamId, scope, refreshKey])
 
-  const reload = useCallback(() => {
+  const reload = useCallback((): Promise<TeamSkillManifest | null> => {
     const requestId = listRequestRef.current + 1
 
     listRequestRef.current = requestId
     onLoading?.(true)
+    let loaded: TeamSkillManifest | null = null
 
     return api
       .teamSkillsGetManifest(teamId, scope)
       .then((manifest) => {
+        keepSkillManifest(currentUserId, teamId, scope, manifest)
         if (listRequestRef.current !== requestId) return
+        loaded = manifest
         setState({ kind: 'ready', manifest })
         setSelectedName((current) =>
           current && manifest.skills.some((skill) => skill.name === current) ? current : null,
@@ -128,18 +139,20 @@ export function useTeamSkills({
           onLoading?.(false)
         }
       })
-  }, [onLoading, scope, teamId])
+      .then(() => loaded)
+  }, [currentUserId, onLoading, scope, teamId])
 
   // `reload` is kicked from the effect below, so the skeleton flip it used to
   // do lives here instead; event-driven callers use `reloadWithSkeleton`.
   useResetOnKey(`${teamId}|${scope}|${String(refreshKey)}`, () => {
-    setState({ kind: 'loading' })
+    setState(keptState())
     setSelectedName(null)
   })
 
-  const reloadWithSkeleton = useCallback(async () => {
+  const reloadWithSkeleton = useCallback(() => {
     setState({ kind: 'loading' })
-    await reload()
+
+    return reload()
   }, [reload])
 
   useEffect(() => {
@@ -155,12 +168,13 @@ export function useTeamSkills({
     try {
       const manifest = await api.teamSkillsGetManifest(teamId, scope)
 
+      keepSkillManifest(currentUserId, teamId, scope, manifest)
       if (listRequestRef.current !== requestId) return
       setState({ kind: 'ready', manifest })
     } catch {
       // swallow; next foreground load surfaces errors
     }
-  }, [scope, state, teamId])
+  }, [currentUserId, scope, state, teamId])
 
   useSilentTick(() => {
     void silentRefresh()

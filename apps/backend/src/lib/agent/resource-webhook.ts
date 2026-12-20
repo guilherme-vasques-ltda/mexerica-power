@@ -1,11 +1,13 @@
-import { createHash } from 'node:crypto'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { getInstallationToken } from '@/lib/byos/github'
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
-import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
-import { logEvent } from '@/lib/observability'
+import {
+  authorizeGithubResourceWake,
+  enqueueGuardedResourceTurn,
+  resolvePushActor,
+  revalidateResourceTurnActor,
+} from '@/mexerica/bot-dispatch/resource-guard'
 
 import { getConversationBySessionId } from './db'
 import { commitPullKeys } from './github-commit-pulls'
@@ -24,7 +26,7 @@ import {
 } from './session-resource-lookup'
 import { enqueueResourceTurn } from './thread-queue'
 
-import type { SessionResource } from './session-resources'
+import type { ResourceTurnMeta, ResourceWakeOptions } from '@/mexerica/bot-dispatch/resource-guard'
 
 const pr = z.object({ number: z.number().int().positive() })
 const payloadSchema = z.object({
@@ -205,20 +207,15 @@ async function autoBindOpenedPull(event: string, payload: unknown) {
   )
 }
 
-export type ResourceTurn = {
+export type ResourceTurn = ResourceTurnMeta & {
   sessionId: string
   resourceId: string
   messageId: string
   summary: string
 }
 
-/**
- * Refreshes the tags an event may change. Returns the open PRs of a status's or
- * fork suite's commit, resolved once so the wakeups can reuse them, and the PRs
- * whose CI has settled. A tag that can't refresh keeps its last health.
- */
+// Refreshes PR tags and settled CI once per event so wakeups can reuse them.
 async function refreshHealth(event: string, payload: unknown) {
-  // A fork PR's check suite names no PRs; like a status, its commit finds them.
   const commit = githubStatusCommit(event, payload) ?? githubUnattachedSuiteCommit(event, payload)
   const commitPulls = commit ? await commitPullKeys(commit) : []
   const settled = await refreshLinkedPullHealth(
@@ -228,13 +225,22 @@ async function refreshHealth(event: string, payload: unknown) {
   return { commitPulls, settled }
 }
 
-export async function routeResourceWebhook(event: string, payload: unknown, deliveryId: string) {
-  await wakeLinkedSessions(event, payload, deliveryId)
-  // After the wakeups, so a PR does not wake the session its own opening links.
+export async function routeResourceWebhook(
+  event: string,
+  payload: unknown,
+  deliveryId: string,
+  options?: ResourceWakeOptions,
+) {
+  await wakeLinkedSessions(event, payload, deliveryId, options)
   await autoBindOpenedPull(event, payload)
 }
 
-async function wakeLinkedSessions(event: string, payload: unknown, deliveryId: string) {
+async function wakeLinkedSessions(
+  event: string,
+  payload: unknown,
+  deliveryId: string,
+  options?: ResourceWakeOptions,
+) {
   const pullState = githubPullState(event, payload)
 
   if (pullState) {
@@ -254,43 +260,37 @@ async function wakeLinkedSessions(event: string, payload: unknown, deliveryId: s
     const ci = routed.ci ? settled.get(routed.key) : undefined
 
     if (routed.ci && !ci) continue
-    const conversations = linkedConversations(routed.key)
+    const wakeCtx = { event, deliveryId, payload, options, ...routed }
 
-    for await (const conversation of conversations) {
+    for await (const conversation of linkedConversations(routed.key)) {
       const resource = conversation.linkedResources?.find((entry) => entry.key === routed.key)
+      const decision =
+        resource && (await authorizeGithubResourceWake(conversation, resource, wakeCtx))
 
-      if (!resource) continue
-      // A merged or closed PR hears the event that ended it, not late CI or redeliveries after.
+      if (!resource || !decision?.allow) continue
       if (resource.state !== 'open' && pullState?.key !== routed.key) continue
       if (!(await resourceCredentialAllowed(conversation, resource))) continue
-      // Only people who can push may wake a session; checked once, after a linked PR matches.
-      if (routed.actor) {
-        actorAllowed ??= canPush(routed.installationId, routed.actor.repository, routed.actor.login)
-        if (!(await actorAllowed)) return
-      }
-      // Every suite that settles the same CI result shares one wake.
-      const messageId = createHash('sha256')
-        .update(JSON.stringify([conversation.sessionId, resource.id, ci ? ci.id : deliveryId]))
-        .digest('hex')
+      const pushActor = resolvePushActor(routed.actor, decision)
 
-      await enqueueResourceTurn({
-        sessionId: conversation.sessionId,
-        resourceId: resource.id,
-        messageId,
-        summary: ci ? ci.summary : routed.summary,
-      })
+      if (pushActor) {
+        actorAllowed ??= canPush(routed.installationId, pushActor.repository, pushActor.login)
+        if (!(await actorAllowed)) continue
+      }
+      const meta = { deliveryId, ci, summary: routed.summary, decision }
+
+      await enqueueGuardedResourceTurn(conversation, resource, meta, enqueueResourceTurn)
     }
   }
 }
 
 export async function authorizedResourceTurn(data: ResourceTurn) {
   const conversation = await getConversationBySessionId(data.sessionId)
-  const resource: SessionResource | undefined = conversation?.linkedResources?.find(
-    (entry) => entry.id === data.resourceId,
-  )
+  const resource = conversation?.linkedResources?.find((entry) => entry.id === data.resourceId)
+  const allowed =
+    conversation &&
+    resource &&
+    (await resourceCredentialAllowed(conversation, resource)) &&
+    (await revalidateResourceTurnActor(conversation, resource, data))
 
-  if (!conversation || !resource || !(await resourceCredentialAllowed(conversation, resource)))
-    return null
-
-  return { conversation, resource }
+  return allowed ? { conversation, resource } : null
 }

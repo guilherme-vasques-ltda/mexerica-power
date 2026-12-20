@@ -1,0 +1,167 @@
+import { useState } from 'react'
+
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Button } from '../../components/ui/button'
+import { t } from '../../i18n'
+import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
+import { LogoFrame } from '../connector-accounts/LogoFrame'
+import { useOwnBots } from '../connector-accounts/use-own-bots'
+
+import { officialMcpDescription } from './copy'
+import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
+import { useOfficialMcpBot, useRenameOfficialMcp } from './use-official-mcp'
+
+import type {
+  OfficialMcpConnection,
+  OfficialMcpProvider,
+} from '../../../shared/mexerica/official-mcp'
+import type { AccountView } from '../connector-accounts/types'
+import type { OfficialMcpCardsState } from './use-official-mcp-cards'
+
+function useAccountViews(
+  state: OfficialMcpCardsState,
+  provider: OfficialMcpProvider,
+  accounts: OfficialMcpConnection[],
+  onDisconnect: (account: OfficialMcpConnection) => void,
+): AccountView[] {
+  const rename = useRenameOfficialMcp(state.teamId)
+  const toggle = useOfficialMcpBot(state.teamId)
+
+  return accounts.map((account) => {
+    const reconnect = account.status === 'reconnect'
+    const id = account.id
+    const usable = provider.available && account.status === 'active'
+
+    return {
+      key: id ?? account.createdAt,
+      name: account.name ?? provider.name,
+      status: reconnect ? { text: t('Sign in again'), attention: true } : { text: t('Connected') },
+      ...(id && {
+        rename: {
+          defaultName: provider.name,
+          onSave: (name: string) => rename.mutateAsync({ id: provider.id, connection: id, name }),
+        },
+      }),
+      actions: reconnect && provider.available && (
+        <Button
+          type="button"
+          size="sm"
+          disabled={state.busy}
+          onClick={() => state.signIn(provider, id ? { connection: id } : undefined)}
+        >
+          {t('Sign in again')}
+        </Button>
+      ),
+      disconnect: { disabled: state.busy, onClick: () => onDisconnect(account) },
+      ...(id && account.name !== undefined
+        ? {
+            access: (bot) => {
+              const allowed = account.botIds.includes(bot.sessionId)
+
+              return {
+                allowed,
+                disabled: !usable && !allowed,
+                onToggle: (on) =>
+                  toggle.mutate({
+                    id: provider.id,
+                    connection: id,
+                    botId: bot.sessionId,
+                    allowed: on,
+                  }),
+              }
+            },
+          }
+        : { note: t('It works in your own conversations. Bots cannot use it yet.') }),
+    } satisfies AccountView
+  })
+}
+
+/**
+ * An official connector's page: each account of the person with its name, the Bots allowed on it
+ * and its own disconnect, and connecting another account. On a server with one account per
+ * provider it shows that one, without names, Bots or another account.
+ */
+export function OfficialMcpDetail({
+  state,
+  provider,
+}: {
+  state: OfficialMcpCardsState
+  provider: OfficialMcpProvider
+}) {
+  const bots = useOwnBots(state.teamId)
+  const [leaving, setLeaving] = useState<OfficialMcpConnection | null>(null)
+  const several = provider.connections !== undefined
+  const accounts = provider.connections ?? (provider.connection ? [provider.connection] : [])
+  const views = useAccountViews(state, provider, accounts, setLeaving)
+  const shown = provider.available || accounts.length > 0
+
+  return (
+    <ConnectorAccountsPage
+      logo={
+        <LogoFrame size={40}>
+          {(inner) => <OfficialMcpLogo id={provider.id} size={inner} />}
+        </LogoFrame>
+      }
+      smallLogo={
+        <LogoFrame size={28}>
+          {(inner) => <OfficialMcpLogo id={provider.id} size={inner} />}
+        </LogoFrame>
+      }
+      name={provider.name}
+      description={officialMcpDescription(provider.id)}
+      notice={
+        !provider.available && (
+          <div className="plugin-notice" role="status">
+            <p className="font-medium text-main">{t('Not turned on yet')}</p>
+            <p>
+              {t(
+                'An administrator needs to turn on {name} on this server. Then you sign in here with your own {name} account.',
+                { name: provider.name },
+              )}
+            </p>
+          </div>
+        )
+      }
+      accounts={shown ? views : null}
+      bots={bots}
+      {...(provider.available &&
+        (several || accounts.length === 0) && {
+          add: {
+            disabled: state.busy,
+            onClick: () => state.signIn(provider, several ? { add: true } : undefined),
+          },
+        })}
+      empty={t('No account connected yet. Sign in with your own {name} account.', {
+        name: provider.name,
+      })}
+      {...(several && {
+        footnote: t(
+          'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
+        ),
+      })}
+    >
+      <ConfirmDialog
+        open={leaving !== null}
+        title={t('Disconnect {name}?', { name: leaving?.name ?? provider.name })}
+        description={t(
+          'Bots lose access to this account right away. Your other {service} accounts stay connected.',
+          { service: provider.name },
+        )}
+        confirmLabel={t('Disconnect')}
+        destructive
+        onClose={() => setLeaving(null)}
+        onConfirm={() => {
+          const target = leaving
+
+          setLeaving(null)
+          if (target) {
+            state.disconnect(
+              provider,
+              target.id ? { connection: target.id, name: target.name ?? provider.name } : undefined,
+            )
+          }
+        }}
+      />
+    </ConnectorAccountsPage>
+  )
+}

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Dateien</string>
+    <string name="mexerica_files_open">Dateien und Medien</string>
+    <string name="mexerica_files_takes_up">Nimmt %1$s ein</string>
+    <string name="mexerica_files_usage">%1$d%% belegt · %2$s von %3$s · %4$s frei</string>
+    <string name="mexerica_files_usage_near">Fast kein Platz mehr. Lösche Dateien oder leere den Papierkorb, um etwas freizugeben.</string>
+    <string name="mexerica_files_usage_full">Kein Platz mehr. Der Bot kann keine neuen Dateien behalten, bis du einige freigeben.</string>
+    <string name="mexerica_files_usage_zero">Auf diesem Konto ist kein Platz für Dateien vorhanden. Der Bot kann keine neuen Dateien behalten.</string>
+    <string name="mexerica_files_biggest">Verbraucht am meisten Platz</string>
+    <string name="mexerica_files_folder_received">Erhalten</string>
+    <string name="mexerica_files_folder_generated">Generiert</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Gespräche</string>
+    <string name="mexerica_files_folder_backups">Backups</string>
+    <string name="mexerica_files_folder_exports">Exporte</string>
+    <string name="mexerica_files_trash">Müll</string>
+    <string name="mexerica_files_trash_note">Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder löschst du sie endgültig.</string>
+    <string name="mexerica_files_empty_trash">Papierkorb leeren</string>
+    <string name="mexerica_files_empty_trash_title">Papierkorb leeren?</string>
+    <string name="mexerica_files_delete_many_title">Diese Dateien endgültig löschen?</string>
+    <string name="mexerica_files_delete_many_body">Dies kann nicht rückgängig gemacht werden. %1$s (%2$s) wird endgültig gelöscht und kann nicht wiederhergestellt werden.</string>
+    <string name="mexerica_files_delete_one_title">„%1$s“ endgültig löschen?</string>
+    <string name="mexerica_files_delete_one_body">Dies kann nicht rückgängig gemacht werden. Die Datei wird endgültig gelöscht und kann nicht wiederhergestellt werden.</string>
+    <string name="mexerica_files_delete_for_good">Endgültig löschen</string>
+    <string name="mexerica_files_cancel">Abbrechen</string>
+    <string name="mexerica_files_move_to_trash">In Papierkorb verschieben</string>
+    <string name="mexerica_files_restore">Wiederherstellen</string>
+    <string name="mexerica_files_download">Herunterladen</string>
+    <string name="mexerica_files_deletion_title">Der Bot fordert du auf, Dateien endgültig zu löschen</string>
+    <string name="mexerica_files_deletion_lost">Was verloren geht: %1$s, %2$s. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="mexerica_files_and_more">und %1$d mehr</string>
+    <string name="mexerica_files_already_confirmed">Du hast bereits bestätigt. Der Löschvorgang wurde abgebrochen, bevor er abgeschlossen war.</string>
+    <string name="mexerica_files_decline">Ablehnen</string>
+    <string name="mexerica_files_confirm">Bestätigen</string>
+    <string name="mexerica_files_finish_deleting">Beende den Löschvorgang</string>
+    <string name="mexerica_files_trash_empty">Der Papierkorb ist leer</string>
+    <string name="mexerica_files_folder_empty">Nichts in diesem Ordner</string>
+    <string name="mexerica_files_failed_load">Dateien konnten nicht geladen werden</string>
+    <string name="mexerica_files_failed_change">Die Datei konnte nicht geändert werden</string>
+    <string name="mexerica_files_failed_download">Die Datei konnte nicht heruntergeladen werden</string>
+    <string name="mexerica_files_saved">Datei gespeichert</string>
+    <string name="mexerica_files_not_available">Nicht verfügbar</string>
+    <string name="mexerica_files_purge_on">Am %1$s endgültig gelöscht</string>
+    <string name="mexerica_files_bucket_note">Wenn sich diese Dateien in einem eigenen Bucket befinden, verbleiben ältere Versionen und dort verbliebene Kopien bei dem Besitzer dieses Buckets.</string>
+    <string name="mexerica_files_back">Zurück</string>
+    <string name="mexerica_files_retry">Versuche es erneut</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 Datei</item>
+        <item quantity="other">%1$d Dateien</item>
+    </plurals>
+</resources>

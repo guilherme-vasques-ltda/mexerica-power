@@ -136,22 +136,11 @@ internal fun NewTaskSheet(nav: NavHostController, onDismiss: () -> Unit) {
             }
         }.padding(24.dp)) {
             val firstName = auth.user?.name.orEmpty().trim().split(' ', '\t', '\n').firstOrNull().orEmpty()
-            Canvas(Modifier.size(36.dp)) {
-                val x = size.width / 24f
-                val y = size.height / 24f
-                val star = Path().apply {
-                    moveTo(12*x, 0f)
-                    cubicTo(12*x, 6.6f*y, 17.4f*x, 12*y, 24*x, 12*y)
-                    cubicTo(17.4f*x, 12*y, 12*x, 17.4f*y, 12*x, 24*y)
-                    cubicTo(12*x, 17.4f*y, 6.6f*x, 12*y, 0f, 12*y)
-                    cubicTo(6.6f*x, 12*y, 12*x, 6.6f*y, 12*x, 0f)
-                    close()
-                }
-                drawPath(star, Brush.sweepGradient(listOf(Color(0xffff80c0), Color(0xff9966ff), Color.Cyan, Color(0xffff80c0), Color.Yellow, Color(0xffff80c0))))
-                scale(0.72f) {
-                    drawPath(star, Brush.radialGradient(listOf(Color.White, Color(0xfff5f2ff), Color(0xffede8ff))))
-                }
-            }
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.nuphos_icon),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+            )
             Spacer(Modifier.height(20.dp))
             Text(if (firstName.isEmpty()) stringResource(R.string.new_task_welcome)
                 else stringResource(R.string.new_task_welcome_name, firstName), style = MaterialTheme.typography.headlineSmall)

@@ -13,6 +13,10 @@ sources:
     resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-e9146e148376fdf6f6f74f04
     resource: repo://.prettierrc.json
+  - id: openwiki-source-faf9b23d544f7b940f16665f
+    resource: repo://apps/backend/Dockerfile
+  - id: openwiki-source-bd419873501c28f93dc23d21
+    resource: repo://apps/desktop/package.json
   - id: openwiki-source-b2229ecd768c1f89caaaf3dc
     resource: repo://apps/extension/package.json
   - id: openwiki-source-5b7b09afbbf76089e78c1fca
@@ -27,8 +31,20 @@ sources:
     resource: repo://scripts/check-dco.sh
   - id: openwiki-source-62942015c49aeaddfcbf3d9b
     resource: repo://scripts/check-import-cycles.mjs
+  - id: openwiki-source-b9bee0a5b4c346a45e20be17
+    resource: repo://scripts/check-layer-imports.mjs
+  - id: openwiki-source-94feed2e905ccd3a46d8aea4
+    resource: repo://scripts/check-layer-imports.test.mjs
   - id: openwiki-source-8f321d387056c1f1e8f63ad3
     resource: repo://scripts/check-lint-config-integrity.mjs
+  - id: openwiki-source-f0edebba50a6337f12a6a314
+    resource: repo://scripts/check-path-case.mjs
+  - id: openwiki-source-af9e4e929e593332fa84ddd4
+    resource: repo://scripts/check-path-case.test.mjs
+  - id: openwiki-source-208ad566bd68d0984a72df7c
+    resource: repo://scripts/layer-imports.baseline.json
+  - id: openwiki-source-3d8df34d26d91e1495ed0d20
+    resource: repo://scripts/mexerica/pr-checks.test.sh
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -44,7 +60,7 @@ scripts and dev tools.
 | Path                     | Contents                                                                                                | Toolchain                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `apps/backend`           | Bun + Hono API server (accounts, teams, conversations, runtimes, integrations)                          | Bun (version pinned in `.bun-version`)                                |
-| `apps/desktop`           | Electron + Vite + React client, plus `local-runtime/` (the runtime bundle shipped to people's machines) | Node.js 22, pnpm 10 (`packageManager` in `apps/desktop/package.json`) |
+| `apps/desktop`           | Electron + Vite + React client, plus `local-runtime/` (the runtime bundle shipped to people's machines) | Node.js 24, pnpm 10 (`packageManager` in `apps/desktop/package.json`) |
 | `apps/runtime`           | Agent runtime container image (`image/`) and the vendored Rust OpenAB gateway (`openab/`)               | Docker, Node, Cargo                                                   |
 | `apps/ios`               | SwiftUI app with notification, widget and share extensions                                              | Xcode                                                                 |
 | `apps/android`           | Jetpack Compose app                                                                                     | Gradle (Kotlin DSL)                                                   |
@@ -71,6 +87,8 @@ The root `package.json` exposes the cross-app entry points:
   `eslint-rules/*.test.mjs` and `packages/*/src/*.test.mjs`. Each app has its
   own test command; the root one only covers repository tooling.
 - `bun run check:cycles` → `scripts/check-import-cycles.mjs`.
+- `bun run check:layers` → `scripts/check-layer-imports.mjs`.
+- `bun run check:path-case` → `scripts/check-path-case.mjs`.
 - `bun run format` / `format:check` → Prettier over the whole tree.
 
 ## Formatting
@@ -108,6 +126,26 @@ targets — the backend (`apps/backend/src`) and Desktop (`apps/desktop/src` and
 `scripts/import-cycles.baseline.json`; a new cycle fails, and a cycle that
 disappeared also fails until the baseline is refreshed with
 `bun run check:cycles -- --update`. The baseline can only shrink over time.
+
+## Layer imports
+
+Unlike the cycle check, `bun run check:layers` compares import counts
+per boundary with `scripts/layer-imports.baseline.json`. It scans production
+JavaScript and TypeScript in the backend, Desktop renderer, Electron and
+shared packages. Renderer imports from Electron have separate ceilings for
+runtime and type-only dependencies.
+
+A missing ceiling or a count above it fails the check. A lower count passes
+and identifies a ceiling that can be tightened. The PR checks run both the
+scanner's unit tests and the repository scan.
+
+## Path collisions
+
+The path check compares Git-tracked file and directory names after Unicode
+NFC normalization and lowercasing. It also checks script module names across
+extensions and against directory `index` modules. This catches ambiguous
+imports even on a case-sensitive development machine. Stage new files
+before running the check so Git includes them.
 
 ## Contribution checks
 

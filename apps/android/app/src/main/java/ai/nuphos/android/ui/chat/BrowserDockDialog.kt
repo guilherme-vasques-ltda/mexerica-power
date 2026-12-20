@@ -300,14 +300,14 @@ internal fun BrowserDockDialog(
                                     style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            IconButton(enabled = !busy, modifier = Modifier.size(28.dp), onClick = { scope.launch { runAction { request("DELETE", tab.id); refresh() } } }) {
-                                Icon(painterResource(R.drawable.dock_lucide_x), stringResource(R.string.chat_dock_close_tab), Modifier.size(12.dp))
+                            IconButton(enabled = !busy, modifier = Modifier.size(48.dp), onClick = { scope.launch { runAction { request("DELETE", tab.id); refresh() } } }) {
+                                Icon(painterResource(R.drawable.dock_lucide_x), stringResource(R.string.chat_dock_close_tab), Modifier.size(14.dp))
                             }
                         }
                     }
                 }
                 Surface(shape = RoundedCornerShape(percent = 50), color = card) {
-                    IconButton(onClick = { addressFocus.requestFocus() }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { addressFocus.requestFocus() }, modifier = Modifier.size(48.dp)) {
                         Icon(painterResource(R.drawable.dock_lucide_plus), stringResource(R.string.chat_dock_new_tab), Modifier.size(16.dp))
                     }
                 }
