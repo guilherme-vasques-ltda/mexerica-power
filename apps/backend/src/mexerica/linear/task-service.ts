@@ -53,6 +53,19 @@ async function visibleLink(owner: Owner, scope: DraftScope, ignore?: string) {
   return null
 }
 
+async function requireReceiptDestination(owner: Owner, receipt: TaskReceipt, scope: DraftScope) {
+  const task = await getConversation(receipt.sessionId, owner.userId, owner.teamId)
+  const blocked =
+    receipt.state === 'done'
+      ? task?.linkedResources?.some(
+          (link) => link.key === taskResourceKey(scope.orgId, scope.issueId),
+        )
+      : task?.archivedAt
+
+  if (blocked)
+    throw new AppError(404, 'linear_task_destination_unavailable', 'This Task is not available')
+}
+
 export async function previewLinearTask(
   owner: Owner,
   input: TaskPreviewInput,
@@ -67,6 +80,7 @@ export async function previewLinearTask(
   )
 
   if (linked) return existing(linked)
+  if (receipt) await requireReceiptDestination(owner, receipt, source.scope)
 
   return {
     kind: 'draft',
@@ -148,15 +162,8 @@ export async function confirmLinearTask(
 
     return existing(linked)
   }
-  if (previous?.state === 'done') {
-    const own = await getConversation(previous.sessionId, owner.userId, owner.teamId)
-
-    if (
-      own?.linkedResources?.some((link) => link.key === taskResourceKey(scope.orgId, scope.issueId))
-    )
-      throw new AppError(404, 'linear_task_destination_unavailable', 'This Task is not available')
-    await forgetFinishedTaskStart(previous)
-  }
+  if (previous) await requireReceiptDestination(owner, previous, scope)
+  if (previous?.state === 'done') await forgetFinishedTaskStart(previous)
   const { bot } = await taskDestination(owner, scope.accountId, input)
   let receipt: TaskReceipt = await claimTaskStart(
     owner,

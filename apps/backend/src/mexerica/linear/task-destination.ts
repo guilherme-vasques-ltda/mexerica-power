@@ -4,10 +4,10 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { currentEntry } from '@/mexerica/official-mcp/membership'
+import { effectiveCredentialAccess } from '@/mexerica/personal-owner-access'
 import { canSeeProject } from '@/mexerica/projects/access'
 import { othersTalkTo } from '@/mexerica/projects/conversation'
 import { mongoProjectStore } from '@/mexerica/projects/store'
-import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
 import { grantViewOf } from './connections'
 import { linearGrants } from './store'
@@ -25,7 +25,8 @@ export async function currentTaskOwner(teamId: string, userId: string): Promise<
     getTeamMembership(userId, teamId),
   ])
 
-  if (membership === null || !member || member.role === 'VIEWER') throw destinationDenied()
+  if (membership === null || (member?.role !== 'ADMINISTRATOR' && member?.role !== 'EDITOR'))
+    throw destinationDenied()
 
   return { teamId, userId, membership, teamRole: member.role }
 }
@@ -39,33 +40,41 @@ function taskBot(
   return (
     isLiveBotOf(bot, owner.userId, owner.teamId) &&
     Boolean(bot.agentRuntime && bot.agentRuntime !== 'mexerica-engine') &&
-    bot.generalAccess !== 'view' &&
+    bot.generalAccess === 'none' &&
     !othersTalkTo(bot) &&
     !bot.group &&
     !bot.externalBotPrivateRoom &&
     !bot.externalBotDirectLink &&
+    !('botToBot' in bot && bot.botToBot) &&
+    !bot.meeting &&
     !bot.agentSessionIds?.length &&
     !bot.guestAgentIds?.length
   )
 }
 
-async function taskGrants({ teamId, userId, membership }: Owner, account: string) {
-  const rows = await linearGrants().find({ teamId, userId, membership, account }).toArray()
+async function taskGrants({ teamId, userId }: Owner, account: string) {
+  const rows = await linearGrants().find({ teamId, userId, account }).toArray()
 
   return grantViewOf(rows, account)
 }
 
 async function botMayRead(bot: AgentConversation, grants: ViewGrants) {
-  const selection = await effectiveCredentialAccess(bot)
+  const verbs = grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots
 
-  return (
-    selection?.teamIdentity?.includes('linear') !== true &&
-    (selection?.personalCredentialIds == null ||
-      selection.personalCredentialIds.includes('linear')) &&
-    (grants.bots.find((row) => row.botId === bot.sessionId)?.verbs ?? grants.newBots).includes(
-      'read',
+  if (!verbs.includes('read')) return false
+
+  try {
+    const { teamIdentity, personalCredentialIds } = (await effectiveCredentialAccess(bot)) ?? {}
+
+    return (
+      (teamIdentity === undefined ||
+        (Array.isArray(teamIdentity) && !teamIdentity.includes('linear'))) &&
+      (personalCredentialIds === undefined ||
+        (Array.isArray(personalCredentialIds) && personalCredentialIds.includes('linear')))
     )
-  )
+  } catch {
+    return false
+  }
 }
 
 export async function taskOptions(owner: Owner, accountId: string) {

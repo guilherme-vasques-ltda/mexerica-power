@@ -15,6 +15,11 @@ import { setAccountBot } from './grants'
 import { createLinearRoutes } from './routes'
 import { linearItemLinks } from './store'
 import { verifyExistingTaskLinks, verifyTaskTool } from './task-checks.fixture'
+import {
+  verifyArchivedTask,
+  verifyTaskBotPermissions,
+  verifyTaskRoles,
+} from './task-permissions.fixture'
 import { previewLinearTask, confirmLinearTask } from './task-service'
 import { cleanTaskFixtures, taskFixture } from './task.fixture'
 
@@ -293,5 +298,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('confirmed Linear Task', () => {
 
   test('existing links disclose only readable Tasks in this team, including legacy bindings', async () => {
     await verifyExistingTaskLinks(await taskFixture())
+  })
+
+  test('preview and confirmation require a known write-capable team role', async () => {
+    const f = await taskFixture()
+    const { input } = await draftFor(f)
+
+    await verifyTaskRoles(f, routes(f), input)
+  })
+
+  test('preview hides and confirmation rejects Bots with restrictive or uncertain access', async () => {
+    const f = await taskFixture()
+    const { input } = await draftFor(f)
+
+    await verifyTaskBotPermissions(f, input)
+  })
+
+  test('an archived linked Task cannot be restarted and its receipt is erased with the team', async () => {
+    const f = await taskFixture()
+    const { input } = await draftFor(f)
+
+    await verifyArchivedTask(f, input)
   })
 })
