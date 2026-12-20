@@ -57,10 +57,16 @@ const { closeUndoPage, openUndoPage } = await import('./undoPage')
 const skipCopy = await import('./skipCopy')
 const { blockText, reasonText } = skipCopy
 const { FileVersionsBlock } = await import('../../security/FileVersionsBlock')
-const { rememberTurnReply } = await import('./replyKeys')
+const { noteTurnReply } = await import('./replyKeys')
+const { refreshTurns } = await import('./useCheckpoints')
+const { handleMexericaFrame } = await import('../streamFrames')
 
-rememberTurnReply('k1', 'a1')
-rememberTurnReply('k2', 'a2')
+/** A turn ending on a stream, as the panel reads it for the tabs it has. */
+const turnEnds = (tabs: Partial<Tab>[], streamId: string, turnKey: string) =>
+  handleMexericaFrame({ tabsRef: { current: tabs as Tab[] } }, streamId, {
+    type: 'atlas-turn-complete',
+    turnKey,
+  })
 
 const turn = (over: Partial<UndoTurn> = {}): UndoTurn => ({
   checkpointId: 'c1',
@@ -82,8 +88,14 @@ const messages = [
   { id: 'a2', role: 'assistant', createdAt: 103_000, parts: [] },
 ] as unknown as Message[]
 let session = 0
-const makeTab = (): Tab =>
-  ({ sessionId: `s${++session}`, title: 'Plan', messages }) as unknown as Tab
+const makeTab = (): Tab => {
+  const sessionId = `s${++session}`
+
+  noteTurnReply(sessionId, 'k1', 'a1')
+  noteTurnReply(sessionId, 'k2', 'a2')
+
+  return { sessionId, title: 'Plan', messages } as unknown as Tab
+}
 
 let root: Root | null = null
 let host: HTMLDivElement | null = null
@@ -212,6 +224,49 @@ test('the round of a follow-up stays on its own reply, and the link shows for tw
 test('a round whose turn this computer did not see end has no card, only the link', async () => {
   turns = [turn({ turnKey: 'unseen' })]
   const tab = makeTab()
+  const el = await render(
+    <>
+      <ChangesCard tab={tab} message={messages[1]!} />
+      <UndoGate tab={tab} list={<p>transcript</p>} />
+    </>,
+  )
+
+  assert.equal(el.querySelectorAll('section').length, 0)
+  assert.match(el.textContent ?? '', /Changes in this conversation/)
+})
+
+test('turn ends sent again on a reply’s stream leave its Undo with its own round', async () => {
+  turns = [turn(), turn({ checkpointId: 'c2', turnKey: 'k2', startedAt: 102_005 })]
+  const tab = { sessionId: 'resent', title: 'Plan', messages } as unknown as Tab
+  const on = (streamId: string) => [{ sessionId: tab.sessionId, streamId }]
+
+  turnEnds(on('a1'), 'a1', 'k1')
+  turnEnds(on('a2'), 'a2', 'k2')
+  await act(async () => refreshTurns(tab.sessionId))
+  turnEnds(on('a2'), 'a2', 'k1')
+  turnEnds(on('a2'), 'a2', 'k2')
+  await act(async () => refreshTurns(tab.sessionId))
+  const el = await render(
+    <>
+      <ChangesCard tab={tab} message={messages[1]!} />
+      <ChangesCard tab={tab} message={messages[3]!} />
+      <UndoGate tab={tab} list={<p>transcript</p>} />
+    </>,
+  )
+
+  assert.equal(el.querySelectorAll('section').length, 2)
+  await act(async () => buttons('Undo')[1]?.click())
+  await tick()
+  assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c2'])
+})
+
+test('a turn’s end on another conversation’s stream, or in a read-only tab, gives no card', async () => {
+  turns = [turn()]
+  const tab = { sessionId: 'here', title: 'Plan', messages } as unknown as Tab
+
+  turnEnds([{ sessionId: 'elsewhere', streamId: 'a1' }], 'a1', 'k1')
+  turnEnds([{ sessionId: 'here', streamId: 'other' }], 'a1', 'k1')
+  turnEnds([{ sessionId: 'here', streamId: 'a1', readOnly: true }], 'a1', 'k1')
   const el = await render(
     <>
       <ChangesCard tab={tab} message={messages[1]!} />

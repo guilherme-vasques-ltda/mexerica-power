@@ -127,6 +127,31 @@ test('undoing everything goes round by round, newest first, and tells the Bot on
   assert.ok((await undo.list('c1')).every((turn) => turn.undone))
 })
 
+test('only the rounds asked, of that conversation and this account, are picked', async (t) => {
+  const box = await realBox()
+
+  t.after(box.done)
+  box.write('a.txt', 'v1')
+  const first = await round(box, () => box.write('a.txt', 'v2'), 'r1')
+  const second = await round(box, () => box.write('b.txt', 'new'), 'r2')
+  const both = [first.id, second.id]
+  const { undo } = setup(box)
+  const picked = async (sessionId: string, ids: string[], owner = OWNER) =>
+    (await setup(box, { owner: () => owner }).undo.preview(sessionId, ids)).turns.map(
+      (turn) => turn.checkpointId,
+    )
+
+  assert.deepEqual(await picked('c1', [second.id]), [second.id])
+  assert.deepEqual(await picked('other', both), [])
+  assert.deepEqual(await picked('c1', both, 'c'.repeat(32)), [])
+  const elsewhere = await undo.restore('other', both)
+
+  assert.ok(elsewhere.ok)
+  assert.deepEqual(elsewhere.restored, [])
+  assert.equal(readFileSync(path.join(box.root, 'a.txt'), 'utf8'), 'v2')
+  assert.ok(existsSync(path.join(box.root, 'b.txt')))
+})
+
 test('nothing is undone while a Bot works, cannot be asked, or the option is off', async (t) => {
   const box = await realBox()
 

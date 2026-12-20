@@ -52,7 +52,7 @@ export function handleSseControlFrame(
   const { setTabs, turnCompleteRef, turnPausedRef, enqueueTextDelta, queueTranscriptSync } = ctx
 
   if (handleRuntimeStateFrame(ctx, streamId, sse)) return true
-  if (handleMexericaFrame(streamId, sse)) return true
+  if (handleMexericaFrame(ctx, streamId, sse)) return true
   if (
     sse.type === 'atlas-transcript-tail' &&
     Array.isArray(sse.messages) &&
