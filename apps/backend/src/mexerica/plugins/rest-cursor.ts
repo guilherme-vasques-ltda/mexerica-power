@@ -116,6 +116,10 @@ export function createCursor(request: ApiRequest): Adapter {
         throw new Rejected('Agente indisponível para nova instrução; aguarde ficar disponível.')
       const steer = agent.status === 'ACTIVE'
 
+      // Steering reaches whichever run is active, so only the receipt's own run is steered.
+      if (steer && agent.latestRunId !== remote.runId)
+        throw new Rejected('O agente está em outra execução. Confira o agente e envie de novo.')
+
       return mutation(
         async () => {
           const path = `/agents/${remote.id}/runs`

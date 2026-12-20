@@ -24,6 +24,7 @@ const session = {
 }
 const agent = { id: 'bc-123', status: 'ACTIVE', url: 'https://cursor.com/agents/bc-123' }
 const run = { id: 'run-123', agentId: 'bc-123', status: 'RUNNING' }
+const busy = { ...agent, latestRunId: 'run-123' }
 const remote: Remote = { id: 'bc-123', runId: 'run-123', status: 'running' }
 
 function harness(...responses: unknown[]) {
@@ -613,9 +614,19 @@ describe('Cursor v1 REST', () => {
       expect(h.calls[0]!.init.method).toBe('GET')
     }
   })
+  test('busy follow-up never steers a run other than the receipt one', async () => {
+    for (const first of [agent, { ...agent, latestRunId: 'run-777' }]) {
+      const h = harness(first)
+
+      await expect(
+        h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req'),
+      ).rejects.toBeInstanceOf(Rejected)
+      expect(h.calls).toHaveLength(1)
+    }
+  })
   test('busy follow-up steers the running turn and keeps the run ID', async () => {
     const h = harness(
-      agent,
+      busy,
       Response.json({ delivery: 'steered', runId: 'run-123' }, { status: 202 }),
     )
     const result = await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')
@@ -627,7 +638,7 @@ describe('Cursor v1 REST', () => {
     expect(h.calls[1]!.body).toEqual({ prompt: { text: 'next' }, delivery: 'steer' })
   })
   test('steer that only queues is reported as unconfirmed, never as the old run', async () => {
-    const h = harness(agent, Response.json({ delivery: 'queued' }, { status: 202 }))
+    const h = harness(busy, Response.json({ delivery: 'queued' }, { status: 202 }))
 
     expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
       id: 'bc-123',
@@ -635,7 +646,7 @@ describe('Cursor v1 REST', () => {
     })
   })
   test('steer that lands in a newer run makes the receipt follow that run', async () => {
-    const h = harness(agent, Response.json({ delivery: 'steered', runId: 'run-999' }))
+    const h = harness(busy, Response.json({ delivery: 'steered', runId: 'run-999' }))
 
     expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
       id: 'bc-123',
@@ -644,7 +655,7 @@ describe('Cursor v1 REST', () => {
     })
   })
   test('steer answering without a run ID is not confirmed', async () => {
-    const h = harness(agent, Response.json({ delivery: 'steered' }))
+    const h = harness(busy, Response.json({ delivery: 'steered' }))
 
     expect(await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req')).toEqual({
       id: 'bc-123',
@@ -652,7 +663,7 @@ describe('Cursor v1 REST', () => {
     })
   })
   test.each([409, 422])('HTTP %i on follow-up gives a clear refusal and no retry', async (code) => {
-    for (const first of [agent, { ...agent, status: 'IDLE' }]) {
+    for (const first of [busy, { ...agent, status: 'IDLE' }]) {
       const h = harness(first, new Response('{}', { status: code }))
       const error = await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req').catch(
         (e: unknown) => e,
@@ -667,7 +678,7 @@ describe('Cursor v1 REST', () => {
     }
   })
   test('credential refusal on follow-up keeps its reauthorization signal', async () => {
-    const h = harness(agent, new Response('{}', { status: 401 }))
+    const h = harness(busy, new Response('{}', { status: 401 }))
     const error = await h.cursor.followUp!(cursorTarget, token, remote, 'next', 'req').catch(
       (e: unknown) => e,
     )
