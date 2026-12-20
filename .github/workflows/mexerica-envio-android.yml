@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Full SHA of a main commit to build (empty = the dispatched main head)
+        description: Full SHA of a first-parent commit of main to build (empty = the dispatched main head)
         type: string
         required: false
       enviar:
@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           sha="${COMMIT:-$GITHUB_SHA}"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
-          git merge-base --is-ancestor "$sha" "$GITHUB_SHA" || { echo '::error::commit is not on main'; exit 1; }
+          git rev-list --first-parent "$GITHUB_SHA" | grep -qx "$sha" || { echo '::error::commit is not a first-parent commit of main'; exit 1; }
           git checkout --quiet --detach "$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -100,6 +100,7 @@ jobs:
   assinar:
     name: Sign the AAB
     needs: montar
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: android-assinatura
@@ -165,7 +166,7 @@ jobs:
   enviar:
     name: Upload to the Play internal track
     needs: [montar, assinar]
-    if: inputs.enviar
+    if: inputs.enviar && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: android-interno
