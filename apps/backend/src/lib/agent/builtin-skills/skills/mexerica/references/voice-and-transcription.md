@@ -12,7 +12,9 @@ If you don't see these tabs, your app or server may still show separate sections
 
 ### Choose a voice for one Bot or all your Bots
 
-On Desktop, look in **Settings → Voice**. You need a server with per-Bot voice settings turned on. Choose a tab, then a Bot you created in this team. Choose **All** to apply the same settings to the Bots shown in this team. This changes only the current tab, not future Bots or anyone else's Bots. Dictation is always your own setting.
+On Desktop, iPhone and Android, look in **Settings → Voice**. You need a server with per-Bot voice settings turned on. Choose a tab, then a Bot you created in this team. Choose **All** to apply the same settings to the Bots shown in this team. This changes only the current tab, not future Bots or anyone else's Bots. Dictation is always your own setting.
+
+On your phone, use **Add connection** to connect a service once. On iPhone, tap a Bot to open its settings. On Android, swipe across the Bot names and select one to edit it on the same screen. Look below the Bots for your account settings. If your server doesn't offer per-Bot voices, you can still use the voice options it supports.
 
 - **Read aloud:** choose the device to keep speech synthesis local, or use a connected service. Pick a model and voice where available. Use the preview to hear a short example in your app language before saving. A provider preview may cost money. Speed, tone and other controls depend on the model.
 - **Live voice:** choose the voice you want to talk with and how long the call can stay silent. This is a two-way conversation, usually more expensive than hearing a written reply. Previewing the voice does not start a call or turn on your microphone.
@@ -26,7 +28,7 @@ If your server offers a backup, it starts off. In **Reading and dictation**, con
 
 The backup service can receive the reply text for reading or your microphone recording and any vocabulary hints for dictation. It may charge your account. The switch is only attempted once, when the server temporarily cannot look up the main service’s address **before sending anything**. It is not a general retry: if a request might have reached the main service, the app stops instead of sending the same content elsewhere. A missing key, refused permission, spending limit or cancellation does not trigger the backup.
 
-Choose **No backup** to turn it off. Live calls, file transcription and translation do not use this backup. Older apps and servers continue using the main service alone.
+Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change does not restore a previous backup unless you confirm it again. Live calls, file transcription and translation do not use this backup. Older apps and servers continue using the main service alone.
 
 ## Dictation (Speech-to-Text in the Composer)
 - **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.

@@ -372,6 +372,37 @@ class VoiceSettingsScreenTest {
         compose.onNodeWithTag("mexerica-bot-voice-all").assertIsDisplayed()
     }
 
+    @Test fun switchingBotTabsReadsTheSelectedAreaWithoutWriting() = checkOtherAreas(false)
+
+    @Test fun switchingBotTabsInTheDarkKeepsAllAndTheOwnBots() = checkOtherAreas(true)
+
+    private fun checkOtherAreas(dark: Boolean) {
+        val theme = if (dark) "escuro" else "claro"
+        val values = mapOf(
+            "live" to """{"enabled":true,"choice":null}""",
+            "tools" to """{"transcription":true,"translation":false}""",
+        )
+        for ((area, value) in values) {
+            answers["/mexerica-voice/bots/settings/$area"] = """{"bots":{
+                "bot-a":{"value":$value,"revision":"$area-a","inherited":false},
+                "bot-b":{"value":$value,"revision":"$area-b","inherited":false}}}"""
+        }
+        showBots(dark)
+        for ((tab, area) in listOf("live" to "live", "files" to "tools")) {
+            compose.onNodeWithTag("mexerica-voice-tab-$tab").performClick()
+            compose.waitUntil(10_000) {
+                hits.any { it.path.endsWith("/settings/$area") } &&
+                    compose.onAllNodesWithTag("mexerica-bot-voice-apply").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("mexerica-bot-voice-all").assertIsDisplayed().assertIsSelected()
+            compose.onNodeWithTag("mexerica-bot-voice-bot-bot-a").assertIsDisplayed()
+            compose.onNodeWithTag("mexerica-bot-voice-bot-bot-b").assertIsDisplayed()
+            absent("mexerica-bot-voice-problem")
+            save("android-bots-$area-$theme")
+        }
+        assertTrue(hits.all { it.method == "GET" })
+    }
+
     @Test fun applyToAllUsesTheBatchOnceAndKeepsEachBotsOutcome() {
         showBots()
         compose.onNodeWithTag("mexerica-bot-voice-apply").performClick()
