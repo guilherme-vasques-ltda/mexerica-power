@@ -127,6 +127,8 @@ export const TH: Record<MessageKey, string> = {
   bgModeLabel: 'แท็บเบื้องหลัง',
   notifyLabel: 'แจ้งเตือนเมื่อต้องขออนุมัติ',
   notifyDesc: 'แสดงการแจ้งเตือนของระบบเมื่อแผงอยู่ด้านหลัง',
+  composerNewlineLabel: 'Enter ขึ้นบรรทัดใหม่',
+  composerNewlineDesc: 'ส่งด้วย {keys} คีย์ลัดนี้จะไม่หยุดคำตอบที่กำลังดำเนินอยู่',
   openSettings: 'การตั้งค่า',
   emptyChatTitle: 'ให้ช่วยอะไรในแท็บนี้ดี?',
   emptyChatBody: 'แนบเนื้อหาหน้านี้ ปักหมุดบนหน้าจอ หรือสั่งงานในเบราว์เซอร์ได้ทันที',

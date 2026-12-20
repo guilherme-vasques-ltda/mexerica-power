@@ -32,6 +32,7 @@ struct ChatComposerBar<Controls: View>: View {
 
     @Environment(AuthSession.self) private var auth
     @Environment(\.openURL) private var openURL
+    @AppStorage(ComposerSendKeyMode.storageKey) private var sendKeyRaw = ComposerSendKeyMode.enterToSend.rawValue
     @FocusState private var focused: Bool
     /// From focus until the keyboard it raised has finished hiding, so the
     /// page lowers this composer along with its own keyboard.
@@ -62,8 +63,11 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var pasteHandler = ComposerPaste()
     #endif
 
+    private var sendKeyMode: ComposerSendKeyMode { .read(sendKeyRaw) }
+    private var sendsDuringCurrentTurn: Bool { sendsDuringTurn && !(canSteer && sendKeyMode.queuesInsteadOfSteering) }
+
     private var prompt: LocalizedStringKey {
-        if isStreaming { return sendsDuringTurn ? "Send a message…" : "Queue a message…" }
+        if isStreaming { return sendsDuringCurrentTurn ? "Send a message…" : "Queue a message…" }
         if let recipient { return "Message \(recipient)" }
         return "Ask Mexerica anything…"
     }
@@ -307,7 +311,8 @@ struct ChatComposerBar<Controls: View>: View {
                 .accessibilityLabel(Text(prompt))
                 // The numeric keypad's Enter may arrive as its own key.
                 .onKeyPress(keys: [.return, KeyEquivalent("\u{3}")], phases: .down) { press in
-                    guard ComposerReturn.on(press.modifiers, composing: composing) == .send
+                    guard dictation == nil, transcription == nil,
+                          ComposerReturn.on(press.modifiers, composing: composing, mode: sendKeyMode) == .send
                     else { return .ignored }
                     send(keepingFocus: true)
                     return .handled
@@ -629,8 +634,8 @@ struct ChatComposerBar<Controls: View>: View {
         .current(
             isStreaming: isStreaming,
             hasPayload: hasPayload,
-            canSteer: canSteer && canSend,
-            sendsDuringTurn: sendsDuringTurn,
+            canSteer: canSteer && canSend && !sendKeyMode.queuesInsteadOfSteering,
+            sendsDuringTurn: sendsDuringCurrentTurn,
             canStop: canStop && onStop != nil
         )
     }
@@ -678,7 +683,7 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func send(keepingFocus: Bool = false) {
         guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
-        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments)
+        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering)
         preparingSubmission = true
         Task {
             defer { preparingSubmission = false }

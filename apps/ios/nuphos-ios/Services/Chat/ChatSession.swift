@@ -547,7 +547,7 @@ final class ChatSession {
         guard !trimmed.isEmpty || !attachments.isEmpty, !readOnly else { return }
         guard canSubmit else { return }
         promptSuggestion = nil
-        if steersOnSend {
+        if steersOnSend && !submission.queueOnly {
             guard attachments.isEmpty else { error = String(localized: "Send attachments after this turn; steering currently accepts text."); return }
             steeringPending = true
             Task { await steer(submission, text: trimmed) }

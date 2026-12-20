@@ -6,14 +6,25 @@
  */
 
 import { t } from '../i18n/index.ts'
-import { EFFORT_STEP_COMBOS } from '../mexerica/chat/effortStep.ts'
+import { effortStepCombos } from '../mexerica/chat/effortStep.ts'
+import {
+  DEFAULT_COMPOSER_SEND_KEY_MODE,
+  MOD_ENTER,
+  composerNewlineKeys,
+  composerSendKey,
+} from '../mexerica/composer-send/mode.ts'
+import { SEND_AND_NEXT_COMBO } from '../mexerica/quick-send/shortcuts.ts'
 
 import { isMac } from './platform.ts'
+
+import type { ComposerSendKeyMode } from '../mexerica/composer-send/mode.ts'
 
 export type ShortcutEntry = {
   label: string
   /** One or more equivalent combos, each rendered as its own key cap group. */
   combos: string[]
+  searchTerms?: string[]
+  menuOnly?: boolean
 }
 
 export type ShortcutGroup = {
@@ -21,7 +32,35 @@ export type ShortcutGroup = {
   entries: ShortcutEntry[]
 }
 
-export const SHORTCUT_GROUPS: ShortcutGroup[] = [
+function sendShortcut(mode: ComposerSendKeyMode): ShortcutEntry {
+  const combos = [composerSendKey(mode)]
+
+  if (mode === 'enter-to-send') return { label: t('Send message'), combos }
+
+  return {
+    label: `${t('Send message')} / ${t('Approve')}`,
+    combos,
+    searchTerms: [t('Queue after this turn')],
+  }
+}
+
+function sendNowShortcut(mode: ComposerSendKeyMode): ShortcutEntry {
+  const searchTerms = [t('Queue after this turn'), t('Send into the running turn')]
+
+  if (mode === 'enter-for-newline')
+    return { label: t('Send now'), combos: [], menuOnly: true, searchTerms }
+
+  return {
+    label: `${t('Approve tool or plan, or send first queued message')} / ${t('Send now')}`,
+    combos: [MOD_ENTER],
+    searchTerms,
+  }
+}
+
+export const getShortcutGroups = (
+  mode: ComposerSendKeyMode = DEFAULT_COMPOSER_SEND_KEY_MODE,
+  mac: boolean = isMac,
+): ShortcutGroup[] => [
   {
     title: t('Tabs & windows'),
     entries: [
@@ -51,13 +90,13 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       },
       {
         label: t('Back / forward'),
-        combos: isMac ? ['mod+[', 'mod+]'] : ['alt+left', 'alt+right'],
+        combos: mac ? ['mod+[', 'mod+]'] : ['alt+left', 'alt+right'],
       },
       { label: t('Settings'), combos: ['mod+,'] },
       { label: t('Team settings'), combos: ['mod+shift+,'] },
       {
         label: `${t('Bots')} / ${t('Tasks')} / ${t('Inbox')}`,
-        combos: isMac ? ['ctrl+1', 'ctrl+2', 'ctrl+3'] : ['alt+1', 'alt+2', 'alt+3'],
+        combos: mac ? ['ctrl+1', 'ctrl+2', 'ctrl+3'] : ['alt+1', 'alt+2', 'alt+3'],
       },
       { label: t('Computers & runtimes'), combos: ['mod+shift+e'] },
       { label: t('Toggle sidebar'), combos: ['mod+b'] },
@@ -76,20 +115,17 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: t('Chat'),
     entries: [
-      { label: t('Send message'), combos: ['enter'] },
-      { label: t('New line'), combos: ['shift+enter'] },
+      sendShortcut(mode),
+      { label: t('New line'), combos: composerNewlineKeys(mode) },
       { label: t('Accept suggested prompt'), combos: ['tab'] },
       { label: t('Select effort'), combos: ['ctrl+shift+m'] },
-      { label: t('Lower effort'), combos: [EFFORT_STEP_COMBOS[0]] },
-      { label: t('Raise effort'), combos: [EFFORT_STEP_COMBOS[1]] },
+      { label: t('Lower effort'), combos: [effortStepCombos(mac)[0]] },
+      { label: t('Raise effort'), combos: [effortStepCombos(mac)[1]] },
       { label: t('Recall sent message'), combos: ['up', 'down'] },
       { label: t('Voice input'), combos: ['mod+shift+u'] },
       { label: t('Capture window'), combos: ['mod+shift+2'] },
-      {
-        label: `${t('Approve tool or plan, or send first queued message')} / ${t('Send now')}`,
-        combos: ['mod+enter'],
-      },
-      { label: t('Send and go to next pending'), combos: ['mod+alt+enter'] },
+      sendNowShortcut(mode),
+      { label: t('Send and go to next pending'), combos: [SEND_AND_NEXT_COMBO] },
       { label: t('Deny tool'), combos: ['mod+backspace'] },
       { label: t('Pick option 1–9'), combos: ['mod+alt+1'] },
       { label: t('Stop response'), combos: ['esc'] },
@@ -107,3 +143,5 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
 ]
+
+export const SHORTCUT_GROUPS = getShortcutGroups()

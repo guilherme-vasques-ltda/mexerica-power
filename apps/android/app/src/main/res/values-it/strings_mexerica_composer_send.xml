@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Invio va a capo</string>
+    <string name="mexerica_composer_send_newline_help">Su una tastiera fisica, invia con Ctrl+Invio. Durante una risposta, il messaggio aspetta il suo turno.</string>
+</resources>

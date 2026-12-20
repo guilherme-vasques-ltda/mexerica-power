@@ -580,4 +580,5 @@ data class ComposerAttachment(
 data class ComposerSubmission(
     val text: String,
     val attachments: List<ComposerAttachment> = emptyList(),
+    val queueOnly: Boolean = false,
 )
