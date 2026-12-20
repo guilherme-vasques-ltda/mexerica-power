@@ -13,6 +13,9 @@ mock.module('./ui/menu', () => ({
     createElement('button', { type: 'button', 'data-item': true, onClick }, children),
   MenuSeparator: () => null,
   MenuGroupLabel: () => null,
+  MenuSubmenu: ({ children }: { children: ReactNode }) => createElement('div', null, children),
+  MenuSubmenuTrigger: ({ children }: { children: ReactNode }) =>
+    createElement('button', { type: 'button' }, children),
 }))
 mock.module('./ui/alert-dialog', () => ({
   AppAlertDialog: (props: { open: boolean; confirmLabel: string }) =>
