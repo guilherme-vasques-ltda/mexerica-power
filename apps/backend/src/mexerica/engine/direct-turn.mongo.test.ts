@@ -9,7 +9,6 @@ import { agentRuns } from '@/lib/agent/run-admission'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { closeDb, connectDb } from '@/lib/db'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
@@ -73,15 +72,11 @@ const wasEnabled = config.mexericaEngineEnabled
 useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: teamId } }) })
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useTokenRevocation({ isTokenRevoked: async () => false })
-useAgentsIdentity({
-  verifyAgentForActor: async (actor, owner, id) =>
-    id === sessionId ? { userId: actor, conversationOwnerUserId: owner, sessionId } : null,
-})
 
 async function setup(overrides: Partial<AgentConversation> = {}, active: Partial<AgentRun> = {}) {
   const doc = { ...bot, ...overrides }
 
-  await agentConversations().replaceOne({ sessionId }, doc, { upsert: true })
+  await agentConversations().replaceOne({ sessionId }, doc, { upsert: true, ignoreUndefined: true })
   agentRuns.set(streamId, {
     userId,
     sessionId,
@@ -141,6 +136,17 @@ async function noActions(bearer: string) {
 }
 
 const actionRefusal = toolError('This action is unavailable for this conversation.')
+const turnRefusal = toolError('This turn is unavailable.')
+const authorized = toolResult({ authorized: true })
+
+async function expectExistingActions(bearer: string, authorization: ToolResult) {
+  expect(await request(bearer, 'engine_authorize', { runtimeId })).toEqual({
+    status: 200,
+    body: { jsonrpc: '2.0', id: 1, result: authorization },
+  })
+  for (const [name, args] of Object.entries(actions))
+    expect((await request(bearer, name, args)).body.result).toEqual(actionRefusal)
+}
 
 describe.skipIf(!enabled)('Engine • own private Bot on the authenticated MCP route', () => {
   beforeAll(async () => {
@@ -190,16 +196,11 @@ describe.skipIf(!enabled)('Engine • own private Bot on the authenticated MCP r
     ).toMatchObject(preview)
     const bearer = await token()
 
-    expect(await request(bearer, 'engine_authorize', { runtimeId })).toEqual({
+    await expectExistingActions(bearer, authorized)
+    expect(await request(bearer, '', {}, 'tools/list')).toEqual({
       status: 200,
-      body: { jsonrpc: '2.0', id: 1, result: toolResult({ authorized: true }) },
+      body: { jsonrpc: '2.0', id: 1, result: { tools: [] } },
     })
-    for (const [name, args] of Object.entries(actions)) {
-      const result = await request(bearer, name, args)
-
-      expect(result.body.result).toEqual(actionRefusal)
-    }
-    expect((await request(bearer, '', {}, 'tools/list')).body.result).toEqual({ tools: [] })
     for (const name of [
       'plugin_propose',
       'engine_plan_capabilities',
@@ -210,12 +211,20 @@ describe.skipIf(!enabled)('Engine • own private Bot on the authenticated MCP r
       expect((await request(bearer, name)).body.result).toEqual(toolError(`Unknown tool: ${name}`))
   })
 
+  for (const [label, patch, authorization] of [
+    ['a conversation without a Bot', { avatar: undefined }, turnRefusal],
+    ['an archived Bot', { archivedAt: new Date() }, turnRefusal],
+    ['an external Bot', { external: 'slack' }, authorized],
+    ['a child Bot', { parentSessionId: randomUUID() }, authorized],
+  ] satisfies [string, Partial<AgentConversation>, ToolResult][])
+    test(`preserves the previous contract for ${label}`, async () => {
+      await setup(patch)
+      await expectExistingActions(await token(), authorization)
+    })
+
   const botVariants = {
     Berga: { metadata: { source: BERGA_SOURCE } },
     'Bot de outra pessoa': { userId: other },
-    'Bot arquivado': { archivedAt: new Date() },
-    'Bot externo': { external: 'slack' },
-    'Bot com pai': { parentSessionId: randomUUID() },
     'Bot público': { public: true },
     'Bot delegado': { delegation: { requestId: randomUUID(), promptHash: 'fixture' } },
     'Bot com participante': { participantIds: [other] },

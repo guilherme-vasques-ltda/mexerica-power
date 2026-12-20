@@ -24,14 +24,12 @@ export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 export async function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
   if (grant || ctx.agentRuntime === 'mexerica-engine') {
     const call = calledToolName(payload)
-    const direct = ctx.turnOrigin === 'user' || ctx.callerTurnOrigin === 'user'
+    if (ctx.bergaRole !== 'specialist') return engineChat(ctx, grant, call)
 
-    if (!direct) return engineChat(ctx, grant, call)
-
-    const admitted =
+    const ownerTurn =
       call && grant && config.mexericaEngineEnabled && (await ownDirectTurn(ctx, grant))
 
-    return engineChat(ctx, grant, call, admitted ? 'admitted' : 'denied')
+    return engineChat(ctx, grant, call, Boolean(ownerTurn))
   }
 
   return usesTools(payload)
@@ -56,7 +54,7 @@ export function engineChat(
   ctx: PreviewToolContext,
   grant: ChatGrant | undefined,
   call?: string,
-  directTurn?: 'admitted' | 'denied',
+  direct = false,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -69,8 +67,7 @@ export function engineChat(
     !grant ||
     ctx.agentRuntime !== 'mexerica-engine' ||
     ctx.turnKey !== grant.turn ||
-    directTurn === 'denied' ||
-    (ctx.bergaRole && directTurn !== 'admitted')
+    (ctx.bergaRole && !direct)
   )
     return { surface, tools: {} }
   // Only the host asks about the active turn. Keep it out of the model's four actions.

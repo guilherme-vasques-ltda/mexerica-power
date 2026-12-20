@@ -11,7 +11,7 @@ import type { ChatGrant } from './actions'
 export async function ownDirectTurn(ctx: PreviewToolContext, grant: ChatGrant): Promise<boolean> {
   if (
     ctx.bergaRole !== 'specialist' ||
-    ctx.userId !== ctx.conversationOwnerUserId ||
+    (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId ||
     ctx.turnOrigin !== 'user' ||
     ctx.callerTurnOrigin !== 'user' ||
     ctx.turnHuman !== true ||
