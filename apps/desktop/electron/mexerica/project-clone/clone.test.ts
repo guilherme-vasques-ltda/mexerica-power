@@ -2,7 +2,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -17,6 +27,7 @@ import type { CloneContext } from './clone.ts'
 import type { TestContext } from 'node:test'
 
 const TOKEN = 'ghs_secret_token_1383'
+const team = 'team'
 const account = {
   epoch: 0,
   api: 'https://example.invalid',
@@ -67,7 +78,7 @@ function context(root: string, options: Partial<CloneContext> = {}): CloneContex
     allowProtocol: 'file',
     timeoutMs: 10_000,
     github: {
-      installation: async (_account, _team, owner) =>
+      installation: async (_account, _teamId, owner) =>
         owner === 'acme' ? { installationId: 42, accountLogin: 'acme' } : null,
       token: async () => ({ token: TOKEN, expiresAt: null, commitCoAuthor: null }),
     },
@@ -81,6 +92,9 @@ const input = (projectId: string, fullName = 'acme/app') => ({
   fullName,
 })
 
+const wait = (root: string, options: { capMs?: number } = {}) =>
+  waitForClones({ account, teamId: team, path: root }, options)
+
 const exists = (target: string) =>
   stat(target).then(
     () => true,
@@ -88,13 +102,15 @@ const exists = (target: string) =>
   )
 
 const aborting = async (
-  cwd: string,
-  dest: string,
+  _cwd: string,
+  args: string[],
   options: Parameters<Git>[2],
   onCreated?: () => void,
-) => {
-  await mkdir(path.join(cwd, dest), { recursive: true })
-  await writeFile(path.join(cwd, dest, 'partial.txt'), 'x')
+): Promise<string> => {
+  const target = args.at(-1) ?? ''
+
+  await mkdir(target, { recursive: true })
+  await writeFile(path.join(target, 'partial.txt'), 'x')
   onCreated?.()
 
   return await new Promise<string>((_resolve, reject) => {
@@ -123,9 +139,9 @@ test('clones in the background, reports ready and never puts the token in argv',
     },
   })
 
-  assert.equal((await startClone('team', input(projectId), ctx)).state, 'cloning')
-  await waitForClones(root, { capMs: 10_000 })
-  assert.deepEqual(cloneStates(account, 'team', projectId), [
+  assert.equal((await startClone(team, input(projectId), ctx)).state, 'cloning')
+  await wait(root, { capMs: 10_000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'ready' },
   ])
   assert.equal(reported, 1)
@@ -133,11 +149,60 @@ test('clones in the background, reports ready and never puts the token in argv',
   assert.equal(seen.length, 1)
   assert.ok(!seen[0]?.some((arg) => arg.includes(TOKEN)))
   assert.deepEqual(await readFile(path.join(root, 'app', 'readme.txt'), 'utf8'), 'base\n')
-  assert.deepEqual(cloneStates(otherAccount, 'team', projectId), [])
+  assert.deepEqual(await readdir(root), ['app'])
+  assert.deepEqual(cloneStates(otherAccount, team, projectId), [])
   assert.deepEqual(cloneStates(account, 'other-team', projectId), [])
 })
 
-test('refuses bad full names, path traversal, a broad folder and a non-empty destination', async (t) => {
+test('two concurrent starts share one clone and leave the good clone untouched', async (t) => {
+  const { temp, root } = await workspace(t)
+  const { url } = await bareRepo(temp)
+  const projectId = randomUUID()
+  let gitCalls = 0
+  const shared = context(root, {
+    remoteUrl: () => url,
+    github: {
+      installation: async () => ({ installationId: 42, accountLogin: 'acme' }),
+      token: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40))
+
+        return { token: TOKEN, expiresAt: null, commitCoAuthor: null }
+      },
+    },
+    git: async (cwd, args, options) => {
+      gitCalls += 1
+
+      return await networkGit(cwd, args, options)
+    },
+  })
+  const losing = context(root, {
+    remoteUrl: () => url,
+    github: {
+      installation: async () => null,
+      token: async () => ({ token: TOKEN, expiresAt: null, commitCoAuthor: null }),
+    },
+    git: async () => {
+      throw new GithubGitError('network', 'Should not run')
+    },
+  })
+
+  const [first, second] = await Promise.all([
+    startClone(team, input(projectId), shared),
+    startClone(team, input(projectId), losing),
+  ])
+
+  assert.equal(first.state, 'cloning')
+  assert.equal(second.state, 'cloning')
+  await wait(root, { capMs: 10_000 })
+  assert.equal(gitCalls, 1)
+  assert.deepEqual(cloneStates(account, team, projectId), [
+    { fullName: 'acme/app', state: 'ready' },
+  ])
+  assert.deepEqual(await readFile(path.join(root, 'app', 'readme.txt'), 'utf8'), 'base\n')
+  assert.deepEqual(await readdir(root), ['app'])
+})
+
+test('refuses bad full names, path traversal, a broad folder and a symlinked root', async (t) => {
   const { temp, root } = await workspace(t)
   const { url } = await bareRepo(temp)
   const projectId = randomUUID()
@@ -155,23 +220,49 @@ test('refuses bad full names, path traversal, a broad folder and a non-empty des
     '',
   ])
     await assert.rejects(
-      () => startClone('team', input(projectId, bad), ctx),
+      () => startClone(team, input(projectId, bad), ctx),
       /Invalid repository|not part/,
     )
 
   await assert.rejects(
-    () => startClone('team', input(projectId), context(os.homedir(), { remoteUrl: () => url })),
+    () => startClone(team, input(projectId), context(os.homedir(), { remoteUrl: () => url })),
     /Choose a folder/,
   )
   await assert.rejects(
-    () => startClone('team', input(projectId), context('', { remoteUrl: () => url })),
+    () => startClone(team, input(projectId), context('', { remoteUrl: () => url })),
     /Invalid project directory/,
   )
   assert.equal(await exists(path.join(root, '..', 'app')), false)
+
+  const linkedRoot = path.join(temp, 'projects', 'linked')
+  const outside = path.join(temp, 'outside')
+
+  await mkdir(outside, { recursive: true })
+  await mkdir(path.dirname(linkedRoot), { recursive: true })
+  await symlink(outside, linkedRoot)
+  await startClone(team, input(projectId), context(linkedRoot, { remoteUrl: () => url }))
+  await wait(linkedRoot, { capMs: 5000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
+    { fullName: 'acme/app', state: 'failed', kind: 'unknown' },
+  ])
+  assert.equal(await exists(path.join(outside, 'app')), false)
+})
+
+test('a non-empty destination fails in the background without touching its files', async (t) => {
+  const { temp, root } = await workspace(t)
+  const { url } = await bareRepo(temp)
+  const projectId = randomUUID()
+  const ctx = context(root, { remoteUrl: () => url })
+
   await mkdir(path.join(root, 'app'), { recursive: true })
   await writeFile(path.join(root, 'app', 'keep.txt'), 'mine\n')
-  await assert.rejects(() => startClone('team', input(projectId), ctx), /not empty/)
+  assert.equal((await startClone(team, input(projectId), ctx)).state, 'cloning')
+  await wait(root, { capMs: 5000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
+    { fullName: 'acme/app', state: 'failed', kind: 'unknown' },
+  ])
   assert.equal(await readFile(path.join(root, 'app', 'keep.txt'), 'utf8'), 'mine\n')
+  assert.deepEqual(await readdir(root), ['app'])
 })
 
 test('a missing GitHub connection fails with auth without touching anything', async (t) => {
@@ -186,67 +277,65 @@ test('a missing GitHub connection fails with auth without touching anything', as
     },
   })
 
-  await startClone('team', input(projectId), ctx)
-  await waitForClones(root, { capMs: 5000 })
-  assert.deepEqual(cloneStates(account, 'team', projectId), [
+  await startClone(team, input(projectId), ctx)
+  await wait(root, { capMs: 5000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'failed', kind: 'auth' },
   ])
   assert.equal(await exists(path.join(root, 'app')), false)
 })
 
-test('a failure keeps an empty folder that already existed and removes the one it created', async (t) => {
+test('a failure keeps a preexisting destination and cleans only its temporary folder', async (t) => {
   const { root } = await workspace(t)
   const projectId = randomUUID()
   const preexisting = path.join(root, 'app')
 
   await mkdir(preexisting, { recursive: true })
-  const failing = async (cwd: string) => {
-    await writeFile(path.join(cwd, 'app', 'partial.txt'), 'x')
+  const failing: Git = async (_cwd, args) => {
+    const target = args.at(-1) ?? ''
+
+    await writeFile(path.join(target, 'partial.txt'), 'x')
 
     throw new GithubGitError('network', 'GitHub is unreachable')
   }
 
-  await startClone('team', input(projectId), context(root, { git: failing }))
-  await waitForClones(root, { capMs: 5000 })
-  assert.deepEqual(cloneStates(account, 'team', projectId), [
+  await startClone(team, input(projectId), context(root, { git: failing }))
+  await wait(root, { capMs: 5000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'failed', kind: 'network' },
   ])
-  assert.equal(await readFile(path.join(preexisting, 'partial.txt'), 'utf8'), 'x')
+  assert.deepEqual(await readdir(preexisting), [])
+  assert.deepEqual(await readdir(root), ['app'])
 
   const freshRoot = path.join(path.dirname(root), 'fresh')
-  const failingFresh = async (cwd: string) => {
-    await mkdir(path.join(cwd, 'app'), { recursive: true })
-    await writeFile(path.join(cwd, 'app', 'partial.txt'), 'x')
 
-    throw new GithubGitError('network', 'GitHub is unreachable')
-  }
-
-  await startClone('team', input(projectId), context(freshRoot, { git: failingFresh }))
-  await waitForClones(freshRoot, { capMs: 5000 })
-  assert.deepEqual(cloneStates(account, 'team', projectId), [
+  await startClone(team, input(projectId), context(freshRoot, { git: failing }))
+  await wait(freshRoot, { capMs: 5000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'failed', kind: 'network' },
   ])
   assert.equal(await exists(path.join(freshRoot, 'app')), false)
+  assert.deepEqual(await readdir(freshRoot), [])
 })
 
-test('cancelling removes only a destination created by this clone', async (t) => {
+test('cancelling cleans only its temporary folder and leaves a preexisting destination', async (t) => {
   const { root } = await workspace(t)
   const projectId = randomUUID()
   let started: () => void = () => {}
   const began = new Promise<void>((resolve) => {
     started = resolve
   })
-  const slow: Git = (cwd, _args, options) => aborting(cwd, 'app', options, started)
+  const slow: Git = (cwd, args, options) => aborting(cwd, args, options, started)
 
-  await startClone('team', input(projectId), context(root, { git: slow }))
+  await startClone(team, input(projectId), context(root, { git: slow }))
   await began
-  assert.equal(cancelClone(account, 'team', projectId, 'acme/app'), true)
-  await waitForClones(root, { capMs: 5000 })
-  assert.deepEqual(cloneStates(account, 'team', projectId), [
+  assert.equal(cancelClone(account, team, projectId, 'acme/app'), true)
+  await wait(root, { capMs: 5000 })
+  assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'failed', kind: 'cancelled' },
   ])
-  assert.equal(await exists(path.join(root, 'app')), false)
-  assert.equal(cancelClone(account, 'team', projectId, 'acme/app'), false)
+  assert.deepEqual(await readdir(root), [])
+  assert.equal(cancelClone(account, team, projectId, 'acme/app'), false)
 
   const preexisting = path.join(path.dirname(root), 'kept')
   const projectId2 = randomUUID()
@@ -254,14 +343,15 @@ test('cancelling removes only a destination created by this clone', async (t) =>
   const keptStarted = new Promise<void>((resolve) => {
     keptBegun = resolve
   })
-  const keptSlow: Git = (cwd, _args, options) => aborting(cwd, 'app', options, keptBegun)
+  const keptSlow: Git = (cwd, args, options) => aborting(cwd, args, options, keptBegun)
 
   await mkdir(path.join(preexisting, 'app'), { recursive: true })
-  await startClone('team', input(projectId2), context(preexisting, { git: keptSlow }))
+  await startClone(team, input(projectId2), context(preexisting, { git: keptSlow }))
   await keptStarted
-  assert.equal(cancelClone(account, 'team', projectId2, 'acme/app'), true)
-  await waitForClones(preexisting, { capMs: 5000 })
-  assert.equal(await exists(path.join(preexisting, 'app', 'partial.txt')), true)
+  assert.equal(cancelClone(account, team, projectId2, 'acme/app'), true)
+  await wait(preexisting, { capMs: 5000 })
+  assert.deepEqual(await readdir(preexisting), ['app'])
+  assert.deepEqual(await readdir(path.join(preexisting, 'app')), [])
 })
 
 test('waitForClones waits for a clone in that folder and lets go at the cap', async (t) => {
@@ -277,8 +367,8 @@ test('waitForClones waits for a clone in that folder and lets go at the cap', as
     return ''
   }
 
-  await startClone('team', input(projectId), context(root, { git: slow }))
-  const waiting = waitForClones(path.join(root, 'app'), { capMs: 5000 })
+  await startClone(team, input(projectId), context(root, { git: slow }))
+  const waiting = wait(path.join(root, 'app'), { capMs: 5000 })
   let released = false
 
   void waiting.then(() => {
@@ -298,18 +388,42 @@ test('waitForClones waits for a clone in that folder and lets go at the cap', as
       else options.signal?.addEventListener('abort', fail, { once: true })
     })
 
-  await startClone('team', input(projectId, 'acme/app'), context(root, { git: never }))
-  // The ready entry is replaced by a new cloning one under the same project.
+  await startClone(team, input(projectId, 'acme/app'), context(root, { git: never }))
   const startedAt = Date.now()
 
-  await waitForClones(root, { capMs: 40 })
+  await wait(root, { capMs: 40 })
   assert.ok(Date.now() - startedAt >= 30)
   const outsideAt = Date.now()
 
-  await waitForClones(path.join(path.dirname(root), 'elsewhere'), { capMs: 5000 })
+  await wait(path.join(path.dirname(root), 'elsewhere'), { capMs: 5000 })
   assert.ok(Date.now() - outsideAt < 1000)
-  cancelClone(account, 'team', projectId, 'acme/app')
-  await waitForClones(root, { capMs: 5000 })
+  cancelClone(account, team, projectId, 'acme/app')
+  await wait(root, { capMs: 5000 })
+})
+
+test('waitForClones ignores clones of another account or team', async (t) => {
+  const { root } = await workspace(t)
+  const projectId = randomUUID()
+  const never: Git = (_cwd, _args, options) =>
+    new Promise<string>((_resolve, reject) => {
+      const fail = () => reject(new GithubGitError('cancelled', 'Cancelled'))
+
+      if (options.signal?.aborted) fail()
+      else options.signal?.addEventListener('abort', fail, { once: true })
+    })
+
+  const otherTeamProject = randomUUID()
+
+  await startClone(team, input(projectId), context(root, { account: otherAccount, git: never }))
+  await startClone('other-team', input(otherTeamProject), context(root, { git: never }))
+  const started = Date.now()
+
+  await waitForClones({ account, teamId: team, path: root }, { capMs: 5000 })
+  assert.ok(Date.now() - started < 200)
+  cancelClone(otherAccount, team, projectId, 'acme/app')
+  cancelClone(account, 'other-team', otherTeamProject, 'acme/app')
+  await waitForClones({ account: otherAccount, teamId: team, path: root }, { capMs: 5000 })
+  await waitForClones({ account, teamId: 'other-team', path: root }, { capMs: 5000 })
 })
 
 test('starting the same clone twice shares the running one', async (t) => {
@@ -323,14 +437,14 @@ test('starting the same clone twice shares the running one', async (t) => {
     return ''
   }
 
-  await startClone('team', input(projectId), context(root, { git: slow }))
+  await startClone(team, input(projectId), context(root, { git: slow }))
   assert.equal(
-    (await startClone('team', input(projectId), context(root, { git: slow }))).state,
+    (await startClone(team, input(projectId), context(root, { git: slow }))).state,
     'cloning',
   )
-  await waitForClones(root, { capMs: 5000 })
+  await wait(root, { capMs: 5000 })
   assert.equal(finishes, 1)
-  assert.deepEqual(cloneStates(account, 'team', projectId), [
+  assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'ready' },
   ])
 })

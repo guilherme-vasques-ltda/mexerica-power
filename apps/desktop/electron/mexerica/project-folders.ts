@@ -11,6 +11,7 @@ import { folderIdentity } from '../project-workspaces/paths.ts'
 import { JsonStore } from '../project-workspaces/store.ts'
 
 import { cancelClone, cloneStates, startClone } from './project-clone/clone.ts'
+import { CLONE_GENERIC_ERROR, runRepoClone } from './project-clone/repo-operation.ts'
 import {
   defaultProjectFolder,
   deviceRef,
@@ -157,51 +158,29 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
 
       return { ok: true, value: await look(teamId, op) }
     }
-    case 'cloneRepo': {
-      const projectId = projectIdOf(op.projectId)
-      const root = await localFolder(teamId, op)
-
-      if (root === null)
-        return {
-          ok: false,
-          status: FOLDER_MOVED,
-          message: 'The project folder moved on this computer',
-        }
+    case 'cloneRepo':
       try {
-        return {
-          ok: true,
-          value: await startClone(
-            teamId,
-            { projectId, repos: op.repos, fullName: op.fullName },
-            {
-              account: await agentAccount(),
-              root,
-              report: () => look(teamId, { projectId, folder: op.folder, repos: op.repos }),
-            },
-          ),
-        }
-      } catch (error) {
-        return {
-          ok: false,
-          status: 400,
-          message: error instanceof Error ? error.message : 'Invalid repository',
-        }
+        const account = await agentAccount()
+
+        return await runRepoClone(teamId, op, {
+          account,
+          fetchProjects: (route) => callJson('GET', route, undefined, 15_000, account),
+          localFolder: (target) => localFolder(teamId, target),
+          startClone: (input, ctx) => startClone(teamId, input, ctx),
+          look: (target) => look(teamId, target),
+        })
+      } catch {
+        return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
       }
-    }
-    case 'clones': {
+    case 'clones':
       try {
         const projectId = projectIdOf(op.projectId)
 
         return { ok: true, value: cloneStates(await agentAccount(), teamId, projectId) }
-      } catch (error) {
-        return {
-          ok: false,
-          status: 400,
-          message: error instanceof Error ? error.message : 'Invalid project',
-        }
+      } catch {
+        return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
       }
-    }
-    case 'cancelClone': {
+    case 'cancelClone':
       try {
         const projectId = projectIdOf(op.projectId)
 
@@ -209,13 +188,8 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
           ok: true,
           value: cancelClone(await agentAccount(), teamId, projectId, op.fullName),
         }
-      } catch (error) {
-        return {
-          ok: false,
-          status: 400,
-          message: error instanceof Error ? error.message : 'Invalid repository',
-        }
+      } catch {
+        return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
       }
-    }
   }
 }

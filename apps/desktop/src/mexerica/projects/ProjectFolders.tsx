@@ -99,7 +99,7 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
   )
   const startClone = useMutation(
     {
-      mutationFn: (fullName: string) => cloneRepository(teamId, project, fullName),
+      mutationFn: (fullName: string) => cloneRepository(teamId, project.id, fullName),
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: clonesKey })
       },

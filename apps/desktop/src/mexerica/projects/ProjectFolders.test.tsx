@@ -294,8 +294,6 @@ test('Clone now starts a clone, shows Cloning… with Stop, and Stop cancels it'
   assert.deepEqual(start, {
     kind: 'cloneRepo',
     projectId: project.id,
-    folder: 'Mexerica/loja',
-    repos: ['acme/site', 'acme/api'],
     fullName: 'acme/api',
   })
   assert.match(body.textContent ?? '', /acme\/api.*Cloning…/)
@@ -385,8 +383,6 @@ test('Clone by link adds a new repository with its default branch, then clones i
     {
       kind: 'cloneRepo',
       projectId: project.id,
-      folder: 'Mexerica/loja',
-      repos: ['acme/site', 'acme/api', 'acme/new'],
       fullName: 'acme/new',
     },
   )
