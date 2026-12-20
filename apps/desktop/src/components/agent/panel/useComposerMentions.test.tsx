@@ -5,6 +5,95 @@ import { Window } from 'happy-dom'
 import { act, createElement, createRef } from 'react'
 
 const reads = { members: 0, chats: 0 }
+const modelConfigCalls: string[] = []
+const runtimeList = [
+  {
+    id: 'rt-claude',
+    provider: 'claude-code',
+    label: 'Claude Code',
+    status: 'active',
+    kind: 'local',
+    local: {
+      ownerUserId: 'u1',
+      deviceId: 'd1',
+      deviceLabel: 'Mac',
+      signedIn: true,
+      online: true,
+    },
+    createdAt: '',
+  },
+  {
+    id: 'rt-offline',
+    provider: 'codex',
+    label: 'Codex',
+    status: 'active',
+    kind: 'local',
+    local: {
+      ownerUserId: 'u1',
+      deviceId: 'd1',
+      deviceLabel: 'Mac',
+      signedIn: true,
+      online: false,
+    },
+    createdAt: '',
+  },
+  {
+    id: 'rt-disabled',
+    provider: 'opencode',
+    label: 'OpenCode',
+    status: 'disabled',
+    kind: 'local',
+    local: {
+      ownerUserId: 'u1',
+      deviceId: 'd1',
+      deviceLabel: 'Mac',
+      signedIn: true,
+      online: true,
+    },
+    createdAt: '',
+  },
+]
+const modelConfigs: Record<string, unknown> = {
+  'rt-claude': {
+    status: 'ready',
+    options: [
+      {
+        id: 'model',
+        name: 'Model',
+        kind: 'model',
+        currentValue: 'anthropic/claude-sonnet-5',
+        options: [
+          { value: 'anthropic/claude-sonnet-5', name: 'Anthropic/Claude Sonnet 5' },
+          { value: 'openai/gpt-5', name: 'OpenAI/GPT-5' },
+        ],
+      },
+    ],
+  },
+  'rt-offline': {
+    status: 'ready',
+    options: [
+      {
+        id: 'model',
+        name: 'Model',
+        kind: 'model',
+        currentValue: 'inactive/ghost',
+        options: [{ value: 'inactive/ghost', name: 'Offline/Ghost Model' }],
+      },
+    ],
+  },
+  'rt-disabled': {
+    status: 'ready',
+    options: [
+      {
+        id: 'model',
+        name: 'Model',
+        kind: 'model',
+        currentValue: 'disabled/model',
+        options: [{ value: 'disabled/model', name: 'Disabled/Disabled Model' }],
+      },
+    ],
+  },
+}
 
 mock.module('../../../api.ts', () => ({
   api: {
@@ -29,6 +118,15 @@ mock.module('../../../api.ts', () => ({
             : [],
       }
     },
+    atlasListRuntimeInstances: async () => runtimeList,
+    atlasGetRuntimeModelConfig: async (_teamId: string, runtimeId: string) => {
+      modelConfigCalls.push(runtimeId)
+
+      return modelConfigs[runtimeId]
+    },
+    agentSetSessionConfig: async () => {
+      throw new Error('the mention menu never changes the conversation model')
+    },
   },
 }))
 
@@ -46,7 +144,9 @@ mock.module('./composerMentionOptions', () => ({
             ? (option.member as { name: string }).name
             : option.kind === 'device'
               ? (option.device as { label: string }).label
-              : (option.session as { title: string }).title,
+              : option.kind === 'model'
+                ? `${(option.model as { label: string; provider: string }).label} · ${(option.model as { provider: string }).provider}`
+                : (option.session as { title: string }).title,
         ),
       ),
     ),
@@ -64,7 +164,15 @@ async function wait(ms: number) {
 /** Mounts the composer's @ menu over `scope` and hands `check` a way to type into it. */
 async function inComposer(
   scope: Parameters<typeof import('./useComposerMentions').useComposerMentions>[2],
-  check: (type: (text: string) => Promise<string>) => Promise<void>,
+  check: (
+    type: (text: string) => Promise<string>,
+    composer: {
+      selectFirst: () => Promise<void>
+      send: (text: string) => Promise<unknown>
+      editor: HTMLDivElement
+    },
+  ) => Promise<void>,
+  beforeMount?: (dom: Window) => void,
 ) {
   const dom = new Window()
   const values = {
@@ -72,6 +180,7 @@ async function inComposer(
     navigator: dom.navigator,
     document: dom.document,
     Node: dom.Node,
+    localStorage: dom.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true,
   }
   const original = Object.keys(values).map(
@@ -93,6 +202,9 @@ async function inComposer(
 
   editorRef.current = editor
   let onInput = () => {}
+  let onKeyDown: (event: unknown) => boolean = (_event: unknown) => true
+  let wrapSend:
+    ((send: (...args: unknown[]) => unknown) => (...args: unknown[]) => unknown) | undefined
   const Probe = () => {
     const mentions = useComposerMentions(editorRef, () => {}, scope, {
       options: { devices: [{ deviceId: 'd1', label: 'Build box', platform: 'linux' }] },
@@ -101,6 +213,8 @@ async function inComposer(
     } as never)
 
     onInput = mentions.onInput
+    onKeyDown = mentions.onKeyDown
+    wrapSend = mentions.wrapSend
 
     return mentions.ui
   }
@@ -114,9 +228,34 @@ async function inComposer(
 
     return document.body.textContent ?? ''
   }
+  const selectFirst = async () => {
+    await act(async () => {
+      onKeyDown({
+        key: 'Enter',
+        shiftKey: false,
+        nativeEvent: { isComposing: false },
+        preventDefault() {},
+      })
+    })
+  }
+  const send = async (text: string) => {
+    let sent: unknown
+    const wrapped = wrapSend!((...args: unknown[]) => {
+      sent = args
+
+      return true
+    })
+
+    await act(async () => {
+      wrapped(text, [], undefined, undefined)
+    })
+
+    return sent
+  }
   const root = createRoot(container)
 
   try {
+    beforeMount?.(dom)
     await act(() =>
       root.render(
         createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Probe)),
@@ -124,7 +263,7 @@ async function inComposer(
     )
     // The composer reads what the menu offers as it opens, before any @.
     await wait(200)
-    await check(type)
+    await check(type, { selectFirst, send, editor })
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()
@@ -164,6 +303,72 @@ test("a group's own agents are offered, found by name even with an apostrophe", 
     async (type) => {
       assert.match(await type('@'), /Pan's Engineer/)
       assert.match(await type("@Pan's"), /Pan's Engineer/)
+    },
+  )
+})
+
+test('typing part of a model name offers it with its provider, and never inactive models', async () => {
+  modelConfigCalls.length = 0
+  await inComposer({ teamId: 'team', sessionId: 'here' }, async (type) => {
+    const all = await type('@')
+
+    assert.match(all, /Claude Sonnet 5 · Anthropic/)
+    assert.match(all, /GPT-5 · OpenAI/)
+    assert.doesNotMatch(all, /Ghost Model|Disabled Model/)
+    const models = await type('@son')
+
+    assert.match(models, /Claude Sonnet 5 · Anthropic/)
+    assert.doesNotMatch(models, /GPT-5|Alice Chen/)
+    assert.doesNotMatch(models, /runtime|engine/i)
+    await wait(100)
+    assert.deepEqual([...new Set(modelConfigCalls)].sort(), ['rt-claude'])
+  })
+})
+
+test('picking a model inserts a clean chip and sends the structured hint without changing the chat model', async () => {
+  await inComposer(
+    { teamId: 'team', sessionId: 'here' },
+    async (type, { selectFirst, send, editor }) => {
+      await type('@son')
+      await selectFirst()
+      const chip = editor.querySelector<HTMLElement>('[data-model-hint]')
+
+      assert.ok(chip)
+      assert.equal(chip.textContent, '@Claude Sonnet 5')
+      assert.equal(editor.textContent, '@Claude Sonnet 5 ')
+      const sent = (await send('@Claude Sonnet 5 ')) as unknown[]
+
+      assert.deepEqual(sent[2], [])
+      assert.deepEqual((sent[3] as { modelHint?: unknown }).modelHint, {
+        model: 'anthropic/claude-sonnet-5',
+        label: 'Claude Sonnet 5',
+        runtimeId: 'rt-claude',
+      })
+
+      // Backspace deletes the chip as one node; nothing structured goes out.
+      await act(async () => {
+        chip.remove()
+        editor.textContent = ''
+      })
+      assert.equal(editor.querySelector('[data-model-hint]'), null)
+      const plain = (await send('@Claude Sonnet 5')) as unknown[]
+
+      assert.equal((plain[3] as { modelHint?: unknown } | undefined)?.modelHint, undefined)
+    },
+  )
+})
+
+test('turning off the local model switch hides the Models section', async () => {
+  await inComposer(
+    { teamId: 'team', sessionId: 'here' },
+    async (type) => {
+      const menu = await type('@')
+
+      assert.match(menu, /Alice Chen/)
+      assert.doesNotMatch(menu, /Claude Sonnet 5|GPT-5/)
+    },
+    (dom) => {
+      dom.localStorage.setItem('mexerica.mentionModels.enabled', 'off')
     },
   )
 })

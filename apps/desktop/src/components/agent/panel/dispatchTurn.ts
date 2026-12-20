@@ -22,7 +22,7 @@ import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
 import type { PanelCtx } from './ctx'
 import type { TransferUploadPart } from './parts'
 import type { Message } from './model'
-import type { AgentMessageMention } from '../../../api/agent-types'
+import type { AgentMessageMention, AgentMessageModelHint } from '../../../api/agent-types'
 
 // Each tab's latest fork history import, which a message sent meanwhile waits for.
 const forkImports = new Map<string, Promise<void>>()
@@ -59,6 +59,7 @@ export async function runDispatchTurn(
   filePaths: string[],
   turnKind?: Message['turnKind'],
   mentions?: AgentMessageMention[],
+  modelHint?: AgentMessageModelHint,
 ) {
   const {
     currentUser,
@@ -119,6 +120,7 @@ export async function runDispatchTurn(
     turnKind,
     currentUser,
     mentions,
+    modelHint,
     draftMessageId: ctx.outbox?.id,
   })
   const { messageId, buildUserMsg } = draft

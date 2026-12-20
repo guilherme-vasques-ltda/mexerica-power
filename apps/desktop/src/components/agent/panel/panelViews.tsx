@@ -396,7 +396,12 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     <DelayedPanelReveal>
                       <Composer
                         outbox={localDelivery}
-                        onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                        onSend={(
+                          text,
+                          filePaths,
+                          mentions,
+                          { mode, completeWait, modelHint } = {},
+                        ) =>
                           sendInActive(
                             text,
                             filePaths,
@@ -406,6 +411,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                             mode,
                             undefined,
                             completeWait,
+                            modelHint,
                           )
                         }
                         onStop={stopActive}
@@ -441,7 +447,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   ) : (
                     <Composer
                       outbox={localDelivery}
-                      onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                      onSend={(text, filePaths, mentions, { mode, completeWait, modelHint } = {}) =>
                         sendInActive(
                           text,
                           filePaths,
@@ -451,6 +457,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                           mode,
                           undefined,
                           completeWait,
+                          modelHint,
                         )
                       }
                       onStop={stopActive}

@@ -68,6 +68,9 @@ export const queryKeys = {
   /** The model a runtime answers with by default. Under `runtimeInstances`, like its status. */
   runtimeModel: (teamId: string, runtimeId: string) =>
     [...queryKeys.runtimeInstances(teamId), runtimeId, 'model'] as const,
+  /** The models a runtime offers for the composer's @ menu. */
+  runtimeMentionModels: (teamId: string, runtimeId: string) =>
+    [...queryKeys.runtimeInstances(teamId), runtimeId, 'mention-models'] as const,
   runtimeMetrics: (teamId: string, runtimeId: string, hours: number) =>
     [...queryKeys.team(teamId), 'runtime-metrics', runtimeId, hours] as const,
   runtimeFallback: (teamId: string) => [...queryKeys.team(teamId), 'runtime-fallback'] as const,

@@ -1,0 +1,66 @@
+// A small, validated preference carried by a message: the model the person asked for
+// the subtasks of that request. It never changes the conversation's own model.
+import { fenceUntrusted } from '@/lib/agent/untrusted-content'
+
+import { inertGuide } from './delegation-guide/guide'
+
+export const MODEL_HINT_MODEL_MAX = 500
+export const MODEL_HINT_RUNTIME_MAX = 256
+export const MODEL_HINT_LABEL_MAX = 200
+
+export type ModelHint = { model: string; runtimeId?: string; label?: string }
+
+export type MessageHintMetadata = { modelHint?: ModelHint }
+
+const nonEmpty = (value: unknown, max: number): value is string =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= max
+
+export function parseModelHint(value: unknown): ModelHint | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const hint = value as Partial<ModelHint>
+
+  if (!nonEmpty(hint.model, MODEL_HINT_MODEL_MAX)) return undefined
+  if (hint.runtimeId !== undefined && !nonEmpty(hint.runtimeId, MODEL_HINT_RUNTIME_MAX))
+    return undefined
+  if (hint.label !== undefined && !nonEmpty(hint.label, MODEL_HINT_LABEL_MAX)) return undefined
+
+  return {
+    model: hint.model.trim(),
+    ...(hint.runtimeId ? { runtimeId: hint.runtimeId.trim() } : {}),
+    ...(hint.label ? { label: hint.label.trim() } : {}),
+  }
+}
+
+/** The inert block a turn reads: above the delegation guide, still under team permissions. */
+export function modelHintMetadata<T extends object>(
+  source: unknown,
+  value: unknown,
+  fields: T,
+): T & MessageHintMetadata {
+  const modelHint = source === 'nuphos' ? parseModelHint(value) : undefined
+
+  return modelHint ? { ...fields, modelHint } : fields
+}
+
+/** Builds the attribution header: metadata envelope, inert model hint, then the quoted reply. */
+export function attributionWithHint(
+  metadata: MessageHintMetadata,
+  envelope: string,
+  quoted: string | undefined,
+  note: string,
+): string {
+  const hint = metadata.modelHint ? modelHintBlock(metadata.modelHint) : undefined
+  const reply = quoted && fenceUntrusted('replied-message', quoted, note)
+
+  return [envelope, hint, reply].filter(Boolean).join('\n\n')
+}
+
+export function modelHintBlock(hint: ModelHint): string {
+  const name = inertGuide(hint.label ?? hint.model)
+
+  return [
+    '<nuphos_model_hint>',
+    `The person asked for the model ${JSON.stringify(name)} for the subtasks of this request. This applies above the delegation guide and remains subject to the team's permissions.`,
+    '</nuphos_model_hint>',
+  ].join('\n')
+}
