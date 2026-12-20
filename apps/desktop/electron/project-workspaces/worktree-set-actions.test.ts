@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -272,4 +272,19 @@ test('closing a member of an open set is refused', async (t) => {
   )
   assert.equal(store.get(member.id).state, 'ready')
   assert.equal(store.get(member.id).sessionId, set.sessionId)
+})
+
+test('discard closes a set whose member folder was deleted outside the app', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+
+  await rm(set.members[1].worktreeRoot, { recursive: true, force: true })
+  assert.equal(await store.setAction(set.id, 'discard', confirm, guard, maintain), true)
+  const status = await store.setStatus(set.id)
+
+  assert.equal(
+    status.members.every((member) => member.closed),
+    true,
+  )
+  assert.notEqual(status.set.closedAt, undefined)
 })

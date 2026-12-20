@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { worktreeAction } from './worktree-actions.ts'
+import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
 import { emptyStatus } from './worktree-status.ts'
 
@@ -48,6 +49,10 @@ function assertCompleteable(statuses: SetMemberStatus[]) {
   }
 }
 
+// A missing checkout is confirmed with its branch distance filled in by the action itself.
+const confirmable = (status: WorktreeStatus) =>
+  JSON.stringify(status.missing ? { ...status, ahead: null } : status)
+
 function markClosed(store: Worktrees, setId: string) {
   store.registry.update((data) => {
     const set = (data.sets ?? []).find((entry) => entry.id === setId)
@@ -90,6 +95,19 @@ export async function workspaceSetAction(
   guard: () => void,
   maintain: SetActionMaintain,
 ): Promise<boolean> {
+  return sessionLocks.run(`${store.directory}\0set\0${setId}`, () =>
+    runSetAction(store, setId, action, authorize, guard, maintain),
+  )
+}
+
+async function runSetAction(
+  store: Worktrees,
+  setId: string,
+  action: SetAction,
+  authorize: SetActionAuthorize,
+  guard: () => void,
+  maintain: SetActionMaintain,
+): Promise<boolean> {
   const registry = store.registry.read()
   const set = requireWorkspaceSet(registry, setId)
   const statuses = await openMembers(store, registry, set)
@@ -105,14 +123,14 @@ export async function workspaceSetAction(
   const finished: string[] = []
 
   for (const { record, status } of statuses) {
-    const confirmed = JSON.stringify(status)
+    const confirmed = confirmable(status)
 
     try {
       const done = await worktreeAction(
         store,
         record.id,
         action,
-        (current) => Promise.resolve(JSON.stringify(current) === confirmed),
+        (current) => Promise.resolve(confirmable(current) === confirmed),
         guard,
         maintain,
       )
