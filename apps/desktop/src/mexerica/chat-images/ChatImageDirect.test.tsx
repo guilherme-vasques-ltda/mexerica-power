@@ -109,7 +109,7 @@ const calls = {
   run: [] as string[],
   cancel: [] as string[],
   connect: [] as ChatImageMetaConnect[],
-  revoke: [] as { revision?: string }[],
+  revoke: [] as { revision: string }[],
 }
 let catalog: ChatImageCatalog
 let offers: () => Promise<ChatImageDirectOption[]>
@@ -193,7 +193,7 @@ function reset() {
 
         return connected
       },
-      imageStudioMetaRevoke: async (teamId: string, input: { revision?: string }) => {
+      imageStudioMetaRevoke: async (teamId: string, input: { revision: string }) => {
         assert.equal(teamId, scope.teamId)
         calls.revoke.push(input)
         metaState = { status: 'missing', revision: 'rev-3' }
@@ -458,7 +458,7 @@ test('Meta Image 2 connects only after confirming the own paying key, then reloa
 })
 
 test('a refused Meta key stays on the form and says why', async () => {
-  metaState = { status: 'missing' }
+  metaState = { status: 'missing', revision: 'rev-1' }
   connected = { status: 'invalid' }
   await show()
   await click('Connect Meta Image 2')
@@ -470,7 +470,8 @@ test('a refused Meta key stays on the form and says why', async () => {
   await act(async () => box.click())
   await click('Connect')
   assert.match(text(), /Meta refused this key\. Check it and try again\./)
-  assert.equal(calls.connect[0]?.revision, undefined)
+  assert.equal(calls.connect[0]?.revision, 'rev-1')
+  assert.doesNotMatch(text(), /meta-fake-key/)
 })
 
 test('removing Meta Image 2 sends its revision and reloads offers', async () => {
@@ -492,4 +493,11 @@ test('removing Meta Image 2 sends its revision and reloads offers', async () => 
 test('an app without the Meta connection shows nothing about it', async () => {
   await show()
   assert.doesNotMatch(text(), /Meta Image 2/)
+})
+
+test('a Meta state without a revision cannot be connected or removed', async () => {
+  metaState = { status: 'ready', payerLabel: 'Conta Meta' }
+  await show()
+  assert.doesNotMatch(text(), /Meta Image 2/)
+  assert.equal(button('Remove'), undefined)
 })

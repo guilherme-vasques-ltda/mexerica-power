@@ -9,41 +9,29 @@ import type {
   ChatImageProvider,
   ChatImageScope,
 } from '../../../shared/mexerica/chat-images'
+import type {
+  MetaImageConnect,
+  MetaImageConnectionView,
+} from '../../../shared/mexerica/meta-image-access'
 
 export type ChatImageOperation = ChatImageDirectOption['operation']
 /** `basis: 'conservative'`: an estimated ceiling, not the expected price. */
 export type ChatImageQuote = Extract<ChatImageDirectPrepared, { ok: true }>['quote']
 
-export type ChatImageMetaState = {
-  status: 'unavailable' | 'missing' | 'ready' | 'invalid' | 'outdated'
-  revision?: string
-  payerLabel?: string
-}
-export type ChatImageMetaConnect = {
-  revision?: string
-  apiKey: string
-  payerLabel: string
-  confirmedOwnAccount: true
-}
-
-/** The image-only Meta connection, when this app version offers it. */
-type ChatImageMetaApi = {
-  imageStudioMetaRead?(teamId: string): Promise<ChatImageMetaState>
-  imageStudioMetaConnect?(teamId: string, input: ChatImageMetaConnect): Promise<ChatImageMetaState>
-  imageStudioMetaRevoke?(teamId: string, input: { revision?: string }): Promise<ChatImageMetaState>
-}
+export type ChatImageMetaState = MetaImageConnectionView
+export type ChatImageMetaConnect = MetaImageConnect
 
 const META_STATUSES = new Set(['unavailable', 'missing', 'ready', 'invalid', 'outdated'])
+const NEEDS_REVISION = new Set(['missing', 'ready', 'outdated'])
 
-export function chatImageMetaApi(): ChatImageMetaApi {
-  return window.api as ChatImageMetaApi
-}
-
+/** Normalize a Meta connection answer; a state that cannot be changed safely reads as unavailable. */
 export function chatImageMetaState(value: unknown): ChatImageMetaState {
   if (!value || typeof value !== 'object') return { status: 'unavailable' }
   const { status, revision, payerLabel } = value as Record<string, unknown>
 
   if (!META_STATUSES.has(status as string)) return { status: 'unavailable' }
+  if (NEEDS_REVISION.has(status as string) && typeof revision !== 'string')
+    return { status: 'unavailable' }
 
   return {
     status: status as ChatImageMetaState['status'],
@@ -57,7 +45,7 @@ export function chatImageMetaQuery(scope: ChatImageScope) {
   return queryOptions({
     queryKey: [...queryKeys.chatImages(scope.teamId, scope.sessionId), 'meta'],
     queryFn: async (): Promise<ChatImageMetaState> => {
-      const api = chatImageMetaApi()
+      const api = window.api
 
       if (typeof api.imageStudioMetaRead !== 'function') return { status: 'unavailable' }
 

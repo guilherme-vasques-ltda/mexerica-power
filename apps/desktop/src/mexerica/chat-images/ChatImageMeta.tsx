@@ -10,7 +10,7 @@ import { t } from '../../i18n'
 import { Field } from '../connect-ai/ConnectAiParts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { chatImageMetaApi, chatImageMetaState } from './chatImageDirect'
+import { chatImageMetaState } from './chatImageDirect'
 
 import type { ChatImageMetaState } from './chatImageDirect'
 
@@ -55,11 +55,12 @@ export function ChatImageMetaRow({
   const connected = state.status !== 'missing'
 
   async function revoke() {
-    const api = chatImageMetaApi()
+    const api = window.api
+    const { revision } = state
 
-    if (typeof api.imageStudioMetaRevoke !== 'function') return
+    if (typeof api.imageStudioMetaRevoke !== 'function' || !revision) return
     const next = chatImageMetaState(
-      await api.imageStudioMetaRevoke(teamId, { revision: state.revision }).catch(() => null),
+      await api.imageStudioMetaRevoke(teamId, { revision }).catch(() => null),
     )
 
     if (next.status !== 'missing') toast.error(t('Could not remove the Meta Image 2 connection.'))
@@ -118,18 +119,20 @@ export function ChatImageMetaForm({
   const [confirmed, setConfirmed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const ready = apiKey.trim() !== '' && payerLabel.trim() !== '' && confirmed && !saving
+  const { revision } = state
+  const ready =
+    apiKey.trim() !== '' && payerLabel.trim() !== '' && confirmed && !saving && Boolean(revision)
 
   async function connect() {
-    const api = chatImageMetaApi()
+    const api = window.api
 
-    if (!ready || typeof api.imageStudioMetaConnect !== 'function') return
+    if (!ready || !revision || typeof api.imageStudioMetaConnect !== 'function') return
     setSaving(true)
     setError('')
     const next = chatImageMetaState(
       await api
         .imageStudioMetaConnect(teamId, {
-          ...(state.revision && { revision: state.revision }),
+          revision,
           apiKey: apiKey.trim(),
           payerLabel: payerLabel.trim(),
           confirmedOwnAccount: true,
