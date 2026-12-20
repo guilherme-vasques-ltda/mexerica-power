@@ -55,6 +55,7 @@
     "test-fixtures/context-usage/*.tsx",
     "test-fixtures/minimap/*.tsx",
     "test-fixtures/connect-ai/*.tsx",
+    "test-fixtures/mobile-simulator/*.tsx",
     "test-fixtures/effort-shortcuts/*.tsx",
     "test-fixtures/window-capture/*.tsx"
   ],

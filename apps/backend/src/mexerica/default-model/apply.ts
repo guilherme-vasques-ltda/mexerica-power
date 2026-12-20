@@ -6,6 +6,7 @@ import { logError } from '@/lib/observability'
 import { ENGINE, engineCapabilities } from '../engine/report'
 import { newBotPlacement } from '../engine/routes'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
+import { turnUndoCapabilities } from '../turn-undo/meta'
 
 import { defaultModelCapabilities } from './routes'
 
@@ -69,6 +70,7 @@ export const mexericaBotCapabilities = () => ({
   ...engineCapabilities(),
   ...replyFailureCapabilities(),
   ...defaultModelCapabilities(),
+  ...turnUndoCapabilities(),
 })
 
 type Placement = Awaited<ReturnType<typeof newBotPlacement>>

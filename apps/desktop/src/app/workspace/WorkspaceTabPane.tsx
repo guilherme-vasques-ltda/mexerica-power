@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { connectKubernetesCluster } from '../../lib/kubernetesCluster'
 import { WorkspaceRowLinkProvider } from '../../lib/WorkspaceRowLinkProvider'
+import { SimulatorDockPane } from '../../mexerica/mobile-simulator/SimulatorDockPane.tsx'
 import { ProjectCommandsPanel } from '../../mexerica/project-workspaces/ProjectCommandsPanel.tsx'
 import { TurnChanges } from '../../mexerica/turn-changes/TurnChanges.tsx'
 import { DEFAULT_GITLAB_NAV } from '../../views/gitlabNav'
@@ -168,9 +169,11 @@ export const WorkspaceTabPane = memo(
                   <div className="h-full min-w-0 flex flex-col">
                     <PageMetaContext.Provider value={pageMetaContext}>
                       <KubeContextProvider context={tab.kubeconfigContext}>
-                        {tab.active === 'team.project-commands' &&
-                        tab.projectCommands &&
-                        paneTeamId ? (
+                        {tab.active === 'team.mobile-simulator' ? (
+                          <SimulatorDockPane tab={tab} visible={active && dockVisible} />
+                        ) : tab.active === 'team.project-commands' &&
+                          tab.projectCommands &&
+                          paneTeamId ? (
                           <ProjectCommandsPanel
                             key={tab.id}
                             teamId={paneTeamId}
