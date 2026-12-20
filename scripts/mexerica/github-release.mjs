@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-import { renderChangelog } from './docs-changelog.mjs'
+import { plainTitle, renderChangelog } from './docs-changelog.mjs'
 
 export const DOWNLOAD_URL = 'https://download.mexerica.app'
 const REPOSITORY_URL = 'https://github.com/guilherme-vasques-ltda/mexerica-power'
@@ -95,11 +95,6 @@ const compareVersions = (a, b) => {
   const [x, y] = [a, b].map((v) => v.split('.').map(Number))
 
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
-}
-
-/** A pull request title as plain text, so Markdown, HTML and MDX never read it as markup. */
-export function plainTitle(title) {
-  return title.replace(/[<>{}]/gu, (c) => `&#${c.codePointAt(0)};`)
 }
 
 /** A plain summary from the pull request titles, used when no curated summary exists. */
