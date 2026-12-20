@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ANCHOR_LIMITS, anchorAt, isAnchorable, locate, markdownText } from './anchor.ts'
+import {
+  ANCHOR_LIMITS,
+  anchorAt,
+  foldText,
+  isAnchorable,
+  locate,
+  locateIn,
+  markdownText,
+} from './anchor.ts'
 
 const passage = (text: string, quote: string, from = 0) => {
   const start = text.indexOf(quote, from)
@@ -85,4 +93,43 @@ test('letters outside English count, and lower or upper case does not matter', (
 
   assert.ok(locate('Uma ação rápida 日本語', anchor))
   assert.ok(locate('価格は日本語で', { quote: '日本語', prefix: '価格は', suffix: 'で' }))
+})
+
+test('the number of an ordered list item is not part of the text, as when rendered', () => {
+  const markdown = '1. Ajustar a lista\n2. Revisar o texto\n   10) Testar no celular'
+  const anchor = { quote: 'lista Revisar', prefix: 'Ajustar a ', suffix: ' o texto' }
+
+  assert.equal(locate(markdown, anchor), null)
+  assert.ok(locate(markdownText(markdown), anchor))
+  assert.ok(locate(markdownText(markdown), { quote: 'texto Testar', prefix: '', suffix: '' }))
+})
+
+test('entities read as the character they show', () => {
+  const markdown = 'Pão &amp; queijo, 5 &lt; 6 e caf&#233; &#x2014; pronto'
+  const plain = markdownText(markdown)
+
+  assert.equal(plain, 'Pão & queijo, 5 < 6 e café — pronto')
+  assert.equal(locate(markdown, { quote: 'Pão & queijo', prefix: '', suffix: '' }), null)
+  assert.ok(locate(plain, { quote: 'Pão & queijo', prefix: '', suffix: '' }))
+  assert.ok(locate(plain, { quote: 'café', prefix: '', suffix: '' }))
+})
+
+test('the opening line of a code fence is not part of the text', () => {
+  const markdown = 'Antes\n```ts\nconst x = 1\n```\n~~~python\nprint(x)\n~~~'
+  const anchor = { quote: 'Antes const x', prefix: '', suffix: '' }
+
+  assert.equal(locate(markdown, anchor), null)
+  assert.ok(locate(markdownText(markdown), anchor))
+  assert.ok(locate(markdownText(markdown), { quote: '1 print', prefix: '', suffix: '' }))
+})
+
+test('a text folded once finds every anchor as locate does', () => {
+  const text = 'O checkout aceita Pix e cartão. O frete é grátis acima de R$ 200.'
+  const folded = foldText(text)
+
+  for (const quote of ['checkout', 'frete é grátis', 'R$ 200', 'boleto'])
+    assert.deepEqual(
+      locateIn(folded, { quote, prefix: '', suffix: '' }),
+      locate(text, { quote, prefix: '', suffix: '' }),
+    )
 })
