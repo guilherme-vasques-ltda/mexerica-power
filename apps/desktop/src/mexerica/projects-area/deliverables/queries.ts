@@ -6,6 +6,7 @@ import { queryClient } from '../../../lib/query/client'
 import { queryKeys } from '../../../lib/query/keys'
 
 import { deliverablesEnabled, listDeliverables, readDeliverable } from './client'
+import { deliverableCommentsEnabled, listComments } from './comments'
 
 import type { DeliverableFilter } from './contract'
 
@@ -23,6 +24,10 @@ export const deliverableKeys = {
     ] as const,
   one: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
     [...deliverableKeys.all(teamId, userId), 'item', projectId, deliverableId] as const,
+  commentsCapability: (teamId: string, userId: string) =>
+    [...deliverableKeys.all(teamId, userId), 'comments-capability'] as const,
+  comments: (teamId: string, userId: string, projectId: string, deliverableId: string) =>
+    [...deliverableKeys.all(teamId, userId), 'comments', projectId, deliverableId] as const,
 }
 
 export const deliverablesCapabilitiesQuery = (teamId: string, userId: string) =>
@@ -56,6 +61,37 @@ export const deliverableQuery = (
     queryKey: deliverableKeys.one(teamId, userId, projectId, deliverableId),
     queryFn: () => readDeliverable(teamId, projectId, deliverableId),
   })
+
+export const deliverableCommentsQuery = (
+  teamId: string,
+  userId: string,
+  projectId: string,
+  deliverableId: string,
+) =>
+  queryOptions({
+    queryKey: deliverableKeys.comments(teamId, userId, projectId, deliverableId),
+    queryFn: () => listComments(teamId, projectId, deliverableId),
+    refetchInterval: 60_000,
+  })
+
+/** Whether this server keeps comments on deliverables (MEP-1306); an older one says no. */
+export function useDeliverableCommentsEnabled(teamId: string | undefined): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const ready = Boolean(teamId && userId)
+  const check = useQuery(
+    {
+      queryKey: deliverableKeys.commentsCapability(teamId ?? '', userId),
+      queryFn: () => deliverableCommentsEnabled(teamId ?? ''),
+      staleTime: 300_000,
+      refetchInterval: 300_000,
+      retry: false,
+      enabled: ready,
+    },
+    queryClient,
+  )
+
+  return ready && check.data === true
+}
 
 /** Whether this server offers project deliverables (MEP-1296); an older one says no. */
 export function useDeliverablesEnabled(teamId: string | undefined): boolean {

@@ -19,6 +19,7 @@ COPY apps/backend/tsconfig.json ./tsconfig.json
 COPY apps/backend/src ./src
 COPY packages/skyberga/src /packages/skyberga/src
 COPY packages/redaction/src /packages/redaction/src
+COPY packages/comment-anchor/src /packages/comment-anchor/src
 COPY apps/backend/scripts ./scripts
 COPY --chmod=0755 apps/backend/bin/mexerica-admin /usr/local/bin/mexerica-admin
 COPY --chmod=0755 apps/backend/bin/nuphos-admin /usr/local/bin/nuphos-admin

@@ -412,7 +412,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
+          "version": "repo-file-v1:sha256:2c3b36a01abf06e44db15f92d2cd51e707eba1a4167c0c9f85fa03c2348bde56"
         }
       ]
     },
@@ -444,7 +444,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
+          "version": "repo-file-v1:sha256:2c3b36a01abf06e44db15f92d2cd51e707eba1a4167c0c9f85fa03c2348bde56"
         }
       ]
     },

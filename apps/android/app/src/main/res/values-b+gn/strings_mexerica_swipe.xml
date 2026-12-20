@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Aravo ñemongu\'e</string>
+    <string name="mexerica_swipe_right">Mongu\'e kuarahyreike</string>
+    <string name="mexerica_swipe_left">Mongu\'e kuarahyresẽ</string>
+    <string name="mexerica_swipe_full">Ñemongu\'e opáva</string>
+    <string name="mexerica_swipe_full_help">Bots rysýi-pe, mongu\'e opa peve omba\'apo hag̃ua ani rejopýi butõ. Earchivávo peteĩ Bot, ojerure gueteri peteĩ jechauka.</string>
+    <string name="mexerica_swipe_none">Avave</string>
+</resources>

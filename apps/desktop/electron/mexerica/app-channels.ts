@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
+import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
@@ -40,6 +41,7 @@ import { pluginComponentChannels } from './plugin-components-electron'
 import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
+import { terminalBrowserChannels } from './terminal-browser-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultPasswordChannels } from './vault-password/channels'
@@ -62,6 +64,7 @@ export const mexericaAppChannels = {
   ...memoryMethodChannels,
   ...projectMemoryChannels,
   ...voiceChannels,
+  ...windowCaptureChannels,
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
@@ -84,6 +87,7 @@ export const mexericaAppChannels = {
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
   ...pluginComponentChannels,
+  ...terminalBrowserChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>

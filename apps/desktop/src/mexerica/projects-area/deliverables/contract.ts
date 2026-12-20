@@ -1,5 +1,9 @@
 // Project deliverables (MEP-1296) as the server sends them: specs, plans, tasks, reviews,
 // walkthroughs and files a person or a Bot leaves inside a project. Unknown fields are ignored.
+import { commentRequest } from './commentContract.ts'
+
+import type { DeliverableCommentsOperation } from './commentContract.ts'
+
 export const DELIVERABLE_KINDS = ['spec', 'plan', 'task', 'review', 'walkthrough', 'file'] as const
 export const DELIVERABLE_STATUSES = ['todo', 'in_progress', 'done'] as const
 
@@ -53,7 +57,11 @@ export type DeliverableDraft = {
 }
 export type DeliverableChanges = Partial<DeliverableDraft>
 
+export type { CommentStatus, DeliverableCommentsOperation } from './commentContract.ts'
+export { COMMENT_LIMITS, COMMENT_STATUSES } from './commentContract.ts'
+
 export type DeliverablesOperation =
+  | DeliverableCommentsOperation
   | { kind: 'deliverables'; projectId: string; filter?: DeliverableFilter }
   | { kind: 'deliverable'; projectId: string; deliverableId: string }
   | { kind: 'createDeliverable'; projectId: string; draft: DeliverableDraft }
@@ -77,6 +85,10 @@ const OPERATION_KINDS = new Set([
   'createDeliverable',
   'updateDeliverable',
   'removeDeliverable',
+  'deliverableComments',
+  'createDeliverableComment',
+  'replyDeliverableComment',
+  'setDeliverableCommentStatus',
 ])
 
 export const isDeliverablesOperation = (
@@ -258,6 +270,15 @@ export function deliverablesRequest(
         method: 'DELETE',
         path: `${base}/${uuid(unchecked.projectId)}/${uuid(unchecked.deliverableId)}?expectedRevision=${String(revisionValue(unchecked.expectedRevision))}`,
       }
+    case 'deliverableComments':
+    case 'createDeliverableComment':
+    case 'replyDeliverableComment':
+    case 'setDeliverableCommentStatus':
+      return commentRequest(
+        `${base}/${uuid(unchecked.projectId)}/${uuid(unchecked.deliverableId)}/comments`,
+        unchecked,
+        uuid,
+      )
   }
   throw new Error('Invalid deliverables request')
 }

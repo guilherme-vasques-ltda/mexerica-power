@@ -119,6 +119,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                     }
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
                 },
+                swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
                 workspaceSettings = if (onWorkspace != null || workspacePicker != null || membersPage != null) ({
                     if (onWorkspace != null || workspacePicker != null) {
                         ProfileAction(stringResource(R.string.profile_workspace), subtitle = workspaceName, disclosure = true,
@@ -199,6 +200,7 @@ internal fun ProfileContent(
     notifyOnCompletion: (@Composable () -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
+    swipeSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -263,6 +265,10 @@ internal fun ProfileContent(
                 }
                 ProfileAction(stringResource(R.string.profile_group_app_icon), disclosure = true, onClick = onAppIcon)
             }
+            if (swipeSettings != null) ProfileGroup(
+                stringResource(R.string.mexerica_swipe_actions),
+                footer = stringResource(R.string.mexerica_swipe_full_help),
+            ) { swipeSettings() }
             ProfileGroup(
                 stringResource(R.string.profile_group_privacy),
                 footer = if (privacySettings != null) stringResource(R.string.profile_usage_data_help) else null,

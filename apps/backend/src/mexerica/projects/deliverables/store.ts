@@ -1,4 +1,6 @@
-import { db } from '@/lib/db'
+import { db, withTransaction } from '@/lib/db'
+
+import { removeDeliverableComments, removeProjectComments } from './comments/store'
 
 import type { DeliverableDoc, ListDeliverables } from './schema'
 
@@ -76,12 +78,23 @@ export const mongoDeliverableStore: DeliverableStore = {
       { $set: { ...changes, updatedAt: now }, $inc: { revision: 1 } },
       { returnDocument: 'after' },
     ),
-  remove: async (teamId, projectId, id, expectedRevision) =>
-    (await deliverables().deleteOne({ _id: id, teamId, projectId, revision: expectedRevision }))
-      .deletedCount > 0,
+  async remove(teamId, projectId, id, expectedRevision) {
+    const match = { _id: id, teamId, projectId, revision: expectedRevision }
+    let removed = false
+
+    await withTransaction(async (session) => {
+      removed = (await deliverables().deleteOne(match, { session })).deletedCount > 0
+      if (removed) await removeDeliverableComments(teamId, projectId, id, session)
+    })
+
+    return removed
+  },
 }
 
-/** A deleted project takes its deliverables with it. */
+/** A deleted project takes its deliverables, and their comments, with it. */
 export async function removeProjectDeliverables(teamId: string, projectId: string) {
-  await deliverables().deleteMany({ teamId, projectId })
+  await withTransaction(async (session) => {
+    await deliverables().deleteMany({ teamId, projectId }, { session })
+    await removeProjectComments(teamId, projectId, session)
+  })
 }
