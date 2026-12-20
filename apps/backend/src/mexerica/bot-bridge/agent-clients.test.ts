@@ -65,7 +65,7 @@ test('Capy lists live Captains page by page, with the key only in the header and
 test('Capy sends once per message and reads only the Captain’s answers after the cursor', async () => {
   const seen = serve(({ url, method }) =>
     method === 'POST'
-      ? json({ ok: true })
+      ? json({ id: 'r1', deduped: false })
       : json({
           items: [
             { id: 'm1', source: 'user', text: 'hi' },
@@ -77,9 +77,10 @@ test('Capy sends once per message and reads only the Captain’s answers after t
         }),
   )
 
-  expect(await agentClients.capy.send({ key }, { remoteId: 'th/1' }, 'hello', 'turn-1')).toBe(
-    'th/1',
-  )
+  expect(await agentClients.capy.send({ key }, { remoteId: 'th/1' }, 'hello', 'turn-1')).toEqual({
+    remoteId: 'th/1',
+    cursor: 'r1',
+  })
   expect(seen[0]).toMatchObject({
     url: 'https://api.capy.ai/api/v1/threads/th%2F1/message',
     method: 'POST',
@@ -87,7 +88,7 @@ test('Capy sends once per message and reads only the Captain’s answers after t
   })
   const read = await agentClients.capy.read({ key }, { remoteId: 'th/1', cursor: 'c1' })
 
-  expect(seen[1]?.url).toBe('https://api.capy.ai/api/v1/threads/th%2F1/messages?after=c1')
+  expect(seen[1]?.url).toBe('https://api.capy.ai/api/v1/threads/th%2F1/messages?limit=200&after=c1')
   expect(read.cursor).toBe('c9')
   expect(read.items.map((item) => item.id)).toEqual(['m2', 'm3'])
   expect(read.items[0]?.text).toBe('done')
@@ -111,10 +112,12 @@ test('Devin opens one session with the first message, then writes to it and read
   const account = { key, org: 'org-team' }
 
   expect(await agentClients.devin.remotes(account)).toEqual([{ id: 'devin', name: 'Devin' }])
-  expect(await agentClients.devin.send(account, {}, 'hello', 'turn-1')).toBe('devin-abc')
-  expect(await agentClients.devin.send(account, { remoteId: 'devin-abc' }, 'more', 'turn-2')).toBe(
-    'devin-abc',
-  )
+  expect(await agentClients.devin.send(account, {}, 'hello', 'turn-1')).toEqual({
+    remoteId: 'devin-abc',
+  })
+  expect(
+    await agentClients.devin.send(account, { remoteId: 'devin-abc' }, 'more', 'turn-2'),
+  ).toEqual({ remoteId: 'devin-abc' })
   expect(seen.map((call) => [call.method, call.url])).toEqual([
     ['POST', 'https://api.devin.ai/v3/organizations/org-team/sessions'],
     ['POST', 'https://api.devin.ai/v3/organizations/org-team/sessions/devin-abc/messages'],
@@ -156,22 +159,20 @@ test('a refused key, a busy service and a bad request are told apart, without th
   ).toBe('unavailable')
 })
 
-test('a Captain chat starts after the newest message, paging forward past older ones', async () => {
-  const seen = serve(({ url }) =>
-    url.endsWith('limit=200')
-      ? json({ items: [{ id: 'e1', source: 'user', text: 'a' }], cursor: 'e1' })
-      : url.endsWith('after=e1')
-        ? json({ items: [{ id: 'e2', source: 'assistant', text: 'b' }], cursor: 'e2' })
-        : json({ items: [], cursor: null }),
+test('a Captain chat reads nothing before the person’s first message, however long the history', async () => {
+  const seen = serve(({ method }) =>
+    method === 'POST'
+      ? json({ deduped: false })
+      : json({ items: [{ id: 'old', source: 'assistant', text: 'old' }], cursor: 'old' }),
   )
 
-  expect(await agentClients.capy.start({ key }, 'th-1')).toBe('e2')
-  expect(seen.map((call) => call.url.split('?')[1])).toEqual([
-    'limit=200',
-    'limit=200&after=e1',
-    'limit=200&after=e2',
-  ])
-  expect(await agentClients.devin.start({ key, org: 'org-team' }, undefined)).toBeUndefined()
+  expect(await agentClients.capy.read({ key }, { remoteId: 'th-long' })).toEqual({ items: [] })
+  expect(seen).toHaveLength(0)
+  expect(
+    await agentClients.capy
+      .send({ key }, { remoteId: 'th-long' }, 'hello', 'turn-1')
+      .catch((error: unknown) => (error as AgentApiError).kind),
+  ).toBe('unavailable')
 })
 
 test('a key is tried with one light read before it is saved', async () => {
@@ -188,23 +189,4 @@ test('a key is tried with one light read before it is saved', async () => {
       .check({ key })
       .catch((error: unknown) => (error as AgentApiError).kind),
   ).toBe('rejected')
-})
-
-test('a Captain history too long to reach the end is not opened, so old answers never come in as new', async () => {
-  let pages = 0
-  const seen = serve(({ url }) => {
-    pages++
-    const id = `m${String(pages)}`
-
-    return url.includes('after=') || url.endsWith('limit=200')
-      ? json({ items: [{ id, source: 'assistant', text: 'old' }], cursor: id })
-      : json({ items: [], cursor: null })
-  })
-
-  expect(
-    await agentClients.capy
-      .start({ key }, 'th-long')
-      .catch((error: unknown) => (error as AgentApiError).kind),
-  ).toBe('unavailable')
-  expect(seen).toHaveLength(26)
 })

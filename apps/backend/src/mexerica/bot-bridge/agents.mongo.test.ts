@@ -58,7 +58,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const body = url.endsWith('/captains?limit=100')
         ? { items: [{ id: 'cap-1', name: 'Mexerica Powers' }], cursor: null }
         : method === 'POST'
-          ? { ok: true }
+          ? { id: 'sent-1', deduped: false }
           : url.includes('limit=200')
             ? { items: answers, cursor: null }
             : { items: answers, cursor: answers.at(-1)?.id ?? null }
@@ -124,7 +124,8 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const link = await bridgeLinks().findOne({ _id: id })
 
       expect(link).toMatchObject({ name: 'Mexerica Powers', provider: 'capy' })
-      expect(link?.agent).toEqual({ remoteId: 'cap-1', cursor: 'old' })
+      expect(link?.agent).toEqual({ remoteId: 'cap-1' })
+      expect(calls.some((call) => call.url.includes('/messages'))).toBe(false)
       await attach(scope, id, chat, 'direct')
 
       answers = []
@@ -141,7 +142,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         text: 'Status of the release?',
         delivery: 'queue',
       })
-      expect(calls.at(-1)?.url).toBe('https://api.capy.ai/api/v1/threads/cap-1/messages?after=old')
+      expect(calls.at(-1)?.url).toBe(
+        'https://api.capy.ai/api/v1/threads/cap-1/messages?limit=200&after=sent-1',
+      )
       const replies = await agentMessages().find({ sessionId: chat }).toArray()
       const texts = replies.map((item) => JSON.stringify(item))
 
