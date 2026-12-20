@@ -1,7 +1,13 @@
 import { sanitizeWebhookNotificationParams } from '@/mexerica/webhooks/subscriptions'
-import { sessionNotification } from '@/routes/mcp/notifications'
 
 import type { TeamWebhook, WebhookDelivery, WebhookEvent } from '@/lib/webhooks/store'
+
+/** Reads the session's latest notification as `principal`; `sessionNotification` from routes/mcp, passed in to keep this module below the routes layer. */
+export type ReadSessionNotification = (
+  sessionId: string,
+  userId: string,
+  teamId?: string,
+) => Promise<{ id: string; notification: { params: Record<string, unknown> } } | null>
 
 const STATUS_EVENTS: Partial<Record<string, WebhookEvent>> = {
   completed: 'session.turn.completed',
@@ -14,6 +20,7 @@ export async function buildWebhookDeliveryPayload(
   hook: TeamWebhook,
   delivery: WebhookDelivery,
   principal: string,
+  sessionNotification: ReadSessionNotification,
 ): Promise<{ type: WebhookEvent; stateHash: string; body: string } | string> {
   const state = await sessionNotification(delivery.sessionId, principal, hook.teamId)
 

@@ -9,6 +9,7 @@ import { logError } from '@/lib/observability'
 import { authorizeWebhookDelivery } from '@/mexerica/webhooks/authorization'
 import { buildWebhookDeliveryPayload } from '@/mexerica/webhooks/payload'
 import { applyMexericaDeliveryHeaders, parseRetryAfterMs } from '@/mexerica/webhooks/signing'
+import { sessionNotification } from '@/routes/mcp/notifications'
 
 import { teamWebhooks, webhookDeliveries } from './store'
 
@@ -128,7 +129,7 @@ async function payloadOf(
   principal: string,
 ): Promise<{ type: WebhookEvent; body: string } | null> {
   if (delivery.type && delivery.body) return { type: delivery.type, body: delivery.body }
-  const prepared = await buildWebhookDeliveryPayload(hook, delivery, principal)
+  const prepared = await buildWebhookDeliveryPayload(hook, delivery, principal, sessionNotification)
 
   if (typeof prepared === 'string') {
     await settle(delivery, 'skipped', prepared)
