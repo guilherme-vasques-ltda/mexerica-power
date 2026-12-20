@@ -11,7 +11,7 @@ test('a Bot proposal without avatar or summary carries neither key, so it stores
     summary: undefined,
   })
 
-  expect(Object.keys(action).sort()).toEqual(['kind', 'name', 'role'])
+  expect(Object.keys(action).sort((a, b) => a.localeCompare(b))).toEqual(['kind', 'name', 'role'])
   expect(JSON.stringify(JSON.parse(JSON.stringify(action)))).toBe(JSON.stringify(action))
 })
 
