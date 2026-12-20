@@ -15,6 +15,9 @@ import { PluginsPage } from './plugins/PluginsPage'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
+import { DeliverablePage } from './projects-area/deliverables/DeliverablePage'
+import { DeliverablesPage } from './projects-area/deliverables/DeliverablesPage'
+import { deliverablesPageOf } from './projects-area/deliverables/navigation'
 import { ProjectsPage } from './projects-area/ProjectsPage'
 import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
 import { TasksHub } from './tasks-hub/TasksHub'
@@ -80,6 +83,26 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         key={`${scope.teamId}:${projectPage.projectId ?? 'new'}`}
         teamId={scope.teamId}
         projectId={projectPage.projectId}
+      />
+    )
+  const deliverablesPage = active === 'team.projects' ? deliverablesPageOf(ctx.filter) : null
+
+  if (deliverablesPage?.deliverableId)
+    return (
+      <DeliverablePage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:${deliverablesPage.deliverableId}`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+        deliverableId={deliverablesPage.deliverableId}
+        onOpenConversation={ctx.onOpenConversation}
+      />
+    )
+  if (deliverablesPage)
+    return (
+      <DeliverablesPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
       />
     )
   if (active === 'team.projects')

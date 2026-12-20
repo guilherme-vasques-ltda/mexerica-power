@@ -7,7 +7,8 @@ import { errorHandler } from '@/lib/errors'
 import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
 import { NOTES_BUDGET, notesReachEveryReader, renderProjectBlock } from './prompt'
-import { MEXERICA_PROJECTS_CAPABILITIES, createProjectRoutes } from './routes'
+import { MEXERICA_PROJECTS_CAPABILITIES } from './capabilities'
+import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDoc } from './schema'
@@ -54,7 +55,7 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
-function harness(notes = false, management = false) {
+function harness(notes = false, management = false, deliverables = false) {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -80,6 +81,7 @@ function harness(notes = false, management = false) {
       notes: () => notes,
       area: () => false,
       management: () => management,
+      deliverables: () => deliverables,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
@@ -153,6 +155,23 @@ describe('contract', () => {
       if (before === undefined) delete process.env.MEXERICA_PROJECT_MANAGEMENT
       else process.env.MEXERICA_PROJECT_MANAGEMENT = before
     }
+  })
+
+  test('project deliverables are announced only while the operator turns them on', async () => {
+    const off = harness()
+    const on = harness(false, false, true)
+
+    expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+    })
+    expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+      deliverables: 1,
+    })
   })
 
   test('project notes are announced and served only while the operator turns them on', async () => {

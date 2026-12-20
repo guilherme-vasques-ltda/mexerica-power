@@ -14,6 +14,7 @@ import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
 import { createAreaRoutes } from './area-routes'
+import { projectCapabilities } from './capabilities'
 import { keepProjectDataOfViewers, removeProjectData } from './cleanup'
 import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
@@ -45,13 +46,6 @@ import type { OwnsThread } from './area-refs'
 import type { ProjectActor, ProjectDeps } from './service'
 import type { TeamAuthVariables } from './route-env'
 import type { Context } from 'hono'
-
-/** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_PROJECTS_CAPABILITIES = {
-  projects: 1,
-  botProjects: 1,
-  reposForBots: 1,
-} as const
 
 type Env = { Variables: TeamAuthVariables }
 
@@ -115,20 +109,13 @@ const sealedDrop = zv(
 const sealedId = zv('param', z.object({ noteId: z.string().regex(PROJECT_ID) }))
 const sealedPatch = sealedSchema.extend({ version })
 
-/** What this server announces, with notes and the area only while the operator turns them on. */
-export const projectCapabilities = (notes: boolean, area = false, management = false) => ({
-  ...MEXERICA_PROJECTS_CAPABILITIES,
-  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
-  ...(area ? { projectsArea: 1 } : {}),
-  ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
-})
-
 export function createProjectRoutes(
   deps: Partial<ProjectDeps> & {
     move?: typeof moveBot
     notes?: () => boolean
     area?: () => boolean
     management?: () => boolean
+    deliverables?: () => boolean
     owns?: OwnsThread
   } = {},
 ) {
@@ -141,6 +128,7 @@ export function createProjectRoutes(
   }
   const areaOn = deps.area ?? (() => config.projectsArea)
   const managementOn = deps.management ?? (() => config.projectManagement)
+  const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const app = new Hono<Env>()
 
   app.use('*', async (c, next) => {
@@ -163,7 +151,9 @@ export function createProjectRoutes(
     }),
   )
 
-  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn(), areaOn(), managementOn())))
+  app.get('/capabilities', (c) =>
+    c.json(projectCapabilities(notesOn(), areaOn(), managementOn(), deliverablesOn())),
+  )
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
   app.post('/', zv('json', createProjectSchema), async (c) => {
     const who = actor(c)

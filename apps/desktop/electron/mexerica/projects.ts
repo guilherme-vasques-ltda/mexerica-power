@@ -1,4 +1,8 @@
 import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
+import {
+  deliverablesRequest,
+  isDeliverablesOperation,
+} from '../../src/mexerica/projects-area/deliverables/contract.ts'
 import { projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
@@ -29,11 +33,12 @@ export async function runProjects(
     const own = await privateOperation(teamId, op)
 
     if (own) return own
-    const {
-      method,
-      path: route,
-      body,
-    } = isAreaOperation(op) ? areaRequest(teamId, op) : projectRequest(teamId, op)
+    let request
+
+    if (isDeliverablesOperation(op)) request = deliverablesRequest(teamId, op)
+    else if (isAreaOperation(op)) request = areaRequest(teamId, op)
+    else request = projectRequest(teamId, op)
+    const { method, path: route, body } = request
     const account = await agentAccount()
 
     return { ok: true, value: await callJson(method, route, body, 30_000, account) }
