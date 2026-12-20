@@ -1,4 +1,5 @@
 import { LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
+import { CLAUDE_USAGE_UNSUPPORTED } from './agent-cli-usage.ts'
 import { agentCliEnv } from './config.ts'
 import { USAGE_SAMPLE_MS, USAGE_SIGN_IN_FLOOR_MS } from './controller-types.ts'
 
@@ -70,14 +71,14 @@ export function createUsageSampler(
     const reading = { at: startedAt, inFlight: true }
 
     attempts.set(provider, reading)
-    const usage = await deps
+    const result = await deps
       .userEnv()
-      .then((env) => {
+      .then(async (env) => {
         const agentHome = deps.agentHome?.(provider, env)
 
         if (deps.agentHome && !agentHome) return undefined
 
-        return deps.readUsage(
+        const usage = await deps.readUsage(
           provider,
           agentHome
             ? agentCliEnv({
@@ -88,6 +89,8 @@ export function createUsageSampler(
               })
             : env,
         )
+
+        return { usage }
       })
       .catch(() => {})
       .finally(() => {
@@ -95,13 +98,14 @@ export function createUsageSampler(
       })
 
     if (
-      usage === undefined ||
+      !result ||
+      (result.usage === undefined && agent.usage !== CLAUDE_USAGE_UNSUPPORTED) ||
       agent.generation !== generation ||
       attempts.get(provider) !== reading
     )
       return
-    agent.usage = usage
-    agent.usageAt = new Date().toISOString()
+    agent.usage = result.usage
+    agent.usageAt = result.usage === undefined ? undefined : new Date().toISOString()
     onReading()
   }
 

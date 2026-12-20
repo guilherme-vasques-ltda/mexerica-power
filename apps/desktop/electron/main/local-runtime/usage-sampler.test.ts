@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { CLAUDE_USAGE_UNSUPPORTED } from './agent-cli-usage.ts'
 import { USAGE_SAMPLE_MS, USAGE_SIGN_IN_FLOOR_MS, freshAgent } from './controller-types.ts'
 import { createUsageSampler } from './usage-sampler.ts'
 
@@ -187,7 +188,7 @@ test('resetting a credential drops both its last reading and its outstanding req
   h.usage.stop()
 })
 
-test('scheduled sampling replaces a prior reading with the unsupported-credential state', async (t) => {
+test('scheduled sampling replaces stale Claude usage and clears the marker for an expired token', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
   let response: unknown = { seven_day: { utilization: 12 } }
   const h = sampler(async () => response)
@@ -198,13 +199,21 @@ test('scheduled sampling replaces a prior reading with the unsupported-credentia
 
   await h.usage.sample('claude-code')
   assert.deepEqual(h.agents['claude-code'].usage, response)
-  response = { usageUnavailable: 'unsupported-credential' }
+  response = CLAUDE_USAGE_UNSUPPORTED
 
   h.advance(USAGE_SAMPLE_MS)
   t.mock.timers.tick(USAGE_SAMPLE_MS)
   await new Promise((resolve) => setImmediate(resolve))
   assert.deepEqual(h.agents['claude-code'].usage, response)
   assert.equal(h.readings(), 2)
+
+  response = undefined
+  h.advance(USAGE_SAMPLE_MS)
+  t.mock.timers.tick(USAGE_SAMPLE_MS)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.agents['claude-code'].usage, undefined)
+  assert.equal(h.agents['claude-code'].usageAt, undefined)
+  assert.equal(h.readings(), 3)
 })
 
 test('a signed-out CLI is never asked', async () => {
