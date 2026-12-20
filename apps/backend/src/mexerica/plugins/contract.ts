@@ -139,7 +139,8 @@ export type Destination = {
   target: Target
   detail: string
   grants: Record<string, Grant>
-  actions: ('followUp' | 'stop')[]
+  /** `steer`: a busy agent can take a new instruction. Older servers never list it. */
+  actions: ('followUp' | 'stop' | 'steer')[]
   /** Bots that may read everything running in the project, not only their own tasks. */
   overview?: string[]
   /** The person's Mexerica project this connection's work shows in (MEP-620). */
@@ -238,7 +239,8 @@ export const publicDestination = ({
   target,
   detail,
   grants,
-  actions,
+  actions:
+    target.provider === 'cursor' && actions.includes('followUp') ? [...actions, 'steer'] : actions,
   ...(overview?.length ? { overview } : {}),
   ...(mexericaProjectId ? { mexericaProjectId } : {}),
 })
