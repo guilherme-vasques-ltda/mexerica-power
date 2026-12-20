@@ -20,8 +20,8 @@ import {
 } from './summary'
 
 import type { ButtonProps } from '../../../components/ui/button'
-import type { DeliverableSummary } from './contract'
 import type { AreaTask } from '../model'
+import type { DeliverableSummary } from './contract'
 
 type Look = { size?: ButtonProps['size']; variant?: ButtonProps['variant'] }
 

@@ -17,8 +17,8 @@ import { useServerProject } from '../../projects/queries'
 
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
-import { DeliverableSummaryAction } from './DeliverySummary'
 import { DeliverableTree } from './DeliverableTree'
+import { DeliverableSummaryAction } from './DeliverySummary'
 import { kindOptions, statusOptions } from './labels'
 import {
   clearGroupDeliverablesFilter,
