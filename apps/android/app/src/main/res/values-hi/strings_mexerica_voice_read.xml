@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">ज़ोर से पढ़ें</string>
+    <string name="mexerica_voice_read_stop">पढ़ना बंद करो</string>
+    <string name="mexerica_voice_read_failed">उत्तर को ज़ोर से नहीं पढ़ सका</string>
+    <string name="mexerica_voice_read_device">इस फ़ोन की आवाज़ (मुफ़्त)</string>
+    <string name="mexerica_voice_read_help">हर उत्तर के नीचे सुनने के बटन में उपयोग होती है। फ़ोन की आवाज़ मुफ़्त है।</string>
+    <string name="mexerica_voice_read_key_missing">सेटिंग्स &gt; आवाज़ में मान्य कुंजी जोड़ें।</string>
+    <string name="mexerica_voice_read_busy">वॉइस प्रदाता व्यस्त है। बाद में प्रयास करें।</string>
+</resources>

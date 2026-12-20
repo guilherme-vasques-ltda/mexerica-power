@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Додати з каталогу</string>
+    <string name="mexerica_catalog_empty">Підключіть інші служби до свого облікового запису. Дозволити кожен Bot у Bot деталей.</string>
+    <string name="mexerica_catalog_each_starts_empty">Кожне підключення починається без дозволу Bot. Дозволити відповідно до Bot у Bot деталей.</string>
+    <string name="mexerica_catalog_reconnect_required">Потрібне повторне підключення</string>
+    <string name="mexerica_catalog_reconnect">Повторне підключення</string>
+    <string name="mexerica_catalog_rename">Перейменувати</string>
+    <string name="mexerica_catalog_remove">видалити</string>
+    <string name="mexerica_catalog_save">зберегти</string>
+    <string name="mexerica_catalog_only_me">Тільки я</string>
+    <string name="mexerica_catalog_project_confirmed">Проект підтверджено</string>
+    <string name="mexerica_catalog_remove_title">Вилучити це підключення?</string>
+    <string name="mexerica_catalog_remove_body">Bots відразу втрачає доступ до %1$s, і обліковий запис відключається в сервісі.</string>
+    <string name="mexerica_catalog_remove_failed">Не вдалося видалити з\'єднання</string>
+    <string name="mexerica_catalog_remove_changed">Підключення змінилося; список оновлено. Спробуйте ще раз.</string>
+    <string name="mexerica_catalog_stays_private">Обліковий запис, отриманий із прямого підключення Google: він залишається лише у вас.</string>
+    <string name="mexerica_catalog_rename_title">Перейменувати підключення</string>
+    <string name="mexerica_catalog_rename_hint">Залиште поле пустим, щоб використовувати автоматичне ім’я з номером.</string>
+    <string name="mexerica_catalog_rename_taken">Ця назва вже використовується.</string>
+    <string name="mexerica_catalog_rename_invalid">Використовуйте назву від 1 до 64 символів.</string>
+    <string name="mexerica_catalog_rename_stale">Цей зв\'язок тим часом змінився. Спробуйте знову.</string>
+    <string name="mexerica_catalog_connected">%1$s підключено</string>
+    <string name="mexerica_catalog_cancelled">Підключення було скасовано.</string>
+    <string name="mexerica_catalog_search">Пошукові служби</string>
+    <string name="mexerica_catalog_sign_in_note">Ви входите на сторінку сервісу; Mexerica ніколи не бачить ваш пароль. Нові підключення починаються без дозволу Bot.</string>
+    <string name="mexerica_catalog_connect">Підключитися</string>
+    <string name="mexerica_catalog_show_more">Показати більше</string>
+    <string name="mexerica_catalog_none_found">Жодна послуга не відповідає цьому пошуку.</string>
+    <string name="mexerica_catalog_needs_preparation">Служби, для яких потрібен ваш власний ключ або одноразове налаштування тим, хто керує цим сервером, ще не можна підключити.</string>
+    <string name="mexerica_catalog_auth_sign_in">Підключається за допомогою входу</string>
+    <string name="mexerica_catalog_auth_key">Підключається до вашого ключа</string>
+    <string name="mexerica_catalog_auth_setup">Потребує налаштування</string>
+    <string name="mexerica_catalog_other_account_body">Обліковий запис, який повернувся, не той, який ви повторно підключали. Додати його як нове підключення?</string>
+    <string name="mexerica_catalog_my_connections">Мої підключення з каталогу</string>
+    <string name="mexerica_catalog_rename_failed">Не вдалося перейменувати підключення</string>
+    <string name="mexerica_catalog_waiting">Завершіть вхід на сторінці сервісу. Екран продовжиться, коли закінчите.</string>
+    <string name="mexerica_catalog_load_failed">Не вдалося завантажити каталог.</string>
+</resources>

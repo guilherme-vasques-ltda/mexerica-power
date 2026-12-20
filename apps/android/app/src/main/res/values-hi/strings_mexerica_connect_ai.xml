@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_ai_title">अपना AI कनेक्ट करें</string>
+    <string name="connect_ai_other">अन्य संगत एआई</string>
+</resources>

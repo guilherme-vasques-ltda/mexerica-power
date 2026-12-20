@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">План</string>
+    <string name="plans_back">Назад</string>
+    <string name="plans_actions">Дії</string>
+    <string name="plans_mark_unplanned">Позначити як незапланований</string>
+    <string name="plans_plan_number">План %1$s</string>
+    <string name="plans_untitled">План без назви</string>
+    <string name="plans_still_building">ШІ ще складає цей план — кроки, вартість і ризики з’являться перед схваленням.</string>
+    <string name="plans_decisions">Рішення</string>
+    <string name="plans_steps">Кроки</string>
+    <string name="plans_cost">Вартість</string>
+    <string name="plans_cost_one_time">Разово %1$s</string>
+    <string name="plans_cost_monthly">На місяць %1$s</string>
+    <string name="plans_cost_savings">Економія %1$s</string>
+    <string name="plans_risk">Ризик</string>
+    <string name="plans_risk_worst_case">Найгірший випадок %1$s</string>
+    <string name="plans_approval">Затвердження</string>
+    <string name="plans_approval_requester">Запитав %1$s</string>
+    <string name="plans_approval_team">Команда %1$d/%2$d</string>
+    <string name="plans_loading">Завантаження плану…</string>
+    <string name="plans_unplan_confirm_title">Позначити план %1$s як незапланований?</string>
+    <string name="plans_unplan_confirm_body">План залишиться для довідки, але більше не запускатиметься.</string>
+    <string name="plans_error_title">Щось пішло не так</string>
+    <string name="plans_ok">добре</string>
+    <string name="plans_approval_notice_title">Затвердження плану</string>
+    <string name="plans_approval_already_recorded">Ваше схвалення цього плану вже записано.</string>
+    <string name="plans_approve_failed">Не вдалося схвалити план.</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d крок</item>
+        <item quantity="few">%1$d кроки</item>
+        <item quantity="many">%1$d кроків</item>
+        <item quantity="other">%1$d кроку</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d завдання</item>
+        <item quantity="few">%1$d завдання</item>
+        <item quantity="many">%1$d завдань</item>
+        <item quantity="other">%1$d завдання</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d команда</item>
+        <item quantity="few">%1$d команди</item>
+        <item quantity="many">%1$d команд</item>
+        <item quantity="other">%1$d команди</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">Записано %1$d схвалення.</item>
+        <item quantity="few">Записано %1$d схвалення.</item>
+        <item quantity="many">Записано %1$d схвалень.</item>
+        <item quantity="other">Записано %1$d схвалення.</item>
+    </plurals>
+</resources>

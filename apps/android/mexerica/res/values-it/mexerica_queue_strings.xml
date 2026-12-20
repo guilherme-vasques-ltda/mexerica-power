@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Invia ora</string>
+    <string name="mexerica_queue_send_now_hint">Invia ora si unisce al turno in corso e può interrompere lo strumento attivo.</string>
+    <string name="mexerica_queue_reorder_failed">Impossibile cambiare ordine. La coda è tornata all’ordine del server.</string>
+    <string name="mexerica_queue_drag">Tieni premuto, poi trascina per riordinare</string>
+    <string name="mexerica_queue_edit">Modifica</string>
+</resources>

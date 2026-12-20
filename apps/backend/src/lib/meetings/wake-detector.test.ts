@@ -166,9 +166,122 @@ const LOCALE_CASES: Record<MeetingLocale, LocaleWakeCase> = {
       ['เดี๋ยวเราสรุปกำหนดการวันศุกร์นี้', 'Mexerica'],
     ],
   },
+  'pt-PT': {
+    positives: [
+      ['Olá Ada, podes resumir isto?', 'Ada'],
+      ['Com licença Berga, qual foi a decisão?', 'Berga'],
+      ['Por favor Ada, verifica este ponto', 'Ada'],
+    ],
+    negatives: [
+      ['Ontem falámos sobre a Ada durante a reunião', 'Ada'],
+      ['Vamos fechar o plano na sexta-feira', 'Mexerica'],
+    ],
+  },
+  'es-AR': {
+    positives: [
+      ['Che Ada, ¿podés resumir esto?', 'Ada'],
+      ['Hola Mexerica, anotá esa decisión', 'Mexerica'],
+      ['Disculpá Berga, ¿cuál fue el acuerdo?', 'Berga'],
+    ],
+    negatives: [
+      ['Ayer hablamos de Ada durante la llamada', 'Ada'],
+      ['Cerramos el cronograma el viernes', 'Mexerica'],
+    ],
+  },
+  hi: {
+    positives: [
+      ['नमस्ते Ada, इसका सार बता सकते हो?', 'Ada'],
+      ['Ada, अगला कदम क्या है?', 'Ada'],
+    ],
+    negatives: [
+      ['कल बैठक में Ada के बारे में बात हुई थी', 'Ada'],
+      ['हम शुक्रवार को योजना पूरी करेंगे', 'Mexerica'],
+    ],
+  },
+  it: {
+    positives: [
+      ['Ciao Ada, puoi riassumere?', 'Ada'],
+      ['Scusami Berga, qual è il prossimo passo?', 'Berga'],
+      ['Ascoltami Ada, controlla questo punto', 'Ada'],
+    ],
+    negatives: [
+      ['Ieri abbiamo parlato di Ada in riunione', 'Ada'],
+      ['Chiudiamo il piano venerdì', 'Mexerica'],
+    ],
+  },
+  bn: {
+    positives: [
+      ['হ্যালো Ada, সংক্ষেপে বলতে পারো?', 'Ada'],
+      ['Ada, পরের ধাপ কী?', 'Ada'],
+    ],
+    negatives: [
+      ['গতকাল সভায় Ada নিয়ে আলোচনা হয়েছিল', 'Ada'],
+      ['শুক্রবার আমরা পরিকল্পনা চূড়ান্ত করব', 'Mexerica'],
+    ],
+  },
+  ru: {
+    positives: [
+      ['Привет Ada, можешь подвести итог?', 'Ada'],
+      ['Извините Berga, какой следующий шаг?', 'Berga'],
+    ],
+    negatives: [
+      ['Вчера на встрече мы говорили про Ada целый час', 'Ada'],
+      ['Мы закроем план в пятницу', 'Mexerica'],
+    ],
+  },
+  ur: {
+    positives: [
+      ['السلام علیکم Ada، اس کا خلاصہ بتا سکتی ہو؟', 'Ada'],
+      ['Ada، اگلا قدم کیا ہے؟', 'Ada'],
+    ],
+    negatives: [
+      ['کل میٹنگ میں Ada کے بارے میں بات ہوئی تھی', 'Ada'],
+      ['ہم جمعہ کو منصوبہ مکمل کریں گے', 'Mexerica'],
+    ],
+  },
+  gn: {
+    positives: [
+      ["Mba'éichapa Ada, ikatúpa remombyky?", 'Ada'],
+      ['Ada, mba’épa jajapóta tenonderã?', 'Ada'],
+    ],
+    negatives: [
+      ['Kuehe ñañe’ẽ Ada rehegua ñembyatýpe', 'Ada'],
+      ['Vierne jave ñamohu’ãta ko tembiapo', 'Mexerica'],
+    ],
+  },
+  de: {
+    positives: [
+      ['Hallo Ada, kannst du das zusammenfassen?', 'Ada'],
+      ['Entschuldigung Berga, was ist der nächste Schritt?', 'Berga'],
+    ],
+    negatives: [
+      ['Gestern haben wir im Meeting über Ada gesprochen', 'Ada'],
+      ['Wir schließen den Plan am Freitag ab', 'Mexerica'],
+    ],
+  },
+  pl: {
+    positives: [
+      ['Cześć Ada, możesz to podsumować?', 'Ada'],
+      ['Przepraszam Berga, jaki jest następny krok?', 'Berga'],
+    ],
+    negatives: [
+      ['Wczoraj na spotkaniu rozmawialiśmy o Ada przez godzinę', 'Ada'],
+      ['Zamkniemy plan w piątek', 'Mexerica'],
+    ],
+  },
+  uk: {
+    positives: [
+      ['Привіт Ada, можеш підсумувати?', 'Ada'],
+      ['Вибачте Berga, який наступний крок?', 'Berga'],
+    ],
+    negatives: [
+      ['Учора на зустрічі ми говорили про Ada цілу годину', 'Ada'],
+      ['Ми закриємо план у пʼятницю', 'Mexerica'],
+    ],
+  },
 }
 
-describe('isBotWakeUtterance (MEP-830 — all 10 Mexerica locales)', () => {
+describe('isBotWakeUtterance (MEP-830 — all 21 Mexerica locales)', () => {
   test('covers every shipped Mexerica product locale', () => {
     expect([...WAKE_DETECTOR_LOCALES]).toEqual([...MEETING_LOCALES])
     expect(new Set(Object.keys(LOCALE_CASES))).toEqual(new Set(MEETING_LOCALES))

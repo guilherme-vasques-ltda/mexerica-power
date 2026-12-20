@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">یہ فون (آف لائن، مفت)</string>
+    <string name="mexerica_voice_stt_device_help">یہ فون خود آواز کو متن بناتا ہے۔ ریکارڈنگ باہر نہیں جاتی۔</string>
+    <string name="mexerica_voice_stt_device_language">آف لائن شناخت دستیاب نہیں۔ Android سیٹنگز میں زبان ڈاؤن لوڈ کریں۔</string>
+    <string name="mexerica_voice_stt_device_unavailable">آف لائن آواز شناخت نہیں۔ اکاؤنٹ &gt; آواز میں دوسرا چنیں۔</string>
+    <string name="mexerica_voice_stt_device_failed">یہ فون ریکارڈنگ کو متن میں نہیں بدل سکا۔</string>
+</resources>

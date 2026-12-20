@@ -1,3 +1,5 @@
+import { VERCEL_TOKEN_PASS_MODELS } from './vercelTokenPass.ts'
+
 export const ADDITIONAL_API_PROVIDERS = [
   {
     id: 'anthropic',
@@ -177,7 +179,8 @@ export const ADDITIONAL_API_PROVIDERS = [
     baseUrl: 'https://ai-gateway.vercel.sh/v1',
     protocol: 'openai-chat',
     keyProof: '/credits',
-    models: [],
+    keyProofScoped: true,
+    models: VERCEL_TOKEN_PASS_MODELS,
   },
   {
     id: 'xai',

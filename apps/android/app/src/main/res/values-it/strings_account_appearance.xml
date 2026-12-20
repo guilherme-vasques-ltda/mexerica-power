@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_appearance">Aspetto</string>
+    <string name="account_bot_avatars">Avatar dei Bot</string>
+    <string name="account_bot_avatars_help">Assegna un avatar personaggio ai Bot. Disattiva per mostrare le icone del motore IA.</string>
+    <string name="account_integrations">Integrazioni</string>
+    <string name="account_connectors">Connettori</string>
+    <string name="account_signed_in_accounts">Account connessi</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_delete">کمپیوٹر کو حذف کریں</string>
+    <string name="box_delete_named">%1$s کو حذف کریں؟</string>
+    <string name="box_delete_failed">کمپیوٹر کو حذف نہیں کیا جا سکا</string>
+    <string name="box_delete_body">یہ کمپیوٹر، اس کی فائلز اور اس کے AIs کے سائن ان کو مستقل طور پر حذف کر دیتا ہے، اور اس پر چلنے والے کاموں کو روک دیتا ہے۔ آپ کے کام کی سرگزشت Nuphos میں رہتی ہے۔</string>
+</resources>

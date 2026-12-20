@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">Де зберігаються файли</string>
+    <string name="mexerica_storage_place_bucket">Нові файли йдуть у ваш бакет «%1$s».</string>
+    <string name="mexerica_storage_place_none">У цій команді не підключено власний бакет.</string>
+    <string name="mexerica_storage_move_start">Перенести мої файли</string>
+    <string name="mexerica_storage_move_start_note">Копіює файли в нове місце. Старі копії залишаться до підтвердження.</string>
+    <string name="mexerica_storage_move_progress">Перенесення файлів… %1$d із %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">У ваш бакет «%1$s»</string>
+    <string name="mexerica_storage_move_to_device">На ваш комп’ютер</string>
+    <string name="mexerica_storage_move_to_server">У простір цього сервера</string>
+    <string name="mexerica_storage_move_cancel">Зупинити перенесення</string>
+    <string name="mexerica_storage_move_copied">Файли скопійовано. Старі копії ще займають місце: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">Перенесення зупинено. Скопійовані файли зберігають старі копії: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">Переміщення зупинено, оскільки змінено куди надсилаються нові файли.</string>
+    <string name="mexerica_storage_move_cleaning">Видалення старих копій…</string>
+    <string name="mexerica_storage_move_done">Перенесення завершено.</string>
+    <string name="mexerica_storage_move_remove_old">Видалити старі копії</string>
+    <string name="mexerica_storage_move_confirm_title">Видалити старі копії?</string>
+    <string name="mexerica_storage_move_confirm_body">У %1$s уже є копія на новому місці. Старі копії буде видалено назавжди.</string>
+    <string name="mexerica_storage_move_confirm_yes">Так, видалити</string>
+    <string name="mexerica_storage_move_failed">Не перенесено:</string>
+    <string name="mexerica_storage_move_unnamed">Файл</string>
+    <string name="mexerica_storage_move_retrying">повторить спробу</string>
+    <string name="mexerica_storage_move_running">Перенесення вже триває. Дочекайтеся завершення.</string>
+    <string name="mexerica_storage_backup_title">Копія та експорт</string>
+    <string name="mexerica_storage_backup_note">Зберігає копію Bot або розмов у його просторі.</string>
+    <string name="mexerica_storage_backup_make">Створити копію Bot</string>
+    <string name="mexerica_storage_export_make">Експорт розмов</string>
+    <string name="mexerica_storage_backup_done">Копію збережено в Резервних копіях.</string>
+    <string name="mexerica_storage_backup_left">Частина елементів не помістилася в копію: %1$d.</string>
+    <string name="mexerica_storage_open_folder">Відкрити папку</string>
+    <string name="mexerica_storage_busy">Створюється інша копія. Спробуйте трохи пізніше.</string>
+    <string name="mexerica_storage_device_off">Це на вашому комп’ютері, а він вимкнений. Увімкніть там Mexerica і спробуйте ще раз.</string>
+    <string name="mexerica_storage_failed">Не вдалося виконати. Спробуйте ще раз.</string>
+    <string name="mexerica_storage_cancel">Скасувати</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$d розмову збережено в «Розмовах».</item>
+        <item quantity="few">%1$d розмови збережено в «Розмовах».</item>
+        <item quantity="many">%1$d розмов збережено в «Розмовах».</item>
+        <item quantity="other">%1$d розмови збережено в «Розмовах».</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d розмова не помістилася і була пропущена.</item>
+        <item quantity="few">%1$d розмови не помістилися і були пропущені.</item>
+        <item quantity="many">%1$d розмов не помістилося і було пропущено.</item>
+        <item quantity="other">%1$d розмови не помістилося.</item>
+    </plurals>
+</resources>

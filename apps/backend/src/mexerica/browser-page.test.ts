@@ -75,4 +75,28 @@ describe('browserPage theme and contrast', () => {
     expect(BROWSER_PAGE_STYLE).toContain('border-radius:20px')
     expect(html).not.toMatch(/https?:\/\//i)
   })
+
+  test('emits dir="rtl" for RTL languages such as Urdu', () => {
+    const rtl = browserPage({
+      lang: 'ur',
+      title: 'شناخت کی تصدیق',
+      heading: 'شناخت کی تصدیق',
+      body: '<p>ایپ پر واپس جائیں۔</p>',
+    })
+    const rtlRegional = browserPage({
+      lang: 'ur-PK',
+      title: 'شناخت کی تصدیق',
+      body: '<p>ایپ پر واپس جائیں۔</p>',
+    })
+    const ltr = browserPage({
+      lang: 'pt-PT',
+      title: 'Identidade confirmada',
+      body: '<p>Volta à app.</p>',
+    })
+
+    expect(rtl).toContain('<html lang="ur" dir="rtl">')
+    expect(rtlRegional).toContain('<html lang="ur-PK" dir="rtl">')
+    expect(ltr).toContain('<html lang="pt-PT">')
+    expect(ltr).not.toContain('dir="rtl"')
+  })
 })
