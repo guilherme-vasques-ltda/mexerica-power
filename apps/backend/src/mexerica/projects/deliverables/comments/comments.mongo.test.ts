@@ -328,6 +328,23 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     expect(await deliverableComments().countDocuments({ deliverableId: item.id })).toBe(0)
   })
 
+  test('comments made at the same time each get their own number', async () => {
+    const h = harness()
+    const loja = await made()
+    const item = await deliverable(h, loja._id)
+    const made5 = await Promise.all(
+      [1, 2, 3, 4, 5].map((n) => comment(h, `/${loja._id}/${item.id}`, `Nota ${String(n)}`)),
+    )
+
+    expect(made5.map((c) => c.number).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5])
+    const indexes = await deliverableComments().indexes()
+
+    expect(
+      indexes.find((index) => index.name === 'mexerica_deliverable_comments_deliverable')?.unique,
+    ).toBe(true)
+    expect(indexes.some((index) => index.key['replies.author.userId'] === 1)).toBe(true)
+  })
+
   test('deleting a deliverable or its project deletes its comments', async () => {
     const h = harness()
     const loja = await made()
@@ -336,6 +353,8 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
 
     await comment(h, `/${loja._id}/${gone.id}`)
     await comment(h, `/${loja._id}/${kept.id}`)
+    expect((await h.call('DELETE', `/${loja._id}/${gone.id}?expectedRevision=9`)).status).toBe(409)
+    expect(await deliverableComments().countDocuments({ deliverableId: gone.id })).toBe(1)
     expect((await h.call('DELETE', `/${loja._id}/${gone.id}?expectedRevision=1`)).status).toBe(204)
     expect(await deliverableComments().countDocuments({ deliverableId: gone.id })).toBe(0)
     expect(await deliverableComments().countDocuments({ deliverableId: kept.id })).toBe(1)

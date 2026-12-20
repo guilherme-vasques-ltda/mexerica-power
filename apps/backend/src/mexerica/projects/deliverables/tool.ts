@@ -21,7 +21,7 @@ import { inert, notesReachEveryReader } from '../prompt'
 import { mongoProjectStore } from '../store'
 
 import { replySchema } from './comments/schema'
-import { listComments, replyToComment, setCommentStatus } from './comments/service'
+import { commentChars, listComments, replyToComment, setCommentStatus } from './comments/service'
 import { mongoCommentStore } from './comments/store'
 import {
   createDeliverableSchema,
@@ -181,6 +181,34 @@ function asData<T extends Row>(row: T): T {
   }
 }
 
+/** What one listing of comments hands the Bot: the newest replies of each, and a total cap. */
+export const BOT_COMMENTS = { replies: 5, chars: 30_000 } as const
+
+const MORE_COMMENTS =
+  'More open comments than fit here. Resolve some, then list again to see the rest.'
+
+function forTheBot(items: CommentView[]) {
+  let used = 0
+
+  return items
+    .map((comment) => {
+      const omitted = Math.max(0, comment.replies.length - BOT_COMMENTS.replies)
+
+      return omitted === 0
+        ? comment
+        : {
+            ...comment,
+            replies: comment.replies.slice(-BOT_COMMENTS.replies),
+            repliesOmitted: omitted,
+          }
+    })
+    .filter((comment, index) => {
+      used += commentChars(comment)
+
+      return index === 0 || used <= BOT_COMMENTS.chars
+    })
+}
+
 function commentAsData(comment: CommentView) {
   return {
     ...comment,
@@ -210,12 +238,15 @@ async function runComments(
   if (!data.id || !DELIVERABLE_ID.test(data.id))
     throw new AppError(400, 'validation_error', 'A deliverable or comment id')
   if (data.action === 'comments') {
-    const { items } = await listComments(deps, actor, projectId, data.id, 'open')
+    const { items, next } = await listComments(deps, actor, projectId, data.id, { status: 'open' })
+    const shown = forTheBot(items)
+    const more = next !== null || shown.length < items.length
 
     return {
       note: NOTE,
-      comments: items.slice(0, MAX_LISTED).map(commentAsData),
-      more: items.length > MAX_LISTED,
+      comments: shown.map(commentAsData),
+      more,
+      ...(more ? { notice: MORE_COMMENTS } : {}),
     }
   }
   const { body } = replySchema.parse({ body: data.content ?? '' })

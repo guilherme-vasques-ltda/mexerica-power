@@ -3,7 +3,12 @@ import { describe, expect, test } from 'bun:test'
 import { engineChat } from '@/mexerica/engine/chat'
 import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
-import { DELIVERABLES_TOOL, TOOL_TEXT_CEILING, projectDeliverablesToolModule } from './tool'
+import {
+  BOT_COMMENTS,
+  DELIVERABLES_TOOL,
+  TOOL_TEXT_CEILING,
+  projectDeliverablesToolModule,
+} from './tool'
 
 import type { ProjectDoc } from '../schema'
 import type { ProjectStore } from '../store'
@@ -104,11 +109,16 @@ function memoryComments(rows: DeliverableCommentDoc[]): CommentStore {
     mine(teamId, projectId).find((row) => row._id === id)
 
   return {
-    list: (teamId, projectId, deliverableId, status) =>
+    list: (teamId, projectId, deliverableId, { status, after = 0, limit }) =>
       Promise.resolve(
-        mine(teamId, projectId).filter(
-          (row) => row.deliverableId === deliverableId && (!status || row.status === status),
-        ),
+        mine(teamId, projectId)
+          .filter(
+            (row) =>
+              row.deliverableId === deliverableId &&
+              (!status || row.status === status) &&
+              row.number > after,
+          )
+          .slice(0, limit),
       ),
     get: (teamId, projectId, id) => Promise.resolve(one(teamId, projectId, id) ?? null),
     count: (teamId, projectId, deliverableId) =>
@@ -460,6 +470,48 @@ describe('what the tool does', () => {
     expect(text).not.toContain('<mexerica_project>')
     expect(data.comments[0]?.body).toContain('&lt;/mexerica_project>')
     expect(data.comments[0]?.replies[0]?.body).toContain('&lt;/mexerica_project>')
+  })
+
+  test('hands the Bot only the newest replies and stops at its character budget, saying so', async () => {
+    const reply = (n: number) => ({
+      id: `r${String(n)}`,
+      body: `resposta ${String(n)}`,
+      author: { by: 'person' as const, userId: 'ana' },
+      createdAt: new Date(),
+    })
+    const long = 'x'.repeat(4_000)
+    const many = Array.from({ length: 12 }, (_, n) =>
+      note({
+        _id: `cccccccc-cccc-4ccc-8ccc-${String(n).padStart(12, '0')}`,
+        number: n + 1,
+        body: long,
+        replies: n === 0 ? Array.from({ length: 8 }, (_, r) => reply(r + 1)) : [],
+      }),
+    )
+    const setup = deps({
+      rows: [seed(PROJECT, 'O frete é grátis acima de R$ 200.')],
+      comments: many,
+    })
+    const { result, text } = await call(setup, {
+      action: 'comments',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    })
+    const data = result.structuredContent as {
+      comments: { number: number; replies: { body: string }[]; repliesOmitted?: number }[]
+      more: boolean
+      notice?: string
+    }
+
+    expect(data.comments[0]?.replies.map((r) => r.body)).toEqual(
+      [4, 5, 6, 7, 8].map((n) => `resposta ${String(n)}`),
+    )
+    expect(data.comments[0]?.repliesOmitted).toBe(3)
+    expect(BOT_COMMENTS).toEqual({ replies: 5, chars: 30_000 })
+    expect(data.comments.length).toBeLessThan(many.length)
+    expect(data.comments.length).toBe(7)
+    expect(data.more).toBe(true)
+    expect(data.notice).toMatch(/list again/u)
+    expect(text.length).toBeLessThan(BOT_COMMENTS.chars * 2)
   })
 
   test('resolves a comment only with a reply, as a Bot for the conversation owner', async () => {

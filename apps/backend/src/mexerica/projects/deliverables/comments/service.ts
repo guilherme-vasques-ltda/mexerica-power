@@ -5,18 +5,29 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
-import { locate, markdownText } from '../../../../../../../packages/comment-anchor/src/anchor.ts'
+import {
+  foldText,
+  locateIn,
+  markdownText,
+} from '../../../../../../../packages/comment-anchor/src/anchor.ts'
 import { canSeeProject } from '../../access'
 import { canCreateDeliverable } from '../access'
 
-import { COMMENT_LIMITS } from './schema'
+import { COMMENT_LIMITS, COMMENT_PAGE } from './schema'
 
 import type { ProjectActor } from '../../service'
 import type { ProjectStore } from '../../store'
 import type { DeliverableBot } from '../service'
 import type { DeliverableDoc } from '../schema'
 import type { DeliverableStore } from '../store'
-import type { CommentAuthor, CommentStatus, CreateComment, DeliverableCommentDoc } from './schema'
+import type { FoldedText } from '../../../../../../../packages/comment-anchor/src/anchor.ts'
+import type {
+  CommentAuthor,
+  CommentStatus,
+  CreateComment,
+  DeliverableCommentDoc,
+  ListComments,
+} from './schema'
 import type { CommentStore } from './store'
 
 export type CommentDeps = {
@@ -46,14 +57,12 @@ async function target(deps: CommentDeps, actor: ProjectActor, projectId: string,
 const author = (actor: ProjectActor, bot?: DeliverableBot): CommentAuthor =>
   bot ? { by: 'bot', userId: actor.userId, ...bot } : { by: 'person', userId: actor.userId }
 
-/** Whether the passage a comment holds is still in the deliverable's text. */
-const loose = (doc: DeliverableCommentDoc, deliverable: Pick<DeliverableDoc, 'content'>) =>
-  locate(markdownText(deliverable.content), doc.anchor) === null
+/** The deliverable's text as it reads, folded once per request for every comment. */
+export const readText = (deliverable: Pick<DeliverableDoc, 'content'>) =>
+  foldText(markdownText(deliverable.content))
 
-export function commentView(
-  doc: DeliverableCommentDoc,
-  deliverable: Pick<DeliverableDoc, 'content'>,
-) {
+/** A comment as it is answered; `detached` when its passage is no longer in the text. */
+export function commentView(doc: DeliverableCommentDoc, text: FoldedText) {
   return {
     id: doc._id,
     deliverableId: doc.deliverableId,
@@ -67,7 +76,7 @@ export function commentView(
     resolvedAt: doc.resolvedAt?.toISOString() ?? null,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
-    detached: loose(doc, deliverable),
+    detached: locateIn(text, doc.anchor) === null,
   }
 }
 
@@ -78,12 +87,45 @@ export async function listComments(
   actor: ProjectActor,
   projectId: string,
   deliverableId: string,
-  status?: CommentStatus,
+  query: ListComments = {},
 ) {
   const { deliverable, canComment } = await target(deps, actor, projectId, deliverableId)
-  const rows = await deps.comments.list(actor.teamId, projectId, deliverableId, status)
+  const rows = await deps.comments.list(actor.teamId, projectId, deliverableId, {
+    ...query,
+    limit: COMMENT_PAGE.count,
+  })
+  const page = withinChars(rows)
+  const text = readText(deliverable)
+  const last = page.at(-1)
+  const more = page.length < rows.length || rows.length === COMMENT_PAGE.count
 
-  return { items: rows.map((row) => commentView(row, deliverable)), canComment }
+  return {
+    items: page.map((row) => commentView(row, text)),
+    canComment,
+    /** Pass as `after` for the next page; null on the last one. */
+    next: more && last ? last.number : null,
+  }
+}
+
+/** The characters a comment adds to an answer. */
+export const commentChars = (
+  doc: Pick<DeliverableCommentDoc, 'anchor' | 'body'> & { replies: readonly { body: string }[] },
+) =>
+  doc.anchor.quote.length +
+  doc.anchor.prefix.length +
+  doc.anchor.suffix.length +
+  doc.body.length +
+  doc.replies.reduce((sum, reply) => sum + reply.body.length, 0)
+
+/** The first rows that fit in one page; the first always does. */
+function withinChars(rows: DeliverableCommentDoc[]) {
+  let used = 0
+
+  return rows.filter((row, index) => {
+    used += commentChars(row)
+
+    return index === 0 || used <= COMMENT_PAGE.chars
+  })
 }
 
 async function writable(
@@ -108,36 +150,49 @@ export async function createComment(
   bot?: DeliverableBot,
 ) {
   const deliverable = await writable(deps, actor, projectId, deliverableId)
-  const count = await deps.comments.count(actor.teamId, projectId, deliverableId)
 
-  if (count >= COMMENT_LIMITS.perDeliverable)
-    throw new AppError(
-      409,
-      'deliverable_comments_full',
-      `A deliverable keeps up to ${String(COMMENT_LIMITS.perDeliverable)} comments`,
-    )
-  const now = deps.now()
-  const doc: DeliverableCommentDoc = {
-    _id: randomUUID(),
-    teamId: actor.teamId,
-    projectId,
-    deliverableId,
-    number: count + 1,
-    anchor: { quote: input.quote, prefix: input.prefix, suffix: input.suffix },
-    body: input.body,
-    author: author(actor, bot),
-    replies: [],
-    status: 'open',
-    resolvedBy: null,
-    resolvedAt: null,
-    createdAt: now,
-    updatedAt: now,
+  for (let attempt = 1; ; attempt += 1) {
+    const count = await deps.comments.count(actor.teamId, projectId, deliverableId)
+
+    if (count >= COMMENT_LIMITS.perDeliverable)
+      throw new AppError(
+        409,
+        'deliverable_comments_full',
+        `A deliverable keeps up to ${String(COMMENT_LIMITS.perDeliverable)} comments`,
+      )
+    const now = deps.now()
+    const doc: DeliverableCommentDoc = {
+      _id: randomUUID(),
+      teamId: actor.teamId,
+      projectId,
+      deliverableId,
+      number: count + 1,
+      anchor: { quote: input.quote, prefix: input.prefix, suffix: input.suffix },
+      body: input.body,
+      author: author(actor, bot),
+      replies: [],
+      status: 'open',
+      resolvedBy: null,
+      resolvedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    try {
+      await deps.comments.insert(doc)
+
+      return commentView(doc, readText(deliverable))
+    } catch (error) {
+      if (!isDuplicate(error) || attempt >= NUMBER_ATTEMPTS) throw error
+    }
   }
-
-  await deps.comments.insert(doc)
-
-  return commentView(doc, deliverable)
 }
+
+/** Two comments made at once may take the same number; the second tries again. */
+const NUMBER_ATTEMPTS = 5
+
+const isDuplicate = (error: unknown) =>
+  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 async function existing(
   deps: CommentDeps,
@@ -179,7 +234,7 @@ export async function replyToComment(
       `A comment keeps up to ${String(COMMENT_LIMITS.replies)} replies`,
     )
 
-  return commentView(saved, deliverable)
+  return commentView(saved, readText(deliverable))
 }
 
 export async function setCommentStatus(
@@ -202,5 +257,5 @@ export async function setCommentStatus(
 
   if (!saved) throw notFound()
 
-  return commentView(saved, deliverable)
+  return commentView(saved, readText(deliverable))
 }

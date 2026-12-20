@@ -6,10 +6,13 @@ import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 
 import { createDeliverableRoutes } from '../routes'
 
-import { COMMENT_LIMITS, createCommentSchema } from './schema'
+import { COMMENT_LIMITS, COMMENT_PAGE, createCommentSchema } from './schema'
+import { listComments } from './service'
 
 import type { ProjectStore } from '../../store'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
+import type { DeliverableCommentDoc } from './schema'
+import type { CommentDeps } from './service'
 
 const untouched: ProjectStore = {
   list: () => Promise.reject(new Error('unused')),
@@ -83,4 +86,83 @@ test("a person's comments are erased before the deliverables and projects they s
 
   expect(entry?.eraseTeam).toBeDefined()
   expect(entry?.eraseAccount).toBeDefined()
+})
+
+describe('listing comments', () => {
+  const anchor = { quote: 'frete é grátis', prefix: '', suffix: '' }
+  const row = (number: number, body: string): DeliverableCommentDoc => ({
+    _id: `c${String(number)}`,
+    teamId: 'team-1',
+    projectId: id,
+    deliverableId: id,
+    number,
+    anchor,
+    body,
+    author: { by: 'person', userId: 'ana' },
+    replies: [],
+    status: 'open',
+    resolvedBy: null,
+    resolvedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  })
+
+  function setup(rows: DeliverableCommentDoc[]) {
+    let reads = 0
+    const deliverable = {
+      get content() {
+        reads += 1
+
+        return 'O frete é grátis acima de R$ 200. '.repeat(5_000)
+      },
+    }
+    const project = {
+      _id: id,
+      teamId: 'team-1',
+      visibility: 'team',
+      memberIds: [],
+      createdBy: 'ana',
+    }
+    const deps = {
+      projects: { ...untouched, get: () => Promise.resolve(project) },
+      deliverables: { get: () => Promise.resolve(deliverable) },
+      comments: {
+        list: (_t: string, _p: string, _d: string, query: { after?: number; limit: number }) =>
+          Promise.resolve(
+            rows.filter((item) => item.number > (query.after ?? 0)).slice(0, query.limit),
+          ),
+      },
+      now: () => new Date(),
+    } as unknown as CommentDeps
+
+    return { deps, reads: () => reads }
+  }
+  const actor = { teamId: 'team-1', userId: 'ana', role: 'EDITOR' as const }
+
+  test('reads and folds the text once for every comment of the page', async () => {
+    const many = Array.from({ length: COMMENT_LIMITS.perDeliverable }, (_, n) => row(n + 1, 'ok'))
+    const { deps, reads } = setup(many)
+    const page = await listComments(deps, actor, id, id)
+
+    expect(page.items).toHaveLength(COMMENT_PAGE.count)
+    expect(page.items.every((item) => !item.detached)).toBe(true)
+    expect(reads()).toBe(1)
+  })
+
+  test('pages by count and by characters, and says where the next page starts', async () => {
+    const many = Array.from({ length: 101 }, (_, n) => row(n + 1, 'ok'))
+    const first = await listComments(setup(many).deps, actor, id, id)
+
+    expect(first.items).toHaveLength(COMMENT_PAGE.count)
+    expect(first.next).toBe(COMMENT_PAGE.count)
+    const rest = await listComments(setup(many).deps, actor, id, id, { after: first.next ?? 0 })
+
+    expect(rest.items.map((item) => item.number)).toEqual([101])
+    expect(rest.next).toBeNull()
+    const big = [1, 2, 3].map((n) => row(n, 'x'.repeat(COMMENT_PAGE.chars * 0.6)))
+    const heavy = await listComments(setup(big).deps, actor, id, id)
+
+    expect(heavy.items.map((item) => item.number)).toEqual([1])
+    expect(heavy.next).toBe(1)
+  })
 })

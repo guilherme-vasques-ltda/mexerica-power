@@ -8,11 +8,12 @@ export const deliverableComments = () =>
   db().collection<DeliverableCommentDoc>('mexerica_deliverable_comments')
 
 export type CommentStore = {
+  /** The comments past number `after`, in order, at most `limit`. */
   list(
     teamId: string,
     projectId: string,
     deliverableId: string,
-    status?: CommentStatus,
+    query: { status?: CommentStatus; after?: number; limit: number },
   ): Promise<DeliverableCommentDoc[]>
   get(teamId: string, projectId: string, id: string): Promise<DeliverableCommentDoc | null>
   count(teamId: string, projectId: string, deliverableId: string): Promise<number>
@@ -40,11 +41,15 @@ function ready() {
   indexes ??= Promise.all([
     deliverableComments().createIndex(
       { teamId: 1, projectId: 1, deliverableId: 1, number: 1 },
-      { name: 'mexerica_deliverable_comments_deliverable' },
+      { name: 'mexerica_deliverable_comments_deliverable', unique: true },
     ),
     deliverableComments().createIndex(
       { 'author.userId': 1 },
       { name: 'mexerica_deliverable_comments_author' },
+    ),
+    deliverableComments().createIndex(
+      { 'replies.author.userId': 1 },
+      { name: 'mexerica_deliverable_comments_reply_author' },
     ),
   ]).catch((error: unknown) => {
     indexes = undefined
@@ -55,10 +60,17 @@ function ready() {
 }
 
 export const mongoCommentStore: CommentStore = {
-  list: (teamId, projectId, deliverableId, status) =>
+  list: (teamId, projectId, deliverableId, { status, after, limit }) =>
     deliverableComments()
-      .find({ teamId, projectId, deliverableId, ...(status ? { status } : {}) })
-      .sort({ number: 1, createdAt: 1, _id: 1 })
+      .find({
+        teamId,
+        projectId,
+        deliverableId,
+        ...(status ? { status } : {}),
+        ...(after === undefined ? {} : { number: { $gt: after } }),
+      })
+      .sort({ number: 1 })
+      .limit(limit)
       .toArray(),
   get: (teamId, projectId, id) => deliverableComments().findOne({ _id: id, teamId, projectId }),
   count: (teamId, projectId, deliverableId) =>

@@ -44,10 +44,6 @@ export function createCommentRoutes(
 ) {
   const app = new Hono<Env>()
 
-  app.use('/:projectId/:deliverableId/comments', async (_c, next) => {
-    if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
-    await next()
-  })
   app.use('/:projectId/:deliverableId/comments/*', async (_c, next) => {
     if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
     await next()
@@ -61,7 +57,7 @@ export function createCommentRoutes(
       const { projectId, deliverableId } = c.req.valid('param')
 
       return c.json(
-        await listComments(deps, actor(c), projectId, deliverableId, c.req.valid('query').status),
+        await listComments(deps, actor(c), projectId, deliverableId, c.req.valid('query')),
       )
     },
   )

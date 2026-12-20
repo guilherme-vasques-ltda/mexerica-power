@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import {
   ANCHOR_LIMITS,
+  COMMENT_LIMITS as SHARED_LIMITS,
   isAnchorable,
 } from '../../../../../../../packages/comment-anchor/src/anchor.ts'
 
@@ -13,7 +14,10 @@ import type { CommentAnchor } from '../../../../../../../packages/comment-anchor
 export const COMMENT_STATUSES = ['open', 'resolved'] as const
 export type CommentStatus = (typeof COMMENT_STATUSES)[number]
 
-export const COMMENT_LIMITS = { body: 4_000, replies: 100, perDeliverable: 300 } as const
+export const COMMENT_LIMITS = { ...SHARED_LIMITS, replies: 100, perDeliverable: 300 } as const
+
+/** One page of a listing: up to this many comments, and no more text than this past the first. */
+export const COMMENT_PAGE = { count: 100, chars: 500_000 } as const
 
 /** Who wrote it: a person, or a Bot acting for the person who started its conversation. */
 export type CommentAuthor = DeliverableSource
@@ -58,6 +62,13 @@ export const createCommentSchema = z
 
 export const replySchema = z.object({ body: commentBody }).strict()
 export const commentStatusSchema = z.object({ status: z.enum(COMMENT_STATUSES) }).strict()
-export const listCommentsSchema = z.object({ status: z.enum(COMMENT_STATUSES).optional() }).strict()
+export const listCommentsSchema = z
+  .object({
+    status: z.enum(COMMENT_STATUSES).optional(),
+    after: z.coerce.number().int().min(0).max(COMMENT_LIMITS.perDeliverable).optional(),
+  })
+  .strict()
+
+export type ListComments = z.infer<typeof listCommentsSchema>
 
 export type CreateComment = z.infer<typeof createCommentSchema>

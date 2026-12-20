@@ -79,18 +79,17 @@ export const mongoDeliverableStore: DeliverableStore = {
       { returnDocument: 'after' },
     ),
   async remove(teamId, projectId, id, expectedRevision) {
-    const gone =
-      (await deliverables().deleteOne({ _id: id, teamId, projectId, revision: expectedRevision }))
-        .deletedCount > 0
+    const match = { _id: id, teamId, projectId, revision: expectedRevision }
 
-    if (gone) await removeDeliverableComments(teamId, projectId, id)
+    if (!(await deliverables().countDocuments(match, { limit: 1 }))) return false
+    await removeDeliverableComments(teamId, projectId, id)
 
-    return gone
+    return (await deliverables().deleteOne(match)).deletedCount > 0
   },
 }
 
 /** A deleted project takes its deliverables, and their comments, with it. */
 export async function removeProjectDeliverables(teamId: string, projectId: string) {
-  await deliverables().deleteMany({ teamId, projectId })
   await removeProjectComments(teamId, projectId)
+  await deliverables().deleteMany({ teamId, projectId })
 }
