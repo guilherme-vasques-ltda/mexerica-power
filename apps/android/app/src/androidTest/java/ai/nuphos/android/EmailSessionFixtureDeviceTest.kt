@@ -45,10 +45,12 @@ class EmailSessionFixtureDeviceTest {
                 }
                 "/auth/me" -> """{"id":"fixture","name":"Fixture","email":"fixture@example.com"}"""
                 "/auth/ai-consent" -> """{"version":"2026-11-23","accepted":false}"""
+                "/auth/legal-consent" -> "{}"
                 else -> error("Unexpected synthetic request path")
             }
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
-                .code(200).message("fixture").body(body.toResponseBody(Http.jsonMedia)).build()
+                .code(if (path == "/auth/legal-consent") 404 else 200)
+                .message("fixture").body(body.toResponseBody(Http.jsonMedia)).build()
         }.build())
         val scope = AuthSession::class.java.getDeclaredField("scope").also { it.isAccessible = true }.get(auth) as CoroutineScope
         try {
@@ -71,9 +73,17 @@ class EmailSessionFixtureDeviceTest {
                     assertTrue("Synthetic token persisted", store.read() != null)
                     assertEquals("2026-11-23", auth.consentVersion)
                     assertFalse(auth.aiAllowed)
+                    assertTrue(auth.legalConsentLoaded)
+                    assertFalse(auth.legalConsentSupported)
                 }
             }
-            assertEquals(if (cancel) listOf("/auth/email/verify-code") else listOf("/auth/email/verify-code", "/auth/me", "/auth/ai-consent"), paths.toList())
+            val seen = paths.toList()
+            assertEquals(if (cancel) 1 else 4, seen.size)
+            assertEquals("/auth/email/verify-code", seen.first())
+            if (!cancel) {
+                assertEquals("/auth/me", seen[1])
+                assertEquals(setOf("/auth/ai-consent", "/auth/legal-consent"), seen.drop(2).toSet())
+            }
         } finally {
             release.countDown()
             runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }

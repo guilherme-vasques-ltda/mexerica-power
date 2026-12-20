@@ -6,10 +6,10 @@ import { requestAddAccount } from '../../app/accounts'
 import { Button } from '../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
-import { BRAND_APP_ICON } from '../../mexerica/brandAssets'
 import { SavedVoiceKeyMenuItems } from '../../mexerica/voice/SavedVoiceKeyMenuItems'
 
 const PRIVACY = 'https://www.mexerica.app/privacy'
+const BERGA_FIGURINHA = '/mexerica/figurinhas/berga/combinado.png'
 
 /**
  * The AI data sharing notice, as iOS shows it before anything can reach an
@@ -43,10 +43,12 @@ export function AIConsentStep({
 
   return (
     <div className="mx-auto flex w-full max-w-[520px] flex-col gap-3 text-[13px] leading-5 text-secondary">
-      <img src={BRAND_APP_ICON} alt="" className="size-11 rounded-[10px]" />
-      <h1 className="pb-0.5 text-[20px] font-semibold text-primary">
-        {t('Before you use AI agents')}
-      </h1>
+      <div className="flex items-center gap-3">
+        <img src={BERGA_FIGURINHA} alt="Berga" className="size-14 shrink-0 object-contain" />
+        <h1 className="pb-0.5 text-[20px] font-semibold text-primary">
+          {t('Before you use AI agents')}
+        </h1>
+      </div>
       <p>
         {t(
           'Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request.',

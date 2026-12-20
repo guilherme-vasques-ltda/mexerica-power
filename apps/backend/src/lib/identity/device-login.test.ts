@@ -361,6 +361,14 @@ describe('what each token kind may call', () => {
     }
   })
 
+  test('legal consent and its receipt belong to the signed-in person', () => {
+    for (const token of [personal, agent, { kind: 'run' } as const]) {
+      expect(cliTokenDenied(token, 'GET', '/auth/legal-consent')).not.toBeNull()
+      expect(cliTokenDenied(token, 'PUT', '/auth/legal-consent')).not.toBeNull()
+      expect(cliTokenDenied(token, 'PUT', '/auth/legal-consent/')).not.toBeNull()
+    }
+  })
+
   test('a bot or task stays off the account, tokens, computers, agents, membership and billing', () => {
     for (const [method, path] of [
       ['GET', '/auth/cli-tokens'],

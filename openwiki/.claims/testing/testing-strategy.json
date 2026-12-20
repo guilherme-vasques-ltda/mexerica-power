@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
-          "version": "repo-file-v1:sha256:6da4f5e457bdd42e91f3c2cd5ba3fa115e376c0cdade0fab9bca7f60d59f9015"
+          "version": "repo-file-v1:sha256:5b0f32f2c405b6bc92bb4b1abe2473f392b80ed3fbf435fc45648e0abfea7fb5"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/engine-upgrade.test.mjs",

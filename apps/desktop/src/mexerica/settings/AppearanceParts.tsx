@@ -7,6 +7,7 @@ import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
+import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
@@ -77,6 +78,7 @@ export function AppearanceWithParts({
         {appearance}
         <ContentMinimapPreference />
         <ConversationLifecyclePreference />
+        <TurnChangesPreference />
         <ActivityDetailPreference />
         <WindowCapturePreference />
         <PromptLinkPreference />

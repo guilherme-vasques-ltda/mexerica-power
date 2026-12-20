@@ -214,7 +214,7 @@ export class OwnAgents {
 
   /** Checks an agent again, `restart` also restarting a listed one: whether it is signed in. */
   async signedIn(provider: LocalAgentProvider, restart: boolean): Promise<boolean> {
-    await this.host.refresh(restart, [provider])
+    await this.host.refresh(restart, [provider], restart)
     const { cli } = this.host.state().agents[provider]
 
     return cli?.installed === true && cli.loggedIn === true
