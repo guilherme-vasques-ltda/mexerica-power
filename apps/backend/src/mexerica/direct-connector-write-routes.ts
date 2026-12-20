@@ -14,6 +14,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
+import { assertLegacyLinearProxyClosed, assertLegacyPersonalLinearClosed } from './linear/links'
 import { resolveProvenanceForClaims } from './connector-provenance'
 import { registerDirectConnectorReadRoutes } from './direct-connector-read-routes'
 import {
@@ -190,6 +191,8 @@ export function createDirectConnectorWriteRoutes(deps: {
   routes.post('/linear/graphql', zv('json', linearGraphqlSchema), async (c) => {
     const input = c.req.valid('json')
     const authorization = c.req.header('Authorization') ?? ''
+
+    if (input.bindingId) assertLegacyLinearProxyClosed()
     const resolved = input.bindingId
       ? await resolveTeamLinearProxyToken({
           authorization,
@@ -200,6 +203,8 @@ export function createDirectConnectorWriteRoutes(deps: {
         })
       : await (async () => {
           const claims = await ownerClaims(authorization, 'linear', input.connectionId)
+
+          await assertLegacyPersonalLinearClosed(claims.own)
           const personal = await personalOwnToken(claims.own, 'linear', input.connectionId)
 
           if (!personal) throw notConnected(NAMES.linear)

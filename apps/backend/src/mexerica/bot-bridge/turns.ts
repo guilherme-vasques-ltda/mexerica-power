@@ -5,6 +5,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { AppError } from '@/lib/errors'
 
+import { agentDue } from './agents'
 import { ringFor } from './bell'
 import {
   activeClock,
@@ -169,6 +170,7 @@ export async function ask(
 
   if (!result) throw unavailable()
   await ringFor(id).catch(() => undefined)
+  await agentDue(id).catch(() => undefined)
 
   return { id: 'id' in result ? result.id : turn.id }
 }

@@ -6,18 +6,27 @@ import { nextBotName } from './connectionState'
 import { keepFreshCredential } from './freshCredential'
 import { bridgeCall } from './useExternalBots'
 
-import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+import type { BridgeLink, BridgeProviderId } from '../../../shared/mexerica/bot-bridge'
 
 /**
  * Creates the link and its private chat in one go, with no form: the chat opens on the
  * connection page, which shows the steps in Grok. Returns the chat.
  */
-export async function connectExternalBot(teamId: string, links: readonly BridgeLink[]) {
-  const name = nextBotName(links.map((link) => link.name))
+export async function connectExternalBot(
+  teamId: string,
+  links: readonly BridgeLink[],
+  provider: BridgeProviderId = 'grok',
+) {
+  const name = nextBotName(
+    links.map((link) => link.name),
+    provider === 'muse' ? 'Muse' : 'Grok',
+  )
   const offer = await bridgeCall<{ id: string; code: string }>(teamId, {
     kind: 'invite',
     name,
     account: name,
+    // Older servers know only Grok: they get the request they always got.
+    ...(provider === 'grok' ? {} : { provider }),
   })
 
   if (!isBridgeId(offer.id)) throw new Error('Invalid invitation')

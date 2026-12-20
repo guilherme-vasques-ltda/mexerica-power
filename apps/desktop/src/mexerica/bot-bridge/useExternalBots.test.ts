@@ -6,6 +6,7 @@ import {
   bridgeRequest,
   chooseExternalDestination,
   externalMention,
+  isAgentLink,
   linkProviderId,
   readCapabilities,
 } from '../../../shared/mexerica/bot-bridge.ts'
@@ -54,7 +55,10 @@ test('IPC builds only a fixed authenticated route and operation', () => {
 })
 
 test('provider contract: older servers mean Grok; unknown providers are not offered', () => {
-  assert.deepEqual(readCapabilities(undefined), { providers: [{ id: 'grok', wake: 'bell' }] })
+  assert.deepEqual(readCapabilities(undefined), {
+    providers: [{ id: 'grok', wake: 'bell' }],
+    agents: [],
+  })
   assert.deepEqual(
     readCapabilities({
       providers: [
@@ -63,12 +67,14 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
         { id: 'capy', wake: 'api' },
         { id: 'muse', wake: 'bell' },
       ],
+      agents: ['capy', 'devin', 'capy', 'other'],
     }),
     {
       providers: [
         { id: 'grok', wake: 'bell' },
         { id: 'muse', wake: 'poll' },
       ],
+      agents: ['capy', 'devin'],
     },
   )
   assert.equal(linkProviderId({}), 'grok')
@@ -109,4 +115,42 @@ test('routine operations carry only the link, the pasted values and a switch', (
   assert.throws(() => bridgeRequest(team, { kind: 'bell', id, url: '', key: 'k' }))
   assert.deepEqual(botSetupPage('grok'), { url: 'https://grok.com/', title: 'Grok' })
   assert.throws(() => botSetupPage('https://evil.example'))
+})
+
+test('agent operations carry the provider, a pasted key and a checked organization only', () => {
+  assert.deepEqual(bridgeRequest(team, { kind: 'agent-status', provider: 'capy' }).body, {
+    kind: 'agent-status',
+  })
+  assert.deepEqual(
+    bridgeRequest(team, { kind: 'agent-connect', provider: 'capy', key: ' k ', extra: 1 }).body,
+    { kind: 'agent-connect', provider: 'capy', key: 'k' },
+  )
+  assert.deepEqual(
+    bridgeRequest(team, { kind: 'agent-connect', provider: 'devin', key: 'k', org: 'org-team' })
+      .body,
+    { kind: 'agent-connect', provider: 'devin', key: 'k', org: 'org-team' },
+  )
+  assert.throws(() =>
+    bridgeRequest(team, { kind: 'agent-connect', provider: 'devin', key: 'k', org: '../x' }),
+  )
+  assert.throws(() => bridgeRequest(team, { kind: 'agent-connect', provider: 'grok', key: 'k' }))
+  assert.deepEqual(bridgeRequest(team, { kind: 'agent-remotes', provider: 'devin' }).body, {
+    kind: 'agent-remotes',
+    provider: 'devin',
+  })
+  assert.deepEqual(
+    bridgeRequest(team, { kind: 'agent-open', provider: 'capy', remote: 'jam_1', name: ' Docs ' })
+      .body,
+    { kind: 'agent-open', provider: 'capy', remote: 'jam_1', name: 'Docs' },
+  )
+  assert.throws(() =>
+    bridgeRequest(team, { kind: 'agent-open', provider: 'capy', remote: '../x', name: 'x' }),
+  )
+  assert.deepEqual(bridgeRequest(team, { kind: 'agent-disconnect', provider: 'capy' }).body, {
+    kind: 'agent-disconnect',
+    provider: 'capy',
+  })
+  assert.equal(isAgentLink({ providerId: 'capy' }), true)
+  assert.equal(isAgentLink({ providerId: 'grok' }), false)
+  assert.equal(isAgentLink({}), false)
 })

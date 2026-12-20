@@ -32,7 +32,7 @@ export type LinearCapabilities = {
   grants: boolean
   tools: boolean
   projectLinks: false
-  links: false
+  links: boolean
 }
 
 export type LinearStatus = {

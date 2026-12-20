@@ -21,6 +21,28 @@ export function linearToolLabel(tool: string): string | null {
       return t('Read a Linear project')
     case 'linear_list_cycles':
       return t('List Linear cycles')
+    case 'linear_create_issue':
+      return t('Create a Linear issue')
+    case 'linear_create_label':
+      return t('Create a Linear label')
+    case 'linear_project_update':
+      return t('Post a Linear project update')
+    case 'linear_comment':
+      return t('Comment on a Linear issue')
+    case 'linear_update_issue':
+      return t('Change a Linear issue')
+    case 'linear_set_status':
+      return t('Change Linear issue status')
+    case 'linear_set_labels':
+      return t('Change Linear issue labels')
+    case 'linear_set_cycle_project':
+      return t('Move Linear issue')
+    case 'linear_link_pr':
+      return t('Link a pull request to Linear')
+    case 'linear_relate_issues':
+      return t('Relate Linear issues')
+    case 'linear_link_conversation':
+      return t('Link Linear issue to conversation')
     default:
       return null
   }

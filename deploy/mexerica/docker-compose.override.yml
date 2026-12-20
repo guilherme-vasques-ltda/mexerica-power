@@ -336,6 +336,7 @@ services:
       MEXERICA_BERGA_DIRECTOR: ${MEXERICA_BERGA_DIRECTOR:-true}
       MEXERICA_BERGA_FULL_ACCESS: ${MEXERICA_BERGA_FULL_ACCESS:-true}
       MEXERICA_BERGA_ALWAYS_LOADED: ${MEXERICA_BERGA_ALWAYS_LOADED:-true}
+      MEXERICA_BERGA_OUTCOMES: ${MEXERICA_BERGA_OUTCOMES:-true}
       <<: *arquivos
     # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume proprio, para nao sumirem
     # quando o backend e recriado. Num volume novo, passe a posse da pasta ao usuario

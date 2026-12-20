@@ -22,15 +22,16 @@ export function connectorUrl(apiUrl: string) {
 }
 
 /** One plain name: "Grok", then "Grok 2", "Grok 3" when the person connects another. */
-export function nextBotName(taken: readonly string[]) {
+export function nextBotName(taken: readonly string[], base = 'Grok') {
   const names = new Set(taken.map((name) => name.trim().toLowerCase()))
+  const lower = base.toLowerCase()
 
-  if (!names.has('grok')) return 'Grok'
+  if (!names.has(lower)) return base
   let n = 2
 
-  while (names.has(`grok ${String(n)}`)) n++
+  while (names.has(`${lower} ${String(n)}`)) n++
 
-  return `Grok ${String(n)}`
+  return `${base} ${String(n)}`
 }
 
 export function bridgeState(link: BridgeLink, channel: string, now: number): BridgeState {

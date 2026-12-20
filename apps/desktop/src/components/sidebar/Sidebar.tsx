@@ -5,6 +5,8 @@ import { memo, useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { isFullWidthTeamPage } from '../../lib/teamOverviewNav'
+import { groupAgentChats } from '../../mexerica/bot-bridge/agentGroups'
+import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
 import { useAppRail } from '../../mexerica/shell/useAppRail'
@@ -80,7 +82,7 @@ export const Sidebar = memo(function Sidebar({
   const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome
-  const { agentSessions, chatItems, newChatActive, archiveChat, unlinkChat, archivingIds } =
+  const { agentSessions, newChatActive, archiveChat, unlinkChat, archivingIds, ...chats } =
     useSidebarChats({
       teamId,
       agentSessionId,
@@ -88,6 +90,8 @@ export const Sidebar = memo(function Sidebar({
       onArchived: onChatArchived,
       onBotArchiveSelect: chatShown && sidebarPage === 0 ? onSelect : undefined,
     })
+  const externalBots = useExternalBots(teamId)
+  const chatItems = groupAgentChats(chats.chatItems, externalBots.links, chrome.toggleGroup)
   const teamScope = { kind: 'team' as const, teamId }
   const navigationScope = dynamicNavigation ? scope : teamScope
   const customResourceTypeSections = useSidebarCrdSections({
