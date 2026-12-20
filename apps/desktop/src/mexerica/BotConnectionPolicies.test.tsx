@@ -286,9 +286,9 @@ test('Custom on many asks which actions, and leaves the all-or-nothing ones as t
   assert.deepEqual(writes, [])
   const dialog = view.dom.document.querySelector('[role="alertdialog"]')
 
-  assert.equal(dialog?.getAttribute('title'), 'Choose the actions (connections: 1)')
+  assert.equal(dialog?.getAttribute('title'), 'What this Bot may do on ana@example.test')
   assert.ok(dialog?.textContent?.includes('All-or-nothing connections left as they are: 1'))
-  await view.click(view.buttons().find((b) => shown(b) === 'Apply'))
+  await view.click(view.buttons().find((b) => shown(b) === 'Save'))
   assert.deepEqual(writes, [
     {
       botId: 'b',
