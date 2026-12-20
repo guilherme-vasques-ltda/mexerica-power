@@ -1,16 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export type Provider = 'capy' | 'devin' | 'cursor' | 'paradev' | 't3'
+export type Provider = 'capy' | 'devin' | 'cursor' | 'paradev' | 't3' | 'cloudroom'
 export type Target = {
   provider: Provider
-  // Capy projectId, Devin owner/repo, Cursor github URL, Paradev projectId or cloud environment ID, T3 projectId
+  // Capy projectId, Devin owner/repo, Cursor github URL, Paradev projectId or cloud environment ID, T3 projectId, Cloudroom workspace
   project: string
   captain?: string
   organization?: string
   acuLimit?: number
   branch?: string
   host?: string // Paradev host id; 'cloud' if using a cloud environment
-  agent?: string // Paradev and T3 agent
-  endpoint?: string // T3 https MCP endpoint
+  agent?: string // Paradev and T3 agent, Cloudroom harness
+  endpoint?: string // T3 https MCP endpoint, Cloudroom core HTTPS address
 }
 export type Remote = {
   id: string
@@ -139,3 +139,5 @@ export const isInsufficientScope = (error: unknown): error is Rejected =>
 export class Mismatch extends Rejected {}
 // What the person typed matches more than one destination; nothing is chosen.
 export class Ambiguous extends Rejected {}
+// The address the person typed is not reachable from this server (private, loopback, link-local).
+export class Blocked extends Rejected {}

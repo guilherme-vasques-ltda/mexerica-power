@@ -67,7 +67,7 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
     case 'connect': {
       const raw = record(op.target)
 
-      if (!['capy', 'devin', 'cursor', 'paradev', 't3'].includes(String(raw.provider)))
+      if (!['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'].includes(String(raw.provider)))
         throw new Error('Invalid provider')
       const target: Record<string, unknown> = {
         provider: raw.provider,

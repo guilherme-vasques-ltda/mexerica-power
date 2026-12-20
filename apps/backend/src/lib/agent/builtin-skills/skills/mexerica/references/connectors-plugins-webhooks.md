@@ -29,7 +29,8 @@ Native Linear is on by default; a server administrator can turn it off, and whil
 The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.
 2. **On-demand Desktop components:** currently **WhatsApp** (`whatsapp-bridge`), installed/updated/uninstalled from signed checksummed releases.
-3. **Coding plugins** (5 services: **Capy**, **Devin**, **Cursor**, **T3 Code**, **Paradev**): per-project access (`No access`, `Progress only`, or `Send after my confirmation`). Only private chats with an authorized Bot can send plans (up to 6 steps, 8,000 chars/instruction; drafts expire in 24 h, receipts in 7 days).
+3. **Coding plugins** (6 services: **Capy**, **Devin**, **Cursor**, **T3 Code**, **Paradev**, **Cloudroom**): per-project access (`No access`, `Progress only`, or `Send after my confirmation`). Only private chats with an authorized Bot can send plans (up to 6 steps, 8,000 chars/instruction; drafts expire in 24 h, receipts in 7 days).
+   - **Cloudroom** connects your own Cloudroom server: its public `https://` address, an API key, the workspace folder and, optionally, the execution provider (for example `codex` or `claude-code`). Each task opens its own conversation there; you can follow its progress, send another instruction (it waits for the current turn) or stop the current turn. The Mexerica server must reach that address: a Cloudroom that only listens on your computer, or inside a private network or VPN, is refused. Cloudroom shows up only when both the app and the server are on a version that offers it.
 
 ## Webhooks (`Settings → Webhooks`)
 

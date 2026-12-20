@@ -9,7 +9,9 @@ import { chatCursor } from './rest-capy-captains'
 
 import type { Remote, Target, Provider } from './adapter'
 
-export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3'] as const
+export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'] as const
+/** Services an app lists only from `services`: an older app reads `providers` and never sees them. */
+export const laterProviders: readonly Provider[] = ['cloudroom']
 const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,128}$/u)
@@ -174,6 +176,8 @@ export type Snapshot = {
   destinations: Destination[]
   plans: Plan[]
   providers: Provider[]
+  /** Every service this server accepts, `laterProviders` included; absent on an older server. */
+  services?: Provider[]
   /** What this server supports beyond the first version; an older app ignores it. */
   features?: ('overview' | 'projectLink' | 'captainChat')[]
   /** Providers whose whole project can be read (`overview`). */

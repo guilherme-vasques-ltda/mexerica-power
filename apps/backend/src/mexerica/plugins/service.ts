@@ -10,6 +10,7 @@ import {
   day,
   equalProject,
   invalid,
+  laterProviders,
   missing,
   publicDestination,
   publicPlan,
@@ -77,7 +78,10 @@ export async function snapshot(
   return {
     destinations,
     plans: plans.filter((p) => !audience || p.sessionId === audience.sessionId).map(publicPlan),
-    providers: botId ? [...new Set(destinations.map((d) => d.target.provider))] : providers,
+    providers: botId
+      ? [...new Set(destinations.map((d) => d.target.provider))]
+      : providers.filter((p) => !laterProviders.includes(p)),
+    services: providers,
     features: config.projectsArea ? ['overview', 'projectLink', 'captainChat'] : ['overview'],
     overviewProviders: providers.filter((p) => viewsProjects(deps.adapters[p])),
   }

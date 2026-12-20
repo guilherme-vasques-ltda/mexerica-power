@@ -1,16 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export type Provider = 'capy' | 'devin' | 'cursor' | 'paradev' | 't3'
+export type Provider = 'capy' | 'devin' | 'cursor' | 'paradev' | 't3' | 'cloudroom'
 export type Target = {
   provider: Provider
-  // Capy projectId, Devin owner/repo, Cursor github URL, Paradev projectId or cloud environment ID, T3 projectId
+  // Capy projectId, Devin owner/repo, Cursor github URL, Paradev projectId or cloud environment ID,
+  // T3 projectId, Cloudroom workspace
   project: string
   captain?: string
   organization?: string
   acuLimit?: number
   branch?: string
   host?: string // Paradev host id; 'cloud' if using a cloud environment
-  agent?: string // Paradev and T3 agent
-  endpoint?: string // T3 https MCP endpoint
+  agent?: string // Paradev, T3 and Cloudroom agent
+  endpoint?: string // T3 https MCP endpoint, Cloudroom https address
 }
 export type Remote = {
   id: string
@@ -59,6 +60,7 @@ export type Snapshot = {
   destinations: Destination[]
   plans: Plan[]
   providers: Provider[]
+  services?: Provider[] // every service the server accepts; absent on an older server
   features?: string[] // absent on an older server
   overviewProviders?: Provider[]
 }
