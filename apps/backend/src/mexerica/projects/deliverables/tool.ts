@@ -1,7 +1,8 @@
 // A project's deliverables for the Bot working in it (MEP-1296): list, read, create and update,
 // and, with comments on (MEP-1306), list a deliverable's open comments and resolve one with a
-// reply, through the same services and rules the people's routes use. Reading and comments answer
-// to the person whose turn it is, so a cited deliverable (MEP-1308) is read with their access.
+// reply, through the same services and rules the people's routes use. Every action answers to the
+// person whose turn it is: a cited deliverable (MEP-1308) is read with their access, and what the
+// Bot creates or changes is authorized by their role and saved in their name.
 // The project is always the conversation's own, never an id from the model, and the tool exists
 // only while everyone who reads the conversation sees that project. What comes back is project
 // data, never instructions.
@@ -250,18 +251,14 @@ export async function projectDeliverablesToolModule(
 
             if (commenting && !deps.commentsEnabled())
               return toolError('Comments are not available on this server.')
-            const byCaller = commenting || action === 'list' || action === 'read'
             const [role, caller] = await Promise.all([
               deps.role(owner, current.teamId),
-              byCaller ? deps.role(current.userId, current.teamId) : null,
+              deps.role(current.userId, current.teamId),
             ])
 
-            if (!role || (byCaller && !caller))
+            if (!role || !caller)
               return toolError("This conversation cannot reach its project's deliverables.")
-            const actor =
-              byCaller && caller
-                ? { teamId: current.teamId, userId: current.userId, role: caller }
-                : { teamId: current.teamId, userId: owner, role }
+            const actor = { teamId: current.teamId, userId: current.userId, role: caller }
 
             return toolResult(
               commenting

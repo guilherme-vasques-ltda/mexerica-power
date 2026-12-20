@@ -768,13 +768,41 @@ describe('a cited deliverable (MEP-1308)', () => {
     expect(read.text).not.toContain('de lá')
   })
 
-  test('writing stays in the name of the conversation owner', async () => {
+  test("a Viewer in an Editor's conversation cannot make the Bot create or update", async () => {
+    const setup = deps({
+      roles: { ana: 'EDITOR', vera: 'VIEWER' },
+      audience: 'team',
+      rows: [seed(PROJECT, 'O plano aprovado')],
+    })
+    const vera = { ...ctx, userId: 'vera' } as PreviewToolContext
+    const created = await call(setup, { action: 'create', kind: 'plan', title: 'Plano' }, vera)
+    const updated = await call(
+      setup,
+      { action: 'update', id: ID, expectedRevision: 1, content: 'Trocado' },
+      vera,
+    )
+
+    expect(created.result.isError).toBe(true)
+    expect(updated.result.isError).toBe(true)
+    expect(setup.rows).toHaveLength(1)
+    expect(setup.rows[0]?.content).toBe('O plano aprovado')
+  })
+
+  test('an Editor who writes through the Bot is authorized and saved as the author', async () => {
     const setup = deps({ roles: { ana: 'EDITOR', bia: 'EDITOR' }, audience: 'team' })
     const bia = { ...ctx, userId: 'bia' } as PreviewToolContext
     const created = await call(setup, { action: 'create', kind: 'plan', title: 'Plano' }, bia)
 
     expect(created.result.isError).toBeUndefined()
-    expect(setup.rows[0]?.source).toMatchObject({ userId: 'ana' })
+    expect(setup.rows[0]?.source).toMatchObject({ by: 'bot', userId: 'bia' })
+    const updated = await call(
+      setup,
+      { action: 'update', id: setup.rows[0]!._id, expectedRevision: 1, status: 'done' },
+      bia,
+    )
+
+    expect(updated.result.isError).toBeUndefined()
+    expect(setup.rows[0]).toMatchObject({ status: 'done', revision: 2 })
   })
 
   test('the description tells the model a deliverables link ends in the id to read', async () => {

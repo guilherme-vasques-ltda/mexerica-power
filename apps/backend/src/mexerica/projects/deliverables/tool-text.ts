@@ -9,14 +9,14 @@ export const DESCRIPTION =
   "The deliverables of this conversation's project: specs, plans, tasks, reviews, walkthroughs " +
   "and files. action list (filters kind, status, folder), read (id, or a deliverables/ link's " +
   'end), create (kind, title; content in Markdown) or update (id, expectedRevision from the last ' +
-  'read, and what changes). Saved in the name of the person who owns this conversation.'
+  'read, and what changes). Saved in the name of the person whose turn it is.'
 
 /** The same, with comments: each word counts against the ceiling. */
 export const WITH_COMMENTS =
   "This conversation's project deliverables. action list (filters kind, status, folder), read " +
   "(id, or a deliverables/ link's end), create (kind, title; content in Markdown), update (id, " +
   'expectedRevision from the last read, and changes), comments (id: its open ones) or resolve ' +
-  "(comment id; content: your reply). Saved as this conversation's owner."
+  '(comment id; content: your reply). Saved as whoever sent this message.'
 
 /** The guide a walkthrough's content follows. */
 export const GUIDE = [
