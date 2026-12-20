@@ -66,7 +66,7 @@ export function handler<K extends WorkspaceChannel>(
   }
 }
 
-async function ipcContext(event: IpcMainInvokeEvent, teamId: string, gone: () => boolean) {
+export async function ipcContext(event: IpcMainInvokeEvent, teamId: string, gone: () => boolean) {
   const contents = owner(event)
   const account = await agentAccount()
 

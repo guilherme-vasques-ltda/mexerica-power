@@ -30,6 +30,7 @@ import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
+import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
@@ -43,6 +44,8 @@ import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
+import { startMessageSearchBackfill, stopMessageSearchBackfill } from '@/mexerica/search/backfill'
+import { createMessageSearchRoutes } from '@/mexerica/search/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
@@ -221,6 +224,7 @@ app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/mexerica-calendly-hooks', calendlyHookRoutes)
 app.route('/mexerica-calendly', createCalendlyNoticeRoutes(requireAuth))
+app.route('/mexerica-search', createMessageSearchRoutes({ verifyTeamId: resolveVerifiedTeamId }))
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)
@@ -294,6 +298,7 @@ export async function startMexericaJobs(): Promise<void> {
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
   })
   startComposioCatalogRefresh()
+  startMessageSearchBackfill()
   startConversationFileMoveSweep()
 }
 
@@ -302,5 +307,9 @@ export async function stopMexericaJobs(): Promise<void> {
   stopBellSweep?.()
   stopLoopSweeper()
   stopIdleCompactionSweeper()
-  await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
+  await Promise.allSettled([
+    stopMessageSearchBackfill(),
+    stopSlackDecisionReconcileSweep?.(),
+    stopAutopilotScheduler(),
+  ])
 }

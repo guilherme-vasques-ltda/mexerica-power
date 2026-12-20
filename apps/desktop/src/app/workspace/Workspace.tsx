@@ -9,6 +9,7 @@ import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { TeamInvitationsTakeover } from '../../components/TeamInvitationsPanel'
 import { t } from '../../i18n'
 import { recordSessionVisit } from '../../lib/sessionHistory'
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 
 import { ActivePaneSidebar } from './SidebarSlotHost'
@@ -32,7 +33,15 @@ import { WorkspaceSplits } from './WorkspaceSplits'
 import type { WorkspaceProps } from './workspaceProps'
 
 export function Workspace(props: WorkspaceProps) {
-  return <WorkspaceSplits {...props} Pane={WorkspacePane} />
+  return <WorkspaceSplits {...props} Pane={IsolatedWorkspacePane} />
+}
+
+function IsolatedWorkspacePane(props: WorkspaceProps) {
+  return (
+    <PanelErrorBoundary panel="split-pane" resetKey={useWorkspacePane()?.paneId ?? 'primary'}>
+      <WorkspacePane {...props} />
+    </PanelErrorBoundary>
+  )
 }
 
 function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
@@ -153,15 +162,22 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
   if (!scope) {
     return (
       <div className="flex h-full text-main overflow-hidden">
-        <NoTeamSidebar
-          user={user}
-          onLogout={handleLogout}
-          loading={!teamsLoaded && !error}
-          onCreateTeam={openCreateTeam}
-          pendingInvitations={pendingInvitations}
-          onAcceptInvitation={acceptInvitation}
-          onRejectInvitation={rejectInvitation}
-        />
+        <PanelErrorBoundary
+          panel="sidebar"
+          variant="compact"
+          className="w-[240px]"
+          resetKey={user.id}
+        >
+          <NoTeamSidebar
+            user={user}
+            onLogout={handleLogout}
+            loading={!teamsLoaded && !error}
+            onCreateTeam={openCreateTeam}
+            pendingInvitations={pendingInvitations}
+            onAcceptInvitation={acceptInvitation}
+            onRejectInvitation={rejectInvitation}
+          />
+        </PanelErrorBoundary>
         <main
           className={`flex min-w-0 flex-1 flex-col ${topBar ? 'workspace-content-surface' : 'bg-main'}`}
         >
@@ -201,13 +217,20 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
   // login / no-scope branches (onboarding hosts its own copy of the
   // invitation flow).
   const invitationTakeover = invitationTakeoverOpen ? (
-    <TeamInvitationsTakeover
-      invitations={takeoverInvitations}
-      onAcceptInvitation={acceptInvitation}
-      onRejectInvitation={rejectInvitation}
+    <PanelErrorBoundary
+      panel="team-invitations"
+      variant="modal"
+      resetKey={takeoverInvitations.length}
       onClose={closeInvitationTakeover}
-      onContinue={continueInvitationTakeover}
-    />
+    >
+      <TeamInvitationsTakeover
+        invitations={takeoverInvitations}
+        onAcceptInvitation={acceptInvitation}
+        onRejectInvitation={rejectInvitation}
+        onClose={closeInvitationTakeover}
+        onContinue={continueInvitationTakeover}
+      />
+    </PanelErrorBoundary>
   ) : null
 
   // Any tab — not just the active one — scoped to a team this account isn't a
@@ -254,7 +277,9 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
             <WorkspaceConversationSurface ws={ws} user={user} />
           </div>
         </div>
-        <PortForwardBottomBar />
+        <PanelErrorBoundary panel="port-forward" variant="compact">
+          <PortForwardBottomBar />
+        </PanelErrorBoundary>
         <WorkspaceBindDialogs ws={ws} />
       </div>
       <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
