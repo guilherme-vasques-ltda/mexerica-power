@@ -66,6 +66,7 @@ done <<<"$lidas"
 # Flags que a receita oficial sobe desligadas, mesmo quando o codigo as liga por
 # padrao: o servidor so ganha a funcao quando alguem escreve true no .env.
 declare -A desligadas=(
+  [MEXERICA_VOICE_META_DICTATION_AUTHORIZED]='ditado Meta Muse em instalacao autorizada'
   [MEXERICA_BERGA_AUTOPILOT_AUTO]='respostas automaticas do Berga Autopilot'
   [MEXERICA_ENGINE_ENABLED]='Mexerica Engine'
   [MEXERICA_OPENAI_ASYNC]='tarefas privadas de texto na OpenAI'
