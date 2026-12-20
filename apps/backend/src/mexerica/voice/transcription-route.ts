@@ -111,6 +111,7 @@ export function mountTranscriptionRoute(
         throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
       }
       const audio = await recordingOf(checked.file, provider)
+
       if (provider === 'meta')
         await requireMuseTerms(options.museTerms, userId, body.museTermsVersion)
       const key = deps.sealer.open(stored.secret)
