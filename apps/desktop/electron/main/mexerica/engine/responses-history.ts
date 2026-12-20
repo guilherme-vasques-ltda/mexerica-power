@@ -71,7 +71,11 @@ export function turnHistory(
       histories.set(
         id,
         responses
-          ? { ...responses, messages: reply.history, checkpoint: reply.checkpoint }
+          ? {
+              ...responses,
+              messages: reply.history,
+              checkpoint: turn.attachments ? responses.checkpoint : reply.checkpoint,
+            }
           : reply.history,
       )
 

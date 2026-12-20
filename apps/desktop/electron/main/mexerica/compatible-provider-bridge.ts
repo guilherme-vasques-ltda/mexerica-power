@@ -5,8 +5,13 @@ import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
+import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
 import { checkedProviderResponse } from './compatible-provider-response.ts'
-import { statelessResponses, statelessResponsesCount } from './engine/responses-request.ts'
+import {
+  containsResponsesMedia,
+  statelessResponses,
+  statelessResponsesCount,
+} from './engine/responses-request.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -16,15 +21,18 @@ export type ProviderProtocol = CompatibleProtocol | 'openai-responses'
 
 type Connection = {
   protocol: ProviderProtocol
+  operation?: 'chat' | 'tools'
   baseUrl: string
   models: readonly string[]
   key: () => Promise<string | null>
+  responsesInput?: (body: Record<string, unknown>) => void
 }
 
 const LOOPBACK = '127.0.0.1'
 const MAX_BODY = 32 * 1024 * 1024
 const token = () => randomBytes(32).toString('base64url')
 const OPENAI_API = 'https://api.openai.com/v1'
+const ANTHROPIC_API = 'https://api.anthropic.com/v1'
 const RESPONSES_COUNT = '/responses/input_tokens'
 
 export function compatibleBaseUrl(baseUrl: string): string {
@@ -94,9 +102,9 @@ async function providerReason(upstream: Response, key: string): Promise<string> 
   }
 }
 
-function fail(response: ServerResponse, status: number) {
+function fail(response: ServerResponse, status: number, code?: 'model_retired') {
   response.writeHead(status, { 'content-type': 'application/json', connection: 'close' })
-  response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.' } }))
+  response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.', code } }))
 }
 
 async function requestBody(request: IncomingMessage): Promise<Record<string, unknown> | null> {
@@ -126,6 +134,10 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     throw new Error('Invalid provider destination.')
   const route = providerRoute(protocol)
   const upstreamBase = compatibleBaseUrl(connection.baseUrl)
+  const directAnthropicChat =
+    protocol === 'anthropic-messages' &&
+    upstreamBase === ANTHROPIC_API &&
+    connection.operation !== 'tools'
   const sessions = new Map<string, AbortController>()
   const control = token()
   let origin: string
@@ -183,7 +195,9 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       !body ||
       typeof body.model !== 'string' ||
       !models.has(body.model) ||
-      (responses && !(count ? statelessResponsesCount(body) : statelessResponses(body)))
+      (responses &&
+        (containsResponsesMedia(body.input) ||
+          !(count ? statelessResponsesCount(body) : statelessResponses(body))))
     ) {
       return fail(response, 400)
     }
@@ -191,6 +205,9 @@ export async function startCompatibleProviderBridge(connection: Connection) {
 
     if (!key || (responses && !key.startsWith('sk-')) || session.signal.aborted)
       return fail(response, 403)
+    if (directAnthropicChat && isRetiredAnthropicChat(body.model, new Date().toISOString()))
+      return fail(response, 410, 'model_retired')
+    if (responses && !count) connection.responsesInput?.(body)
     const abort = new AbortController()
     const payload = JSON.stringify(body)
 

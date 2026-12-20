@@ -83,11 +83,14 @@ export type ConversationPreviewContext = {
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
   promptSuggestion?: string
+  promptSuggestionTurn?: string
+  promptSuggestionId?: string
 }
 
 export type AgentConversation = ConversationTaskState & {
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
+  mexericaNextPromptDisabled?: true
   userId: string // Nuphos user id
   teamId?: string
   approvalCards?: ApprovalCard[]

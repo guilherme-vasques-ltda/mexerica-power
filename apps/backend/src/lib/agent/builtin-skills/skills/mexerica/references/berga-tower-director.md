@@ -13,7 +13,7 @@
 Open from Berga's chat header. Shows **Overview** and **Work** with status filters (`Waiting on you`, `Blocked`, `In progress`, `Ready for review`), executor/origin filters, and search. Works **even without AI connected** to follow existing work.
 - Lists **Requests**, **Tasks**, **Bot chats**, **Proposals** (new Bots and Bot-to-Bot handoffs), **Specialists**, **Automatic approvals**, **Stalled tasks**, and **Director mode**.
 - Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
-- **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD).
+- **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
 ## Automatic Approvals (the exact 5-approval rule)
 - **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.

@@ -34,6 +34,32 @@ test('old peers never enter the native exchange and the existing worker remains 
   assert.deepEqual(parts, ['[]', request.prompt])
 })
 
+test('a selected attachment cannot be downgraded to a native tool exchange', async (t) => {
+  const { host, id } = setup(t)
+  const run = t.mock.fn(async () => {})
+
+  await host.connect(id, config, credential)
+  await assert.rejects(
+    host.turnWithToolExchange(
+      id,
+      {
+        ...request,
+        attachments: { version: 1, receipt: 'fixture-receipt', turnId: 'fixture-turn' },
+      },
+      {
+        id: 'fixture-adapter',
+        revision: '1',
+        peerVersion: TOOL_EXCHANGE_VERSION,
+        authority: () => ({ team: 'team', credentialRevision: '1', termsRevision: '1' }),
+        authorizeTool: () => true,
+        tools: [],
+        run,
+      },
+    ),
+  )
+  assert.equal(run.mock.callCount(), 0)
+})
+
 test('the native host resumes a verified tool without repeating it and drops access on authority changes', async (t) => {
   const { host, id } = setup(t)
   let credentialRevision = '1'

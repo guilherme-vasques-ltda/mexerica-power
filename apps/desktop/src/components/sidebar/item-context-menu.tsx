@@ -37,6 +37,7 @@ import { canBecomeBot } from './make-bot'
 import type { Item, ItemMenuRequest } from './types'
 import type { SidebarFavorite } from '../../lib/sidebarFavorites'
 import type { ConversationLifecycleChange } from '../../mexerica/conversation-lifecycle/contract'
+import type { TaskCompletionMenu } from '../../mexerica/conversation-lifecycle/taskCompletion'
 
 export function SidebarItemContextMenu({
   menu,
@@ -54,6 +55,7 @@ export function SidebarItemContextMenu({
   lifecycleEnabled = false,
   onLifecycleState,
   onPickSnoozeTime,
+  taskCompletion,
 }: {
   menu: ItemMenuRequest
   teamId: string
@@ -71,6 +73,7 @@ export function SidebarItemContextMenu({
   lifecycleEnabled?: boolean
   onLifecycleState?: (sessionId: string, change: ConversationLifecycleChange) => void
   onPickSnoozeTime?: (sessionId: string) => void
+  taskCompletion?: TaskCompletionMenu
 }) {
   // A Bot's channel shares its pin controls with the Bot row.
   const channel = menu.item.channel === true
@@ -95,6 +98,7 @@ export function SidebarItemContextMenu({
         sessionId,
         onState: onLifecycleState,
         onPickSnoozeTime,
+        ...(noun === 'task' ? taskCompletion : undefined),
       })
     : []
 

@@ -3,6 +3,8 @@ import { ipcRenderer } from 'electron'
 import type { GeneralAccess } from '../../src/api/agent-types'
 
 export const sessionAccessApi = {
+  agentSetNextPromptGeneration: (sessionId: string, teamId: string, generationEnabled: boolean) =>
+    ipcRenderer.invoke('agent:setNextPromptGeneration', sessionId, teamId, generationEnabled),
   agentGetSessionResources: (sessionId: string, teamId: string) =>
     ipcRenderer.invoke('agent:getSessionResources', sessionId, teamId),
   agentUnlinkSessionResource: (sessionId: string, teamId: string, resourceId: string) =>

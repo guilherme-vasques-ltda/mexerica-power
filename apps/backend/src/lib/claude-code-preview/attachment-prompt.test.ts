@@ -22,4 +22,21 @@ describe('attachmentPrompt', () => {
   test('omits empty blocks', () => {
     expect(attachmentPrompt('s', 'hello', [], {}).prompt).toEqual([{ type: 'text', text: 'hello' }])
   })
+
+  test('selected-media consent sees only the exact user text, not private lead or ordinary files', () => {
+    const meta = { _meta: { 'mexerica/responsesAttachments': { receipt: 'test' } } }
+    const result = attachmentPrompt(
+      's',
+      'First line\nSecond line',
+      [{ type: 'resource_link', name: 'a.png', uri: 'file:///a.png' }],
+      meta,
+      'Private server context',
+    )
+
+    expect(result).toEqual({
+      sessionId: 's',
+      prompt: [{ type: 'text', text: 'First line\nSecond line' }],
+      ...meta,
+    })
+  })
 })

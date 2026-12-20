@@ -21,11 +21,16 @@ export function lifecycleFilterQuery(
   lifecycle: ConversationLifecycleState,
   viewerUserId: string,
   now: Date,
+  automatic = false,
 ): Record<string, unknown> {
   const settled = `memberSettledAt.${viewerUserId}`
   const snoozed = `memberSnoozedUntil.${viewerUserId}`
 
-  if (lifecycle === 'settled') return { [settled]: { $exists: true } }
+  if (lifecycle === 'settled') {
+    const manual = { [settled]: { $exists: true } }
+
+    return automatic ? { $or: [manual, { 'taskCompletion.members': viewerUserId }] } : manual
+  }
   if (lifecycle === 'snoozed') return { [snoozed]: { $gt: now } }
 
   return {
