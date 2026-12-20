@@ -6,6 +6,7 @@ import {
   parseDockHistory,
   readDockHistorySnapshot,
 } from '../../../lib/dockHistory.ts'
+import { markBrowserAudioAgent } from '../../../mexerica/browser-audio/store.ts'
 import { createWorkspaceTabFromNavigation } from '../../workspaceTabFactory.ts'
 import { browserViewId, isWatchedDockTab, setWatchedDockTab } from '../watchedDockTabs.ts'
 
@@ -166,6 +167,7 @@ function openDockTab(
   teamId: string,
   target: OpenTarget,
   options?: OpenTabOptions,
+  audio?: { agentToken?: string },
 ): string | null {
   const store = storeWithDock(sessionId) ?? [...stores][0]
   const navigation =
@@ -178,6 +180,7 @@ function openDockTab(
   if (!store || navigation?.scope.teamId !== teamId) return null
   const tab = createWorkspaceTabFromNavigation(navigation)
 
+  if (audio) markBrowserAudioAgent(tab.id, audio.agentToken ?? tab.id)
   store.actions.openTabInSession(sessionId, tab, options)
 
   return tab.id
@@ -218,6 +221,7 @@ async function openAgentTab(sessionId: string, teamId: string, url: string, agen
     teamId,
     { href: `/teams/${encodeURIComponent(teamId)}/browser?${query.toString()}` },
     { background: true },
+    { agentToken },
   )
 
   if (!tab) return null

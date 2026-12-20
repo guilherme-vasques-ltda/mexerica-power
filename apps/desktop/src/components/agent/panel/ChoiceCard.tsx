@@ -7,6 +7,7 @@ import { t } from '../../../i18n'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
 import { returnTime } from '../../../views/inbox/snooze'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { Button } from '../../ui/button'
@@ -181,6 +182,7 @@ export function ChoiceCard({
 
 /** Snooze menu, or when it comes back and Unsnooze if already snoozed. */
 function SnoozeAside({ ctx, card }: { ctx: ConnectCardContextValue; card: DecisionCardRef }) {
+  useClockPresentation()
   const open = ctx.openQuestions && matchInputRequest(card, ctx.openQuestions)
   const until = open ? snoozedUntil(open) : undefined
 

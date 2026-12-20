@@ -11,7 +11,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { advance } from './dispatch-run'
 import { bergaRequests, setupBergaDispatch } from './dispatch-store'
-import { markRunCrashed } from './run-crash'
+import { markRunCrashed, resumeCrashedStep } from './run-crash'
 
 import type { BergaRequestDoc } from './dispatch-store'
 
@@ -20,11 +20,16 @@ const USER = id()
 const TEAM = id()
 const BOT = id()
 const TASK = id()
-let running = false
+let runStartedAt: string | null = null
 
 useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'MEMBER' } as never) })
 useAgentRunStore({
-  getActiveAgentRunForSession: () => Promise.resolve(running ? ({ id: 'run' } as never) : null),
+  getActiveAgentRunForSession: () =>
+    Promise.resolve(
+      runStartedAt
+        ? { streamId: 'run', startedAt: runStartedAt, actorUserId: USER, runtimeOwned: false }
+        : null,
+    ),
   getActiveAgentRunsForSessions: (rows: unknown[]) => Promise.resolve(rows.map(() => null)),
 })
 
@@ -77,7 +82,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga step whose run crashed', (
   })
 
   beforeEach(async () => {
-    running = false
+    runStartedAt = null
     await bergaRequests().deleteMany({ userId: USER })
     await db().collection('agent_conversations').deleteMany({ userId: USER })
     await agentConversations().insertOne({
@@ -119,16 +124,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga step whose run crashed', (
 
   test('the Task running again puts the step back in progress', async () => {
     const doc = request()
+    const crashedAt = new Date(Date.now() - 2000)
 
     await bergaRequests().insertOne(doc)
-    await markRunCrashed(task, 'error')
-    running = true
+    await markRunCrashed(task, 'error', undefined, crashedAt)
+    runStartedAt = String(crashedAt.getTime() + 1000)
     await advance(doc._id)
     const after = await read(doc._id)
 
     expect(after.steps[0]?.status).toBe('running')
     expect(after.steps[0]?.reasonCode).toBeUndefined()
     expect(after.steps[0]?.reason).toBeUndefined()
+  })
+
+  test('does not clear a newer crash or a crash whose request was paused or stopped', async () => {
+    const doc = request()
+    const crashedAt = new Date(Date.now() - 2000)
+
+    await bergaRequests().insertOne(doc)
+    await markRunCrashed(task, 'error', undefined, crashedAt)
+    const before = await read(doc._id)
+    const step = before.steps[0]!
+
+    for (const field of ['pausedAt', 'stopRequestedAt', 'steps.0.crashedAt']) {
+      await bergaRequests().updateOne({ _id: doc._id }, { $set: { [field]: new Date() } })
+      expect(await resumeCrashedStep(before, step)).toBe(false)
+      expect((await read(doc._id)).steps[0]).toMatchObject({
+        sessionId: TASK,
+        status: 'failed',
+        reasonCode: 'run_crashed',
+      })
+      if (field !== 'steps.0.crashedAt')
+        await bergaRequests().updateOne({ _id: doc._id }, { $unset: { [field]: '' } })
+    }
   })
 
   test('a cancel, a paused request or a stop is never a crash', async () => {

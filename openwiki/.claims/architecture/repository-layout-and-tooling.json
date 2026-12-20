@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:7b519d6c4fadd5de4c0bbda4e31fa45a3b433886496940cc109366f578f9a77e"
+          "version": "repo-file-v1:sha256:24e0476f3b23ef7fdf3029975a99b3bc0e5c7cb1c3b0f82bdc14bef1ccffd1e6"
         },
         {
           "resource": "repo://.github/workflows/ci.yml",

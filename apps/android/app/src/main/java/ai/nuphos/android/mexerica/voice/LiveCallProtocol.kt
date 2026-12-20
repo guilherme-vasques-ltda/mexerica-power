@@ -18,6 +18,8 @@ data class RelayCallRequest(
     val voice: String? = null,
     val silenceSeconds: Int? = null,
     val teamId: String? = null,
+    /** The owner's Bot: the server uses its live area and saved silence, and refuses when it is off. */
+    val useBotSettings: Boolean = false,
 )
 
 /** The place `POST /relay/calls` keeps: its id and the protocol the server speaks on its socket. */

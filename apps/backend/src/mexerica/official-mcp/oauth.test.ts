@@ -18,6 +18,7 @@ import type { OfficialMcpProvider } from './providers'
 
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
+const { conty, himetrica, dinzo } = OFFICIAL_MCP_PROVIDERS
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -54,7 +55,7 @@ describe('provider catalog', () => {
         provider.authorize,
         provider.token,
         provider.register,
-        provider.revoke,
+        ...(provider.revoke ? [provider.revoke] : []),
       ])
         expect(new URL(url).protocol).toBe('https:')
       expect(provider.scopes.some((scope) => /:(write|invoke|execute|run)$/u.test(scope))).toBe(
@@ -74,6 +75,42 @@ describe('verifyProvider', () => {
   test('accepts the published metadata that matches what is fixed', async () => {
     await verifyProvider(titanos, serving(titanos))
     await verifyProvider(helium, serving(helium))
+  })
+
+  test('pins the published resource, sign-in, and revocation contracts for the new providers', async () => {
+    const providers = [
+      {
+        provider: conty,
+        resource: 'https://mcp.appconty.com/mcp',
+        authorize: 'https://mcp.appconty.com/authorize',
+        revoke: 'https://mcp.appconty.com/token',
+      },
+      {
+        provider: himetrica,
+        resource: 'https://app.himetrica.com/api/v1/mcp',
+        authorize: 'https://app.himetrica.com/oauth/authorize',
+        revoke: 'https://app.himetrica.com/oauth/revoke',
+      },
+      {
+        provider: dinzo,
+        resource: 'https://api.dinzo.com.br/mcp',
+        authorize: 'https://api.dinzo.com.br/oauth/authorize',
+        revoke: null,
+      },
+    ]
+
+    for (const { provider, ...published } of providers) {
+      expect(provider).toMatchObject(published)
+      await verifyProvider(provider, serving(provider))
+    }
+    await expect(
+      verifyProvider(
+        dinzo,
+        serving(dinzo, ({ as }) => {
+          as.revocation_endpoint = 'https://api.dinzo.com.br/oauth/revoke'
+        }),
+      ),
+    ).rejects.toMatchObject({ kind: 'metadata' })
   })
 
   const refusals: [string, (meta: ReturnType<typeof metadataOf>) => void][] = [
@@ -347,6 +384,22 @@ describe('checkBody', () => {
     expect(
       checkBody(helium, body([call('get_listing_score'), call('delete_everything', {}, 2)])),
     ).toEqual({ allowed: false, id: null })
+  })
+
+  test('the three new catalogs only forward classified reads, not writes or individual analytics', () => {
+    for (const [provider, read, denied] of [
+      [conty, 'listar_campanhas', ['criar_campanha', 'enviar_mensagem']],
+      [himetrica, 'get_analytics', ['create_funnel', 'update_funnel', 'get_visitor']],
+      [dinzo, 'listar_faturas', ['criar_meta', 'criar_conta', 'editar_emprestimo']],
+    ] as const) {
+      expect(checkBody(provider, body(call(read)))).toEqual({ allowed: true, calls: 1 })
+      for (const name of denied) {
+        expect(checkBody(provider, body(call(name, { readOnlyHint: true })))).toEqual({
+          allowed: false,
+          id: 1,
+        })
+      }
+    }
   })
 
   test("Titanos' dispatcher runs only a read tool", () => {

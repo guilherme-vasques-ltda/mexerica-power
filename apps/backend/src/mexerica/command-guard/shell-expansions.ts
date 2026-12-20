@@ -26,6 +26,9 @@ export type Expansion = { text: string; end: number; nested?: string; open?: boo
 /** The `$` at `at`: `$HOME` at the start of a word reads as `~`. */
 export function dollar(line: string, at: number, wordStart: boolean): Expansion {
   const next = line[at + 1] ?? ''
+  const profile = wordStart ? /^env:USERPROFILE(?=[\\/]|["'\s]|$)/iu.exec(line.slice(at + 1)) : null
+
+  if (profile) return { text: '~', end: at + 1 + profile[0].length }
 
   if (next === '(') {
     const end = closing(line, at + 1)

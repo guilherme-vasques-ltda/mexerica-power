@@ -249,7 +249,7 @@ final class InboxUITests: XCTestCase {
         snooze.tap()
         let hour = app.buttons["1 hour"]
         XCTAssertTrue(hour.waitForExistence(timeout: 5), "Snooze does not offer its times")
-        XCTAssertTrue(app.buttons["Tomorrow, 9:00"].exists, "No tomorrow morning")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Tomorrow, ")).firstMatch.exists, "No tomorrow morning")
         shot("snooze-2-menu")
 
         // The server lists it snoozed from now on: out of the list, into the Snoozed section.

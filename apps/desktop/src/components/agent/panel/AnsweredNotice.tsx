@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useContext, useId, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { MessageResponse } from '../MessageResponse'
 
 import { computerOutcome, parseComputerRequest } from './computerCardModel'
@@ -31,6 +32,7 @@ export function AnsweredNotice({
   sentAt: string
   snapshot?: AgentMessageMetadata['answeredCard']
 }) {
+  useClockPresentation()
   const asked = useContext(AskedCardsContext).get(notice.requestId)
   const waiting = useContext(WaitingAnswersContext).get(notice.requestId)
   // The card as it was asked, when this conversation asked it: the notice only excerpts it.
