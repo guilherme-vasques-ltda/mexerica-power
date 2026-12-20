@@ -30,6 +30,7 @@ export function createUsageSampler(
   now: () => number = Date.now,
 ): {
   sample: (provider: LocalAgentProvider) => Promise<void>
+  reset: (provider: LocalAgentProvider) => void
   stop: () => void
 } {
   let timer: ReturnType<typeof setInterval> | undefined
@@ -66,7 +67,9 @@ export function createUsageSampler(
     // a ten-minute cadence into twenty.
     const startedAt = now()
 
-    attempts.set(provider, { at: startedAt, inFlight: true })
+    const reading = { at: startedAt, inFlight: true }
+
+    attempts.set(provider, reading)
     const usage = await deps
       .userEnv()
       .then((env) => {
@@ -87,9 +90,16 @@ export function createUsageSampler(
         )
       })
       .catch(() => {})
-      .finally(() => attempts.set(provider, { at: startedAt, inFlight: false }))
+      .finally(() => {
+        reading.inFlight = false
+      })
 
-    if (usage === undefined || agent.generation !== generation) return
+    if (
+      usage === undefined ||
+      agent.generation !== generation ||
+      attempts.get(provider) !== reading
+    )
+      return
     agent.usage = usage
     agent.usageAt = new Date().toISOString()
     onReading()
@@ -97,10 +107,17 @@ export function createUsageSampler(
 
   return {
     sample,
+    reset: (provider) => {
+      attempts.delete(provider)
+      signedOut.delete(provider)
+      agents[provider].usage = undefined
+      agents[provider].usageAt = undefined
+    },
     stop: () => {
       if (timer) clearInterval(timer)
       timer = undefined
       attempts.clear()
+      signedOut.clear()
     },
   }
 }

@@ -154,6 +154,59 @@ test('an answer for an agent that has since restarted is dropped', async () => {
   assert.equal(h.readings(), 0)
 })
 
+test('resetting a credential drops both its last reading and its outstanding request', async () => {
+  let release!: (value: unknown) => void
+  const pending = new Promise((resolve) => {
+    release = resolve
+  })
+  const reading = { seven_day: { utilization: 11 } }
+  const unsupported = { usageUnavailable: 'unsupported-credential' }
+  let reads = 0
+  const h = sampler(
+    () => [Promise.resolve(reading), pending, Promise.resolve(unsupported)][reads++]!,
+  )
+
+  await h.usage.sample('claude-code')
+  assert.equal(h.agents['claude-code'].usage, reading)
+  h.advance(USAGE_SAMPLE_MS)
+  const beforeReset = h.usage.sample('claude-code')
+
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(reads, 2)
+
+  h.usage.reset('claude-code')
+  assert.equal(h.agents['claude-code'].usage, undefined)
+  assert.equal(h.agents['claude-code'].usageAt, undefined)
+
+  await h.usage.sample('claude-code')
+  release(reading)
+  await beforeReset
+
+  assert.equal(h.agents['claude-code'].usage, unsupported)
+  assert.equal(h.readings(), 2)
+  h.usage.stop()
+})
+
+test('scheduled sampling replaces a prior reading with the unsupported-credential state', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let response: unknown = { seven_day: { utilization: 12 } }
+  const h = sampler(async () => response)
+
+  t.after(() => h.usage.stop())
+  for (const provider of Object.keys(h.agents) as LocalAgentProvider[])
+    if (provider !== 'claude-code') h.agents[provider].cli = null
+
+  await h.usage.sample('claude-code')
+  assert.deepEqual(h.agents['claude-code'].usage, response)
+  response = { usageUnavailable: 'unsupported-credential' }
+
+  h.advance(USAGE_SAMPLE_MS)
+  t.mock.timers.tick(USAGE_SAMPLE_MS)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(h.agents['claude-code'].usage, response)
+  assert.equal(h.readings(), 2)
+})
+
 test('a signed-out CLI is never asked', async () => {
   let reads = 0
   const h = sampler(() => {

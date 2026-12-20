@@ -3,7 +3,12 @@ import path from 'node:path'
 import { readJson } from './agent-cli.ts'
 import { LOGIN_FILE } from './providers.ts'
 
-export type UsageRequest = { url: string; headers: Record<string, string>; post?: true }
+export type UsageRequest = {
+  url: string
+  headers: Record<string, string>
+  post?: true
+  redirect?: 'error'
+}
 
 /** Cursor's dashboard answers the CLI's own sign-in with the plan's used percent
  *  and the billing cycle's end. */
