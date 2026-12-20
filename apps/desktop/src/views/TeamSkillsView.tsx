@@ -19,6 +19,7 @@ import { useSkillActions } from './skills/useSkillActions'
 import { useSkillMenu } from './skills/useSkillMenu'
 import { useTeamSkills } from './skills/useTeamSkills'
 import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
+import { useSkillApproval } from '../mexerica/skill-approval/useSkillApproval'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
 import type { ReactNode } from 'react'
@@ -56,6 +57,8 @@ type Props = {
   onLoading?: (loading: boolean) => void
   /** Open a fresh agent chat and auto-send the given prompt. */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
+  /** Mexerica: the new skill approval page opened or closed, so the frame hides its search. */
+  onApprovalOpenChange?: (open: boolean) => void
 }
 
 export function TeamSkillsView({
@@ -66,6 +69,7 @@ export function TeamSkillsView({
   onCount,
   onLoading,
   onOpenAgentChat,
+  onApprovalOpenChange,
 }: Props) {
   const [scope, setScope] = useState<SkillScope>('team')
   const list = useTeamSkills({
@@ -145,6 +149,11 @@ export function TeamSkillsView({
   const showSkill = (name: string | null) =>
     void reloadWithSkeleton().then((manifest) => reloadDetailForName(name, manifest))
   const linkParts = useSkillLinkParts(teamId, scope, { canEdit, canDelete }, showSkill)
+  const approval = useSkillApproval(teamId, scope === 'team', members, {
+    changed: () => showSkill(null),
+    view: showSkill,
+    openChange: onApprovalOpenChange,
+  })
 
   if (state.kind === 'error') {
     if (state.unconfigured) {
@@ -170,6 +179,8 @@ export function TeamSkillsView({
       </div>
     )
   }
+
+  if (approval.page) return approval.page
 
   return (
     <div className="flex-1 flex min-h-0">
@@ -204,6 +215,7 @@ export function TeamSkillsView({
               openSkill={selectedName}
               onChanged={showSkill}
             />
+            {approval.button}
             <LocalSkillImport
               teamId={teamId}
               scope={scope}
@@ -266,7 +278,9 @@ export function TeamSkillsView({
             }
             storageKey="team-skills"
             empty={t('No skills match your search.')}
-            columns={linkParts.columns(scope === 'personal' ? teamNames : undefined)}
+            columns={approval.columns(
+              linkParts.columns(scope === 'personal' ? teamNames : undefined),
+            )}
           />
         )}
       </div>
