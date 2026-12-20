@@ -31,17 +31,16 @@ export function summaryText(data: ReadyChanges) {
   const count = data.files.length
   const added = data.files.reduce((sum, file) => sum + file.additions, 0)
   const deleted = data.files.reduce((sum, file) => sum + file.deletions, 0)
-  const template =
-    count === 1 ? '{count} file · +{added} −{deleted}' : '{count} files · +{added} −{deleted}'
 
-  return t(template, { count, added, deleted })
+  if (count === 1) return t('{count} file · +{added} −{deleted}', { count, added, deleted })
+
+  return t('{count} files · +{added} −{deleted}', { count, added, deleted })
 }
 
 export function diffCommentSummary(count: number) {
-  const template =
-    count === 1 ? '{count} comment in the message' : '{count} comments in the message'
+  if (count === 1) return t('{count} comment in the message', { count })
 
-  return t(template, { count })
+  return t('{count} comments in the message', { count })
 }
 
 export function omittedMessage(omitted: NonNullable<ChangedFileView['omitted']>) {
