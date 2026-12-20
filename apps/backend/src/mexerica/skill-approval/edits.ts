@@ -115,5 +115,9 @@ export function editView(
   }
   const byKey = (a: { key: string }, b: { key: string }) => byCodeUnit(a.key, b.key)
 
-  return { files: files.sort(byKey), changes: changes.sort(byKey), revision: skillRevision(etags) }
+  return {
+    files: files.toSorted(byKey),
+    changes: changes.toSorted(byKey),
+    revision: skillRevision(etags),
+  }
 }

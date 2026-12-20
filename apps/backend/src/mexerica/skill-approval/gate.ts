@@ -129,6 +129,20 @@ export async function gateTeamSkillWrite(
   return saved
 }
 
+/** `gateTeamSkillWrite` for the skill store's write, which describes it as a mutation. */
+export const gateSkillMutation = (
+  mutation: { scope: string; skillName: string; beforeEtags: Record<string, string>; actor: Actor },
+  writes: readonly SkillObjectWrite[],
+  removeKeys: ReadonlySet<string>,
+) =>
+  gateTeamSkillWrite(
+    mutation.scope,
+    mutation.skillName,
+    mutation.beforeEtags,
+    { writes, removeKeys },
+    mutation.actor,
+  )
+
 /**
  * Names in `scope` waiting for approval as new skills; delivery and the Bot's skill list leave
  * them out. A held change is not here: its approved version keeps running.

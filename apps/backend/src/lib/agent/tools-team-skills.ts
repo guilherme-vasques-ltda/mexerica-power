@@ -252,20 +252,15 @@ export function createTeamSkillTools(
           pending.push({ key, body, contentType: skillFileContentType(file.encoding) })
         }
 
-        const { warnings, held } = await saveSkillObjects(
-          scope,
-          pending,
-          mutationContext(toolCallId),
-        )
+        const saved = await saveSkillObjects(scope, pending, mutationContext(toolCallId))
 
         return {
           ok: true,
           scope,
           files: pending.map((file) => file.key),
-          warnings,
-          note: held
-            ? HELD_EDIT_NOTE
-            : 'Files saved. Updated skills appear in the registry on the next agent turn.',
+          warnings: saved.warnings,
+          note: 'Files saved. Updated skills appear in the registry on the next agent turn.',
+          ...(saved.held && { note: HELD_EDIT_NOTE }),
         }
       }),
   })
