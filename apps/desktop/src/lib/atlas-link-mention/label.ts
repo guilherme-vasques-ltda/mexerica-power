@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 import type { MentionTarget } from './types.ts'
@@ -72,5 +73,7 @@ export function initialLabel(target: MentionTarget): string {
       return t('Plan')
     case 'agent-session':
       return t('Task')
+    case 'deliverable':
+      return t('Deliverable')
   }
 }

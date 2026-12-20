@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_about_title">About Mexerica</string>
+    <string name="mexerica_about_version">Version</string>
+    <string name="mexerica_about_version_unavailable">Version unavailable</string>
+    <string name="mexerica_about_copy">Copy version</string>
+    <string name="mexerica_about_copied">Version copied</string>
+    <string name="mexerica_about_copy_failed">Couldn\'t copy. Select the version and copy it by hand.</string>
+    <string name="mexerica_about_open_failed">Couldn\'t open the link. Try again.</string>
+    <string name="mexerica_about_help">Help</string>
+    <string name="mexerica_about_policies">Policies</string>
+    <string name="mexerica_about_downloads">Downloads</string>
+    <string name="mexerica_about_documentation">Documentation</string>
+    <string name="mexerica_about_website">Website</string>
+    <string name="mexerica_about_terms">Terms of service</string>
+    <string name="mexerica_about_privacy">Privacy policy</string>
+    <string name="mexerica_about_security">Security</string>
+    <string name="mexerica_about_subprocessors">Subprocessors</string>
+    <string name="mexerica_about_license">License</string>
+    <string name="mexerica_about_notices">Copyright notices</string>
+    <string name="mexerica_about_art_license">Art license</string>
+    <string name="mexerica_about_desktop">Desktop app for Mac, Windows and Linux</string>
+    <string name="mexerica_about_ios_beta">iPhone and iPad beta</string>
+    <string name="mexerica_about_ios_beta_note">TestFlight beta with limited spots</string>
+    <string name="mexerica_about_chrome">Chrome extension</string>
+    <string name="mexerica_about_policy_note">These are the product\'s policies. Your own privacy choices stay in the app\'s settings.</string>
+</resources>

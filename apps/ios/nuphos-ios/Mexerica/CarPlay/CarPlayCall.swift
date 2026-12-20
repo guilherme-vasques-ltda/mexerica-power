@@ -6,17 +6,22 @@ import Observation
 /// screen, so it goes on while the iPhone is locked and ends when the car's voice screen closes.
 @MainActor
 final class CarPlayCall {
+    enum Exit { case hangUp, disconnected, screenUnavailable }
+
     private let account: CarPlayAccount
     private let row: CarPlayRow
+    private let attempt: CarPlayAttempt
     /// The state to show, and why the call is over when it failed.
     private let changed: (CarPlayVoiceState, CarPlayFailure?) -> Void
     private var live: LiveCall?
     private var opening: Task<Void, Never>?
     private var over = false
 
-    init(account: CarPlayAccount, row: CarPlayRow, changed: @escaping (CarPlayVoiceState, CarPlayFailure?) -> Void) {
+    init(account: CarPlayAccount, row: CarPlayRow, attempt: CarPlayAttempt,
+         changed: @escaping (CarPlayVoiceState, CarPlayFailure?) -> Void) {
         self.account = account
         self.row = row
+        self.attempt = attempt
         self.changed = changed
     }
 
@@ -26,7 +31,13 @@ final class CarPlayCall {
     }
 
     /// The person closed the voice screen, or the car went away: nothing more is shown.
-    func end() {
+    func end(_ exit: Exit = .hangUp) {
+        guard !over else { return }
+        switch exit {
+        case .hangUp: attempt.finish(.local, at: .local)
+        case .disconnected: attempt.finish(.disconnected, at: .local)
+        case .screenUnavailable: attempt.finish(.failed(.screenUnavailable))
+        }
         over = true
         opening?.cancel()
         live?.hangUp()
@@ -44,17 +55,18 @@ final class CarPlayCall {
         // Berga is called on an offer read for this call, never on one kept from before.
         await VoiceOffer.shared.refresh(token: token, consent: true, force: toBerga)
         guard !Task.isCancelled else { return }
-        guard holds else { return finish(.signedOut) }
+        guard holds else { return finish(.signedOut, reason: .signedOut) }
         let offer = VoiceOffer.shared.capabilities(for: token, consent: true)
         let keys = VoiceOffer.shared.keysRead(for: token, consent: true)
         switch LiveCallModel.blocker(offer: offer, keys: keys) {
-        case .insecure, .off: return finish(.unavailable)
-        case .keysLoading, .keysFailed: return finish(.offline)
-        case .key: return finish(.notSetUp)
+        case .insecure, .off: return finish(.unavailable, reason: .unavailable)
+        case .keysLoading, .keysFailed: return finish(.offline, reason: .transport)
+        case .key: return finish(.notSetUp, reason: .notSetUp)
         case nil: break
         }
         let providers = LiveCallModel.providers(offer: offer, keys: keys.keys ?? [])
-        guard let provider = LiveCallChoice.provider(for: account.userID, offered: providers) else { return finish(.notSetUp) }
+        guard let provider = LiveCallChoice.provider(for: account.userID, offered: providers)
+        else { return finish(.notSetUp, reason: .notSetUp) }
 
         let teamId: String, sessionId: String
         switch row.target {
@@ -64,26 +76,28 @@ final class CarPlayCall {
         case .berga(let team):
             // A server that does not offer a call with the Berga is never asked for one.
             guard CarPlayGate.bergaOffered(offer?.relay?.berga, readAt: VoiceOffer.shared.readAt(for: token), asked: asked)
-            else { return finish(.noComputer) }
+            else { return finish(.noComputer, reason: .noComputer) }
             do {
                 sessionId = try await MexericaBergaAPI(token: token, teamId: team).openChat(locale: Locale.current.identifier(.bcp47))
                 teamId = team
             } catch BergaSourceError.needsComputer {
-                return finish(.noComputer)
+                return finish(.noComputer, reason: .noComputer)
             } catch BergaSourceError.unavailable {
-                return finish(.unavailable)
+                return finish(.unavailable, reason: .unavailable)
+            } catch NuphosAPI.Failure.unauthorized {
+                return finish(.signedOut, reason: .signedOut)
             } catch {
-                return finish(.offline)
+                return finish(.offline, reason: .transport)
             }
         }
         guard !Task.isCancelled else { return }
-        guard holds else { return finish(.signedOut) }
+        guard holds else { return finish(.signedOut, reason: .signedOut) }
         let chat = ChatSession(token: token, teamId: teamId, sessionId: sessionId, title: row.title)
         chat.userId = account.userID
         Task { await chat.load() }
         let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: account.userID), offer: offer?.relay)
         let call = LiveCall(chat: chat, token: token, provider: provider, userID: account.userID, silenceSeconds: silence,
-                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), fromCar: true)
+                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), carPlayAttempt: attempt)
         live = call
         call.start()
         watch(call)
@@ -102,6 +116,7 @@ final class CarPlayCall {
     private func signedIn(_ call: LiveCall) -> Bool {
         guard live === call, !over else { return false }
         guard holds else {
+            attempt.finish(.failed(.signedOut), at: .local)
             call.hangUp()
             finish(.signedOut)
             return false
@@ -121,6 +136,7 @@ final class CarPlayCall {
         guard live === call, !over else { return }
         // An agreement is read and accepted on the iPhone, never asked for on the car's screen.
         if call.needsTerms || call.asksBot {
+            attempt.finish(.failed(.consent))
             call.hangUp()
             return finish(.consent)
         }
@@ -129,13 +145,14 @@ final class CarPlayCall {
         case .listening: changed(.listening, nil)
         case .speaking: changed(.speaking, nil)
         case .botWorking, .approvalWaiting: changed(.working, nil)
-        case .ended: return finish(CarPlayFailure(code: call.endCode))
+        case .ended: return finish(CarPlayFailure(code: call.endCode, status: call.endStatus))
         }
         watch(call)
     }
 
-    private func finish(_ failure: CarPlayFailure?) {
+    private func finish(_ failure: CarPlayFailure?, reason: CarPlayAttempt.Failure? = nil) {
         guard !over else { return }
+        if let reason { attempt.finish(.failed(reason)) }
         over = true
         live = nil
         changed(.ended, failure)

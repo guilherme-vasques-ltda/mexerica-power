@@ -8,6 +8,7 @@
 // instead of a raw URL or a path segment.
 
 import { mexeriquinhaArt, mexeriquinhaUrl } from '../mexerica/mexeriquinhas.ts'
+import { parseDeliverableLink } from '../mexerica/projects-area/deliverables/mention.ts'
 
 import { agentAvatarBackground, agentAvatarPick } from './agentAvatarChoices'
 import { designFocus, mapFocus } from './app-routes/detailParse.ts'
@@ -219,7 +220,7 @@ export function parseAtlasLink(rawUrl: string): MentionTarget | null {
     return { type: 'agent-session', teamId, sessionId: rest[1] }
   }
 
-  return null
+  return parseDeliverableLink(teamId, rest)
 }
 
 // ---------------------------------------------------------------------------
