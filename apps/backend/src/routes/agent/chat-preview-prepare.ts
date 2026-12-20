@@ -35,6 +35,8 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import {
   resolveTurnOwnerRequestId,
   resolveTurnProvenanceToken,
@@ -50,6 +52,7 @@ import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
+import { preparePublicSearch } from './chat-preview-public-search'
 import { responseLanguageLine } from './chat-system-messages'
 import { traceAgentChatError } from './trace'
 import { getUserMessageTexts } from './transcript'
@@ -200,15 +203,15 @@ export async function persistPreviewTurnContext(
           metadata.sender.id === 'mexerica:plugins'
         )
       })
+    const fromResource =
+      channelId && source?.channelPost?.id
+        ? { channelId, messageId: source.channelPost.id }
+        : undefined
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)
         ? { messageId: ownerRequestId }
-        : args.origin === 'trigger' &&
-            !args.scheduledTriggerId &&
-            !args.resume &&
-            channelId &&
-            source?.channelPost?.id
-          ? { channelId, messageId: source.channelPost.id }
+        : args.origin === 'trigger' && !args.scheduledTriggerId && !args.resume
+          ? fromResource
           : undefined
 
     await setConversationPreviewContext(args.sessionId, args.teamId, {
@@ -253,6 +256,7 @@ export async function persistPreviewTurnContext(
 
 export type PreparedPreviewTurn = {
   voice?: { prompt: VoicePrompt; instructions?: string } | null
+  publicSearchRevision?: string
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -273,6 +277,13 @@ export async function preparePreviewTurn(
   args: PreviewChatTurnArgs,
   requestId: string,
 ): Promise<PreparedPreviewTurn> {
+  const messages = turnPromptMessages(args.messages, args.resume)
+  const inputs = turnInputMessages(messages)
+  const deliveredInputs = args.resume ? resumedInputs(messages) : inputs
+  const searchNotice = (message: { metadata?: unknown }) =>
+    isPublicSearchNotice(parseMessageMetadata(message.metadata))
+
+  if (deliveredInputs.some(searchNotice)) return preparePublicSearch(args, requestId, inputs)
   const { sessionId, userId, teamId } = args
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
@@ -341,11 +352,10 @@ export async function preparePreviewTurn(
       },
     )
   }
-  const messages = turnPromptMessages(args.messages, args.resume)
-  const inputs = turnInputMessages(messages)
   const inputCount = args.resume ? 0 : inputs.length
 
-  const delivered = [...(args.resume ? resumedInputs(messages) : inputs), ...carried]
+  if (carried.some(searchNotice)) throw publicSearchUnavailable()
+  const delivered = [...deliveredInputs, ...carried]
 
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
   const heldForVoice = await settleVoiceTurn(

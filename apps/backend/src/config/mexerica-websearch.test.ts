@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { mexericaWebsearchConfig } from './mexerica-websearch'
+import { mexericaDirectSearchConfig, mexericaWebsearchConfig } from './mexerica-websearch'
 
 const KEYS = [
   'MEXERICA_WEBSEARCH',
   'MEXERICA_WEBSEARCH_TURN_CAP_USD',
+  'MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD',
+  'MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS',
   'MEXERICA_WEBSEARCH_TASK_CAP_USD',
   'MEXERICA_WEBSEARCH_MAX_CALLS_PER_TURN',
   'MEXERICA_WEBSEARCH_TIMEOUT_MS',
@@ -91,4 +93,20 @@ describe('mexericaWebsearchConfig', () => {
     process.env.MEXERICA_WEBSEARCH_ENABLED_RECIPES = 'bad recipe!'
     expect(() => mexericaWebsearchConfig()).toThrow()
   })
+})
+
+test('the confirmed-request caps default to deny and never change the automatic limit', () => {
+  clearAll()
+  expect(mexericaDirectSearchConfig()).toEqual({ installationCapMicros: 0, teamCaps: new Map() })
+  const team = '64b000000000000000000012'
+
+  process.env.MEXERICA_WEBSEARCH_DIRECT_REQUEST_CAP_USD = '3'
+  process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = `${team}=2.25`
+  expect(mexericaDirectSearchConfig()).toEqual({
+    installationCapMicros: 3_000_000,
+    teamCaps: new Map([[team, 2_250_000]]),
+  })
+  expect(mexericaWebsearchConfig().turnCapUsd).toBe(0.02)
+  process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = `${team}=2.25,${team}=3`
+  expect(() => mexericaDirectSearchConfig()).toThrow()
 })

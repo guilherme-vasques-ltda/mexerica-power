@@ -12,6 +12,7 @@ import {
   TurnRequeueDeferredError,
 } from '@/mexerica/bot-dispatch/deferred-requeue'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
+import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -149,6 +150,8 @@ export async function runTurn(
 
     taken = fresh
     if (!head) return
+    const publicSearch = fresh.some(({ metadata }) => isPublicSearchNotice(metadata))
+
     unmarkRead = await markRead()
     const prior = history.messages
       .filter((message) => !fresh.some((entry) => entry.id === message.messageId))
@@ -165,7 +168,7 @@ export async function runTurn(
         sessionId: data.targetSessionId,
         nuphosToken: signNuphosToken(data.userId, 8 * 60 * 60),
         messages: [
-          ...prior,
+          ...(publicSearch ? [] : prior),
           ...fresh.map((message): UIMessage => ({
             id: message.id,
             role: 'user',
@@ -182,9 +185,11 @@ export async function runTurn(
         // The channels this turn answers, where a question was answered too: they show it typing.
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
-        clientResendsRefusal: true,
+        clientResendsRefusal: !publicSearch,
         // An answer keeps its own wait, with its question (#3055).
-        ...(fresh.some((message) => message.answers) ? {} : { waitsOutUsage: true }),
+        ...(publicSearch || fresh.some((message) => message.answers)
+          ? {}
+          : { waitsOutUsage: true }),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
@@ -215,6 +220,7 @@ export async function runTurn(
     await noteIfComputerDropped(outcome.finishReason, fresh.map(channelIdOf), target.sessionId)
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')
+    if (publicSearch) return outcome.finishReason
     const lost = outcome.finishReason?.startsWith('connection-lost')
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).

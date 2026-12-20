@@ -16,6 +16,8 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
+import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
+import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
 
@@ -79,6 +81,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   static async connect(options: OpenAbAcpClientOptions): Promise<OpenAbAcpClient> {
     return new OpenAbAcpClient(await connectOpenAbAcpSocket(options))
   }
+
   async initialize(): Promise<JsonRpcResult> {
     const result = await this.call(
       'initialize',
@@ -202,7 +205,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     )
   }
 
-  prompt(
+  async prompt(
     sessionId: string,
     text: string,
     onTextDelta: (text: string, metadata?: PreviewTextMetadata) => void,
@@ -213,6 +216,17 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     attachments: PromptAttachment[] = [],
     lead = '',
   ): Promise<JsonRpcResult> {
+    if (context?.publicSearch) {
+      const { revision, signal } = context.publicSearch
+
+      signal.throwIfAborted()
+      if (
+        !(this.socket instanceof DeviceRuntimeSocket) ||
+        !(await this.socket.supportsPublicSearch(revision))
+      )
+        throw publicSearchUnavailable()
+      signal.throwIfAborted()
+    }
     this.cancelledSessions.delete(sessionId)
     const meta = promptMeta(Boolean(onAccepted), context)
     const watchdog = promptWatchdog(onAgentUpdate)

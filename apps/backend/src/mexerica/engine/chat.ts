@@ -11,6 +11,7 @@ import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/t
 import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
+import { authorizePublicSearch } from './public-search'
 import { checkTurn } from './turn-check'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -64,6 +65,8 @@ export function engineChat(
   // Only the host asks about the active turn. Keep it out of the model's four actions.
   if (call === 'engine_authorize')
     return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
+  if (call === 'engine_public_search')
+    return { surface, tools: { engine_public_search: authorizePublicSearch(ctx, grant) } }
   const proposalCtx = {
     ...ctx,
     engineChannelId: grant.channels.length === 1 ? grant.channels[0] : undefined,

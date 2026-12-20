@@ -109,6 +109,35 @@ async function nextSent(socket: FakeSocket, index: number) {
 }
 
 describe('OpenAbAcpClient', () => {
+  test('refuses a public-search prompt before writing to a transport without the capability', async () => {
+    const h = harness()
+    const client = await OpenAbAcpClient.connect({
+      url: 'wss://openab.example/acp',
+      authKey: 'transport-key',
+      socketFactory: h.connect,
+    })
+
+    try {
+      await expect(
+        client.prompt(
+          's1',
+          'This must not reach the runtime',
+          () => {},
+          undefined,
+          undefined,
+          undefined,
+          {
+            mcpServers: [],
+            publicSearch: { revision: crypto.randomUUID(), signal: new AbortController().signal },
+          },
+        ),
+      ).rejects.toMatchObject({ code: 'public_search_unavailable' })
+      expect(h.socket().sent).toEqual([])
+    } finally {
+      client.close()
+    }
+  })
+
   test('times out a WebSocket that never opens', async () => {
     const h = harness(false)
 
