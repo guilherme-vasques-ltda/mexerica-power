@@ -39,6 +39,7 @@ import {
   stopIdleCompactionSweeper,
 } from '@/mexerica/idle-compaction/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
+import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -288,6 +289,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startWorkflowSweeper()
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
       loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
@@ -299,6 +301,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopWorkflowSweeper()
   stopIdleCompactionSweeper()
   await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
 }

@@ -1,0 +1,283 @@
+// Workflows against a real MongoDB: restart recovery, concurrency limits, team isolation and
+// idempotent runner reports. Runs when TEST_MONGODB_URI is set.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { closeDb, connectDb } from '@/lib/db'
+
+import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
+import {
+  canDecideOnRun,
+  cancelRun,
+  createWorkflow,
+  decide,
+  pauseRun,
+  reportAgentResult,
+  startRun,
+} from './service'
+import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
+import { sweepWorkflows } from './sweeper'
+
+import type { StageDef } from './policy'
+
+const teamA = new ObjectId().toHexString()
+const teamB = new ObjectId().toHexString()
+const projectA = 'project-a'
+const userA = new ObjectId().toHexString()
+const userB = new ObjectId().toHexString()
+const T0 = new Date('2026-12-20T12:00:00.000Z')
+const later = (seconds: number) => new Date(T0.getTime() + seconds * 1000)
+
+const agent = (key: string, timeoutMinutes = 10): StageDef => ({
+  key,
+  title: key,
+  kind: 'agent_step',
+  timeoutMinutes,
+  instructions: 'Do the work',
+})
+
+const approval = (key: string): StageDef => ({
+  key,
+  title: key,
+  kind: 'human_approval',
+  timeoutMinutes: 1440,
+  prompt: 'Approve?',
+})
+
+const create = (stages: StageDef[], extra: Record<string, unknown> = {}) =>
+  createWorkflow(teamA, projectA, userA, { name: 'Test workflow', stages, ...extra }, T0)
+
+const start = (workflowId: string, queuedAt = T0) =>
+  startRun({ teamId: teamA, projectId: projectA, workflowId, startedBy: userA }, queuedAt)
+
+async function errorOf(promise: Promise<unknown>) {
+  try {
+    await promise
+
+    return null
+  } catch (error) {
+    return error as { status?: number; code?: string; message: string }
+  }
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await setupWorkflowIndexes()
+  })
+  beforeEach(async () => {
+    await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    resetStageRunners()
+  })
+  afterAll(async () => {
+    await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    resetStageRunners()
+    await closeDb()
+  })
+
+  test('restart: a reloaded run resumes at stage 2 without re-executing stage 1', async () => {
+    const definition = await create([agent('step1'), agent('step2')])
+    const run = await start(definition._id.toHexString())
+    const calls: string[] = []
+    const runner = {
+      ...defaultStageRunners,
+      agentStep: (_run: unknown, _stage: unknown, key: string) => {
+        calls.push(key)
+
+        return Promise.resolve({ outcome: 'advance' as const, tokens: 5 })
+      },
+    }
+
+    expect(run.status).toBe('queued')
+    setStageRunners(runner)
+    await sweepWorkflows(later(1))
+    let current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'running', stageIndex: 1, attempt: 0, tokens: 5 })
+    expect(calls).toEqual([`${run._id.toHexString()}:step1:0`])
+
+    resetStageRunners()
+    setStageRunners(runner)
+    current = await workflowRuns().findOne({ _id: run._id })
+    expect(current?.stageIndex).toBe(1)
+    await sweepWorkflows(later(2))
+    current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'completed', stageIndex: 1, tokens: 10 })
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toBe(`${run._id.toHexString()}:step2:0`)
+    expect(calls.filter((key) => key.endsWith(':step1:0'))).toHaveLength(1)
+  })
+
+  test('five runs with limit 2 keep two running in FIFO order, and completing one promotes the oldest', async () => {
+    const definition = await create([agent('step')], { maxConcurrentRuns: 2 })
+    const started: string[] = []
+
+    for (let index = 0; index < 5; index += 1)
+      started.push((await start(definition._id.toHexString(), later(index)))._id.toHexString())
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ started: true }),
+    })
+    await Promise.all([sweepWorkflows(later(10)), sweepWorkflows(later(10))])
+    let running = await workflowRuns()
+      .find({ workflowId: definition._id, status: 'running' })
+      .sort({ queuedAt: 1 })
+      .toArray()
+    let queued = await workflowRuns()
+      .find({ workflowId: definition._id, status: 'queued' })
+      .sort({ queuedAt: 1 })
+      .toArray()
+
+    expect(running.map((row) => row._id.toHexString())).toEqual([started[0]!, started[1]!])
+    expect(queued.map((row) => row._id.toHexString())).toEqual([
+      started[2]!,
+      started[3]!,
+      started[4]!,
+    ])
+    await cancelRun(teamA, started[0]!, later(20))
+    await sweepWorkflows(later(30))
+    running = await workflowRuns()
+      .find({ workflowId: definition._id, status: 'running' })
+      .sort({ queuedAt: 1 })
+      .toArray()
+    queued = await workflowRuns()
+      .find({ workflowId: definition._id, status: 'queued' })
+      .sort({ queuedAt: 1 })
+      .toArray()
+
+    expect(running.map((row) => row._id.toHexString())).toEqual([started[1]!, started[2]!])
+    expect(queued.map((row) => row._id.toHexString())).toEqual([started[3]!, started[4]!])
+  })
+
+  test('another team cannot decide, pause or cancel this team’s run', async () => {
+    const definition = await create([agent('step')])
+    const run = await start(definition._id.toHexString())
+    const id = run._id.toHexString()
+
+    expect((await errorOf(decide(teamB, id, userB, 'cancel', true)))?.status).toBe(404)
+    expect((await errorOf(pauseRun(teamB, id)))?.status).toBe(404)
+    expect((await errorOf(cancelRun(teamB, id)))?.status).toBe(404)
+    const current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current?.status).toBe('queued')
+  })
+
+  test('deciding without permission is refused and the run stays waiting', async () => {
+    const definition = await create([approval('approve')])
+    const run = await start(definition._id.toHexString())
+    const id = run._id.toHexString()
+
+    await sweepWorkflows(later(1))
+    expect((await workflowRuns().findOne({ _id: run._id }))?.status).toBe('waiting_approval')
+    const refused = await errorOf(decide(teamA, id, userA, 'approve', false))
+
+    expect(refused?.status).toBe(403)
+    expect(refused?.code).toBe('forbidden')
+    expect((await workflowRuns().findOne({ _id: run._id }))?.status).toBe('waiting_approval')
+    const done = await decide(teamA, id, userA, 'approve', true, later(2))
+
+    expect(done.status).toBe('completed')
+    expect(
+      canDecideOnRun({ visibility: 'team', createdBy: 'x', memberIds: [] }, userA, 'EDITOR'),
+    ).toBe(true)
+    expect(
+      canDecideOnRun({ visibility: 'team', createdBy: 'x', memberIds: [] }, userA, 'VIEWER'),
+    ).toBe(false)
+    expect(
+      canDecideOnRun(
+        { visibility: 'private', createdBy: 'someone-else', memberIds: [] },
+        userA,
+        'ADMINISTRATOR',
+      ),
+    ).toBe(false)
+  })
+
+  test('a duplicate agent result report is a no-op', async () => {
+    const definition = await create([agent('step1'), agent('step2')])
+    const run = await start(definition._id.toHexString())
+    const id = run._id.toHexString()
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ started: true }),
+    })
+    await sweepWorkflows(later(1))
+    const pending = await workflowRuns().findOne({ _id: run._id })
+    const key = pending!.pendingEffectKey!
+
+    expect(pending?.status).toBe('running')
+    const applied = await reportAgentResult(
+      id,
+      key,
+      'advance',
+      'first output',
+      7,
+      undefined,
+      later(2),
+    )
+
+    expect(applied).toMatchObject({ status: 'running', stageIndex: 1, tokens: 7 })
+    const duplicate = await reportAgentResult(
+      id,
+      key,
+      'advance',
+      'second output',
+      7,
+      undefined,
+      later(3),
+    )
+
+    expect(duplicate).toMatchObject({
+      status: 'running',
+      stageIndex: 1,
+      tokens: 7,
+      lastOutput: 'first output',
+    })
+    expect(duplicate?.completedEffects).toEqual([key])
+    expect(duplicate?.history).toHaveLength(1)
+    const wrongKey = await reportAgentResult(
+      id,
+      'wrong-key',
+      'fail',
+      undefined,
+      9,
+      undefined,
+      later(4),
+    )
+
+    expect(wrongKey).toMatchObject({ status: 'running', stageIndex: 1, tokens: 7 })
+  })
+
+  test('default agent_step runner blocks as not wired', async () => {
+    const definition = await create([agent('step')])
+    const run = await start(definition._id.toHexString())
+
+    await sweepWorkflows(later(1))
+    const current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'paused', reason: 'not_wired' })
+    expect(current?.pendingEffectKey).toBeUndefined()
+    expect(current?.completedEffects).toEqual([])
+  })
+
+  test('a stage past its deadline retries with a new attempt key', async () => {
+    const definition = await create([agent('step', 1)])
+    const run = await start(definition._id.toHexString())
+
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ started: true }),
+    })
+    await sweepWorkflows(later(1))
+    expect((await workflowRuns().findOne({ _id: run._id }))?.attempt).toBe(0)
+    await sweepWorkflows(later(61))
+    const current = await workflowRuns().findOne({ _id: run._id })
+
+    expect(current).toMatchObject({ status: 'running', attempt: 1 })
+    expect(current?.pendingEffectKey).toBeUndefined()
+    expect(current?.idempotencyKey).toBe(`${run._id.toHexString()}:step:1`)
+  })
+})

@@ -70,6 +70,7 @@ import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
 import { setupVaultPasswordIndexes } from '@/mexerica/vault-password/store'
 import { setupWebhookReplayIndexes } from '@/mexerica/webhook-inbound'
+import { setupWorkflowIndexes } from '@/mexerica/workflows/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -118,6 +119,7 @@ export async function setupIndexes(): Promise<void> {
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-loops', setupLoopIndexes],
+    ['mexerica-workflows', setupWorkflowIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],
     ['personal-people', setupPersonalPeopleIndexes],
     ['personal-notes', setupPersonalNotesIndexes],
