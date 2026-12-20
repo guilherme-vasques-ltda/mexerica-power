@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">当前没有等待您处理的委派请求或审批。</string>
     <string name="mexerica_tower_unavailable_title">控制塔暂不可用</string>
     <string name="mexerica_tower_unavailable_body">此工作区尚未开启 Berga 控制塔。</string>
+    <string name="mexerica_tower_load_error">无法加载控制塔。</string>
+    <string name="mexerica_tower_refresh_error">无法刷新控制塔。正在显示上次加载的项目。</string>
+    <string name="mexerica_tower_first_page">正在显示第一页项目。</string>
+    <string name="mexerica_saved_refresh_error">已保存，但无法刷新列表。下拉以刷新。</string>
+    <string name="mexerica_load_latest">加载最新版本</string>
+    <string name="mexerica_save_mine">保存我的版本</string>
+    <string name="mexerica_notes_conflict_draft">此笔记已在其他位置更改。您的草稿已保留——请选择如何继续。</string>
+    <string name="mexerica_notes_gone_draft">此笔记已在其他位置删除。您的草稿仍在这里。</string>
+    <string name="mexerica_notes_save_as_new">另存为新笔记</string>
+    <string name="mexerica_people_conflict_draft">此联系人已在其他位置更改。您的草稿已保留——请选择如何继续。</string>
+    <string name="mexerica_people_gone_draft">此联系人已在其他位置删除。您的草稿仍在这里。</string>
+    <string name="mexerica_people_save_as_new">另存为新联系人</string>
+    <string name="mexerica_people_history_conflict">此联系人已在其他位置更改。您的内容已保留——请再次轻点“添加”。</string>
+    <string name="mexerica_limit_exceeded">超出字数限制 (%1$d/%2$d)</string>
+    <string name="mexerica_mcp_section_title">官方 MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP 暂不可用</string>
+    <string name="mexerica_mcp_unavailable_body">此工作区尚未开启官方 MCP 连接。</string>
+    <string name="mexerica_mcp_open_plugins">打开 Mexerica Plugins</string>
 </resources>

@@ -88,7 +88,7 @@ fun MexericaHomeOverlays(
         onPeople = { home.accountOpen = false; home.peopleOpen = true }.takeIf { aiAllowed && home.teamId != null },
         onTower = { home.accountOpen = false; home.towerOpen = true }.takeIf { aiAllowed && home.teamId != null },
         onVault = { home.accountOpen = false; home.vaultOpen = true },
-        onMcp = actions.onPlugins?.let { open -> { home.accountOpen = false; open() } },
+        onMcp = { home.accountOpen = false; home.mcpOpen = true }.takeIf { aiAllowed && home.teamId != null },
     )
 
     if (home.accountOpen) {
@@ -118,6 +118,15 @@ fun MexericaHomeOverlays(
         }
     }
     val teamId = home.teamId
+    if (home.mcpOpen && aiAllowed && teamId != null) {
+        ai.nuphos.android.mexerica.officialmcp.MexericaMcpPage(
+            token = home.token,
+            teamId = teamId,
+            userId = user.id,
+            openPlugins = { home.pluginsOpen = true },
+            onBack = { home.mcpOpen = false },
+        )
+    }
     if (home.notesOpen && aiAllowed && teamId != null) {
         ai.nuphos.android.mexerica.notes.MexericaNotesPage(
             token = home.token,

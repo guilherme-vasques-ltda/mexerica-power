@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">ยังไม่มีคำขอที่มอบหมายหรือการอนุมัติที่รอคุณอยู่ตอนนี้</string>
     <string name="mexerica_tower_unavailable_title">หอควบคุมยังไม่พร้อมใช้งาน</string>
     <string name="mexerica_tower_unavailable_body">พื้นที่ทำงานนี้ยังไม่ได้เปิดใช้งานหอควบคุมของ Berga</string>
+    <string name="mexerica_tower_load_error">ไม่สามารถโหลดหอควบคุมได้</string>
+    <string name="mexerica_tower_refresh_error">ไม่สามารถรีเฟรชหอควบคุมได้ กำลังแสดงรายการที่โหลดล่าสุด</string>
+    <string name="mexerica_tower_first_page">กำลังแสดงรายการหน้าแรก</string>
+    <string name="mexerica_saved_refresh_error">บันทึกแล้ว แต่รีเฟรชรายการไม่สำเร็จ ดึงลงเพื่อรีเฟรช</string>
+    <string name="mexerica_load_latest">โหลดเวอร์ชันล่าสุด</string>
+    <string name="mexerica_save_mine">บันทึกเวอร์ชันของฉัน</string>
+    <string name="mexerica_notes_conflict_draft">โน้ตนี้ถูกแก้ไขจากที่อื่น ร่างของคุณยังอยู่ — เลือกวิธีดำเนินการต่อ</string>
+    <string name="mexerica_notes_gone_draft">โน้ตนี้ถูกลบจากที่อื่นแล้ว ร่างของคุณยังอยู่ที่นี่</string>
+    <string name="mexerica_notes_save_as_new">บันทึกเป็นโน้ตใหม่</string>
+    <string name="mexerica_people_conflict_draft">รายชื่อนี้ถูกแก้ไขจากที่อื่น ร่างของคุณยังอยู่ — เลือกวิธีดำเนินการต่อ</string>
+    <string name="mexerica_people_gone_draft">รายชื่อนี้ถูกลบจากที่อื่นแล้ว ร่างของคุณยังอยู่ที่นี่</string>
+    <string name="mexerica_people_save_as_new">บันทึกเป็นรายชื่อใหม่</string>
+    <string name="mexerica_people_history_conflict">รายชื่อนี้ถูกแก้ไขจากที่อื่น ข้อความของคุณยังอยู่ — แตะเพิ่มอีกครั้ง</string>
+    <string name="mexerica_limit_exceeded">ยาวเกินไป (%1$d/%2$d ตัวอักษร)</string>
+    <string name="mexerica_mcp_section_title">MCP อย่างเป็นทางการ</string>
+    <string name="mexerica_mcp_unavailable_title">MCP ยังไม่พร้อมใช้งาน</string>
+    <string name="mexerica_mcp_unavailable_body">พื้นที่ทำงานนี้ยังไม่ได้เปิดการเชื่อมต่อ MCP อย่างเป็นทางการ</string>
+    <string name="mexerica_mcp_open_plugins">เปิด Mexerica Plugins</string>
 </resources>

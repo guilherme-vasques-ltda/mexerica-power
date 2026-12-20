@@ -1,5 +1,43 @@
 import Foundation
 
+enum MexericaPeopleLimits {
+    static let maxName = 120
+    static let maxRelation = 60
+    static let maxContact = 200
+    static let maxNotes = 4_000
+    static let maxLogText = 400
+    static let maxLogEntries = 30
+
+    enum Problem: Equatable, Sendable {
+        case emptyName
+        case nameTooLong(Int)
+        case relationTooLong(Int)
+        case contactTooLong(Int)
+        case notesTooLong(Int)
+        case emptyHistory
+        case historyTooLong(Int)
+    }
+
+    static func validatePerson(name: String, relation: String, contact: String, notes: String) -> Problem? {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedRelation = relation.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedContact = contact.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedName.isEmpty { return .emptyName }
+        if trimmedName.count > maxName { return .nameTooLong(trimmedName.count) }
+        if trimmedRelation.count > maxRelation { return .relationTooLong(trimmedRelation.count) }
+        if trimmedContact.count > maxContact { return .contactTooLong(trimmedContact.count) }
+        if notes.count > maxNotes { return .notesTooLong(notes.count) }
+        return nil
+    }
+
+    static func validateHistory(_ text: String) -> Problem? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return .emptyHistory }
+        if trimmed.count > maxLogText { return .historyTooLong(trimmed.count) }
+        return nil
+    }
+}
+
 struct MexericaPeopleCapabilities: Equatable, Sendable {
     let teamName: String?
     let extras: Bool
@@ -12,6 +50,18 @@ struct MexericaPersonDate: Identifiable, Codable, Equatable, Hashable, Sendable 
     let month: Int
     let day: Int
     let year: Int?
+
+    private enum CodingKeys: String, CodingKey { case id, label, month, day, year }
+
+    /// The personal-people schema requires `"year": null` explicitly (not omitted) when unknown.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(label, forKey: .label)
+        try c.encode(month, forKey: .month)
+        try c.encode(day, forKey: .day)
+        try c.encode(year, forKey: .year)
+    }
 }
 
 struct MexericaPersonRoutine: Identifiable, Codable, Equatable, Hashable, Sendable {
@@ -22,6 +72,20 @@ struct MexericaPersonRoutine: Identifiable, Codable, Equatable, Hashable, Sendab
     let start: String
     let lastDone: String?
     let paused: Bool
+
+    private enum CodingKeys: String, CodingKey { case id, label, unit, every, start, lastDone, paused }
+
+    /// The personal-people schema requires `"lastDone": null` explicitly (not omitted) when never done.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(label, forKey: .label)
+        try c.encode(unit, forKey: .unit)
+        try c.encode(every, forKey: .every)
+        try c.encode(start, forKey: .start)
+        try c.encode(lastDone, forKey: .lastDone)
+        try c.encode(paused, forKey: .paused)
+    }
 }
 
 struct MexericaPersonLogEntry: Identifiable, Codable, Equatable, Hashable, Sendable {
@@ -29,6 +93,17 @@ struct MexericaPersonLogEntry: Identifiable, Codable, Equatable, Hashable, Senda
     let at: String
     let text: String
     let sessionId: String?
+
+    private enum CodingKeys: String, CodingKey { case id, at, text, sessionId }
+
+    /// `sessionId` is optional (omitted when nil, never null).
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(at, forKey: .at)
+        try c.encode(text, forKey: .text)
+        try c.encodeIfPresent(sessionId, forKey: .sessionId)
+    }
 }
 
 struct MexericaPerson: Identifiable, Equatable, Hashable, Sendable, Decodable {
@@ -87,7 +162,7 @@ struct MexericaPeopleSnapshot: Equatable, Sendable, Decodable {
     let people: [MexericaPerson]
 }
 
-struct MexericaPersonFields: Encodable, Sendable {
+struct MexericaPersonFields: Encodable, Equatable, Sendable {
     var name: String
     var relation: String
     var notes: String
@@ -95,6 +170,22 @@ struct MexericaPersonFields: Encodable, Sendable {
     var dates: [MexericaPersonDate]
     var routines: [MexericaPersonRoutine]
     var log: [MexericaPersonLogEntry]?
+
+    private enum CodingKeys: String, CodingKey {
+        case name, relation, notes, contact, dates, routines, log
+    }
+
+    /// `contact` and `log` are optional keys in the strict schema: omit when nil.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(name, forKey: .name)
+        try c.encode(relation, forKey: .relation)
+        try c.encode(notes, forKey: .notes)
+        try c.encodeIfPresent(contact, forKey: .contact)
+        try c.encode(dates, forKey: .dates)
+        try c.encode(routines, forKey: .routines)
+        try c.encodeIfPresent(log, forKey: .log)
+    }
 }
 
 enum MexericaPeopleError: Error, Equatable {
@@ -117,8 +208,33 @@ struct MexericaPeopleAPI: Sendable {
         return "\(ms)-\(UUID().uuidString.lowercased())"
     }
 
-    func capability() async -> MexericaPeopleCapabilities? {
-        guard !token.isEmpty, !teamId.isEmpty, !userId.isEmpty else { return nil }
+    struct CreateBody: Encodable, Sendable {
+        let kind = "person.create"
+        let id: String
+        let opId: String
+        let fields: MexericaPersonFields
+    }
+
+    struct EditBody: Encodable, Sendable {
+        let kind = "person.edit"
+        let id: String
+        let opId: String
+        let baseRev: Int
+        let fields: MexericaPersonFields
+    }
+
+    struct DeleteBody: Encodable, Sendable {
+        let kind = "person.delete"
+        let id: String
+        let opId: String
+        let baseRev: Int
+    }
+
+    /// Distinguishes server unavailability (403/404/unsupported) from network/5xx errors.
+    func capability() async throws -> MexericaPeopleCapabilities {
+        guard !token.isEmpty, !teamId.isEmpty, !userId.isEmpty else {
+            throw MexericaPeopleError.unavailable
+        }
         struct Wire: Decodable {
             let personalPeople: Bool?
             let version: Int?
@@ -126,12 +242,10 @@ struct MexericaPeopleAPI: Sendable {
             let personLog: Int?
             let teamName: String?
         }
-        guard let data = try? await AgentChatAPI.send(
-            "GET", "\(base)/capability", token: token, body: Optional<Int>.none, timeout: 15, headers: headers
-        ),
-              let wire = try? JSONDecoder().decode(Wire.self, from: data),
+        let data = try await send("GET", "capability", body: Optional<Int>.none, timeout: 15)
+        guard let wire = try? JSONDecoder().decode(Wire.self, from: data),
               wire.personalPeople == true, wire.version == 1 else {
-            return nil
+            throw MexericaPeopleError.unavailable
         }
         return MexericaPeopleCapabilities(
             teamName: wire.teamName,
@@ -145,40 +259,21 @@ struct MexericaPeopleAPI: Sendable {
         return try JSONDecoder().decode(MexericaPeopleSnapshot.self, from: data)
     }
 
-    func create(id: String, fields: MexericaPersonFields) async throws {
-        struct Body: Encodable {
-            let kind = "person.create"
-            let id: String
-            let opId: String
-            let fields: MexericaPersonFields
-        }
-        _ = try await send("POST", "apply", body: Body(id: id, opId: Self.newOpId(), fields: fields))
+    func create(id: String, opId: String, fields: MexericaPersonFields) async throws {
+        _ = try await send("POST", "apply", body: CreateBody(id: id, opId: opId, fields: fields))
     }
 
-    func edit(id: String, baseRev: Int, fields: MexericaPersonFields) async throws {
-        struct Body: Encodable {
-            let kind = "person.edit"
-            let id: String
-            let opId: String
-            let baseRev: Int
-            let fields: MexericaPersonFields
-        }
-        _ = try await send("POST", "apply", body: Body(id: id, opId: Self.newOpId(), baseRev: baseRev, fields: fields))
+    func edit(id: String, opId: String, baseRev: Int, fields: MexericaPersonFields) async throws {
+        _ = try await send("POST", "apply", body: EditBody(id: id, opId: opId, baseRev: baseRev, fields: fields))
     }
 
-    func delete(id: String, baseRev: Int) async throws {
-        struct Body: Encodable {
-            let kind = "person.delete"
-            let id: String
-            let opId: String
-            let baseRev: Int
-        }
-        _ = try await send("POST", "apply", body: Body(id: id, opId: Self.newOpId(), baseRev: baseRev))
+    func delete(id: String, opId: String, baseRev: Int) async throws {
+        _ = try await send("POST", "apply", body: DeleteBody(id: id, opId: opId, baseRev: baseRev))
     }
 
-    private func send<B: Encodable>(_ method: String, _ route: String, body: B?) async throws -> Data {
+    private func send<B: Encodable>(_ method: String, _ route: String, body: B?, timeout: TimeInterval = 20) async throws -> Data {
         do {
-            return try await AgentChatAPI.send(method, "\(base)/\(route)", token: token, body: body, timeout: 20, headers: headers)
+            return try await AgentChatAPI.send(method, "\(base)/\(route)", token: token, body: body, timeout: timeout, headers: headers)
         } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 403 || status == 404 {
             throw MexericaPeopleError.unavailable
         } catch AgentChatAPI.Conflict.other(let code, let message, let status) where status == 409 {

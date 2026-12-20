@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">Сейчас нет порученных задач или запросов на одобрение.</string>
     <string name="mexerica_tower_unavailable_title">Центр управления пока недоступен</string>
     <string name="mexerica_tower_unavailable_body">В этом рабочем пространстве Центр управления Berga ещё не включён.</string>
+    <string name="mexerica_tower_load_error">Не удалось загрузить Центр управления.</string>
+    <string name="mexerica_tower_refresh_error">Не удалось обновить Центр управления. Показаны последние загруженные элементы.</string>
+    <string name="mexerica_tower_first_page">Показана первая страница элементов.</string>
+    <string name="mexerica_saved_refresh_error">Сохранено, но не удалось обновить список. Потяните для обновления.</string>
+    <string name="mexerica_load_latest">Загрузить последнюю версию</string>
+    <string name="mexerica_save_mine">Сохранить мою версию</string>
+    <string name="mexerica_notes_conflict_draft">Эта заметка изменена в другом месте. Черновик сохранён — выберите действие.</string>
+    <string name="mexerica_notes_gone_draft">Эта заметка удалена в другом месте. Ваш черновик всё ещё здесь.</string>
+    <string name="mexerica_notes_save_as_new">Сохранить как новую заметку</string>
+    <string name="mexerica_people_conflict_draft">Этот контакт изменён в другом месте. Черновик сохранён — выберите действие.</string>
+    <string name="mexerica_people_gone_draft">Этот контакт удалён в другом месте. Ваш черновик всё ещё здесь.</string>
+    <string name="mexerica_people_save_as_new">Сохранить как новый контакт</string>
+    <string name="mexerica_people_history_conflict">Этот контакт изменён в другом месте. Текст сохранён — нажмите «Добавить» ещё раз.</string>
+    <string name="mexerica_limit_exceeded">Слишком длинно (%1$d/%2$d симв.)</string>
+    <string name="mexerica_mcp_section_title">Официальные MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP пока недоступен</string>
+    <string name="mexerica_mcp_unavailable_body">В этом пространстве ещё не включены официальные подключения MCP.</string>
+    <string name="mexerica_mcp_open_plugins">Открыть Mexerica Plugins</string>
 </resources>

@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">Brak zleconych zadań ani zatwierdzeń oczekujących na Ciebie.</string>
     <string name="mexerica_tower_unavailable_title">Wieża kontroli nie jest jeszcze dostępna</string>
     <string name="mexerica_tower_unavailable_body">Ta przestrzeń nie ma jeszcze włączonej Wieży kontroli Berga.</string>
+    <string name="mexerica_tower_load_error">Nie udało się wczytać Wieży kontroli.</string>
+    <string name="mexerica_tower_refresh_error">Nie udało się odświeżyć Wieży kontroli. Pokazywanie ostatnio pobranych elementów.</string>
+    <string name="mexerica_tower_first_page">Wyświetlanie pierwszej strony elementów.</string>
+    <string name="mexerica_saved_refresh_error">Zapisano, ale nie udało się odświeżyć listy. Pociągnij, aby odświeżyć.</string>
+    <string name="mexerica_load_latest">Wczytaj najnowszą wersję</string>
+    <string name="mexerica_save_mine">Zapisz moją wersję</string>
+    <string name="mexerica_notes_conflict_draft">Ta notatka została zmieniona gdzie indziej. Twój szkic jest zachowany — wybierz, jak kontynuować.</string>
+    <string name="mexerica_notes_gone_draft">Ta notatka została usunięta gdzie indziej. Twój szkic nadal tu jest.</string>
+    <string name="mexerica_notes_save_as_new">Zapisz jako nową notatkę</string>
+    <string name="mexerica_people_conflict_draft">Ten kontakt został zmieniony gdzie indziej. Twój szkic jest zachowany — wybierz, jak kontynuować.</string>
+    <string name="mexerica_people_gone_draft">Ten kontakt został usunięty gdzie indziej. Twój szkic nadal tu jest.</string>
+    <string name="mexerica_people_save_as_new">Zapisz jako nowy kontakt</string>
+    <string name="mexerica_people_history_conflict">Ten kontakt został zmieniony gdzie indziej. Twój tekst został zachowany — kliknij Dodaj ponownie.</string>
+    <string name="mexerica_limit_exceeded">Za długie (%1$d/%2$d znaków)</string>
+    <string name="mexerica_mcp_section_title">Oficjalne MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP nie jest jeszcze dostępne</string>
+    <string name="mexerica_mcp_unavailable_body">Ten obszar roboczy nie ma jeszcze włączonych oficjalnych połączeń MCP.</string>
+    <string name="mexerica_mcp_open_plugins">Otwórz Mexerica Plugins</string>
 </resources>

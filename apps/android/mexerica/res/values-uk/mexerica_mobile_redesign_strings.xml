@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">Зараз немає доручених запитів або схвалень, що чекають на вас.</string>
     <string name="mexerica_tower_unavailable_title">Центр керування ще недоступний</string>
     <string name="mexerica_tower_unavailable_body">У цьому просторі Центр керування Berga ще не ввімкнено.</string>
+    <string name="mexerica_tower_load_error">Не вдалося завантажити Центр керування.</string>
+    <string name="mexerica_tower_refresh_error">Не вдалося оновити Центр керування. Показано останні завантажені елементи.</string>
+    <string name="mexerica_tower_first_page">Показано першу сторінку елементів.</string>
+    <string name="mexerica_saved_refresh_error">Збережено, але не вдалося оновити список. Потягніть для оновлення.</string>
+    <string name="mexerica_load_latest">Завантажити останню версію</string>
+    <string name="mexerica_save_mine">Зберегти мою версію</string>
+    <string name="mexerica_notes_conflict_draft">Цю нотатку змінено в іншому місці. Вашу чернетку збережено — оберіть, як продовжити.</string>
+    <string name="mexerica_notes_gone_draft">Цю нотатку видалено в іншому місці. Ваша чернетка все ще тут.</string>
+    <string name="mexerica_notes_save_as_new">Зберегти як нову нотатку</string>
+    <string name="mexerica_people_conflict_draft">Цей контакт змінено в іншому місці. Вашу чернетку збережено — оберіть, як продовжити.</string>
+    <string name="mexerica_people_gone_draft">Цей контакт видалено в іншому місці. Ваша чернетка все ще тут.</string>
+    <string name="mexerica_people_save_as_new">Зберегти як новий контакт</string>
+    <string name="mexerica_people_history_conflict">Цей контакт змінено в іншому місці. Ваш текст збережено — натисніть «Додати» ще раз.</string>
+    <string name="mexerica_limit_exceeded">Занадто довго (%1$d/%2$d симв.)</string>
+    <string name="mexerica_mcp_section_title">Офіційні MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP ще недоступний</string>
+    <string name="mexerica_mcp_unavailable_body">У цьому просторі ще не ввімкнено офіційні підключення MCP.</string>
+    <string name="mexerica_mcp_open_plugins">Відкрити Mexerica Plugins</string>
 </resources>

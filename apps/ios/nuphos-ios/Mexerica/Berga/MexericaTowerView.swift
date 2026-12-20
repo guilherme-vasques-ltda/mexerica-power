@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Dedicated native Control Tower screen reachable from the Atalhos drawer ("Torre") and Berga.
-/// Reuses `MexericaBergaStore` & `MexericaBergaAPI` over `/teams/:teamId/berga/tower`.
+/// Reuses `MexericaBergaStore`, `BergaRequestCard` (with Stop/Resume confirmations), and
+/// `.mexericaBerga` overlays (specialist creation confirmation, failures and notices).
 struct MexericaTowerView: View {
     let token: String
     let teamId: String
@@ -10,6 +11,7 @@ struct MexericaTowerView: View {
 
     @State private var berga = MexericaBergaStore()
     @State private var loaded = false
+    @State private var refreshing = false
 
     var body: some View {
         NavigationStack {
@@ -53,8 +55,31 @@ struct MexericaTowerView: View {
                     }
                     .accessibilityLabel("Close")
                 }
+                if loaded && berga.enabled {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            Task {
+                                refreshing = true
+                                await berga.refresh()
+                                refreshing = false
+                            }
+                        } label: {
+                            if refreshing {
+                                ProgressView().controlSize(.small).frame(width: 44, height: 44)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Theme.heading)
+                                    .frame(width: 44, height: 44)
+                            }
+                        }
+                        .disabled(refreshing)
+                        .accessibilityLabel("Refresh")
+                    }
+                }
             }
             .task(id: teamId) {
+                loaded = false
                 berga.use(MexericaBergaAPI(token: token, teamId: teamId), scope: "\(teamId)\u{0}\(token)")
                 await berga.refresh()
                 loaded = true
@@ -69,7 +94,6 @@ struct MexericaTowerView: View {
     private var towerBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                // Hero header card for Berga + live summary counts
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         Image("mexeriquinha-berga")
@@ -107,6 +131,20 @@ struct MexericaTowerView: View {
                 }
                 .padding(16)
                 .raisedCard(cornerRadius: 16)
+
+                if berga.lastReadFailed && berga.waiting.hasContent {
+                    HStack(spacing: 10) {
+                        Text("Couldn't refresh Control Tower. Showing the last loaded items.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.attention)
+                        Spacer(minLength: 4)
+                        Button("Try again") { Task { await berga.refresh() } }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.link)
+                    }
+                    .padding(12)
+                    .raisedCard(cornerRadius: 12)
+                }
 
                 if !berga.waiting.proposals.isEmpty {
                     sectionTitle("Proposals", count: berga.waiting.proposals.count)
@@ -147,11 +185,32 @@ struct MexericaTowerView: View {
                 if !berga.waiting.requests.isEmpty {
                     sectionTitle("Delegated requests", count: berga.waiting.requests.count)
                     ForEach(berga.waiting.requests) { request in
-                        requestCard(request)
+                        BergaRequestCard(request: request, berga: berga)
+                            .padding(14)
+                            .raisedCard(cornerRadius: 14)
                     }
                 }
 
-                if !berga.waiting.hasContent {
+                if berga.waiting.hasMore {
+                    Text("Showing the first page of items.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.muted)
+                        .padding(.horizontal, 4)
+                }
+
+                if berga.lastReadFailed && !berga.waiting.hasContent {
+                    VStack(spacing: 12) {
+                        MexericaIcon("tower", size: 32)
+                            .foregroundStyle(Theme.muted)
+                        Text("Couldn't load Control Tower.")
+                            .font(.headline)
+                            .foregroundStyle(Theme.heading)
+                        Button("Try again") { Task { await berga.refresh() } }
+                            .prominentButton()
+                    }
+                    .padding(28)
+                    .frame(maxWidth: .infinity)
+                } else if !berga.waiting.hasContent {
                     VStack(spacing: 10) {
                         MexericaIcon("tower", size: 32)
                             .foregroundStyle(Theme.muted)
@@ -174,6 +233,9 @@ struct MexericaTowerView: View {
     }
 
     private var summaryLine: String {
+        if berga.lastReadFailed && !berga.waiting.hasContent {
+            return String(localized: "Couldn't load Control Tower.")
+        }
         var parts: [String] = []
         if berga.waiting.count > 0 {
             parts.append(String(localized: "\(berga.waiting.count) waiting for you"))
@@ -247,52 +309,6 @@ struct MexericaTowerView: View {
                 .foregroundStyle(Theme.link)
                 .padding(.top, 2)
             }
-        }
-        .padding(14)
-        .raisedCard(cornerRadius: 14)
-    }
-
-    private func requestCard(_ request: BergaRequest) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(request.title.isEmpty ? String(localized: "Untitled") : request.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.heading)
-                    .lineLimit(2)
-                Spacer(minLength: 8)
-                Text("\(request.done)/\(request.total)")
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Theme.sunken, in: Capsule())
-            }
-            HStack(spacing: 8) {
-                if request.allows(.pause) {
-                    Button("Pause next steps") {
-                        Task { await berga.change(request, action: .pause) }
-                    }
-                    .prominentButton()
-                }
-                if request.allows(.resume) {
-                    Button("Resume request") {
-                        Task { await berga.change(request, action: .resume) }
-                    }
-                    .prominentButton()
-                }
-                if request.allows(.stop) {
-                    Button("Stop", role: .destructive) {
-                        Task { await berga.change(request, action: .stop) }
-                    }
-                    .font(.callout.weight(.medium))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .foregroundStyle(Theme.danger)
-                    .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .buttonStyle(.plain)
-                }
-            }
-            .disabled(berga.changing)
         }
         .padding(14)
         .raisedCard(cornerRadius: 14)

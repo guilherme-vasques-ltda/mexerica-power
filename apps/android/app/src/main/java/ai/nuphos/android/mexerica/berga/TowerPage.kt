@@ -23,10 +23,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,8 +53,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * Dedicated native Material 3 Control Tower page for Berga (`/teams/:teamId/berga/tower`),
- * opened from the Atalhos drawer ("Torre") or Berga's row.
+ * Dedicated native Material 3 Control Tower page for Berga (`/teams/:teamId/berga/tower`).
+ * Reuses [BergaOverlays] (specialist confirmation, failures and notices) and [BergaRequestCard]
+ * (Stop/Resume confirmation dialogs with full consequences).
  */
 @Composable
 fun MexericaTowerPage(
@@ -64,6 +68,8 @@ fun MexericaTowerPage(
         BergaState(teamId.takeIf { token.isNotEmpty() }?.let { BergaApi(token, it) })
     }
     var loaded by remember(state) { mutableStateOf(false) }
+    var refreshing by remember(state) { mutableStateOf(false) }
+    var notice by remember(state) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(state) {
@@ -71,10 +77,39 @@ fun MexericaTowerPage(
         loaded = true
     }
 
+    BergaOverlays(
+        berga = state,
+        openSession = { sessionId ->
+            onBack()
+            openSession(sessionId)
+        },
+        showNotice = { notice = it },
+    )
+
     PushedPage(
         title = stringResource(R.string.mexerica_tower_title),
         onBack = onBack,
         titleTag = "mexerica-tower-title",
+        actions = if (loaded && state.enabled) {
+            {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            refreshing = true
+                            state.refresh()
+                            refreshing = false
+                        }
+                    },
+                    enabled = !refreshing,
+                ) {
+                    if (refreshing) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.try_again))
+                    }
+                }
+            }
+        } else null,
     ) {
         when {
             !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -98,6 +133,21 @@ fun MexericaTowerPage(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                notice?.let { message ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(message, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { notice = null }) { Text(stringResource(R.string.mexerica_berga_ok)) }
+                        }
+                    }
+                }
+
                 // Berga hero + live status card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -106,16 +156,16 @@ fun MexericaTowerPage(
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Berga", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            val subtitle = if (state.waiting.count > 0) {
-                                stringResource(R.string.mexerica_tower_waiting_count, state.waiting.count)
-                            } else {
-                                stringResource(R.string.mexerica_tower_subtitle)
+                            Text(BERGA_NAME, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            val subtitle = when {
+                                state.lastReadFailed && !state.waiting.hasContent -> stringResource(R.string.mexerica_tower_load_error)
+                                state.waiting.count > 0 -> stringResource(R.string.mexerica_tower_waiting_count, state.waiting.count)
+                                else -> stringResource(R.string.mexerica_tower_subtitle)
                             }
                             Text(
                                 subtitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (state.waiting.count > 0) LocalAttention.current else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (state.waiting.count > 0 || state.lastReadFailed) LocalAttention.current else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Button(
@@ -136,6 +186,29 @@ fun MexericaTowerPage(
                     }
                 }
 
+                if (state.lastReadFailed && state.waiting.hasContent) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.mexerica_tower_refresh_error),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocalAttention.current,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { scope.launch { state.refresh() } }) {
+                                Text(stringResource(R.string.try_again))
+                            }
+                        }
+                    }
+                }
+
                 if (state.waiting.proposals.isNotEmpty()) {
                     TowerSectionHeader(stringResource(R.string.mexerica_tower_proposals), state.waiting.proposals.size)
                     state.waiting.proposals.forEach { proposal ->
@@ -145,7 +218,16 @@ fun MexericaTowerPage(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(proposal.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    stringResource(if (proposal.handoff) R.string.mexerica_berga_handoff_kind else R.string.mexerica_berga_specialist_kind),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    if (proposal.handoff) stringResource(R.string.mexerica_berga_pass_to, proposal.name) else proposal.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
                                 if (proposal.role.isNotBlank()) {
                                     Text(proposal.role, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -159,12 +241,25 @@ fun MexericaTowerPage(
                                         Text(stringResource(R.string.mexerica_not_now))
                                     }
                                     Button(
-                                        onClick = { scope.launch { state.answer(proposal, accept = true) } },
+                                        onClick = {
+                                            if (proposal.handoff) {
+                                                scope.launch { state.answer(proposal, accept = true) }
+                                            } else {
+                                                state.confirming = proposal
+                                            }
+                                        },
                                         enabled = state.answering == null,
                                         shape = NuphosRadius.button,
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                     ) {
-                                        Text(stringResource(R.string.mexerica_approve))
+                                        Text(
+                                            stringResource(
+                                                if (proposal.handoff) R.string.mexerica_berga_approve_handoff
+                                                else R.string.mexerica_berga_create_without,
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
                                 }
                                 proposal.originSessionId?.let { origin ->
@@ -212,62 +307,36 @@ fun MexericaTowerPage(
                 if (state.waiting.requests.isNotEmpty()) {
                     TowerSectionHeader(stringResource(R.string.mexerica_tower_delegated), state.waiting.requests.size)
                     state.waiting.requests.forEach { request ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        request.title.ifBlank { stringResource(R.string.mexerica_untitled) },
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
-                                        Text("${request.done}/${request.total}", style = MaterialTheme.typography.labelSmall,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
-                                    }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (request.allows(BergaAction.Pause)) {
-                                        Button(
-                                            onClick = { scope.launch { state.change(request, BergaAction.Pause) } },
-                                            enabled = !state.changing,
-                                            shape = NuphosRadius.button,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text(stringResource(R.string.mexerica_tower_pause))
-                                        }
-                                    }
-                                    if (request.allows(BergaAction.Resume)) {
-                                        Button(
-                                            onClick = { scope.launch { state.change(request, BergaAction.Resume) } },
-                                            enabled = !state.changing,
-                                            shape = NuphosRadius.button,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text(stringResource(R.string.mexerica_tower_resume))
-                                        }
-                                    }
-                                    if (request.allows(BergaAction.Stop)) {
-                                        FilledTonalButton(
-                                            onClick = { scope.launch { state.change(request, BergaAction.Stop) } },
-                                            enabled = !state.changing,
-                                            shape = NuphosRadius.button,
-                                            modifier = Modifier.heightIn(min = 48.dp),
-                                        ) {
-                                            Text(stringResource(R.string.mexerica_tower_stop), color = MaterialTheme.colorScheme.error)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        BergaRequestCard(
+                            request = request,
+                            busy = state.changing,
+                            change = { req, action -> scope.launch { state.change(req, action) } },
+                        )
                     }
                 }
 
-                if (!state.waiting.hasContent) {
+                if (state.waiting.hasMore) {
+                    Text(
+                        stringResource(R.string.mexerica_tower_first_page),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+
+                if (state.lastReadFailed && !state.waiting.hasContent) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.mexerica_home_tower), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.mexerica_tower_load_error), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                        Button(onClick = { scope.launch { state.refresh() } }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.try_again))
+                        }
+                    }
+                } else if (!state.waiting.hasContent) {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

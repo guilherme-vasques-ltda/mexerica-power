@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// Compact iOS 26 Liquid Glass bottom dock (with iOS 18 `.regularMaterial` fallback):
-/// slim 44 pt capsule (`Agents · Tasks · Inbox · Account`) beside a separated circular Search lens.
+/// 50 pt capsule giving each item a full 44 pt touch target (`Agents · Tasks · Inbox · Account`)
+/// beside a separated circular Search lens.
 struct MexericaHomeBar: View {
     let page: HomePage
     let user: NuphosUser
     let inboxCount: Int
     let select: (HomePage) -> Void
     @Environment(MexericaHome.self) private var home
-    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 44
+    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 50
 
     var body: some View {
         HStack(spacing: 8) {

@@ -18,6 +18,7 @@ import ai.nuphos.android.ui.theme.LocalDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,7 +73,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -697,7 +701,46 @@ fun HomeScreen(
                 ai.nuphos.android.mexerica.home.rememberSearchActions(nav, store, mexericaHome) { selectPage(it) }, Modifier.weight(1f))
             else AnimatedContent(current, modifier = Modifier.weight(1f), label = "page") { dest ->
                 when (dest) {
-                    HomePage.Chats -> CompositionLocalProvider(ai.nuphos.android.mexerica.home.LocalMexericaHome provides mexericaHome) { ai.nuphos.android.ui.chats.ChatsPage(nav, selectedSessionId, active = listVisible) }
+                    HomePage.Chats -> {
+                        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                        Box(
+                            Modifier.fillMaxSize().pointerInput(isRtl, mexericaHome.searchOpen, mexericaHome.drawerOpen) {
+                                var dragTotal = 0f
+                                var validEdge = false
+                                detectHorizontalDragGestures(
+                                    onDragStart = { offset ->
+                                        dragTotal = 0f
+                                        val edgePx = 24.dp.toPx()
+                                        val maxStartPx = 120.dp.toPx()
+                                        val fromLeading = if (isRtl) size.width - offset.x else offset.x
+                                        validEdge = fromLeading in edgePx..maxStartPx
+                                    },
+                                    onHorizontalDrag = { _, dragAmount ->
+                                        if (validEdge) dragTotal += dragAmount
+                                    },
+                                    onDragEnd = {
+                                        if (validEdge) {
+                                            val towardContent = if (isRtl) -dragTotal else dragTotal
+                                            if (towardContent > 56.dp.toPx() && !mexericaHome.searchOpen && !mexericaHome.drawerOpen) {
+                                                toolbarFocus.clearFocus()
+                                                mexericaHome.drawerOpen = true
+                                            }
+                                        }
+                                        validEdge = false
+                                        dragTotal = 0f
+                                    },
+                                    onDragCancel = {
+                                        validEdge = false
+                                        dragTotal = 0f
+                                    },
+                                )
+                            },
+                        ) {
+                            CompositionLocalProvider(ai.nuphos.android.mexerica.home.LocalMexericaHome provides mexericaHome) {
+                                ai.nuphos.android.ui.chats.ChatsPage(nav, selectedSessionId, active = listVisible)
+                            }
+                        }
+                    }
                     HomePage.Agent -> CompositionLocalProvider(LocalNewTaskRequest provides { showNewTask = true }) {
                         ai.nuphos.android.mexerica.home.MexericaTasks(mexericaHome, store.botsList, openConversation = { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }) {
                         AgentPage(nav = nav, selectedSessionId = selectedSessionId)

@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">No delegated requests or approvals waiting for you right now.</string>
     <string name="mexerica_tower_unavailable_title">Control Tower not available yet</string>
     <string name="mexerica_tower_unavailable_body">This workspace doesn\'t have Berga\'s Control Tower turned on yet.</string>
+    <string name="mexerica_tower_load_error">Couldn\'t load Control Tower.</string>
+    <string name="mexerica_tower_refresh_error">Couldn\'t refresh Control Tower. Showing the last loaded items.</string>
+    <string name="mexerica_tower_first_page">Showing the first page of items.</string>
+    <string name="mexerica_saved_refresh_error">Saved, but couldn\'t refresh the list. Pull to refresh.</string>
+    <string name="mexerica_load_latest">Load latest version</string>
+    <string name="mexerica_save_mine">Save my version</string>
+    <string name="mexerica_notes_conflict_draft">This note changed elsewhere. Your draft is preserved — choose how to continue.</string>
+    <string name="mexerica_notes_gone_draft">This note was removed elsewhere. Your draft is still here.</string>
+    <string name="mexerica_notes_save_as_new">Save as new note</string>
+    <string name="mexerica_people_conflict_draft">This contact changed elsewhere. Your draft is preserved — choose how to continue.</string>
+    <string name="mexerica_people_gone_draft">This contact was removed elsewhere. Your draft is still here.</string>
+    <string name="mexerica_people_save_as_new">Save as new contact</string>
+    <string name="mexerica_people_history_conflict">This contact changed elsewhere. Your draft is preserved — tap Add again.</string>
+    <string name="mexerica_limit_exceeded">Too long (%1$d/%2$d characters)</string>
+    <string name="mexerica_mcp_section_title">Official MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP not available yet</string>
+    <string name="mexerica_mcp_unavailable_body">This workspace doesn\'t have official MCP connections turned on yet.</string>
+    <string name="mexerica_mcp_open_plugins">Open Mexerica Plugins</string>
 </resources>

@@ -33,6 +33,7 @@ class MexericaHome(
     var accountOpen by mutableStateOf(false)
     var drawerOpen by mutableStateOf(false)
     var pluginsOpen by mutableStateOf(false)
+    var mcpOpen by mutableStateOf(false)
     var notesOpen by mutableStateOf(false)
     var peopleOpen by mutableStateOf(false)
     var towerOpen by mutableStateOf(false)

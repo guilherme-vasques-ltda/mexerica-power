@@ -6,6 +6,29 @@ import kotlinx.coroutines.CancellationException
 import java.net.URLEncoder
 import java.util.UUID
 
+object NotesLimits {
+    const val MAX_TITLE = 200
+    const val MAX_CATEGORY = 40
+    const val MAX_BODY = 100_000
+
+    sealed interface Problem {
+        data object Empty : Problem
+        data class TitleTooLong(val count: Int) : Problem
+        data class CategoryTooLong(val count: Int) : Problem
+        data class BodyTooLong(val count: Int) : Problem
+    }
+
+    fun validate(title: String, body: String, category: String): Problem? {
+        val trimmedTitle = title.trim()
+        val trimmedCategory = category.trim()
+        if (trimmedTitle.isEmpty() && body.trim().isEmpty()) return Problem.Empty
+        if (trimmedTitle.length > MAX_TITLE) return Problem.TitleTooLong(trimmedTitle.length)
+        if (trimmedCategory.length > MAX_CATEGORY) return Problem.CategoryTooLong(trimmedCategory.length)
+        if (body.length > MAX_BODY) return Problem.BodyTooLong(body.length)
+        return null
+    }
+}
+
 data class NotesCapabilities(val teamName: String?, val extras: Boolean)
 
 data class NoteSummary(
@@ -37,42 +60,61 @@ data class PersonalNote(
 sealed class NotesError(message: String) : Exception(message) {
     data object Unavailable : NotesError("unavailable")
     data object Conflict : NotesError("conflict")
+    data object Gone : NotesError("gone")
     class Failed(msg: String) : NotesError(msg)
 }
 
 /** Talks directly to `/teams/:teamId/personal-notes/v1` with `X-Mexerica-Expected-User`. */
-class NotesApi(private val token: String, private val teamId: String, private val userId: String) {
+class NotesApi(
+    private val teamId: String,
+    private val userId: String,
+    private val transport: suspend (method: String, path: String, body: JsonValue?, headers: Map<String, String>) -> String,
+) {
+    constructor(token: String, teamId: String, userId: String) : this(
+        teamId = teamId,
+        userId = userId,
+        transport = { method, path, body, headers ->
+            AgentChatApi.send(method, path, token, body = body, headers = headers)
+        },
+    )
+
     private val base get() = "teams/${URLEncoder.encode(teamId, "UTF-8")}/personal-notes/v1"
     private val headers get() = mapOf("X-Mexerica-Expected-User" to userId)
 
-    private fun newOpId(): String = "${System.currentTimeMillis()}-${UUID.randomUUID().toString().lowercase()}"
+    companion object {
+        fun newOpId(): String = "${System.currentTimeMillis()}-${UUID.randomUUID().toString().lowercase()}"
+        fun newId(): String = UUID.randomUUID().toString().lowercase()
+    }
 
     private suspend fun call(method: String, route: String, body: JsonValue? = null): JsonValue? = try {
-        val raw = AgentChatApi.send(method, "$base/$route", token, body = body, headers = headers)
+        val raw = transport(method, "$base/$route", body, headers)
         if (raw.isBlank()) null else JsonValue.parse(raw)
     } catch (e: CancellationException) {
         throw e
     } catch (e: AgentChatApi.Conflict.Other) {
         when {
             e.status == 403 || e.status == 404 -> throw NotesError.Unavailable
-            e.status == 409 && (e.code == "personal_notes_conflict" || e.code == "personal_notes_gone") -> throw NotesError.Conflict
+            e.status == 409 && e.code == "personal_notes_conflict" -> throw NotesError.Conflict
+            e.status == 409 && e.code == "personal_notes_gone" -> throw NotesError.Gone
             else -> throw NotesError.Failed(e.serverMessage)
         }
+    } catch (e: NotesError) {
+        throw e
     } catch (e: Exception) {
         throw NotesError.Failed(e.message ?: "error")
     }
 
-    suspend fun capability(): NotesCapabilities? = try {
-        val json = call("GET", "capability") ?: return null
-        if (json["personalNotes"]?.boolValue != true || json["version"]?.numberValue?.toInt() != 1) null
-        else NotesCapabilities(
+    /** Distinguishes server unavailability (403/404/unsupported) from network/5xx failures. */
+    suspend fun capability(): NotesCapabilities {
+        if (teamId.isBlank() || userId.isBlank()) throw NotesError.Unavailable
+        val json = call("GET", "capability") ?: throw NotesError.Unavailable
+        if (json["personalNotes"]?.boolValue != true || json["version"]?.numberValue?.toInt() != 1) {
+            throw NotesError.Unavailable
+        }
+        return NotesCapabilities(
             teamName = json["teamName"]?.stringValue,
             extras = (json["noteExtras"]?.numberValue?.toInt() ?: 0) >= 1,
         )
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
     }
 
     suspend fun list(): List<NoteSummary> {
@@ -90,45 +132,51 @@ class NotesApi(private val token: String, private val teamId: String, private va
         return parseNote(json) ?: throw NotesError.Failed("Invalid note")
     }
 
-    suspend fun create(title: String, body: String, category: String, pinned: Boolean, extras: Boolean) {
+    suspend fun create(id: String, opId: String, title: String, body: String, category: String, pinned: Boolean, extras: Boolean) {
         call(
             "POST",
             "apply",
-            JsonValue.obj(
-                "kind" to JsonValue.Str("note.create"),
-                "id" to JsonValue.Str(UUID.randomUUID().toString().lowercase()),
-                "opId" to JsonValue.Str(newOpId()),
-                "fields" to fieldsJson(title, body, category, "", pinned, false, extras),
-            ),
+            encodeCreate(id, opId, title, body, category, pinned, extras),
         )
     }
 
-    suspend fun edit(existing: PersonalNote, title: String, body: String, category: String, pinned: Boolean, extras: Boolean) {
+    suspend fun edit(existing: PersonalNote, opId: String, title: String, body: String, category: String, pinned: Boolean, extras: Boolean) {
         call(
             "POST",
             "apply",
-            JsonValue.obj(
-                "kind" to JsonValue.Str("note.edit"),
-                "id" to JsonValue.Str(existing.id),
-                "opId" to JsonValue.Str(newOpId()),
-                "baseRev" to JsonValue.Number(existing.rev.toDouble()),
-                "fields" to fieldsJson(title, body, category, existing.color, pinned, existing.archived, extras),
-            ),
+            encodeEdit(existing, opId, title, body, category, pinned, extras),
         )
     }
 
-    suspend fun delete(existing: PersonalNote) {
+    suspend fun delete(existing: PersonalNote, opId: String) {
         call(
             "POST",
             "apply",
             JsonValue.obj(
                 "kind" to JsonValue.Str("note.delete"),
                 "id" to JsonValue.Str(existing.id),
-                "opId" to JsonValue.Str(newOpId()),
+                "opId" to JsonValue.Str(opId),
                 "baseRev" to JsonValue.Number(existing.rev.toDouble()),
             ),
         )
     }
+
+    fun encodeCreate(id: String, opId: String, title: String, body: String, category: String, pinned: Boolean, extras: Boolean): JsonValue =
+        JsonValue.obj(
+            "kind" to JsonValue.Str("note.create"),
+            "id" to JsonValue.Str(id),
+            "opId" to JsonValue.Str(opId),
+            "fields" to fieldsJson(title, body, category, "", pinned, false, extras),
+        )
+
+    fun encodeEdit(existing: PersonalNote, opId: String, title: String, body: String, category: String, pinned: Boolean, extras: Boolean): JsonValue =
+        JsonValue.obj(
+            "kind" to JsonValue.Str("note.edit"),
+            "id" to JsonValue.Str(existing.id),
+            "opId" to JsonValue.Str(opId),
+            "baseRev" to JsonValue.Number(existing.rev.toDouble()),
+            "fields" to fieldsJson(title, body, category, existing.color, pinned, existing.archived, extras),
+        )
 
     private fun fieldsJson(
         title: String,
@@ -140,9 +188,9 @@ class NotesApi(private val token: String, private val teamId: String, private va
         extras: Boolean,
     ): JsonValue = JsonValue.Obj(
         buildMap {
-            put("title", JsonValue.Str(title.trim().take(200)))
+            put("title", JsonValue.Str(title.trim()))
             put("body", JsonValue.Str(body))
-            put("category", JsonValue.Str(category.trim().take(40)))
+            put("category", JsonValue.Str(category.trim()))
             if (extras) {
                 put("color", JsonValue.Str(color))
                 put("pinned", JsonValue.Bool(pinned))

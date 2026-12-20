@@ -45,8 +45,9 @@ struct HomeView: View {
     @State private var inbox: OpenQuestions?
     @State private var openChat: AgentPage.OpenChat?
     /// Sessions, Search, the Agenda and the floating bar (MEP-413).
+    /// Keep the system's vertical side tab rail active on iPhone Duo's folded Cover Display.
     @State private var home = MexericaHome()
-    private var usesMexericaBar: Bool { sizeClass != .regular }
+    private var usesMexericaBar: Bool { sizeClass != .regular && !hasVerticalBar && !coverHeader }
 
     init(user: NuphosUser, firstBotChat: PushTarget? = nil) {
         self.user = user
@@ -95,6 +96,7 @@ struct HomeView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.homeHasVerticalBar) private var hasVerticalBar
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Read the open chat and agent conversation. Here, not on their views:
     /// collapsed, SwiftUI ends a view's appearance while it stays on screen (#1440).
     @State private var chatReader = UUID()
@@ -133,7 +135,8 @@ struct HomeView: View {
                 if !coverHeader {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
-                            withAnimation(.snappy(duration: 0.24)) { home.railOpen = true }
+                            if reduceMotion { home.railOpen = true }
+                            else { withAnimation(.snappy(duration: 0.24)) { home.railOpen = true } }
                         } label: {
                             Image(systemName: "line.3.horizontal")
                                 .font(.system(size: 16, weight: .medium))
@@ -212,6 +215,7 @@ struct HomeView: View {
             .sheet(item: $mexericaSheet) { destination in
                 if let store {
                     mexericaDestinationView(destination, store: store)
+                        .environment(home)
                 }
             }
             .sheet(item: workspaceSheet) { destination in
@@ -479,7 +483,8 @@ struct HomeView: View {
             measured.safeAreaInset(edge: .top) {
                 HStack(spacing: 8) {
                     Button {
-                        withAnimation(.snappy(duration: 0.24)) { home.railOpen = true }
+                        if reduceMotion { home.railOpen = true }
+                        else { withAnimation(.snappy(duration: 0.24)) { home.railOpen = true } }
                     } label: {
                         Image(systemName: "line.3.horizontal")
                             .font(.system(size: 16, weight: .medium))
@@ -621,10 +626,14 @@ struct HomeView: View {
 
     private func openAccount(_ destination: MexericaAccountSheet.Destination) {
         switch destination {
-        case .agenda: home.searchOpen = false; home.tasksView = .agenda; show(.agent)
+        case .agenda:
+            guard home.showsAgenda else { return }
+            home.searchOpen = false
+            home.tasksView = .agenda
+            show(.agent)
         case .runtimes: workspacePage = .runtimes
-        case .plugins, .mcp: workspacePage = .connectors
-        case .notes, .people, .tower, .vault: mexericaSheet = destination
+        case .plugins: workspacePage = .connectors
+        case .mcp, .notes, .people, .tower, .vault: mexericaSheet = destination
         case .switchTeam: showTeamPicker = true
         case .settings: showProfile = true
         case .signOut: session.signOut()
@@ -635,6 +644,12 @@ struct HomeView: View {
     private func mexericaDestinationView(_ destination: MexericaAccountSheet.Destination, store: AgentStore) -> some View {
         let teamId = store.selectedTeam?.id ?? ""
         switch destination {
+        case .mcp:
+            MexericaMcpView(
+                token: store.token,
+                teamId: teamId,
+                openPlugins: { workspacePage = .connectors }
+            ) { mexericaSheet = nil }
         case .notes:
             MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
         case .people:
@@ -642,7 +657,11 @@ struct HomeView: View {
                 token: store.token,
                 teamId: teamId,
                 userId: user.id,
-                openConversation: { sessionId in _ = openListed(sessionId) }
+                openConversation: { sessionId in
+                    if !openListed(sessionId) {
+                        openChat = .init(session: store.session(sessionId: sessionId, title: String(localized: "Conversation")))
+                    }
+                }
             ) { mexericaSheet = nil }
         case .tower:
             MexericaTowerView(

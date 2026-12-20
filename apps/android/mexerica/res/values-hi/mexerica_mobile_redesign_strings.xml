@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">अभी आपके लिए कोई सौंपा गया अनुरोध या स्वीकृति प्रतीक्षारत नहीं है।</string>
     <string name="mexerica_tower_unavailable_title">कंट्रोल टॉवर अभी उपलब्ध नहीं है</string>
     <string name="mexerica_tower_unavailable_body">इस कार्यक्षेत्र में Berga का कंट्रोल टॉवर अभी चालू नहीं है।</string>
+    <string name="mexerica_tower_load_error">कंट्रोल टावर लोड नहीं हो सका।</string>
+    <string name="mexerica_tower_refresh_error">कंट्रोल टावर रीफ़्रेश नहीं हो सका। अंतिम लोड किए गए आइटम दिखाए जा रहे हैं।</string>
+    <string name="mexerica_tower_first_page">आइटम का पहला पेज दिखाया जा रहा है।</string>
+    <string name="mexerica_saved_refresh_error">सहेजा गया, लेकिन सूची रीफ़्रेश नहीं हो सकी। रीफ़्रेश करने के लिए खींचें।</string>
+    <string name="mexerica_load_latest">नवीनतम संस्करण लोड करें</string>
+    <string name="mexerica_save_mine">मेरा संस्करण सहेजें</string>
+    <string name="mexerica_notes_conflict_draft">यह नोट कहीं और बदला गया है। आपका ड्राफ़्ट सुरक्षित है — आगे बढ़ने का तरीका चुनें।</string>
+    <string name="mexerica_notes_gone_draft">यह नोट कहीं और हटा दिया गया है। आपका ड्राफ़्ट अभी भी यहीं है।</string>
+    <string name="mexerica_notes_save_as_new">नए नोट के रूप में सहेजें</string>
+    <string name="mexerica_people_conflict_draft">यह संपर्क कहीं और बदला गया है। आपका ड्राफ़्ट सुरक्षित है — आगे बढ़ने का तरीका चुनें।</string>
+    <string name="mexerica_people_gone_draft">यह संपर्क कहीं और हटा दिया गया है। आपका ड्राफ़्ट अभी भी यहीं है।</string>
+    <string name="mexerica_people_save_as_new">नए संपर्क के रूप में सहेजें</string>
+    <string name="mexerica_people_history_conflict">यह संपर्क कहीं और बदला गया है। आपका टेक्स्ट सुरक्षित है — फिर से जोड़ें पर टैप करें।</string>
+    <string name="mexerica_limit_exceeded">बहुत लंबा (%1$d/%2$d अक्षर)</string>
+    <string name="mexerica_mcp_section_title">आधिकारिक MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP अभी उपलब्ध नहीं है</string>
+    <string name="mexerica_mcp_unavailable_body">इस कार्यक्षेत्र में आधिकारिक MCP कनेक्शन अभी चालू नहीं हैं।</string>
+    <string name="mexerica_mcp_open_plugins">Mexerica Plugins खोलें</string>
 </resources>

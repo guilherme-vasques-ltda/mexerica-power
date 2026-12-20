@@ -1,5 +1,30 @@
 import Foundation
 
+enum MexericaNotesLimits {
+    static let maxTitle = 200
+    static let maxCategory = 40
+    static let maxBody = 100_000
+
+    enum Problem: Equatable, Sendable {
+        case empty
+        case titleTooLong(Int)
+        case categoryTooLong(Int)
+        case bodyTooLong(Int)
+    }
+
+    static func validate(title: String, body: String, category: String) -> Problem? {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedTitle.isEmpty && body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return .empty
+        }
+        if trimmedTitle.count > maxTitle { return .titleTooLong(trimmedTitle.count) }
+        if trimmedCategory.count > maxCategory { return .categoryTooLong(trimmedCategory.count) }
+        if body.count > maxBody { return .bodyTooLong(body.count) }
+        return nil
+    }
+}
+
 struct MexericaNotesCapabilities: Equatable, Sendable {
     let teamName: String?
     let extras: Bool
@@ -101,18 +126,33 @@ struct MexericaNote: Identifiable, Equatable, Sendable, Decodable {
     }
 }
 
-struct MexericaNoteFields: Encodable, Sendable {
+struct MexericaNoteFields: Encodable, Equatable, Sendable {
     var title: String
     var body: String
     var category: String
     var color: String?
     var pinned: Bool?
     var archived: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case title, body, category, color, pinned, archived
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(title, forKey: .title)
+        try c.encode(body, forKey: .body)
+        try c.encode(category, forKey: .category)
+        try c.encodeIfPresent(color, forKey: .color)
+        try c.encodeIfPresent(pinned, forKey: .pinned)
+        try c.encodeIfPresent(archived, forKey: .archived)
+    }
 }
 
 enum MexericaNotesError: Error, Equatable {
     case unavailable
     case conflict
+    case gone
     case failed(String)
 }
 
@@ -131,20 +171,43 @@ struct MexericaNotesAPI: Sendable {
         return "\(ms)-\(UUID().uuidString.lowercased())"
     }
 
-    func capability() async -> MexericaNotesCapabilities? {
-        guard !token.isEmpty, !teamId.isEmpty, !userId.isEmpty else { return nil }
+    struct CreateBody: Encodable, Sendable {
+        let kind = "note.create"
+        let id: String
+        let opId: String
+        let fields: MexericaNoteFields
+    }
+
+    struct EditBody: Encodable, Sendable {
+        let kind = "note.edit"
+        let id: String
+        let opId: String
+        let baseRev: Int
+        let fields: MexericaNoteFields
+    }
+
+    struct DeleteBody: Encodable, Sendable {
+        let kind = "note.delete"
+        let id: String
+        let opId: String
+        let baseRev: Int
+    }
+
+    /// Distinguishes server unavailability (403/404/unsupported) from network/5xx errors.
+    func capability() async throws -> MexericaNotesCapabilities {
+        guard !token.isEmpty, !teamId.isEmpty, !userId.isEmpty else {
+            throw MexericaNotesError.unavailable
+        }
         struct Wire: Decodable {
             let personalNotes: Bool?
             let version: Int?
             let noteExtras: Int?
             let teamName: String?
         }
-        guard let data = try? await AgentChatAPI.send(
-            "GET", "\(base)/capability", token: token, body: Optional<Int>.none, timeout: 15, headers: headers
-        ),
-              let wire = try? JSONDecoder().decode(Wire.self, from: data),
+        let data = try await send("GET", "capability", body: Optional<Int>.none, timeout: 15)
+        guard let wire = try? JSONDecoder().decode(Wire.self, from: data),
               wire.personalNotes == true, wire.version == 1 else {
-            return nil
+            throw MexericaNotesError.unavailable
         }
         return MexericaNotesCapabilities(teamName: wire.teamName, extras: (wire.noteExtras ?? 0) >= 1)
     }
@@ -167,46 +230,26 @@ struct MexericaNotesAPI: Sendable {
         return try JSONDecoder().decode(Wire.self, from: data).notes
     }
 
-    func create(id: String, fields: MexericaNoteFields) async throws {
-        struct Body: Encodable {
-            let kind = "note.create"
-            let id: String
-            let opId: String
-            let fields: MexericaNoteFields
-        }
-        _ = try await send("POST", "apply", body: Body(id: id, opId: Self.newOpId(), fields: fields))
+    func create(id: String, opId: String, fields: MexericaNoteFields) async throws {
+        _ = try await send("POST", "apply", body: CreateBody(id: id, opId: opId, fields: fields))
     }
 
-    func edit(id: String, baseRev: Int, fields: MexericaNoteFields) async throws {
-        struct Body: Encodable {
-            let kind = "note.edit"
-            let id: String
-            let opId: String
-            let baseRev: Int
-            let fields: MexericaNoteFields
-        }
-        _ = try await send("POST", "apply", body: Body(id: id, opId: Self.newOpId(), baseRev: baseRev, fields: fields))
+    func edit(id: String, opId: String, baseRev: Int, fields: MexericaNoteFields) async throws {
+        _ = try await send("POST", "apply", body: EditBody(id: id, opId: opId, baseRev: baseRev, fields: fields))
     }
 
-    func delete(id: String, baseRev: Int) async throws {
-        struct Body: Encodable {
-            let kind = "note.delete"
-            let id: String
-            let opId: String
-            let baseRev: Int
-        }
-        _ = try await send("POST", "apply", body: Body(id: id, opId: Self.newOpId(), baseRev: baseRev))
+    func delete(id: String, opId: String, baseRev: Int) async throws {
+        _ = try await send("POST", "apply", body: DeleteBody(id: id, opId: opId, baseRev: baseRev))
     }
 
-    private func send<B: Encodable>(_ method: String, _ route: String, body: B?) async throws -> Data {
+    private func send<B: Encodable>(_ method: String, _ route: String, body: B?, timeout: TimeInterval = 20) async throws -> Data {
         do {
-            return try await AgentChatAPI.send(method, "\(base)/\(route)", token: token, body: body, timeout: 20, headers: headers)
+            return try await AgentChatAPI.send(method, "\(base)/\(route)", token: token, body: body, timeout: timeout, headers: headers)
         } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 403 || status == 404 {
             throw MexericaNotesError.unavailable
         } catch AgentChatAPI.Conflict.other(let code, let message, let status) where status == 409 {
-            if code == "personal_notes_conflict" || code == "personal_notes_gone" {
-                throw MexericaNotesError.conflict
-            }
+            if code == "personal_notes_conflict" { throw MexericaNotesError.conflict }
+            if code == "personal_notes_gone" { throw MexericaNotesError.gone }
             throw MexericaNotesError.failed(message)
         } catch {
             throw MexericaNotesError.failed(error.localizedDescription)

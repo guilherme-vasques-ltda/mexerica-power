@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">Derzeit warten keine delegierten Aufträge oder Genehmigungen auf dich.</string>
     <string name="mexerica_tower_unavailable_title">Leitstand noch nicht verfügbar</string>
     <string name="mexerica_tower_unavailable_body">In diesem Arbeitsbereich ist der Leitstand von Berga noch nicht aktiviert.</string>
+    <string name="mexerica_tower_load_error">Kontrollturm konnte nicht geladen werden.</string>
+    <string name="mexerica_tower_refresh_error">Kontrollturm konnte nicht aktualisiert werden. Letzte geladene Einträge werden angezeigt.</string>
+    <string name="mexerica_tower_first_page">Erste Seite der Einträge wird angezeigt.</string>
+    <string name="mexerica_saved_refresh_error">Gespeichert, Liste konnte aber nicht aktualisiert werden. Zum Aktualisieren ziehen.</string>
+    <string name="mexerica_load_latest">Neueste Version laden</string>
+    <string name="mexerica_save_mine">Meine Version speichern</string>
+    <string name="mexerica_notes_conflict_draft">Diese Notiz wurde woanders geändert. Dein Entwurf bleibt erhalten — wähle, wie es weitergeht.</string>
+    <string name="mexerica_notes_gone_draft">Diese Notiz wurde woanders gelöscht. Dein Entwurf ist noch da.</string>
+    <string name="mexerica_notes_save_as_new">Als neue Notiz speichern</string>
+    <string name="mexerica_people_conflict_draft">Dieser Kontakt wurde woanders geändert. Dein Entwurf bleibt erhalten — wähle, wie es weitergeht.</string>
+    <string name="mexerica_people_gone_draft">Dieser Kontakt wurde woanders gelöscht. Dein Entwurf ist noch da.</string>
+    <string name="mexerica_people_save_as_new">Als neuen Kontakt speichern</string>
+    <string name="mexerica_people_history_conflict">Dieser Kontakt wurde woanders geändert. Dein Text bleibt erhalten — tippe erneut auf Hinzufügen.</string>
+    <string name="mexerica_limit_exceeded">Zu lang (%1$d/%2$d Zeichen)</string>
+    <string name="mexerica_mcp_section_title">Offizielles MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP noch nicht verfügbar</string>
+    <string name="mexerica_mcp_unavailable_body">In diesem Arbeitsbereich sind offizielle MCP-Verbindungen noch nicht aktiviert.</string>
+    <string name="mexerica_mcp_open_plugins">Mexerica Plugins öffnen</string>
 </resources>

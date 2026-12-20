@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">اس وقت آپ کے لیے کوئی سونپی گئی درخواست یا منظوری زیر التواء نہیں ہے۔</string>
     <string name="mexerica_tower_unavailable_title">کنٹرول ٹاور ابھی دستیاب نہیں ہے</string>
     <string name="mexerica_tower_unavailable_body">اس ورک اسپیس میں Berga کا کنٹرول ٹاور ابھی فعال نہیں ہے۔</string>
+    <string name="mexerica_tower_load_error">کنٹرول ٹاور لوڈ نہیں ہو سکا۔</string>
+    <string name="mexerica_tower_refresh_error">کنٹرول ٹاور تازہ نہیں ہو سکا۔ آخری لوڈ شدہ آئٹمز دکھائے جا رہے ہیں۔</string>
+    <string name="mexerica_tower_first_page">آئٹمز کا پہلا صفحہ دکھایا جا رہا ہے۔</string>
+    <string name="mexerica_saved_refresh_error">محفوظ ہو گیا، لیکن فہرست تازہ نہیں ہو سکی۔ تازہ کرنے کے لیے نیچے کھینچیں۔</string>
+    <string name="mexerica_load_latest">تازہ ترین ورژن لوڈ کریں</string>
+    <string name="mexerica_save_mine">میرا ورژن محفوظ کریں</string>
+    <string name="mexerica_notes_conflict_draft">یہ نوٹ کہیں اور تبدیل ہو گیا ہے۔ آپ کا مسودہ محفوظ ہے — آگے بڑھنے کا طریقہ منتخب کریں۔</string>
+    <string name="mexerica_notes_gone_draft">یہ نوٹ کہیں اور حذف کر دیا گیا ہے۔ آپ کا مسودہ اب بھی یہاں ہے۔</string>
+    <string name="mexerica_notes_save_as_new">نئے نوٹ کے طور پر محفوظ کریں</string>
+    <string name="mexerica_people_conflict_draft">یہ رابطہ کہیں اور تبدیل ہو گیا ہے۔ آپ کا مسودہ محفوظ ہے — آگے بڑھنے کا طریقہ منتخب کریں۔</string>
+    <string name="mexerica_people_gone_draft">یہ رابطہ کہیں اور حذف کر دیا گیا ہے۔ آپ کا مسودہ اب بھی یہاں ہے۔</string>
+    <string name="mexerica_people_save_as_new">نئے رابطے کے طور پر محفوظ کریں</string>
+    <string name="mexerica_people_history_conflict">یہ رابطہ کہیں اور تبدیل ہو گیا ہے۔ آپ کا متن محفوظ ہے — دوبارہ شامل کریں پر ٹیپ کریں۔</string>
+    <string name="mexerica_limit_exceeded">بہت طویل (%1$d/%2$d حروف)</string>
+    <string name="mexerica_mcp_section_title">آفیشل MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP ابھی دستیاب نہیں ہے</string>
+    <string name="mexerica_mcp_unavailable_body">اس ورک اسپیس میں آفیشل MCP کنکشنز ابھی فعال نہیں ہیں۔</string>
+    <string name="mexerica_mcp_open_plugins">Mexerica Plugins کھولیں</string>
 </resources>

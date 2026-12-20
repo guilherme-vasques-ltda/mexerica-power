@@ -40,15 +40,17 @@ struct MexericaAccountSheet: View {
                     row("swap", Text("Switch workspace"), .switchTeam)
                 }
 
-                groupedCard {
-                    row("notes", Text("Notes"), .notes)
-                    divider
-                    row("people", Text("People"), .people)
-                    divider
-                    row("tower", Text("Control Tower"), .tower)
-                    if home.showsAgenda {
+                if store.selectedTeam != nil {
+                    groupedCard {
+                        row("notes", Text("Notes"), .notes)
                         divider
-                        row("calendar", Text("Automations agenda"), .agenda)
+                        row("people", Text("People"), .people)
+                        divider
+                        row("tower", Text("Control Tower"), .tower)
+                        if home.showsAgenda {
+                            divider
+                            row("calendar", Text("Automations agenda"), .agenda)
+                        }
                     }
                 }
 
@@ -56,10 +58,12 @@ struct MexericaAccountSheet: View {
                     row("computer", Text("Computers & runtimes"), .runtimes)
                     divider
                     row("vault", Text("Vault"), .vault)
-                    divider
-                    row("plugins", Text("Mexerica Plugins"), .plugins)
-                    divider
-                    row("mcp", Text(verbatim: "MCP"), .mcp)
+                    if store.selectedTeam != nil {
+                        divider
+                        row("plugins", Text("Mexerica Plugins"), .plugins)
+                        divider
+                        row("mcp", Text(verbatim: "MCP"), .mcp)
+                    }
                     divider
                     row("settings", Text("Settings"), .settings)
                 }

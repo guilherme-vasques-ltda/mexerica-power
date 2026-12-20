@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica.people
 
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.profile.PushedPage
+import ai.nuphos.android.ui.theme.LocalAttention
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,8 +56,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private enum class PeoplePhase { Loading, Unavailable, Ready, Error }
+
+private sealed interface PersonWriteOutcome {
+    data object Saved : PersonWriteOutcome
+    data class Conflict(val latest: PersonalPerson?) : PersonWriteOutcome
+    data class Failed(val message: String) : PersonWriteOutcome
+}
+
+private fun formatHistoryTimestamp(iso: String): String = runCatching {
+    val instant = Instant.parse(iso)
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withZone(ZoneId.systemDefault())
+        .format(instant)
+}.getOrDefault("")
 
 @Composable
 fun MexericaPeoplePage(
@@ -80,27 +98,27 @@ fun MexericaPeoplePage(
 
     val loadErrorText = stringResource(R.string.mexerica_people_load_error)
     val saveErrorText = stringResource(R.string.mexerica_people_save_error)
-    val conflictText = stringResource(R.string.mexerica_people_conflict)
+    val savedRefreshErrorText = stringResource(R.string.mexerica_saved_refresh_error)
 
-    suspend fun reload() {
+    suspend fun reload(preserveNotice: Boolean = false) {
         phase = PeoplePhase.Loading
-        notice = null
-        val caps = api.capability()
-        if (caps == null) {
-            capabilities = null
-            people = emptyList()
-            phase = PeoplePhase.Unavailable
-            return
-        }
-        capabilities = caps
+        if (!preserveNotice) notice = null
         try {
+            val caps = api.capability()
+            capabilities = caps
             people = api.snapshot()
             phase = PeoplePhase.Ready
         } catch (_: PeopleError.Unavailable) {
+            capabilities = null
+            people = emptyList()
             phase = PeoplePhase.Unavailable
         } catch (_: Exception) {
             phase = PeoplePhase.Error
         }
+    }
+
+    suspend fun refreshSnapshotQuietly(): List<PersonalPerson>? = runCatching { api.snapshot() }.getOrNull()?.also {
+        people = it
     }
 
     LaunchedEffect(api) { reload() }
@@ -108,31 +126,39 @@ fun MexericaPeoplePage(
     if (creating || editing != null) {
         val caps = capabilities ?: PeopleCapabilities(null, extras = false, history = false)
         PersonEditorPage(
-            existing = editing,
+            initialPerson = editing,
             extras = caps.extras,
             busy = busy,
             onBack = { creating = false; editing = null },
-            onSave = { name, relation, contact, notes ->
-                scope.launch {
-                    busy = true
+            onSave = { current, draftId, draftOpId, name, relation, contact, notes ->
+                busy = true
+                try {
                     try {
-                        val current = editing
-                        if (current != null) api.edit(current, name, relation, contact, notes, caps)
-                        else api.create(name, relation, contact, notes, caps)
-                        people = api.snapshot()
-                        creating = false
-                        editing = null
-                        notice = null
+                        if (current != null) {
+                            api.edit(current, draftOpId, name, relation, contact, notes, caps)
+                        } else {
+                            api.create(draftId, draftOpId, name, relation, contact, notes, caps)
+                        }
                     } catch (_: PeopleError.Conflict) {
-                        notice = conflictText
-                        reload()
-                        creating = false
-                        editing = null
+                        val updated = refreshSnapshotQuietly()
+                        val latest = current?.let { c -> (updated ?: people).firstOrNull { it.id == c.id } }
+                        return@PersonEditorPage PersonWriteOutcome.Conflict(latest)
                     } catch (_: Exception) {
-                        notice = saveErrorText
-                    } finally {
-                        busy = false
+                        return@PersonEditorPage PersonWriteOutcome.Failed(saveErrorText)
                     }
+
+                    // Write succeeded: separate refresh so read failure never leaves create open for duplicate retry.
+                    try {
+                        people = api.snapshot()
+                        notice = null
+                    } catch (_: Exception) {
+                        notice = savedRefreshErrorText
+                    }
+                    creating = false
+                    editing = null
+                    PersonWriteOutcome.Saved
+                } finally {
+                    busy = false
                 }
             },
         )
@@ -148,42 +174,49 @@ fun MexericaPeoplePage(
             busy = busy,
             onBack = { selectedId = null },
             onEdit = { editing = opened },
-            onAddHistory = { text ->
-                scope.launch {
-                    busy = true
+            onAddHistory = { text, opId ->
+                busy = true
+                try {
                     try {
-                        api.addHistory(opened, text, caps)
-                        people = api.snapshot()
+                        api.addHistory(opened, opId, text, caps)
                     } catch (_: PeopleError.Conflict) {
-                        notice = conflictText
-                        reload()
+                        val updated = refreshSnapshotQuietly()
+                        return@PersonDetailPage PersonWriteOutcome.Conflict((updated ?: people).firstOrNull { it.id == opened.id })
                     } catch (_: Exception) {
-                        notice = saveErrorText
-                    } finally {
-                        busy = false
+                        return@PersonDetailPage PersonWriteOutcome.Failed(saveErrorText)
                     }
+
+                    try {
+                        people = api.snapshot()
+                        notice = null
+                    } catch (_: Exception) {
+                        notice = savedRefreshErrorText
+                    }
+                    PersonWriteOutcome.Saved
+                } finally {
+                    busy = false
                 }
             },
             onOpenConversation = { sessionId ->
                 onBack()
                 openConversation(sessionId)
             },
-            onDelete = {
-                scope.launch {
-                    busy = true
+            onDelete = { opId ->
+                busy = true
+                try {
                     try {
-                        api.delete(opened)
+                        api.delete(opened, opId)
                         people = people.filterNot { it.id == opened.id }
                         selectedId = null
+                        PersonWriteOutcome.Saved
                     } catch (_: PeopleError.Conflict) {
-                        notice = conflictText
-                        reload()
-                        selectedId = null
+                        val updated = refreshSnapshotQuietly()
+                        PersonWriteOutcome.Conflict((updated ?: people).firstOrNull { it.id == opened.id })
                     } catch (_: Exception) {
-                        notice = saveErrorText
-                    } finally {
-                        busy = false
+                        PersonWriteOutcome.Failed(saveErrorText)
                     }
+                } finally {
+                    busy = false
                 }
             },
         )
@@ -253,7 +286,7 @@ fun MexericaPeoplePage(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                     notice?.let {
-                        Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall,
+                        Text(it, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (visible.isEmpty()) {
@@ -332,12 +365,20 @@ private fun PersonDetailPage(
     busy: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onAddHistory: (String) -> Unit,
+    onAddHistory: suspend (text: String, opId: String) -> PersonWriteOutcome,
     onOpenConversation: (String) -> Unit,
-    onDelete: () -> Unit,
+    onDelete: suspend (opId: String) -> PersonWriteOutcome,
 ) {
+    val scope = rememberCoroutineScope()
     var historyDraft by remember(person.id) { mutableStateOf("") }
+    var historyOpId by remember(person.id) { mutableStateOf(PeopleApi.newOpId()) }
+    var detailError by remember(person.id) { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+
+    val historyProblem = PeopleLimits.validateHistory(historyDraft)
+    val historyOver = historyDraft.trim().length > PeopleLimits.MAX_LOG_TEXT
+    val historyConflictText = stringResource(R.string.mexerica_people_history_conflict)
+    val deleteConflictText = stringResource(R.string.mexerica_people_conflict)
 
     PushedPage(
         title = person.name,
@@ -357,6 +398,17 @@ private fun PersonDetailPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            detailError?.let { message ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Text(message, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().padding(12.dp))
+                }
+            }
+
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
@@ -380,34 +432,66 @@ private fun PersonDetailPage(
                                     value = historyDraft,
                                     onValueChange = { historyDraft = it },
                                     placeholder = { Text(stringResource(R.string.mexerica_people_add_history)) },
+                                    isError = historyOver,
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                 )
                                 Button(
                                     onClick = {
-                                        val text = historyDraft.trim()
-                                        if (text.isNotEmpty()) {
-                                            onAddHistory(text)
-                                            historyDraft = ""
+                                        val draft = historyDraft
+                                        detailError = null
+                                        scope.launch {
+                                            when (val outcome = onAddHistory(draft, historyOpId)) {
+                                                PersonWriteOutcome.Saved -> {
+                                                    historyDraft = ""
+                                                    historyOpId = PeopleApi.newOpId()
+                                                    detailError = null
+                                                }
+                                                is PersonWriteOutcome.Conflict -> {
+                                                    historyOpId = PeopleApi.newOpId()
+                                                    detailError = historyConflictText
+                                                }
+                                                is PersonWriteOutcome.Failed -> {
+                                                    detailError = outcome.message
+                                                }
+                                            }
                                         }
                                     },
-                                    enabled = !busy && historyDraft.isNotBlank(),
+                                    enabled = !busy && historyProblem == null,
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
                                     Text(stringResource(R.string.mexerica_add))
                                 }
+                            }
+                            if (historyOver) {
+                                Text(
+                                    stringResource(R.string.mexerica_limit_exceeded, historyDraft.trim().length, PeopleLimits.MAX_LOG_TEXT),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                         if (person.log.isEmpty()) {
                             Text(stringResource(R.string.mexerica_people_no_history), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
                             person.log.forEach { entry ->
+                                val formattedDate = remember(entry.at) { formatHistoryTimestamp(entry.at) }
                                 Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(entry.text, style = MaterialTheme.typography.bodyMedium)
-                                        entry.sessionId?.let { sessionId ->
-                                            TextButton(onClick = { onOpenConversation(sessionId) }) {
-                                                Text(stringResource(R.string.mexerica_open_conversation))
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            if (formattedDate.isNotEmpty()) {
+                                                Text(
+                                                    formattedDate,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Spacer(Modifier.weight(1f))
+                                            entry.sessionId?.let { sessionId ->
+                                                TextButton(onClick = { onOpenConversation(sessionId) }) {
+                                                    Text(stringResource(R.string.mexerica_open_conversation))
+                                                }
                                             }
                                         }
                                     }
@@ -434,7 +518,16 @@ private fun PersonDetailPage(
             onDismissRequest = { confirmDelete = false },
             text = { Text(stringResource(R.string.mexerica_people_delete_confirm)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    scope.launch {
+                        when (val outcome = onDelete(PeopleApi.newOpId())) {
+                            PersonWriteOutcome.Saved -> Unit
+                            is PersonWriteOutcome.Conflict -> detailError = deleteConflictText
+                            is PersonWriteOutcome.Failed -> detailError = outcome.message
+                        }
+                    }
+                }) {
                     Text(stringResource(R.string.mexerica_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -447,24 +540,50 @@ private fun PersonDetailPage(
 
 @Composable
 private fun PersonEditorPage(
-    existing: PersonalPerson?,
+    initialPerson: PersonalPerson?,
     extras: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
-    onSave: (name: String, relation: String, contact: String, notes: String) -> Unit,
+    onSave: suspend (current: PersonalPerson?, draftId: String, draftOpId: String, name: String, relation: String, contact: String, notes: String) -> PersonWriteOutcome,
 ) {
-    var name by remember(existing) { mutableStateOf(existing?.name.orEmpty()) }
-    var relation by remember(existing) { mutableStateOf(existing?.relation.orEmpty()) }
-    var contact by remember(existing) { mutableStateOf(existing?.contact.orEmpty()) }
-    var notes by remember(existing) { mutableStateOf(existing?.notes.orEmpty()) }
+    val scope = rememberCoroutineScope()
+    var currentPerson by remember(initialPerson?.id) { mutableStateOf(initialPerson) }
+    var draftId by remember(initialPerson?.id) { mutableStateOf(initialPerson?.id ?: PeopleApi.newId()) }
+    var draftOpId by remember(initialPerson?.id) { mutableStateOf(PeopleApi.newOpId()) }
+    var name by remember(initialPerson?.id) { mutableStateOf(initialPerson?.name.orEmpty()) }
+    var relation by remember(initialPerson?.id) { mutableStateOf(initialPerson?.relation.orEmpty()) }
+    var contact by remember(initialPerson?.id) { mutableStateOf(initialPerson?.contact.orEmpty()) }
+    var notes by remember(initialPerson?.id) { mutableStateOf(initialPerson?.notes.orEmpty()) }
+    var editorError by remember(initialPerson?.id) { mutableStateOf<String?>(null) }
+    var conflictLatest by remember(initialPerson?.id) { mutableStateOf<PersonalPerson?>(null) }
+    var removedElsewhere by remember(initialPerson?.id) { mutableStateOf(false) }
+
+    val problem = PeopleLimits.validatePerson(name, relation, contact, notes)
+    val conflictDraftText = stringResource(R.string.mexerica_people_conflict_draft)
+    val goneDraftText = stringResource(R.string.mexerica_people_gone_draft)
+
+    fun triggerSave() {
+        editorError = null
+        scope.launch {
+            when (val outcome = onSave(currentPerson, draftId, draftOpId, name, relation, contact, notes)) {
+                PersonWriteOutcome.Saved -> Unit
+                is PersonWriteOutcome.Conflict -> {
+                    conflictLatest = outcome.latest
+                    removedElsewhere = outcome.latest == null && currentPerson != null
+                    editorError = if (outcome.latest != null) conflictDraftText else goneDraftText
+                }
+                is PersonWriteOutcome.Failed -> editorError = outcome.message
+            }
+        }
+    }
 
     PushedPage(
-        title = stringResource(if (existing == null) R.string.mexerica_people_new else R.string.mexerica_people_edit),
+        title = stringResource(if (currentPerson == null) R.string.mexerica_people_new else R.string.mexerica_people_edit),
         onBack = onBack,
         actions = {
             TextButton(
-                onClick = { onSave(name, relation, contact, notes) },
-                enabled = !busy && name.isNotBlank(),
+                onClick = { triggerSave() },
+                enabled = !busy && problem == null,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.mexerica_save))
@@ -475,12 +594,109 @@ private fun PersonEditorPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.mexerica_people_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = relation, onValueChange = { relation = it }, label = { Text(stringResource(R.string.mexerica_people_relation_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (extras) {
-                OutlinedTextField(value = contact, onValueChange = { contact = it }, label = { Text(stringResource(R.string.mexerica_people_contact_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            editorError?.let { errorText ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(errorText, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall)
+                        conflictLatest?.let { latest ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    currentPerson = latest
+                                    name = latest.name
+                                    relation = latest.relation
+                                    contact = latest.contact.orEmpty()
+                                    notes = latest.notes
+                                    draftOpId = PeopleApi.newOpId()
+                                    conflictLatest = null
+                                    editorError = null
+                                }) {
+                                    Text(stringResource(R.string.mexerica_load_latest))
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Button(onClick = {
+                                    currentPerson = latest
+                                    draftOpId = PeopleApi.newOpId()
+                                    conflictLatest = null
+                                    editorError = null
+                                    triggerSave()
+                                }) {
+                                    Text(stringResource(R.string.mexerica_save_mine))
+                                }
+                            }
+                        }
+                        if (removedElsewhere) {
+                            Button(onClick = {
+                                currentPerson = null
+                                draftId = PeopleApi.newId()
+                                draftOpId = PeopleApi.newOpId()
+                                removedElsewhere = false
+                                editorError = null
+                                triggerSave()
+                            }) {
+                                Text(stringResource(R.string.mexerica_people_save_as_new))
+                            }
+                        }
+                    }
+                }
             }
-            OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(stringResource(R.string.mexerica_drawer_notes)) }, minLines = 6, modifier = Modifier.fillMaxWidth())
+
+            val nameOver = name.trim().length > PeopleLimits.MAX_NAME
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.mexerica_people_name_label)) },
+                isError = nameOver,
+                supportingText = if (nameOver) {
+                    { Text(stringResource(R.string.mexerica_limit_exceeded, name.trim().length, PeopleLimits.MAX_NAME)) }
+                } else null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            val relOver = relation.trim().length > PeopleLimits.MAX_RELATION
+            OutlinedTextField(
+                value = relation,
+                onValueChange = { relation = it },
+                label = { Text(stringResource(R.string.mexerica_people_relation_label)) },
+                isError = relOver,
+                supportingText = if (relOver) {
+                    { Text(stringResource(R.string.mexerica_limit_exceeded, relation.trim().length, PeopleLimits.MAX_RELATION)) }
+                } else null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (extras) {
+                val contactOver = contact.trim().length > PeopleLimits.MAX_CONTACT
+                OutlinedTextField(
+                    value = contact,
+                    onValueChange = { contact = it },
+                    label = { Text(stringResource(R.string.mexerica_people_contact_label)) },
+                    isError = contactOver,
+                    supportingText = if (contactOver) {
+                        { Text(stringResource(R.string.mexerica_limit_exceeded, contact.trim().length, PeopleLimits.MAX_CONTACT)) }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            val notesOver = notes.length > PeopleLimits.MAX_NOTES
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text(stringResource(R.string.mexerica_drawer_notes)) },
+                isError = notesOver,
+                supportingText = if (notesOver) {
+                    { Text(stringResource(R.string.mexerica_limit_exceeded, notes.length, PeopleLimits.MAX_NOTES)) }
+                } else null,
+                minLines = 6,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

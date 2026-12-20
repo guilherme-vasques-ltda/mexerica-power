@@ -14,6 +14,7 @@ struct MexericaRailDrawer: View {
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var dragOffset: CGFloat = 0
 
     private let panelShape = UnevenRoundedRectangle(
@@ -55,14 +56,20 @@ struct MexericaRailDrawer: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .background(Theme.canvas, in: panelShape)
             .overlay(panelShape.strokeBorder(Theme.hairline, lineWidth: 0.75))
-            .offset(x: min(0, dragOffset))
+            .offset(x: layoutDirection == .rightToLeft ? max(0, dragOffset) : min(0, dragOffset))
             .gesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
-                        dragOffset = min(0, value.translation.width)
+                        dragOffset = layoutDirection == .rightToLeft
+                            ? max(0, value.translation.width)
+                            : min(0, value.translation.width)
                     }
                     .onEnded { value in
-                        let shouldClose = value.translation.width < -64 || value.predictedEndTranslation.width < -120
+                        let towardEdge = layoutDirection == .rightToLeft ? value.translation.width : -value.translation.width
+                        let predictedTowardEdge = layoutDirection == .rightToLeft
+                            ? value.predictedEndTranslation.width
+                            : -value.predictedEndTranslation.width
+                        let shouldClose = towardEdge > 64 || predictedTowardEdge > 120
                         if shouldClose {
                             close()
                         } else if reduceMotion {
@@ -205,6 +212,7 @@ struct MexericaRailDrawer: View {
                 .foregroundStyle(Theme.muted)
                 .padding(.horizontal, 4)
 
+            let hasTeam = store.selectedTeam != nil
             LazyVGrid(columns: columns, spacing: 8) {
                 shortcutTile(icon: "bots", title: "Agents", active: !home.searchOpen && page == .chats) {
                     close()
@@ -216,7 +224,7 @@ struct MexericaRailDrawer: View {
                     home.searchOpen = false
                     select(.inbox)
                 }
-                shortcutTile(icon: "calendar", title: "Calendar", active: false) {
+                shortcutTile(icon: "calendar", title: "Calendar", active: false, enabled: home.showsAgenda) {
                     close()
                     account(.agenda)
                 }
@@ -225,23 +233,23 @@ struct MexericaRailDrawer: View {
                     home.searchOpen = false
                     select(.agent)
                 }
-                shortcutTile(icon: "people", title: "People", active: false) {
+                shortcutTile(icon: "people", title: "People", active: false, enabled: hasTeam) {
                     close()
                     account(.people)
                 }
-                shortcutTile(icon: "notes", title: "Notes", active: false) {
+                shortcutTile(icon: "notes", title: "Notes", active: false, enabled: hasTeam) {
                     close()
                     account(.notes)
                 }
-                shortcutTile(icon: "tower", title: "Tower", active: false) {
+                shortcutTile(icon: "tower", title: "Tower", active: false, enabled: hasTeam) {
                     close()
                     account(.tower)
                 }
-                shortcutTile(icon: "plugins", title: "Plugins", active: false) {
+                shortcutTile(icon: "plugins", title: "Plugins", active: false, enabled: hasTeam) {
                     close()
                     account(.plugins)
                 }
-                shortcutTile(icon: "mcp", title: LocalizedStringKey("MCP"), active: false) {
+                shortcutTile(icon: "mcp", title: LocalizedStringKey("MCP"), active: false, enabled: hasTeam) {
                     close()
                     account(.mcp)
                 }
@@ -254,6 +262,7 @@ struct MexericaRailDrawer: View {
         title: LocalizedStringKey,
         active: Bool,
         badge: Int = 0,
+        enabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -295,9 +304,11 @@ struct MexericaRailDrawer: View {
                         .padding(6)
                 }
             }
+            .opacity(enabled ? 1 : 0.42)
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
     }

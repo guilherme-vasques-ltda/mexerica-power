@@ -200,14 +200,29 @@ private struct MexericaPersonDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var historyDraft = ""
+    @State private var historyOpId = MexericaPeopleAPI.newOpId()
+    @State private var detailError: String?
     @State private var confirmDelete = false
 
     private var person: MexericaPerson? { store.person(id: personId) }
+
+    private var historyProblem: MexericaPeopleLimits.Problem? {
+        MexericaPeopleLimits.validateHistory(historyDraft)
+    }
 
     var body: some View {
         ScrollView {
             if let person {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let detailError {
+                        Text(detailError)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.attention)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .raisedCard(cornerRadius: 12)
+                    }
+
                     HStack(spacing: 14) {
                         Text(verbatim: person.initials)
                             .font(.title3.weight(.semibold))
@@ -249,14 +264,30 @@ private struct MexericaPersonDetailView: View {
                                         .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     Button("Add") {
                                         let draft = historyDraft
+                                        detailError = nil
                                         Task {
-                                            if await store.addHistoryEntry(to: person, text: draft) {
+                                            let outcome = await store.addHistoryEntry(to: person, text: draft, opId: historyOpId)
+                                            switch outcome {
+                                            case .saved:
                                                 historyDraft = ""
+                                                historyOpId = MexericaPeopleAPI.newOpId()
+                                                detailError = nil
+                                            case .validationError(let msg), .failed(let msg):
+                                                detailError = msg
+                                            case .conflict:
+                                                historyOpId = MexericaPeopleAPI.newOpId()
+                                                detailError = String(localized: "This contact changed elsewhere. Your draft is preserved — tap Add again.")
                                             }
                                         }
                                     }
                                     .prominentButton()
-                                    .disabled(store.busy || historyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                    .disabled(store.busy || historyProblem != nil)
+                                }
+                                let trimmedCount = historyDraft.trimmingCharacters(in: .whitespacesAndNewlines).count
+                                if trimmedCount > MexericaPeopleLimits.maxLogText {
+                                    Text(MexericaPeopleStore.validationMessage(for: .historyTooLong(trimmedCount)))
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.danger)
                                 }
                             }
 
@@ -356,10 +387,17 @@ private struct MexericaPersonDetailView: View {
             Button("Delete contact", role: .destructive) {
                 guard let person else { return }
                 Task {
-                    if await store.delete(person) { dismiss() }
+                    let outcome = await store.delete(person, opId: MexericaPeopleAPI.newOpId())
+                    switch outcome {
+                    case .saved:
+                        dismiss()
+                    case .conflict:
+                        detailError = String(localized: "This contact changed elsewhere. Review it and try again.")
+                    case .validationError(let msg), .failed(let msg):
+                        detailError = msg
+                    }
                 }
             }
-            Button("Cancel", role: .cancel) {}
         }
     }
 
@@ -374,40 +412,120 @@ private struct MexericaPersonDetailView: View {
 
 private struct MexericaPersonEditorSheet: View {
     let store: MexericaPeopleStore
-    let existing: MexericaPerson?
     let onDismiss: () -> Void
 
+    @State private var currentPerson: MexericaPerson?
+    @State private var draftId: String
+    @State private var draftOpId: String
     @State private var name: String
     @State private var relation: String
     @State private var contact: String
     @State private var notes: String
+    @State private var editorError: String?
+    @State private var conflictLatest: MexericaPerson?
+    @State private var removedElsewhere = false
 
     init(store: MexericaPeopleStore, existing: MexericaPerson?, onDismiss: @escaping () -> Void) {
         self.store = store
-        self.existing = existing
         self.onDismiss = onDismiss
+        _currentPerson = State(initialValue: existing)
+        _draftId = State(initialValue: existing?.id ?? UUID().uuidString.lowercased())
+        _draftOpId = State(initialValue: MexericaPeopleAPI.newOpId())
         _name = State(initialValue: existing?.name ?? "")
         _relation = State(initialValue: existing?.relation ?? "")
         _contact = State(initialValue: existing?.contact ?? "")
         _notes = State(initialValue: existing?.notes ?? "")
     }
 
+    private var validationProblem: MexericaPeopleLimits.Problem? {
+        MexericaPeopleLimits.validatePerson(name: name, relation: relation, contact: contact, notes: notes)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                if let editorError {
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(editorError)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.attention)
+                            if let latest = conflictLatest {
+                                HStack(spacing: 10) {
+                                    Button("Load latest version") {
+                                        currentPerson = latest
+                                        name = latest.name
+                                        relation = latest.relation
+                                        contact = latest.contact ?? ""
+                                        notes = latest.notes
+                                        draftOpId = MexericaPeopleAPI.newOpId()
+                                        conflictLatest = nil
+                                        self.editorError = nil
+                                    }
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(Theme.link)
+
+                                    Spacer()
+
+                                    Button("Save my version") {
+                                        currentPerson = latest
+                                        draftOpId = MexericaPeopleAPI.newOpId()
+                                        conflictLatest = nil
+                                        self.editorError = nil
+                                        Task { await performSave() }
+                                    }
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.actionPrimary)
+                                }
+                            } else if removedElsewhere {
+                                Button("Save as new contact") {
+                                    currentPerson = nil
+                                    draftId = UUID().uuidString.lowercased()
+                                    draftOpId = MexericaPeopleAPI.newOpId()
+                                    removedElsewhere = false
+                                    self.editorError = nil
+                                    Task { await performSave() }
+                                }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.actionPrimary)
+                            }
+                        }
+                    }
+                }
+
                 Section {
                     TextField("Name", text: $name)
-                    TextField("Relation or role", text: $relation)
+                    if name.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaPeopleLimits.maxName {
+                        Text(MexericaPeopleStore.validationMessage(for: .nameTooLong(name.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
+                    }
+                    TextField("Role or relationship", text: $relation)
+                    if relation.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaPeopleLimits.maxRelation {
+                        Text(MexericaPeopleStore.validationMessage(for: .relationTooLong(relation.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
+                    }
                     if store.capabilities?.extras == true {
-                        TextField("Contact (email or phone)", text: $contact)
+                        TextField("Contact (email, phone…)", text: $contact)
+                        if contact.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaPeopleLimits.maxContact {
+                            Text(MexericaPeopleStore.validationMessage(for: .contactTooLong(contact.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                                .font(.caption)
+                                .foregroundStyle(Theme.danger)
+                        }
                     }
                 }
                 Section("Notes") {
                     TextEditor(text: $notes)
                         .frame(minHeight: 160)
+                    if notes.count > MexericaPeopleLimits.maxNotes {
+                        Text(MexericaPeopleStore.validationMessage(for: .notesTooLong(notes.count)))
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
+                    }
                 }
             }
-            .navigationTitle(existing == nil ? "New contact" : "Edit contact")
+            .navigationTitle(currentPerson == nil ? "New contact" : "Edit contact")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -415,21 +533,36 @@ private struct MexericaPersonEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        Task {
-                            if await store.save(
-                                existing: existing,
-                                name: name,
-                                relation: relation,
-                                contact: contact,
-                                notes: notes
-                            ) {
-                                onDismiss()
-                            }
-                        }
+                        Task { await performSave() }
                     }
-                    .disabled(store.busy || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(store.busy || validationProblem != nil)
                 }
             }
+        }
+    }
+
+    private func performSave() async {
+        editorError = nil
+        let outcome = await store.save(
+            existing: currentPerson,
+            draftId: draftId,
+            draftOpId: draftOpId,
+            name: name,
+            relation: relation,
+            contact: contact,
+            notes: notes
+        )
+        switch outcome {
+        case .saved:
+            onDismiss()
+        case .validationError(let message), .failed(let message):
+            editorError = message
+        case .conflict(let latest):
+            conflictLatest = latest
+            removedElsewhere = (latest == nil && currentPerson != nil)
+            editorError = latest != nil
+                ? String(localized: "This contact changed elsewhere. Your draft is preserved — choose how to continue.")
+                : String(localized: "This contact was removed elsewhere. Your draft is still here.")
         }
     }
 }

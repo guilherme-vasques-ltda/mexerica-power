@@ -40,8 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,8 +52,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 
 /**
  * Leading-edge Material 3 Atalhos drawer opened via the top-left menu button:
@@ -71,6 +76,7 @@ fun MexericaAtalhosDrawer(
 ) {
     BackHandler(onBack = onDismiss)
     val colors = MaterialTheme.colorScheme
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         Modifier
             .fillMaxSize()
@@ -86,6 +92,17 @@ fun MexericaAtalhosDrawer(
             modifier = Modifier
                 .width(314.dp)
                 .fillMaxHeight()
+                .pointerInput(isRtl) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onHorizontalDrag = { _, dragAmount -> total += dragAmount },
+                        onDragEnd = {
+                            val towardEdge = if (isRtl) total else -total
+                            if (towardEdge > 64.dp.toPx()) onDismiss()
+                        },
+                    )
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -202,32 +219,32 @@ fun MexericaAtalhosDrawer(
                     )
 
                     val tiles = listOf(
-                        DrawerTile(R.drawable.mexerica_home_bots, stringResource(R.string.mexerica_nav_agents), !home.searchOpen && current == HomePage.Chats, 0) {
+                        DrawerTile(R.drawable.mexerica_home_bots, stringResource(R.string.mexerica_nav_agents), !home.searchOpen && current == HomePage.Chats, 0, enabled = true) {
                             onDismiss(); home.searchOpen = false; onSelectPage(HomePage.Chats)
                         },
-                        DrawerTile(R.drawable.mexerica_home_inbox, stringResource(R.string.shell_page_inbox), !home.searchOpen && current == HomePage.Inbox, inboxCount) {
+                        DrawerTile(R.drawable.mexerica_home_inbox, stringResource(R.string.shell_page_inbox), !home.searchOpen && current == HomePage.Inbox, inboxCount, enabled = true) {
                             onDismiss(); home.searchOpen = false; onSelectPage(HomePage.Inbox)
                         },
-                        DrawerTile(R.drawable.mexerica_home_calendar, stringResource(R.string.mexerica_drawer_calendar), false, 0) {
+                        DrawerTile(R.drawable.mexerica_home_calendar, stringResource(R.string.mexerica_drawer_calendar), false, 0, enabled = actions.onAgenda != null) {
                             onDismiss(); actions.onAgenda?.invoke()
                         },
-                        DrawerTile(R.drawable.mexerica_home_tasks, stringResource(R.string.page_agent), !home.searchOpen && current == HomePage.Agent, 0) {
+                        DrawerTile(R.drawable.mexerica_home_tasks, stringResource(R.string.page_agent), !home.searchOpen && current == HomePage.Agent, 0, enabled = true) {
                             onDismiss(); home.searchOpen = false; onSelectPage(HomePage.Agent)
                         },
-                        DrawerTile(R.drawable.mexerica_home_people, stringResource(R.string.mexerica_drawer_people), false, 0) {
+                        DrawerTile(R.drawable.mexerica_home_people, stringResource(R.string.mexerica_drawer_people), false, 0, enabled = actions.onPeople != null) {
                             onDismiss(); actions.onPeople?.invoke()
                         },
-                        DrawerTile(R.drawable.mexerica_home_notes, stringResource(R.string.mexerica_drawer_notes), false, 0) {
+                        DrawerTile(R.drawable.mexerica_home_notes, stringResource(R.string.mexerica_drawer_notes), false, 0, enabled = actions.onNotes != null) {
                             onDismiss(); actions.onNotes?.invoke()
                         },
-                        DrawerTile(R.drawable.mexerica_home_tower, stringResource(R.string.mexerica_drawer_tower), false, 0) {
+                        DrawerTile(R.drawable.mexerica_home_tower, stringResource(R.string.mexerica_drawer_tower), false, 0, enabled = actions.onTower != null) {
                             onDismiss(); actions.onTower?.invoke()
                         },
-                        DrawerTile(R.drawable.mexerica_home_plugins, stringResource(R.string.mexerica_drawer_plugins), false, 0) {
+                        DrawerTile(R.drawable.mexerica_home_plugins, stringResource(R.string.mexerica_drawer_plugins), false, 0, enabled = actions.onPlugins != null) {
                             onDismiss(); actions.onPlugins?.invoke()
                         },
-                        DrawerTile(R.drawable.mexerica_home_mcp, "MCP", false, 0) {
-                            onDismiss(); (actions.onMcp ?: actions.onPlugins)?.invoke()
+                        DrawerTile(R.drawable.mexerica_home_mcp, "MCP", false, 0, enabled = actions.onMcp != null) {
+                            onDismiss(); actions.onMcp?.invoke()
                         },
                     )
 
@@ -286,6 +303,7 @@ private data class DrawerTile(
     val label: String,
     val active: Boolean,
     val badge: Int,
+    val enabled: Boolean = true,
     val onClick: () -> Unit,
 )
 
@@ -327,7 +345,9 @@ private fun ShortcutSquareTile(tile: DrawerTile, modifier: Modifier) {
         shape = RoundedCornerShape(16.dp),
         color = cardBg,
         border = border,
-        modifier = modifier.height(98.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = tile.onClick),
+        modifier = modifier.height(98.dp).alpha(if (tile.enabled) 1f else 0.42f)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = tile.enabled, role = Role.Button, onClick = tile.onClick),
     ) {
         Box(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 12.dp)) {
             Column(

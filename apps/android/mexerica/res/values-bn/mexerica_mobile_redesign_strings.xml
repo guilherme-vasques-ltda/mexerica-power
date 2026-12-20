@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">এই মুহূর্তে আপনার জন্য কোনো অর্পিত অনুরোধ বা অনুমোদন অপেক্ষায় নেই।</string>
     <string name="mexerica_tower_unavailable_title">কন্ট্রোল টাওয়ার এখনও উপলব্ধ নয়</string>
     <string name="mexerica_tower_unavailable_body">এই ওয়ার্কস্পেসে Berga-র কন্ট্রোল টাওয়ার এখনও চালু হয়নি।</string>
+    <string name="mexerica_tower_load_error">কন্ট্রোল টাওয়ার লোড করা যায়নি।</string>
+    <string name="mexerica_tower_refresh_error">কন্ট্রোল টাওয়ার রিফ্রেশ করা যায়নি। শেষ লোড করা আইটেম দেখানো হচ্ছে।</string>
+    <string name="mexerica_tower_first_page">আইটেমগুলোর প্রথম পৃষ্ঠা দেখানো হচ্ছে।</string>
+    <string name="mexerica_saved_refresh_error">সংরক্ষণ করা হয়েছে, তবে তালিকা রিফ্রেশ করা যায়নি। রিফ্রেশ করতে টানুন।</string>
+    <string name="mexerica_load_latest">সর্বশেষ সংস্করণ লোড করুন</string>
+    <string name="mexerica_save_mine">আমার সংস্করণ সংরক্ষণ করুন</string>
+    <string name="mexerica_notes_conflict_draft">এই নোটটি অন্য কোথাও পরিবর্তিত হয়েছে। আপনার খসড়া সংরক্ষিত আছে — কীভাবে এগিয়ে যাবেন তা বেছে নিন।</string>
+    <string name="mexerica_notes_gone_draft">এই নোটটি অন্য কোথাও মুছে ফেলা হয়েছে। আপনার খসড়া এখনো এখানে আছে।</string>
+    <string name="mexerica_notes_save_as_new">নতুন নোট হিসেবে সংরক্ষণ করুন</string>
+    <string name="mexerica_people_conflict_draft">এই পরিচিতি অন্য কোথাও পরিবর্তিত হয়েছে। আপনার খসড়া সংরক্ষিত আছে — কীভাবে এগিয়ে যাবেন তা বেছে নিন।</string>
+    <string name="mexerica_people_gone_draft">এই পরিচিতি অন্য কোথাও মুছে ফেলা হয়েছে। আপনার খসড়া এখনো এখানে আছে।</string>
+    <string name="mexerica_people_save_as_new">নতুন পরিচিতি হিসেবে সংরক্ষণ করুন</string>
+    <string name="mexerica_people_history_conflict">এই পরিচিতি অন্য কোথাও পরিবর্তিত হয়েছে। আপনার লেখা সংরক্ষিত আছে — আবার যোগ করুন ট্যাপ করুন।</string>
+    <string name="mexerica_limit_exceeded">খুব দীর্ঘ (%1$d/%2$d অক্ষর)</string>
+    <string name="mexerica_mcp_section_title">অফিশিয়াল MCP</string>
+    <string name="mexerica_mcp_unavailable_title">MCP এখনো উপলব্ধ নয়</string>
+    <string name="mexerica_mcp_unavailable_body">এই ওয়ার্কস্পেসে এখনো অফিশিয়াল MCP সংযোগ চালু করা হয়নি।</string>
+    <string name="mexerica_mcp_open_plugins">Mexerica Plugins খুলুন</string>
 </resources>

@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica.notes
 
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.profile.PushedPage
+import ai.nuphos.android.ui.theme.LocalAttention
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -60,6 +61,13 @@ import kotlinx.coroutines.launch
 
 private enum class NotesPhase { Loading, Unavailable, Ready, Error }
 
+private sealed interface NoteWriteOutcome {
+    data object Saved : NoteWriteOutcome
+    data class Conflict(val latest: PersonalNote?) : NoteWriteOutcome
+    data object Gone : NoteWriteOutcome
+    data class Failed(val message: String) : NoteWriteOutcome
+}
+
 @Composable
 fun MexericaNotesPage(
     token: String,
@@ -82,32 +90,34 @@ fun MexericaNotesPage(
 
     val loadErrorText = stringResource(R.string.mexerica_notes_load_error)
     val saveErrorText = stringResource(R.string.mexerica_notes_save_error)
-    val conflictText = stringResource(R.string.mexerica_notes_conflict)
+    val savedRefreshErrorText = stringResource(R.string.mexerica_saved_refresh_error)
 
-    suspend fun reload() {
+    suspend fun reload(preserveNotice: Boolean = false) {
         phase = NotesPhase.Loading
-        notice = null
-        val caps = api.capability()
-        if (caps == null) {
-            capabilities = null
-            notes = emptyList()
-            phase = NotesPhase.Unavailable
-            return
-        }
-        capabilities = caps
+        if (!preserveNotice) notice = null
         try {
+            val caps = api.capability()
+            capabilities = caps
             notes = api.list()
             phase = NotesPhase.Ready
         } catch (_: NotesError.Unavailable) {
+            capabilities = null
+            notes = emptyList()
             phase = NotesPhase.Unavailable
         } catch (_: Exception) {
             phase = NotesPhase.Error
         }
     }
 
+    suspend fun refreshListQuietly() {
+        runCatching { api.list() }.getOrNull()?.let { updated ->
+            notes = updated
+        }
+    }
+
     LaunchedEffect(api) { reload() }
 
-    LaunchedEffect(query, phase) {
+    LaunchedEffect(query, phase, notes) {
         if (phase != NotesPhase.Ready) return@LaunchedEffect
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -127,51 +137,73 @@ fun MexericaNotesPage(
 
     if (creating || editing != null) {
         NoteEditorPage(
-            existing = editing,
+            initialNote = editing,
             extras = capabilities?.extras == true,
             busy = busy,
             onBack = { creating = false; editing = null },
-            onSave = { title, body, category, pinned ->
-                scope.launch {
-                    busy = true
+            onSave = { current, draftId, draftOpId, title, body, category, pinned ->
+                busy = true
+                try {
                     try {
-                        val current = editing
-                        if (current != null) api.edit(current, title, body, category, pinned, capabilities?.extras == true)
-                        else api.create(title, body, category, pinned, capabilities?.extras == true)
-                        notes = api.list()
-                        creating = false
-                        editing = null
-                        notice = null
+                        if (current != null) {
+                            api.edit(current, draftOpId, title, body, category, pinned, capabilities?.extras == true)
+                        } else {
+                            api.create(draftId, draftOpId, title, body, category, pinned, capabilities?.extras == true)
+                        }
                     } catch (_: NotesError.Conflict) {
-                        notice = conflictText
-                        reload()
-                        creating = false
-                        editing = null
+                        val latest = current?.let { runCatching { api.read(it.id) }.getOrNull() }
+                        refreshListQuietly()
+                        return@NoteEditorPage NoteWriteOutcome.Conflict(latest)
+                    } catch (_: NotesError.Gone) {
+                        if (current != null) {
+                            notes = notes.filterNot { it.id == current.id }
+                            searchResults = searchResults?.filterNot { it.id == current.id }
+                        }
+                        return@NoteEditorPage NoteWriteOutcome.Gone
                     } catch (_: Exception) {
-                        notice = saveErrorText
-                    } finally {
-                        busy = false
+                        return@NoteEditorPage NoteWriteOutcome.Failed(saveErrorText)
                     }
+
+                    // Write succeeded: separate refresh so read failure never leaves create open for duplicate retry.
+                    try {
+                        notes = api.list()
+                        notice = null
+                    } catch (_: Exception) {
+                        notice = savedRefreshErrorText
+                    }
+                    creating = false
+                    editing = null
+                    NoteWriteOutcome.Saved
+                } finally {
+                    busy = false
                 }
             },
-            onDelete = editing?.let { note ->
-                {
-                    scope.launch {
-                        busy = true
-                        try {
-                            api.delete(note)
-                            notes = notes.filterNot { it.id == note.id }
-                            editing = null
-                        } catch (_: NotesError.Conflict) {
-                            notice = conflictText
-                            reload()
-                            editing = null
-                        } catch (_: Exception) {
-                            notice = saveErrorText
-                        } finally {
-                            busy = false
-                        }
+            onDelete = { current, opId ->
+                busy = true
+                try {
+                    try {
+                        api.delete(current, opId)
+                        notes = notes.filterNot { it.id == current.id }
+                        searchResults = searchResults?.filterNot { it.id == current.id }
+                        notice = null
+                        creating = false
+                        editing = null
+                        NoteWriteOutcome.Saved
+                    } catch (_: NotesError.Conflict) {
+                        val latest = runCatching { api.read(current.id) }.getOrNull()
+                        refreshListQuietly()
+                        NoteWriteOutcome.Conflict(latest)
+                    } catch (_: NotesError.Gone) {
+                        notes = notes.filterNot { it.id == current.id }
+                        searchResults = searchResults?.filterNot { it.id == current.id }
+                        creating = false
+                        editing = null
+                        NoteWriteOutcome.Saved
+                    } catch (_: Exception) {
+                        NoteWriteOutcome.Failed(saveErrorText)
                     }
+                } finally {
+                    busy = false
                 }
             },
         )
@@ -239,7 +271,7 @@ fun MexericaNotesPage(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                     notice?.let {
-                        Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall,
+                        Text(it, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     if (categories.isNotEmpty()) {
@@ -336,32 +368,69 @@ fun MexericaNotesPage(
 
 @Composable
 private fun NoteEditorPage(
-    existing: PersonalNote?,
+    initialNote: PersonalNote?,
     extras: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
-    onSave: (title: String, body: String, category: String, pinned: Boolean) -> Unit,
-    onDelete: (() -> Unit)?,
+    onSave: suspend (current: PersonalNote?, draftId: String, draftOpId: String, title: String, body: String, category: String, pinned: Boolean) -> NoteWriteOutcome,
+    onDelete: suspend (current: PersonalNote, opId: String) -> NoteWriteOutcome,
 ) {
-    var title by remember(existing) { mutableStateOf(existing?.title.orEmpty()) }
-    var category by remember(existing) { mutableStateOf(existing?.category.orEmpty()) }
-    var body by remember(existing) { mutableStateOf(existing?.body.orEmpty()) }
-    var pinned by remember(existing) { mutableStateOf(existing?.pinned == true) }
+    val scope = rememberCoroutineScope()
+    var currentNote by remember(initialNote?.id) { mutableStateOf(initialNote) }
+    var draftId by remember(initialNote?.id) { mutableStateOf(initialNote?.id ?: NotesApi.newId()) }
+    var draftOpId by remember(initialNote?.id) { mutableStateOf(NotesApi.newOpId()) }
+    var title by remember(initialNote?.id) { mutableStateOf(initialNote?.title.orEmpty()) }
+    var category by remember(initialNote?.id) { mutableStateOf(initialNote?.category.orEmpty()) }
+    var body by remember(initialNote?.id) { mutableStateOf(initialNote?.body.orEmpty()) }
+    var pinned by remember(initialNote?.id) { mutableStateOf(initialNote?.pinned == true) }
+    var editorError by remember(initialNote?.id) { mutableStateOf<String?>(null) }
+    var conflictLatest by remember(initialNote?.id) { mutableStateOf<PersonalNote?>(null) }
+    var noteGone by remember(initialNote?.id) { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
+    val problem = NotesLimits.validate(title, body, category)
+    val conflictDraftText = stringResource(R.string.mexerica_notes_conflict_draft)
+    val goneDraftText = stringResource(R.string.mexerica_notes_gone_draft)
+
+    fun handleOutcome(outcome: NoteWriteOutcome) {
+        when (outcome) {
+            NoteWriteOutcome.Saved -> Unit
+            is NoteWriteOutcome.Conflict -> {
+                conflictLatest = outcome.latest
+                noteGone = false
+                editorError = conflictDraftText
+            }
+            NoteWriteOutcome.Gone -> {
+                conflictLatest = null
+                noteGone = true
+                editorError = goneDraftText
+            }
+            is NoteWriteOutcome.Failed -> {
+                editorError = outcome.message
+            }
+        }
+    }
+
+    fun triggerSave() {
+        editorError = null
+        scope.launch {
+            handleOutcome(onSave(currentNote, draftId, draftOpId, title, body, category, pinned))
+        }
+    }
+
     PushedPage(
-        title = stringResource(if (existing == null) R.string.mexerica_notes_new else R.string.mexerica_notes_edit),
+        title = stringResource(if (currentNote == null) R.string.mexerica_notes_new else R.string.mexerica_notes_edit),
         onBack = onBack,
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onDelete != null) {
+                if (currentNote != null) {
                     IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
                         Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.mexerica_delete), tint = MaterialTheme.colorScheme.error)
                     }
                 }
                 TextButton(
-                    onClick = { onSave(title, body, category, pinned) },
-                    enabled = !busy && (title.isNotBlank() || body.isNotBlank()),
+                    onClick = { triggerSave() },
+                    enabled = !busy && problem == null,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.mexerica_save))
@@ -373,17 +442,78 @@ private fun NoteEditorPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            editorError?.let { errorText ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(errorText, color = LocalAttention.current, style = MaterialTheme.typography.bodySmall)
+                        conflictLatest?.let { latest ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    currentNote = latest
+                                    title = latest.title
+                                    category = latest.category
+                                    body = latest.body
+                                    pinned = latest.pinned
+                                    draftOpId = NotesApi.newOpId()
+                                    conflictLatest = null
+                                    editorError = null
+                                }) {
+                                    Text(stringResource(R.string.mexerica_load_latest))
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Button(onClick = {
+                                    currentNote = latest
+                                    draftOpId = NotesApi.newOpId()
+                                    conflictLatest = null
+                                    editorError = null
+                                    triggerSave()
+                                }) {
+                                    Text(stringResource(R.string.mexerica_save_mine))
+                                }
+                            }
+                        }
+                        if (noteGone) {
+                            Button(onClick = {
+                                currentNote = null
+                                draftId = NotesApi.newId()
+                                draftOpId = NotesApi.newOpId()
+                                noteGone = false
+                                editorError = null
+                                triggerSave()
+                            }) {
+                                Text(stringResource(R.string.mexerica_notes_save_as_new))
+                            }
+                        }
+                    }
+                }
+            }
+
+            val titleOver = title.trim().length > NotesLimits.MAX_TITLE
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(stringResource(R.string.mexerica_notes_title_label)) },
+                isError = titleOver,
+                supportingText = if (titleOver) {
+                    { Text(stringResource(R.string.mexerica_limit_exceeded, title.trim().length, NotesLimits.MAX_TITLE)) }
+                } else null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            val catOver = category.trim().length > NotesLimits.MAX_CATEGORY
             OutlinedTextField(
                 value = category,
                 onValueChange = { category = it },
                 label = { Text(stringResource(R.string.mexerica_notes_category_label)) },
+                isError = catOver,
+                supportingText = if (catOver) {
+                    { Text(stringResource(R.string.mexerica_limit_exceeded, category.trim().length, NotesLimits.MAX_CATEGORY)) }
+                } else null,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -393,22 +523,32 @@ private fun NoteEditorPage(
                     Switch(checked = pinned, onCheckedChange = { pinned = it })
                 }
             }
+
+            val bodyOver = body.length > NotesLimits.MAX_BODY
             OutlinedTextField(
                 value = body,
                 onValueChange = { body = it },
                 label = { Text(stringResource(R.string.mexerica_notes_body_label)) },
+                isError = bodyOver,
+                supportingText = if (bodyOver) {
+                    { Text(stringResource(R.string.mexerica_limit_exceeded, body.length, NotesLimits.MAX_BODY)) }
+                } else null,
                 minLines = 8,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 
-    if (confirmDelete && onDelete != null) {
+    if (confirmDelete && currentNote != null) {
+        val target = currentNote!!
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             text = { Text(stringResource(R.string.mexerica_notes_delete_confirm)) },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    scope.launch { handleOutcome(onDelete(target, NotesApi.newOpId())) }
+                }) {
                     Text(stringResource(R.string.mexerica_delete), color = MaterialTheme.colorScheme.error)
                 }
             },

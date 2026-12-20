@@ -235,49 +235,126 @@ struct MexericaNotesView: View {
 
 private struct MexericaNoteEditorSheet: View {
     let store: MexericaNotesStore
-    let existing: MexericaNote?
     let onDismiss: () -> Void
 
+    @State private var currentNote: MexericaNote?
+    @State private var draftId: String
+    @State private var draftOpId: String
     @State private var title: String
     @State private var category: String
     @State private var bodyText: String
     @State private var pinned: Bool
+    @State private var editorError: String?
+    @State private var conflictLatest: MexericaNote?
+    @State private var noteGone = false
     @State private var confirmDelete = false
 
     init(store: MexericaNotesStore, existing: MexericaNote?, onDismiss: @escaping () -> Void) {
         self.store = store
-        self.existing = existing
         self.onDismiss = onDismiss
+        _currentNote = State(initialValue: existing)
+        _draftId = State(initialValue: existing?.id ?? UUID().uuidString.lowercased())
+        _draftOpId = State(initialValue: MexericaNotesAPI.newOpId())
         _title = State(initialValue: existing?.title ?? "")
         _category = State(initialValue: existing?.category ?? "")
         _bodyText = State(initialValue: existing?.body ?? "")
         _pinned = State(initialValue: existing?.pinned ?? false)
     }
 
+    private var validationProblem: MexericaNotesLimits.Problem? {
+        MexericaNotesLimits.validate(title: title, body: bodyText, category: category)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                if let editorError {
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(editorError)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.attention)
+                            if let latest = conflictLatest {
+                                HStack(spacing: 10) {
+                                    Button("Load latest version") {
+                                        currentNote = latest
+                                        title = latest.title
+                                        category = latest.category
+                                        bodyText = latest.body
+                                        pinned = latest.pinned
+                                        draftOpId = MexericaNotesAPI.newOpId()
+                                        conflictLatest = nil
+                                        self.editorError = nil
+                                    }
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(Theme.link)
+
+                                    Spacer()
+
+                                    Button("Save my version") {
+                                        currentNote = latest
+                                        draftOpId = MexericaNotesAPI.newOpId()
+                                        conflictLatest = nil
+                                        self.editorError = nil
+                                        Task { await performSave() }
+                                    }
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.actionPrimary)
+                                }
+                            } else if noteGone {
+                                Button("Save as new note") {
+                                    currentNote = nil
+                                    draftId = UUID().uuidString.lowercased()
+                                    draftOpId = MexericaNotesAPI.newOpId()
+                                    noteGone = false
+                                    self.editorError = nil
+                                    Task { await performSave() }
+                                }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.actionPrimary)
+                            }
+                        }
+                    }
+                }
+
                 Section {
                     TextField("Title", text: $title)
                         .font(.headline)
+                    if title.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaNotesLimits.maxTitle {
+                        Text(MexericaNotesStore.validationMessage(for: .titleTooLong(title.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
+                    }
                     TextField("Category", text: $category)
                         .font(.subheadline)
+                    if category.trimmingCharacters(in: .whitespacesAndNewlines).count > MexericaNotesLimits.maxCategory {
+                        Text(MexericaNotesStore.validationMessage(for: .categoryTooLong(category.trimmingCharacters(in: .whitespacesAndNewlines).count)))
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
+                    }
                     if store.capabilities?.extras == true {
                         Toggle("Pin note", isOn: $pinned)
                     }
                 }
+
                 Section("Content") {
                     TextEditor(text: $bodyText)
                         .frame(minHeight: 220)
+                    if bodyText.count > MexericaNotesLimits.maxBody {
+                        Text(MexericaNotesStore.validationMessage(for: .bodyTooLong(bodyText.count)))
+                            .font(.caption)
+                            .foregroundStyle(Theme.danger)
+                    }
                 }
-                if existing != nil {
+
+                if currentNote != nil {
                     Section {
                         Button("Delete note", role: .destructive) { confirmDelete = true }
                             .disabled(store.busy)
                     }
                 }
             }
-            .navigationTitle(existing == nil ? "New note" : "Edit note")
+            .navigationTitle(currentNote == nil ? "New note" : "Edit note")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -285,31 +362,54 @@ private struct MexericaNoteEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        Task {
-                            if await store.save(
-                                existing: existing,
-                                title: title,
-                                body: bodyText,
-                                category: category,
-                                pinned: pinned,
-                                archived: existing?.archived ?? false
-                            ) {
-                                onDismiss()
-                            }
-                        }
+                        Task { await performSave() }
                     }
-                    .disabled(store.busy || (title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    .disabled(store.busy || validationProblem != nil)
                 }
             }
             .confirmationDialog("Delete this note?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete note", role: .destructive) {
-                    guard let existing else { return }
+                    guard let currentNote else { return }
                     Task {
-                        if await store.delete(existing) { onDismiss() }
+                        let outcome = await store.delete(currentNote, opId: MexericaNotesAPI.newOpId())
+                        handle(outcome)
                     }
                 }
-                Button("Cancel", role: .cancel) {}
             }
+        }
+    }
+
+    private func performSave() async {
+        editorError = nil
+        let outcome = await store.save(
+            existing: currentNote,
+            draftId: draftId,
+            draftOpId: draftOpId,
+            title: title,
+            body: bodyText,
+            category: category,
+            pinned: pinned,
+            archived: currentNote?.archived ?? false
+        )
+        handle(outcome)
+    }
+
+    private func handle(_ outcome: MexericaNotesStore.WriteOutcome) {
+        switch outcome {
+        case .saved:
+            onDismiss()
+        case .validationError(let message):
+            editorError = message
+        case .conflict(let latest):
+            conflictLatest = latest
+            noteGone = false
+            editorError = String(localized: "This note changed elsewhere. Your draft is preserved — choose how to continue.")
+        case .gone:
+            conflictLatest = nil
+            noteGone = true
+            editorError = String(localized: "This note was removed elsewhere. Your draft is still here.")
+        case .failed(let message):
+            editorError = message
         }
     }
 }

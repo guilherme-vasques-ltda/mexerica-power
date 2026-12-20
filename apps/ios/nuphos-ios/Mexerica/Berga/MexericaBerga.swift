@@ -44,6 +44,7 @@ struct BergaWaiting: Equatable, Sendable {
     var proposals: [BergaProposal] = []
     var attention: [BergaAttention] = []
     var requests: [BergaRequest] = []
+    var hasMore: Bool = false
     var hasContent: Bool { count > 0 || !requests.isEmpty }
 
     /// The count Desktop's Berga row shows: proposals, plus work and requests that need the person.
@@ -135,7 +136,7 @@ enum BergaContract {
             return BergaAttention(id: "request:\(id)", title: text(raw, "title") ?? "", sessionId: open)
         }
         let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
-        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled)
+        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled, hasMore: text(json, "nextCursor") != nil)
     }
 
     static func sessionId(_ data: Data) -> String? {
@@ -178,6 +179,7 @@ final class MexericaBergaStore {
 
     private(set) var enabled = false
     private(set) var waiting = BergaWaiting.none
+    private(set) var lastReadFailed = false
     private(set) var needsComputer = false
     private(set) var opening = false
     /// The proposal being answered, so its buttons wait.
@@ -202,6 +204,7 @@ final class MexericaBergaStore {
         changing = false
         enabled = false
         waiting = .none
+        lastReadFailed = false
         needsComputer = false
         opening = false
         answering = nil
@@ -231,13 +234,16 @@ final class MexericaBergaStore {
             let read = try await source.waiting()
             guard readGeneration == generation else { return }
             waiting = read
+            lastReadFailed = false
         } catch BergaSourceError.unavailable {
             guard readGeneration == generation else { return }
             enabled = false
             waiting = .none
+            lastReadFailed = false
         } catch {
             guard readGeneration == generation else { return }
             waiting.requests = []
+            lastReadFailed = true
         }
         if !waiting.hasContent { requestsOpen = false }
     }

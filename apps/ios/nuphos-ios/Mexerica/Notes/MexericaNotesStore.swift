@@ -5,6 +5,14 @@ import Observation
 final class MexericaNotesStore {
     enum Phase: Equatable { case loading, unavailable, ready, error(String) }
 
+    enum WriteOutcome: Equatable {
+        case saved
+        case validationError(String)
+        case conflict(latest: MexericaNote?)
+        case gone
+        case failed(String)
+    }
+
     private(set) var phase: Phase = .loading
     private(set) var capabilities: MexericaNotesCapabilities?
     private(set) var notes: [MexericaNoteSummary] = []
@@ -38,20 +46,20 @@ final class MexericaNotesStore {
         }
     }
 
-    func load() async {
+    func load(preserveNotice: Bool = false) async {
         phase = .loading
-        notice = nil
-        guard let caps = await api.capability() else {
-            capabilities = nil
-            notes = []
-            phase = .unavailable
-            return
-        }
-        capabilities = caps
+        if !preserveNotice { notice = nil }
         do {
+            let caps = try await api.capability()
+            capabilities = caps
             notes = try await api.list()
             phase = .ready
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                await runSearch()
+            }
         } catch MexericaNotesError.unavailable {
+            capabilities = nil
+            notes = []
             phase = .unavailable
         } catch {
             phase = .error(String(localized: "Couldn't load your notes. Try again."))
@@ -67,7 +75,6 @@ final class MexericaNotesStore {
         do {
             searchResults = try await api.search(query: trimmed)
         } catch {
-            // Fall back to local filtering on transient search errors.
             searchResults = notes.filter {
                 $0.title.localizedCaseInsensitiveContains(trimmed)
                     || $0.preview.localizedCaseInsensitiveContains(trimmed)
@@ -80,60 +87,106 @@ final class MexericaNotesStore {
         try await api.read(id: id)
     }
 
-    func save(existing: MexericaNote?, title: String, body: String, category: String, pinned: Bool, archived: Bool) async -> Bool {
-        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanBody = body
-        guard !cleanTitle.isEmpty || !cleanBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            notice = String(localized: "Add a title or text before saving.")
-            return false
+    static func validationMessage(for problem: MexericaNotesLimits.Problem) -> String {
+        switch problem {
+        case .empty:
+            return String(localized: "Add a title or text before saving.")
+        case .titleTooLong(let count):
+            return String(localized: "Title exceeds \(MexericaNotesLimits.maxTitle) characters (\(count)/\(MexericaNotesLimits.maxTitle)).")
+        case .categoryTooLong(let count):
+            return String(localized: "Category exceeds \(MexericaNotesLimits.maxCategory) characters (\(count)/\(MexericaNotesLimits.maxCategory)).")
+        case .bodyTooLong(let count):
+            return String(localized: "Note text exceeds \(MexericaNotesLimits.maxBody) characters (\(count)/\(MexericaNotesLimits.maxBody)).")
         }
+    }
+
+    func save(
+        existing: MexericaNote?,
+        draftId: String,
+        draftOpId: String,
+        title: String,
+        body: String,
+        category: String,
+        pinned: Bool,
+        archived: Bool
+    ) async -> WriteOutcome {
+        if let problem = MexericaNotesLimits.validate(title: title, body: body, category: category) {
+            return .validationError(Self.validationMessage(for: problem))
+        }
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true
         defer { busy = false }
         let extras = capabilities?.extras == true
         let fields = MexericaNoteFields(
-            title: String(cleanTitle.prefix(200)),
-            body: cleanBody,
-            category: String(category.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
+            title: cleanTitle,
+            body: body,
+            category: cleanCategory,
             color: extras ? (existing?.color ?? "") : nil,
             pinned: extras ? pinned : nil,
             archived: extras ? archived : nil
         )
         do {
             if let existing {
-                try await api.edit(id: existing.id, baseRev: existing.rev, fields: fields)
+                try await api.edit(id: existing.id, opId: draftOpId, baseRev: existing.rev, fields: fields)
             } else {
-                try await api.create(id: UUID().uuidString.lowercased(), fields: fields)
+                try await api.create(id: draftId, opId: draftOpId, fields: fields)
             }
+        } catch MexericaNotesError.conflict {
+            let latest = existing != nil ? (try? await api.read(id: existing!.id)) : nil
+            await refreshListQuietly()
+            return .conflict(latest: latest)
+        } catch MexericaNotesError.gone {
+            if let existing {
+                notes.removeAll { $0.id == existing.id }
+                searchResults?.removeAll { $0.id == existing.id }
+            }
+            return .gone
+        } catch {
+            return .failed(String(localized: "Couldn't save your note. Try again."))
+        }
+
+        // Write succeeded: refresh separately so a read error never claims write failed or causes duplicate retry.
+        do {
             notes = try await api.list()
             if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 await runSearch()
             }
-            return true
-        } catch MexericaNotesError.conflict {
-            notice = String(localized: "This note changed on another device. Reloading the latest version.")
-            await load()
-            return false
+            notice = nil
         } catch {
-            notice = String(localized: "Couldn't save this note. Try again.")
-            return false
+            notice = String(localized: "Saved, but couldn't refresh the list. Pull to refresh.")
         }
+        return .saved
     }
 
-    func delete(_ note: MexericaNote) async -> Bool {
+    func delete(_ note: MexericaNote, opId: String) async -> WriteOutcome {
         busy = true
         defer { busy = false }
         do {
-            try await api.delete(id: note.id, baseRev: note.rev)
+            try await api.delete(id: note.id, opId: opId, baseRev: note.rev)
             notes.removeAll { $0.id == note.id }
             searchResults?.removeAll { $0.id == note.id }
-            return true
+            notice = nil
+            return .saved
         } catch MexericaNotesError.conflict {
-            notice = String(localized: "This note changed on another device. Reloading the latest version.")
-            await load()
-            return false
+            let latest = try? await api.read(id: note.id)
+            await refreshListQuietly()
+            return .conflict(latest: latest)
+        } catch MexericaNotesError.gone {
+            notes.removeAll { $0.id == note.id }
+            searchResults?.removeAll { $0.id == note.id }
+            return .saved
         } catch {
-            notice = String(localized: "Couldn't delete this note. Try again.")
-            return false
+            return .failed(String(localized: "Couldn't delete this note. Try again."))
+        }
+    }
+
+    private func refreshListQuietly() async {
+        if let updated = try? await api.list() {
+            notes = updated
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                await runSearch()
+            }
         }
     }
 }

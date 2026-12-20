@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">Nenhum pedido delegado ou aprovação à sua espera agora.</string>
     <string name="mexerica_tower_unavailable_title">Torre de controlo ainda não disponível</string>
     <string name="mexerica_tower_unavailable_body">Este espaço ainda não ativou a Torre de controlo do Berga.</string>
+    <string name="mexerica_tower_load_error">Não foi possível carregar a Torre de controlo.</string>
+    <string name="mexerica_tower_refresh_error">Não foi possível atualizar a Torre de controlo. A mostrar os últimos itens carregados.</string>
+    <string name="mexerica_tower_first_page">A mostrar a primeira página de itens.</string>
+    <string name="mexerica_saved_refresh_error">Guardado, mas não foi possível atualizar a lista. Puxe para atualizar.</string>
+    <string name="mexerica_load_latest">Carregar versão mais recente</string>
+    <string name="mexerica_save_mine">Guardar a minha versão</string>
+    <string name="mexerica_notes_conflict_draft">Esta nota foi alterada noutro dispositivo. O seu rascunho foi mantido — escolha como continuar.</string>
+    <string name="mexerica_notes_gone_draft">Esta nota foi removida noutro dispositivo. O seu rascunho continua aqui.</string>
+    <string name="mexerica_notes_save_as_new">Guardar como nova nota</string>
+    <string name="mexerica_people_conflict_draft">Este contacto foi alterado noutro dispositivo. O seu rascunho foi mantido — escolha como continuar.</string>
+    <string name="mexerica_people_gone_draft">Este contacto foi removido noutro dispositivo. O seu rascunho continua aqui.</string>
+    <string name="mexerica_people_save_as_new">Guardar como novo contacto</string>
+    <string name="mexerica_people_history_conflict">Este contacto foi alterado noutro dispositivo. O seu texto foi mantido — toque em Adicionar novamente.</string>
+    <string name="mexerica_limit_exceeded">Texto demasiado longo (%1$d/%2$d caracteres)</string>
+    <string name="mexerica_mcp_section_title">MCP oficial</string>
+    <string name="mexerica_mcp_unavailable_title">MCP ainda não disponível</string>
+    <string name="mexerica_mcp_unavailable_body">Este espaço ainda não tem ligações MCP oficiais ativadas.</string>
+    <string name="mexerica_mcp_open_plugins">Abrir Mexerica Plugins</string>
 </resources>

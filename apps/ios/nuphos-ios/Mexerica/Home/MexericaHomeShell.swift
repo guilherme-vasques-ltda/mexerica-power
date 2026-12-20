@@ -15,12 +15,13 @@ struct MexericaHomeShell: ViewModifier {
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var after: MexericaAccountSheet.Destination?
 
     func body(content: Content) -> some View {
         @Bindable var home = home
         content
-            // Leading-edge swipe left-to-right opens the Atalhos drawer on Meus Agentes.
+            // Leading-edge swipe toward content opens the Atalhos drawer on Meus Agentes (LTR & RTL).
             .overlay(alignment: .leading) {
                 if page == .chats, !home.searchOpen, !home.railOpen {
                     Color.clear
@@ -30,9 +31,12 @@ struct MexericaHomeShell: ViewModifier {
                         .gesture(
                             DragGesture(minimumDistance: 16)
                                 .onEnded { value in
-                                    let isRightSwipe = value.translation.width > 36
+                                    let towardContent = layoutDirection == .rightToLeft
+                                        ? -value.translation.width
+                                        : value.translation.width
+                                    let isOpenSwipe = towardContent > 36
                                         && abs(value.translation.width) > abs(value.translation.height) * 1.4
-                                    guard isRightSwipe else { return }
+                                    guard isOpenSwipe else { return }
                                     if reduceMotion {
                                         home.railOpen = true
                                     } else {
@@ -57,7 +61,7 @@ struct MexericaHomeShell: ViewModifier {
                             inbox?.selected = question.id
                         }
                     )
-                    .safeAreaPadding(.bottom, 64)
+                    .safeAreaPadding(.bottom, 70)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -119,12 +123,12 @@ struct MexericaHomeShell: ViewModifier {
 }
 
 extension View {
-    /// A tab under the floating bar: no system tab bar, and room at the bottom for the compact 44 pt bar.
+    /// A tab under the floating bar: no system tab bar, and room at the bottom for the 50 pt dock.
     @ViewBuilder
     func mexericaTab(_ enabled: Bool) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
-                .safeAreaPadding(.bottom, 64)
+                .safeAreaPadding(.bottom, 70)
         } else {
             self
         }

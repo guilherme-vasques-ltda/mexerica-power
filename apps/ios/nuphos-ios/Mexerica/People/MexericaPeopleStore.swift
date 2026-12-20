@@ -5,6 +5,13 @@ import Observation
 final class MexericaPeopleStore {
     enum Phase: Equatable { case loading, unavailable, ready, error(String) }
 
+    enum WriteOutcome: Equatable {
+        case saved
+        case validationError(String)
+        case conflict(latest: MexericaPerson?)
+        case failed(String)
+    }
+
     private(set) var phase: Phase = .loading
     private(set) var capabilities: MexericaPeopleCapabilities?
     private(set) var people: [MexericaPerson] = []
@@ -34,112 +41,151 @@ final class MexericaPeopleStore {
         people.first { $0.id == id }
     }
 
-    func load() async {
+    func load(preserveNotice: Bool = false) async {
         phase = .loading
-        notice = nil
-        guard let caps = await api.capability() else {
+        if !preserveNotice { notice = nil }
+        do {
+            let caps = try await api.capability()
+            capabilities = caps
+            people = try await api.snapshot().people
+            phase = .ready
+        } catch MexericaPeopleError.unavailable {
             capabilities = nil
             people = []
             phase = .unavailable
-            return
-        }
-        capabilities = caps
-        do {
-            let snap = try await api.snapshot()
-            people = snap.people
-            phase = .ready
-        } catch MexericaPeopleError.unavailable {
-            phase = .unavailable
         } catch {
-            phase = .error(String(localized: "Couldn't load your contacts. Try again."))
+            phase = .error(String(localized: "Couldn't load contacts. Try again."))
         }
     }
 
-    func save(existing: MexericaPerson?, name: String, relation: String, contact: String, notes: String) async -> Bool {
-        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanName.isEmpty else {
-            notice = String(localized: "Add a name before saving.")
-            return false
+    static func validationMessage(for problem: MexericaPeopleLimits.Problem) -> String {
+        switch problem {
+        case .emptyName:
+            return String(localized: "Enter a name before saving.")
+        case .nameTooLong(let count):
+            return String(localized: "Name exceeds \(MexericaPeopleLimits.maxName) characters (\(count)/\(MexericaPeopleLimits.maxName)).")
+        case .relationTooLong(let count):
+            return String(localized: "Role or relationship exceeds \(MexericaPeopleLimits.maxRelation) characters (\(count)/\(MexericaPeopleLimits.maxRelation)).")
+        case .contactTooLong(let count):
+            return String(localized: "Contact exceeds \(MexericaPeopleLimits.maxContact) characters (\(count)/\(MexericaPeopleLimits.maxContact)).")
+        case .notesTooLong(let count):
+            return String(localized: "Notes exceed \(MexericaPeopleLimits.maxNotes) characters (\(count)/\(MexericaPeopleLimits.maxNotes)).")
+        case .emptyHistory:
+            return String(localized: "Write something before adding to history.")
+        case .historyTooLong(let count):
+            return String(localized: "History note exceeds \(MexericaPeopleLimits.maxLogText) characters (\(count)/\(MexericaPeopleLimits.maxLogText)).")
         }
+    }
+
+    func save(
+        existing: MexericaPerson?,
+        draftId: String,
+        draftOpId: String,
+        name: String,
+        relation: String,
+        contact: String,
+        notes: String
+    ) async -> WriteOutcome {
+        if let problem = MexericaPeopleLimits.validatePerson(name: name, relation: relation, contact: contact, notes: notes) {
+            return .validationError(Self.validationMessage(for: problem))
+        }
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanRelation = relation.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanContact = contact.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true
         defer { busy = false }
-        let cleanContact = contact.trimmingCharacters(in: .whitespacesAndNewlines)
         let fields = MexericaPersonFields(
-            name: String(cleanName.prefix(120)),
-            relation: String(relation.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)),
-            notes: String(notes.prefix(4000)),
-            contact: capabilities?.extras == true ? String(cleanContact.prefix(200)) : nil,
+            name: cleanName,
+            relation: cleanRelation,
+            notes: notes,
+            contact: capabilities?.extras == true ? cleanContact : nil,
             dates: existing?.dates ?? [],
             routines: existing?.routines ?? [],
             log: capabilities?.history == true ? (existing?.log ?? []) : nil
         )
         do {
             if let existing {
-                try await api.edit(id: existing.id, baseRev: existing.rev, fields: fields)
+                try await api.edit(id: existing.id, opId: draftOpId, baseRev: existing.rev, fields: fields)
             } else {
-                try await api.create(id: UUID().uuidString.lowercased(), fields: fields)
+                try await api.create(id: draftId, opId: draftOpId, fields: fields)
             }
-            people = try await api.snapshot().people
-            return true
         } catch MexericaPeopleError.conflict {
-            notice = String(localized: "This contact changed on another device. Reloading the latest version.")
-            await load()
-            return false
+            await refreshSnapshotQuietly()
+            return .conflict(latest: existing.flatMap { person(id: $0.id) })
         } catch {
-            notice = String(localized: "Couldn't save this contact. Try again.")
-            return false
+            return .failed(String(localized: "Couldn't save this contact. Try again."))
         }
+
+        // Write succeeded: refresh separately so a read error never claims write failed or causes duplicate retry.
+        do {
+            people = try await api.snapshot().people
+            notice = nil
+        } catch {
+            notice = String(localized: "Saved, but couldn't refresh the list. Pull to refresh.")
+        }
+        return .saved
     }
 
-    func addHistoryEntry(to person: MexericaPerson, text: String) async -> Bool {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, capabilities?.history == true else { return false }
+    func addHistoryEntry(to person: MexericaPerson, text: String, opId: String) async -> WriteOutcome {
+        if let problem = MexericaPeopleLimits.validateHistory(text) {
+            return .validationError(Self.validationMessage(for: problem))
+        }
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true
         defer { busy = false }
         let entry = MexericaPersonLogEntry(
             id: UUID().uuidString.lowercased(),
             at: ISO8601DateFormatter().string(from: Date()),
-            text: String(trimmed.prefix(400)),
+            text: clean,
             sessionId: nil
         )
-        let updatedLog = Array(([entry] + person.log).prefix(30))
+        let updatedLog = Array(([entry] + person.log).prefix(MexericaPeopleLimits.maxLogEntries))
         let fields = MexericaPersonFields(
             name: person.name,
             relation: person.relation,
             notes: person.notes,
-            contact: capabilities?.extras == true ? person.contact : nil,
+            contact: capabilities?.extras == true ? (person.contact ?? "") : nil,
             dates: person.dates,
             routines: person.routines,
             log: updatedLog
         )
         do {
-            try await api.edit(id: person.id, baseRev: person.rev, fields: fields)
-            people = try await api.snapshot().people
-            return true
+            try await api.edit(id: person.id, opId: opId, baseRev: person.rev, fields: fields)
         } catch MexericaPeopleError.conflict {
-            notice = String(localized: "This contact changed on another device. Reloading the latest version.")
-            await load()
-            return false
+            await refreshSnapshotQuietly()
+            return .conflict(latest: self.person(id: person.id))
         } catch {
-            notice = String(localized: "Couldn't update the history. Try again.")
-            return false
+            return .failed(String(localized: "Couldn't add to history. Try again."))
         }
+
+        do {
+            people = try await api.snapshot().people
+            notice = nil
+        } catch {
+            notice = String(localized: "Saved, but couldn't refresh the list. Pull to refresh.")
+        }
+        return .saved
     }
 
-    func delete(_ person: MexericaPerson) async -> Bool {
+    func delete(_ person: MexericaPerson, opId: String) async -> WriteOutcome {
         busy = true
         defer { busy = false }
         do {
-            try await api.delete(id: person.id, baseRev: person.rev)
+            try await api.delete(id: person.id, opId: opId, baseRev: person.rev)
             people.removeAll { $0.id == person.id }
-            return true
+            notice = nil
+            return .saved
         } catch MexericaPeopleError.conflict {
-            notice = String(localized: "This contact changed on another device. Reloading the latest version.")
-            await load()
-            return false
+            await refreshSnapshotQuietly()
+            return .conflict(latest: self.person(id: person.id))
         } catch {
-            notice = String(localized: "Couldn't delete this contact. Try again.")
-            return false
+            return .failed(String(localized: "Couldn't delete this contact. Try again."))
+        }
+    }
+
+    private func refreshSnapshotQuietly() async {
+        if let updated = try? await api.snapshot().people {
+            people = updated
         }
     }
 }

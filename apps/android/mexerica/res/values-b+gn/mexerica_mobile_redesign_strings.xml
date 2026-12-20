@@ -71,4 +71,22 @@
     <string name="mexerica_tower_all_clear_body">Ndaipóri ko\'ág̃a tembiapo térã moneĩ oha\'arõva ndéve.</string>
     <string name="mexerica_tower_unavailable_title">Tórre ñangarekoha ndaipóri gueteri</string>
     <string name="mexerica_tower_unavailable_body">Ko rendápe ndojeporúi gueteri Berga Tórre ñangarekoha.</string>
+    <string name="mexerica_tower_load_error">Ndaikatúi ojehupi Torre de control.</string>
+    <string name="mexerica_tower_refresh_error">Ndaikatúi oñembopyahu Torre de control. Ojehechauka ipahague ojejuhúva.</string>
+    <string name="mexerica_tower_first_page">Ojehechauka peteĩha kuatiarogue.</string>
+    <string name="mexerica_saved_refresh_error">Oñeñongatu, péro ndaikatúi oñembopyahu tysýi.</string>
+    <string name="mexerica_load_latest">Embohupi ipyahuvéva</string>
+    <string name="mexerica_save_mine">Eñongatu che mba\'éva</string>
+    <string name="mexerica_notes_conflict_draft">Ko nota oñemoambue ambue hendápe. Nde hai oñemopyenda — eiporavo mba\'éichapa resegíta.</string>
+    <string name="mexerica_notes_gone_draft">Ko nota oñembogue ambue hendápe. Nde hai oĩ gueteri ko\'ápe.</string>
+    <string name="mexerica_notes_save_as_new">Eñongatu nota pyahu ramo</string>
+    <string name="mexerica_people_conflict_draft">Ko tapicha oñemoambue ambue hendápe. Nde hai oñemopyenda — eiporavo mba\'éichapa resegíta.</string>
+    <string name="mexerica_people_gone_draft">Ko tapicha oñembogue ambue hendápe. Nde hai oĩ gueteri ko\'ápe.</string>
+    <string name="mexerica_people_save_as_new">Eñongatu tapicha pyahu ramo</string>
+    <string name="mexerica_people_history_conflict">Ko tapicha oñemoambue ambue hendápe. Nde hai oñemopyenda — eikutu jey Embojoaju.</string>
+    <string name="mexerica_limit_exceeded">Ipuku eterei (%1$d/%2$d tai)</string>
+    <string name="mexerica_mcp_section_title">MCP tee</string>
+    <string name="mexerica_mcp_unavailable_title">MCP ndaipóri gueteri</string>
+    <string name="mexerica_mcp_unavailable_body">Ko tenda ndoguerekói gueteri MCP tee omyendýva.</string>
+    <string name="mexerica_mcp_open_plugins">Eipe\'a Mexerica Plugins</string>
 </resources>
