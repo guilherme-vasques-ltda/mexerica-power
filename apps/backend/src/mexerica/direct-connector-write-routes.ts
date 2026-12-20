@@ -29,6 +29,7 @@ import {
   stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
+import { ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
 
@@ -253,7 +254,13 @@ export function createDirectConnectorWriteRoutes(deps: {
         })
       : await (async () => {
           const claims = await ownerClaims(authorization, 'github', input.connectionId)
-          const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
+          const connectionId =
+            input.connectionId ??
+            (await ruleConnectionId(claims.tid, claims.own, {
+              owner: input.owner,
+              repo: input.repo,
+            }))
+          const personal = await personalOwnToken(claims.own, 'github', connectionId)
 
           if (!personal) throw notConnected(NAMES.github)
 

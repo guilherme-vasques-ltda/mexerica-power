@@ -39,6 +39,7 @@ import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
 import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
+import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
 import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
@@ -319,6 +320,7 @@ teamScoped.route('/composio', composioRoutes)
 teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
 teamScoped.route('/connection-names', teamConnectionNameRoutes)
+teamScoped.route('/mexerica/github-account-rules', githubAccountRulesRoutes)
 teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
 teamScoped.route(
   '/mcp-connection-icons',

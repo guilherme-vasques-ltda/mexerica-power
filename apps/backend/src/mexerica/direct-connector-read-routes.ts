@@ -15,6 +15,7 @@ import { zv } from '@/lib/validate'
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
 import { fetchBoundedReadJson } from './direct-connector-read-http'
 import { resolveTeamGithubReadProxyToken } from './direct-connector-team-bindings'
+import { ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
 
@@ -216,7 +217,9 @@ export function registerDirectConnectorReadRoutes(
             const claims = await ownerClaims(authorization, 'github', input.connectionId)
 
             assertExpectedTeam(claims.tid, c.req.param('teamId'))
-            const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
+            const connectionId =
+              input.connectionId ?? (await ruleConnectionId(claims.tid, claims.own, repo ?? {}))
+            const personal = await personalOwnToken(claims.own, 'github', connectionId)
 
             if (!personal) throw notConnected(NAMES.github)
 
