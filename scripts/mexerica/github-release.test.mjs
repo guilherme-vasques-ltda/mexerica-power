@@ -10,6 +10,7 @@ import {
   pullRequests,
   releaseTag,
   releaseTitle,
+  renderChangelog,
   renderNotes,
 } from './github-release.mjs'
 
@@ -65,6 +66,36 @@ test('notes link only our download site and attach nothing', () => {
       url,
     )
   }
+})
+
+test('a summary leads the notes and the pull requests fold into a technical list', () => {
+  const notes = renderNotes({
+    component: 'desktop',
+    version: '0.176.0',
+    sourceSha: B,
+    previousSha: A,
+    prs: [
+      { number: 8, title: 'docs(openwiki): refresh evidence through 1234abcd' },
+      { number: 9, title: 'feat(calendly): conectar' },
+    ],
+    summary: '### Calendly\n\n- Conecte o Calendly.\n',
+  })
+
+  assert.match(notes, /## O que há de novo\n\n### Calendly\n\n- Conecte o Calendly\./u)
+  assert.match(notes, /## Detalhes técnicos\n\n<details>\n<summary>1 pull requests<\/summary>/u)
+  assert.match(notes, /- feat\(calendly\): conectar \(#9\)\n\n<\/details>/u)
+  assert.doesNotMatch(notes, /openwiki/u)
+})
+
+test('the same summary becomes the Mintlify changelog entry', () => {
+  assert.equal(
+    renderChangelog({
+      version: '0.176.0',
+      summary: '- Conecte o Calendly.\n',
+      date: new Date('2026-12-20T15:00:00Z'),
+    }),
+    '<Update label="0.176.0" description="20/12/2026">\n\n- Conecte o Calendly.\n\n</Update>\n',
+  )
 })
 
 const repo = mkdtempSync(join(tmpdir(), 'github-release-'))
@@ -159,11 +190,44 @@ test('fails closed when the download site does not have the version', async () =
         component: 'desktop',
         version: '0.173.1',
         sourceSha: source,
-        fetcher: async () => ({ ok: false }),
+        fetcher: async () => ({ ok: false, status: 404 }),
       }),
     ),
-    /is not on https:\/\/download\.mexerica\.app/u,
+    /is not on https:\/\/download\.mexerica\.app: .*-arm64\.dmg 404/u,
   )
+})
+
+test('names the reason when the download site cannot be reached', async () => {
+  await assert.rejects(
+    inRepo(() =>
+      buildRelease({
+        component: 'desktop',
+        version: '0.173.1',
+        sourceSha: source,
+        fetcher: async () => {
+          throw new Error('unexpected redirect')
+        },
+      }),
+    ),
+    /-arm64\.dmg unexpected redirect/u,
+  )
+})
+
+test('a summary adds the changelog entry to the output', async () => {
+  const release = await inRepo(() =>
+    buildRelease({
+      component: 'desktop',
+      version: '0.173.1',
+      sourceSha: source,
+      previousSha: previous,
+      summary: '- Novidade.\n',
+      date: new Date('2026-12-20T15:00:00Z'),
+      fetcher: onlyArm,
+    }),
+  )
+
+  assert.match(release.notes, /## O que há de novo\n\n- Novidade\./u)
+  assert.match(release.changelog, /^<Update label="0\.173\.1" description="20\/12\/2026">/u)
 })
 
 test('rejects bad input before touching git', async () => {

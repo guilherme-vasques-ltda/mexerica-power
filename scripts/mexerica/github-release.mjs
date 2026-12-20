@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Prints {tag, title, notes} for the GitHub release draft of a published app version:
-//   node scripts/mexerica/github-release.mjs <component> <X.Y.Z> <source-sha> [<previous-sha>]
+// Prints {tag, title, notes, changelog} for the GitHub release draft of a published app version:
+//   node scripts/mexerica/github-release.mjs <component> <X.Y.Z> <source-sha> [<previous-sha>] [<summary.md>]
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 export const DOWNLOAD_URL = 'https://download.mexerica.app'
 const REPOSITORY_URL = 'https://github.com/guilherme-vasques-ltda/mexerica-power'
 const STABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
 const SHA = /^[0-9a-f]{40}$/u
+const OPENWIKI_REFRESH = /^docs\(openwiki\): refresh evidence/u
 
 const fromPackageJson = (text) => JSON.parse(text).version
 const fromCargoToml = (text) => text.match(/^version = "([^"]+)"$/mu)?.[1]
@@ -85,7 +87,16 @@ export function pullRequests(log) {
   return found.reverse()
 }
 
-export function renderNotes({ component, version, sourceSha, previousSha, prs, downloads, note }) {
+export function renderNotes({
+  component,
+  version,
+  sourceSha,
+  previousSha,
+  prs,
+  downloads,
+  note,
+  summary,
+}) {
   const { delivery } = COMPONENTS[component]
   const lines = [
     `${releaseTitle(component, version)}, montado do commit [\`${sourceSha.slice(0, 9)}\`](${REPOSITORY_URL}/commit/${sourceSha}).`,
@@ -93,14 +104,28 @@ export function renderNotes({ component, version, sourceSha, previousSha, prs, d
   ]
 
   if (note) lines.push(note, '')
+  if (summary) lines.push('## O que há de novo', '', summary.trim(), '')
   if (downloads?.length) {
     lines.push('## Baixar', '', ...downloads.map(({ label, url }) => `- [${label}](${url})`), '')
   }
   lines.push(delivery, 'Este release não traz arquivos anexos.', '')
   if (previousSha) {
-    lines.push('## Mudanças', '')
-    if (prs.length === 0) lines.push('- Nenhum pull request novo.')
-    for (const { number, title } of prs) lines.push(`- ${title} (#${number})`)
+    const listed = prs.filter(({ title }) => !OPENWIKI_REFRESH.test(title))
+
+    if (summary) {
+      lines.push(
+        '## Detalhes técnicos',
+        '',
+        '<details>',
+        `<summary>${listed.length} pull requests</summary>`,
+        '',
+      )
+    } else {
+      lines.push('## Mudanças', '')
+    }
+    if (listed.length === 0) lines.push('- Nenhum pull request novo.')
+    for (const { number, title } of listed) lines.push(`- ${title} (#${number})`)
+    if (summary) lines.push('', '</details>')
     lines.push(
       '',
       `**Comparação completa**: ${REPOSITORY_URL}/compare/${previousSha.slice(0, 12)}...${sourceSha.slice(0, 12)}`,
@@ -108,6 +133,13 @@ export function renderNotes({ component, version, sourceSha, previousSha, prs, d
   }
 
   return `${lines.join('\n').trimEnd()}\n`
+}
+
+/** The entry for the Mintlify changelog page, in the docs repository. */
+export function renderChangelog({ version, summary, date }) {
+  const [year, month, day] = date.toISOString().slice(0, 10).split('-')
+
+  return `<Update label="${version}" description="${day}/${month}/${year}">\n\n${summary.trim()}\n\n</Update>\n`
 }
 
 export function checkInputs(component, version, sourceSha, previousSha) {
@@ -136,14 +168,20 @@ function onPublishedBranch(sha) {
 
 async function published(downloads, fetcher) {
   const found = []
+  const missing = []
 
   for (const item of downloads) {
-    const response = await fetcher(item.url, { method: 'HEAD', redirect: 'error' })
+    try {
+      const response = await fetcher(item.url, { method: 'HEAD', redirect: 'error' })
 
-    if (response.ok) found.push(item)
+      if (response.ok) found.push(item)
+      else missing.push(`${item.url} ${response.status}`)
+    } catch (error) {
+      missing.push(`${item.url} ${error.message}`)
+    }
   }
 
-  return found
+  return { found, missing }
 }
 
 export async function buildRelease({
@@ -151,6 +189,8 @@ export async function buildRelease({
   version,
   sourceSha,
   previousSha,
+  summary,
+  date = new Date(),
   fetcher = fetch,
 }) {
   checkInputs(component, version, sourceSha, previousSha)
@@ -166,8 +206,11 @@ export async function buildRelease({
   let downloads
 
   if (spec.downloads) {
-    downloads = await published(spec.downloads(version), fetcher)
-    if (downloads.length === 0) throw new Error(`${version} is not on ${DOWNLOAD_URL}`)
+    const { found, missing } = await published(spec.downloads(version), fetcher)
+
+    if (found.length === 0)
+      throw new Error(`${version} is not on ${DOWNLOAD_URL}: ${missing.join(', ')}`)
+    downloads = found
   }
   const prs = previousSha
     ? pullRequests(
@@ -178,12 +221,13 @@ export async function buildRelease({
   return {
     tag: releaseTag(component, version),
     title: releaseTitle(component, version),
-    notes: renderNotes({ component, version, sourceSha, previousSha, prs, downloads }),
+    notes: renderNotes({ component, version, sourceSha, previousSha, prs, downloads, summary }),
+    ...(summary && { changelog: renderChangelog({ version, summary, date }) }),
   }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [component, version, sourceSha, previousSha] = process.argv.slice(2)
+  const [component, version, sourceSha, previousSha, summaryPath] = process.argv.slice(2)
 
   try {
     const release = await buildRelease({
@@ -191,6 +235,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       version,
       sourceSha,
       previousSha: previousSha || undefined,
+      summary: summaryPath ? readFileSync(summaryPath, 'utf8') : undefined,
     })
 
     process.stdout.write(`${JSON.stringify(release)}\n`)
