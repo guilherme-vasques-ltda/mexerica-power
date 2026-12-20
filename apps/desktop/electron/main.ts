@@ -29,6 +29,7 @@ import * as linearInstall from './linear-install'
 import { runtimeDesktops } from './runtime-desktop'
 import { runtimeTerminals } from './runtime-terminal'
 import { localTerminals } from './local-terminal'
+import { stopTerminalBrowser } from './mexerica/terminal-browser.ts'
 import { registerAppProtocolHandler, registerAppScheme } from './main/app-protocol'
 import { startChangelogPolling } from './main/changelog'
 import { routeFetchThroughChromium } from './main/chromium-fetch'
@@ -277,6 +278,7 @@ teardownOnQuit(app, () => {
   k8s.stopAllPortForwards()
   terminal.closeAllSshSessions()
   localTerminals.closeAll()
+  stopTerminalBrowser()
   runtimeTerminals.closeAll()
   runtimeDesktops.closeAll()
   // Closes exec sessions and triggers deletion of any node-shell pods.

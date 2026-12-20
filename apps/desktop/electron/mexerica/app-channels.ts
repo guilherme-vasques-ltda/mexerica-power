@@ -39,6 +39,7 @@ import { pluginComponentChannels } from './plugin-components-electron'
 import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
+import { terminalBrowserChannels } from './terminal-browser-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultPasswordChannels } from './vault-password/channels'
@@ -81,6 +82,7 @@ export const mexericaAppChannels = {
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
   ...pluginComponentChannels,
+  ...terminalBrowserChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>

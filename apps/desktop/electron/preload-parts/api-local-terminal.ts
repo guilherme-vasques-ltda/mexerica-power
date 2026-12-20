@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import type {
   DesktopTarget,
   DockTerminalRequest,
   LocalTerminalEvent,
+  LocalTerminalOpenUrl,
   RuntimeDesktopEvent,
   TerminalTarget,
 } from '../../src/api/local-terminal-types'
@@ -38,6 +40,16 @@ export const localTerminalApi = {
 
     return () => ipcRenderer.off('local-terminal:event', handler)
   },
+  onLocalTerminalOpenUrl: (callback: (request: LocalTerminalOpenUrl) => void) => {
+    const handler = (_event: unknown, payload: LocalTerminalOpenUrl) => callback(payload)
+
+    ipcRenderer.on('local-terminal:open-url', handler)
+
+    return () => ipcRenderer.off('local-terminal:open-url', handler)
+  },
+  mexericaTerminalLinksGet: () => ipcRenderer.invoke('mexerica:terminal-links:get'),
+  mexericaTerminalLinksSet: (enabled: boolean) =>
+    ipcRenderer.invoke('mexerica:terminal-links:set', enabled),
   runtimeDesktopStart: (id: string, target: DesktopTarget) =>
     ipcRenderer.invoke('runtime-desktop:start', id, target),
   runtimeDesktopInput: (id: string, data: string) =>
