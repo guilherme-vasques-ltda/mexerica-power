@@ -12,6 +12,7 @@ import { z } from 'zod'
 
 import { labelField } from '@/lib/agent/tools-skilled/labeling'
 
+import { rememberEvidenceBlock } from './evidence-registry'
 import { getTurnSources, turnLedgerKey } from './turn-sources'
 import { normalizeClientUiCatalog } from './ui-catalog-capabilities'
 
@@ -97,8 +98,10 @@ export function createRenderUiTool(options: {
   allowedIds: readonly ChatUiCatalogId[]
   /** The conversation turn, to refuse the block past the per-message limit. */
   turn?: string
+  /** The conversation, so the transcript keeps only the evidence checks drawn here. */
+  sessionId?: string
 }) {
-  const { allowedIds, turn } = options
+  const { allowedIds, turn, sessionId } = options
   const types = allowedIds.map((id) => id.slice(0, id.indexOf('@')))
   const [firstType = 'callout', ...otherTypes] = types
 
@@ -134,7 +137,7 @@ export function createRenderUiTool(options: {
 
         if (!checked.ok) ctx.addIssue({ code: z.ZodIssueCode.custom, message: checked.reason })
       }),
-    execute: ({ label: _label, ...input }) => {
+    execute: async ({ label: _label, ...input }) => {
       if (drawnSoFar(turn) >= MAX_BLOCKS_PER_MESSAGE) {
         return Promise.reject(
           new Error(
@@ -148,8 +151,10 @@ export function createRenderUiTool(options: {
 
       if (!checked.ok) return Promise.reject(new Error(checked.reason))
       countDrawn(turn)
+      if (sessionId && checked.block.type === 'evidence-check')
+        await rememberEvidenceBlock(sessionId, checked.block)
 
-      return Promise.resolve(checked.block)
+      return checked.block
     },
   })
 }
@@ -159,6 +164,7 @@ export function renderUiTools(ctx: {
   uiCatalog?: readonly string[]
   sessionId: string
   turnKey?: string
+  turnId?: string
 }): Record<string, ReturnType<typeof createRenderUiTool>> {
   const allowedIds = normalizeClientUiCatalog(ctx.uiCatalog)
 
@@ -167,6 +173,7 @@ export function renderUiTools(ctx: {
   return {
     [RENDER_UI_TOOL]: createRenderUiTool({
       allowedIds,
+      sessionId: ctx.sessionId,
       ...(ctx.turnKey ? { turn: turnLedgerKey(ctx) } : {}),
     }),
   }

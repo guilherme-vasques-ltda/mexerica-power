@@ -221,6 +221,7 @@ export async function persistPreviewTurnContext(
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
         : {}),
       activeTurnKey: requestId,
+      activeTurnId: randomUUID(),
       activeTurnOrigin: args.origin,
       ...(personsOwnTurn(
         args,

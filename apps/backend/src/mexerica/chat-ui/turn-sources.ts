@@ -1,3 +1,5 @@
+import { stripPromptControlChars } from '@/lib/agent/prompt-text'
+
 import type { TurnEvidenceSource } from '@mexerica/chat-ui'
 
 const TRACKED_TURNS = 500
@@ -7,13 +9,22 @@ const MAX_TITLE_CHARS = 120
 
 const sourcesByTurn = new Map<string, Map<string, TurnEvidenceSource>>()
 
-/** Builds the per-turn ledger key shared by read tools and `render_ui`. */
-export function turnLedgerKey(ctx: { sessionId: string; turnKey?: string }): string | undefined {
-  return ctx.turnKey ? `${ctx.sessionId}:${ctx.turnKey}` : undefined
+/**
+ * Builds the per-turn ledger key shared by read tools and `render_ui`, from the id the server
+ * generated when the turn began: the turn key comes from the request and can repeat.
+ */
+export function turnLedgerKey(ctx: {
+  sessionId: string
+  turnKey?: string
+  turnId?: string
+}): string | undefined {
+  return ctx.turnKey && ctx.turnId ? `${ctx.sessionId}:${ctx.turnId}` : undefined
 }
 
 function clamp(text: string, max: number): string {
-  const clean = text.replace(/\s+/gu, ' ').trim()
+  const clean = stripPromptControlChars(text.replace(/\s+/gu, ' '))
+    .replace(/\p{Cf}/gu, '')
+    .trim()
 
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }

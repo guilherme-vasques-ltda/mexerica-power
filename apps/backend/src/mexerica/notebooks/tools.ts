@@ -58,7 +58,8 @@ export async function notebookToolModule(
         current.userId !== ctx.userId ||
         current.teamId !== ctx.teamId ||
         current.sessionId !== ctx.sessionId ||
-        current.turnKey !== ctx.turnKey
+        current.turnKey !== ctx.turnKey ||
+        current.turnId !== ctx.turnId
       )
         return {}
       const resolve = () => confirmed(() => turnGrant(current, live), initial)

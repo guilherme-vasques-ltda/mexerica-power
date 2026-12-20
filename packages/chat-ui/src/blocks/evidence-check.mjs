@@ -368,7 +368,7 @@ export function evaluateEvidenceCheck(props, options = {}) {
  * Checks an evidence-check block against a closed map/set of sources read during the current turn.
  * Internal sources (wiki, notebook, project, document, quoted) must carry a `refId` present in
  * the ledger. Authoritative metadata (`quoted`, `expiresAt`, `title`, `kind`, `excerpt`) is
- * copied from the ledger when available. `asOf` is anchored to at least `options.asOf` / now so
+ * copied from the ledger when available; an internal source never keeps a model-written excerpt. `asOf` is anchored to at least `options.asOf` / now so
  * expired sources cannot be hidden by omitting `asOf` or passing a past date.
  */
 export function bindEvidenceCheckToTurnSources(props, turnSources, options = {}) {
@@ -403,14 +403,15 @@ export function bindEvidenceCheckToTurnSources(props, turnSources, options = {})
       continue
     }
     const real = map.get(trimmedRef)
+    const { excerpt: _modelExcerpt, ...cited } = source
     boundSources.push({
-      ...source,
+      ...cited,
       refId: trimmedRef,
       title: real.title || source.title,
       ...(real.kind ? { kind: real.kind } : {}),
       ...(real.quoted ? { quoted: true } : {}),
       ...(real.expiresAt ? { expiresAt: real.expiresAt } : {}),
-      ...(real.excerpt && !source.excerpt ? { excerpt: real.excerpt } : {}),
+      ...(real.excerpt ? { excerpt: real.excerpt } : {}),
     })
   }
 

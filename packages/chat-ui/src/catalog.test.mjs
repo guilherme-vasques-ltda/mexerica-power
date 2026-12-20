@@ -928,6 +928,34 @@ describe('evidence-check@1 block', () => {
     assert.ok(bound.props.gaps?.some((g) => g.reason === 'low-authority'))
   })
 
+  test('internal sources always take title and excerpt from the turn ledger', () => {
+    const props = {
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [
+        {
+          id: 1,
+          refId: 'n-1',
+          title: 'Título do modelo',
+          kind: 'notebook',
+          excerpt: 'Trecho do modelo',
+        },
+        { id: 2, refId: 'n-2', title: 'Outro título', kind: 'notebook', excerpt: 'Outro trecho' },
+      ],
+      claims: [{ id: 'c1', text: 'Regra', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+    }
+    const bound = bindEvidenceCheckToTurnSources(props, [
+      { refId: 'n-1', title: 'Título real', kind: 'notebook', excerpt: 'Trecho real' },
+      { refId: 'n-2', title: 'Sem trecho', kind: 'notebook' },
+    ])
+    assert.equal(bound.ok, true)
+    if (!bound.ok) return
+    assert.equal(bound.props.sources[0].title, 'Título real')
+    assert.equal(bound.props.sources[0].excerpt, 'Trecho real')
+    assert.equal(bound.props.sources[1].title, 'Sem trecho')
+    assert.equal(bound.props.sources[1].excerpt, undefined)
+  })
+
   test('blocks forged web badges, missing/past asOf expiry bypass, duplicate refId compare, and fallback overrides', () => {
     // Unverified web sources never produce `supported`.
     const webOnly = evaluateEvidenceCheck({

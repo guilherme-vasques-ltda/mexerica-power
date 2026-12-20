@@ -1,5 +1,12 @@
-import { CATALOG_IDS, MAX_BLOCKS_PER_MESSAGE, MAX_FALLBACK_LENGTH } from '@mexerica/chat-ui'
+import {
+  CATALOG_IDS,
+  MAX_BLOCKS_PER_MESSAGE,
+  MAX_FALLBACK_LENGTH,
+  fallbackOf,
+  parseBlock,
+} from '@mexerica/chat-ui'
 
+import { evidenceDigest, knownEvidenceDigests } from './evidence-registry'
 import { RENDER_UI_TOOL, renderUiBlock } from './render-ui-tool'
 
 export const FENCE = /^(`{3,}|~{3,})mexerica-ui[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gmu
@@ -46,7 +53,11 @@ export function isEvidenceCheck(value: unknown): boolean {
  * or any past the per-message limit, is stored as its Markdown fallback instead (or as a plain
  * code block when there is none), so no client ever reads a broken block.
  */
-export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknown[] {
+export function withStoredUiBlocks(
+  parts: unknown[],
+  role = 'assistant',
+  drawnHere: (output: unknown) => boolean = () => false,
+): unknown[] {
   if (role !== 'assistant') return parts
   let kept = 0
   const keep = (value: unknown, fromFence = false) => {
@@ -89,6 +100,18 @@ export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknow
     }
     if (!isRenderUi(toolName(row)) || row.output === undefined) return part
     const { label: _label, ...output } = record(row.output) ?? {}
+
+    if (isEvidenceCheck(output)) {
+      const parsed = parseBlock(output, { allowedIds: CATALOG_IDS })
+
+      if (!parsed.ok || kept >= MAX_BLOCKS_PER_MESSAGE || !drawnHere(output)) {
+        return { ...row, output: null }
+      }
+      kept += 1
+      const fallback = fallbackOf(parsed.block).slice(0, MAX_FALLBACK_LENGTH)
+
+      return { ...row, output: { ...parsed.block, fallback } }
+    }
     const checked = keep(output)
 
     if (checked?.ok) return { ...row, output: checked.block }
@@ -100,5 +123,39 @@ export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknow
         : ownFallback(output)
 
     return text === null ? { ...row, output: null } : { type: 'text', text }
+  })
+}
+
+const renderUiOutputs = (parts: readonly unknown[]) =>
+  parts.flatMap((part) => {
+    const row = record(part)
+
+    if (!row || !isRenderUi(toolName(row))) return []
+    const { label: _label, ...output } = record(row.output) ?? {}
+
+    return isEvidenceCheck(output) ? [output] : []
+  })
+
+/**
+ * `withStoredUiBlocks` for a transcript write: an `evidence-check` block is kept only when
+ * `render_ui` drew it in this conversation, or when it is the block already stored there.
+ */
+export async function withVerifiedUiBlocks(
+  parts: unknown[],
+  role: string,
+  scope: { sessionId: string; storedParts: readonly unknown[] },
+): Promise<unknown[]> {
+  if (role !== 'assistant') return parts
+  const digest = (output: unknown) => evidenceDigest(scope.sessionId, output)
+  const incoming = renderUiOutputs(parts).flatMap((output) => digest(output) ?? [])
+
+  if (incoming.length === 0) return withStoredUiBlocks(parts, role)
+  const stored = new Set(renderUiOutputs(scope.storedParts).flatMap((o) => digest(o) ?? []))
+  const drawn = await knownEvidenceDigests(incoming.filter((d) => !stored.has(d)))
+
+  return withStoredUiBlocks(parts, role, (output) => {
+    const key = digest(output)
+
+    return key !== null && (stored.has(key) || drawn.has(key))
   })
 }

@@ -3,7 +3,7 @@ import { BSON } from 'mongodb'
 
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
-import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
+import { withVerifiedUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
 
 import { preserveRuntimeToolResults, runtimeToolResults } from './transcript-runtime-tool-results'
 import { withoutToolOutputs } from './transcript-tool-output'
@@ -112,7 +112,10 @@ export async function messageWrites(
           preserveRuntimeToolResults(
             attribution.get(message.id)?.role === 'user'
               ? attribution.get(message.id)!.parts
-              : withStoredUiBlocks(message.parts, message.role),
+              : await withVerifiedUiBlocks(message.parts, message.role, {
+                  sessionId: data.sessionId,
+                  storedParts: runtimeToolParts,
+                }),
             results,
           ),
         ),

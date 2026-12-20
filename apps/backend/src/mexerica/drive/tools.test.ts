@@ -322,7 +322,7 @@ test('a page on a computer that is off, or with no place to keep it, is said so 
 })
 
 test('only reads record turn sources, and parallel reads do not race across permission checks', async () => {
-  const turnCtx = { ...ctx, sessionId: 'bot', turnKey: 'ledger-check' }
+  const turnCtx = { ...ctx, sessionId: 'bot', turnKey: 'ledger-check', turnId: 'turn-ledger-check' }
   const { open, state, service } = fixture()
   const run = (await open(turnCtx)).handlers(turnCtx)
 

@@ -16,6 +16,8 @@ export type PreviewToolContext = {
   sessionId: string
   /** Active chat request id, read from the durable conversation context. */
   turnKey?: string
+  /** Mexerica: server-generated id of the active turn, read from the same context. */
+  turnId?: string
   /** Immutable turn key bound to the caller's verified MCP token (`tky`). */
   callerTurnKey?: string
   ownerRequestId?: string

@@ -34,6 +34,7 @@ export async function resolvePreviewToolContext(args: {
     sessionId: args.sessionId,
     ...(bergaRole && context?.ownerRequestId ? { ownerRequestId: context.ownerRequestId } : {}),
     ...(context?.activeTurnKey ? { turnKey: context.activeTurnKey } : {}),
+    ...(context?.activeTurnId ? { turnId: context.activeTurnId } : {}),
     ...(args.tokenTurnKey ? { callerTurnKey: args.tokenTurnKey } : {}),
     ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
     ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),

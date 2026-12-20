@@ -56,6 +56,8 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Mexerica: server-generated id of that turn; the turn key can repeat across turns. */
+  activeTurnId?: string
   /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
   handedOffTurnKey?: string
   /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
