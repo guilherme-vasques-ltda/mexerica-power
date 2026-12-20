@@ -19,7 +19,8 @@ import {
 } from '../../mexerica/first-use/firstBotDraft'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
 import { connectExternalBot } from '../../mexerica/bot-bridge/connectExternalBot'
-import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
+import { AgentConnectDialog } from '../../mexerica/bot-bridge/AgentConnectDialog'
+import { useExternalBots, useExternalCapabilities } from '../../mexerica/bot-bridge/useExternalBots'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
@@ -69,6 +70,8 @@ export function NewChatButton({
   const [groupOpen, setGroupOpen] = useState(false)
   const externalBots = useExternalBots(teamId)
   const connectingExternal = useRef(false)
+  const externalOffer = useExternalCapabilities(teamId)
+  const [agentDialog, setAgentDialog] = useState<'capy' | 'devin'>()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
 
@@ -135,8 +138,28 @@ export function NewChatButton({
             {externalBots.available && (
               <MenuItem onClick={connectExternal}>{t('Connect external Bot')}</MenuItem>
             )}
+            {externalBots.available && externalOffer.agents.includes('capy') && (
+              <MenuItem onClick={() => setAgentDialog('capy')}>
+                {t('Talk to a Capy Captain')}
+              </MenuItem>
+            )}
+            {externalBots.available && externalOffer.agents.includes('devin') && (
+              <MenuItem onClick={() => setAgentDialog('devin')}>{t('Talk to Devin')}</MenuItem>
+            )}
           </MenuContent>
         </Menu>
+      )}
+      {agentDialog && (
+        <AgentConnectDialog
+          teamId={teamId}
+          provider={agentDialog}
+          onClose={() => setAgentDialog(undefined)}
+          onCreated={(channel) => {
+            setAgentDialog(undefined)
+            void externalBots.refresh()
+            onCreated(channel)
+          }}
+        />
       )}
       {open && (
         <Modal

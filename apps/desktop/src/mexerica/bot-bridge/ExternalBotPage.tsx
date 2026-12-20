@@ -9,6 +9,10 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { PageCrumbs } from '../shell/PageCrumbs'
 
+import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
+
+import { AgentLinkSection } from './AgentLinkSection'
+import { connectionTitle } from './agentState'
 import { bridgeState, connectorUrl } from './connectionState'
 import { GrokBell } from './GrokBell'
 import { CONNECTOR_NAME } from './grokSetup'
@@ -111,6 +115,7 @@ export function ExternalBotPage({
   bots,
   refresh,
   onClose,
+  onOpenChat,
 }: {
   teamId: string
   channel: string
@@ -118,6 +123,8 @@ export function ExternalBotPage({
   bots: BridgeLink[]
   refresh: () => Promise<unknown>
   onClose: () => void
+  /** Opens another chat (a new chat with the same Captain). */
+  onOpenChat?: (channel: string) => void
 }) {
   const now = useNow()
   const [credential] = useState(() => freshCredential(channel))
@@ -133,8 +140,24 @@ export function ExternalBotPage({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin selectable">
       <div className="mx-auto w-full max-w-[640px] px-6 pt-6 pb-10">
-        <PageCrumbs home={title} onHome={onClose} trail={[{ label: t('Connection with Grok') }]} />
+        <PageCrumbs
+          home={title}
+          onHome={onClose}
+          trail={[{ label: connectionTitle(entries[0]?.bot) }]}
+        />
         {entries.map(({ bot, grant }) => {
+          if (isAgentLink(bot))
+            return (
+              <AgentLinkSection
+                key={bot.id}
+                teamId={teamId}
+                channel={channel}
+                bot={bot}
+                refresh={refresh}
+                onClose={onClose}
+                onOpenChat={onOpenChat ?? onClose}
+              />
+            )
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
           const ready = Boolean(bot.bell?.configured && typeof bot.seenAt === 'string')
