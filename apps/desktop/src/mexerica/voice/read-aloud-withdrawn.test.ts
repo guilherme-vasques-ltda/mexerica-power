@@ -9,6 +9,7 @@ test('a withdrawn saved voice can be stopped while reading locally', async () =>
   let cancelled = 0
   let utterance: { onend: (() => void) | null } | undefined
   let calls = 0
+
   Object.assign(globalThis, {
     SpeechSynthesisUtterance: class {
       onend: (() => void) | null = null
@@ -18,12 +19,13 @@ test('a withdrawn saved voice can be stopped while reading locally', async () =>
       api: {
         mexericaSpeak: () => {
           calls++
+
           return Promise.reject(
             new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: 'not_found' })}`),
           )
         },
         mexericaReadingStarted: () => Promise.resolve(),
-        onMexericaStopReading: () => () => undefined,
+        onMexericaStopReading: () => () => {},
       },
       speechSynthesis: {
         getVoices: () => [{ lang: 'en-US', localService: true, default: true }],
@@ -38,6 +40,7 @@ test('a withdrawn saved voice can be stopped while reading locally', async () =>
     },
   })
   const reading = readAloud('reply', 'A reply to read.', 'openai')
+
   await tick()
   assert.ok(utterance)
   stopReading()
