@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">Secours (facultatif)</string>
+    <string name="mexerica_voice_reserve_help">Si le fournisseur principal échoue avant d\'envoyer quoi que ce soit, un autre fournisseur de votre choix peut traiter la demande. Désactivé jusqu\'à ce que vous l\'activiez.</string>
+    <string name="mexerica_voice_reserve_off">Secours désactivé</string>
+    <string name="mexerica_voice_reserve_on">Secours activé : %1$s prend le relais si %2$s échoue avant l\'envoi.</string>
+    <string name="mexerica_voice_reserve_inactive">Secours avec %1$s en pause : la voix principale ou l\'avis a changé. Autorisez-le à nouveau pour l\'utiliser.</string>
+    <string name="mexerica_voice_reserve_none">Connectez le compte d\'un autre fournisseur pour utiliser un secours.</string>
+    <string name="mexerica_voice_reserve_setup">Configurer le secours</string>
+    <string name="mexerica_voice_reserve_change">Changer de secours</string>
+    <string name="mexerica_voice_reserve_again">Autoriser à nouveau</string>
+    <string name="mexerica_voice_reserve_turn_off">Désactiver le secours</string>
+    <string name="mexerica_voice_reserve_destination">Fournisseur de secours</string>
+    <string name="mexerica_voice_reserve_activate">Activer le secours</string>
+    <string name="mexerica_voice_reserve_save_first">Enregistrez la voix principale avant de configurer le secours.</string>
+    <string name="mexerica_voice_reserve_all_help">S\'applique uniquement aux Bots dont la voix principale enregistrée est %1$s ; les autres échouent individuellement et restent inchangés.</string>
+    <string name="mexerica_voice_reserve_undo_note">L\'ancien secours ne revient pas tout seul : configurez-le et autorisez-le à nouveau si vous le souhaitez.</string>
+    <string name="mexerica_voice_reserve_notice_title">Activer le secours ?</string>
+    <string name="mexerica_voice_reserve_notice_primary">Fournisseur principal : %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">Qui reçoit les données en cas d\'échec : %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">Ce qui est envoyé : le texte de la réponse en cours de lecture.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">Ce qui est envoyé : l\'enregistrement du micro et, le cas échéant, les suggestions de termes de la dictée.</string>
+    <string name="mexerica_voice_reserve_notice_cost">L\'utilisation peut être facturée sur votre clé %1$s.</string>
+    <string name="mexerica_voice_reserve_notice_when">Le basculement n\'a lieu que lorsqu\'on peut confirmer que la première tentative n\'a envoyé aucune donnée. Chaque fournisseur conserve les données selon ses propres règles.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bots : %1$s</string>
+    <string name="mexerica_voice_reserve_accept">Autoriser et activer</string>
+    <string name="mexerica_voice_reserve_problem_invalid">Ce secours ne correspond pas à la voix principale. Choisissez à nouveau.</string>
+    <string name="mexerica_voice_reserve_problem_notice">L\'avis doit être autorisé à nouveau.</string>
+    <string name="mexerica_voice_reserve_used_read">Lu par le secours (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">Dictée faite par le secours (%1$s).</string>
+</resources>

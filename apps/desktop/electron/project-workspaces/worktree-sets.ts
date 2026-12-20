@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
+import { lstat, mkdir, realpath } from 'node:fs/promises'
+import path from 'node:path'
 
 import { inspectGit } from './git.ts'
-import { branchSlug, requireUuid } from './paths.ts'
+import { branchSlug, requireUuid, setMemberName, setMemberPath, setRootPath } from './paths.ts'
 import { conversationBinding, forgetFailedCheckout, workspaceSets } from './registry.ts'
 import { checkoutWorktree } from './worktree-checkout.ts'
-import { rollbackCheckout } from './worktree-cleanup.ts'
+import { removeEmptyDirectory, rollbackCheckout } from './worktree-cleanup.ts'
 import { repositoryLocks, sessionLocks } from './worktree-locks.ts'
 
 import type { Registry, StoredSet, StoredWorktree, WorkspaceSetRecord } from './registry.ts'
@@ -87,17 +89,35 @@ export async function createWorkspaceSet(
     const branch = `mep/${slug}-${setId.slice(0, 8)}`
 
     await inspectGit(projects[0].git!.root, 'check-ref-format', '--branch', branch)
+    const root = setRootPath(store.directory, setId)
+
+    await mkdir(root, { recursive: true, mode: 0o700 })
+    if (!(await lstat(root)).isDirectory() || (await realpath(root)) !== root)
+      throw new Error('Unexpected worktree storage')
+    const used = new Set<string>()
+    const planned = projects.map((project) => ({
+      project,
+      name: setMemberName(path.basename(project.path), used),
+    }))
     const created: StoredWorktree[] = []
     let failedId: string | null = null
 
     try {
-      for (const project of projects) {
+      for (const { project, name } of planned) {
         failedId = project.id
         const member = await repositoryLocks.run(project.git!.repositoryId, () =>
           checkoutWorktree(
             store,
             project,
-            { id: randomUUID(), sessionId, runtimeId: input.runtimeId, branch, bind: false },
+            {
+              id: randomUUID(),
+              sessionId,
+              runtimeId: input.runtimeId,
+              branch,
+              bind: false,
+              setId,
+              root: setMemberPath(store.directory, setId, name),
+            },
             guard,
           ),
         )
@@ -110,6 +130,7 @@ export async function createWorkspaceSet(
         id: setId,
         slug,
         branch,
+        root,
         sessionId,
         runtimeId: input.runtimeId,
         members: created.map((member) => member.id),
@@ -121,6 +142,7 @@ export async function createWorkspaceSet(
       })
     } catch {
       await rollbackMembers(store, created)
+      await removeEmptyDirectory(root)
       if (failedId) throw new Error(`Workspace set checkout failed for project ${failedId}`)
       throw new Error('Workspace set could not be saved')
     }

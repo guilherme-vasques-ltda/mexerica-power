@@ -93,7 +93,12 @@ describe('the failure is said in the person’s language', () => {
 
 describe('a crashed step comes back when its Task resumes', () => {
   const crashedAt = new Date('2026-12-14T12:00:00.000Z')
-  const crashed = { status: 'failed', reasonCode: 'run_crashed', crashedAt } as StoredStep
+  const crashed = {
+    status: 'failed',
+    reasonCode: 'run_crashed',
+    sessionId: 'task-1',
+    crashedAt,
+  } as StoredStep
 
   test('a crashed step waits, returns to running when a run is active again, and stays failed and resumable however long it waits', () => {
     expect(
@@ -130,8 +135,13 @@ describe('a crashed step comes back when its Task resumes', () => {
         filter: {
           _id: 'r1',
           status: 'running',
+          pausedAt: { $exists: false },
+          stopRequestedAt: { $exists: false },
+          deadlineAt: { $gt: at },
           'steps.2.status': 'failed',
           'steps.2.reasonCode': 'run_crashed',
+          'steps.2.sessionId': 'task-1',
+          'steps.2.crashedAt': crashedAt,
         },
         update: {
           $set: { 'steps.2.status': 'running', updatedAt: at },

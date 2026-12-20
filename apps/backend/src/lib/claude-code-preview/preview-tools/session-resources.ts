@@ -18,7 +18,8 @@ import type { PreviewToolModule } from '../preview-tool-context'
 
 const label = z.string().trim().min(1).max(200)
 const bind = z.object({ label, resource: sessionResourceInput }).strict()
-const list = z.object({ label }).strict()
+
+export const sessionResourceListArgs = z.object({ label }).strict()
 const unlink = z.object({ label, resourceId: z.string().trim().min(1).max(300) }).strict()
 
 // A refusal such as a GitHub rate limit is the answer the agent needs, so it gets
@@ -44,7 +45,7 @@ export function sessionResourceToolModule(): PreviewToolModule {
         name: 'list_session_resources',
         description:
           'List the external resources linked to this conversation, including its Slack or Discord thread.',
-        inputSchema: toolInputJsonSchema(list),
+        inputSchema: toolInputJsonSchema(sessionResourceListArgs),
       },
       {
         name: 'unlink_session_resource',
@@ -62,13 +63,15 @@ export function sessionResourceToolModule(): PreviewToolModule {
         return answer(bindSessionResource(ctx, parsed.data.resource).then(withResourceTitleNote))
       },
       list_session_resources: async (args) => {
-        const parsed = list.safeParse(args)
+        const parsed = sessionResourceListArgs.safeParse(args)
 
         if (!parsed.success) return toolError(parsed.error.message)
 
         return answer(
           resourceConversation(ctx).then(async (conversation) =>
-            withResourceTitleNote({ resources: await sessionResources(conversation) }),
+            withResourceTitleNote({
+              resources: await sessionResources(conversation, ctx.resourceReadOptions?.signal),
+            }),
           ),
         )
       },

@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_voice_stt_title">Stimme zu Text</string>
     <string name="mexerica_voice_stt_server">Standarddiktat</string>
-    <string name="mexerica_voice_stt_help">Wird vom Mikrofon im Nachrichtenfeld verwendet. Ein Provider verrechnet deinen Schlüssel und holt sich die Aufnahme über diesen Server, der nichts behält.</string>
+    <string name="mexerica_voice_stt_help">Wenn du mit deinem eigenen Schlüssel diktierst, sendet dieser Server die Aufnahme an den Anbieter. Dafür können Kosten anfallen.</string>
     <string name="mexerica_voice_stt_needs_key">Füge unter Konto &gt; Stimme einen Sprachschlüssel hinzu, um das Mikrofon zu nutzen.</string>
     <string name="mexerica_voice_stt_key_broken">Dein Sprachschlüssel funktioniert nicht mehr. Prüfe ihn unter Konto &gt; Stimme.</string>
     <string name="mexerica_voice_stt_key_lost">Der gewählte Sprachschlüssel funktioniert nicht. Ändere ihn unter Konto &gt; Stimme.</string>
@@ -10,5 +10,5 @@
     <string name="mexerica_voice_stt_audio_invalid">Dieses Aufnahmeformat wird nicht unterstützt.</string>
     <string name="mexerica_voice_stt_too_large">Die Aufnahme ist zu lang zum Transkribieren.</string>
     <string name="mexerica_voice_stt_refused">Dieser Schlüssel kann Sprache nicht in Text umwandeln. Wähle einen anderen unter Konto &gt; Stimme.</string>
-    <string name="mexerica_voice_stt_dictation_note">Bei einem Sprachschlüssel gehen Aufnahmen über diesen Server an den Anbieter; hier wird nichts gespeichert.</string>
+    <string name="mexerica_voice_stt_dictation_note">Wenn du mit deinem eigenen Schlüssel diktierst, sendet dieser Server die Aufnahme an den Anbieter. Dafür können Kosten anfallen.</string>
 </resources>

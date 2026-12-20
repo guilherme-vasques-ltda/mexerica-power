@@ -19,7 +19,7 @@ struct MexericaOfficialMcpRow: View {
     var body: some View {
         let action = MexericaOfficialMcp.action(provider)
         HStack(spacing: 12) {
-            BrandLogo(name: provider.known.logo, size: 20)
+            officialMcpLogo(provider.known, size: 20)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(verbatim: provider.known.name)
@@ -89,7 +89,7 @@ struct MexericaOfficialMcpSheet: View {
                     let signIn = action == .connect || action == .reconnect
                     Section {
                         HStack(spacing: 12) {
-                            BrandLogo(name: provider.known.logo, size: 28)
+                            officialMcpLogo(provider.known, size: 28)
                             MexericaNativeTag()
                         }
                         Text(verbatim: MexericaOfficialMcp.text(provider.id))
@@ -148,6 +148,15 @@ struct MexericaOfficialMcpSheet: View {
     }
 }
 
+@ViewBuilder
+private func officialMcpLogo(_ provider: MexericaOfficialMcp.Known, size: CGFloat) -> some View {
+    if let logo = provider.logo {
+        BrandLogo(name: logo, size: size)
+    } else {
+        MexericaCatalogLogo(slug: "official-mcp:\(provider.id)", name: provider.name, size: size)
+    }
+}
+
 extension View {
     /// The provider's sheet, for the page to attach once.
     func mexericaOfficialMcpPrompts(_ model: MexericaOfficialMcpModel) -> some View {
@@ -168,7 +177,11 @@ extension View {
             }
             Button("Cancel", role: .cancel) { model.disconnecting = nil }
         } message: {
-            Text(verbatim: String(localized: "Mexerica stops using your \(name) account right away and asks the service to revoke the access."))
+            if model.disconnecting == "dinzo" {
+                Text(verbatim: String(localized: "Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings."))
+            } else {
+                Text(verbatim: String(localized: "Mexerica stops using your \(name) account right away and asks the service to revoke the access."))
+            }
         }
     }
 }

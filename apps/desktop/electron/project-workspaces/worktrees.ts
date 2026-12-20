@@ -3,13 +3,7 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 
 import { repository } from './git.ts'
-import {
-  branchSlug,
-  folderIdentity,
-  managedWorktreePath,
-  requireUuid,
-  safeFolder,
-} from './paths.ts'
+import { branchSlug, expectedRoot, folderIdentity, requireUuid, safeFolder } from './paths.ts'
 import { authorizeProject, findProject, projectFor, revokeProject } from './projects.ts'
 import {
   conversationBinding,
@@ -59,6 +53,18 @@ export class Worktrees {
     return conversationBinding(this.registry.readIntact(), sessionId)
   }
 
+  openSetMember(id: string) {
+    return (this.registry.read().sets ?? []).some(
+      (set) => !set.closedAt && set.members.includes(id),
+    )
+  }
+
+  setBinding(sessionId: string) {
+    return workspaceSets(this.registry.readIntact()).find(
+      (set) => !set.closedAt && set.sessionId === sessionId,
+    )
+  }
+
   authorize(picked: string, guard: () => void) {
     return authorizeProject(this.registry, picked, path.dirname(this.directory), guard)
   }
@@ -76,7 +82,7 @@ export class Worktrees {
   }
 
   async checked(record: StoredWorktree, recover = false) {
-    const target = managedWorktreePath(this.directory, record.repositoryId, record.id)
+    const target = expectedRoot(this.directory, record)
 
     if (target !== record.worktreeRoot || record.state === 'closed')
       throw new Error('Worktree is closed')
@@ -225,6 +231,9 @@ export class Worktrees {
         if (
           current.state !== 'ready' ||
           current.sessionId ||
+          (this.registry.read().sets ?? []).some(
+            (set) => !set.closedAt && set.members.includes(current.id),
+          ) ||
           this.binding(sessionId) ||
           current.projectKey !== project.projectKey ||
           checked.git.branch !== current.branch ||
@@ -255,6 +264,8 @@ export class Worktrees {
     return repositoryLocks.run(record.repositoryId, () => {
       guard()
       if (this.get(id).sessionId !== sessionId) return Promise.resolve(false)
+      if (this.openSetMember(id))
+        throw new Error('Workspace set members cannot be detached individually')
       this.patch(id, { sessionId: null })
 
       return Promise.resolve(true)
