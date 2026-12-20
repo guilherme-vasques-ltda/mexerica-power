@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
+import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { SnoozeUntilDialog } from '../../mexerica/conversation-lifecycle/SnoozeUntilDialog'
 
 import { snoozeTimes } from './snooze'
@@ -19,10 +20,12 @@ export function SnoozeItems({
   onSnooze: (until: Date) => void
   onPickTime: () => void
 }) {
+  const { format } = useClockPresentation()
+
   return (
     <>
-      {snoozeTimes(new Date()).map(({ label, until }) => (
-        <MenuItem key={label} onClick={() => onSnooze(until)}>
+      {snoozeTimes(new Date(), format).map(({ label, until }) => (
+        <MenuItem key={until.getTime()} onClick={() => onSnooze(until)}>
           {label}
         </MenuItem>
       ))}

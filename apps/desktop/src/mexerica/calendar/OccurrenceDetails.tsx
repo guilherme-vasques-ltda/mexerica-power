@@ -1,18 +1,13 @@
-import { t, locale } from '../../i18n'
+import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { zoneLabel } from '../../views/triggers/cronTime'
+import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
 import { EditTriggerButton } from '../trigger-editor/EditTriggerButton'
 
 import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
 import type { CalendarOccurrence } from './calendarData'
-
-const timeFormat = new Intl.DateTimeFormat(locale, {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZoneName: 'shortOffset',
-})
 
 export function OccurrenceDetails({
   row,
@@ -27,11 +22,13 @@ export function OccurrenceDetails({
   target?: { sessionId: string; title: string }
   onOpenConversation: (sessionId: string) => void
 }) {
+  useClockPresentation()
+
   return (
     <div className="space-y-3 px-4 pb-4 pt-3 text-sm text-secondary">
       <p>
         <time dateTime={row.start.toISOString()}>
-          {dayFormat.format(row.start)} · {timeFormat.format(row.start)}
+          {dayFormat.format(row.start)} · {clockLabel(row.start, { timeZoneName: 'shortOffset' })}
         </time>{' '}
         · {zoneLabel(timeZone, row.start)}
       </p>

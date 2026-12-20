@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">Формат часу</string>
+    <string name="mexerica_clock_system">система</string>
+    <string name="mexerica_clock_12h">12-годинний</string>
+    <string name="mexerica_clock_24h">24-годинний</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">Змінюється лише вигляд часу. Часовий пояс і заплановані години лишаються тими самими.</string>
+</resources>

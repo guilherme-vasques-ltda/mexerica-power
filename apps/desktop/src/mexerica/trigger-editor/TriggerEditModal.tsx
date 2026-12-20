@@ -7,6 +7,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { triggerAnomalyLabel } from './anomalyLabel'
 import {
@@ -28,7 +29,7 @@ const minutes = new Intl.NumberFormat(locale, {
   unit: 'minute',
   unitDisplay: 'short',
 })
-const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+const dateTime = { dateStyle: 'medium', timeStyle: 'short' } as const
 const timeoutOptions = [
   { value: 'default', label: t('Server default') },
   ...TIMEOUT_PRESETS.map((seconds) => ({
@@ -94,6 +95,7 @@ function TriggerEditForm({
   initial: AgentTrigger
   onClose: () => void
 }) {
+  useClockPresentation()
   const [trigger] = useState(initial)
   const [baseline] = useState(() => initialTriggerDraft(trigger))
   const [draft, setDraft] = useState(() => initialTriggerDraft(trigger))
@@ -271,12 +273,12 @@ function TriggerEditForm({
               <p>{t('Past runs are kept.')}</p>
               <p>
                 {trigger.lastRunAt
-                  ? `${t('Last run')}: ${dateTime.format(new Date(trigger.lastRunAt))}`
+                  ? `${t('Last run')}: ${clockLabel(trigger.lastRunAt, dateTime)}`
                   : t('No runs yet')}
               </p>
               {latestAnomaly && (
                 <p>
-                  {dateTime.format(new Date(latestAnomaly.at))} ·{' '}
+                  {clockLabel(latestAnomaly.at, dateTime)} ·{' '}
                   {triggerAnomalyLabel(latestAnomaly.reason)}
                 </p>
               )}

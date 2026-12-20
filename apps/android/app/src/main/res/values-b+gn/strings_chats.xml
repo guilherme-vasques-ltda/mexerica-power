@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">Opytu’u</string>
     <string name="chats_question_dismiss">Omosê haguã</string>
     <string name="chats_question_snooze_hour">1 aravo’i</string>
-    <string name="chats_question_snooze_tomorrow">Ko\'êrõ, 9:00 aravo jave</string>
-    <string name="chats_question_snooze_monday">Ágã lunes oúvape, 9:00 aravo jave</string>
+    <string name="chats_question_snooze_tomorrow">Ko\'êrõ, %1$s</string>
+    <string name="chats_question_snooze_monday">Ágã lunes oúvape, %1$s</string>
     <string name="chats_question_dismiss_reason">Motivo (opcional) rehegua.</string>
     <string name="chats_empty_bot_body">Pépe nde ha %1$s rejapo umi mba\'e. Peñe’ẽ mba’épe peipotáva pytyvõ, ha pemoldea mba’éichapa pemba’apo oñondive.</string>
     <string name="chats_empty_bot_start">Ikatu reñepyrũ erevo %1$s mba\'épa rejapose.</string>

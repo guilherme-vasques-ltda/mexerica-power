@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">시간 형식</string>
+    <string name="mexerica_clock_system">시스템</string>
+    <string name="mexerica_clock_12h">12시간제</string>
+    <string name="mexerica_clock_24h">24시간제</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">시간이 표시되는 방식만 바뀝니다. 시간대와 예약된 시간은 그대로입니다.</string>
+</resources>

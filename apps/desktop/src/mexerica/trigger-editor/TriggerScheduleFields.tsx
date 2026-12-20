@@ -3,9 +3,10 @@ import { useId, useMemo, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
 import { buildCron, pad2, parseCron, WEEKDAYS } from '../../views/triggers/cron'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
+import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { previewRuns } from './editorState'
 
@@ -29,6 +30,7 @@ export function TriggerScheduleFields({
   onChange: (expression: string, zone: string) => void
   invalid: boolean
 }) {
+  useClockPresentation()
   const initial = parseCron(expression)
   const [simple, setSimple] = useState(initial.kind === 'at-time')
   const zoneId = useId()
@@ -44,7 +46,6 @@ export function TriggerScheduleFields({
   const now = new Date()
   const runs = previewRuns(expression, zone, now, expiry)
   const at = initial.kind === 'at-time' ? initial : undefined
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <div className="space-y-3">
@@ -132,7 +133,9 @@ export function TriggerScheduleFields({
           <ol className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
             {runs.map((run) => (
               <li key={run.toISOString()}>
-                <time dateTime={run.toISOString()}>{format.format(run)}</time>
+                <time dateTime={run.toISOString()}>
+                  {clockLabel(run, { dateStyle: 'medium', timeStyle: 'short' })}
+                </time>
               </li>
             ))}
           </ol>
