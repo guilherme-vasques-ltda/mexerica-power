@@ -249,9 +249,11 @@ test('a team call keeps the same team on the reservation and socket, outside the
     teamId: 'team&other=1',
     provider: 'openai',
     language: 'pt-BR',
+    useBotSettings: true,
   })
   assert.equal(requests.at(-1)?.path, '/mexerica-voice/relay/calls?teamId=team%26other%3D1')
   assert.equal(Object.hasOwn(requests.at(-1)?.body as object, 'teamId'), false)
+  assert.equal((requests.at(-1)?.body as { useBotSettings?: boolean }).useBotSettings, true)
   assert.equal(
     dialed.at(-1)?.url,
     'https://api.test/mexerica-voice/relay/calls/team-call/socket?teamId=team%26other%3D1',

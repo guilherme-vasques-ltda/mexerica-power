@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { bodyLimit } from 'hono/body-limit'
 import { createMiddleware } from 'hono/factory'
 
@@ -5,12 +7,13 @@ import { AppError } from '@/lib/errors'
 
 import { liveProviderAllowed } from './capabilities'
 import { voiceProvider } from './keys'
-import { LIVE_MODELS, realtimeModelText, realtimeVoiceText } from './live-catalog'
+import { LIVE_MODELS, realtimeModelText, realtimeVoiceText, retired } from './live-catalog'
 import { speakWithGeminiLive, speakWithOpenAILive } from './live-preview'
 import { callLanguage, previewSentence } from './preview-sentence'
 import { settleKeyDoubt } from './provider-socket'
 import { listRealtimeModels, PREVIEW_MAX_BYTES, realtimeOptions } from './realtime'
 import { mountRelayRoutes } from './relay/socket'
+import { liveTuning } from './voice-tuning'
 
 import type { VoiceProvider } from './capabilities'
 import type { RelayDeps } from './relay/socket'
@@ -148,6 +151,16 @@ export function mountRealtimeRoutes(
       const model = realtimeModelText(live, body.model) ?? LIVE_MODELS[live]?.[0] ?? ''
       const voice = realtimeVoiceText(live, body.voice)
       const language = callLanguage(body.language)
+      const delivery = liveTuning(live, model, body)
+
+      if (delivery && (!settings.botVoice || settings.maxCalls < 1))
+        throw new AppError(404, 'not_found', 'Bot voice is not available')
+      if (!model || retired(model, deps.now()))
+        throw new AppError(
+          422,
+          'voice_model_unavailable',
+          'This model is not available for live calls',
+        )
       const { provider, key, markInvalid } = await realtimeKey(
         c.get('userId'),
         live,
@@ -155,19 +168,49 @@ export function mountRealtimeRoutes(
         VOICE_REALTIME_READS_PER_HOUR,
       )
       const speak = provider === 'google' ? speakWithGeminiLive : speakWithOpenAILive
+      let startedAt: number | undefined
+      let billed: number | undefined
+
       const audio = await speak(
         deps.openProviderSocket,
         key,
-        { model, voice, sentence: previewSentence(language), language },
+        { model, voice, sentence: previewSentence(language), language, ...delivery },
         PREVIEW_MAX_BYTES,
         c.req.raw.signal,
-      ).catch((error: unknown) =>
-        // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
-        // asked now, answers 401 for it. Anything else leaves the key as it is.
-        settleKeyDoubt(error, () =>
-          listRealtimeModels(provider, key, deps.upstream, deps.now()).catch(markInvalid),
-        ),
+        {
+          started: () => {
+            startedAt ??= performance.now()
+          },
+          billed: (seconds) => {
+            billed = seconds
+          },
+        },
       )
+        .finally(() => {
+          const seconds =
+            billed ??
+            (startedAt === undefined
+              ? 0
+              : Math.max(1, Math.ceil((performance.now() - startedAt) / 1000)))
+
+          if (seconds)
+            void deps.meterVoice?.({
+              requestId: randomUUID(),
+              service: 'voice-live',
+              provider,
+              model,
+              payerUserId: c.get('userId'),
+              units: { seconds },
+              at: deps.now(),
+            })
+        })
+        .catch((error: unknown) =>
+          // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
+          // asked now, answers 401 for it. Anything else leaves the key as it is.
+          settleKeyDoubt(error, () =>
+            listRealtimeModels(provider, key, deps.upstream, deps.now()).catch(markInvalid),
+          ),
+        )
 
       return c.body(Uint8Array.from(audio), 200, {
         'Content-Type': 'audio/wav',

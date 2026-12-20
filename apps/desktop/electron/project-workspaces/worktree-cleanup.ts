@@ -73,7 +73,7 @@ export async function inspectMissingCheckout(store: Worktrees, record: StoredWor
   return { root, registered, head, base, ahead }
 }
 
-async function rollbackCheckout(
+export async function rollbackCheckout(
   store: Worktrees,
   record: StoredWorktree,
   identity?: string,

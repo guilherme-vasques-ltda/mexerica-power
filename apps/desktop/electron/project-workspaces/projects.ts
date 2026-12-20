@@ -73,6 +73,8 @@ export async function projectFor(registry: JsonStore<Registry>, id: string) {
   }
 }
 
+export type AuthorizedProject = Awaited<ReturnType<typeof projectFor>>
+
 export function revokeProject(registry: JsonStore<Registry>, id: string) {
   registry.update((data) => {
     const grant = data.projects.find((project) => project.id === requireUuid(id))

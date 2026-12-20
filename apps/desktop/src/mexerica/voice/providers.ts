@@ -16,8 +16,13 @@ export const VOICE_PROVIDER_INFO: Record<VoiceProvider, { name: string; keysUrl:
 export const speechToTextName = (provider: SpeechToText) =>
   provider === 'deepgram' ? 'Deepgram' : VOICE_PROVIDER_INFO[provider].name
 
-export function voiceKeyStatusText(status: 'ok' | 'invalid' | undefined, last4 = '') {
+export function voiceKeyStatusText(
+  status: 'ok' | 'invalid' | undefined,
+  last4 = '',
+  hideKeySuffix = false,
+) {
   if (status === undefined) return t('No key')
+  if (hideKeySuffix) return status === 'ok' ? t('Connected') : t('Reconnect needed')
   if (status === 'ok') return t('Key ending in {last4}', { last4 })
 
   return t('Key ending in {last4} stopped working', { last4 })
