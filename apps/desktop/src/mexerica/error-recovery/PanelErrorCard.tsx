@@ -93,18 +93,18 @@ export function PanelErrorCard({
       className={twMerge(
         'w-full rounded-xl border border-line-control bg-surface-raised text-left text-main shadow-sm',
         compact ? 'max-w-xs p-3.5' : 'max-w-md p-5',
-        variant === 'modal' && 'relative z-10 shadow-2xl',
+        variant === 'modal' && 'relative z-10 shadow-[var(--surface-shadow-raised)]',
       )}
     >
       <div className="flex items-start gap-3">
-        <div
+        <AlertTriangle
+          aria-hidden="true"
           className={twMerge(
-            'flex flex-shrink-0 items-center justify-center rounded-md border border-error/35 bg-error/10 text-error',
-            compact ? 'h-7 w-7' : 'h-9 w-9',
+            'mt-0.5 flex-shrink-0 text-error',
+            compact ? 'h-3.5 w-3.5' : 'h-4 w-4',
           )}
-        >
-          <AlertTriangle className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} strokeWidth={2} />
-        </div>
+          strokeWidth={2}
+        />
         <div className="min-w-0 flex-1">
           <div className={compact ? 'text-[13px] font-semibold' : 'text-[14px] font-semibold'}>
             {t('This panel could not be displayed.')}
@@ -118,12 +118,17 @@ export function PanelErrorCard({
             {description}
           </p>
           {detail && (
-            <div
-              data-ph-mask=""
-              className="mt-2.5 break-words rounded-md border border-line-control bg-surface-muted px-2.5 py-1.5 font-mono text-[11.5px] leading-4 text-tertiary"
-            >
-              {detail}
-            </div>
+            <details className="mt-2.5 text-[12px] text-tertiary">
+              <summary className="cursor-pointer select-none">
+                {t('Show technical details')}
+              </summary>
+              <div
+                data-ph-mask=""
+                className="mt-1.5 break-words rounded-md border border-line-control bg-surface-muted px-2.5 py-1.5 font-mono leading-4"
+              >
+                {detail}
+              </div>
+            </details>
           )}
           <PanelErrorActions
             isChunkError={isChunkError}
@@ -148,7 +153,7 @@ export function PanelErrorCard({
         <div
           aria-hidden="true"
           data-panel-error-backdrop=""
-          className="absolute inset-0 bg-black/50"
+          className="absolute inset-0 bg-[var(--modal-scrim)]"
           onClick={onClose}
         />
         {card}
