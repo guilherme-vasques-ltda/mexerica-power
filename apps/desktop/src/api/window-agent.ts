@@ -1,3 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type {
+  ConversationLifecycleChange,
+  ConversationLifecycleResponse,
+  ConversationLifecycleStatus,
+} from '../mexerica/conversation-lifecycle/contract.ts'
 import type {
   AgentAuditConversationsPage,
   AgentAuditEventsPage,
@@ -103,6 +109,7 @@ export type WindowAgentApi = AgentDecisionApi & {
       ownerId?: string
       search?: string
       archived?: 'exclude' | 'only'
+      lifecycle?: 'active' | 'settled' | 'snoozed'
       sort?: 'activity' | 'created' | 'archived'
       pendingDecision?: boolean
       includeOnboarding?: boolean
@@ -119,6 +126,15 @@ export type WindowAgentApi = AgentDecisionApi & {
     archived: boolean,
     teamId?: string,
   ): Promise<ArchiveResult>
+  agentSetConversationLifecycle(
+    sessionId: string,
+    change: ConversationLifecycleChange,
+    teamId?: string,
+  ): Promise<ConversationLifecycleResponse>
+  agentGetConversationLifecycle(
+    sessionId: string,
+    teamId?: string,
+  ): Promise<ConversationLifecycleStatus>
   agentSetConversationWatched(
     sessionId: string,
     watching: boolean,

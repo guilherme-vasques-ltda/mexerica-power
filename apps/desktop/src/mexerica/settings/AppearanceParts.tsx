@@ -10,6 +10,7 @@ import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
+import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
 
 import type { ReactNode } from 'react'
 
@@ -72,6 +73,7 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <ContentMinimapPreference />
+        <ConversationLifecyclePreference />
       </div>
       {teamId && berga && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>

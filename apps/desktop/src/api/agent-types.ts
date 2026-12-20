@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
@@ -90,6 +91,8 @@ export type AgentConversation = AgentDecisionCardState & {
   lastActiveAt: string
   /** Owner-set archive marker; conversation stays intact and listable. */
   archivedAt?: string
+  /** Per-viewer lifecycle (MEP-1385); absent from an older server, which is the feature announcement. */
+  lifecycle?: ConversationLifecycle
   /** The conversation that opened this one as a thread; the sidebar nests it there. */
   parentSessionId?: string
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */

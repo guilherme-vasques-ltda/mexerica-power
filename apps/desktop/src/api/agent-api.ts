@@ -1,4 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type {
+  ConversationLifecycleChange,
+  ConversationLifecycleFilter,
+  ConversationLifecycleResponse,
+  ConversationLifecycleStatus,
+} from '../mexerica/conversation-lifecycle/contract.ts'
 import type { ToolApprovalIdentity } from './agent-chat-types'
 
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
@@ -106,6 +112,7 @@ export const agentApi = {
       ownerId?: string
       search?: string
       archived?: 'exclude' | 'only'
+      lifecycle?: ConversationLifecycleFilter
       sort?: 'activity' | 'created' | 'archived'
       pendingDecision?: boolean
       includeOnboarding?: boolean
@@ -147,6 +154,17 @@ export const agentApi = {
     window.api.agentSetBotInstructions(sessionId, instructions, teamId),
   agentSetConversationArchived: (sessionId: string, archived: boolean, teamId?: string) =>
     window.api.agentSetConversationArchived(sessionId, archived, teamId),
+  agentSetConversationLifecycle: (
+    sessionId: string,
+    change: ConversationLifecycleChange,
+    teamId?: string,
+  ): Promise<ConversationLifecycleResponse> =>
+    window.api.agentSetConversationLifecycle(sessionId, change, teamId),
+  agentGetConversationLifecycle: (
+    sessionId: string,
+    teamId?: string,
+  ): Promise<ConversationLifecycleStatus> =>
+    window.api.agentGetConversationLifecycle(sessionId, teamId),
   agentSetConversationWatched: (sessionId: string, watching: boolean, teamId?: string) =>
     window.api.agentSetConversationWatched(sessionId, watching, teamId),
   agentUnlinkConversationParent: (sessionId: string, teamId?: string) =>

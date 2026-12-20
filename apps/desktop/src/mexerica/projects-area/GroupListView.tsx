@@ -5,6 +5,9 @@ import type { ReactNode } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { matchesLifecycle } from '../conversation-lifecycle/contract'
+import { LifecycleFilterSwitch } from '../conversation-lifecycle/LifecycleFilterSwitch'
+import { useConversationLifecycleEnabled } from '../conversation-lifecycle/preference'
 import { createGroup } from '../projects/client'
 
 import { BergaSuggestion } from './BergaSuggestion'
@@ -15,6 +18,7 @@ import { BoardBySwitch, GroupBoard, StateBoard, ViewSwitch } from './views'
 import type { AreaGroupView, AreaTask } from './model'
 import type { AreaView, BoardBy } from './view-state'
 import type { ServerProject } from '../projects/contract'
+import type { ConversationLifecycleFilter } from '../conversation-lifecycle/contract'
 
 /** A project: the person's groups, then Loose when something sits in no group. */
 export function GroupListView({
@@ -45,7 +49,21 @@ export function GroupListView({
 }) {
   const [adding, setAdding] = useState(false)
   const [by, setBy] = useState<BoardBy>('state')
-  const shown = views.filter((group) => group.id !== null || group.tasks.length > 0)
+  const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
+  const lifecyclePref = useConversationLifecycleEnabled()
+  const lifecycleOn =
+    lifecyclePref && views.some((group) => group.tasks.some((task) => task.lifecycle !== undefined))
+  const filteredViews = lifecycleOn
+    ? views.map((group) => ({
+        ...group,
+        tasks: group.tasks.filter((task) => matchesLifecycle(task.lifecycle, lifecycleFilter)),
+      }))
+    : views
+  const shown = filteredViews.filter((group) => group.id !== null || group.tasks.length > 0)
+  const emptyMessage =
+    lifecycleOn && lifecycleFilter !== 'active'
+      ? t('No tasks to show.')
+      : t('No tasks in this project yet.')
 
   return (
     <div className="projects-page">
@@ -61,23 +79,28 @@ export function GroupListView({
       <BergaSuggestion teamId={teamId} projectId={project.id} views={views} onChanged={onChanged} />
       <div className="projects-toolbar">
         <ViewSwitch view={view} onChange={onView} />
+        {lifecycleOn && (
+          <LifecycleFilterSwitch value={lifecycleFilter} onChange={setLifecycleFilter} />
+        )}
         {view === 'board' && <BoardBySwitch by={by} onChange={setBy} />}
       </div>
       {view === 'board' ? (
         by === 'state' ? (
           <StateBoard
-            tasks={views.flatMap((group) => group.tasks)}
+            tasks={filteredViews.flatMap((group) => group.tasks)}
             now={now}
             onAct={onAct}
             summary={{ teamId, projectId: project.id }}
+            showLifecycle={lifecycleOn}
           />
         ) : (
           <GroupBoard
-            views={views}
+            views={filteredViews}
             now={now}
             onAct={onAct}
             onMove={onMove}
             summary={{ teamId, projectId: project.id }}
+            showLifecycle={lifecycleOn}
           />
         )
       ) : (
@@ -91,8 +114,8 @@ export function GroupListView({
           ))}
         </div>
       )}
-      {views.every((view) => view.tasks.length === 0) && (
-        <p className="projects-empty">{t('No tasks in this project yet.')}</p>
+      {filteredViews.every((view) => view.tasks.length === 0) && (
+        <p className="projects-empty">{emptyMessage}</p>
       )}
       {adding && (
         <NameDialog

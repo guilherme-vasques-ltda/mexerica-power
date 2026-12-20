@@ -92,6 +92,7 @@ export const agentChannels = {
       ownerId?: string
       search?: string
       archived?: agent.ConversationsArchivedFilter
+      lifecycle?: agent.ConversationsLifecycleFilter
       sort?: agent.ConversationsSort
       pendingDecision?: boolean
     },
@@ -111,6 +112,14 @@ export const agentChannels = {
     archived: boolean,
     teamId?: string,
   ) => agent.setConversationArchived(sessionId, archived, teamId),
+  'agent:setConversationLifecycle': (
+    _e: unknown,
+    sessionId: string,
+    change: import('../../src/mexerica/conversation-lifecycle/contract').ConversationLifecycleChange,
+    teamId?: string,
+  ) => agent.setConversationLifecycle(sessionId, change, teamId),
+  'agent:getConversationLifecycle': (_e: unknown, sessionId: string, teamId?: string) =>
+    agent.getConversationLifecycle(sessionId, teamId),
   'agent:setConversationWatched': (
     _e: unknown,
     sessionId: string,
