@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">समय का फ़ॉर्मैट</string>
+    <string name="mexerica_clock_system">सिस्टम</string>
+    <string name="mexerica_clock_12h">12 घंटे</string>
+    <string name="mexerica_clock_24h">24 घंटे</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">सिर्फ़ समय दिखने का तरीका बदलता है। आपका टाइम ज़ोन और तय समय वही रहते हैं।</string>
+</resources>

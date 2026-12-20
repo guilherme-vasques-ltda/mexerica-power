@@ -15,8 +15,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
 
-/** The text of a recording as the server gives it. */
-data class VoiceTranscript(val text: String, val language: String?) {
+/** The text of a recording as the server gives it, and whether the reserve the person authorized made it. */
+data class VoiceTranscript(val text: String, val language: String?, val reserveUsed: Boolean = false) {
     companion object {
         fun parse(body: String): VoiceTranscript? {
             val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
@@ -125,6 +125,12 @@ fun chosenVoiceTransport(context: Context): WhisperTransport {
         { token -> VoiceToText.chosen(app, VoiceToText.accountFor((app as? NuphosApplication)?.authSession?.user?.id, token)) },
         explain = { code, offered -> VoiceToText.failure(app, code, offered) },
         device = { file -> if (OnDeviceSpeech.available(app)) OnDeviceSpeech.transcribe(app, file) else null },
+        reserveUsed = { provider ->
+            val name = VoiceKey.NAMES[provider] ?: provider
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(app, app.getString(R.string.mexerica_voice_reserve_used_dictation, name), android.widget.Toast.LENGTH_LONG).show()
+            }
+        },
     )
 }
 
@@ -145,6 +151,10 @@ class ChosenVoiceTransport(
     private val explain: (String?, VoiceCapabilities?) -> String? = { _, _ -> null },
     /** This phone's own transcript, or null where it has no offline recognizer. */
     private val device: suspend (File) -> Transcript? = { null },
+    /** The account's dictation reserve that stands for this provider, or null; read only where the server offers it. */
+    private val reserve: suspend (String, String) -> ReserveMark? = { token, provider -> VoiceReserves.mark(VoiceReserves.dictation(token), provider) },
+    /** Told the destination the person chose when the server says the reserve made the text. */
+    private val reserveUsed: (String) -> Unit = {},
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
         val choice = chosen(token)
@@ -168,11 +178,13 @@ class ChosenVoiceTransport(
             }
         }
         require(file.length() in 1..NuphosWhisperTransport.MAX_AUDIO_BYTES) { Words(R.string.fixed_recording_empty_large) }
+        val mark = if (offered?.reserve?.dictation?.primary?.contains(provider) == true) reserve(token, provider) else null
         val reply = try {
-            api(token).transcribe(provider, file, prompt)
+            api(token).transcribe(provider, file, prompt, mark?.revision)
         } catch (e: CancellationException) { throw e }
         catch (e: VoiceApi.Refused) { throw explain(e.code, offered)?.let(::VoiceToTextFailure) ?: failure(e) }
         catch (e: IOException) { throw explain(VoiceToText.OFFLINE, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(0) }
+        if (reply.reserveUsed && mark != null) reserveUsed(mark.destination)
         return Transcript(reply.text.trim(), reply.language)
     }
 

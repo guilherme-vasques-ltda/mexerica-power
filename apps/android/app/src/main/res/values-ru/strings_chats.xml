@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">Отложить</string>
     <string name="chats_question_dismiss">Уволить</string>
     <string name="chats_question_snooze_hour">1 час</string>
-    <string name="chats_question_snooze_tomorrow">Завтра, 9:00</string>
-    <string name="chats_question_snooze_monday">В следующий понедельник, 9:00</string>
+    <string name="chats_question_snooze_tomorrow">Завтра, %1$s</string>
+    <string name="chats_question_snooze_monday">В следующий понедельник, %1$s</string>
     <string name="chats_question_dismiss_reason">Причина (необязательно)</string>
     <string name="chats_empty_bot_body">Здесь вы и %1$s можете добиться цели. Поговорите о том, в чем вам нужна помощь, и определите, как вы будете работать вместе.</string>
     <string name="chats_empty_bot_start">Вы можете начать с того, что сообщите %1$s, что вы хотите сделать.</string>

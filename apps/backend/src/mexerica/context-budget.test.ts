@@ -62,6 +62,51 @@ function padded(input: ReturnType<typeof payload>, size: number) {
 }
 
 describe('L2 payload preparation', () => {
+  test.each([3, 5])('counts %i large prints without pruning a short conversation', (count) => {
+    const image = {
+      type: 'image_url',
+      image_url: { url: 'data:image/png;base64,' + 'A'.repeat(300_000) },
+    }
+    const input = payload([
+      ...Array.from({ length: count }, () => ({ role: 'user', content: [image] })),
+      ...step('a', withGain(18_000)),
+      ...step('b', 'short'),
+      ...step('c', 'short'),
+    ])
+
+    expectOriginal(input, 'below_threshold')
+    expect(prepare(input).stats.before_bytes).toBe(bytes(input))
+    const textHeavy = payload([filler, ...input.messages])
+    const reduced = prepare(textHeavy)
+
+    expect(reduced.stats.reason).toBe('pruned')
+    expect(reduced.payload.messages.slice(1, 1 + count)).toEqual(input.messages.slice(0, count))
+    expect(reduced.stats.saved_bytes).toBe(bytes(textHeavy) - bytes(reduced.payload))
+  })
+
+  test('counts typed opaque blocks by weight and does not reinterpret opaque text', () => {
+    const data = 'A'.repeat(300_000)
+    const part = { type: 'compaction', encrypted_content: data }
+    const suffix = [...step('a', withGain(18_000)), ...step('b', 'short'), ...step('c', 'short')]
+
+    expectOriginal(payload([{ role: 'assistant', content: [part] }, ...suffix]), 'below_threshold')
+    expect(prepare(payload([user(data), ...suffix])).stats.reason).toBe('pruned')
+  })
+
+  test('small image payloads still add their fixed context weight', () => {
+    const image = { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }
+    const input = payload([
+      user(free(60_000)),
+      { role: 'user', content: Array.from({ length: 5 }, () => image) },
+      ...step('a', withGain(18_000)),
+      ...step('b', 'short'),
+      ...step('c', 'short'),
+    ])
+
+    expect(bytes(input)).toBeLessThan(96 * 1_024)
+    expect(prepare(input).stats.reason).toBe('pruned')
+  })
+
   test.each([0, 1, 2, 3])('protects the last two complete steps with %i steps', (count) => {
     const input = payload([
       filler,

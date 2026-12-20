@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<resources>
+    <string name="mexerica_voice_reserve_title">Cadangan (opsional)</string>
+    <string name="mexerica_voice_reserve_help">Jika penyedia utama gagal sebelum mengirim apa pun, penyedia lain yang Anda pilih dapat menangani permintaan. Nonaktif sampai Anda mengaktifkannya.</string>
+    <string name="mexerica_voice_reserve_off">Cadangan nonaktif</string>
+    <string name="mexerica_voice_reserve_on">Cadangan aktif: %1$s mengambil alih jika %2$s gagal sebelum mengirim.</string>
+    <string name="mexerica_voice_reserve_inactive">Cadangan dengan %1$s dijeda: suara utama atau pemberitahuan berubah. Otorisasi lagi untuk menggunakannya.</string>
+    <string name="mexerica_voice_reserve_none">Hubungkan akun penyedia lain untuk menggunakan cadangan.</string>
+    <string name="mexerica_voice_reserve_setup">Atur cadangan</string>
+    <string name="mexerica_voice_reserve_change">Ganti cadangan</string>
+    <string name="mexerica_voice_reserve_again">Otorisasi lagi</string>
+    <string name="mexerica_voice_reserve_turn_off">Nonaktifkan cadangan</string>
+    <string name="mexerica_voice_reserve_destination">Penyedia cadangan</string>
+    <string name="mexerica_voice_reserve_activate">Aktifkan cadangan</string>
+    <string name="mexerica_voice_reserve_save_first">Simpan suara utama sebelum mengatur cadangan.</string>
+    <string name="mexerica_voice_reserve_all_help">Hanya berlaku untuk Bot yang suara utama tersimpannya %1$s; yang lain gagal masing-masing dan tetap seperti semula.</string>
+    <string name="mexerica_voice_reserve_undo_note">Cadangan sebelumnya tidak kembali sendiri: atur dan otorisasi lagi jika Anda menginginkannya.</string>
+    <string name="mexerica_voice_reserve_notice_title">Aktifkan cadangan?</string>
+    <string name="mexerica_voice_reserve_notice_primary">Penyedia utama: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_destination">Penerima data jika gagal: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_read_data">Yang dikirim: teks balasan yang sedang dibacakan.</string>
+    <string name="mexerica_voice_reserve_notice_dictation_data">Yang dikirim: rekaman mikrofon dan, jika digunakan, petunjuk istilah dikte.</string>
+    <string name="mexerica_voice_reserve_notice_cost">Penggunaan dapat ditagihkan ke kunci %1$s Anda.</string>
+    <string name="mexerica_voice_reserve_notice_when">Peralihan hanya terjadi jika dapat dipastikan bahwa percobaan pertama tidak mengirim data apa pun. Setiap penyedia menyimpan data sesuai aturannya sendiri.</string>
+    <string name="mexerica_voice_reserve_notice_bots">Bot: %1$s</string>
+    <string name="mexerica_voice_reserve_accept">Otorisasi dan aktifkan</string>
+    <string name="mexerica_voice_reserve_problem_invalid">Cadangan ini tidak cocok dengan suara utama. Pilih lagi.</string>
+    <string name="mexerica_voice_reserve_problem_notice">Pemberitahuan perlu diotorisasi lagi.</string>
+    <string name="mexerica_voice_reserve_used_read">Dibacakan oleh cadangan (%1$s).</string>
+    <string name="mexerica_voice_reserve_used_dictation">Dikte dilakukan oleh cadangan (%1$s).</string>
+</resources>

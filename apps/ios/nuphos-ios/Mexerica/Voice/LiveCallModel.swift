@@ -48,9 +48,11 @@ nonisolated enum LiveCallModel {
     }
 
     /// `POST /mexerica-voice/relay/calls`: the chat, the provider and the picks; the key stays on the server.
+    /// `useBotSettings` asks the server to call with the Bot's saved live area; without it the call is as before.
     static func callBody(sessionId: String, provider: String, model: String?, voice: String?, language: String,
-                         silenceSeconds: Int?) -> [String: Any] {
+                         silenceSeconds: Int?, useBotSettings: Bool = false) -> [String: Any] {
         var body: [String: Any] = ["sessionId": sessionId, "provider": provider, "language": language]
+        if useBotSettings { body["useBotSettings"] = true }
         if let model { body["model"] = model }
         if let voice { body["voice"] = voice }
         if let silenceSeconds { body["silenceSeconds"] = silenceSeconds }
@@ -156,9 +158,11 @@ nonisolated enum LiveCallModel {
     }
 
     /// `POST …/preview`: the voice as heard with the model picked for calls, when there is one.
-    static func previewBody(model: String?, voice: String, language: String) -> [String: String] {
+    static func previewBody(model: String?, voice: String, language: String, tone: String? = nil, pace: String? = nil) -> [String: String] {
         var body = ["voice": voice, "language": language]
         if let model { body["model"] = model }
+        if let tone { body["tone"] = tone }
+        if let pace { body["pace"] = pace }
         return body
     }
 }

@@ -1,0 +1,211 @@
+{
+  "GET /mexerica-voice/keys": {
+    "status": 200,
+    "body": {
+      "keys": [
+        {
+          "provider": "google",
+          "last4": "0000",
+          "status": "ok",
+          "checkedAt": "2026-12-01T00:00:00.000Z"
+        },
+        {
+          "provider": "openai",
+          "last4": "0000",
+          "status": "ok",
+          "checkedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ]
+    }
+  },
+  "GET /mexerica-voice/speech/voices": {
+    "status": 200,
+    "body": {
+      "voices": {
+        "google": {
+          "models": [],
+          "voices": [
+            "Kore",
+            "Puck"
+          ],
+          "chosen": {
+            "model": null,
+            "voice": "Kore"
+          }
+        },
+        "openai": {
+          "models": [
+            "gpt-4o-mini-tts"
+          ],
+          "voices": [
+            "marin",
+            "cedar"
+          ],
+          "chosen": {
+            "model": "gpt-4o-mini-tts",
+            "voice": "cedar"
+          }
+        }
+      }
+    }
+  },
+  "GET /mexerica-voice/reserve/readAloud": {
+    "status": 200,
+    "body": {
+      "value": null,
+      "revision": "acct-read-r1"
+    }
+  },
+  "GET /mexerica-voice/reserve/dictation": {
+    "status": 200,
+    "body": {
+      "value": null,
+      "revision": "acct-dict-r1"
+    }
+  },
+  "GET /mexerica-voice/bots/settings/readAloud": {
+    "status": 200,
+    "body": {
+      "bots": {
+        "bot-mine-a": {
+          "value": {
+            "enabled": true,
+            "choice": {
+              "provider": "google",
+              "model": null,
+              "voice": "Kore"
+            }
+          },
+          "revision": "rev-a1",
+          "inherited": false
+        },
+        "bot-mine-b": {
+          "value": {
+            "enabled": true,
+            "choice": {
+              "provider": "google",
+              "model": null,
+              "voice": "Kore"
+            }
+          },
+          "revision": "rev-b1",
+          "inherited": false
+        }
+      }
+    }
+  },
+  "GET /mexerica-voice/bots/settings/readAloud?reserveVersion=1": {
+    "status": 200,
+    "body": {
+      "bots": {
+        "bot-mine-a": {
+          "value": {
+            "enabled": true,
+            "choice": {
+              "provider": "google",
+              "model": null,
+              "voice": "Kore"
+            }
+          },
+          "revision": "rev-a1",
+          "inherited": false,
+          "reserve": {
+            "primaryProvider": "google",
+            "choice": {
+              "provider": "openai",
+              "model": "gpt-4o-mini-tts",
+              "voice": "cedar"
+            },
+            "noticeVersion": 1,
+            "active": true
+          }
+        },
+        "bot-mine-b": {
+          "value": {
+            "enabled": true,
+            "choice": {
+              "provider": "google",
+              "model": null,
+              "voice": "Kore"
+            }
+          },
+          "revision": "rev-b1",
+          "inherited": false,
+          "reserve": null
+        }
+      }
+    }
+  },
+  "PATCH /mexerica-voice/bots/bot-mine-a/settings/readAloud?reserveVersion=1": {
+    "status": 200,
+    "body": {
+      "view": {
+        "value": {
+          "enabled": true,
+          "choice": {
+            "provider": "google",
+            "model": null,
+            "voice": "Kore"
+          }
+        },
+        "revision": "rev-a2",
+        "inherited": false,
+        "reserve": null
+      },
+      "before": {
+        "enabled": true,
+        "choice": {
+          "provider": "google",
+          "model": null,
+          "voice": "Kore"
+        }
+      },
+      "beforeReserve": {
+        "primaryProvider": "google",
+        "choice": {
+          "provider": "openai",
+          "model": "gpt-4o-mini-tts",
+          "voice": "cedar"
+        },
+        "noticeVersion": 1,
+        "active": true
+      }
+    }
+  },
+  "PATCH /mexerica-voice/bots/bot-mine-b/settings/readAloud?reserveVersion=1": {
+    "status": 200,
+    "body": {
+      "view": {
+        "value": {
+          "enabled": true,
+          "choice": {
+            "provider": "google",
+            "model": null,
+            "voice": "Kore"
+          }
+        },
+        "revision": "rev-b2",
+        "inherited": false,
+        "reserve": {
+          "primaryProvider": "google",
+          "choice": {
+            "provider": "openai",
+            "model": "gpt-4o-mini-tts",
+            "voice": "cedar"
+          },
+          "noticeVersion": 1,
+          "active": true
+        }
+      },
+      "before": {
+        "enabled": true,
+        "choice": {
+          "provider": "google",
+          "model": null,
+          "voice": "Kore"
+        }
+      },
+      "beforeReserve": null
+    }
+  }
+}

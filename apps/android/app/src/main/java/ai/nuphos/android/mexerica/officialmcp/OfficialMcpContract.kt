@@ -29,7 +29,7 @@ enum class OfficialMcpAction { Unavailable, Connect, Reconnect, Manage, Closing 
 data class OfficialMcpReturn(val state: String?, val code: String?, val provider: String?, val error: String?)
 
 /**
- * The app side of the official MCP sign-ins (MEP-1032), with no drawing in it: the six providers in the catalog's
+ * The app side of the official MCP sign-ins (MEP-1032), with no drawing in it: the providers in the catalog's
  * order, where each sits in the Connectors list, what the server's list means, the page a sign-in may open and the
  * return it brings. Desktop's and iOS's rules are the same.
  */
@@ -38,7 +38,7 @@ object OfficialMcpContract {
     const val SLUG_PREFIX = "official-mcp:"
 
     /** A provider this app draws: its name, its category's server id, its own line, its logo and the host its sign-in opens. */
-    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String, val authorizeHost: String)
+    data class Known(val id: String, val name: String, val category: String, @StringRes val text: Int, val logo: String?, val authorizeHost: String)
 
     val KNOWN = listOf(
         Known("titanos", "Titanos", "sales", R.string.mexerica_official_mcp_text_titanos, "titanos.png", "www.titanos.com.br"),
@@ -47,6 +47,9 @@ object OfficialMcpContract {
         Known("higgsfield", "Higgsfield", "media", R.string.mexerica_official_mcp_text_higgsfield, "higgsfield.png", "higgsfield.ai"),
         Known("helium10", "Helium 10", "sales", R.string.mexerica_official_mcp_text_helium10, "helium10.png", "members.helium10.com"),
         Known("junglescout", "Jungle Scout", "sales", R.string.mexerica_official_mcp_text_junglescout, "junglescout.svg", "ai.junglescout.com"),
+        Known("conty", "Conty", "social", R.string.mexerica_official_mcp_text_conty, null, "mcp.appconty.com"),
+        Known("himetrica", "Himetrica", "research", R.string.mexerica_official_mcp_text_himetrica, null, "app.himetrica.com"),
+        Known("dinzo", "Dinzo", "finance", R.string.mexerica_official_mcp_text_dinzo, null, "api.dinzo.com.br"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

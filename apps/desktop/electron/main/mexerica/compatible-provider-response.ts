@@ -6,6 +6,35 @@ const SSE_BOUNDARY = /\r\n\r\n|\r\n\n|\n\r\n|\n\n|\r\r/u
 const EVENT_LIMIT = 4 * 1024 * 1024
 const JSON_LIMIT = 32 * 1024 * 1024
 
+function leaksKey(text: string, key: string): boolean {
+  const forms = [
+    key,
+    JSON.stringify(key).slice(1, -1),
+    Array.from(key, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`).join(''),
+    Buffer.from(key).toString('base64'),
+    encodeURIComponent(key),
+    Array.from(key, (char) => `%${char.charCodeAt(0).toString(16)}`).join(''),
+  ]
+
+  return forms.some((form) => text.includes(form))
+}
+
+/** The provider's own reason for a refusal, short and free of the key, for the log only. */
+export async function providerReason(upstream: Response, key: string): Promise<string> {
+  try {
+    const text = (await upstream.text()).slice(0, 4096)
+    const parsed: unknown = JSON.parse(text)
+    const error = (parsed as { error?: unknown })?.error
+    const message = typeof error === 'string' ? error : (error as { message?: unknown })?.message
+
+    if (typeof message !== 'string' || leaksKey(text, key) || leaksKey(message, key)) return ''
+
+    return message.replace(/\s+/gu, ' ').slice(0, 200)
+  } catch {
+    return ''
+  }
+}
+
 export function containsProviderKey(text: string, key: string) {
   const secret = Buffer.from(key)
   const base64 = secret.toString('base64').replace(/={1,2}$/u, '')
@@ -177,9 +206,16 @@ function validateEvent(event: string, key: string, tails: Map<string, string>) {
     if (containsProviderKey(joined, key)) throw new Error('Unexpected provider response.')
     tails.set(slot, joined.slice(-24 * key.length - 32))
   }
+
+  return parsed
 }
 
-export async function* checkedProviderResponse(source: Readable, type: string, key: string) {
+export async function* checkedProviderResponse(
+  source: Readable,
+  type: string,
+  key: string,
+  observe?: (validated: unknown) => void,
+) {
   const streaming = type === 'text/event-stream'
   const decoder = new TextDecoder('utf-8', { fatal: true })
   const tails = new Map<string, string>()
@@ -195,7 +231,9 @@ export async function* checkedProviderResponse(source: Readable, type: string, k
       if (end > EVENT_LIMIT) throw new Error('Unexpected provider response.')
       const event = pending.slice(0, end)
 
-      validateEvent(event, key, tails)
+      const parsed = validateEvent(event, key, tails)
+
+      observe?.(parsed)
       yield event
       pending = pending.slice(end)
       match = SSE_BOUNDARY.exec(pending)
@@ -205,7 +243,8 @@ export async function* checkedProviderResponse(source: Readable, type: string, k
   }
   pending += decoder.decode()
   if (streaming && !pending) return
-  if (streaming) validateEvent(pending, key, tails)
-  else validateJson(pending, key)
+  const parsed = streaming ? validateEvent(pending, key, tails) : validateJson(pending, key)
+
+  observe?.(parsed)
   yield pending
 }

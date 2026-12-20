@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">Format de l’heure</string>
+    <string name="mexerica_clock_system">Système</string>
+    <string name="mexerica_clock_12h">12 heures</string>
+    <string name="mexerica_clock_24h">24 heures</string>
+    <string name="mexerica_clock_option">%1$s (%2$s)</string>
+    <string name="mexerica_clock_help">Change seulement l’affichage de l’heure. Votre fuseau horaire et les heures prévues restent les mêmes.</string>
+</resources>

@@ -181,6 +181,7 @@ fun HomeRoute(
         LocalAgentStore provides agentStore,
         LocalPlansStore provides plansStore,
         LocalConnectorsStore provides connectorsStore,
+        ai.nuphos.android.mexerica.voice.LocalOwnBots provides remember(agentStore) { ai.nuphos.android.mexerica.voice.OwnBots.of(agentStore) },
     ) {
         LaunchedEffect(agentStore.selectedTeam) { connectorsStore.select(agentStore.selectedTeam) }
         LaunchedEffect(connectorsStore, connectorsStore.team?.id) {

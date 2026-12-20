@@ -9,6 +9,7 @@ import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-pro
 import type { KeyStore } from '../compatible-connection.ts'
 import type { CardBinding, EngineCards } from './card.ts'
 import type { EngineManaged } from './managed.ts'
+import type { NativeTranscript } from './native-transcript.ts'
 import type { Identity } from './profile.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { Turn } from './turn.ts'
@@ -31,6 +32,7 @@ export function bindingSession() {
   return {
     histories: new Map<string, unknown[] | ResponsesHistory>(),
     toolCalls: new Map<string, Set<string>>(),
+    nativeTurns: new Map<string, NativeTranscript>(),
     exchanges: new ToolExchange(),
     tokens: 0,
     active: new Map<string, AbortController>(),
@@ -186,6 +188,7 @@ export function runtimeBinding(
     session: {
       histories: Pick<Map<string, unknown>, 'has' | 'delete'>
       toolCalls: Map<string, Set<string>>
+      nativeTurns: Map<string, NativeTranscript>
     }
   },
   sources: Pick<Sources, 'modelList' | 'cards' | 'vault'>,
@@ -223,12 +226,14 @@ export function runtimeBinding(
         return { available: [model], visible: [] }
       }
     },
-    alive: (name: string) => session.histories.has(historyId(name)),
+    alive: (name: string) =>
+      session.histories.has(historyId(name)) || session.nativeTurns.has(name),
     discard: (name: string) => {
       const id = historyId(name)
 
       session.histories.delete(id)
       session.toolCalls.delete(id)
+      session.nativeTurns.delete(name)
     },
   }
 }

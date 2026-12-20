@@ -36,7 +36,12 @@ describe('tokenUsageSummaryPipeline', () => {
     const nativeStep = {
       $and: [
         { $eq: ['$kind', 'step_total'] },
-        { $in: ['$modelCall.route', ['google-generate-content', 'xai-responses']] },
+        {
+          $in: [
+            '$modelCall.route',
+            ['google-generate-content', 'xai-responses', 'anthropic-messages', 'meta-responses'],
+          ],
+        },
       ],
     }
     const cost = { $ifNull: ['$modelCall.cost.usd', '$providerCostUsd'] }

@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">Adiar</string>
     <string name="chats_question_dismiss">Dispensar</string>
     <string name="chats_question_snooze_hour">1 hora</string>
-    <string name="chats_question_snooze_tomorrow">Amanhã, 9:00</string>
-    <string name="chats_question_snooze_monday">Próxima segunda, 9:00</string>
+    <string name="chats_question_snooze_tomorrow">Amanhã, %1$s</string>
+    <string name="chats_question_snooze_monday">Próxima segunda, %1$s</string>
     <string name="chats_question_dismiss_reason">Motivo (opcional)</string>
     <string name="chats_empty_bot_body">Aqui você e %1$s fazem as coisas acontecerem. Fale sobre no que quer ajuda e molde como vocês trabalham juntos.</string>
     <string name="chats_empty_bot_start">Pode começar dizendo ao %1$s o que quer fazer.</string>

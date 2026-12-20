@@ -58,10 +58,10 @@ private func localizedKeys(_ source: String) -> [String] {
 @main
 enum MexericaOfficialMcpTests {
     static func main() async {
-        // The six cards, by the contract.
-        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout"], "the six providers in order")
-        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout"], "their names")
-        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales"], "their categories")
+        // The cards, by the contract.
+        check(Mcp.known.map(\.id) == ["titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo"], "the providers in order")
+        check(Mcp.known.map(\.name) == ["Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo"], "their names")
+        check(Mcp.known.map(\.category) == ["sales", "social", "finance", "media", "sales", "sales", "social", "research", "finance"], "their categories")
         check(Mcp.known.allSatisfy { !Mcp.text($0.id).isEmpty }, "each has its line")
 
         // The server's list.
@@ -86,6 +86,10 @@ enum MexericaOfficialMcpTests {
         check(!Mcp.isAuthorizeLink("titanos", URL(string: "http://www.titanos.com.br/oauth")!), "http never opens")
         check(!Mcp.isAuthorizeLink("titanos", URL(string: "https://evil.example/oauth")!), "another host never opens")
         check(!Mcp.isAuthorizeLink("titanos", URL(string: "https://u@www.titanos.com.br/oauth")!), "a user part never opens")
+        check(Mcp.isAuthorizeLink("conty", URL(string: "https://mcp.appconty.com/authorize")!), "Conty opens")
+        check(Mcp.isAuthorizeLink("himetrica", URL(string: "https://app.himetrica.com/oauth/authorize")!), "Himetrica opens")
+        check(Mcp.isAuthorizeLink("dinzo", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "Dinzo opens")
+        check(!Mcp.isAuthorizeLink("himetrica", URL(string: "https://api.dinzo.com.br/oauth/authorize")!), "providers cannot swap sign-in hosts")
 
         // The return.
         let good = URL(string: "mexerica://official-mcp-callback?state=s&code=c&provider=titanos")!

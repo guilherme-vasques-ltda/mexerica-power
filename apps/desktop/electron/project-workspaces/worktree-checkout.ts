@@ -3,7 +3,7 @@ import { mkdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
 import { inspectGit } from './git.ts'
-import { managedWorktreePath } from './paths.ts'
+import { managedWorktreePath, setMemberPath } from './paths.ts'
 import { forgetFailedCheckout } from './registry.ts'
 import { addCheckout } from './worktree-cleanup.ts'
 import { gitOperation } from './worktree-status.ts'
@@ -19,6 +19,8 @@ export type CheckoutInput = {
   branch: string
   bind: boolean
   fromId?: string
+  setId?: string
+  root?: string
 }
 
 export async function checkoutWorktree(
@@ -48,7 +50,12 @@ export async function checkoutWorktree(
       throw new Error('Source worktree cannot be forked')
     start = source.git.head
   }
-  const worktreeRoot = managedWorktreePath(store.directory, git.repositoryId, input.id)
+  const worktreeRoot = input.setId
+    ? setMemberPath(store.directory, input.setId, path.basename(input.root ?? ''))
+    : managedWorktreePath(store.directory, git.repositoryId, input.id)
+
+  if (input.root !== undefined && input.root !== worktreeRoot)
+    throw new Error('Unexpected worktree storage')
 
   await inspectGit(git.root, 'check-ref-format', '--branch', input.branch)
   if (git.relative) {
@@ -84,6 +91,7 @@ export async function checkoutWorktree(
     createdAt: Date.now(),
     state: 'creating',
     identity: null,
+    ...(input.setId ? { setId: input.setId } : {}),
   }
 
   store.registry.update((data) => {

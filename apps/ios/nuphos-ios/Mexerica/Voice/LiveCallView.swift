@@ -21,6 +21,9 @@ private struct LiveCallHost: ViewModifier {
     @Environment(AuthSession.self) private var auth
     let chat: ChatSession
     @State private var call: LiveCall?
+    /// Why a call with the person's own Bot did not start: its calls are off, or its settings could not be read.
+    @State private var refusal: String?
+    @State private var opening = false
 
     func body(content: Content) -> some View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
@@ -31,11 +34,20 @@ private struct LiveCallHost: ViewModifier {
         let userID = auth.user?.id
         content
             .environment(\.mexericaLiveCall, offer == nil || !canWrite ? nil : LiveCallEntry(blocker: LiveCallModel.blocker(offer: offer, keys: keys)) {
-                guard call == nil, let token = auth.token,
-                      let provider = LiveCallChoice.provider(for: userID, offered: providers) else { return }
+                guard call == nil, !opening, let token = auth.token else { return }
                 let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: userID), offer: offer?.relay)
-                call = LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence,
-                                readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay))
+                let own = LiveCallChoice.provider(for: userID, offered: providers)
+                guard chat.isBot, chat.ownsChat else {
+                    guard let own else { return }
+                    call = LiveCall(chat: chat, token: token, provider: own, userID: userID, silenceSeconds: silence,
+                                    readsBot: LiveCallModel.readsGeminiBot(provider: own, offer: offer?.relay))
+                    return
+                }
+                opening = true
+                Task {
+                    defer { opening = false }
+                    await callOwnBot(token: token, own: own, silence: silence, offer: offer, userID: userID)
+                }
             })
             .task(id: "\(auth.token ?? "")|\(auth.aiConsentAccepted)") {
                 await VoiceOffer.shared.refresh(token: auth.token, consent: auth.aiConsentAccepted)
@@ -43,10 +55,49 @@ private struct LiveCallHost: ViewModifier {
             .fullScreenCover(item: $call) { call in
                 LiveCallScreen(call: call)
             }
+            .alert("Could not start the call", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(refusal ?? "")
+            }
         #else
         content
         #endif
     }
+
+    #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+    /// Where the server offers Bot voices, the person's own Bot calls with its live area: off is said, never called
+    /// another way, and its saved voice is never swapped for another. Without the offer the call is as before.
+    private func callOwnBot(token: String, own: String?, silence: Int?, offer: VoiceCapabilities?, userID: String?) async {
+        let start = { (provider: String, silence: Int?, bot: BotLiveCall?) in
+            call = LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence,
+                            readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay), botSettings: bot)
+        }
+        switch await BotVoiceAreasStore.shared.load(token: token, teamId: chat.teamId, consent: auth.aiConsentAccepted) {
+        case .absent:
+            if let own { start(own, silence, nil) }
+        case .unknown:
+            refusal = BotVoiceWords.refusal("unreachable")
+        case .offered:
+            let read: (views: [String: BotVoiceView], unreadable: Set<String>)
+            do { read = try await BotVoiceAPI.views(.live, ids: [chat.sessionId], teamId: chat.teamId, token: token) } catch {
+                refusal = BotVoiceAPI.message(for: error)
+                return
+            }
+            guard auth.token == token, call == nil else { return }
+            guard let view = read.views[chat.sessionId], case .live(let live) = view.value else {
+                refusal = BotVoiceWords.refusal(read.unreadable.contains(chat.sessionId) ? "upgrade" : "not_found")
+                return
+            }
+            guard live.enabled else { refusal = BotVoiceWords.refusal("bot_live_off"); return }
+            guard let provider = live.choice?.provider ?? own else {
+                refusal = BotVoiceWords.refusal("voice_key_missing")
+                return
+            }
+            start(provider, live.silenceSeconds ?? silence, BotLiveCall(model: live.choice?.model, voice: live.choice?.voice))
+        }
+    }
+    #endif
 }
 
 /// The live voice button between the microphone and send, filled like send. While a call cannot start it is

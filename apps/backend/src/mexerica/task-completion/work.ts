@@ -1,15 +1,12 @@
 import { ObjectId } from 'mongodb'
 
 import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
-import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { reminders } from '@/lib/agent/reminders'
-import { localSessionHasWork } from '@/lib/agent/run-admission'
-import { activeRunKey, activeRunReservationKey } from '@/lib/agent/run-store/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { readRuntimeStates } from '@/lib/claude-code-preview/runtime-state-store'
 import { probeExecutionState } from '@/lib/claude-code-preview/session-execution-state'
-import { redisEnabled, withRedis } from '@/lib/redis'
 import { loops } from '@/mexerica/loops/store'
+import { readSessionAdmission } from '@/mexerica/session-admission-snapshot'
 import { OPEN_RUN_STATUSES } from '@/mexerica/workflows/policy'
 import { workflowRuns } from '@/mexerica/workflows/store'
 import { userTeamSidebarFavorites } from '@/models/team'
@@ -19,23 +16,6 @@ import { noLocalWork, runtimeWork } from './policy'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 type Work = 'clear' | 'blocked' | 'unknown'
-
-async function runAndQueue(row: AgentConversation): Promise<Work> {
-  const { userId, sessionId } = row
-  const queue = pendingKey(userId, sessionId)
-
-  if (localSessionHasWork(userId, sessionId) || localQueues.get(queue)?.length) return 'blocked'
-  if (!redisEnabled()) return 'clear'
-  const exists = await withRedis((redis) =>
-    redis.exists(
-      queue,
-      activeRunKey(userId, sessionId),
-      activeRunReservationKey(userId, sessionId),
-    ),
-  )
-
-  return exists === null ? 'unknown' : exists ? 'blocked' : 'clear'
-}
 
 export async function workState(row: AgentConversation): Promise<Work> {
   if (!row._id) return 'unknown'
@@ -84,7 +64,7 @@ export async function workState(row: AgentConversation): Promise<Work> {
         : row.claudeCodePreview
           ? 'unknown'
           : 'clear',
-      runAndQueue(row),
+      readSessionAdmission(row.userId, row.sessionId),
     ])
 
   if (
