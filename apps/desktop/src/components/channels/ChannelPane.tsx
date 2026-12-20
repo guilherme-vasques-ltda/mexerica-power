@@ -419,7 +419,7 @@ export function ChannelPane({
                     replying ? (
                       <ReplyingBanner reply={replying} onCancel={setReplying} />
                     ) : grokWaiting ? (
-                      <ExternalBotHint />
+                      <ExternalBotHint bots={bridgeBots} channel={channelId} />
                     ) : (
                       bot &&
                       botOwned && (
