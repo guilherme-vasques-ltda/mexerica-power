@@ -132,6 +132,7 @@ export function useConversationProject({
       onManage={(open) => setManaging(open ? worktree.id : null)}
       onNew={startIsolated}
       onTerminal={openWorktreeTerminal}
+      suggestedMessage={opened?.title}
     />
   )
   const canIsolate =

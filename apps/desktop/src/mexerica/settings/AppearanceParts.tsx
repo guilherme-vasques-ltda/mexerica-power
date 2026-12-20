@@ -7,6 +7,7 @@ import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
+import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
@@ -72,6 +73,7 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <ContentMinimapPreference />
+        <WindowCapturePreference />
       </div>
       {teamId && berga && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>

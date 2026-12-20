@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">Уведомлять, когда ответ готов</string>
+    <string name="mexerica_notify_on_completion_help">Выключите, чтобы получать уведомления только тогда, когда разговор нуждается в вас: подтверждения, вопросы, планы и ошибки.</string>
+</resources>

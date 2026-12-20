@@ -48,7 +48,13 @@ function validWorktree(value: unknown): value is StoredWorktree {
     (value.identity === null ||
       (typeof value.identity === 'string' && hashPattern.test(value.identity))) &&
     typeof value.createdAt === 'number' &&
-    ['creating', 'ready', 'closed', 'missing'].includes(String(value.state))
+    ['creating', 'ready', 'closed', 'missing'].includes(String(value.state)) &&
+    (value.pullUrl === undefined ||
+      (typeof value.pullUrl === 'string' && value.pullUrl.startsWith('https://github.com/'))) &&
+    (value.pullNumber === undefined ||
+      (typeof value.pullNumber === 'number' &&
+        Number.isSafeInteger(value.pullNumber) &&
+        value.pullNumber > 0))
   )
 }
 export function validRegistry(value: unknown): value is Registry {
