@@ -82,7 +82,7 @@ Em `apps/desktop`, use Node com suporte a TypeScript e as dependências do proje
 
 ```sh
 bun test src/mexerica/drive/Editor.test.tsx
-bun test src/mexerica/drive/Library.test.tsx
+bun test src/mexerica/drive/DriveLibrary.test.tsx
 bun test src/mexerica/drive/SaveArtifact.test.tsx
 node --experimental-strip-types --experimental-test-module-mocks --test electron/mexerica/drive.test.ts src/mexerica/drive/*.test.ts
 pnpm typecheck

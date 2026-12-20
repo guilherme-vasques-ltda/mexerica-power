@@ -3,7 +3,6 @@ import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
 
-import type { VoiceProvider } from './capabilities'
 import type { AuthVariables } from '@/middleware/auth'
 
 /**
@@ -67,7 +66,7 @@ function audioType(file: File): string | undefined {
  */
 export function recordingChecked(
   file: unknown,
-  provider: VoiceProvider,
+  provider: string,
 ): { file: File; type: string; extension: string } {
   if (!(file instanceof File)) throw new AppError(400, 'invalid_input', 'file is required')
   const type = audioType(file)
@@ -86,7 +85,7 @@ export function recordingChecked(
 }
 
 /** A checked recording, read into memory. */
-export async function recordingOf(file: unknown, provider: VoiceProvider): Promise<Recording> {
+export async function recordingOf(file: unknown, provider: string): Promise<Recording> {
   const checked = recordingChecked(file, provider)
 
   return {

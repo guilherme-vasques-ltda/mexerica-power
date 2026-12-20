@@ -1,4 +1,5 @@
 import { withoutUrlSecrets } from '@/lib/byos/redact-url'
+import { linearEnabled } from '@/mexerica/linear/availability'
 
 import { safePromptField } from './credential-prompt-sections'
 
@@ -19,8 +20,12 @@ export function appendLinearWorkspaceLines(
     const label = safePromptField(workspace.label)
     const name = safePromptField(workspace.workspaceName)
 
+    const setup = linearEnabled()
+      ? ''
+      : `; setupCommand="bash skills/linear/scripts/setup-credentials.sh ${teamId} ${workspace.workspaceId}"`
+
     lines.push(
-      `- workspaceId=${workspace.workspaceId}; label=${label}; workspaceName=${name}; setupCommand="bash skills/linear/scripts/setup-credentials.sh ${teamId} ${workspace.workspaceId}"`,
+      `- workspaceId=${workspace.workspaceId}; label=${label}; workspaceName=${name}${setup}`,
     )
   }
 }

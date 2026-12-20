@@ -25,6 +25,7 @@ import {
   isVerifiedOwnerHumanMessage,
 } from './autopilot-gate'
 import { autopilotProposalId, toAutopilotView } from './autopilot-store'
+import { withBergaFullAccess } from './full-access-test-support'
 import { createBergaRoutes } from './routes'
 
 import type { ClassifierClient } from './autopilot-classifier'
@@ -879,14 +880,22 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     }
     const app = appFor()
 
-    expect(await (await app.request('/berga/capabilities')).json()).toEqual({
+    const capabilities = async () => (await app.request('/berga/capabilities')).json()
+    const before = {
       berga: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
       autopilotAuto: 1,
       autopilotRules: 1,
-    })
+      director: 1,
+      directorLessons: 1,
+      delegationGuide: 1,
+    }
+
+    // An app opens Berga's Bot sections only when this server says it may (MEP-983).
+    expect(await withBergaFullAccess(false, capabilities)).toEqual(before)
+    expect(await withBergaFullAccess(true, capabilities)).toEqual({ ...before, botSections: 1 })
     expect((await app.request('/berga/autopilot/diagnose', post({ extra: true }))).status).toBe(400)
     expect((await app.request('/berga/autopilot/proposals/bad-id/dismiss', post({}))).status).toBe(
       400,

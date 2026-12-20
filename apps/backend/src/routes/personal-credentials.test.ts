@@ -582,14 +582,37 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
     sessionId: 'conv-1',
     teamId,
     humanTurn,
+    ...(actor === 'owner' && humanTurn
+      ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+      : {}),
   })
 
 // conv-1's selection, as the conversation document stores it.
-let conversation: { userId: string; credentialAccess?: Doc } | null = null
+let conversation: {
+  userId: string
+  teamId?: string
+  credentialAccess?: Doc
+  claudeCodePreviewContext?: Doc
+} | null = null
 
 useAgentDb({
-  getConversationBySessionId: async (id) =>
-    bots.find((bot) => bot.sessionId === id) ?? conversation,
+  getConversationBySessionId: async (id) => {
+    const found = bots.find((bot) => bot.sessionId === id) ?? conversation
+
+    return found
+      ? {
+          teamId: TEAM,
+          claudeCodePreviewContext: {
+            activeTurnKey: 'owner-req-1',
+            directTurnNonce: 'owner-req-1',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-1',
+          },
+          ...found,
+        }
+      : null
+  },
 })
 
 describe('Google token handout', () => {
@@ -628,31 +651,37 @@ describe('Google token handout', () => {
     expect((await fetchToken('gmail', await turn('owner', true))).status).toBe(403)
   })
 
-  test('as for connectors, a conversation with no list keeps its reach', async () => {
+  test('as for connectors, a conversation with no list reaches provenance gate instead of selection error', async () => {
     for (const stored of [{ userId: 'owner' }, { userId: 'owner', credentialAccess: {} }]) {
       conversation = stored
-      expect((await fetchToken('gmail', await turn('owner', true))).status).toBe(200)
+      const res = await fetchToken('gmail', await turn('owner', true))
+
+      expect(res.status).toBe(403)
+      expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
     }
   })
 
-  test('the owner’s own and automated turns get the owner’s token', async () => {
-    for (const humanTurn of [true, false]) {
-      const res = await fetchToken('gmail', await turn('owner', humanTurn))
+  test('raw Google write bearer token handouts are always blocked for conversation runtimes (MEP-900)', async () => {
+    // Both direct owner turns and automated/third-party turns must use server-side write proxies, never raw bearer tokens.
+    for (const bearer of [
+      await turn('owner', true),
+      await turn('owner', false),
+      await turn('teammate', false),
+    ]) {
+      const blocked = await fetchToken('gmail', bearer)
 
-      expect(res.status).toBe(200)
-      expect(await res.json()).toMatchObject({ token: 'owner-mail', login: 'owner@example.com' })
+      expect(blocked.status).toBe(403)
+      expect(await blocked.json()).toEqual({ code: 'provenance_stamp_required' })
     }
-    // An agent's turn on the owner's behalf, e.g. a thread message.
-    expect(await (await fetchToken('gmail', await turn('teammate', false))).json()).toMatchObject({
-      token: 'owner-mail',
-    })
   })
 
-  test('each team’s conversations get that team’s grant', async () => {
+  test('each team’s conversations reach provenance gate for their own team grant without leaking a raw token', async () => {
     saved.push({ ...googleGrant('owner', 'gmail', 'owner-mail-b'), teamId: TEAM_B })
+    conversation = { ...conversation!, teamId: TEAM_B }
     const res = await fetchToken('gmail', await turn('owner', true, TEAM_B))
 
-    expect(await res.json()).toMatchObject({ token: 'owner-mail-b' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 
   test('a teammate’s message in someone else’s session gets no token', async () => {
@@ -662,12 +691,12 @@ describe('Google token handout', () => {
     expect(await res.json()).toEqual({ code: 'personal_credential_owner_only' })
   })
 
-  test('409 when the team has no Google OAuth client', async () => {
+  test('403 provenance_stamp_required even when the team has no Google OAuth client (raw handout disabled)', async () => {
     teamClient = null
     const res = await fetchToken('gmail', await turn('owner', true))
 
-    expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ code: 'google_oauth_client_not_configured' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 
   test('404 when the member has not connected the provider', async () => {
@@ -696,12 +725,12 @@ describe('Google token handout', () => {
         headers: { Authorization: `Bearer ${await turn('owner', true)}` },
       })
 
-    test('a selection that ticks only the provider reaches every account, and still asks which', async () => {
+    test('a selection that ticks only the provider still asks which account, and never hands out a raw token', async () => {
       const { a, b } = accounts()
 
-      // The provider is ticked, so every account of it counts.
-      expect(await (await named(ref(a))).json()).toMatchObject({ token: 'owner-mail' })
-      expect(await (await named(ref(b))).json()).toMatchObject({ token: 'mail-b' })
+      // Named account reaches provenance gate (403) instead of handing out raw bearer.
+      expect((await named(ref(a))).status).toBe(403)
+      expect((await named(ref(b))).status).toBe(403)
 
       const none = await fetchToken('gmail', await turn('owner', true))
 
@@ -722,7 +751,7 @@ describe('Google token handout', () => {
     expect((await fetchToken('dropbox', await turn('owner', true))).status).toBe(404)
   })
 
-  test('turning off Google direct prevents handing out existing Google tokens without deleting them', async () => {
+  test('turning off Google direct prevents direct OAuth without deleting grants, and re-enabling still blocks raw bearer handouts', async () => {
     const bearer = await turn('owner', true)
 
     config.byos.mexericaGoogleDirectOAuth = false
@@ -732,7 +761,10 @@ describe('Google token handout', () => {
     expect(await denied.json()).toEqual({ code: 'google_direct_oauth_disabled' })
     expect(saved.some((doc) => doc.login === 'owner@example.com')).toBe(true)
     config.byos.mexericaGoogleDirectOAuth = true
-    expect((await fetchToken('gmail', bearer)).status).toBe(200)
+    const blocked = await fetchToken('gmail', bearer)
+
+    expect(blocked.status).toBe(403)
+    expect(await blocked.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 })
 
@@ -797,6 +829,9 @@ test('older clients keep using their original Gmail account and cannot overwrite
       sessionId: sid,
       teamId: team,
       humanTurn: true,
+      ...(actor === 'owner'
+        ? { provenance: 'owner_direct' as const, ownerRequestId: 'owner-req-1' }
+        : {}),
     })
 
     const query = id ? `?connectionId=${id}` : ''
@@ -841,7 +876,7 @@ test('older clients keep using their original Gmail account and cannot overwrite
   expect((await rename(a, ' Inbox ')).status).toBe(204)
   expect((await rename(b, 'inbox')).status).toBe(409)
   expect((await rename(b, 'Another', TEAM_B)).status).toBe(404)
-  expect(await (await token()).json()).toMatchObject({ login: 'first@example.test' })
+  expect(await (await token()).json()).toEqual({ code: 'provenance_stamp_required' })
   expect((await token(b)).status).toBe(403)
   expect((await disconnect()).status).toBe(409)
   expect((await read(botPath, 'teammate')).status).toBe(404)
@@ -873,16 +908,16 @@ test('older clients keep using their original Gmail account and cannot overwrite
   const oldSelection = { personalCredentialIds: ['gmail'] } as AgentCredentialAccess
 
   await updateConversationCredentialAccess(bot.sessionId, 'owner', TEAM, oldSelection)
-  expect(await (await token()).json()).toMatchObject({ login: 'second@example.test' })
-  expect(await (await token(b, 'owner', TEAM, 'task-child')).json()).toMatchObject({
-    login: 'second@example.test',
+  expect(await (await token()).json()).toEqual({ code: 'provenance_stamp_required' })
+  expect(await (await token(b, 'owner', TEAM, 'task-child')).json()).toEqual({
+    code: 'provenance_stamp_required',
   })
   expect((await token(a)).status).toBe(403)
   expect((await token(b, 'teammate')).status).toBe(403)
   expect((await token(b, 'owner', TEAM_B)).status).toBe(403)
   config.byos.mexericaGmailAccounts = false
   expect((await read(named)).status).toBe(404)
-  expect(await (await token()).json()).toMatchObject({ login: 'second@example.test' })
+  expect(await (await token()).json()).toEqual({ code: 'provenance_stamp_required' })
   expect((await disconnect(b)).status).toBe(204)
   expect((await token()).status).toBe(404)
   expect((await token(a)).status).toBe(403)
@@ -924,15 +959,12 @@ describe('GitHub and Linear handout without a team binding', () => {
     }
   })
 
-  test('the owner gets their own token once the conversation selected it', async () => {
-    for (const [provider, token] of [
-      ['github', 'owner-gh'],
-      ['linear', 'owner-lin'],
-    ] as const) {
+  test('raw GitHub and Linear write bearer handouts are always blocked for conversation runtimes (MEP-900)', async () => {
+    for (const provider of ['github', 'linear'] as const) {
       const res = await fetchToken(provider, await turn('owner', true))
 
-      expect(res.status).toBe(200)
-      expect(await res.json()).toMatchObject({ token, login: `owner-${provider}` })
+      expect(res.status).toBe(403)
+      expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
     }
   })
 
@@ -943,10 +975,11 @@ describe('GitHub and Linear handout without a team binding', () => {
     expect(await res.json()).toEqual({ code: 'personal_credential_owner_only' })
   })
 
-  test('an automated turn uses the owner’s grant, never the actor’s', async () => {
+  test('an automated turn cannot receive a raw write bearer token and must use server-side write proxies (MEP-900)', async () => {
     const res = await fetchToken('github', await turn('teammate', false))
 
-    expect(await res.json()).toMatchObject({ token: 'owner-gh' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 
   test('nothing without the conversation’s selection', async () => {
@@ -956,9 +989,12 @@ describe('GitHub and Linear handout without a team binding', () => {
     expect((await fetchToken('linear', await turn('owner', true))).status).toBe(403)
   })
 
-  test('as for connectors, a conversation with no list keeps its reach', async () => {
+  test('as for connectors, a conversation with no list reaches provenance gate instead of selection error', async () => {
     conversation = { userId: 'owner', credentialAccess: {} }
-    expect((await fetchToken('linear', await turn('owner', true))).status).toBe(200)
+    const res = await fetchToken('linear', await turn('owner', true))
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 
   test('a conversation owned by someone else never hands out the token’s owner grant', async () => {
@@ -989,5 +1025,45 @@ describe('GitHub and Linear handout without a team binding', () => {
 
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual({ code: 'personal_credential_not_connected' })
+  })
+
+  test('blocks direct, automated, and post-steer raw write bearer handouts fail-closed (MEP-900)', async () => {
+    conversation = {
+      userId: 'owner',
+      teamId: TEAM,
+      claudeCodePreviewContext: {
+        activeTurnKey: 'owner-req-1',
+        directTurnNonce: 'owner-req-1',
+        activeTurnOrigin: 'user',
+        activeTurnHuman: true,
+        ownerRequestId: 'msg-1',
+      },
+      credentialAccess: { personalCredentialIds: ['github', 'linear'] },
+    }
+    const directToken = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: 'owner',
+      conversationOwnerUserId: 'owner',
+      sessionId: 'conv-1',
+      teamId: TEAM,
+      humanTurn: true,
+      provenance: 'owner_direct',
+      ownerRequestId: 'owner-req-1',
+    })
+    const directRes = await fetchToken('linear', directToken)
+
+    expect(directRes.status).toBe(403)
+    expect(await directRes.json()).toEqual({ code: 'provenance_stamp_required' })
+
+    const automatedRes = await fetchToken('github', await turn('owner', false))
+
+    expect(automatedRes.status).toBe(403)
+    expect(await automatedRes.json()).toEqual({ code: 'provenance_stamp_required' })
+
+    conversation = { ...conversation, claudeCodePreviewContext: {} }
+    const afterSteerRes = await fetchToken('linear', directToken)
+
+    expect(afterSteerRes.status).toBe(403)
+    expect(await afterSteerRes.json()).toEqual({ code: 'provenance_stamp_required' })
   })
 })

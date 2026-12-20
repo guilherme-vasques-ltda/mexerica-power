@@ -1,31 +1,29 @@
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Checkbox } from '../../components/ui/checkbox'
 import { Switch } from '../../components/ui/Switch'
 import { SettingsRow } from '../voice/SettingsCard'
 
 import { sky } from './copy.ts'
+import { LearnMore } from './LearnMore'
 import { LIVE_CREDENTIAL_COPY, LIVE_PROVIDER_COPY, liveMediaWords } from './live-view.ts'
+import { mayTrainOnKey } from './live-settings.ts'
 
 import type { SkyKey } from './copy.ts'
 import type { LiveConfig } from './live-bridge.ts'
 import type { LiveKeySource } from './live-settings.ts'
 
-const KEY_COPY: Record<
-  LiveKeySource,
-  { title: SkyKey; add: SkyKey; replace: SkyKey; same: SkyKey }
-> = {
+const KEY_COPY: Record<LiveKeySource, { title: SkyKey; add: SkyKey; replace: SkyKey }> = {
   gemini_live: {
     title: 'Gemini key',
     add: 'Add the Gemini key',
     replace: 'Replace the Gemini key',
-    same: 'This key is saved separately from the Gemini Decisions key.',
   },
   openai_realtime: {
     title: 'OpenAI key',
     add: 'Add the OpenAI key',
     replace: 'Replace the OpenAI key',
-    same: 'This key is saved separately from the OpenAI Decisions key.',
   },
 }
 
@@ -73,7 +71,6 @@ export function LiveKey({
           <p data-live-key-status={saved ? 'saved' : 'missing'} className="mt-0.5 text-tertiary">
             {sky(saved ? 'Saved in the macOS Keychain. It is never shown again.' : 'No key saved.')}
           </p>
-          <p className="mt-0.5 text-tertiary">{sky(copy.same)}</p>
         </div>
         <Button
           size="xs"
@@ -85,13 +82,19 @@ export function LiveKey({
           {sky(saved ? 'Replace' : 'Add key')}
         </Button>
       </div>
-      <p role={asking ? 'status' : undefined} className="text-[12px] text-tertiary">
-        {asking
-          ? sky('Type the key in the Mexerica window that opened.')
-          : sky(
+      {asking ? (
+        <p role="status" className="text-[12px] text-tertiary">
+          {sky('Type the key in the Mexerica window that opened.')}
+        </p>
+      ) : (
+        <LearnMore>
+          <p>
+            {sky(
               'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.',
             )}
-      </p>
+          </p>
+        </LearnMore>
+      )}
     </div>
   )
 }
@@ -115,11 +118,14 @@ export function LiveConsent({
 }) {
   // The config the question was asked about, as text. Null when no question is open.
   const [asked, setAsked] = useState<string | null>(null)
+  const [accepted, setAccepted] = useState(false)
   const now = config ? JSON.stringify(config) : null
   const asking = !disabled && asked !== null && asked === now && !consent
   const label = sky('Allow Live mode')
+  const freeKey = config !== null && mayTrainOnKey(config)
 
   if (asked !== null && !asking) setAsked(null)
+  if (accepted && !asking) setAccepted(false)
   const names = config && {
     provider: sky(LIVE_PROVIDER_COPY[config.provider].name),
     source: sky(LIVE_CREDENTIAL_COPY[config.credentialSource].via),
@@ -161,9 +167,31 @@ export function LiveConsent({
           <p className="text-[12px] text-secondary">
             {sky('Protected apps and password fields pause everything.')}
           </p>
+          {freeKey && (
+            <div
+              data-live-free-key
+              className="space-y-1.5 rounded-md border border-status-warning/40 bg-status-warning/10 p-2.5"
+            >
+              <p className="text-[12px] font-semibold text-status-warning">
+                {sky(
+                  'If your Google key is from the free tier, Google may use what goes live (your voice and your screen) to improve its products, and people may review it.',
+                )}
+              </p>
+              <p className="text-[12px] text-secondary">
+                {sky(
+                  'Use a key from a Google project with billing turned on to keep it out of training.',
+                )}
+              </p>
+              <label className="flex items-center gap-2 text-[12px] text-primary">
+                <Checkbox checked={accepted} onCheckedChange={(checked) => setAccepted(checked)} />
+                {sky('I understand. My key is paid, or I accept this.')}
+              </label>
+            </div>
+          )}
           <div className="flex gap-2">
             <Button
               size="sm"
+              disabled={freeKey && !accepted}
               onClick={() => {
                 setAsked(null)
                 onChange(true)

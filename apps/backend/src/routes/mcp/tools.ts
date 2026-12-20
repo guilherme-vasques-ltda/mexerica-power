@@ -16,6 +16,11 @@ import {
 } from '@/routes/mcp/control'
 import { nuphosListCredentials, nuphosUpdateCredentials } from '@/routes/mcp/credentials'
 import { nuphosFiles } from '@/routes/mcp/files'
+import {
+  nuphosGetMeeting,
+  nuphosGetMeetingTranscript,
+  nuphosListMeetings,
+} from '@/routes/mcp/meetings'
 import { nuphosFindPrSessions } from '@/routes/mcp/resources'
 import { nuphosListSessions, nuphosUpdateSession } from '@/routes/mcp/sessions'
 import { nuphosWebhooks } from '@/routes/mcp/webhooks'
@@ -52,6 +57,9 @@ function allTools(ctx: McpCallContext): Record<string, ToolHandler> {
     nuphos_list_credentials: (args) => nuphosListCredentials(args, ctx),
     nuphos_update_credentials: (args) => nuphosUpdateCredentials(args, ctx),
     nuphos_files: (args) => nuphosFiles(args, ctx),
+    nuphos_list_meetings: (args) => nuphosListMeetings(args, ctx),
+    nuphos_get_meeting: (args) => nuphosGetMeeting(args, ctx),
+    nuphos_get_meeting_transcript: (args) => nuphosGetMeetingTranscript(args, ctx),
     nuphos_find_pr_sessions: (args) => nuphosFindPrSessions(args, ctx),
     nuphos_webhooks: (args) => nuphosWebhooks(args, ctx),
     nuphos_capabilities: async () => toolResult(getCapabilities()),

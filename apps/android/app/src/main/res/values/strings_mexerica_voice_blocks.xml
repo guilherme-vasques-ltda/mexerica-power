@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Dictation (microphone)</string>
+    <string name="mexerica_voice_block_dictation_help">You speak on the microphone button and the text appears in the message box.</string>
+    <string name="mexerica_voice_tag_included">Included</string>
+    <string name="mexerica_voice_tag_paid">Paid to the provider, with your key</string>
+    <string name="mexerica_voice_tag_needs_connecting">Needs connecting</string>
+    <string name="mexerica_voice_block_read_title">Bot voice (read aloud)</string>
+    <string name="mexerica_voice_block_read_help">The listen button under each reply: the Bot reads what it wrote.</string>
+    <string name="mexerica_voice_phone_voice">This phone’s voice</string>
+    <string name="mexerica_voice_tag_free">Free</string>
+    <string name="mexerica_voice_block_live_title">Live conversation</string>
+    <string name="mexerica_voice_tag_costs_more">costs more</string>
+    <string name="mexerica_voice_block_live_help">A call with the Bot: you talk and it answers out loud right away.</string>
+    <string name="mexerica_voice_block_live_unavailable">Live conversation is not available on this server right now.</string>
+    <string name="mexerica_voice_block_transcription_title">Transcribe audio and video</string>
+    <string name="mexerica_voice_block_transcription_help">Your Bots can turn the audio and video messages they receive into text.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">Transcribing audio and video is not available on this server.</string>
+    <string name="mexerica_voice_block_tools_title">Audio tools for Bots</string>
+    <string name="mexerica_voice_tag_soon">Coming soon</string>
+    <string name="mexerica_voice_block_tools_help">Soon your Bots will be able to create audio, like narration and voices, with a service you connect.</string>
+    <string name="mexerica_voice_block_tools_empty">Nothing to set up yet. Nothing here is used or billed.</string>
+    <string name="mexerica_voice_accounts_title">Connected accounts</string>
+    <string name="mexerica_voice_accounts_help">One key per provider serves everything that provider does. It is stored encrypted and never shown again.</string>
+    <string name="mexerica_voice_used_for">Used for: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">Nothing on this server uses it yet.</string>
+    <string name="mexerica_voice_use_dictation">Dictation</string>
+    <string name="mexerica_voice_use_bot_voice">Bot voice</string>
+</resources>

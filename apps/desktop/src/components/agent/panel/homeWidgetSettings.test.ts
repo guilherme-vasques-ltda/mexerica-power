@@ -201,7 +201,7 @@ test('cardLabel names each kind of card', () => {
   assert.equal(cardLabel(layout, 'panel:d/p'), 'Dashboard panel')
   // A metric card's grip reads by its title, never its key.
   assert.equal(cardLabel(layout, 'metric:streak:m1'), 'Streak')
-  assert.equal(cardLabel(layout, 'metric:runtime-mix:m2'), 'Runtime mix')
+  assert.equal(cardLabel(layout, 'metric:runtime-mix:m2'), 'AIs used')
 })
 
 test('a layout that failed to load is not editable', () => {

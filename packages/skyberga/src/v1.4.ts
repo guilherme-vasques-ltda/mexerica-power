@@ -2,4 +2,5 @@
 export * from './v1.3.ts'
 export * from './live.ts'
 export * from './live-tools.ts'
+export * from './live-cost.ts'
 export const SKYBERGA_CONTRACT_VERSION = '1.4'

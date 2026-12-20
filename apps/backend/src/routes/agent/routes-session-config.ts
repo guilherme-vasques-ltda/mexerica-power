@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { getReadableConversation } from '@/lib/agent/db'
@@ -5,6 +6,7 @@ import { conversationSettingsHistoryResponseSchema } from '@/lib/api/conversatio
 import { conversationSessionConfig } from '@/lib/claude-code-preview/session-config'
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
+import { savedConfigView } from '@/mexerica/model-config/saved-config'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { serializeSettingsHistory, settingsAgents, settingsUserIds } from './settings-history-view'
@@ -30,7 +32,12 @@ sessionConfigRoutes.get('/conversations/:sessionId/model-config', async (c) => {
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
 
-  return c.json(await conversationSessionConfig(conversation, undefined, c.get('userId')))
+  return c.json(
+    await savedConfigView(
+      conversation,
+      await conversationSessionConfig(conversation, undefined, c.get('userId')),
+    ),
+  )
 })
 
 sessionConfigRoutes.patch('/conversations/:sessionId/model-config', async (c) => {

@@ -76,7 +76,7 @@ export function BoxQuotaMeter({
   const fits = adding === undefined || adding <= quota.left
 
   return (
-    <div className="rounded-xl border border-line-control bg-gradient-to-br from-state-selected via-transparent to-transparent px-4 py-3.5">
+    <div className="rounded-xl border border-line-control bg-surface-raised px-4 py-3.5">
       <div className="flex items-end justify-between gap-4">
         <div>
           <span className="block text-[11px] font-medium uppercase tracking-wide text-tertiary">

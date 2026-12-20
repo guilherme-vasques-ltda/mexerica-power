@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">KI-Engine dieses Telefons</string>
+    <string name="phone_runtime_notification_title">Nuphos läuft auf diesem Telefon</string>
+    <string name="phone_runtime_notification_text">Bots können weiterarbeiten, während Nuphos im Hintergrund läuft.</string>
+    <string name="phone_runtime_this_phone">Dieses Telefon</string>
+    <string name="phone_runtime_off">Aus</string>
+    <string name="phone_runtime_starting">Beginnt</string>
+    <string name="phone_runtime_connecting">Verbinden</string>
+    <string name="phone_runtime_online">Online</string>
+    <string name="phone_runtime_online_sign_in">Online · melde dich unten bei Codex an</string>
+    <string name="phone_runtime_paused">Pausiert, bis Nuphos geöffnet wird</string>
+    <string name="phone_runtime_unavailable">Nicht verfügbar</string>
+    <string name="phone_runtime_unavailable_body">Diese Version von Nuphos enthält keine Telefon-KI-Engine.</string>
+    <string name="phone_runtime_failed">Konnte nicht starten</string>
+    <string name="phone_runtime_failed_body">Die Telefon-KI-Engine wurde sofort wieder beendet. Versuche es erneut.</string>
+    <string name="phone_runtime_use">Dieses Telefon verwenden</string>
+    <string name="phone_runtime_use_body">Führe Bots auf diesem Telefon aus. Es bleibt verbunden, bis du es stoppst.</string>
+    <string name="phone_runtime_stop">Stopp</string>
+</resources>

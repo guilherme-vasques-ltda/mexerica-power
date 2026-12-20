@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_name">Bot</string>
+    <string name="widget_bots_name">Bots</string>
+    <string name="widget_bot_description">Stan Bota. Pokazuje Bota, który Cię potrzebuje, lub wybierz jednego.</string>
+    <string name="widget_bots_description">Stan Twoich Botów — najpierw te, które Cię potrzebują.</string>
+    <string name="widget_bot_pick_hint">Zostaw puste, aby pokazać Bota, który Cię potrzebuje.</string>
+    <string name="widget_bots_pick_hint">Zostaw puste, aby pokazać najpierw Boty wymagające uwagi.</string>
+    <string name="widget_caught_up">Wszystko nadrobione</string>
+    <string name="widget_bot_not_found">Nie znaleziono Bota</string>
+    <string name="widget_pick_another">Przytrzymaj, aby wybrać innego Bota.</string>
+    <string name="widget_no_bots">Jeszcze nie Bots</string>
+    <string name="widget_create_bot">Utwórz Bota w Mexerica, aby zobaczyć tutaj jego najnowsze posty.</string>
+    <string name="widget_sign_in">Zaloguj się do Mexerica</string>
+    <string name="widget_signed_out_message">Twoje Boty i ich stan pojawią się tutaj.</string>
+    <string name="widget_working">Pracuję…</string>
+    <string name="widget_new_post">Nowy post</string>
+    <string name="widget_no_new_posts">Brak nowych postów</string>
+</resources>

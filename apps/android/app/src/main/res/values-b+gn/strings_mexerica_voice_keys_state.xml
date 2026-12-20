@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Ojekargávo nde clave oñeñongatúva...</string>
+    <string name="mexerica_voice_provider_limited">Pe proveedor omombyte hína umi mba’ejerure. Eha’arõ mbovymi minuto ha eñeha’ã jey.</string>
+    <string name="mexerica_voice_keys_failed">Ndaikatúi okargávo ne llave oñeñongatúva.</string>
+</resources>

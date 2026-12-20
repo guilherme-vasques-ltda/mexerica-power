@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Perno Bot</string>
+    <string name="pins_unpin_bot">Sblocca Bot</string>
+    <string name="pins_pin">Fissa</string>
+    <string name="pins_unpin">Sgancia</string>
+    <string name="pins_no_messages">Nessun messaggio ancora</string>
+    <string name="pins_needs_input">Ha bisogno del tuo contributo</string>
+    <string name="pins_running">Correre</string>
+    <string name="pins_unread">Post non letti</string>
+</resources>

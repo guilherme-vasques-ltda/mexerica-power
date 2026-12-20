@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { isTeamAllowedGlobalRecall } from '@/config/meetings'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { hasTeamRecallByok } from '@/lib/meetings/byok-store'
+import { meetingJoinExposed } from '@/lib/meetings/join-availability'
 import {
   chatInMeeting,
   joinMeeting,
@@ -15,6 +16,7 @@ import {
 import { MEETING_SPEECH_MAX_CHARS } from '@/lib/meetings/voice-output'
 import { logEvent } from '@/lib/observability'
 import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
+import { withMeetingTranscriptNote } from '@/mexerica/outside-content'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 import { approvedFirst } from './local-cua-approval'
@@ -150,7 +152,7 @@ export function meetingToolModule(
             'Read the chronological transcript segments buffered for this meeting Task (speech and chat).',
           inputSchema: toolInputJsonSchema(leave),
         },
-      ].filter(({ name }) => !joinsPaused || name !== 'meeting_join'),
+      ].filter(({ name }) => meetingJoinExposed(joinsPaused) || name !== 'meeting_join'),
       handlers: (toolCtx) => ({
         meeting_join: async (args) => {
           if (config.meetings.newJoinsPaused)
@@ -204,7 +206,7 @@ export function meetingToolModule(
 
           return answer(
             'meeting_transcript_read',
-            readMeetingTranscript(toolCtx, parsed.data.threadId),
+            readMeetingTranscript(toolCtx, parsed.data.threadId).then(withMeetingTranscriptNote),
           )
         },
       }),

@@ -8,8 +8,10 @@
 
 import { LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 
+import { classifyEngineUpdateError, toEngineUpdateEntry } from './engine-update-error.ts'
+
 import type {
-  EngineUpdateEntry,
+  EngineUpdateErrorKind,
   EngineUpdateStatus,
   EngineUpdatesState,
 } from '../../src/mexerica/engine-updates/contract.ts'
@@ -34,6 +36,8 @@ export type EnginePersisted = {
   enabled: boolean
   /** The last full check; a relaunch soon after it does not repeat it. */
   lastRunAt?: number
+  /** When the app last looked for the engines, by a check or on its own. */
+  scannedAt?: number
   engines: Partial<Record<LocalAgentProvider, Remembered & { manual?: true }>>
 }
 
@@ -57,6 +61,7 @@ export function parseEnginePersisted(value: unknown): EnginePersisted {
   return {
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
     ...(typeof raw.lastRunAt === 'number' ? { lastRunAt: raw.lastRunAt } : {}),
+    ...(typeof raw.scannedAt === 'number' ? { scannedAt: raw.scannedAt } : {}),
     engines:
       raw.engines && typeof raw.engines === 'object'
         ? Object.fromEntries(Object.entries(raw.engines).filter(([id]) => external(id)))
@@ -68,6 +73,7 @@ export class EngineUpdates {
   private readonly deps: EngineUpdateDeps
   private persisted: EnginePersisted
   private readonly status = new Map<LocalAgentProvider, EngineUpdateStatus>()
+  private readonly failures = new Map<LocalAgentProvider, EngineUpdateErrorKind>()
   private readonly forced = new Set<LocalAgentProvider>()
   /** The engines this round still has to update; kept while a task runs, so none is run twice. */
   private queue: Set<LocalAgentProvider> | null = null
@@ -75,6 +81,7 @@ export class EngineUpdates {
   /** The round was only a retry, so the schedule of the regular one stays as it was. */
   private retryOnly = false
   private running = false
+  private scanning = false
   private nextAt = Number.POSITIVE_INFINITY
 
   constructor(deps: EngineUpdateDeps) {
@@ -91,22 +98,47 @@ export class EngineUpdates {
   }
 
   state(): EngineUpdatesState {
-    const engines = Object.entries(this.persisted.engines).map(
-      ([name, entry]): EngineUpdateEntry => {
-        const provider = name as LocalAgentProvider
-
-        return {
-          provider,
-          name: entry.name ?? name,
-          ...(entry.version ? { version: entry.version } : {}),
-          ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {}),
-          ...(entry.checkedAt ? { checkedAt: entry.checkedAt } : {}),
-          status: this.status.get(provider) ?? (entry.manual ? 'manual' : 'current'),
-        }
-      },
+    const engines = Object.entries(this.persisted.engines).map(([name, entry]) =>
+      toEngineUpdateEntry(name, entry, this.status, this.failures),
     )
+    const { enabled, scannedAt } = this.persisted
+    const at = scannedAt ? { scannedAt: new Date(scannedAt).toISOString() } : {}
 
-    return { enabled: this.persisted.enabled, checking: this.running, engines }
+    return { enabled, checking: this.running, scanning: this.scanning, ...at, engines }
+  }
+
+  /** Finds the engines and their versions now, updating none, whatever the switch or a task. */
+  async scan(): Promise<EngineUpdatesState> {
+    if (this.running || this.scanning) return this.state()
+    this.scanning = true
+    this.deps.changed()
+    try {
+      this.keep(await this.look())
+      this.deps.save(this.persisted)
+    } finally {
+      this.scanning = false
+      this.deps.changed()
+    }
+
+    return this.state()
+  }
+
+  private async look(): Promise<{ engine: InstalledEngine; version: string | undefined }[]> {
+    const installed = (await this.deps.installed()).filter(({ provider }) => external(provider))
+
+    return Promise.all(
+      installed.map(async (engine) => ({ engine, version: await this.read(engine.provider) })),
+    )
+  }
+
+  /** What was just found; a status kept for an engine no longer here goes with it. */
+  private keep(rows: { engine: InstalledEngine; version: string | undefined }[]): void {
+    this.persisted = { ...this.persisted, engines: this.remember(rows), scannedAt: this.deps.now() }
+    for (const provider of this.status.keys()) {
+      if (this.persisted.engines[provider]) continue
+      this.status.delete(provider)
+      this.failures.delete(provider)
+    }
   }
 
   setEnabled(enabled: boolean): EngineUpdatesState {
@@ -130,7 +162,13 @@ export class EngineUpdates {
   async tick(): Promise<void> {
     const due = this.persisted.enabled && this.deps.now() >= this.nextAt
 
-    if (this.running || (!due && this.forced.size === 0) || (await this.deps.busy())) return
+    if (
+      this.running ||
+      this.scanning ||
+      (!due && this.forced.size === 0) ||
+      (await this.deps.busy())
+    )
+      return
     this.running = true
     this.deps.changed()
     try {
@@ -154,16 +192,10 @@ export class EngineUpdates {
   }
 
   private async round(): Promise<void> {
-    const installed = (await this.deps.installed()).filter(({ provider }) => external(provider))
-    const rows = await Promise.all(
-      installed.map(async (engine) => ({
-        engine,
-        version: await this.read(engine.provider),
-      })),
-    )
-    const queue = this.startQueue(installed)
+    const rows = await this.look()
+    const queue = this.startQueue(rows.map(({ engine }) => engine))
 
-    this.persisted = { ...this.persisted, engines: this.remember(rows) }
+    this.keep(rows)
     let postponed = false
 
     for (const { engine, version } of rows) {
@@ -175,8 +207,6 @@ export class EngineUpdates {
       await this.update(engine, version)
       queue.delete(engine.provider)
     }
-    for (const provider of this.status.keys())
-      if (!this.persisted.engines[provider]) this.status.delete(provider)
     if (!postponed) this.finishRound()
     this.deps.save(this.persisted)
   }
@@ -242,9 +272,11 @@ export class EngineUpdates {
       }
       entry.checkedAt = this.stamp()
       this.status.set(engine.provider, 'current')
+      this.failures.delete(engine.provider)
     } catch (error) {
       this.failedThisRound = true
       this.status.set(engine.provider, 'failed')
+      this.failures.set(engine.provider, classifyEngineUpdateError(error))
       this.deps.fail(engine.provider, error)
     }
   }

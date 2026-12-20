@@ -41,12 +41,23 @@ test('installer, native clients and the pairing image agree on the public scheme
   assert.ok(ios.includes(`<string>${publicScheme}</string>`))
   assert.ok(swift.includes(`static let callbackScheme = "${publicScheme}"`))
   assert.ok(iosLinks.includes(`url.scheme == "${publicScheme}"`))
-  assert.ok(
-    read('apps/runtime/image/Dockerfile').includes(
-      `OPENAB_RUNTIME_CONNECT_URL_TEMPLATE="${appLink('connect-runtime')}?url={url}&code={code}&exp={exp}"`,
-    ),
+  // Pairing a computer now goes through `--join`; any app-link template the image sets uses ours.
+  const imageSchemes = [
+    ...read('apps/runtime/image/Dockerfile').matchAll(/_URL_TEMPLATE="([a-z][\w+.-]*):\/\//gu),
+  ].map(([, scheme]) => scheme)
+  assert.deepEqual(
+    imageSchemes.filter((scheme) => scheme !== 'http' && scheme !== 'https'),
+    imageSchemes.filter((scheme) => scheme === publicScheme),
   )
 })
+
+// Old chat messages still carry `nuphos://` entity links; the mobile apps read both schemes.
+const LEGACY_ENTITY_LINKS = [
+  'url.startsWith("nuphos://") -> url.removePrefix("nuphos://")',
+  'if ("mexerica://" in text || "nuphos://" in text)',
+  'guard text.contains("mexerica://") || text.contains("nuphos://")',
+  'guard url.scheme == "mexerica" || url.scheme == "nuphos",',
+]
 
 test('production sources do not reintroduce public Nuphos link literals', () => {
   const paths = execFileSync(
@@ -79,7 +90,9 @@ test('production sources do not reintroduce public Nuphos link literals', () => 
           return (
             /nuphos:\/\/|scheme="nuphos"|(?:scheme|[Pp]rotocol)\s*[!=]==?\s*["']nuphos:?["']|<string>nuphos<\/string>/u.test(
               line,
-            ) && !line.includes("url.protocol === 'zeabur-atlas:' || url.protocol === 'nuphos:'")
+            ) &&
+            !line.includes("url.protocol === 'zeabur-atlas:' || url.protocol === 'nuphos:'") &&
+            !LEGACY_ENTITY_LINKS.some((legacy) => line.includes(legacy))
           )
         }),
     )

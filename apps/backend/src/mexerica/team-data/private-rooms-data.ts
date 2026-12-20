@@ -1,6 +1,7 @@
 // What private rooms keep, for the registry (MEP-396): the packets go with their room.
 import { db } from '@/lib/db'
 
+import { AGENT_ACCOUNTS_DATA, BOT_BRIDGE_DATA } from './bot-bridge-data'
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -22,6 +23,8 @@ const dropPackets = async (filter: Record<string, unknown>) => {
 }
 
 export const PRIVATE_ROOMS_TEAM_DATA: TeamDataEntry[] = [
+  BOT_BRIDGE_DATA,
+  AGENT_ACCOUNTS_DATA,
   {
     collection: 'mexerica_private_rooms',
     holds:

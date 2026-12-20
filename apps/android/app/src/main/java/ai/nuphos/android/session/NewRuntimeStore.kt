@@ -17,7 +17,7 @@ object NewRuntime {
         data class SignIn(val runtime: AgentRuntime) : Action
     }
     fun nameTaken(existing: List<AgentRuntime>, name: String) = existing.any {
-        (it.local?.agentLabel ?: RuntimeIdentity.name(it.provider)).equals(name.trim(), ignoreCase = true)
+        (it.local?.agentLabel?.let(RuntimeIdentity::shown) ?: RuntimeIdentity.name(it.provider)).equals(name.trim(), ignoreCase = true)
     }
     fun defaultName(existing: List<AgentRuntime>, provider: String): String = freeName(existing, RuntimeIdentity.name(provider))
     fun freeName(existing: List<AgentRuntime>, base: String): String {

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/v1.4.ts",
+    "./v1.5": "./src/v1.5.ts",
     "./v1.4": "./src/v1.4.ts",
     "./v1.3": "./src/v1.3.ts",
     "./v1.2": "./src/v1.2.ts",

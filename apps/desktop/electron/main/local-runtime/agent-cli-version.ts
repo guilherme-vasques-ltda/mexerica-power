@@ -19,5 +19,10 @@ export function olderThan(version: string, minimum: string): boolean {
 /**
  * Older Codex CLIs list models OpenAI no longer serves to ChatGPT sign-ins, so every turn on
  * them fails. 0.155.0 is the first release whose list has none of the models seen rejected.
+ * Claude Code before 2.1.326 cannot read MCP servers over stdin, which is how the Claude Agent SDK
+ * sends them, so its sessions would end before the first prompt.
  */
-export const CODEX_MIN_VERSION = '0.155.0'
+export const MIN_VERSIONS: Partial<Record<string, string>> = {
+  'claude-code': '2.1.326',
+  codex: '0.155.0',
+}

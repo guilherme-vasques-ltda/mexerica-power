@@ -28,12 +28,13 @@ import java.net.InetSocketAddress
 class LiveCallOptionsTest {
     @Test fun optionsAreReadAndASavedModelGoneFromTheListFallsBackToTheDefault() {
         val options = LiveCallOptions.parse(
-            """{"options":{"provider":"openai","models":["gpt-live-1.1","gpt-live-1"],"defaultModel":"gpt-live-1.1","voices":["marin","cedar"],"defaultVoice":"marin"}}""",
+            """{"options":{"provider":"openai","models":["gpt-live-1.2","gpt-live-1.1","gpt-live-1"],"defaultModel":"gpt-live-1.2","voices":["marin","cedar"],"defaultVoice":"marin"}}""",
         )!!
-        assertEquals(listOf("gpt-live-1.1", "gpt-live-1"), options.models)
+        assertEquals(listOf("gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"), options.models)
+        assertEquals("gpt-live-1.1", options.model("gpt-live-1.1"))
         assertEquals("gpt-live-1", options.model("gpt-live-1"))
-        assertEquals("gpt-live-1.1", options.model("gpt-realtime"))
-        assertEquals("gpt-live-1.1", options.model(null))
+        assertEquals("gpt-live-1.2", options.model("gpt-realtime"))
+        assertEquals("gpt-live-1.2", options.model(null))
         assertEquals("cedar", options.voice("cedar"))
         assertEquals("marin", options.voice("gone"))
         assertNull(LiveCallOptions.parse("""{"options":{"provider":"openai","models":[],"voices":["marin"]}}"""))

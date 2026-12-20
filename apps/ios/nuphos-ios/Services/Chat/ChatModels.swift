@@ -57,11 +57,14 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     struct Sender: Equatable, Sendable {
         let name: String
         let avatar: URL?
+        /// A removed person (MEP-1272): the app's label and a neutral face.
+        let removed: Bool
 
         /// Only avatar hosts the transcript trusts are loaded: Google's profile
         /// CDN, or a photo uploaded to the backend this app is signed in to.
-        init(name: String, avatarURL raw: String, apiBase: URL = NuphosAPI.baseURL) {
+        init(name: String, avatarURL raw: String, removed: Bool = false, apiBase: URL = NuphosAPI.baseURL) {
             self.name = name
+            self.removed = removed
             avatar = URL(string: raw).flatMap { value -> URL? in
                 guard raw.count <= 2048, value.user == nil, value.password == nil else { return nil }
                 if Self.isUploaded(value, apiBase: apiBase) { return value }
@@ -74,11 +77,12 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
         /// The sender named in message metadata, as the server attributes it.
         init?(metadata: JSONValue?) {
             guard metadata?["version"]?.numberValue == 1,
-                  let name = metadata?["sender"]?["displayName"]?.stringValue, !name.isEmpty else { return nil }
+                  let name = MexericaRemovedPerson.name(metadata?["sender"]), !name.isEmpty else { return nil }
             // An agent token's message: "Grok Bot · via Yuanlin Lin".
-            let via = metadata?["source"]?.stringValue == "nuphos" ? metadata?["sender"]?["onBehalfOf"]?["displayName"]?.stringValue : nil
+            let via = metadata?["source"]?.stringValue == "nuphos" ? MexericaRemovedPerson.name(metadata?["sender"]?["onBehalfOf"]) : nil
             let label = via.flatMap { $0.isEmpty ? nil : "\(name) · via \($0)" } ?? name
-            self.init(name: label, avatarURL: metadata?["sender"]?["avatarURL"]?.stringValue ?? "")
+            let removed = MexericaRemovedPerson.isRemoved(metadata?["sender"])
+            self.init(name: label, avatarURL: removed ? "" : metadata?["sender"]?["avatarURL"]?.stringValue ?? "", removed: removed)
         }
 
         private static func isUploaded(_ url: URL, apiBase: URL) -> Bool {
@@ -121,10 +125,11 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
             init?(_ value: JSONValue?) {
                 guard let id = value?["id"]?.stringValue, !id.isEmpty, let text = value?["text"]?.stringValue,
                       let more = value?["more"]?.numberValue,
-                      let name = value?["sender"]?["displayName"]?.stringValue,
+                      let name = MexericaRemovedPerson.name(value?["sender"]),
                       let senderId = value?["sender"]?["id"]?.stringValue else { return nil }
                 self.id = id
-                sender = Sender(name: name, avatarURL: value?["sender"]?["avatarURL"]?.stringValue ?? "")
+                let removed = MexericaRemovedPerson.isRemoved(value?["sender"])
+                sender = Sender(name: name, avatarURL: removed ? "" : value?["sender"]?["avatarURL"]?.stringValue ?? "", removed: removed)
                 let agent = value?["sender"]?["type"]?.stringValue == "agent"
                 agentId = agent ? senderId : nil
                 runtime = agent ? value?["sender"]?["agentRuntime"]?.stringValue : nil

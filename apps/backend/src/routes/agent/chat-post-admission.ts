@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
 
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
@@ -30,11 +31,10 @@ export async function admitChatPost(
   let releaseAgentRunClaim: (() => void) | null = null
   let queuedItem: PendingUserMessage | undefined
 
-  // The runtime says whether it can take work; a new message also holds the session claim.
+  // The runtime says whether it can take work; every executing turn also holds the session claim.
   const runtimeSnapshot = conversationForResume?.claudeCodePreview
     ? await conversationExecutionState(conversationForResume)
     : undefined
-  const runtimeOwnsAdmission = runtimeSnapshot?.schemaVersion === 2
 
   if (!readOnlyResume) {
     // Queue unavailable runtimes, matching queued-turn.ts ready.
@@ -65,8 +65,10 @@ export async function admitChatPost(
         replying: Boolean(body.resumeReason),
         read: conversationExecutionState,
       })
-      if (!runtimeOwnsAdmission)
-        releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
+      // Every path that starts execution and writes activeTurnKey (including continueAfterInterruption)
+      // must acquire the owner's session reservation so it cannot race an in-flight handoff confirm.
+      releaseAgentRunClaim = await claimAgentRunForSession(runOwnerUserId, id)
+      if (!releaseAgentRunClaim) throw refusal('The agent cannot accept a message yet')
     }
   }
 

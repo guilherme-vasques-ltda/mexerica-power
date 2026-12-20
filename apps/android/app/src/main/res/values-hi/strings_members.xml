@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">टीम के सदस्य</string>
+    <string name="members_entry">सदस्य</string>
+    <string name="members_section_members">सदस्य</string>
+    <string name="members_section_invitations">लंबित आमंत्रण</string>
+    <string name="members_invite_title">ईमेल से आमंत्रित करें</string>
+    <string name="members_email">ईमेल पता</string>
+    <string name="members_role">भूमिका</string>
+    <string name="members_invite">आमंत्रित करें</string>
+    <string name="members_owner">मालिक</string>
+    <string name="members_actions">%1$s के लिए क्रियाएँ</string>
+    <string name="members_resend">फिर भेजें</string>
+    <string name="members_cancel_invite">आमंत्रण रद्द करें</string>
+    <string name="members_remove">टीम से हटाओ</string>
+    <string name="members_remove_confirm">%1$s को टीम से हटाएँ? उनका एक्सेस तुरंत हट जाएगा।</string>
+    <string name="members_cancel_confirm">%1$s का आमंत्रण रद्द करें?</string>
+    <string name="members_leave">टीम छोड़ें</string>
+    <string name="members_leave_confirm">यह टीम छोड़ें? दोबारा आमंत्रित होने तक एक्सेस चला जाएगा।</string>
+    <string name="members_invited">%1$s को आमंत्रण भेजा गया।</string>
+    <string name="members_invited_no_email">%1$s के लिए आमंत्रण बना, पर ईमेल नहीं गया।</string>
+    <string name="members_resent">%1$s को आमंत्रण फिर भेजा गया।</string>
+    <string name="members_resent_no_email">%1$s का आमंत्रण खुला है, पर ईमेल नहीं गया।</string>
+    <string name="members_cancelled">%1$s का आमंत्रण रद्द हुआ।</string>
+    <string name="members_role_changed">%1$s अब %2$s हैं।</string>
+    <string name="members_removed">%1$s को टीम से हटा दिया गया।</string>
+    <string name="members_load_failed">टीम के सदस्य लोड नहीं हो सके।</string>
+    <string name="members_err_invalid_email">एक वैध ईमेल पता दर्ज करें.</string>
+    <string name="members_err_invite">आमंत्रण नहीं भेजा जा सका।</string>
+    <string name="members_err_member">सदस्य अपडेट नहीं हो सका।</string>
+    <string name="members_err_leave">टीम नहीं छोड़ी जा सकी।</string>
+    <string name="members_err_owner_role">मालिक की भूमिका नहीं बदली जा सकती।</string>
+    <string name="members_err_self_role">आप अपनी भूमिका नहीं बदल सकते।</string>
+    <string name="members_err_owner_remove">मालिक को हटाया नहीं जा सकता।</string>
+    <string name="members_err_self_remove">आप खुद को नहीं हटा सकते। टीम छोड़ें चुनें।</string>
+    <string name="members_err_last_admin">टीम में कम से कम एक एडमिन चाहिए।</string>
+    <string name="members_err_owner_leave">मालिक टीम नहीं छोड़ सकते। पहले टीम ट्रांसफ़र करें या हटाएँ।</string>
+    <string name="members_err_last_admin_leave">आप आखिरी एडमिन हैं। पहले किसी और को एडमिन बनाएँ।</string>
+    <string name="members_err_member_gone">वह सदस्य अब नहीं है।</string>
+    <string name="members_err_invite_gone">वह आमंत्रण अब नहीं है।</string>
+    <string name="members_err_already_invited">यह ईमेल पहले ही आमंत्रित है।</string>
+    <string name="members_err_resend_too_soon">यह आमंत्रण अभी भेजा गया है। कुछ मिनट बाद कोशिश करें।</string>
+    <string name="members_err_forbidden">यह केवल टीम एडमिन कर सकते हैं।</string>
+</resources>

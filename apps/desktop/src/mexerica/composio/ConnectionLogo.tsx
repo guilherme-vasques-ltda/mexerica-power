@@ -13,13 +13,30 @@ const FRAME =
  * The logo the server lists for a catalog service. One cached lookup per service, shared by every
  * row that shows it, so a list of connections asks once per service and not once per row.
  */
-function useCatalogLogo(teamId: string, slug: string, enabled = true) {
-  const lookup = enabled && catalogSlug(slug)
-  const found = useCatalogServices(teamId, slug, undefined, lookup).data?.items.find(
-    (service) => service.slug === slug,
+function LookupLogo({
+  teamId,
+  toolkit,
+  name,
+  size,
+  lazyImage,
+}: {
+  teamId: string
+  toolkit: string
+  name: string
+  size?: number
+  lazyImage?: boolean
+}) {
+  const found = useCatalogServices(teamId, toolkit, undefined).data?.items.find(
+    (service) => service.slug === toolkit,
   )
 
-  return found?.logoUrl ?? null
+  return (
+    <ServiceLogo
+      service={{ name, logoUrl: found?.logoUrl ?? null }}
+      size={size}
+      lazyImage={lazyImage}
+    />
+  )
 }
 
 /**
@@ -33,18 +50,25 @@ export function ConnectionLogo({
   name,
   logoUrl,
   size,
+  lazyImage,
 }: {
   teamId: string
   toolkit: string
   name: string
-  /** The logo already at hand, such as from the catalog listing; looked up when missing. */
+  /** The catalog's logo (`null` if it has none), or `undefined` if not yet known. */
   logoUrl?: string | null
   size?: number
+  lazyImage?: boolean
 }) {
   const native = nativeKeyOf(toolkit)
-  const found = useCatalogLogo(teamId, toolkit, !native && !logoUrl)
 
-  if (!native) return <ServiceLogo service={{ name, logoUrl: logoUrl || found }} size={size} />
+  if (!native) {
+    return logoUrl === undefined && catalogSlug(toolkit) ? (
+      <LookupLogo teamId={teamId} toolkit={toolkit} name={name} size={size} lazyImage={lazyImage} />
+    ) : (
+      <ServiceLogo service={{ name, logoUrl: logoUrl ?? null }} size={size} lazyImage={lazyImage} />
+    )
+  }
   const logo = Object.hasOwn(GOOGLE_SLUGS, native) ? (
     <CloudLogo provider={native as keyof typeof GOOGLE_SLUGS} size={size ?? 20} />
   ) : (

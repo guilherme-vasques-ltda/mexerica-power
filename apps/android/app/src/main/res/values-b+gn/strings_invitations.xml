@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">Umi invitación equipo rehegua</string>
+    <string name="invitations_banner_one">%1$s nerenói</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d aty ñehenói</item>
+        <item quantity="other">%1$d aty ñehenói</item>
+    </plurals>
+    <string name="invitations_review">Ojehecha jey</string>
+    <string name="invitations_retry">Eñeha’ã jey</string>
+    <string name="invitations_empty_hint">Ñehenói pyahu ojechaukáta ápe.</string>
+    <string name="invitations_accept">Omoneĩ</string>
+    <string name="invitations_reject">Ombotove</string>
+    <string name="invitations_none">Ndaipóri invitación pendiente.</string>
+    <string name="invitations_gone">Ko ñehenói oñembohováima térã ojepe’a.</string>
+    <string name="invitations_team_gone">Ko aty ndaiporivéima.</string>
+    <string name="invitations_forbidden">Ndaikatúi rembohovái ko ñehenói.</string>
+    <string name="invitations_failed">Ndaikatúi ombohovái ñehenói. Eha’ã jey.</string>
+</resources>

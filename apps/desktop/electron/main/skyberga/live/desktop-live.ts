@@ -11,38 +11,56 @@ import {
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
+import { activeLocaleCode } from '../../i18n.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
-import { sameLiveConfig } from '../../mexerica/skyberga/settings-wire.ts'
-import { sameSurface } from '../../mexerica/skyberga/safety-gate.ts'
-import type { SurfaceIdentity } from '../../mexerica/skyberga/safety-gate.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
 import { nativeLiveAudio } from './live-audio.ts'
 import { createLiveController } from './live-controller.ts'
-import { createLiveKeyPrompt } from './live-key-prompt.ts'
+import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
+import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
-import { createLiveProvider } from './live-provider.ts'
-import { createLiveToolBridge } from './live-tool-bridge.ts'
+import { createLivePoint } from './live-point.ts'
+import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
+import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
+import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
+import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { permitsLive } from './live-preferences.ts'
+import { surfacePause } from './live-surface.ts'
+import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 export function registerDesktopLive(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: electron.WebContents) => TrustedFrame | undefined,
   settingsFrame: typeof trusted,
+  credentialDialog: OpenCredentialDialog,
+  enabled = true,
 ) {
   const { runtime, driver, controller, capture, screenAllowed, liveInput } = core
-  let bound: SurfaceIdentity | null = null
+
+  if (!enabled)
+    return {
+      request: desktopRequest({
+        runtime,
+        binding: core.active,
+        current: core.current,
+        ink: core.ink,
+        cloudConsent: () => false,
+        prepareBrowser: driver.prepareBrowser,
+        browserAllowed: driver.refreshBrowser,
+      }),
+    }
   let phase: string | null = null
   let claimed = false
   let streamId = randomUUID()
+  // Live follows the window in front: each frame and each tool reads it again through the gate.
   const allowed = (grant: SkybergaGrant) => {
     const access = runtime.checkCapture(grant)
 
-    return access.kind === 'allowed' && bound && sameSurface(access.surface, bound)
-      ? access.surface
-      : null
+    return access.kind === 'allowed' ? access.surface : null
   }
   const provider = createLiveProvider({
     key: (account) => core.keychain.get(account),
@@ -77,7 +95,9 @@ export function registerDesktopLive(
       )
     },
   })
+  const pointer = createLivePoint({ ink: core.ink, sessions: controller })
   const tool = createLiveToolBridge({
+    direct: liveDirectFor(core),
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -92,19 +112,20 @@ export function registerDesktopLive(
       }
     },
     async submit(intent, turnId) {
+      if (intent.action === 'show') pointer.forget()
       try {
-        return (await runtime.submit(intent, turnId)).status === 'completed'
+        return actionOutcome(await runtime.submit(intent, turnId))
       } finally {
         runtime.finishTurn(intent.grant, turnId)
       }
     },
+    step: (grant, line) => {
+      live.caption.step(grant, liveStepText(line, activeLocaleCode()))
+    },
+    point: pointer.draw,
   })
   const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
-  const consent = (config: unknown) => {
-    const prefs = core.values()
-
-    return prefs.enabled && prefs.liveConsent === true && sameLiveConfig(config, prefs.liveConfig)
-  }
+  const consent = (config: unknown) => permitsLive(config, core.values())
   const live: ReturnType<typeof createLiveController> = createLiveController({
     grant: controller.grant.bind(controller),
     consent,
@@ -130,17 +151,8 @@ export function registerDesktopLive(
         electron.systemPreferences?.getMediaAccessStatus('screen') === 'denied'
       )
         return 'window_lost'
-      const access = runtime.checkCapture(grant)
 
-      if (access.kind === 'busy_human') return 'user_interrupted'
-      if (access.kind !== 'allowed')
-        return access.kind === 'policy_denied' && driver.surface()?.focused
-          ? 'protected_app'
-          : 'window_lost'
-      if (bound && !sameSurface(access.surface, bound)) return 'window_lost'
-      bound ??= access.surface
-
-      return null
+      return surfacePause(runtime.checkCapture(grant), !!driver.surface()?.focused)
     },
     connect: provider,
     openAudio: async (signal, events) => {
@@ -186,13 +198,14 @@ export function registerDesktopLive(
       }
     },
     tool,
+    capCents: () => core.values().liveCapCents,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
     },
   })
+  const offIndicator = installLiveIndicator(live)
   const offPhase = live.subscribe((snapshot) => {
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
-      bound = null
       streamId = randomUUID()
       claimed = false
     }
@@ -217,19 +230,32 @@ export function registerDesktopLive(
     else if (event.type === 'secureInput') live.suspend('secure_input')
     else live.suspend('window_lost')
   }
-  const keyPrompt = createLiveKeyPrompt(core.keychain, (provider) => {
-    const config = live.snapshot()?.config
+  const keyPrompt = desktopLiveKeyPrompt(
+    core,
+    (provider) => {
+      const config = live.snapshot()?.config
 
-    if (config?.provider === provider && config.credentialSource === 'byok')
-      live.suspend('consent_revoked')
-  })
+      if (config?.credentialSource === 'byok' && sameLiveAccount(config.provider, provider))
+        live.suspend('consent_revoked')
+    },
+    credentialDialog,
+  )
   const offIpc = registerLiveIpc(
     electron.ipcMain,
     live,
     trusted,
     core.active,
     () => electron.BrowserWindow.getAllWindows().map((win) => win.webContents),
-    keyPrompt,
+    (provider, trusted, sender) => {
+      const { signal } = authSession.context()
+      const account = core.account()
+
+      return keyPrompt(
+        provider,
+        () => !signal.aborted && trusted() && core.account() === account,
+        sender,
+      )
+    },
     (sender) => (core.values().enabled ? settingsFrame(sender) : undefined),
   )
 
@@ -240,6 +266,7 @@ export function registerDesktopLive(
       runtime,
       binding: core.active,
       current: core.current,
+      ink: core.ink,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       prepareBrowser: driver.prepareBrowser,
@@ -262,8 +289,10 @@ export function registerDesktopLive(
     }),
     dispose() {
       liveInput.event = undefined
+      offIndicator()
       offPhase()
       offSession()
+      pointer.dispose()
       offIpc()
     },
   }

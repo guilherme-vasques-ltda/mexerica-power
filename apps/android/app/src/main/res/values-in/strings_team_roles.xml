@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">Mengganti nama dan gambar tim</string>
     <string name="team_capability_connect_integrations">Menghubungkan atau menghapus akun cloud, kluster, database, dan integrasi lain</string>
     <string name="team_capability_manage_members">Mengundang orang, mengubah peran, dan menghapus anggota</string>
-    <string name="team_capability_manage_team_settings">Mengelola webhook, server MCP, runtime, dan domain email yang diizinkan</string>
+    <string name="team_capability_manage_team_settings">Mengelola webhook, server MCP, mesin, dan domain email yang diizinkan</string>
     <string name="team_role_change_confirm">Ubah %1$s menjadi %2$s? %3$s</string>
 </resources>

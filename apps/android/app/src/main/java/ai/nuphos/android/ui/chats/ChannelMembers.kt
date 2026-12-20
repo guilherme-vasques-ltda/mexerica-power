@@ -226,7 +226,7 @@ private fun LazyListScope.membersPage(members: ChannelMembers, agents: List<Chan
                                 removeAction(enabled = members.sharing.editable && pending == null && !members.busy) { onRemovePerson(person) } else null
                             Swipeable("person:${person.id}", remove, swipes) {
                                 Line(Modifier.testTag("person-row")) {
-                                    NuphosAvatar(NuphosUser(person.id, person.email, person.name, avatarURL = person.avatarURL.orEmpty()), Grouped.avatar)
+                                    NuphosAvatar(NuphosUser(person.id, person.email, person.name, avatarURL = person.avatarURL.orEmpty(), removed = person.removed), Grouped.avatar)
                                     Name(name)
                                     if (pending == person.id) Spinner()
                                     else if (person.isOwner) Text(stringResource(R.string.chat_share_owner), style = IosText.body, color = LocalMuted.current)

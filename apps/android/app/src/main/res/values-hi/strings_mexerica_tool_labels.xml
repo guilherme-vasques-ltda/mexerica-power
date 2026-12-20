@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Mexerica प्लगइन्स का उपयोग करना</string>
+    <string name="mexerica_tool_using_connected_app">कनेक्टेड ऐप का उपयोग करना</string>
+    <string name="mexerica_tool_reading_file">एक फ़ाइल पढ़ना</string>
+    <string name="mexerica_tool_editing_file">किसी फ़ाइल का संपादन</string>
+    <string name="mexerica_tool_running_command">एक आदेश चला रहा है</string>
+    <string name="mexerica_tool_searching_files">फ़ाइलें खोज रहे हैं</string>
+    <string name="mexerica_tool_opening_page">एक वेब पेज खोलना</string>
+    <string name="mexerica_tool_searching_web">वेब पर खोज रहा हूँ</string>
+    <string name="mexerica_tool_running_subtask">एक उपकार्य चलाना</string>
+    <string name="mexerica_tool_updating_todos">कार्य सूची को अद्यतन किया जा रहा है</string>
+    <string name="mexerica_tool_using_tool">एक उपकरण का उपयोग करना</string>
+    <string name="mexerica_tool_linear_accounts">Linear खाते देखें</string>
+    <string name="mexerica_tool_linear_search_issues">Linear समस्याएँ खोजें</string>
+    <string name="mexerica_tool_linear_get_issue">Linear की समस्या पढ़ें</string>
+    <string name="mexerica_tool_linear_list_comments">Linear की टिप्पणियाँ पढ़ें</string>
+    <string name="mexerica_tool_linear_my_issues">मेरी Linear समस्याएँ देखें</string>
+    <string name="mexerica_tool_linear_team_context">Linear टीम पढ़ें</string>
+    <string name="mexerica_tool_linear_list_projects">Linear प्रोजेक्ट सूचीबद्ध करें</string>
+    <string name="mexerica_tool_linear_get_project">Linear प्रोजेक्ट पढ़ें</string>
+    <string name="mexerica_tool_linear_list_cycles">Linear चक्र सूचीबद्ध करें</string>
+    <string name="mexerica_tool_linear_create_issue">Linear में समस्या बनाएँ</string>
+    <string name="mexerica_tool_linear_create_label">Linear में लेबल बनाएँ</string>
+    <string name="mexerica_tool_linear_project_update">Linear प्रोजेक्ट अपडेट पोस्ट करें</string>
+    <string name="mexerica_tool_linear_comment">Linear समस्या पर टिप्पणी करें</string>
+    <string name="mexerica_tool_linear_update_issue">Linear समस्या बदलें</string>
+    <string name="mexerica_tool_linear_set_status">Linear समस्या की स्थिति बदलें</string>
+    <string name="mexerica_tool_linear_set_labels">Linear समस्या के लेबल बदलें</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Linear समस्या ले जाएँ</string>
+    <string name="mexerica_tool_linear_link_pr">पुल अनुरोध को Linear से जोड़ें</string>
+    <string name="mexerica_tool_linear_relate_issues">Linear समस्याओं को आपस में जोड़ें</string>
+    <string name="mexerica_tool_linear_link_conversation">Linear समस्या को बातचीत से जोड़ें</string>
+</resources>

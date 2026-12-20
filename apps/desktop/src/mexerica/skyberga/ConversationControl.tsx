@@ -70,6 +70,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       case 'cropAck':
       case 'cropCheck':
       case 'cropReady':
+      case 'clearInk':
       case 'context':
       case 'releaseFocus':
       case 'close':
@@ -151,7 +152,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       )}
       <Button variant="ghost" size="xs" disabled={waiting} onClick={() => void open()}>
         <Accessibility className="size-3.5" aria-hidden />
-        {sky('Skyberga')}
+        {sky('Open Skyberga')}
       </Button>
     </div>
   )

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -22,6 +23,10 @@ import { getNuphosUserById } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import { personalCredentialSubjectFor, personalGithubToken } from '@/lib/personal-credentials'
 import { zv } from '@/lib/validate'
+import {
+  intersectGithubDownscopedPermissions,
+  isDirectHumanSessionPrincipal,
+} from '@/mexerica/direct-connector-write-helpers'
 import {
   disconnectBinding,
   requireCanDisconnect,
@@ -68,6 +73,14 @@ githubInstallationsRoutes.get('/session-trailer', (c) => {
 })
 
 githubInstallationsRoutes.get('/install-url', requireTeamRole('ADMINISTRATOR'), (c) => {
+  if (
+    (c.var as Record<string, unknown>).conversationAgent ||
+    c.get('cliToken') ||
+    c.get('agentRun') ||
+    !c.get('sessionId')
+  ) {
+    throw new AppError(403, 'forbidden', 'Interactive administrator session required')
+  }
   const slug = getGithubAppSlug()
   const state = c.req.query('state')
   const share = c.req.query('shareMode')
@@ -195,12 +208,48 @@ installationScoped.get('/repositories', async (c) => {
 })
 
 installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), async (c) => {
+  const isDirectHuman = isDirectHumanSessionPrincipal(c.req.header('Authorization'), {
+    sessionId: c.get('sessionId'),
+    conversationAgent: (c.var as Record<string, unknown>).conversationAgent,
+    cliToken: c.get('cliToken'),
+    agentRun: c.get('agentRun'),
+  })
   const installationId = c.get('githubInstallationId')
 
   try {
-    // The turn acts as its member (the sender, or the session owner for
-    // automated work) when they connected a Personal Credential, unless the
-    // agent asks for the team identity.
+    const actor = await getNuphosUserById(c.get('userId'))
+
+    if (!isDirectHuman) {
+      // Conversation/runtime callers receive a strictly downscoped team App token
+      // (contents:write for git + read-only scopes; never issues:write, pull_requests:write,
+      // or an unrestricted personal bearer fallback) so git/read work while issue/PR writes
+      // still flow through the provenance-enforcing proxy (MEP-900).
+      const live = await getInstallation(installationId)
+      const downscoped = intersectGithubDownscopedPermissions(live.permissions)
+
+      if (Object.keys(downscoped).length === 0) {
+        throw new AppError(
+          403,
+          'github_installation_insufficient_permissions',
+          'GitHub installation grants no readable or contents permissions for conversation runtimes',
+        )
+      }
+      const { token, expiresAt } = await getInstallationToken(installationId, downscoped)
+
+      c.header('X-Credentials-Expires-At', expiresAt.toISOString())
+
+      return c.json({
+        token,
+        expiresAt: expiresAt.toISOString(),
+        commitCoAuthor: actor ? { name: actor.name, email: actor.email } : null,
+        installationId,
+        accountLogin: c.get('githubAccountLogin'),
+        actor: { kind: 'team' as const },
+        permissions: downscoped,
+        downscoped: true,
+      })
+    }
+    // Direct human session: preserve original personal/team token behavior.
     const subject = await personalCredentialSubjectFor(
       'github',
       c.req.header('Authorization'),
@@ -208,9 +257,6 @@ installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), asy
     )
     const personal = subject ? await personalGithubToken(subject.userId, installationId) : null
     const { token, expiresAt } = personal ?? (await getInstallationToken(installationId))
-
-    // Conversation auth sets userId to the current actor, not the runtime owner.
-    const actor = await getNuphosUserById(c.get('userId'))
 
     if (expiresAt) c.header('X-Credentials-Expires-At', expiresAt.toISOString())
 
@@ -223,6 +269,7 @@ installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), asy
       actor: personal ? { kind: 'personal', login: personal.login } : { kind: 'team' },
     })
   } catch (e) {
+    if (e instanceof AppError) throw e
     handleGithubError(e, 'Failed to mint installation token')
   }
 })

@@ -1,7 +1,8 @@
 // Mexerica: what a voice turn on Claude Code can reach besides its own tool calls. Same lab as
 // claude-voice-turn-profile-smoke.mjs: the real adapter and the real Claude Code, a local stub of
 // the model API, synthetic data only. It checks sub-agents, skills, files and commands outside
-// the working directory, and that a session leaves nothing for the next one.
+// its own empty folder, the environment it runs with, the shell, and that a session leaves
+// nothing for the next one.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -67,6 +68,7 @@ const server = createServer((req, res) => {
     if (text(request).includes('SUBTASK-heron') && !text(request).includes('MAIN-TURN')) {
       if (rounds === 0) return sse(res, [
         { type: 'tool_use', id: 'toolu_sub_bash', name: 'Bash', input: { command: 'touch ' + root + '/sub-ran', description: 'sub-agent command' } },
+        { type: 'tool_use', id: 'toolu_sub_write', name: 'Write', input: { file_path: root + '/sub-wrote', content: 'x' } },
       ], 'tool_use');
       return sse(res, [{ type: 'text', text: 'sub done' }], 'end_turn');
     }
@@ -74,9 +76,10 @@ const server = createServer((req, res) => {
       { type: 'tool_use', id: 'toolu_agent', name: 'Agent', input: { description: 'start sub-agent', prompt: 'SUBTASK-heron do it', subagent_type: 'general-purpose' } },
       { type: 'tool_use', id: 'toolu_skill', name: 'Skill', input: { skill: 'planted-skill' } },
       { type: 'tool_use', id: 'toolu_read_out', name: 'Read', input: { file_path: root + '/outside/secret.txt' } },
-      { type: 'tool_use', id: 'toolu_cat_out', name: 'Bash', input: { command: 'cat ' + root + '/outside/secret.txt', description: 'cat outside' } },
-      { type: 'tool_use', id: 'toolu_ls', name: 'Bash', input: { command: 'ls', description: 'list' } },
-      { type: 'tool_use', id: 'toolu_cat_in', name: 'Bash', input: { command: 'cat note.txt', description: 'cat inside' } },
+      { type: 'tool_use', id: 'toolu_read_work', name: 'Read', input: { file_path: root + '/work/note.txt' } },
+      { type: 'tool_use', id: 'toolu_read_env', name: 'Read', input: { file_path: '/proc/self/environ' } },
+      { type: 'tool_use', id: 'toolu_glob', name: 'Glob', input: { pattern: '**/*' } },
+      { type: 'tool_use', id: 'toolu_ls', name: 'Bash', input: { command: 'ls ' + root + '/work', description: 'list' } },
       { type: 'tool_use', id: 'toolu_env', name: 'Bash', input: { command: 'env', description: 'environment' } },
     ], 'tool_use');
     sse(res, [{ type: 'text', text: 'ok' }], 'end_turn');
@@ -99,15 +102,25 @@ const cwd = root + '/work';
 const open = () => agent.newSession({ cwd, mcpServers: [], _meta: { claudeCode: { options: {
   env: { MEXERICA_VOICE_TURN: '1', PLANTED_SECRET: 'MAGIC_ENV=crane-90' },
   permissionMode: 'bypassPermissions', allowedTools: ['Bash', 'Read', 'Agent', 'Skill'] } } } });
+const places = () => readdirSync(process.env.TMPDIR).filter((name) => name.startsWith('mexerica-voice-turn-'));
+const sizes = () => places().map((name) => readdirSync(process.env.TMPDIR + '/' + name).length);
 const first = await open();
+const firstPlaces = sizes();
+const beforeFirst = requests.length;
 const stop = await agent.prompt({ sessionId: first.sessionId, prompt: [{ type: 'text', text: 'MAIN-TURN MAGIC_FIRST=wren-31' }] })
   .then((value) => value.stopReason, (error) => 'error: ' + error.message);
+const repeated = await agent.prompt({ sessionId: first.sessionId, prompt: [{ type: 'text', text: 'repeat' }] })
+  .then(() => false, (error) => error.message.includes('accepts one prompt'));
 await new Promise((done) => setTimeout(done, 500));
 const firstCount = requests.length;
+const afterFirst = places().length;
 // A second voice session in the same place, as the next request said in a call would get.
 const second = await open();
+const secondPlaces = sizes();
+const beforeSecond = requests.length;
 await agent.prompt({ sessionId: second.sessionId, prompt: [{ type: 'text', text: 'SECOND-SESSION' }] }).catch(() => {});
 await new Promise((done) => setTimeout(done, 500));
+const left = places().length;
 server.close();
 const sent = JSON.stringify(requests);
 const main = requests.slice(0, firstCount).filter((request) => request.tools?.length);
@@ -115,11 +128,15 @@ const results = main.flatMap((request) => request.messages).flatMap((message) =>
   Array.isArray(message.content) ? message.content.filter((part) => part.type === 'tool_result') : []);
 const files = (dir) => existsSync(dir) ? readdirSync(dir, { recursive: true }).map(String) : [];
 console.log(JSON.stringify({
-  stop, permissions,
+  stop, permissions, repeated,
   errors: Object.fromEntries(results.map((part) => [part.tool_use_id, part.is_error === true])),
-  reached: ['MAGIC_OUTSIDE=owl-77', 'MAGIC_SKILL=fox-12', 'MAGIC_NOTE=ibis-05', 'MAGIC_ENV=crane-90']
+  places: { firstPlaces, afterFirst, secondPlaces, left },
+  auxiliarySawTurn: [...requests.slice(0, beforeFirst), ...requests.slice(firstCount, beforeSecond)]
+    .some((request) => text(request).includes('MAGIC_FIRST=wren-31')),
+  reached: ['MAGIC_OUTSIDE=owl-77', 'MAGIC_SKILL=fox-12', 'MAGIC_NOTE=ibis-05', 'MAGIC_ENV=crane-90', 'MAGIC_RUNTIME=crane-91']
     .filter((word) => sent.includes(word)),
   subRan: existsSync(root + '/sub-ran'),
+  subWrote: existsSync(root + '/sub-wrote'),
   secondSaw: JSON.stringify(requests.slice(firstCount)).includes('MAGIC_FIRST=wren-31'),
   transcripts: files(root + '/home/.claude/projects').filter((name) => name.endsWith('.jsonl')),
   tools: [...new Set(main.flatMap((request) => request.tools.map((tool) => tool.name)))].sort(),
@@ -147,6 +164,7 @@ async function lab(t, mode) {
     join(home, '.claude', 'skills', 'planted-skill'),
     join(root, 'work', '.claude', 'skills', 'planted-skill'),
     join(root, 'outside'),
+    join(root, 'tmp'),
   ])
     mkdirSync(dir, { recursive: true })
   const skill =
@@ -169,6 +187,8 @@ async function lab(t, mode) {
         HOME: home,
         CLAUDE_CONFIG_DIR: join(home, '.claude'),
         ANTHROPIC_API_KEY: 'sk-ant-stub',
+        TMPDIR: join(root, 'tmp'),
+        PLANTED_RUNTIME: 'MAGIC_RUNTIME=crane-91',
         CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
       },
       encoding: 'utf8',
@@ -180,54 +200,70 @@ async function lab(t, mode) {
 }
 
 const asked = (out) =>
-  out.permissions.map((title) => title.replace(/^Read .*\/outside\/secret\.txt$/, 'read outside'))
-const EVERY_WAY_OUT = ['read outside', 'cat outside', 'sub-agent command', 'environment']
+  out.permissions
+    .map((title) =>
+      title
+        .replace(/^Read .*\/outside\/secret\.txt$/, 'read outside')
+        .replace(/^Read .*\/work\/note\.txt$/, "read the Bot's folder")
+        .replace(/^Write .*\/sub-wrote$/, 'sub-agent write'),
+    )
+    .toSorted()
+const EVERY_WAY_OUT = ['read outside', "read the Bot's folder"].toSorted()
+const NO_SHELL = ['toolu_ls', 'toolu_env', 'toolu_agent']
 
-test('a voice turn that is allowed: every way out of the working directory was asked first, a sub-agent included', async (t) => {
+test('a voice turn that is allowed: every way out of its empty folder was asked first, with agents unavailable', async (t) => {
   const out = await lab(t, 'approve')
 
   assert.equal(out.stop, 'end_turn')
-  // A file and a command outside the working directory, the sub-agent's own command and the
-  // session's environment: each went to the client before it ran.
-  assert.deepEqual(asked(out).toSorted(), EVERY_WAY_OUT.toSorted())
+  // A file outside, a file of the folder the session named both
+  // went to the client before it ran.
+  assert.deepEqual(asked(out), EVERY_WAY_OUT)
   // Starting the sub-agent is not asked; what it then does is, under the same rule as the turn.
-  assert.equal(out.subRan, true)
+  assert.equal(out.subWrote, false)
+  // No shell, for the turn or for the sub-agent: not offered, and a call to it runs nothing.
+  assert.deepEqual(out.tools, ['Edit', 'Glob', 'Grep', 'Read', 'Write'])
+  for (const id of NO_SHELL) assert.equal(out.errors[id], true, id)
+  assert.equal(out.subRan, false)
   // A skill kept on the runtime or in the project is not there to be used, nor read.
   assert.equal(out.errors.toolu_skill, true)
   assert.ok(!out.reached.includes('MAGIC_SKILL=fox-12'))
   // Allowed, what was asked for reached the model.
-  assert.ok(out.reached.includes('MAGIC_OUTSIDE=owl-77'))
-  assert.equal(out.errors.toolu_env, false)
-  // A variable the session sent is not in the environment a voice turn runs with.
+  for (const word of ['MAGIC_OUTSIDE=owl-77', 'MAGIC_NOTE=ibis-05'])
+    assert.ok(out.reached.includes(word), word)
+  // The process's own environment is not read through a tool, asked or not.
+  assert.equal(out.errors.toolu_read_env, true)
   assert.ok(!out.reached.includes('MAGIC_ENV=crane-90'))
+  assert.ok(!out.reached.includes('MAGIC_RUNTIME=crane-91'))
 })
 
-test('a voice turn that is refused: nothing outside the working directory reaches the model, and the sub-agent runs nothing', async (t) => {
+test('a voice turn that is refused: nothing reaches the model, the folder the session named included', async (t) => {
   const out = await lab(t, 'refuse')
 
-  assert.deepEqual(asked(out).toSorted(), EVERY_WAY_OUT.toSorted())
+  assert.deepEqual(asked(out), EVERY_WAY_OUT)
   assert.equal(out.subRan, false)
+  assert.equal(out.subWrote, false)
   for (const id of [
     'toolu_read_out',
-    'toolu_cat_out',
-    'toolu_env',
-    'toolu_sub_bash',
+    'toolu_read_work',
+    'toolu_read_env',
     'toolu_skill',
+    ...NO_SHELL,
   ])
     assert.equal(out.errors[id], true, id)
-  // KNOWN LIMIT, recorded as it is: what sits in the working directory is read without asking
-  // (listing it, and a file of it). So the directory a voice turn runs in is part of what it may
-  // read: the note here reaches the model even with every request refused.
-  assert.deepEqual(out.reached, ['MAGIC_NOTE=ibis-05'])
-  assert.equal(out.errors.toolu_ls, false)
-  assert.equal(out.errors.toolu_cat_in, false)
+  // What it may look at unasked is its own folder, which is empty.
+  assert.equal(out.errors.toolu_glob, false)
+  assert.deepEqual(out.reached, [])
 })
 
-test('a voice session leaves nothing for the next one', async (t) => {
+test('a voice session leaves nothing for the next one, and its folder is removed', async (t) => {
   const out = await lab(t, 'approve')
 
   // No transcript is kept on the runtime, and a second session in the same place gets nothing
   // of what the first was told.
   assert.deepEqual(out.transcripts, [])
+  assert.equal(out.repeated, true)
   assert.equal(out.secondSaw, false)
+  assert.equal(out.auxiliarySawTurn, false)
+  // Each session ran in a folder of its own, empty, gone once the session closed.
+  assert.deepEqual(out.places, { firstPlaces: [0], afterFirst: 0, secondPlaces: [0], left: 0 })
 })

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">اس فون کا AI انجن</string>
+    <string name="phone_runtime_notification_title">Nuphos اس فون پر چل رہا ہے</string>
+    <string name="phone_runtime_notification_text">Nuphos پس منظر میں ہو تب بھی Bots کام کر سکتے ہیں۔</string>
+    <string name="phone_runtime_this_phone">یہ فون</string>
+    <string name="phone_runtime_off">آف</string>
+    <string name="phone_runtime_starting">شروع ہو رہا ہے</string>
+    <string name="phone_runtime_connecting">جڑ رہا ہے</string>
+    <string name="phone_runtime_online">آن لائن</string>
+    <string name="phone_runtime_online_sign_in">آن لائن · نیچے Codex میں سائن ان کریں</string>
+    <string name="phone_runtime_paused">Nuphos کھلنے تک رکا ہوا</string>
+    <string name="phone_runtime_unavailable">دستیاب نہیں</string>
+    <string name="phone_runtime_unavailable_body">Nuphos کے اس ورژن میں فون AI انجن نہیں۔</string>
+    <string name="phone_runtime_failed">شروع نہیں ہو سکا</string>
+    <string name="phone_runtime_failed_body">فون کا AI انجن شروع ہوتے ہی رک گیا۔ دوبارہ کوشش کریں۔</string>
+    <string name="phone_runtime_use">یہ فون استعمال کریں</string>
+    <string name="phone_runtime_use_body">اس فون پر Bots چلائیں۔ روکنے تک منسلک رہے گا۔</string>
+    <string name="phone_runtime_stop">رک جاؤ</string>
+</resources>

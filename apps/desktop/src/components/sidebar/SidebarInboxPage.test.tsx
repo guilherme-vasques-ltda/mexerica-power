@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -87,7 +88,13 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
   try {
     questions = [ask('a', 'Ship on Friday?'), ask('b', 'Retry the deploy?')]
     await render()
-    const header = container.querySelector('h3')?.parentElement
+    const header = container.querySelector('[data-inbox-header]')
+
+    assert.equal(
+      container.querySelector('h3'),
+      null,
+      'the area title sits above the list, not here',
+    )
 
     assert.ok(box(), 'the search shows while there are questions')
     assert.equal(

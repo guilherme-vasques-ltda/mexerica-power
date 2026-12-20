@@ -19,7 +19,7 @@ test('a Box its provider paused for host memory says so, and that it wakes on us
 
   assert.equal(
     providerPause(evicted),
-    'Paused by the provider (host out of memory). It resumes when you use it.',
+    'Paused by the provider because it ran out of memory. It resumes when you use it.',
   )
   // Paused by a person, or back running since: nothing to explain.
   assert.equal(providerPause(box('paused', 'paused')), undefined)

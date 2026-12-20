@@ -1,4 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
+import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+
 import { decisionReplyOf } from './decision-reply'
 
 import type { QueueableChat } from './session-queue-turn'
@@ -21,7 +24,12 @@ export function queuedChatBody(
     ...(first && chat.initialSessionConfig
       ? { initialSessionConfig: chat.initialSessionConfig }
       : {}),
-    clientCapabilities: { localTools: chat.localTools, secretCard: chat.secretCard },
+    clientCapabilities: {
+      localTools: chat.localTools,
+      secretCard: chat.secretCard,
+      ...(chat.chartTypes?.length ? { chartTypes: chat.chartTypes } : {}),
+      ...(chat.uiCatalog?.length ? { uiCatalog: chat.uiCatalog } : {}),
+    },
     ...(chat.decisionReplyTo ? { decisionReplyTo: chat.decisionReplyTo } : {}),
   }
 }
@@ -54,12 +62,16 @@ export function queuedChatContext(
   const canvasContext = c.req.header('X-Atlas-Canvas')
   const diagramId = c.req.header('X-Atlas-Diagram-Id')?.trim()
   const capabilities = body.clientCapabilities
+  const chartTypes = normalizeClientChartTypes(capabilities?.chartTypes)
+  const uiCatalog = normalizeClientUiCatalog(capabilities?.uiCatalog)
   const decisionReplyTo = decisionReplyOf(body)
 
   return {
     locale,
     localTools: capabilities?.localTools === true,
     ...(capabilities?.secretCard === true ? { secretCard: true } : {}),
+    ...(chartTypes ? { chartTypes } : {}),
+    ...(uiCatalog ? { uiCatalog } : {}),
     ...(decisionReplyTo ? { decisionReplyTo } : {}),
     currentUrl:
       c.req.header('X-Atlas-Url') ?? c.req.header('referer') ?? c.req.header('origin') ?? null,

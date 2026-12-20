@@ -110,7 +110,7 @@ async function request(path) {
     // client won't forward the bearer token to an arbitrary host. The `+ '/'`
     // boundary rejects look-alikes like `<backend>.evil.com`.
     if (path !== backendUrl && !path.startsWith(`${backendUrl}/`)) {
-      throw new Error('nuphos client may only call the Nuphos backend origin')
+      throw new Error('mexerica client may only call the Mexerica backend origin')
     }
     url = path
   } else {
@@ -119,7 +119,7 @@ async function request(path) {
   const parsedUrl = new URL(url)
   const teamId = globalThis.params?.teamId
   if (!teamId || !parsedUrl.pathname.startsWith(`/teams/${encodeURIComponent(teamId)}/`)) {
-    throw new Error('nuphos client may only call routes for this dashboard team')
+    throw new Error('mexerica client may only call routes for this dashboard team')
   }
   const res = await fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {} })
   const text = await res.text()
@@ -131,7 +131,7 @@ async function request(path) {
   }
   if (!res.ok) {
     const detail = typeof parsed === 'string' ? parsed : JSON.stringify(parsed)
-    const error = new Error(`nuphos GET ${path} failed: ${res.status} ${detail}`)
+    const error = new Error(`mexerica GET ${path} failed: ${res.status} ${detail}`)
 
     error.notConnected = notConnectedName(parsed?.error?.code)
     throw error
@@ -154,6 +154,8 @@ async function main() {
   }
 
   globalThis.params = params
+  // `mexerica` is the name scripts see; `nuphos` stays for scripts written before it.
+  globalThis.mexerica = nuphos
   globalThis.nuphos = nuphos
   globalThis.emit = emit
 

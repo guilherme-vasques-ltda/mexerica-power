@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -99,8 +100,9 @@ describe('conversation team API capabilities', () => {
 
   test('allows the runtime endpoints used by native connector skills', () => {
     const paths = [
-      '/github-installations/123456/token',
       '/github-installations/123456/repositories',
+      '/github-installations/123456/token',
+      '/github-installations/session-trailer',
       '/gitlab-bindings/binding-1/token',
       '/gitlab-bindings/binding-1/projects',
       '/notion-integrations/notion-1/credentials',
@@ -113,6 +115,10 @@ describe('conversation team API capabilities', () => {
     for (const path of paths) {
       expect(conversationCanonicalTeamApiPathAllowed('GET', path), path).toBe(true)
     }
+    // Admin install-url stays denied for conversation runtimes (MEP-900).
+    expect(
+      conversationCanonicalTeamApiPathAllowed('GET', '/github-installations/install-url'),
+    ).toBe(false)
     expect(
       conversationCanonicalTeamApiPathAllowed(
         'POST',
@@ -199,13 +205,17 @@ describe('conversation team API capabilities', () => {
       expect(conversationTeamApiRoute('GET', path), path).toBe('session')
     }
     for (const path of [
-      '/github-installations/123456/token',
       '/gitlab-bindings/gitlab-1/token',
       '/notion-integrations/notion-1/credentials',
       '/upstash-accounts/upstash-1/credentials',
     ]) {
       expect(conversationTeamApiRoute('GET', path), path).toBe('canonical')
     }
+    expect(conversationTeamApiRoute('GET', '/github-installations/123456/token')).toBe('canonical')
+    expect(conversationTeamApiRoute('GET', '/github-installations/session-trailer')).toBe(
+      'canonical',
+    )
+    expect(conversationTeamApiRoute('GET', '/github-installations/install-url')).toBeNull()
   })
 
   test('keeps connector binding management denied', () => {

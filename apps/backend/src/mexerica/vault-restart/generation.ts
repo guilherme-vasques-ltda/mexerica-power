@@ -21,6 +21,8 @@ export const GENERATION_COLLECTIONS = [
   'vault_items',
   'mexerica_vault_entries',
   'mexerica_vault_files',
+  'mexerica_vault_passwords',
+  'mexerica_vault_recovery_wraps',
 ] as const
 
 /** The owner key an earlier generation is kept under: never a person's id, never an ObjectId. */

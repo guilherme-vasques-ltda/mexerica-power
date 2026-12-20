@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_task_done">เสร็จแล้ว</string>
+    <string name="mexerica_task_pending">รอดำเนินการ</string>
+    <string name="mexerica_task_progress">%1$d จาก %2$d</string>
+</resources>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_engine_bundled">Mexerica Engine — 內建且已測試</string>
+    <string name="mexerica_engine_builtin_name">內建 AI</string>
+    <string name="mexerica_engine_bundled">內建 AI — 已包含並經過測試</string>
     <string name="mexerica_external_opencode">OpenCode — 已安裝在此電腦上</string>
     <string name="mexerica_legacy_opencode">OpenCode — 先前的設定</string>
     <string name="mexerica_external_pi">Pi — 已安裝在此電腦上</string>

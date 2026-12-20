@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Ko teléfono (offline, gratis)</string>
+    <string name="mexerica_voice_stt_device_help">Ko teléfono omoambue ñe’ẽ jeháipe. Grabación nosẽi chugui.</string>
+    <string name="mexerica_voice_stt_device_language">Ndaipóri offline. Emboguejy ñe’ẽ Android ñembohekópe.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Ndaipóri offline. Eiporavo ambue Cuenta &gt; Voz-pe.</string>
+    <string name="mexerica_voice_stt_device_failed">Ko teléfono ndaikatúi omoambue jehai.</string>
+</resources>

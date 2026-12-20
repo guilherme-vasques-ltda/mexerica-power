@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { conversationTeamApiRoute, dashboardPanelTeamApiRoute } from './conversation-api-routes'
@@ -111,6 +112,23 @@ describe('dashboardPanelTeamApiRoute', () => {
     expect(dashboardPanelTeamApiRoute('GET', '/agent-triggers')).toBeNull()
     expect(dashboardPanelTeamApiRoute('GET', '/billing')).toBeNull()
     expect(dashboardPanelTeamApiRoute('GET', '/members')).toBeNull()
+    // Dashboard panels may read GitHub metadata/PRs/runs, never mint raw installation tokens (MEP-900).
+    expect(dashboardPanelTeamApiRoute('GET', '/github-installations')).toBe('canonical')
+    expect(dashboardPanelTeamApiRoute('GET', '/github-installations/7')).toBe('canonical')
+    expect(dashboardPanelTeamApiRoute('GET', '/github-installations/7/repositories')).toBe(
+      'canonical',
+    )
+    expect(
+      dashboardPanelTeamApiRoute('GET', '/github-installations/7/repositories/acme/app/pulls'),
+    ).toBe('canonical')
+    expect(
+      dashboardPanelTeamApiRoute(
+        'GET',
+        '/github-installations/7/repositories/acme/app/actions/runs',
+      ),
+    ).toBe('canonical')
+    expect(dashboardPanelTeamApiRoute('GET', '/github-installations/7/token')).toBeNull()
+    expect(dashboardPanelTeamApiRoute('GET', '/github-installations/install-url')).toBeNull()
   })
 })
 

@@ -16,13 +16,14 @@ export function agentPeople(
   agents: ChannelAgent[],
   viewerId: string,
   channelOwnerId: string,
-): AgentConversationParticipant[] {
+): (AgentConversationParticipant & Pick<Pickable, 'externalLinkId'>)[] {
   return agents.map((agent) => ({
     id: agent.sessionId,
     name: agent.title,
     email: '',
     isOwner: false,
     role: 'reply',
+    ...(agent.externalLinkId ? { externalLinkId: agent.externalLinkId } : {}),
     agent: {
       avatar: agent.avatar,
       avatarBackground: agent.avatarBackground,

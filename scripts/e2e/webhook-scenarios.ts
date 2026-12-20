@@ -62,7 +62,7 @@ async function addWebhook(page: Page, as: Client, teamId: string): Promise<strin
   await openWebhooks(page)
   await main.getByRole('button', { name: /Add webhook/ }).click()
   await page.getByPlaceholder('e.g. Ops alerts').fill('E2E endpoint')
-  await page.locator('input[placeholder="https://example.com/nuphos-webhook"]').fill(webhookUrl())
+  await page.locator('input[placeholder="https://example.com/webhook"]').fill(webhookUrl())
   await page.getByRole('checkbox', { name: /Task reported/ }).click()
   await page.getByRole('button', { name: /Add header/ }).click()
   await page.getByLabel('Header name').fill('Authorization')

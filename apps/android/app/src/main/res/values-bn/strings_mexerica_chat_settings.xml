@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot নাম</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot ছবি</string>
+    <string name="mexerica_chat_settings_bot_model_config">মডেল সেটিংস</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">আগে</string>
+    <string name="mexerica_chat_settings_after">পরে</string>
+    <string name="mexerica_chat_settings_empty">(খালি)</string>
+    <string name="mexerica_chat_settings_expires">%1$s পর্যন্ত বৈধ</string>
+    <string name="mexerica_chat_settings_authorize">অনুমোদন করুন</string>
+    <string name="mexerica_chat_settings_keep">যেমন আছে রাখুন</string>
+    <string name="mexerica_chat_settings_executing">পরিবর্তন করা হচ্ছে…</string>
+    <string name="mexerica_chat_settings_done">হয়ে গেছে। সেটিং বদলেছে।</string>
+    <string name="mexerica_chat_settings_failed">পরিবর্তন করা হয়নি। কিছু বদলায়নি।</string>
+    <string name="mexerica_chat_settings_refused">আগের মতোই রাখা হলো। কিছু বদলায়নি।</string>
+    <string name="mexerica_chat_settings_expired">এই প্রস্তাবের মেয়াদ শেষ। কিছু বদলায়নি।</string>
+    <string name="mexerica_chat_settings_load_failed">এই সেটিং পরিবর্তন লোড করা যায়নি।</string>
+    <string name="mexerica_chat_settings_error_not_allowed">সিদ্ধান্ত সংরক্ষিত হয়নি: অ্যাপে শুধু আপনিই সিদ্ধান্ত নিতে পারেন।</string>
+    <string name="mexerica_chat_settings_error_not_found">সিদ্ধান্ত সংরক্ষিত হয়নি: এই প্রস্তাব আর নেই।</string>
+    <string name="mexerica_chat_settings_error_decided">সিদ্ধান্ত সংরক্ষিত হয়নি: এই প্রস্তাব আগেই নির্ধারিত হয়েছে।</string>
+    <string name="mexerica_chat_settings_error_busy">সিদ্ধান্ত সংরক্ষিত হয়নি: অন্য পরিবর্তন চলছে। একটু পর চেষ্টা করুন।</string>
+    <string name="mexerica_chat_settings_error_not_open">সিদ্ধান্ত সংরক্ষিত হয়নি: এই কার্ড আর খোলা নেই।</string>
+    <string name="mexerica_chat_settings_error_changed">সিদ্ধান্ত সংরক্ষিত হয়নি: প্রস্তাবের পর সেটিং বদলেছে। কিছু বদলায়নি।</string>
+    <string name="mexerica_chat_settings_error_failed">সিদ্ধান্ত সংরক্ষিত হয়নি। একটু পর চেষ্টা করুন।</string>
+    <string name="mexerica_chat_settings_tool_read">সেটিংস পড়া হচ্ছে</string>
+    <string name="mexerica_chat_settings_tool_propose">সেটিং পরিবর্তনের প্রস্তাব দেওয়া হচ্ছে</string>
+    <string name="mexerica_chat_settings_unknown">এই পরিবর্তনের কী হয়েছে তা নিশ্চিত করা যায়নি।</string>
+    <string name="mexerica_chat_settings_other_team">পরিবর্তন দেখতে এই কথোপকথনের টিম খুলুন।</string>
+    <string name="mexerica_chat_settings_detail_read">সেটিংস পড়া হয়েছে।</string>
+    <string name="mexerica_chat_settings_detail_proposed">পরিবর্তন প্রস্তাবিত। অনুমতি দিতে কার্ড দেখুন।</string>
+    <string name="mexerica_chat_settings_detail_read_failed">সেটিংস পড়া যায়নি।</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">পরিবর্তনের প্রস্তাব দেওয়া যায়নি।</string>
+    <string name="mexerica_chat_settings_check_again">আবার চেক করুন</string>
+</resources>

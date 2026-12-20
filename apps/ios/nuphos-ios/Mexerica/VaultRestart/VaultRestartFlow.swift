@@ -200,6 +200,7 @@ struct PhoneRestartKeys: RestartKeys {
     /// Saving replaces the earlier Vault key.
     func keep(deviceId: String, key: Curve25519.KeyAgreement.PrivateKey) throws {
         try VaultDeviceKey.save(key, deviceId: deviceId, for: userId)
+        VaultPasswordKey.delete(for: userId)
     }
 
     func hold(_ key: Curve25519.KeyAgreement.PrivateKey) throws {
