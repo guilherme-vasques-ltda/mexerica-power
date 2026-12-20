@@ -2,13 +2,8 @@ import { AppError } from '@/lib/errors'
 
 import { stillMember } from '../official-mcp/membership'
 
-import {
-  AGENT_SCOPES,
-  agentOAuth,
-  closeAgentGrant,
-  finishAgentRevocation,
-  validAgentScopes,
-} from './agent-auth'
+import { closeAgentGrant, finishAgentRevocation } from './agent-auth'
+import { AGENT_SCOPES, agentOAuth, validAgentScopes } from './agent-config'
 import { accountView } from './connections'
 import { accountOf, authorizeUrl, exchangeCode, revokeGrant } from './google-oauth'
 import { openCalendar, sealCalendar } from './seal'
@@ -122,22 +117,24 @@ export async function finishAgentCallback(
   }
   const reject = async (error: string, tokens?: GoogleTokens) => {
     if (tokens) {
-      const closing = await googleCalendarConnections().findOneAndUpdate(
-        inFlight,
-        {
-          $set: {
-            agent: {
-              phase: 'closing',
-              stateHash,
-              clientId: pending.clientId,
-              grant: sealCalendar(JSON.stringify(tokens), agentContext(row, stateHash, 'grant')),
-              attempts: 0,
-              nextAt: new Date(now()),
+      const closing = await googleCalendarConnections()
+        .findOneAndUpdate(
+          inFlight,
+          {
+            $set: {
+              agent: {
+                phase: 'closing',
+                stateHash,
+                clientId: pending.clientId,
+                grant: sealCalendar(JSON.stringify(tokens), agentContext(row, stateHash, 'grant')),
+                attempts: 0,
+                nextAt: new Date(now()),
+              },
             },
           },
-        },
-        { returnDocument: 'after' },
-      )
+          { returnDocument: 'after' },
+        )
+        .catch(() => null)
 
       if (closing) await finishAgentRevocation(closing, deps)
       else await revokeGrant(tokens, deps.fetch)
@@ -147,6 +144,7 @@ export async function finishAgentCallback(
 
     return { error }
   }
+
   if (query.error !== undefined) return reject('access_denied')
   if (!query.code || query.code.length > 4096 || !(await stillMember(row)))
     return reject('google_calendar_not_found')
@@ -270,7 +268,7 @@ export async function disconnectAgent(
     if (await closeAgentGrant(current, deps)) return { revoked: true }
     const next = await googleCalendarConnections().findOne(filter)
 
-    if (!next?.agent || next.agent.stateHash !== row.agent.stateHash) return { revoked: true }
+    if (next?.agent?.stateHash !== row.agent.stateHash) return { revoked: true }
     if (next.agent.phase === 'closing' || next.agent.phase === 'cancelled')
       return { revoked: false }
     current = next

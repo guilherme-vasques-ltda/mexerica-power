@@ -10,7 +10,7 @@ import { zv } from '@/lib/validate'
 import { appLink } from '../app-link'
 import { currentEntry } from '../official-mcp/membership'
 
-import { AGENT_CALLBACK, agentAuthorizationAvailable } from './agent-auth'
+import { AGENT_CALLBACK, agentAuthorizationAvailable } from './agent-config'
 import {
   completeAgentConsent,
   disconnectAgent,
@@ -37,6 +37,7 @@ import type { ConnectionDeps } from './connections'
 import type { Owner } from './events-model'
 import type { FeedFetchDeps } from './feeds/fetch'
 import type { AuthVariables } from '@/lib/identity/request-variables'
+import type { Context } from 'hono'
 
 const DESKTOP_RETURN = appLink('google-calendar-callback')
 const AGENT_DESKTOP_RETURN = appLink('google-calendar-agent-callback')
@@ -106,6 +107,11 @@ export function createGoogleCalendarRoutes(
 
     return { teamId, userId, membership }
   }
+  const agentOwner = async (c: Context<Vars>) => ({
+    ...(await owner(c)),
+    id: connectionId(c.req.param('id')),
+    sessionId: c.get('sessionId')!,
+  })
 
   team.get('/', async (c) => {
     const available = googleCalendarAvailable()
@@ -139,37 +145,15 @@ export function createGoogleCalendarRoutes(
   )
 
   team.post('/accounts/:id/agent/start', zv('json', startBody), async (c) =>
-    c.json(
-      await startAgentConsent(
-        {
-          ...(await owner(c)),
-          id: connectionId(c.req.param('id')),
-          sessionId: c.get('sessionId')!,
-          ...c.req.valid('json'),
-        },
-        deps,
-      ),
-    ),
+    c.json(await startAgentConsent({ ...(await agentOwner(c)), ...c.req.valid('json') }, deps)),
   )
 
   team.post('/accounts/:id/agent/complete', zv('json', completeBody), async (c) =>
-    c.json(
-      await completeAgentConsent(
-        {
-          ...(await owner(c)),
-          id: connectionId(c.req.param('id')),
-          sessionId: c.get('sessionId')!,
-          ...c.req.valid('json'),
-        },
-        deps,
-      ),
-    ),
+    c.json(await completeAgentConsent({ ...(await agentOwner(c)), ...c.req.valid('json') }, deps)),
   )
 
   team.delete('/accounts/:id/agent', async (c) =>
-    c.json(
-      await disconnectAgent({ ...(await owner(c)), id: connectionId(c.req.param('id')) }, deps),
-    ),
+    c.json(await disconnectAgent(await agentOwner(c), deps)),
   )
 
   team.use('/accounts/*', async (_c, next) => {

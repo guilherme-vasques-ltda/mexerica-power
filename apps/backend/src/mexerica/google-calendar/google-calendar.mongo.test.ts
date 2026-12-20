@@ -10,12 +10,8 @@ import { Hono } from 'hono'
 import { managedConnections } from '../connection-policy-routes'
 import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
-import {
-  AGENT_SCOPES,
-  agentAccessTokenFor,
-  agentCalendarEnabled,
-  sweepAgentGrants,
-} from './agent-auth'
+import { agentAccessTokenFor, agentCalendarEnabled, sweepAgentGrants } from './agent-auth'
+import { AGENT_SCOPES } from './agent-config'
 import {
   completeAgentConsent,
   disconnectAgent,
@@ -253,7 +249,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
     const row = (await googleCalendarConnections().findOne({ _id: account.id }))!
     const bearer = await agentAccessTokenFor(row, deps())
 
-    expect(bearer === manual).toBe(false)
+    expect(bearer).not.toBe(manual)
     expect(JSON.stringify(row)).not.toContain(bearer)
     expect(row.grant).toEqual(original.grant)
     expect(row.generation).toBe(original.generation)
@@ -263,8 +259,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
     await expect(agentAccessTokenFor(row, deps())).rejects.toMatchObject({
       code: 'google_calendar_reconnect',
     })
-    expect((await accessTokenFor(account.id, deps())) === manual).toBe(true)
+    expect(await accessTokenFor(account.id, deps())).toBe(manual)
     expect(await calendarsFor(owner(), account.id.toHexString(), deps())).toHaveLength(3)
+    const replacement = await approveAgent(account)
+
+    await completeAgentConsent({ ...account, ...replacement }, deps())
+    await expect(agentAccessTokenFor(row, deps())).rejects.toMatchObject({
+      code: 'google_calendar_reconnect',
+    })
   })
 
   test('wrong Google subject and too broad or incomplete scope sets never become Bot grants', async () => {
@@ -370,7 +372,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
     const later = Date.now() + 3_600_000
     const renewed = await agentAccessTokenFor(row, { ...deps(), now: () => later })
 
-    expect(renewed === previous).toBe(false)
+    expect(renewed).not.toBe(previous)
     google.grantScopes([...AGENT_SCOPES, 'https://www.googleapis.com/auth/drive'])
     await expect(
       agentAccessTokenFor(row, { ...deps(), now: () => later + 3_600_000 }),

@@ -1,13 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { config } from '@/config'
-import { AppError } from '@/lib/errors'
-
 import { stillMember } from '../official-mcp/membership'
 
-import { callbackUri, googleCalendarAvailable } from './availability'
+import { agentOAuth, validAgentScopes } from './agent-config'
 import { GoogleCalendarError } from './google-http'
-import { CALENDAR_LIST_SCOPE, refreshTokens, revokeGrant } from './google-oauth'
+import { refreshTokens, revokeGrant } from './google-oauth'
 import { openCalendar, sealCalendar } from './seal'
 import { agentContext, googleCalendarConnections } from './store'
 import { busy, notFound, reconnect } from './tokens'
@@ -19,63 +16,10 @@ import type {
 } from './store'
 import type { TokenDeps } from './tokens'
 
-export const AGENT_CALLBACK = '/agent/oauth/callback'
-export const AGENT_SCOPES = [
-  'openid',
-  'email',
-  CALENDAR_LIST_SCOPE,
-  'https://www.googleapis.com/auth/calendar.events.readonly',
-] as const
+export { agentCalendarEnabled } from './agent-config'
 
 const LEASE_MS = 40_000
 const MAX_REVOKE_ATTEMPTS = 8
-
-export function agentCalendarEnabled(): boolean {
-  return config.mexericaGoogleCalendar.agentEnabled
-}
-
-export function agentOAuth() {
-  const {
-    clientId: manualId,
-    agentClientId: clientId,
-    agentClientSecret: clientSecret,
-  } = config.mexericaGoogleCalendar
-  const redirectUri = callbackUri(`/mexerica/google-calendar${AGENT_CALLBACK}`)
-
-  if (
-    !agentCalendarEnabled() ||
-    !googleCalendarAvailable() ||
-    !clientId ||
-    !clientSecret ||
-    clientId === manualId?.trim() ||
-    clientId === config.auth.google.clientId?.trim() ||
-    !redirectUri
-  ) {
-    throw new AppError(404, 'google_calendar_unavailable', 'Google Calendar is not available')
-  }
-
-  return { client: { clientId, clientSecret }, redirectUri }
-}
-
-export function agentAuthorizationAvailable(): boolean {
-  try {
-    agentOAuth()
-
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function validAgentScopes(scopes: string[]): boolean {
-  const normalized = new Set(
-    scopes.map((scope) =>
-      scope === 'https://www.googleapis.com/auth/userinfo.email' ? 'email' : scope,
-    ),
-  )
-
-  return normalized.size === AGENT_SCOPES.length && AGENT_SCOPES.every((s) => normalized.has(s))
-}
 
 const binding = (row: GoogleCalendarConnection, agent: GoogleCalendarAgentGrant) => ({
   _id: row._id,
@@ -217,6 +161,8 @@ export async function agentAccessTokenFor(
   deps: TokenDeps = {},
 ): Promise<string> {
   const { client } = agentOAuth()
+
+  if (connection.agent?.phase !== 'active') throw reconnect()
   const owner = {
     _id: connection._id,
     teamId: connection.teamId,
@@ -224,6 +170,8 @@ export async function agentAccessTokenFor(
     membership: connection.membership,
     subject: connection.subject,
     status: 'active' as const,
+    'agent.stateHash': connection.agent.stateHash,
+    'agent.phase': 'active',
   }
   const now = () => deps.now?.() ?? Date.now()
   const sleep = deps.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
@@ -241,10 +189,9 @@ export async function agentAccessTokenFor(
       throw reconnect()
     if (grant.expiresAt !== null && grant.expiresAt - 60_000 > now()) return grant.accessToken
 
-    const key = { ...owner, 'agent.stateHash': agent.stateHash, 'agent.phase': 'active' }
     const lease = newLease(now())
     const locked = await googleCalendarConnections().updateOne(
-      { ...key, ...leaseable(new Date(now())) },
+      { ...owner, ...leaseable(new Date(now())) },
       { $set: { 'agent.lease': lease } },
     )
 
@@ -253,7 +200,7 @@ export async function agentAccessTokenFor(
       await sleep(250)
       continue
     }
-    const owned = { ...key, 'agent.lease.id': lease.id }
+    const owned = { ...owner, 'agent.lease.id': lease.id }
     let next: GoogleCalendarGrant
 
     try {
