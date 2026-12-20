@@ -44,6 +44,8 @@ export type AgentState = {
   claimUntil?: Date
   idle?: number
   failed?: 'unauthorized' | 'unavailable' | 'rejected'
+  /** The Captain or the Devin session itself stopped with an error; cleared once it works again. */
+  stopped?: boolean
 }
 
 export const agentProviders = ['capy', 'devin'] as const satisfies readonly AgentProvider[]
@@ -231,6 +233,7 @@ export async function agentDue(id: string) {
 export function agentView(link: Pick<Link, 'agent'>) {
   return {
     ...(link.agent?.failed ? { failed: link.agent.failed } : {}),
+    ...(link.agent?.stopped ? { stopped: true } : {}),
     // Which Captain, so the app can open the chat that already exists instead of a second one.
     ...(link.agent?.remoteId && !link.agent.remoteId.startsWith('devin-')
       ? { remote: link.agent.remoteId }

@@ -39,6 +39,18 @@ test('a Captain chat says in plain words where it stands', () => {
   assert.equal(agentStateTone(link({ agent: { reading: false, failed: 'rejected' } })), 'warning')
   assert.equal(agentStateTone(link()), 'running')
   assert.equal(
+    agentStateText(link({ agent: { reading: true, stopped: true } }), channel),
+    'The Captain stopped with an error in Capy. Change its model in Capy, then write again.',
+  )
+  assert.equal(
+    agentStateText(
+      link({ providerId: 'devin', name: 'Devin', agent: { reading: false, stopped: true } }),
+      channel,
+    ),
+    'Devin stopped with an error. Open the session in Devin to see why, then start a new chat.',
+  )
+  assert.equal(agentStateTone(link({ agent: { reading: false, stopped: true } })), 'warning')
+  assert.equal(
     agentHint(link()),
     'What you write goes to Mexerica Powers in Capy, and the answer comes back here.',
   )

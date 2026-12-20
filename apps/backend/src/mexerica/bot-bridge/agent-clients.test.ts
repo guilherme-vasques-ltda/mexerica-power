@@ -195,6 +195,7 @@ test('a Captain with a history longer than 25 pages still opens a chat', async (
   let pages = 0
   const seen = serve(({ method, url }) => {
     if (method === 'POST') return json({ id: 'mine', deduped: false })
+    if (url.endsWith('/th-very-long')) return json({ status: 'running' })
     if (url.includes('after=mine'))
       return json({ items: [{ id: 'new', source: 'assistant', text: 'fresh' }], cursor: null })
     pages++
@@ -214,5 +215,32 @@ test('a Captain with a history longer than 25 pages still opens a chat', async (
     cursor: 'new',
   })
   expect(pages).toBe(0)
-  expect(seen).toHaveLength(2)
+  expect(seen).toHaveLength(3)
+})
+
+test('a Captain that failed or a Devin session in error is told apart from a quiet one', async () => {
+  let status = 'failed'
+  const seen = serve(({ url }) =>
+    url.includes('/messages')
+      ? json({ items: [], cursor: null, end_cursor: null })
+      : json({ status }),
+  )
+  const devin = { key, org: 'org-team' }
+
+  expect(await agentClients.capy.read({ key }, { remoteId: 'th-1', cursor: 'c1' })).toMatchObject({
+    stopped: true,
+  })
+  expect(seen[1]?.url).toBe('https://api.capy.ai/api/v1/threads/th-1')
+  status = 'error'
+  expect(await agentClients.devin.read(devin, { remoteId: 'devin-1' })).toMatchObject({
+    stopped: true,
+  })
+  expect(seen[3]?.url).toBe('https://api.devin.ai/v3/organizations/org-team/sessions/devin-1')
+  status = 'running'
+  expect(
+    await agentClients.capy.read({ key }, { remoteId: 'th-1', cursor: 'c1' }),
+  ).not.toHaveProperty('stopped')
+  expect(await agentClients.devin.read(devin, { remoteId: 'devin-1' })).not.toHaveProperty(
+    'stopped',
+  )
 })

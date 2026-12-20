@@ -74,11 +74,15 @@ export type AgentClient = {
    * remote has a history, the sent message's place in it: reading starts there.
    */
   send(account: AgentAccount, thread: Thread, text: string, clientKey: string): Promise<Sent>
-  /** The remote's answers after the cursor, oldest first, and the cursor to keep. */
-  read(account: AgentAccount, thread: Thread): Promise<{ items: Incoming[]; cursor?: string }>
+  /**
+   * The remote's answers after the cursor, oldest first, the cursor to keep, and whether the
+   * remote itself stopped with an error (a Captain that failed, a Devin session in error).
+   */
+  read(account: AgentAccount, thread: Thread): Promise<Read>
 }
 
 export type Sent = { remoteId: string; cursor?: string }
+export type Read = { items: Incoming[]; cursor?: string; stopped?: boolean }
 
 type CapyMessage = { id: string; source: string; text?: string }
 type CapyPage = { items: CapyMessage[]; cursor: string | null; beforeCursor?: string | null }
@@ -132,16 +136,20 @@ const capy: AgentClient = {
   async read({ key }, { remoteId, cursor }) {
     // Only what comes after the person's first message here: the Captain's history stays in Capy.
     if (!remoteId || !cursor) return { items: [] }
-    const page = await call<CapyPage>(
-      `${CAPY}/threads/${segment(remoteId)}/messages?limit=200&after=${segment(cursor)}`,
-      key,
-    )
+    const [page, thread] = await Promise.all([
+      call<CapyPage>(
+        `${CAPY}/threads/${segment(remoteId)}/messages?limit=200&after=${segment(cursor)}`,
+        key,
+      ),
+      call<{ status?: unknown }>(`${CAPY}/threads/${segment(remoteId)}`, key),
+    ])
 
     return {
       items: page.items
         .filter((item) => item.source === 'assistant' && item.text?.trim())
         .map((item) => ({ id: item.id, text: clip(item.text!.trim()) })),
       cursor: page.cursor ?? page.items.at(-1)?.id ?? cursor,
+      ...(thread.status === 'failed' ? { stopped: true } : {}),
     }
   },
 }
@@ -177,18 +185,19 @@ const devin: AgentClient = {
   },
   async read({ key, org }, { remoteId, cursor }) {
     if (!remoteId || !org) return { items: [] }
-    const page = await call<DevinPage>(
-      `${DEVIN}/organizations/${segment(org)}/sessions/${segment(remoteId)}/messages?first=100${
-        cursor ? `&after=${segment(cursor)}` : ''
-      }`,
-      key,
-    )
+    const session = `${DEVIN}/organizations/${segment(org)}/sessions/${segment(remoteId)}`
+    const after = cursor ? `&after=${segment(cursor)}` : ''
+    const [page, state] = await Promise.all([
+      call<DevinPage>(`${session}/messages?first=100${after}`, key),
+      call<{ status?: unknown }>(session, key),
+    ])
 
     return {
       items: page.items
         .filter((item) => item.source === 'devin' && item.message?.trim())
         .map((item) => ({ id: item.event_id, text: clip(item.message!.trim()) })),
       cursor: page.end_cursor ?? cursor,
+      ...(state.status === 'error' ? { stopped: true } : {}),
     }
   },
 }
