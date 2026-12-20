@@ -16,7 +16,7 @@ import {
 } from './signing'
 
 import type { TeamWebhook, WebhookDelivery } from '@/lib/webhooks/store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Hono } from 'hono'
 
 const rotateSchema = z.object({
