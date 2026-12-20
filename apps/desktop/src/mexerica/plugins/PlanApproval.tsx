@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
+import { heldText } from './auto-rule'
+
 import type { Destination, Plan, PluginOp, StepInput } from './contract'
 
 export function PlanApproval({
@@ -152,6 +154,7 @@ export function PlanHeader({
           </button>
         )}
       </header>
+      <RuleNote plan={plan} />
       {plan.action && (
         <p className="text-sm text-secondary">
           {t('Target task')}: {plan.steps[0]?.remote?.id ?? '—'}
@@ -159,4 +162,17 @@ export function PlanHeader({
       )}
     </>
   )
+}
+
+/** A plan the connection's rule sent, or the reason a connection with the rule still asked. */
+export function RuleNote({ plan }: { plan: Plan }) {
+  if (plan.sentByRule)
+    return (
+      <p className="text-sm text-secondary">
+        {t('Sent by the rule you set on this connection, without asking you.')}
+      </p>
+    )
+  const held = plan.state === 'draft' ? heldText(plan.heldBy) : undefined
+
+  return held ? <p className="text-sm text-secondary">{held}</p> : null
 }

@@ -35,6 +35,8 @@ export type Adapter = {
     requestId: string,
   ): Promise<Remote>
   stop?(target: Target, token: string, remote: Remote): Promise<Remote>
+  // What the task spent so far in the service's unit; undefined when the service did not say.
+  spend?(target: Target, token: string, remote: Remote): Promise<number | undefined>
   // Turn what the person typed into the service's own ids (Capy: project code to id), no side effects.
   resolve?(target: Target, token: string): Promise<Target>
   // Read-only view of everything running in the target project, not only Mexerica's own tasks.

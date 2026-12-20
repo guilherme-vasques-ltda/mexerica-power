@@ -13,6 +13,7 @@ import {
   validSteps,
   statusText,
 } from './model'
+import { stepErrorText } from './auto-rule'
 import { PlanApproval, PlanHeader } from './PlanApproval'
 import { ReadOverviewNotice } from './ReadOverviewNotice'
 import { StepOwner } from './StepOwner'
@@ -174,7 +175,7 @@ export function PluginPlanCard({
                   )}
                   {saved.error && (
                     <p role="alert" className="text-sm text-error">
-                      {saved.error}
+                      {stepErrorText(saved)}
                     </p>
                   )}
                   {step.result && saved.remote?.summary && (

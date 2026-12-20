@@ -186,7 +186,7 @@ describe.skipIf(!database)('Plugins • project overview', () => {
     await expect(h.user({ kind: 'overview', id, bots: ['someone-else'] })).rejects.toThrow()
     const granted = await h.user({ kind: 'overview', id, bots: ['bento'] })
 
-    expect(granted.features).toEqual(['overview'])
+    expect(granted.features).toEqual(['overview', 'autoDispatch'])
     expect(granted.overviewProviders).toEqual(['capy'])
     expect(granted.destinations[0]?.overview).toEqual(['bento'])
     expect(await names()).toEqual(

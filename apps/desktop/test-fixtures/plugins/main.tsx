@@ -31,6 +31,7 @@ const destinations: Destination[] = [
     detail: 'Visível à equipe Pomar',
     grants: { bento: 'approve' },
     actions: ['followUp', 'stop'],
+    auto: { bento: { maxSteps: 3, maxPerDay: 10, spendLimit: 20 } },
   },
   {
     id: 'devin',
@@ -98,6 +99,9 @@ if (params.get('theme') === 'light') {
 }
 
 if (single) plan = { ...plan, steps: plan.steps.slice(1, 2) }
+const held = params.get('held')
+
+if (held) plan = { ...plan, heldBy: held as NonNullable<Plan['heldBy']> }
 const user = { id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' }
 const bots = [
   { sessionId: 'bento', title: 'Bento', avatar: '09-frida', isOwner: true },
@@ -116,6 +120,8 @@ let snapshot: Snapshot = {
   plans: [plan],
   providers: ['capy', 'devin', 'cursor', 'paradev', 't3'],
   services: ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'],
+  features: ['autoDispatch'],
+  spendUnits: { capy: 'credits', devin: 'acu' },
 }
 const previewApi = {
   mexericaPlugins: (_team: string, op: PluginOp) => {

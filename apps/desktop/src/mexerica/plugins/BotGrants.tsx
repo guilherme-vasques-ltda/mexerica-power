@@ -3,7 +3,9 @@ import { ChatIcon } from '../../components/channels/channelParts'
 import { t } from '../../i18n'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
-import type { Grant } from './contract'
+import { AutoRuleFields } from './AutoRuleFields'
+
+import type { AutoRule, Grant, SpendUnit } from './contract'
 
 /** A Bot of the person's own; the face is drawn from its avatar when it has one. */
 export type OwnedBot = {
@@ -18,6 +20,7 @@ export function BotGrants({
   onChange,
   disabled,
   overview,
+  auto,
 }: {
   bots: OwnedBot[]
   grants: Record<string, Grant>
@@ -25,6 +28,13 @@ export function BotGrants({
   disabled: boolean
   /** Only where the server and the service support reading the whole project. */
   overview?: { bots: string[]; onChange: (bots: string[]) => void }
+  /** Only where the server sends by rule and the service's spending can be held to a cap. */
+  auto?: {
+    unit: SpendUnit
+    acuLimit?: number
+    rules: Record<string, AutoRule>
+    onChange: (rules: Record<string, AutoRule>) => void
+  }
 }) {
   const choices: { value: Grant | 'none'; label: string }[] = [
     { value: 'none', label: t('No access') },
@@ -74,6 +84,22 @@ export function BotGrants({
                 }}
               />
             </div>
+            {auto && grants[bot.sessionId] === 'approve' && (
+              <AutoRuleFields
+                bot={bot.title}
+                unit={auto.unit}
+                {...(auto.acuLimit !== undefined ? { acuLimit: auto.acuLimit } : {})}
+                {...(auto.rules[bot.sessionId] ? { rule: auto.rules[bot.sessionId] } : {})}
+                disabled={disabled}
+                onChange={(rule) => {
+                  const next = { ...auto.rules }
+
+                  if (rule) next[bot.sessionId] = rule
+                  else delete next[bot.sessionId]
+                  auto.onChange(next)
+                }}
+              />
+            )}
             {overview && (
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <input

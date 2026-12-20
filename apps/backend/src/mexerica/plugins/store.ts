@@ -20,6 +20,7 @@ type PlanRow = PrivateRow & {
   dueAt?: Date
   proposal?: string
   outstanding?: string
+  autoTo?: string[]
 }
 export const pluginConnections = () => db().collection<ConnectionRow>('mexerica_coding_connections')
 export const pluginPlans = () => db().collection<PlanRow>('mexerica_coding_plans')
@@ -98,6 +99,7 @@ function encode(scope: Scope, plan: RecordPlan, next?: number): PlanRow {
         }
       : {}),
     ...(open && source ? { outstanding: `${source.planId}:${source.index}` } : {}),
+    ...(plan.sentByRule ? { autoTo: plan.steps.map((s) => s.destination) } : {}),
   }
 }
 
@@ -151,6 +153,9 @@ export const mongoStore = {
         $set: {
           'connection.grants': grants,
           'connection.permits': permits,
+          'connection.auto': Object.fromEntries(
+            Object.entries(previous.auto ?? {}).filter(([bot]) => grants[bot] === 'approve'),
+          ),
           'connection.version': randomUUID(),
         },
       },

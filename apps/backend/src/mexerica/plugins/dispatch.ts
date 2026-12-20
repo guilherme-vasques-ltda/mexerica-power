@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 
 import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
+import { watchSpend } from './auto-watch'
 import { permit, conflict, day, missing } from './contract'
 import { resolveOwner } from './service'
 
@@ -55,8 +56,9 @@ async function request(
       const share =
         grant === 'approve' && step.result && permit(c, who.botId) === plan.versions[index]
       const remote = await adapter.status(target, token, step.remote, share)
+      const read = captured({ ...step, result: share }, remote)
 
-      return captured({ ...step, result: share }, remote)
+      return await watchSpend(adapter, target, token, plan, index, step, read)
     } catch (error) {
       if (isCredentialRejected(error)) {
         return { ...step, error: reauthorizationError, errorCode: 'reauthorization_required' }
