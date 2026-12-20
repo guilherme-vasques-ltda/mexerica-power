@@ -38,13 +38,15 @@
     "test-fixtures/removed-person/*.tsx",
     "test-fixtures/personal-save/*.tsx",
     "test-fixtures/personal-save/*.ts",
+    "test-fixtures/otto-chat/*.tsx",
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
     "test-fixtures/skills/*.tsx",
     "test-fixtures/dialogs/*.tsx",
     "test-fixtures/incognito/*.tsx",
     "test-fixtures/stream-pacing/*.tsx",
-    "test-fixtures/voice/*.tsx"
+    "test-fixtures/voice/*.tsx",
+    "test-fixtures/connect-ai/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.

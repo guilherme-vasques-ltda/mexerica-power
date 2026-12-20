@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto'
+import { expect, spyOn, test } from 'bun:test'
+
+import { config } from '@/config'
+import { closeDb, connectDb } from '@/lib/db'
+import * as outbound from '@/lib/net/safe-outbound'
+
+import { bellSealer, ringDueBells, ringFor, RING_CHECKS } from './bell'
+import { bridgeLinks } from './store'
+
+import type { Link } from './store'
+
+process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '11'.repeat(32)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'the sweep rings without content, says when Grok did not come, and skips what it must',
+  async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
+      throw new Error('Disposable Mongo required')
+    await connectDb()
+    const calls: { url: string; headers: Headers; body: string }[] = []
+    let status = 200
+    const fetch = spyOn(outbound, 'pinnedFetch').mockImplementation(async (url, init) => {
+      calls.push({ url, headers: new Headers(init?.headers), body: String(init?.body) })
+
+      return new Response(null, { status })
+    })
+    const team = 'f'.repeat(24)
+    const secret = 'gk_' + 'Z9y8'.repeat(8)
+    const ids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()]
+    const later = new Date(Date.now() + 86_400_000)
+    const link = (id: string, extra: Partial<Link> = {}): Link => ({
+      _id: id,
+      teamId: team,
+      userId: 'e'.repeat(24),
+      name: 'Grok',
+      account: 'Grok',
+      bearer: randomUUID(),
+      expiresAt: later,
+      grants: [{ channel: randomUUID(), epoch: 'x', kind: 'direct' }],
+      turns: [
+        {
+          id: randomUUID(),
+          request: randomUUID(),
+          channel: randomUUID(),
+          epoch: 'x',
+          text: 'MARCA PRIVADA',
+          expiresAt: later,
+          state: 'pending',
+        },
+      ],
+      bell: { url: 'https://grok.com/r/abc', key: bellSealer.seal(secret) },
+      ...extra,
+    })
+    const [main, off, revoked, disabled] = ids as [string, string, string, string]
+    const get = async (id: string) => (await bridgeLinks().findOne({ _id: id }))!
+    const sweep = () => ringDueBells(['d'.repeat(24)])
+    const due = (id: string) =>
+      bridgeLinks().updateOne({ _id: id }, { $set: { 'bell.dueAt': new Date(0) } })
+
+    try {
+      await bridgeLinks().insertMany([
+        link(main),
+        link(off, {
+          bell: { url: 'https://grok.com/r/off', key: bellSealer.seal(secret), off: true },
+        }),
+        link(revoked, { revoked: true }),
+        link(disabled, { teamId: 'd'.repeat(24) }),
+      ])
+      for (const id of ids) await ringFor(id)
+      await Promise.all(ids.map(due))
+      await sweep()
+      expect(calls).toHaveLength(1)
+      expect(calls[0]!.url).toBe('https://grok.com/r/abc')
+      expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${secret}`)
+      expect(calls[0]!.body).not.toContain('MARCA')
+      expect(JSON.parse(calls[0]!.body)).toEqual({ event: 'mexerica.message_waiting', waiting: 1 })
+      let saved = await get(main)
+
+      expect(saved.bell).toMatchObject({ attempts: 1 })
+      expect(saved.bell?.notifiedAt).toBeInstanceOf(Date)
+      expect(saved.bell?.dueAt!.getTime()).toBeGreaterThan(Date.now() + 2 * 60_000)
+      expect(saved.bell?.claim).toBeUndefined()
+
+      // A second message while a ring is on its way does not ring again.
+      await ringFor(main)
+      await sweep()
+      expect(calls).toHaveLength(1)
+
+      // Grok never comes: one ring per check, then "did not come".
+      for (let n = 1; n < RING_CHECKS.length; n++) {
+        await due(main)
+        await sweep()
+      }
+      expect(calls).toHaveLength(RING_CHECKS.length)
+      await due(main)
+      await sweep()
+      saved = await get(main)
+      expect(calls).toHaveLength(RING_CHECKS.length)
+      expect(saved.bell?.missedAt).toBeInstanceOf(Date)
+      expect(saved.bell?.dueAt).toBeUndefined()
+
+      // A new message rings again, and a refused ring is recorded without its answer.
+      status = 401
+      await ringFor(main)
+      await due(main)
+      await sweep()
+      saved = await get(main)
+      expect(calls).toHaveLength(RING_CHECKS.length + 1)
+      expect(saved.bell).toMatchObject({ failed: 'rejected', attempts: 1 })
+      expect(saved.bell?.missedAt).toBeUndefined()
+
+      // Nothing waits any more: the bell goes quiet without ringing.
+      await bridgeLinks().updateOne({ _id: main }, { $set: { turns: [] } })
+      await due(main)
+      await sweep()
+      saved = await get(main)
+      expect(calls).toHaveLength(RING_CHECKS.length + 1)
+      expect(saved.bell?.dueAt).toBeUndefined()
+      expect(fetch).toHaveBeenCalledTimes(RING_CHECKS.length + 1)
+    } finally {
+      fetch.mockRestore()
+      await bridgeLinks().deleteMany({ _id: { $in: ids } })
+      await closeDb()
+    }
+  },
+)

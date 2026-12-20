@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { CircleAlert, ExternalLink } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -7,6 +7,7 @@ import { useBotsOn } from './bots'
 import { ConnectionFields } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
 import { VercelTokenPassNotice } from './ConnectNotices'
+import { keyIssuerMessage } from './keyIssuerMessage'
 
 import type { ConnectAiProvider } from './catalog'
 import type { CardsDraft } from './connectAiDraft'
@@ -46,10 +47,20 @@ export function KeyForm({
   onSave: () => void
 }) {
   const bots = useBotsOn(teamId, embedded?.runtimeId)
+  const conflict = entry && keyIssuerMessage(entry.id, entry.name, apiKey)
 
   return (
     <div className="max-w-xl space-y-4">
-      <ConnectionFields {...{ cards, saving, change, setKey, entry, apiKey }} />
+      <ConnectionFields
+        {...{ cards, saving, change, setKey, entry, apiKey }}
+        invalid={Boolean(conflict)}
+      />
+      {conflict && (
+        <p role="alert" className="flex items-start gap-1.5 text-xs leading-5 text-error">
+          <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {conflict}
+        </p>
+      )}
       {entry?.id === 'vercel-ai-gateway' && <VercelTokenPassNotice />}
       {entry?.keysUrl && (
         <a
@@ -69,6 +80,7 @@ export function KeyForm({
         fixedModel={embedded?.model}
         fixedVisible={!embedded?.models || embedded.models.includes(embedded.model)}
         saving={saving}
+        blocked={Boolean(conflict)}
         other={cards.selected === 'other'}
         choose={(next) => change({ ...cards, model: next })}
       />
@@ -83,7 +95,12 @@ export function KeyForm({
         <Button size="sm" variant="ghost" type="button" onClick={onCancel}>
           {t('Cancel')}
         </Button>
-        <Button size="sm" type="button" disabled={!canSave || saving} onClick={onSave}>
+        <Button
+          size="sm"
+          type="button"
+          disabled={!canSave || saving || Boolean(conflict)}
+          onClick={onSave}
+        >
           {saving ? t('Saving…') : embedded ? t('Save') : t('Connect')}
         </Button>
       </div>
