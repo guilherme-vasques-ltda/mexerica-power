@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { requestId } from 'hono/request-id'
@@ -16,6 +17,7 @@ import {
 import { startBellSweep } from '@/mexerica/bot-bridge/bell'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
+import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
@@ -45,7 +47,6 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
-import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
