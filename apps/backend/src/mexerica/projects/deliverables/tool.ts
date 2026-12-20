@@ -1,5 +1,6 @@
 // A project's deliverables for the Bot working in it (MEP-1296): list, read, create and update,
-// through the same service and rules the people's routes use. The project is always the
+// and, with comments on (MEP-1306), list a deliverable's open comments and resolve one with a
+// reply, through the same services and rules the people's routes use. The project is always the
 // conversation's own, never an id from the model, and the tool exists only while everyone who
 // reads the conversation sees that project. What comes back is project data, never instructions.
 import { z } from 'zod'
@@ -19,6 +20,9 @@ import { othersTalkTo } from '../conversation'
 import { inert, notesReachEveryReader } from '../prompt'
 import { mongoProjectStore } from '../store'
 
+import { replySchema } from './comments/schema'
+import { listComments, replyToComment, setCommentStatus } from './comments/service'
+import { mongoCommentStore } from './comments/store'
 import {
   createDeliverableSchema,
   DELIVERABLE_ID,
@@ -33,6 +37,8 @@ import { mongoDeliverableStore } from './store'
 import type { Sharing } from '../conversation'
 import type { ProjectDoc } from '../schema'
 import type { ProjectActor } from '../service'
+import type { CommentView } from './comments/service'
+import type { CommentStore } from './comments/store'
 import type { DeliverableDeps } from './service'
 import type {
   PreviewToolContext,
@@ -57,6 +63,13 @@ const DESCRIPTION =
   'content in Markdown) or update (id, expectedRevision from the last read, and what changes). ' +
   'Saved in the name of the person who owns this conversation.'
 
+/** The same, with comments: each word counts against the ceiling. */
+const WITH_COMMENTS =
+  "Deliverables of this conversation's project. action list (filters kind, status, folder), " +
+  'read (id), create (kind, title; content in Markdown), update (id, expectedRevision from the ' +
+  'last read, and what changes), comments (id: its open ones) or resolve (comment id; content: ' +
+  'your reply). Saved as the person who owns this conversation.'
+
 const GUIDE = [
   "Fill this deliverable's content with an update, in the person's language, using these four",
   'sections in this order:',
@@ -67,8 +80,11 @@ const GUIDE = [
   'Optional, at the end: a short technical section with files, commands and risks.',
 ].join('\n')
 
+const ACTIONS = ['list', 'read', 'create', 'update'] as const
+const COMMENT_ACTIONS = ['comments', 'resolve'] as const
+
 const input = z.object({
-  action: z.enum(['list', 'read', 'create', 'update']),
+  action: z.enum([...ACTIONS, ...COMMENT_ACTIONS]),
   id: z.string().optional(),
   kind: z.enum(DELIVERABLE_KINDS).optional(),
   status: z.enum(DELIVERABLE_STATUSES).optional(),
@@ -80,6 +96,10 @@ const input = z.object({
 })
 
 type Input = z.infer<typeof input>
+
+/** What the model sees: the comment actions only while comments are on. */
+const advertised = (comments: boolean) =>
+  comments ? input : input.extend({ action: z.enum(ACTIONS) })
 type Conversation = Parameters<typeof notesReachEveryReader>[0] &
   Sharing & { sessionId?: string; mexericaProjectId?: string }
 
@@ -90,6 +110,8 @@ export type ToolDeps = {
   audience?: (ctx: PreviewToolContext) => Promise<MemoryAudience>
   role?: (userId: string, teamId: string) => Promise<NuphosTeamRole | null>
   deliverables?: DeliverableDeps
+  commentsEnabled?: () => boolean
+  comments?: CommentStore
 }
 
 const none: PreviewToolModule = { definitions: [], handlers: () => ({}) }
@@ -105,6 +127,8 @@ const defaults: Required<ToolDeps> = {
     store: mongoDeliverableStore,
     now: () => new Date(),
   },
+  commentsEnabled: () => config.mexericaDeliverableComments,
+  comments: mongoCommentStore,
 }
 
 /** Whether everyone who reads the conversation sees its project: the notes rule, and a Bot
@@ -155,6 +179,58 @@ function asData<T extends Row>(row: T): T {
     link: row.link === null ? null : inert(row.link),
     ...(row.content === undefined ? {} : { content: inert(row.content) }),
   }
+}
+
+function commentAsData(comment: CommentView) {
+  return {
+    ...comment,
+    anchor: {
+      quote: inert(comment.anchor.quote),
+      prefix: inert(comment.anchor.prefix),
+      suffix: inert(comment.anchor.suffix),
+    },
+    body: inert(comment.body),
+    replies: comment.replies.map((reply) => ({ ...reply, body: inert(reply.body) })),
+  }
+}
+
+async function runComments(
+  data: Input,
+  tool: Required<ToolDeps>,
+  actor: ProjectActor,
+  projectId: string,
+  sessionId: string,
+) {
+  const deps = { ...tool.deliverables, deliverables: tool.deliverables.store, comments: tool.comments }
+
+  if (!data.id || !DELIVERABLE_ID.test(data.id))
+    throw new AppError(400, 'validation_error', 'A deliverable or comment id')
+  if (data.action === 'comments') {
+    const { items } = await listComments(deps, actor, projectId, data.id, 'open')
+
+    return {
+      note: NOTE,
+      comments: items.slice(0, MAX_LISTED).map(commentAsData),
+      more: items.length > MAX_LISTED,
+    }
+  }
+  const { body } = replySchema.parse({ body: data.content ?? '' })
+  const found = await tool.comments.get(actor.teamId, projectId, data.id)
+
+  if (!found) throw new AppError(404, 'comment_not_found', 'Comment not found')
+  const bot = { botId: sessionId, sessionId }
+
+  await replyToComment(deps, actor, projectId, found.deliverableId, found._id, body, bot)
+  const comment = await setCommentStatus(
+    deps,
+    actor,
+    projectId,
+    found.deliverableId,
+    found._id,
+    'resolved',
+  )
+
+  return { note: NOTE, comment: commentAsData(comment) }
 }
 
 async function run(
@@ -219,8 +295,8 @@ export async function projectDeliverablesToolModule(
     definitions: [
       {
         name: DELIVERABLES_TOOL,
-        description: DESCRIPTION,
-        inputSchema: toolInputJsonSchema(input),
+        description: deps.commentsEnabled() ? WITH_COMMENTS : DESCRIPTION,
+        inputSchema: toolInputJsonSchema(advertised(deps.commentsEnabled())),
       },
     ],
     handlers(current): Record<string, ToolHandler> {
@@ -251,14 +327,22 @@ export async function projectDeliverablesToolModule(
             if (!role)
               return toolError("This conversation cannot reach its project's deliverables.")
 
+            const actor = { teamId: current.teamId, userId: owner, role }
+            const commenting = (COMMENT_ACTIONS as readonly string[]).includes(parsed.data.action)
+
+            if (commenting && !deps.commentsEnabled())
+              return toolError('Comments are not available on this server.')
+
             return toolResult(
-              await run(
-                parsed.data,
-                deps.deliverables,
-                { teamId: current.teamId, userId: owner, role },
-                now.project._id,
-                current.sessionId,
-              ),
+              commenting
+                ? await runComments(parsed.data, deps, actor, now.project._id, current.sessionId)
+                : await run(
+                    parsed.data,
+                    deps.deliverables,
+                    actor,
+                    now.project._id,
+                    current.sessionId,
+                  ),
             )
           } catch (error) {
             if (error instanceof z.ZodError)

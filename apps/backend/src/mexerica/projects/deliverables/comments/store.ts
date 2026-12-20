@@ -14,12 +14,7 @@ export type CommentStore = {
     deliverableId: string,
     status?: CommentStatus,
   ): Promise<DeliverableCommentDoc[]>
-  get(
-    teamId: string,
-    projectId: string,
-    deliverableId: string,
-    id: string,
-  ): Promise<DeliverableCommentDoc | null>
+  get(teamId: string, projectId: string, id: string): Promise<DeliverableCommentDoc | null>
   count(teamId: string, projectId: string, deliverableId: string): Promise<number>
   insert(doc: DeliverableCommentDoc): Promise<void>
   /** Adds a reply; null when the thread already holds its limit. */
@@ -65,8 +60,7 @@ export const mongoCommentStore: CommentStore = {
       .find({ teamId, projectId, deliverableId, ...(status ? { status } : {}) })
       .sort({ number: 1, createdAt: 1, _id: 1 })
       .toArray(),
-  get: (teamId, projectId, deliverableId, id) =>
-    deliverableComments().findOne({ _id: id, teamId, projectId, deliverableId }),
+  get: (teamId, projectId, id) => deliverableComments().findOne({ _id: id, teamId, projectId }),
   count: (teamId, projectId, deliverableId) =>
     deliverableComments().countDocuments({ teamId, projectId, deliverableId }),
   async insert(doc) {

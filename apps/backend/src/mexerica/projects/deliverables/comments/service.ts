@@ -150,8 +150,9 @@ async function existing(
 ) {
   const deliverable = await writable(deps, actor, projectId, deliverableId)
 
-  if (!(await deps.comments.get(actor.teamId, projectId, deliverableId, commentId)))
-    throw notFound()
+  const doc = await deps.comments.get(actor.teamId, projectId, commentId)
+
+  if (doc?.deliverableId !== deliverableId) throw notFound()
 
   return deliverable
 }
