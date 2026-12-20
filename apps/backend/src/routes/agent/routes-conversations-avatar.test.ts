@@ -227,6 +227,7 @@ test('advertises support for role avatars', async () => {
     mexericaEngineModelList: 1,
     channelReplyFailures: true,
     teamDefaultModel: 1,
+    turnUndo: 1,
   })
 })
 

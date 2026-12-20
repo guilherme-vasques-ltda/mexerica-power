@@ -5,6 +5,8 @@ import type { AgentCredentialOptions } from '../../../api/agent-credential-types
 import type { AgentConversation } from '../../../api/agent-types.ts'
 import type { TeamMember } from '../../../types'
 
+export { matchModels } from '../../../mexerica/mention/modelHint.ts'
+
 /** The `@query` being typed right before the caret, or null when there is none.
  *  An `@` only starts a mention at the start of a line or after whitespace, so
  *  an email address being typed never opens the picker. */
