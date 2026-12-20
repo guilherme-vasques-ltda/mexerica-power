@@ -29,6 +29,9 @@ export type Turn = {
   expiresAt: Date
   state: 'pending' | 'claimed' | 'answered' | 'canceled'
   answerHash?: string
+  noticeAcceptedAt?: Date
+  fetchedAt?: Date
+  answeredAt?: Date
 }
 /** Every hour on the hour from `from` to `to`, every day, in `timeZone`. */
 export type Schedule = { from: number; to: number; timeZone: string }
@@ -83,7 +86,7 @@ export const dueDeletion = (userId: string, session?: ClientSession) =>
       },
       { session, projection: { _id: 1 } },
     )
-export const turnActive = (id: string, epoch: string) => ({
+export const turnActive = (id: string, epoch: string, state?: Turn['state']) => ({
   $anyElementTrue: [
     {
       $map: {
@@ -94,6 +97,7 @@ export const turnActive = (id: string, epoch: string) => ({
             { $eq: ['$$turn.id', id] },
             { $eq: ['$$turn.epoch', epoch] },
             { $gt: ['$$turn.expiresAt', '$$NOW'] },
+            ...(state ? [{ $eq: ['$$turn.state', state] }] : []),
           ],
         },
       },

@@ -23,6 +23,7 @@ test('each provider declares how it wakes; only bell and poll go through the bri
     quota: 'connection',
     privateAddress: ['muse', 'dots'],
     schedule: true,
+    delivery: 1,
     agents: ['capy', 'devin'],
   })
 })
