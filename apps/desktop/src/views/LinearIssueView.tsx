@@ -22,6 +22,7 @@ type Props = {
   refreshKey: number
   onLoaded: (issue: LinearIssueDetail) => void
   onCount: (count: number) => void
+  onOpenTask: (sessionId: string) => void
 }
 
 function fallbackLinearUrl(identifier: string): string {

@@ -26,6 +26,14 @@ Connections are **never** blindly shared with every Bot. For each Bot you contro
 ### Linear for Bots
 Native Linear is on by default; a server administrator can turn it off, and while it is off the older Linear integration keeps working. With native Linear on, each allowed Bot can read issues, comments, teams, projects and cycles, and create issues, labels, comments and project updates. It can also change issue title, description, status, labels, assignee, priority, estimate, due date, parent, cycle or project, relate issues, and link a pull request or the conversation to an issue. Nothing in Linear is deleted. Editing an existing issue, relating issues, linking a pull request or linking the conversation works only in a direct chat with the Bot; creating issues, labels, comments and project updates also works in group chats and automations, marked with who or what asked. A personal Linear account is used only in the direct chat with its owner. A team Linear account needs a turn whose sender can be verified. Per-Bot Linear permissions are **Read**, **Create**, **Comment** and **Edit**; a Bot without a permission does not see the matching actions. The conversation and the issue are linked both ways, and the link opens the Mexerica conversation inside the app.
 
+### Start a Task from a Linear issue
+
+On Desktop, open an issue in Linear and choose **Talk to a Bot**. Use your own Linear sign-in or personal key for the same workspace. Review or edit your request and choose a Project and one of your Bots with permission to read that Linear account. The Task starts private to you even in a shared Project. If you can already open a Task linked to this issue, the app offers to open it instead. Opening or closing the draft does not create anything or change the issue.
+
+**Move the issue when starting** is on by default. When you confirm, Mexerica tries to move an open issue to the team's first in-progress status and assigns it to you only if it has no assignee. It does not reopen closed issues. Turn the option off to leave both the status and assignee unchanged. Changing accounts or losing access before confirming requires opening the draft again. If Linear cannot confirm the change, the Task is still available; check the issue in Linear before changing it manually.
+
+The Bot receives your edited request and the issue reference, not the issue title, description, comments or attachments. It can read the linked issue when you ask in that private Task and its permission still allows it. Starting a Task does not post a comment or an attachment back to Linear. The action is only shown on servers with the new flow and the native Linear integration enabled.
+
 ## Sidebar Plugins Page
 The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.
