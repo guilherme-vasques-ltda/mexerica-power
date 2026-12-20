@@ -40,3 +40,7 @@ test('each credential gets its own lane and every lane shares one ceiling', () =
   expect(mcpSlotKeys()[0]).toEndWith(':anonymous')
   expect(mcpSlotKeys('a'.repeat(43))[0]).toBe(first)
 })
+
+test('with the private address switched off, no provider is offered one', () => {
+  expect(bridgeCapabilities(false).privateAddress).toEqual([])
+})

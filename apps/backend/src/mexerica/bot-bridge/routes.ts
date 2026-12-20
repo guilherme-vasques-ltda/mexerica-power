@@ -108,10 +108,13 @@ export function createBotBridge({
   disabledTeams = [],
   prefix = GROK_BRIDGE_PATH,
   takeSlot = takeMcpSlot,
+  privateAddress = true,
 }: {
   allowed: readonly Scope[]
   global?: boolean
   disabledTeams?: readonly string[]
+  /** Whether the connector also answers at the address that carries its secret. */
+  privateAddress?: boolean
   prefix?: string
   takeSlot?: typeof takeMcpSlot
 }) {
@@ -208,7 +211,11 @@ export function createBotBridge({
   app.post('/k/:secret/mcp', async (c) => {
     const secret = c.req.param('secret')
 
-    if (c.req.path !== `${prefix}/k/${secret}/mcp` || !/^[\w-]{43}$/u.test(secret))
+    if (
+      !privateAddress ||
+      c.req.path !== `${prefix}/k/${secret}/mcp` ||
+      !/^[\w-]{43}$/u.test(secret)
+    )
       return c.body(null, 404)
 
     return serve(c, secret, byAddress)
@@ -262,7 +269,7 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'capabilities') return c.json(bridgeCapabilities())
+      if (op.kind === 'capabilities') return c.json(bridgeCapabilities(privateAddress))
       if (op.kind === 'invite')
         return c.json(await invite(scope, op.name, op.account, op.provider ?? 'grok'))
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))

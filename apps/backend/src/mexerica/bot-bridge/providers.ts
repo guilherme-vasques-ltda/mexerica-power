@@ -33,12 +33,12 @@ export const linkProvider = (link: { provider?: ExternalBotProvider }): External
   link.provider ?? 'grok'
 
 /** What this server announces, so a newer app knows which providers it may offer. */
-export function bridgeCapabilities() {
+export function bridgeCapabilities(privateAddress = true) {
   return {
     providers: bridgeProviderIds.map((id) => ({ id, wake: externalBotProviders[id].wake })),
     quota: 'connection' as const,
     /** Providers whose connector may carry its secret in the address; `rotate` swaps it. */
-    privateAddress: privateAddressProviderIds,
+    privateAddress: privateAddress ? privateAddressProviderIds : [],
     agents: Object.entries(externalBotProviders)
       .filter(([, provider]) => !provider.bridge)
       .map(([id]) => id),
