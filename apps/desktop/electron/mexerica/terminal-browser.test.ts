@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -38,6 +46,7 @@ test('terminalBrowserUrl accepts only plain http and https URLs', () => {
     'ftp://example.com/file',
     'http://example.com/\r\nInjected: yes',
     'http://example.com/\u0000',
+    'http://example.com/\u0085',
     'http://example.com/a b',
     'http://user:pass@example.com/',
     'http://user@example.com/',
@@ -180,6 +189,37 @@ test('server round-trip validates token, URL and rate limit', async () => {
   assert.equal(existsSync(server.dir), false)
 })
 
+test('server rejects malformed requests and keeps running', async () => {
+  const server = startTerminalBrowserServer()
+
+  try {
+    const token = server.register(() => true)
+
+    await server.ready
+    for (const line of ['null', '[]', '42', '"x"', '{}', '{not json']) {
+      assert.deepEqual(JSON.parse(await sendLine(server.socketPath, line)), { ok: false })
+    }
+    const valid = JSON.stringify({ token, url: 'https://example.com/ok' })
+
+    assert.deepEqual(JSON.parse(await sendLine(server.socketPath, valid)), { ok: true })
+  } finally {
+    server.close()
+  }
+})
+
+test('a socket path over the Unix limit fails cleanly', () => {
+  const base = mkdtempSync(path.join(os.tmpdir(), 'mexerica-tb-long-'))
+  const nested = path.join(base, 'x'.repeat(90))
+
+  try {
+    mkdirSync(nested)
+    assert.throws(() => startTerminalBrowserServer(Date.now, nested))
+    assert.deepEqual(readdirSync(nested), [])
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test('the generated helper delivers the URL and prints it, and fails for unknown tokens', async () => {
   const server = startTerminalBrowserServer()
 
@@ -206,6 +246,16 @@ test('the generated helper delivers the URL and prints it, and fails for unknown
 
     assert.equal(unknown.code, 1)
     assert.equal(unknown.stdout, 'http://localhost:3000\n')
+    assert.equal(received.length, 1)
+
+    for (const bad of ['http://localhost:3000/\x1b[31m', 'http://localhost:3000/\x07']) {
+      const silent = await runHelper(server.helperPath, [bad], {
+        MEXERICA_TERMINAL_BROWSER_TOKEN: token,
+      })
+
+      assert.equal(silent.code, 1)
+      assert.equal(silent.stdout, '')
+    }
     assert.equal(received.length, 1)
 
     server.unregister(token)

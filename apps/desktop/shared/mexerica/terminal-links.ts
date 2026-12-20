@@ -3,7 +3,10 @@
 
 const MAX_URL_LENGTH = 4096
 
+const UNICODE_CONTROL = /\p{Cc}/u
+
 const hasControlOrSpace = (value: string) => {
+  if (UNICODE_CONTROL.test(value)) return true
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index)
 

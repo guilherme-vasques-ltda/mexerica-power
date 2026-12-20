@@ -26,7 +26,9 @@ const net = require('node:net')
 const arg = process.argv[2]
 
 if (process.argv.length !== 3) process.exit(2)
-try { fs.writeSync(1, arg + '\\n') } catch {}
+if (/^[\\x21-\\x7e]+$/.test(arg)) {
+  try { fs.writeSync(1, arg + '\\n') } catch {}
+}
 
 const socket = net.connect(${JSON.stringify(socketPath)})
 let buffer = ''
@@ -68,11 +70,19 @@ export type TerminalBrowserServer = {
 }
 
 /** Starts the socket server and writes the helper script into a private temp folder. */
-export function startTerminalBrowserServer(now: () => number = Date.now): TerminalBrowserServer {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-tb-'))
+export function startTerminalBrowserServer(
+  now: () => number = Date.now,
+  tmpBase = os.tmpdir(),
+): TerminalBrowserServer {
+  const dir = mkdtempSync(path.join(tmpBase, 'mexerica-tb-'))
 
   chmodSync(dir, 0o700)
   const socketPath = path.join(dir, 'browser.sock')
+
+  if (Buffer.byteLength(socketPath) > 100) {
+    rmSync(dir, { recursive: true, force: true })
+    throw new Error('The terminal browser socket path is too long.')
+  }
   const openCjs = path.join(dir, 'open.cjs')
   const helperPath = path.join(dir, 'open')
 
@@ -91,6 +101,7 @@ export function startTerminalBrowserServer(now: () => number = Date.now): Termin
     } catch {
       return reply(false)
     }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return reply(false)
     const token = typeof parsed.token === 'string' ? parsed.token : ''
     const onOpen = handlers.get(token)
 
@@ -129,20 +140,25 @@ export function startTerminalBrowserServer(now: () => number = Date.now): Termin
 
     socket.setEncoding('utf8')
     socket.on('data', (chunk: string) => {
-      if (replied) return
-      data += chunk
-      const newline = data.indexOf('\n')
+      try {
+        if (replied) return
+        data += chunk
+        const newline = data.indexOf('\n')
 
-      if (newline === -1) {
-        if (Buffer.byteLength(data) > MAX_LINE_BYTES) {
-          reply(false)
-          socket.destroy()
+        if (newline === -1) {
+          if (Buffer.byteLength(data) > MAX_LINE_BYTES) {
+            reply(false)
+            socket.destroy()
+          }
+
+          return
         }
-
-        return
+        if (Buffer.byteLength(data.slice(0, newline)) > MAX_LINE_BYTES) return reply(false)
+        handle(data.slice(0, newline), reply)
+      } catch {
+        reply(false)
+        socket.destroy()
       }
-      if (Buffer.byteLength(data.slice(0, newline)) > MAX_LINE_BYTES) return reply(false)
-      handle(data.slice(0, newline), reply)
     })
     socket.on('error', () => {
       replied = true
