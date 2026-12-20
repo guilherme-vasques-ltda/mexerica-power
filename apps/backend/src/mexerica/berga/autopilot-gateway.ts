@@ -16,6 +16,20 @@ import type { Scope } from './proposal-store'
 
 const MAX_TOKENS = 512
 
+/** IA do Mexerica answered, so the call was paid, but the answer cannot be used. */
+export class GatewayUnusableError extends Error {
+  constructor() {
+    super('IA do Mexerica returned an unusable answer')
+  }
+}
+
+/** Any gateway failure means "try the runtime", except an answer already paid for. */
+export function gatewayOrNull(error: unknown): null {
+  if (error instanceof GatewayUnusableError) throw error
+
+  return null
+}
+
 export type GatewayClassifyDeps = {
   settings: AiGatewaySettings
   store: AiGatewayStore
@@ -23,9 +37,13 @@ export type GatewayClassifyDeps = {
   plan: (teamId: string) => Promise<string>
   fetch?: typeof fetch
   meter?: typeof meterAiUsage
+  /** A specific IA do Mexerica route; the first one when absent. */
+  routeId?: string
+  /** An answer that arrived but cannot be used is an error, never a reason to ask another engine. */
+  strict?: boolean
 }
 
-async function readTeamPlan(teamId: string): Promise<string> {
+export async function readTeamPlan(teamId: string): Promise<string> {
   if (!ObjectId.isValid(teamId)) return 'free'
   const team = (await teams().findOne(
     { _id: new ObjectId(teamId) },
@@ -62,7 +80,9 @@ export async function completeViaMexericaAi(
   overrides: Partial<GatewayClassifyDeps> = {},
 ): Promise<string | null> {
   const settings = overrides.settings ?? config.mexericaAiGateway
-  const route = settings.routes[0]
+  const route = overrides.routeId
+    ? settings.routes.find((entry) => entry.id === overrides.routeId)
+    : settings.routes[0]
 
   if (!settings.enabled || !route) return null
   const isAllowed = overrides.allowed ?? mexericaAiAllowed(settings.allowedUsers)
@@ -91,7 +111,11 @@ export async function completeViaMexericaAi(
     meter: overrides.meter ?? meterAiUsage,
   })
 
-  return readCompletionText(response)
+  const text = await readCompletionText(response)
+
+  if (text === null && response.ok && overrides.strict) throw new GatewayUnusableError()
+
+  return text
 }
 
 const LOGIN_REQUIRED_ERROR = {

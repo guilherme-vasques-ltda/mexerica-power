@@ -24,12 +24,13 @@ export function creationRuntimes(
   owner: ThisComputer,
   bot: boolean,
   saved?: string,
+  primary: ReadonlySet<string> = new Set(),
 ) {
   const pinned =
     Boolean(saved?.includes('_mexerica-engine_')) ||
     catalog.some((row) => row.id === saved && row.provider === ENGINE)
   const options = catalog.filter((row) => {
-    if (row.provider !== ENGINE) return !bot || !pinned
+    if (row.provider !== ENGINE) return true
     const engine = row.local?.engine
 
     if (engine?.vps) return bot && availableVps(row, owner?.userId)
@@ -38,15 +39,37 @@ export function creationRuntimes(
       bot &&
       engine?.origin === 'embedded' &&
       ownComputer(row, owner) &&
-      (saved ? row.id === saved : !engine.sourceInstanceId)
+      (row.id === saved || !engine.sourceInstanceId || primary.has(row.id))
     )
   })
 
   // Tasks can still pick another runtime explicitly.
   // A VPS is picked separately for each Bot. Never infer consent from an earlier choice.
-  const candidates = options.filter((row) => !row.local?.engine?.vps)
+  const candidates = options.filter(
+    (row) =>
+      !row.local?.engine?.vps && (pinned ? row.id === saved : !saved || row.provider !== ENGINE),
+  )
 
-  return { options, candidates: pinned && !bot ? [] : candidates }
+  return { options, candidates }
+}
+
+export function preferredBotRuntimes(
+  candidates: RuntimeInstance[],
+  saved: string | undefined,
+  owner: ThisComputer,
+) {
+  if (candidates.some((row) => row.id === saved && usable(row) && !row.deletion)) return candidates
+  const embedded = candidates.filter(
+    (row) =>
+      row.provider === ENGINE &&
+      ownComputer(row, owner) &&
+      row.local?.online === true &&
+      row.local.signedIn === true &&
+      !row.deletion &&
+      usable(row),
+  )
+
+  return embedded.length ? embedded : candidates
 }
 
 const resolveDefault = (teamId: string, sourceId: string, model?: string) =>
@@ -76,16 +99,9 @@ export async function newBotBinding(
 
     return binding(target)
   }
-  const direct = source.provider === ENGINE
-  const cardCandidate =
-    source.provider === 'opencode' &&
-    source.local?.engine?.origin === 'external' &&
-    ownComputer(source, owner)
-  const target = direct || cardCandidate ? await resolve(teamId, source.id, model) : null
+  if (source.provider !== ENGINE) return binding(source)
 
-  if (!target && !direct) return binding(source)
-
-  return checkedBinding(target, source, owner)
+  return checkedBinding(await resolve(teamId, source.id, model), source, owner)
 }
 
 function checkedBinding(
@@ -105,12 +121,7 @@ function checkedBinding(
   ) {
     throw new Error(t('Engine unavailable'))
   }
-  const matches =
-    source.provider === ENGINE
-      ? target.id === source.id
-      : target.local.engine.sourceInstanceId === (source.local?.instanceId ?? 'default')
-
-  if (!matches) throw new Error(t('Engine unavailable'))
+  if (target.id !== source.id) throw new Error(t('Engine unavailable'))
 
   return binding(target)
 }

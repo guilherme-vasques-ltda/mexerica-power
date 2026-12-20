@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">Konversation umbenennen</string>
+    <string name="mx_tool_list_recent_conversations">Liste aktuelle Gespräche auf</string>
+    <string name="mx_tool_read_conversation">Gespräch lesen</string>
+    <string name="mx_tool_update_self">Aktualisiere dieses Bot</string>
+    <string name="mx_tool_create_bot">Erstelle ein Bot</string>
+    <string name="mx_tool_transcribe_media">Transkribiere Audio oder Video</string>
+    <string name="mx_tool_translate_text">Text übersetzen</string>
+    <string name="mx_tool_render_ui">Zeige einen visuellen Block an</string>
+    <string name="mx_step_naming_this_task">Benenne diese Aufgabe</string>
+    <string name="mx_tool_failed">%1$s ist fehlgeschlagen</string>
+</resources>

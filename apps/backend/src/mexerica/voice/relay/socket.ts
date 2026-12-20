@@ -1,4 +1,3 @@
-import { bodyLimit } from 'hono/body-limit'
 import { upgradeWebSocket } from 'hono/bun'
 import { createMiddleware } from 'hono/factory'
 
@@ -8,6 +7,8 @@ import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 
+import { withDelegateCard } from './berga-delegate-voice'
+import { bergaDriveOfCall } from './berga-drive-call'
 import { RelayCall } from './call'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
@@ -18,11 +19,14 @@ import { guarded } from './chat'
 import { LiveOperator } from './operator'
 import { defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
+  callBodyLimit,
   callRequest,
   endReasonOf,
   geminiOperatorInstructions,
   instructions,
   operatorInstructions,
+  relayProvider,
+  relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
@@ -42,22 +46,10 @@ import type { WSContext } from 'hono/ws'
 /** Live calls one person may open per hour, each billed to their own key. */
 export const VOICE_RELAY_CALLS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
-const CALL_REQUEST_MAX_BYTES = 4 * 1024
 
 export type { RelayDeps } from './relay-deps'
 
-const callBodyLimit = bodyLimit({
-  maxSize: CALL_REQUEST_MAX_BYTES,
-  onError: () => {
-    throw new AppError(413, 'payload_too_large', 'The call request is too large')
-  },
-})
-
-/**
- * Live calls carried by the server: `POST /relay/calls` keeps a place and `GET
- * /relay/calls/:id/socket` connects the app to it. Mounted behind the voice routes' sign-in and
- * consent checks; an account being deleted is refused on both. The key stays on the server.
- */
+/** Reserves calls and upgrades sockets behind sign-in, consent and deletion checks. */
 export function mountRelayRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   settings: MexericaVoiceSettings,
@@ -90,14 +82,17 @@ export function mountRelayRoutes(
     return stored
   }
 
-  mountGeminiTerms(app, relayOn, relay.terms)
-  mountGeminiBot(app, relayOn, relay.geminiBot, settings.geminiBot === true)
+  const providers = () => voiceCapabilities(settings, deps.implemented)?.relay?.providers ?? []
+
+  const geminiOn = relayProviderGate('google', providers, relayOn)
+
+  mountGeminiTerms(app, geminiOn, relay.terms)
+  mountGeminiBot(app, geminiOn, relay.geminiBot, settings.geminiBot === true)
   app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
     const userId = c.get('userId')
-    const offered = voiceCapabilities(settings, deps.implemented, deps.now())?.relay?.providers
-    const choice = callRequest(await c.req.json().catch(() => null), offered ?? [], {
+    const choice = callRequest(await c.req.json().catch(() => null), providers(), {
       seconds: settings.silenceSeconds,
       maxSeconds: settings.silenceMaxSeconds,
     })
@@ -139,6 +134,7 @@ export function mountRelayRoutes(
 
     if (!ticket) throw new AppError(404, 'voice_call_not_found', 'This call is not open')
     try {
+      relayProvider(ticket.provider, providers())
       await relay.conversation(c, ticket.sessionId, ticket)
       const stored = await savedKey(userId, ticket.provider)
       const key = deps.sealer.open(stored.secret)
@@ -190,10 +186,13 @@ export function mountRelayRoutes(
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
+    const drive = bergaDriveOfCall(ticket, settings, { ...relay, store: deps.drive, now: deps.now })
     const operator =
       !gemini || ticket.bot
         ? new LiveOperator({
-            chat: guarded(relay.chat(ticket), mayUse, () => call?.end('consent')),
+            chat: guarded(withDelegateCard(relay.chat(ticket), ticket), mayUse, () =>
+              call?.end('consent'),
+            ),
             router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
             // Gemini gives no word times: a request needs no proven end, and voice allows no card.
             ...(gemini ? { wordTimes: false as const } : {}),
@@ -259,6 +258,7 @@ export function mountRelayRoutes(
             releaseSignIn()
             releaseLive()
             operator?.close()
+            void drive.end()
             slots.release(ticket.id)
             relay.log({
               ...summary,
@@ -278,7 +278,7 @@ export function mountRelayRoutes(
         void allowed().then(
           (ok) => {
             if (!ok) call?.end('consent')
-            else if (!over) void call?.open()
+            else if (!over) void drive.take().then(() => (over ? undefined : call?.open()))
           },
           () => call?.end('consent'),
         )

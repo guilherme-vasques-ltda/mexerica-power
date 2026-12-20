@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Bóveda rehegua</string>
+    <string name="vault_intro">Eñongatu secretos umi tembiporu emoneĩva añónte ikatu omoñe’ẽ.</string>
+    <string name="vault_load_failed">Ndaikatúi okargá nde bóveda.</string>
+    <string name="vault_failed">Oiko peteĩ javy. Eha’ã jey.</string>
+    <string name="vault_changed">Oñemoambue ambue tembiporúpe. Eha’ã jey.</string>
+    <string name="vault_unlock">Eipe’a Bóveda</string>
+    <string name="vault_set_up">Emboheko ko teléfono</string>
+    <string name="vault_set_up_body">Emoĩ ko teléfono Bóveda-pe.</string>
+    <string name="vault_needs_lock">Emboheko bloqueo pantalla eiporu hag̃ua Bóveda.</string>
+    <string name="vault_devices">Tembiporukuéra</string>
+    <string name="vault_this_device">%1$s (ko teléfono)</string>
+    <string name="vault_waiting">Oha’arõvo aprobación</string>
+    <string name="vault_waiting_note">Emoneĩ ko teléfono peteĩ tembiporu Bóveda-pe oĩvagui.</string>
+    <string name="vault_approve">Omoneĩ</string>
+    <string name="vault_approve_title">Omonéî %1$s?</string>
+    <string name="vault_approve_body">Emoneĩ ko código ojoajúramo ambue tembiporu ndive:\n\n%1$s</string>
+    <string name="vault_remove">Ojepe’a</string>
+    <string name="vault_remove_title">¿Eipe\'a %1$s nde bóveda-gui?</string>
+    <string name="vault_remove_body">Ndojagarravéima elementos pyahu.</string>
+    <string name="vault_items">Umi mba’e</string>
+    <string name="vault_empty">Nde bóveda oĩ nandi.</string>
+    <string name="vault_shared_with">Oñemboja\'o %1$s ndive.</string>
+    <string name="vault_add">Emoĩ elemento</string>
+    <string name="vault_edit">Omohenda</string>
+    <string name="vault_save">Oñongatu</string>
+    <string name="vault_show">Ohechauka</string>
+    <string name="vault_hide">Oñomi</string>
+    <string name="vault_copy">Kopia rehegua</string>
+    <string name="vault_delete">Ombogue</string>
+    <string name="vault_delete_title">¿Ombogue %1$s?</string>
+    <string name="vault_delete_body">Opaite tembipuru operde upéva. Péva ndaikatúi ojedesatina.</string>
+    <string name="vault_name">Téra</string>
+    <string name="vault_name_rules">Tai, papapy, “.”, “_” térã “-”, 128 peve.</string>
+    <string name="vault_value">Valor rehegua</string>
+    <string name="vault_too_large">64 KiB peve.</string>
+    <string name="vault_key_lost">Clave ko teléfono-pe ndoikovéima. Eipe’a ha emboheko jey.</string>
+    <string name="vault_backend_old">Ne Nuphos servidor nomoneĩri gueteri ñemoĩ teléfono-gui.</string>
+</resources>

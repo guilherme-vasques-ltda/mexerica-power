@@ -24,7 +24,7 @@ const ConnectorInfoView = lazy(() =>
 )
 
 const ignoreCount = () => {
-  // The dialog has no toolbar to show the list's row count on.
+  // The page shows no toolbar count for the list.
 }
 
 export function ConnectorsDialogContent({
@@ -98,7 +98,7 @@ export function ConnectorsDialogContent({
       onFilterChange={onFilterChange}
       addIntegrationOpen={shown.addIntegrationOpen}
       onAddIntegrationOpenChange={(addIntegrationOpen) => updateDialog({ addIntegrationOpen })}
-      slackBindRequested={ws.connectorsDialog !== null && ws.slackBindRequested}
+      slackBindRequested={ws.slackBindRequested}
       onOpenAgentChat={onOpenAgentChat}
       onOpenSettingsSection={onOpenSettingsSection}
       onOpenConnectorInfo={setDetail}

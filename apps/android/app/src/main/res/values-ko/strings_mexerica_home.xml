@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">검색</string>
     <string name="mexerica_home_tabs">기본 탭</string>
     <string name="mexerica_home_new_section">새 세션</string>
-    <string name="mexerica_home_no_section">세션 없음</string>
+    <string name="mexerica_home_no_section">내 봇</string>
     <string name="mexerica_home_hint">봇을 길게 눌러 세션으로 끌어 놓으세요. 세션 이름을 탭하면 열거나 닫을 수 있어요</string>
     <string name="mexerica_home_hint_dismiss">팁 숨기기</string>
     <string name="mexerica_home_section_open">열기</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">세션 이름 변경</string>
     <string name="mexerica_home_delete">삭제</string>
     <string name="mexerica_home_delete_title">%1$s 세션을 삭제할까요?</string>
-    <string name="mexerica_home_delete_body">봇은 세션 없음으로 돌아가요. 삭제되는 봇은 없어요</string>
+    <string name="mexerica_home_delete_body">봇은 내 봇으로 돌아가요. 삭제되는 봇은 없어요</string>
     <string name="mexerica_home_section_name">이름</string>
     <string name="mexerica_home_section_placeholder">예: 상점, 고객, 개인</string>
     <string name="mexerica_home_create">만들기</string>

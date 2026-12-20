@@ -1,0 +1,216 @@
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+
+import { PROJECT_FOLDERS_TEAM_DATA } from '../team-data/projects-data'
+
+import { keepFoldersOfViewers, projectFolders } from './folders'
+import { createProjectRoutes } from './routes'
+import { mongoProjectStore, projects } from './store'
+
+import type { ProjectDoc } from './schema'
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const database = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId().toHexString()
+const ana = new ObjectId().toHexString()
+const bia = new ObjectId().toHexString()
+const at = new Date('2026-12-19T18:00:00Z')
+const notebook = 'a'.repeat(32)
+const desktop = 'b'.repeat(32)
+
+function project(over: Partial<ProjectDoc> = {}): ProjectDoc {
+  return {
+    _id: randomUUID(),
+    teamId: team,
+    name: 'Loja',
+    folder: `loja-${randomUUID().slice(0, 8)}`,
+    repos: [
+      { fullName: 'acme/site', branch: 'main' },
+      { fullName: 'acme/api', branch: 'main' },
+    ],
+    instructions: '',
+    visibility: 'team',
+    memberIds: [],
+    createdBy: ana,
+    revision: 1,
+    createdAt: at,
+    updatedAt: at,
+    ...over,
+  }
+}
+
+type Who = { userId: string; cli?: 'agent' | 'personal' }
+
+function harness(on = true) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  let who: Who = { userId: ana }
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('teamId', team)
+    c.set('userId', who.userId)
+    c.set('teamRole', 'EDITOR')
+    if (who.cli) c.set('cliToken', { id: 't1', kind: who.cli, name: 'cli' })
+    await next()
+  })
+  app.route(
+    '/',
+    createProjectRoutes({
+      memberIds: async () => [ana, bia],
+      now: () => at,
+      notes: () => false,
+      area: () => false,
+      management: () => on,
+    }),
+  )
+  const call = (method: string, path: string, body?: unknown) =>
+    app.request(path, {
+      method,
+      ...(body === undefined
+        ? {}
+        : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
+    })
+
+  return {
+    call,
+    as: (next: Who) => {
+      who = next
+    },
+  }
+}
+
+const report = {
+  label: 'Notebook da Ana',
+  folder: 'chosen',
+  repos: [
+    { fullName: 'acme/site', state: 'ready' },
+    { fullName: 'acme/api', state: 'missing' },
+  ],
+}
+
+describe.skipIf(!database)('Projects • folders on each computer', () => {
+  const open = project()
+  const hidden = project({ visibility: 'private', createdBy: bia })
+
+  beforeAll(async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+      throw new Error('Use an isolated test database')
+    await connectDb()
+    for (const doc of [open, hidden]) await mongoProjectStore.insert(doc)
+  })
+  beforeEach(async () => {
+    await projectFolders().deleteMany({ teamId: team })
+  })
+  afterAll(async () => {
+    await projects().deleteMany({ teamId: team })
+    await projectFolders().deleteMany({ teamId: team })
+    await closeDb()
+  })
+
+  test('each computer reports its own state; a person reads only their own computers', async () => {
+    const { call, as } = harness()
+
+    expect((await call('PUT', `/${open._id}/folders/${notebook}`, report)).status).toBe(200)
+    await call('PUT', `/${open._id}/folders/${desktop}`, {
+      ...report,
+      label: 'Mesa',
+      folder: 'moved',
+    })
+    await call('PUT', `/${open._id}/folders/${notebook}`, { ...report, label: 'Notebook' })
+    const read = (await (await call('GET', `/${open._id}/folders`)).json()) as {
+      computers: { device: string; label: string; folder: string; repos: unknown[] }[]
+    }
+
+    expect(read.computers.map((item) => [item.device, item.label, item.folder])).toEqual([
+      [notebook, 'Notebook', 'chosen'],
+      [desktop, 'Mesa', 'moved'],
+    ])
+    expect(read.computers[0]?.repos).toEqual(report.repos)
+    expect(Object.keys(read.computers[0] ?? {}).sort((a, b) => a.localeCompare(b))).toEqual([
+      'device',
+      'folder',
+      'label',
+      'repos',
+      'updatedAt',
+    ])
+    as({ userId: bia })
+    expect(await (await call('GET', `/${open._id}/folders`)).json()).toEqual({ computers: [] })
+  })
+
+  test('repositories not in the project are dropped, and a path never fits', async () => {
+    const { call } = harness()
+    const saved = await call('PUT', `/${open._id}/folders/${notebook}`, {
+      ...report,
+      repos: [...report.repos, { fullName: 'other/secret', state: 'ready' }],
+    })
+
+    expect(((await saved.json()) as { repos: unknown[] }).repos).toEqual(report.repos)
+    for (const bad of [
+      { ...report, path: '/Users/ana/loja' },
+      { ...report, repos: [{ fullName: '/Users/ana/loja', state: 'ready' }] },
+      { ...report, folder: 'somewhere' },
+      { ...report, label: '' },
+    ])
+      expect((await call('PUT', `/${open._id}/folders/${notebook}`, bad)).status).toBe(400)
+    expect((await call('PUT', `/${open._id}/folders/not-a-ref`, report)).status).toBe(400)
+  })
+
+  test('a project the person does not see answers as missing, and nothing is kept', async () => {
+    const { call } = harness()
+
+    expect((await call('PUT', `/${hidden._id}/folders/${notebook}`, report)).status).toBe(404)
+    expect((await call('GET', `/${hidden._id}/folders`)).status).toBe(404)
+    expect(await projectFolders().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('off, or from an agent, every folder route is refused', async () => {
+    const off = harness(false)
+
+    expect((await off.call('GET', `/${open._id}/folders`)).status).toBe(404)
+    const { call, as } = harness()
+
+    as({ userId: ana, cli: 'agent' })
+    expect((await call('PUT', `/${open._id}/folders/${notebook}`, report)).status).toBe(403)
+  })
+
+  test('forgetting a computer, losing sight of the project and deleting it clear the states', async () => {
+    const { call, as } = harness()
+    const shared = project({ visibility: 'members', memberIds: [bia] })
+
+    await mongoProjectStore.insert(shared)
+    await call('PUT', `/${shared._id}/folders/${notebook}`, report)
+    await call('PUT', `/${shared._id}/folders/${desktop}`, report)
+    expect((await call('DELETE', `/${shared._id}/folders/${desktop}`)).status).toBe(204)
+    as({ userId: bia })
+    await call('PUT', `/${shared._id}/folders/${notebook}`, report)
+    expect(await projectFolders().countDocuments({ projectId: shared._id })).toBe(2)
+    await keepFoldersOfViewers({ ...shared, memberIds: [] })
+    expect(
+      (await projectFolders().find({ projectId: shared._id }).toArray()).map((doc) => doc.userId),
+    ).toEqual([ana])
+    as({ userId: ana })
+    expect((await call('DELETE', `/${shared._id}`)).status).toBe(204)
+    expect(await projectFolders().countDocuments({ projectId: shared._id })).toBe(0)
+  })
+
+  test('the registry erases them by account and by team', async () => {
+    const { call, as } = harness()
+
+    await call('PUT', `/${open._id}/folders/${notebook}`, report)
+    as({ userId: bia })
+    await call('PUT', `/${open._id}/folders/${notebook}`, report)
+    await PROJECT_FOLDERS_TEAM_DATA.eraseAccount?.(ana)
+    expect(
+      (await projectFolders().find({ teamId: team }).toArray()).map((doc) => doc.userId),
+    ).toEqual([bia])
+    await PROJECT_FOLDERS_TEAM_DATA.eraseTeam?.(team)
+    expect(await projectFolders().countDocuments({ teamId: team })).toBe(0)
+  })
+})

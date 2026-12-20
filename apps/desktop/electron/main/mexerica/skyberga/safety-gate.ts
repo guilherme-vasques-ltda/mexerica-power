@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- The own-app page check sits with the other browser checks. */
 import {
   canCapture,
   isActionIntent,
@@ -21,9 +22,9 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
-
+import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
 import type { LivePointPaste } from './point-reply.ts'
+export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
 const ALLOWED = Object.freeze({ kind: 'allowed' } as const)
 const DENIED = Object.freeze({ kind: 'policy_denied', status: 403 } as const)
@@ -128,6 +129,8 @@ export type SafetyDependencies = {
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
+  /** The page a browser window shows, from the supervised browser only; null when unproven. */
+  browserPage?: (surface: Surface) => string | null
   hadSurfaceRead: (grant: SkybergaGrant, turnId: string) => boolean
   /** A trusted, single-use grant for these exact bytes and turn. */
   consumeExecApproval: (grant: SkybergaGrant, turnId: string, command: string) => boolean
@@ -150,10 +153,13 @@ export class SafetyGate {
   constructor(deps: SafetyDependencies) {
     this.deps = deps
   }
-
   private restricted(surface: Surface) {
     return {
       systemForbidden:
+        isOwnSurface(
+          surface,
+          isBrowserApp(surface) ? this.deps.browserPage?.(surface) : undefined,
+        ) ||
         surface.category !== 'ordinary' ||
         matchesProtectedApp(systemApps, surface) ||
         matchesProtectedApp(this.deps.mandatoryApps?.() ?? [], surface) ||
@@ -245,7 +251,8 @@ export class SafetyGate {
         return DENIED
       if (
         value.browser &&
-        (bank.test(normalize(new URL(value.browser.url).hostname.replaceAll('.', ' '))) ||
+        (isOwnWebPage(value.browser.url) ||
+          bank.test(normalize(new URL(value.browser.url).hostname.replaceAll('.', ' '))) ||
           !this.deps.browserAllowed(value.browser, value.grant, surface.windowId))
       )
         return DENIED

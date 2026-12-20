@@ -72,7 +72,7 @@ test('the chip names Gemini and OpenAI by their short name, and in full for a sc
     assert.deepEqual(jevOf(snapshots[source], pt), {
       icon: SOURCE_COPY[source].icon,
       label: NAME[source],
-      name: `Origem do Jev: ${NAME[source]} Decisions`,
+      name: `Decisões rápidas: ${source === 'gemini' ? 'Google Gemini' : 'OpenAI'}`,
       failing: false,
     })
     for (const failed of ['missing', 'offline'] as const) {
@@ -113,7 +113,7 @@ test('each of the eight new errors has its own words, in both languages, and mov
       assert.ok(copy.actions.includes('openSettings'), `${code}: the way out is in Settings`)
       assert.ok(!copy.actions.includes('resume'))
     }
-  assert.equal(SKY_PT_BR['Gemini Decisions has no key'], 'O Gemini Decisions está sem chave')
+  assert.equal(SKY_PT_BR['Gemini Decisions has no key'], 'Falta a chave do Google')
   assert.equal(SKY_PT_BR['OpenAI refused the key'], 'A OpenAI recusou a chave')
   assert.equal(
     SKY_PT_BR['I did not switch to another source: that choice is yours alone.'],
@@ -123,10 +123,10 @@ test('each of the eight new errors has its own words, in both languages, and mov
 
 test('the panel of each 1.3 fixture: the error is said by name, and the chip stays the chosen one', () => {
   const titles = {
-    gemini_missing: 'O Gemini Decisions está sem chave',
-    openai_missing: 'O OpenAI Decisions está sem chave',
-    gemini_offline: 'O Gemini Decisions não está respondendo',
-    openai_offline: 'O OpenAI Decisions não está respondendo',
+    gemini_missing: 'Falta a chave do Google',
+    openai_missing: 'Falta a chave da OpenAI',
+    gemini_offline: 'O Google Gemini não está respondendo',
+    openai_offline: 'A OpenAI não está respondendo',
   } as const
 
   for (const [name, title] of Object.entries(titles) as [keyof typeof titles, string][]) {
@@ -261,7 +261,7 @@ test('only the chosen source is ever in use, and only when it has all it needs',
   assert.equal(gone.tone, 'warning')
   assert.equal(
     gone.line,
-    'Você escolheu Gemini Decisions, mas a chave salva no Mexerica não está mais lá. Nenhuma outra origem entra no lugar.',
+    'Você escolheu Google Gemini, mas a chave salva no Mexerica não está mais lá. Nenhuma outra origem entra no lugar.',
   )
   for (const availability of ['missing_key', 'invalid_key', 'offline'] as const) {
     const settings = chosen('openai', { openaiKeySaved: true })
@@ -276,7 +276,7 @@ test('the fixtures of the older contracts still read the same', () => {
   assert.equal(jevOf(skybergaFixtures.byok_ready as SessionSnapshot, pt).label, 'TypeSafe')
   assert.equal(
     jevOf(skybergaFixtures.byok_ready as SessionSnapshot, pt).name,
-    'Origem do Jev: Chave TypeSafe',
+    'Decisões rápidas: Chave da TypeSafe',
   )
 })
 

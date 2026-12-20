@@ -174,7 +174,31 @@ export async function checkWithKey(
   }
 }
 
-export async function compatibleModels(response: Response, key: string) {
+// Mexerica: what a model makes, when the list says it (OpenRouter's output_modalities).
+// Text is the default, so only the other kinds are kept.
+function outputKinds(
+  rows: { id?: unknown; architecture?: { output_modalities?: unknown } }[] | undefined,
+  ids: Set<string>,
+) {
+  const kinds: Record<string, 'image' | 'video' | 'audio'> = {}
+
+  for (const row of rows ?? []) {
+    const made = row?.architecture?.output_modalities
+
+    if (typeof row?.id !== 'string' || !ids.has(row.id) || !Array.isArray(made)) continue
+    if (made.includes('video')) kinds[row.id] = 'video'
+    else if (made.includes('image')) kinds[row.id] = 'image'
+    else if (made.includes('audio') && !made.includes('text')) kinds[row.id] = 'audio'
+  }
+
+  return kinds
+}
+
+export async function compatibleModels(
+  response: Response,
+  key: string,
+  format?: 'opencode' | 'workers' | 'google' | 'bedrock' | 'impossibl' | 'concentrate',
+) {
   if (!response.body) return null
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -188,25 +212,75 @@ export async function compatibleModels(response: Response, key: string) {
     const value = chunk.value as Uint8Array
 
     size += value.length
-    if (size > 1024 * 1024) {
+    if (size > (format === 'concentrate' ? 4 : 1) * 1024 * 1024) {
       await reader.cancel()
 
       return null
     }
     body += decoder.decode(value, { stream: true })
   }
-  const { data, has_more, next } = JSON.parse(body + decoder.decode()) as {
-    data?: { id?: unknown }[]
+  const {
+    data,
+    result,
+    models: gemini,
+    has_more,
+    next,
+    nextPageToken,
+  } = JSON.parse(body + decoder.decode()) as {
+    data?: {
+      id?: unknown
+      api?: unknown
+      owned_by?: unknown
+      endpoints?: unknown
+      architecture?: { output_modalities?: unknown }
+    }[]
+    result?: { name?: unknown; task?: { name?: unknown } }[]
+    models?: { name?: unknown; supportedGenerationMethods?: string[] }[]
     has_more?: unknown
     next?: unknown
+    nextPageToken?: unknown
   }
 
-  if (!Array.isArray(data)) return null
+  const catalog = format === 'workers' ? result : format === 'google' ? gemini : data
+
+  if (!Array.isArray(catalog)) return null
+  const ids =
+    format === 'workers'
+      ? result?.filter((row) => row?.task?.name === 'Text Generation').map((row) => row.name)
+      : format === 'google'
+        ? gemini
+            ?.filter(
+              (row) =>
+                Array.isArray(row?.supportedGenerationMethods) &&
+                row.supportedGenerationMethods.includes('generateContent'),
+            )
+            .map((row) =>
+              typeof row.name === 'string' ? row.name.replace(/^models\//u, '') : undefined,
+            )
+        : data
+            ?.filter((row) => {
+              const api = row?.api
+              const id = row?.id
+
+              if (format === 'bedrock')
+                return (
+                  row?.owned_by !== 'openai' &&
+                  !(typeof id === 'string' && /^(?:openai\.|gpt-)/iu.test(id))
+                )
+              if (format === 'impossibl')
+                return (
+                  Array.isArray(row?.endpoints) && row.endpoints.includes('/v1/chat/completions')
+                )
+
+              return (
+                format !== 'opencode' ||
+                (typeof api === 'object' && api !== null && Object.hasOwn(api, 'chat-completions'))
+              )
+            })
+            .map((row) => row?.id)
   const models = new Set<string>()
 
-  for (const item of data) {
-    const id = item?.id
-
+  for (const id of ids ?? []) {
     if (
       typeof id === 'string' &&
       /^[\w.:/@[\]-]{1,200}$/u.test(id) &&
@@ -215,5 +289,9 @@ export async function compatibleModels(response: Response, key: string) {
       models.add(id)
   }
 
-  return { ids: models, partial: has_more === true || Boolean(next) }
+  return {
+    ids: models,
+    kinds: outputKinds(format === 'workers' || format === 'google' ? undefined : data, models),
+    partial: has_more === true || Boolean(next) || Boolean(nextPageToken),
+  }
 }

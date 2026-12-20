@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_berga_needs_computer">चैट करने के लिए एक कंप्यूटर की आवश्यकता है</string>
+    <string name="mexerica_berga_delegates">प्रतिनिधि आपके Bots पर काम करते हैं</string>
+    <string name="mexerica_berga_chat">Berga के साथ चैट करें</string>
+    <string name="mexerica_berga_handoff_approved">हैंडऑफ़ स्वीकृत</string>
+    <string name="mexerica_berga_bot_created">Bot बनाया गया</string>
+    <string name="mexerica_berga_create_title">%1$s बनाएं?</string>
+    <string name="mexerica_berga_create_body">Bot बिना किसी कनेक्शन के बनाया गया है। आप इसकी सेटिंग में यह चुनते हैं कि यह बाद में किस स्तर तक पहुंच सकता है।</string>
+    <string name="mexerica_berga_cancel">रद्द करें</string>
+    <string name="mexerica_berga_create_bot">Bot बनाएं</string>
+    <string name="mexerica_berga_needs_computer_title">Berga को एक कंप्यूटर की आवश्यकता है</string>
+    <string name="mexerica_berga_open_failed">Berga नहीं खुल सका</string>
+    <string name="mexerica_berga_answer_failed">प्रस्ताव का उत्तर नहीं दे सका</string>
+    <string name="mexerica_berga_ok">ठीक है</string>
+    <string name="mexerica_berga_proposals">प्रस्ताव</string>
+    <string name="mexerica_berga_handoff_kind">Bots के बीच हैंडऑफ़</string>
+    <string name="mexerica_berga_specialist_kind">नये विशेषज्ञ</string>
+    <string name="mexerica_berga_pass_to">%1$s को पास करें</string>
+    <string name="mexerica_berga_approve_handoff">हैंडऑफ़ स्वीकृत करें</string>
+    <string name="mexerica_berga_create_without">बिना कनेक्शन के बनाएं</string>
+    <string name="mexerica_berga_not_now">अभी नहीं</string>
+    <string name="mexerica_berga_open_origin">मूल वार्तालाप खोलें</string>
+    <string name="mexerica_berga_needs_you">आपकी जरूरत है</string>
+    <string name="mexerica_berga_untitled">शीर्षकहीन</string>
+    <string name="mexerica_berga_open">खुला</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="one">%1$d अनुरोध आपके निर्णय की प्रतीक्षा में है</item>
+        <item quantity="other">%1$d अनुरोध आपके निर्णय की प्रतीक्षा में हैं</item>
+    </plurals>
+    <string name="mexerica_berga_orders">अनुरोध</string>
+    <string name="mexerica_berga_delegated">सौंपे गए अनुरोध</string>
+    <string name="mexerica_berga_permissions">अगले चरण हर Bot की मौजूदा अनुमतियों से चलेंगे। आगे बढ़ना किसी कार्रवाई की मंज़ूरी नहीं है।</string>
+    <string name="mexerica_berga_final">रद्द करना अंतिम है। पूरा काम सुरक्षित रहता है।</string>
+    <string name="mexerica_berga_progress">प्रगति पर है</string>
+    <string name="mexerica_berga_pausing">रुकना</string>
+    <string name="mexerica_berga_paused">रुका हुआ</string>
+    <string name="mexerica_berga_steps">कदम</string>
+    <string name="mexerica_berga_pending">लंबित</string>
+    <string name="mexerica_berga_starting">प्रारंभ</string>
+    <string name="mexerica_berga_running">चल रहा है</string>
+    <string name="mexerica_berga_waiting_step">इंतज़ार कर रहा हूँ</string>
+    <string name="mexerica_berga_uncertain">पुष्टि करने के लिए स्थिति</string>
+    <string name="mexerica_berga_hold">अगले कदम अभी रुके हुए हैं. पहले से भेजे गए चरण जारी रह सकते हैं.</string>
+    <string name="mexerica_berga_saved">प्रगति सहेजी गई.</string>
+    <string name="mexerica_berga_result">परिणाम प्राप्त करने के लिए फिर से शुरू करें.</string>
+    <string name="mexerica_berga_sent">सभी चरण पहले ही भेज दिए गए हैं.</string>
+    <string name="mexerica_berga_pause">अगले चरण रोकें</string>
+    <string name="mexerica_berga_resume">अनुरोध फिर से शुरू करें</string>
+    <string name="mexerica_berga_stop">अनुरोध रद्द करें</string>
+    <string name="mexerica_berga_back">वापस</string>
+    <string name="mexerica_berga_update_failed">अनुरोध अद्यतन नहीं किया जा सका</string>
+    <string name="mexerica_berga_full">कोई स्लॉट उपलब्ध नहीं है. अभी भी रुका हुआ है. बाद में पुन: प्रयास।</string>
+</resources>

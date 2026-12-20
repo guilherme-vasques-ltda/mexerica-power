@@ -150,7 +150,7 @@ private class CardShadow(view: View, private val title: String, private val fill
     }
 }
 
-/** Takes a dragged Bots row into [to] (null = "No session"), at [index] when dropped on a row. */
+/** Takes a dragged Bots row into [to] (null = "My Bots"), at [index] when dropped on a row. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.dropTarget(home: MexericaHome, to: String?, index: Int? = null): Modifier {
@@ -180,7 +180,7 @@ fun botItems(scope: LazyListScope, home: MexericaHome?, rows: List<AgentConversa
 }
 
 /**
- * The Bots rows grouped in Sessions, then "No session", then "New session" (MEP-413). Each row is drawn by
+ * The Bots rows grouped in Sessions, then "My Bots", then "New session" (MEP-413). Each row is drawn by
  * [row], the Bots page's own row, so pins, swipes and menus stay as they are.
  */
 fun botSectionItems(scope: LazyListScope, home: MexericaHome, rows: List<AgentConversation>, row: @Composable (AgentConversation) -> Unit) {

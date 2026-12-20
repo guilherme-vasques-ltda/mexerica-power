@@ -1,44 +1,81 @@
-import { keyProofRoute } from '../../../../src/mexerica/connect-ai/catalog.ts'
+import {
+  CONNECT_AI_PROVIDERS,
+  connectAiProviderFor,
+  keyProofRoute,
+  providerEndpoint,
+  providerModelList,
+  validModel,
+} from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { compatibleModels } from '../../local-runtime/custom-provider-probe.ts'
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl, compatibleHeaders } from '../compatible-provider-bridge.ts'
+import { containsProviderKey } from '../compatible-provider-response.ts'
 import { provedKeyFailure } from '../provider-key-proof.ts'
 
-import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+import { unavailable } from './bindings.ts'
+
+import type { ModelKinds } from './model-visibility.ts'
+import type {
+  CompatibleProtocol,
+  CustomProviderSaved,
+} from '../../../../src/mexerica/compatible-provider-types.ts'
 
 type Result = {
   status: 'ok' | 'key' | 'unreached' | 'api' | 'unverified'
   models?: string[]
+  /** What a model makes when it is not text, as the provider lists it. */
+  kinds?: ModelKinds
 }
 
 const refused = (response: Response) => response.status === 401 || response.status === 403
 
 async function catalog(
   action: 'list' | 'key',
-  url: string,
+  { url, format }: ReturnType<typeof providerModelList>,
   protocol: CompatibleProtocol,
   key: string,
   signal: AbortSignal,
+  scoped: boolean,
 ): Promise<Result> {
-  const headers = compatibleHeaders(protocol, key)
-  const response = await fetch(url, { headers, signal, redirect: 'manual' })
+  const headers: Record<string, string> =
+    format === 'google' ? { 'x-goog-api-key': key } : compatibleHeaders(protocol, key)
+  let response = await fetch(url, { headers, signal, redirect: 'manual' })
 
+  if (response.status === 403 && action === 'list' && scoped) {
+    void response.body?.cancel().catch(() => undefined)
+    const anonymous = new Headers(headers)
+
+    anonymous.delete('authorization')
+    anonymous.delete('x-api-key')
+    anonymous.delete('x-goog-api-key')
+    response = await fetch(url, { headers: anonymous, signal, redirect: 'manual' })
+  }
   if (response.status !== 200) {
     void response.body?.cancel().catch(() => undefined)
 
-    return { status: refused(response) ? 'key' : 'api' }
+    return {
+      status: refused(response) || (format === 'google' && response.status === 400) ? 'key' : 'api',
+    }
   }
-  const listed = await compatibleModels(response, key).catch(() => null)
+  const listed = await compatibleModels(response, key, format).catch(() => null)
 
   if (signal.aborted) return { status: 'unreached' }
   if (!listed) return { status: 'api' }
-  if (action === 'list') return { status: 'ok', models: [...listed.ids].slice(0, 1000) }
+  if (action === 'list') {
+    const models = [...listed.ids].slice(0, 1000)
+    const kinds = Object.fromEntries(
+      models.flatMap((id) => (listed.kinds[id] ? [[id, listed.kinds[id]]] : [])),
+    )
+
+    return { status: 'ok', models, ...(Object.keys(kinds).length ? { kinds } : {}) }
+  }
 
   // An anonymous reader must be refused for a successful GET to prove the key.
   const anonymous = new Headers(headers)
 
   anonymous.delete('authorization')
   anonymous.delete('x-api-key')
+  anonymous.delete('x-goog-api-key')
   const check = await fetch(url, { headers: anonymous, signal, redirect: 'manual' })
 
   void check.body?.cancel().catch(() => undefined)
@@ -75,8 +112,61 @@ export async function providerChecks(
       return { status: proof.failure?.reason ?? 'unreached' }
     }
 
-    return await catalog(action, baseUrl + '/models', protocol, apiKey, deadline)
+    const provider = connectAiProviderFor(baseUrl)
+    const result = await catalog(
+      action,
+      providerModelList(baseUrl),
+      protocol,
+      apiKey,
+      deadline,
+      provider?.keyProofScoped === true,
+    )
+    const fallback = provider?.fallbackModels
+
+    return action === 'list' && result.status === 'api' && fallback
+      ? { status: 'ok', models: [...fallback] }
+      : result
   } catch {
     return { status: 'unreached' }
   }
+}
+
+export async function verifiedCard(
+  {
+    card,
+    label,
+    value,
+  }: { card: string; label: string; value?: CustomProviderSaved & { apiKey?: string } },
+  signal: AbortSignal,
+) {
+  const provider = CONNECT_AI_PROVIDERS.find((row) => row.id === card)
+  const key = value?.apiKey
+
+  if (
+    (!provider && card !== 'other') ||
+    !value ||
+    typeof key !== 'string' ||
+    typeof label !== 'string' ||
+    typeof value.baseUrl !== 'string' ||
+    (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
+    (provider &&
+      (providerEndpoint(provider, value.baseUrl) !== value.baseUrl ||
+        value.type !== provider.protocol)) ||
+    containsProviderKey(value.baseUrl, key) ||
+    containsProviderKey(label, key) ||
+    !Array.isArray(value.models) ||
+    !value.models.length ||
+    value.models.length > 50 ||
+    value.models.some((model) => !validModel(model) || containsProviderKey(model, key))
+  )
+    throw unavailable()
+  const result = await providerChecks(
+    'key',
+    { baseUrl: value.baseUrl, protocol: value.type, apiKey: key },
+    signal,
+  )
+
+  if (result.status !== 'ok') throw unavailable()
+
+  return value.models[0]
 }

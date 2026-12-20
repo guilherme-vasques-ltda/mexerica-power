@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { terminalAccess, withApprovedInChat } from '@/mexerica/computer-access/terminal'
+import { COMPUTER_PAUSED_TEXT, STOP_MARK_UNCONFIRMED } from '@/mexerica/computer-access/standing'
+import { terminalAccess, withTerminalDecision } from '@/mexerica/computer-access/terminal'
 
 import { withLabel } from './labeling'
 import { createLocalExecTool, pickDevice } from './local-tools'
@@ -58,13 +59,15 @@ export function createLocalTerminalTool(
         // chat card; an unknown device is left to local_exec's own refusal.
         const picked = pickDevice(devices, device)
         const target = devices.find((candidate) => candidate.deviceId === picked)
-        const access = target ? await standing(turn, target) : 'switch'
+        const decision = target ? await standing(turn, target) : ({ access: 'switch' } as const)
 
-        if (access === 'refused')
+        if (decision.access === 'unconfirmed') return { error: STOP_MARK_UNCONFIRMED }
+        if (decision.access === 'paused') return { error: COMPUTER_PAUSED_TEXT }
+        if (decision.access === 'refused')
           return {
             error: `Terminal access was not approved for ${target?.label ?? ''}, so nothing ran.`,
           }
-        const command = access === 'chat' ? withApprovedInChat(body) : body
+        const command = withTerminalDecision(body, decision)
         const result = await exec.execute({ label: 'Desktop terminal', device, command })
 
         if ('error' in result) return result

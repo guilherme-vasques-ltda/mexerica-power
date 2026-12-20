@@ -27,7 +27,7 @@ extension RuntimeInstance {
         guard let local else { return nil }
         let name: String
         switch (provider, local.engine?.origin) {
-        case (.mexericaEngine, "embedded"): name = String(localized: "Mexerica Engine — included and tested")
+        case (.mexericaEngine, "embedded"): name = String(localized: "Built-in AI — included and tested")
         case (.opencode, "external"): name = String(localized: "OpenCode — installed on this computer")
         case (.pi, "external"): name = String(localized: "Pi — installed on this computer")
         case (.opencode, "legacy"): return String(localized: "OpenCode — previous configuration")

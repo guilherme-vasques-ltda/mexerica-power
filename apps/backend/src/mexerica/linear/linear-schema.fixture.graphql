@@ -1,0 +1,2434 @@
+type Query {
+  comment(hash: String, id: String): Comment!
+  cycles(
+    after: String
+    before: String
+    filter: CycleFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): CycleConnection!
+  issue(id: String!): Issue!
+  issueLabel(id: String!): IssueLabel!
+  issueRelation(id: String!): IssueRelation!
+  issues(
+    after: String
+    before: String
+    filter: IssueFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+    sort: [IssueSortInput!]
+  ): IssueConnection!
+  organization: Organization!
+  project(id: String!): Project!
+  projectUpdate(id: String!, projectId: String): ProjectUpdate!
+  projectUpdates(
+    after: String
+    before: String
+    filter: ProjectUpdateFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): ProjectUpdateConnection!
+  projects(
+    after: String
+    before: String
+    filter: ProjectFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+    sort: [ProjectSortInput!]
+  ): ProjectConnection!
+  searchIssues(
+    after: String
+    before: String
+    filter: IssueFilter
+    first: Int
+    includeArchived: Boolean
+    includeComments: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+    teamId: String
+    term: String!
+  ): IssueSearchPayload!
+  team(id: String!): Team!
+  teams(
+    after: String
+    before: String
+    filter: TeamFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): TeamConnection!
+  viewer: User!
+  workflowStates(
+    after: String
+    before: String
+    filter: WorkflowStateFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): WorkflowStateConnection!
+}
+
+type Mutation {
+  attachmentLinkGitHubPR(
+    createAsUser: String
+    displayIconUrl: String
+    id: String
+    issueId: String!
+    linkKind: GitLinkKind
+    skipLinkback: Boolean
+    title: String
+    url: String!
+  ): AttachmentPayload!
+  attachmentLinkGitLabMR(
+    createAsUser: String
+    displayIconUrl: String
+    id: String
+    issueId: String!
+    number: Float!
+    projectPathWithNamespace: String!
+    skipLinkback: Boolean
+    title: String
+    url: String!
+  ): AttachmentPayload!
+  attachmentLinkURL(
+    createAsUser: String
+    displayIconUrl: String
+    id: String
+    issueId: String!
+    skipLinkback: Boolean
+    title: String
+    url: String!
+  ): AttachmentPayload!
+  commentCreate(input: CommentCreateInput!): CommentPayload!
+  issueAddLabel(id: String!, labelId: String!): IssuePayload!
+  issueCreate(input: IssueCreateInput!): IssuePayload!
+  issueLabelCreate(input: IssueLabelCreateInput!, replaceTeamLabels: Boolean): IssueLabelPayload!
+  issueRelationCreate(
+    input: IssueRelationCreateInput!
+    overrideCreatedAt: DateTime
+  ): IssueRelationPayload!
+  issueRemoveLabel(id: String!, labelId: String!): IssuePayload!
+  issueUpdate(id: String!, input: IssueUpdateInput!): IssuePayload!
+  projectUpdateCreate(input: ProjectUpdateCreateInput!): ProjectUpdatePayload!
+}
+
+scalar String
+
+type Comment {
+  body: String!
+  createdAt: DateTime!
+  id: ID!
+  updatedAt: DateTime!
+  url: String!
+  user: User
+}
+
+scalar DateTime
+
+scalar ID
+
+type User {
+  assignedIssues(
+    after: String
+    before: String
+    filter: IssueFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueConnection!
+  id: ID!
+  name: String!
+}
+
+input IssueFilter {
+  accumulatedStateUpdatedAt: NullableDateComparator
+  activity: ActivityCollectionFilter
+  addedToCycleAt: NullableDateComparator
+  addedToCyclePeriod: CyclePeriodComparator
+  addedToProjectAt: NullableDateComparator
+  ageTime: NullableDurationComparator
+  and: [IssueFilter!]
+  archivedAt: NullableDateComparator
+  assignee: NullableUserFilter
+  attachments: AttachmentCollectionFilter
+  autoArchivedAt: NullableDateComparator
+  autoClosedAt: NullableDateComparator
+  canceledAt: NullableDateComparator
+  children: IssueCollectionFilter
+  comments: CommentCollectionFilter
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  customerCount: NumberComparator
+  customerImportantCount: NumberComparator
+  cycle: NullableCycleFilter
+  cycleTime: NullableDurationComparator
+  delegate: NullableUserFilter
+  description: NullableStringComparator
+  dueDate: NullableTimelessDateComparator
+  estimate: EstimateComparator
+  hasActiveAgentSessions: RelationExistsComparator
+  hasBlockedByRelations: RelationExistsComparator
+  hasBlockingRelations: RelationExistsComparator
+  hasDismissedAgentSessions: RelationExistsComparator
+  hasDuplicateRelations: RelationExistsComparator
+  hasErroredAgentSessions: RelationExistsComparator
+  hasMergedAgentPullRequests: RelationExistsComparator
+  hasRelatedRelations: RelationExistsComparator
+  hasSharedUsers: RelationExistsComparator
+  hasSuggestedAssignees: RelationExistsComparator
+  hasSuggestedLabels: RelationExistsComparator
+  hasSuggestedProjects: RelationExistsComparator
+  hasSuggestedRelatedIssues: RelationExistsComparator
+  hasSuggestedSimilarIssues: RelationExistsComparator
+  hasSuggestedTeams: RelationExistsComparator
+  id: IssueIDComparator
+  labels: IssueLabelCollectionFilter
+  lastAppliedTemplate: NullableTemplateFilter
+  leadTime: NullableDurationComparator
+  needs: CustomerNeedCollectionFilter
+  number: NumberComparator
+  or: [IssueFilter!]
+  parent: NullableIssueFilter
+  priority: NullableNumberComparator
+  project: NullableProjectFilter
+  projectMilestone: NullableProjectMilestoneFilter
+  reactions: ReactionCollectionFilter
+  recurringIssueTemplate: NullableTemplateFilter
+  releases: ReleaseCollectionFilter
+  searchableContent: ContentComparator
+  sharedWith: UserCollectionFilter
+  slaBreachesAt: NullableDateComparator
+  slaStatus: SlaStatusComparator
+  snoozedBy: NullableUserFilter
+  snoozedUntilAt: NullableDateComparator
+  sourceMetadata: SourceMetadataComparator
+  startedAt: NullableDateComparator
+  state: WorkflowStateFilter
+  subscribers: UserCollectionFilter
+  suggestions: IssueSuggestionCollectionFilter
+  team: TeamFilter
+  title: StringComparator
+  triageTime: NullableDurationComparator
+  triagedAt: NullableDateComparator
+  triagedFromTeam: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input NullableDateComparator {
+  eq: DateTimeOrDuration
+  gt: DateTimeOrDuration
+  gte: DateTimeOrDuration
+  in: [DateTimeOrDuration!]
+  lt: DateTimeOrDuration
+  lte: DateTimeOrDuration
+  neq: DateTimeOrDuration
+  nin: [DateTimeOrDuration!]
+  null: Boolean
+  timezone: String
+  today: Boolean
+}
+
+scalar DateTimeOrDuration
+
+scalar Boolean
+
+input ActivityCollectionFilter {
+  and: [ActivityCollectionFilter!]
+  createdAt: DateComparator
+  every: ActivityFilter
+  id: IDComparator
+  length: NumberComparator
+  or: [ActivityCollectionFilter!]
+  some: ActivityFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+input DateComparator {
+  eq: DateTimeOrDuration
+  gt: DateTimeOrDuration
+  gte: DateTimeOrDuration
+  in: [DateTimeOrDuration!]
+  lt: DateTimeOrDuration
+  lte: DateTimeOrDuration
+  neq: DateTimeOrDuration
+  nin: [DateTimeOrDuration!]
+  timezone: String
+  today: Boolean
+}
+
+input ActivityFilter {
+  and: [ActivityFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  or: [ActivityFilter!]
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+input IDComparator {
+  eq: ID
+  in: [ID!]
+  neq: ID
+  nin: [ID!]
+}
+
+input UserFilter {
+  active: BooleanComparator
+  admin: BooleanComparator
+  and: [UserFilter!]
+  app: BooleanComparator
+  assignedIssues: IssueCollectionFilter
+  createdAt: DateComparator
+  displayName: StringComparator
+  email: StringComparator
+  id: IDComparator
+  invited: BooleanComparator
+  isInvited: BooleanComparator
+  isMe: BooleanComparator
+  name: StringComparator
+  or: [UserFilter!]
+  owner: BooleanComparator
+  updatedAt: DateComparator
+}
+
+input BooleanComparator {
+  eq: Boolean
+  neq: Boolean
+}
+
+input IssueCollectionFilter {
+  accumulatedStateUpdatedAt: NullableDateComparator
+  activity: ActivityCollectionFilter
+  addedToCycleAt: NullableDateComparator
+  addedToCyclePeriod: CyclePeriodComparator
+  addedToProjectAt: NullableDateComparator
+  ageTime: NullableDurationComparator
+  and: [IssueCollectionFilter!]
+  archivedAt: NullableDateComparator
+  assignee: NullableUserFilter
+  attachments: AttachmentCollectionFilter
+  autoArchivedAt: NullableDateComparator
+  autoClosedAt: NullableDateComparator
+  canceledAt: NullableDateComparator
+  children: IssueCollectionFilter
+  comments: CommentCollectionFilter
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  customerCount: NumberComparator
+  customerImportantCount: NumberComparator
+  cycle: NullableCycleFilter
+  cycleTime: NullableDurationComparator
+  delegate: NullableUserFilter
+  description: NullableStringComparator
+  dueDate: NullableTimelessDateComparator
+  estimate: EstimateComparator
+  every: IssueFilter
+  hasActiveAgentSessions: RelationExistsComparator
+  hasBlockedByRelations: RelationExistsComparator
+  hasBlockingRelations: RelationExistsComparator
+  hasDismissedAgentSessions: RelationExistsComparator
+  hasDuplicateRelations: RelationExistsComparator
+  hasErroredAgentSessions: RelationExistsComparator
+  hasMergedAgentPullRequests: RelationExistsComparator
+  hasRelatedRelations: RelationExistsComparator
+  hasSharedUsers: RelationExistsComparator
+  hasSuggestedAssignees: RelationExistsComparator
+  hasSuggestedLabels: RelationExistsComparator
+  hasSuggestedProjects: RelationExistsComparator
+  hasSuggestedRelatedIssues: RelationExistsComparator
+  hasSuggestedSimilarIssues: RelationExistsComparator
+  hasSuggestedTeams: RelationExistsComparator
+  id: IssueIDComparator
+  labels: IssueLabelCollectionFilter
+  lastAppliedTemplate: NullableTemplateFilter
+  leadTime: NullableDurationComparator
+  length: NumberComparator
+  needs: CustomerNeedCollectionFilter
+  number: NumberComparator
+  or: [IssueCollectionFilter!]
+  parent: NullableIssueFilter
+  priority: NullableNumberComparator
+  project: NullableProjectFilter
+  projectMilestone: NullableProjectMilestoneFilter
+  reactions: ReactionCollectionFilter
+  recurringIssueTemplate: NullableTemplateFilter
+  releases: ReleaseCollectionFilter
+  searchableContent: ContentComparator
+  sharedWith: UserCollectionFilter
+  slaBreachesAt: NullableDateComparator
+  slaStatus: SlaStatusComparator
+  snoozedBy: NullableUserFilter
+  snoozedUntilAt: NullableDateComparator
+  some: IssueFilter
+  sourceMetadata: SourceMetadataComparator
+  startedAt: NullableDateComparator
+  state: WorkflowStateFilter
+  subscribers: UserCollectionFilter
+  suggestions: IssueSuggestionCollectionFilter
+  team: TeamFilter
+  title: StringComparator
+  triageTime: NullableDurationComparator
+  triagedAt: NullableDateComparator
+  triagedFromTeam: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input CyclePeriodComparator {
+  eq: CyclePeriod
+  in: [CyclePeriod!]
+  neq: CyclePeriod
+  nin: [CyclePeriod!]
+  null: Boolean
+}
+
+enum CyclePeriod {
+  after
+  before
+  during
+}
+
+input NullableDurationComparator {
+  eq: Duration
+  gt: Duration
+  gte: Duration
+  in: [Duration!]
+  lt: Duration
+  lte: Duration
+  neq: Duration
+  nin: [Duration!]
+  null: Boolean
+}
+
+scalar Duration
+
+input NullableUserFilter {
+  active: BooleanComparator
+  admin: BooleanComparator
+  and: [NullableUserFilter!]
+  app: BooleanComparator
+  assignedIssues: IssueCollectionFilter
+  createdAt: DateComparator
+  displayName: StringComparator
+  email: StringComparator
+  id: IDComparator
+  invited: BooleanComparator
+  isInvited: BooleanComparator
+  isMe: BooleanComparator
+  name: StringComparator
+  null: Boolean
+  or: [NullableUserFilter!]
+  owner: BooleanComparator
+  updatedAt: DateComparator
+}
+
+input StringComparator {
+  contains: String
+  containsIgnoreCase: String
+  containsIgnoreCaseAndAccent: String
+  endsWith: String
+  eq: String
+  eqIgnoreCase: String
+  in: [String!]
+  neq: String
+  neqIgnoreCase: String
+  nin: [String!]
+  notContains: String
+  notContainsIgnoreCase: String
+  notEndsWith: String
+  notStartsWith: String
+  startsWith: String
+  startsWithIgnoreCase: String
+}
+
+input AttachmentCollectionFilter {
+  and: [AttachmentCollectionFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  every: AttachmentFilter
+  id: IDComparator
+  length: NumberComparator
+  or: [AttachmentCollectionFilter!]
+  some: AttachmentFilter
+  sourceType: SourceTypeComparator
+  subtitle: NullableStringComparator
+  title: StringComparator
+  updatedAt: DateComparator
+  url: StringComparator
+}
+
+input AttachmentFilter {
+  and: [AttachmentFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  id: IDComparator
+  or: [AttachmentFilter!]
+  sourceType: SourceTypeComparator
+  subtitle: NullableStringComparator
+  title: StringComparator
+  updatedAt: DateComparator
+  url: StringComparator
+}
+
+input SourceTypeComparator {
+  contains: String
+  containsIgnoreCase: String
+  containsIgnoreCaseAndAccent: String
+  endsWith: String
+  eq: String
+  eqIgnoreCase: String
+  in: [String!]
+  neq: String
+  neqIgnoreCase: String
+  nin: [String!]
+  notContains: String
+  notContainsIgnoreCase: String
+  notEndsWith: String
+  notStartsWith: String
+  startsWith: String
+  startsWithIgnoreCase: String
+}
+
+input NullableStringComparator {
+  contains: String
+  containsIgnoreCase: String
+  containsIgnoreCaseAndAccent: String
+  endsWith: String
+  eq: String
+  eqIgnoreCase: String
+  in: [String!]
+  neq: String
+  neqIgnoreCase: String
+  nin: [String!]
+  notContains: String
+  notContainsIgnoreCase: String
+  notEndsWith: String
+  notStartsWith: String
+  null: Boolean
+  startsWith: String
+  startsWithIgnoreCase: String
+}
+
+input NumberComparator {
+  eq: Float
+  gt: Float
+  gte: Float
+  in: [Float!]
+  lt: Float
+  lte: Float
+  neq: Float
+  nin: [Float!]
+}
+
+scalar Float
+
+input CommentCollectionFilter {
+  and: [CommentCollectionFilter!]
+  body: StringComparator
+  createdAt: DateComparator
+  documentContent: NullableDocumentContentFilter
+  every: CommentFilter
+  id: IDComparator
+  initiative: NullableInitiativeFilter
+  initiativeUpdate: NullableInitiativeUpdateFilter
+  issue: NullableIssueFilter
+  length: NumberComparator
+  needs: CustomerNeedCollectionFilter
+  or: [CommentCollectionFilter!]
+  parent: NullableCommentFilter
+  project: NullableProjectFilter
+  projectUpdate: NullableProjectUpdateFilter
+  reactions: ReactionCollectionFilter
+  some: CommentFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+input NullableDocumentContentFilter {
+  and: [NullableDocumentContentFilter!]
+  content: NullableStringComparator
+  createdAt: DateComparator
+  document: DocumentFilter
+  id: IDComparator
+  initiative: InitiativeFilter
+  issue: IssueFilter
+  null: Boolean
+  or: [NullableDocumentContentFilter!]
+  project: ProjectFilter
+  projectMilestone: ProjectMilestoneFilter
+  updatedAt: DateComparator
+}
+
+input DocumentFilter {
+  and: [DocumentFilter!]
+  createdAt: DateComparator
+  creator: UserFilter
+  cycle: CycleFilter
+  id: IDComparator
+  initiative: InitiativeFilter
+  isWorkspaceLevel: BooleanComparator
+  issue: IssueFilter
+  or: [DocumentFilter!]
+  owner: NullableUserFilter
+  parentDocument: NullableDocumentFilter
+  personalUser: NullableUserFilter
+  project: ProjectFilter
+  release: ReleaseFilter
+  searchableContent: ContentComparator
+  sharedWith: UserCollectionFilter
+  slugId: StringComparator
+  team: NullableTeamFilter
+  title: StringComparator
+  updatedAt: DateComparator
+}
+
+input CycleFilter {
+  and: [CycleFilter!]
+  completedAt: DateComparator
+  createdAt: DateComparator
+  endsAt: DateComparator
+  id: IDComparator
+  inheritedFromId: IDComparator
+  isActive: BooleanComparator
+  isFuture: BooleanComparator
+  isInCooldown: BooleanComparator
+  isNext: BooleanComparator
+  isPast: BooleanComparator
+  isPrevious: BooleanComparator
+  issues: IssueCollectionFilter
+  name: StringComparator
+  number: NumberComparator
+  or: [CycleFilter!]
+  startsAt: DateComparator
+  team: TeamFilter
+  updatedAt: DateComparator
+}
+
+input TeamFilter {
+  ancestors: TeamCollectionFilter
+  and: [TeamFilter!]
+  createdAt: DateComparator
+  description: NullableStringComparator
+  id: IDComparator
+  issues: IssueCollectionFilter
+  key: StringComparator
+  members: UserCollectionFilter
+  name: StringComparator
+  or: [TeamFilter!]
+  owners: UserCollectionFilter
+  parent: NullableTeamFilter
+  private: BooleanComparator
+  releasePipelines: ReleasePipelineCollectionFilter
+  restrictedBy: NullableTeamFilter
+  retiredAt: NullableDateComparator
+  updatedAt: DateComparator
+  users: UserCollectionFilter
+  visibility: TeamVisibilityComparator
+}
+
+input TeamCollectionFilter {
+  ancestors: TeamCollectionFilter
+  and: [TeamCollectionFilter!]
+  createdAt: DateComparator
+  every: TeamFilter
+  id: IDComparator
+  length: NumberComparator
+  or: [TeamCollectionFilter!]
+  parent: NullableTeamFilter
+  some: TeamFilter
+  updatedAt: DateComparator
+}
+
+input NullableTeamFilter {
+  ancestors: TeamCollectionFilter
+  and: [NullableTeamFilter!]
+  createdAt: DateComparator
+  description: NullableStringComparator
+  id: IDComparator
+  issues: IssueCollectionFilter
+  key: StringComparator
+  members: UserCollectionFilter
+  name: StringComparator
+  null: Boolean
+  or: [NullableTeamFilter!]
+  owners: UserCollectionFilter
+  parent: NullableTeamFilter
+  private: BooleanComparator
+  releasePipelines: ReleasePipelineCollectionFilter
+  restrictedBy: NullableTeamFilter
+  retiredAt: NullableDateComparator
+  updatedAt: DateComparator
+  users: UserCollectionFilter
+  visibility: TeamVisibilityComparator
+}
+
+input UserCollectionFilter {
+  active: BooleanComparator
+  admin: BooleanComparator
+  and: [UserCollectionFilter!]
+  app: BooleanComparator
+  assignedIssues: IssueCollectionFilter
+  createdAt: DateComparator
+  displayName: StringComparator
+  email: StringComparator
+  every: UserFilter
+  id: IDComparator
+  invited: BooleanComparator
+  isInvited: BooleanComparator
+  isMe: BooleanComparator
+  length: NumberComparator
+  name: StringComparator
+  or: [UserCollectionFilter!]
+  owner: BooleanComparator
+  some: UserFilter
+  updatedAt: DateComparator
+}
+
+input ReleasePipelineCollectionFilter {
+  and: [ReleasePipelineCollectionFilter!]
+  createdAt: DateComparator
+  every: ReleasePipelineFilter
+  id: IDComparator
+  isProduction: BooleanComparator
+  length: NumberComparator
+  name: StringComparator
+  or: [ReleasePipelineCollectionFilter!]
+  some: ReleasePipelineFilter
+  teams: TeamCollectionFilter
+  type: ReleasePipelineTypeComparator
+  updatedAt: DateComparator
+}
+
+input ReleasePipelineFilter {
+  and: [ReleasePipelineFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  isProduction: BooleanComparator
+  name: StringComparator
+  or: [ReleasePipelineFilter!]
+  teams: TeamCollectionFilter
+  type: ReleasePipelineTypeComparator
+  updatedAt: DateComparator
+}
+
+input ReleasePipelineTypeComparator {
+  eq: ReleasePipelineType
+  in: [ReleasePipelineType!]
+  neq: ReleasePipelineType
+  nin: [ReleasePipelineType!]
+  null: Boolean
+}
+
+enum ReleasePipelineType {
+  continuous
+  scheduled
+}
+
+input TeamVisibilityComparator {
+  eq: TeamVisibility
+  in: [TeamVisibility!]
+  neq: TeamVisibility
+  nin: [TeamVisibility!]
+}
+
+enum TeamVisibility {
+  private
+  public
+  restricted
+}
+
+input InitiativeFilter {
+  activityType: StringComparator
+  ancestors: InitiativeCollectionFilter
+  and: [InitiativeFilter!]
+  canceledAt: NullableDateComparator
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  customIdentifier: NullableStringComparator
+  health: StringComparator
+  healthWithAge: StringComparator
+  id: EntityIdentifierIDComparator
+  initiativeUpdates: InitiativeUpdatesCollectionFilter
+  labels: InitiativeLabelCollectionFilter
+  leadTeam: NullableTeamFilter
+  name: StringComparator
+  or: [InitiativeFilter!]
+  owner: NullableUserFilter
+  priority: NullableNumberComparator
+  projects: ProjectCollectionFilter
+  searchableContent: ContentComparator
+  slugId: StringComparator
+  startedAt: NullableDateComparator
+  status: StringComparator
+  targetDate: NullableDateComparator
+  teams: TeamCollectionFilter
+  updatedAt: DateComparator
+}
+
+input InitiativeCollectionFilter {
+  activityType: StringComparator
+  ancestors: InitiativeCollectionFilter
+  and: [InitiativeCollectionFilter!]
+  canceledAt: NullableDateComparator
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  customIdentifier: NullableStringComparator
+  every: InitiativeFilter
+  health: StringComparator
+  healthWithAge: StringComparator
+  id: EntityIdentifierIDComparator
+  initiativeUpdates: InitiativeUpdatesCollectionFilter
+  labels: InitiativeLabelCollectionFilter
+  leadTeam: NullableTeamFilter
+  length: NumberComparator
+  name: StringComparator
+  or: [InitiativeCollectionFilter!]
+  owner: NullableUserFilter
+  priority: NullableNumberComparator
+  projects: ProjectCollectionFilter
+  searchableContent: ContentComparator
+  slugId: StringComparator
+  some: InitiativeFilter
+  startedAt: NullableDateComparator
+  status: StringComparator
+  targetDate: NullableDateComparator
+  teams: TeamCollectionFilter
+  updatedAt: DateComparator
+}
+
+input EntityIdentifierIDComparator {
+  eq: ID
+  in: [ID!]
+  neq: ID
+  nin: [ID!]
+}
+
+input InitiativeUpdatesCollectionFilter {
+  and: [InitiativeUpdatesCollectionFilter!]
+  createdAt: DateComparator
+  every: InitiativeUpdatesFilter
+  id: IDComparator
+  length: NumberComparator
+  or: [InitiativeUpdatesCollectionFilter!]
+  some: InitiativeUpdatesFilter
+  updatedAt: DateComparator
+}
+
+input InitiativeUpdatesFilter {
+  and: [InitiativeUpdatesFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  or: [InitiativeUpdatesFilter!]
+  updatedAt: DateComparator
+}
+
+input InitiativeLabelCollectionFilter {
+  and: [InitiativeLabelCollectionFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  every: InitiativeLabelFilter
+  id: IDComparator
+  isGroup: BooleanComparator
+  length: NumberComparator
+  name: StringComparator
+  null: Boolean
+  or: [InitiativeLabelCollectionFilter!]
+  parent: InitiativeLabelFilter
+  some: InitiativeLabelCollectionFilter
+  updatedAt: DateComparator
+}
+
+input InitiativeLabelFilter {
+  and: [InitiativeLabelFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  id: IDComparator
+  isGroup: BooleanComparator
+  name: StringComparator
+  or: [InitiativeLabelFilter!]
+  parent: InitiativeLabelFilter
+  updatedAt: DateComparator
+}
+
+input NullableNumberComparator {
+  eq: Float
+  gt: Float
+  gte: Float
+  in: [Float!]
+  lt: Float
+  lte: Float
+  neq: Float
+  nin: [Float!]
+  null: Boolean
+}
+
+input ProjectCollectionFilter {
+  accessibleTeams: TeamCollectionFilter
+  activityType: StringComparator
+  and: [ProjectCollectionFilter!]
+  canceledAt: NullableDateComparator
+  completedAt: NullableDateComparator
+  completedProjectMilestones: ProjectMilestoneCollectionFilter
+  createdAt: DateComparator
+  creator: UserFilter
+  customIdentifier: NullableStringComparator
+  customerCount: NumberComparator
+  customerImportantCount: NumberComparator
+  every: ProjectFilter
+  hasBlockedByRelations: RelationExistsComparator
+  hasBlockingRelations: RelationExistsComparator
+  hasDependedOnByRelations: RelationExistsComparator
+  hasDependsOnRelations: RelationExistsComparator
+  hasRelatedRelations: RelationExistsComparator
+  hasViolatedRelations: RelationExistsComparator
+  health: StringComparator
+  healthWithAge: StringComparator
+  id: EntityIdentifierIDComparator
+  initiatives: InitiativeCollectionFilter
+  issues: IssueCollectionFilter
+  labels: ProjectLabelCollectionFilter
+  lastAppliedTemplate: NullableTemplateFilter
+  lead: NullableUserFilter
+  leadTeam: NullableTeamFilter
+  length: NumberComparator
+  members: UserCollectionFilter
+  name: StringComparator
+  needs: CustomerNeedCollectionFilter
+  nextProjectMilestone: ProjectMilestoneFilter
+  or: [ProjectCollectionFilter!]
+  priority: NullableNumberComparator
+  projectMilestones: ProjectMilestoneCollectionFilter
+  projectUpdates: ProjectUpdatesCollectionFilter
+  roadmaps: RoadmapCollectionFilter
+  searchableContent: ContentComparator
+  slugId: StringComparator
+  some: ProjectFilter
+  startDate: NullableDateComparator
+  startedAt: NullableDateComparator
+  state: StringComparator
+  status: ProjectStatusFilter
+  targetDate: NullableDateComparator
+  updatedAt: DateComparator
+}
+
+input ProjectMilestoneCollectionFilter {
+  and: [ProjectMilestoneCollectionFilter!]
+  createdAt: DateComparator
+  every: ProjectMilestoneFilter
+  id: IDComparator
+  length: NumberComparator
+  name: NullableStringComparator
+  or: [ProjectMilestoneCollectionFilter!]
+  project: NullableProjectFilter
+  some: ProjectMilestoneFilter
+  targetDate: NullableDateComparator
+  updatedAt: DateComparator
+}
+
+input ProjectMilestoneFilter {
+  and: [ProjectMilestoneFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  name: NullableStringComparator
+  or: [ProjectMilestoneFilter!]
+  project: NullableProjectFilter
+  targetDate: NullableDateComparator
+  updatedAt: DateComparator
+}
+
+input NullableProjectFilter {
+  accessibleTeams: TeamCollectionFilter
+  activityType: StringComparator
+  and: [NullableProjectFilter!]
+  canceledAt: NullableDateComparator
+  completedAt: NullableDateComparator
+  completedProjectMilestones: ProjectMilestoneCollectionFilter
+  createdAt: DateComparator
+  creator: UserFilter
+  customIdentifier: NullableStringComparator
+  customerCount: NumberComparator
+  customerImportantCount: NumberComparator
+  hasBlockedByRelations: RelationExistsComparator
+  hasBlockingRelations: RelationExistsComparator
+  hasDependedOnByRelations: RelationExistsComparator
+  hasDependsOnRelations: RelationExistsComparator
+  hasRelatedRelations: RelationExistsComparator
+  hasViolatedRelations: RelationExistsComparator
+  health: StringComparator
+  healthWithAge: StringComparator
+  id: EntityIdentifierIDComparator
+  initiatives: InitiativeCollectionFilter
+  issues: IssueCollectionFilter
+  labels: ProjectLabelCollectionFilter
+  lastAppliedTemplate: NullableTemplateFilter
+  lead: NullableUserFilter
+  leadTeam: NullableTeamFilter
+  members: UserCollectionFilter
+  name: StringComparator
+  needs: CustomerNeedCollectionFilter
+  nextProjectMilestone: ProjectMilestoneFilter
+  null: Boolean
+  or: [NullableProjectFilter!]
+  priority: NullableNumberComparator
+  projectMilestones: ProjectMilestoneCollectionFilter
+  projectUpdates: ProjectUpdatesCollectionFilter
+  roadmaps: RoadmapCollectionFilter
+  searchableContent: ContentComparator
+  slugId: StringComparator
+  startDate: NullableDateComparator
+  startedAt: NullableDateComparator
+  state: StringComparator
+  status: ProjectStatusFilter
+  targetDate: NullableDateComparator
+  updatedAt: DateComparator
+}
+
+input RelationExistsComparator {
+  eq: Boolean
+  neq: Boolean
+}
+
+input ProjectLabelCollectionFilter {
+  and: [ProjectLabelCollectionFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  every: ProjectLabelFilter
+  id: IDComparator
+  isGroup: BooleanComparator
+  length: NumberComparator
+  name: StringComparator
+  null: Boolean
+  or: [ProjectLabelCollectionFilter!]
+  parent: ProjectLabelFilter
+  some: ProjectLabelCollectionFilter
+  team: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input ProjectLabelFilter {
+  and: [ProjectLabelFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  id: IDComparator
+  isGroup: BooleanComparator
+  name: StringComparator
+  or: [ProjectLabelFilter!]
+  parent: ProjectLabelFilter
+  team: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input NullableTemplateFilter {
+  and: [NullableTemplateFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  inheritedFromId: IDComparator
+  name: StringComparator
+  null: Boolean
+  or: [NullableTemplateFilter!]
+  team: NullableTeamFilter
+  type: StringComparator
+  updatedAt: DateComparator
+}
+
+input CustomerNeedCollectionFilter {
+  and: [CustomerNeedCollectionFilter!]
+  comment: NullableCommentFilter
+  createdAt: DateComparator
+  customer: NullableCustomerFilter
+  every: CustomerNeedFilter
+  id: IDComparator
+  issue: NullableIssueFilter
+  length: NumberComparator
+  or: [CustomerNeedCollectionFilter!]
+  priority: NumberComparator
+  project: NullableProjectFilter
+  some: CustomerNeedFilter
+  updatedAt: DateComparator
+}
+
+input NullableCommentFilter {
+  and: [NullableCommentFilter!]
+  body: StringComparator
+  createdAt: DateComparator
+  documentContent: NullableDocumentContentFilter
+  id: IDComparator
+  initiative: NullableInitiativeFilter
+  initiativeUpdate: NullableInitiativeUpdateFilter
+  issue: NullableIssueFilter
+  needs: CustomerNeedCollectionFilter
+  null: Boolean
+  or: [NullableCommentFilter!]
+  parent: NullableCommentFilter
+  project: NullableProjectFilter
+  projectUpdate: NullableProjectUpdateFilter
+  reactions: ReactionCollectionFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+input NullableInitiativeFilter {
+  activityType: StringComparator
+  ancestors: InitiativeCollectionFilter
+  and: [NullableInitiativeFilter!]
+  canceledAt: NullableDateComparator
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  customIdentifier: NullableStringComparator
+  health: StringComparator
+  healthWithAge: StringComparator
+  id: EntityIdentifierIDComparator
+  initiativeUpdates: InitiativeUpdatesCollectionFilter
+  labels: InitiativeLabelCollectionFilter
+  leadTeam: NullableTeamFilter
+  name: StringComparator
+  null: Boolean
+  or: [NullableInitiativeFilter!]
+  owner: NullableUserFilter
+  priority: NullableNumberComparator
+  projects: ProjectCollectionFilter
+  searchableContent: ContentComparator
+  slugId: StringComparator
+  startedAt: NullableDateComparator
+  status: StringComparator
+  targetDate: NullableDateComparator
+  teams: TeamCollectionFilter
+  updatedAt: DateComparator
+}
+
+input ContentComparator {
+  contains: String
+  notContains: String
+}
+
+input NullableInitiativeUpdateFilter {
+  and: [NullableInitiativeUpdateFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  initiative: InitiativeFilter
+  null: Boolean
+  or: [NullableInitiativeUpdateFilter!]
+  reactions: ReactionCollectionFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+input ReactionCollectionFilter {
+  and: [ReactionCollectionFilter!]
+  createdAt: DateComparator
+  customEmojiId: IDComparator
+  emoji: StringComparator
+  every: ReactionFilter
+  id: IDComparator
+  length: NumberComparator
+  or: [ReactionCollectionFilter!]
+  some: ReactionFilter
+  updatedAt: DateComparator
+}
+
+input ReactionFilter {
+  and: [ReactionFilter!]
+  createdAt: DateComparator
+  customEmojiId: IDComparator
+  emoji: StringComparator
+  id: IDComparator
+  or: [ReactionFilter!]
+  updatedAt: DateComparator
+}
+
+input NullableIssueFilter {
+  accumulatedStateUpdatedAt: NullableDateComparator
+  activity: ActivityCollectionFilter
+  addedToCycleAt: NullableDateComparator
+  addedToCyclePeriod: CyclePeriodComparator
+  addedToProjectAt: NullableDateComparator
+  ageTime: NullableDurationComparator
+  and: [NullableIssueFilter!]
+  archivedAt: NullableDateComparator
+  assignee: NullableUserFilter
+  attachments: AttachmentCollectionFilter
+  autoArchivedAt: NullableDateComparator
+  autoClosedAt: NullableDateComparator
+  canceledAt: NullableDateComparator
+  children: IssueCollectionFilter
+  comments: CommentCollectionFilter
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  customerCount: NumberComparator
+  customerImportantCount: NumberComparator
+  cycle: NullableCycleFilter
+  cycleTime: NullableDurationComparator
+  delegate: NullableUserFilter
+  description: NullableStringComparator
+  dueDate: NullableTimelessDateComparator
+  estimate: EstimateComparator
+  hasActiveAgentSessions: RelationExistsComparator
+  hasBlockedByRelations: RelationExistsComparator
+  hasBlockingRelations: RelationExistsComparator
+  hasDismissedAgentSessions: RelationExistsComparator
+  hasDuplicateRelations: RelationExistsComparator
+  hasErroredAgentSessions: RelationExistsComparator
+  hasMergedAgentPullRequests: RelationExistsComparator
+  hasRelatedRelations: RelationExistsComparator
+  hasSharedUsers: RelationExistsComparator
+  hasSuggestedAssignees: RelationExistsComparator
+  hasSuggestedLabels: RelationExistsComparator
+  hasSuggestedProjects: RelationExistsComparator
+  hasSuggestedRelatedIssues: RelationExistsComparator
+  hasSuggestedSimilarIssues: RelationExistsComparator
+  hasSuggestedTeams: RelationExistsComparator
+  id: IssueIDComparator
+  labels: IssueLabelCollectionFilter
+  lastAppliedTemplate: NullableTemplateFilter
+  leadTime: NullableDurationComparator
+  needs: CustomerNeedCollectionFilter
+  null: Boolean
+  number: NumberComparator
+  or: [NullableIssueFilter!]
+  parent: NullableIssueFilter
+  priority: NullableNumberComparator
+  project: NullableProjectFilter
+  projectMilestone: NullableProjectMilestoneFilter
+  reactions: ReactionCollectionFilter
+  recurringIssueTemplate: NullableTemplateFilter
+  releases: ReleaseCollectionFilter
+  searchableContent: ContentComparator
+  sharedWith: UserCollectionFilter
+  slaBreachesAt: NullableDateComparator
+  slaStatus: SlaStatusComparator
+  snoozedBy: NullableUserFilter
+  snoozedUntilAt: NullableDateComparator
+  sourceMetadata: SourceMetadataComparator
+  startedAt: NullableDateComparator
+  state: WorkflowStateFilter
+  subscribers: UserCollectionFilter
+  suggestions: IssueSuggestionCollectionFilter
+  team: TeamFilter
+  title: StringComparator
+  triageTime: NullableDurationComparator
+  triagedAt: NullableDateComparator
+  triagedFromTeam: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input NullableCycleFilter {
+  and: [NullableCycleFilter!]
+  completedAt: DateComparator
+  createdAt: DateComparator
+  endsAt: DateComparator
+  id: IDComparator
+  inheritedFromId: IDComparator
+  isActive: BooleanComparator
+  isFuture: BooleanComparator
+  isInCooldown: BooleanComparator
+  isNext: BooleanComparator
+  isPast: BooleanComparator
+  isPrevious: BooleanComparator
+  issues: IssueCollectionFilter
+  name: StringComparator
+  null: Boolean
+  number: NumberComparator
+  or: [NullableCycleFilter!]
+  startsAt: DateComparator
+  team: TeamFilter
+  updatedAt: DateComparator
+}
+
+input NullableTimelessDateComparator {
+  eq: TimelessDateOrDuration
+  gt: TimelessDateOrDuration
+  gte: TimelessDateOrDuration
+  in: [TimelessDateOrDuration!]
+  lt: TimelessDateOrDuration
+  lte: TimelessDateOrDuration
+  neq: TimelessDateOrDuration
+  nin: [TimelessDateOrDuration!]
+  null: Boolean
+  timezone: String
+  today: Boolean
+}
+
+scalar TimelessDateOrDuration
+
+input EstimateComparator {
+  and: [NullableNumberComparator!]
+  eq: Float
+  gt: Float
+  gte: Float
+  in: [Float!]
+  lt: Float
+  lte: Float
+  neq: Float
+  nin: [Float!]
+  null: Boolean
+  or: [NullableNumberComparator!]
+}
+
+input IssueIDComparator {
+  eq: ID
+  in: [ID!]
+  neq: ID
+  nin: [ID!]
+}
+
+input IssueLabelCollectionFilter {
+  and: [IssueLabelCollectionFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  every: IssueLabelFilter
+  id: IDComparator
+  isGroup: BooleanComparator
+  length: NumberComparator
+  name: StringComparator
+  null: Boolean
+  or: [IssueLabelCollectionFilter!]
+  parent: IssueLabelFilter
+  some: IssueLabelFilter
+  team: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input IssueLabelFilter {
+  and: [IssueLabelFilter!]
+  createdAt: DateComparator
+  creator: NullableUserFilter
+  id: IDComparator
+  isGroup: BooleanComparator
+  name: StringComparator
+  or: [IssueLabelFilter!]
+  parent: IssueLabelFilter
+  team: NullableTeamFilter
+  updatedAt: DateComparator
+}
+
+input NullableProjectMilestoneFilter {
+  and: [NullableProjectMilestoneFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  name: NullableStringComparator
+  null: Boolean
+  or: [NullableProjectMilestoneFilter!]
+  project: NullableProjectFilter
+  targetDate: NullableDateComparator
+  updatedAt: DateComparator
+}
+
+input ReleaseCollectionFilter {
+  and: [ReleaseCollectionFilter!]
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  every: ReleaseFilter
+  hasReleaseNotes: BooleanComparator
+  id: IDComparator
+  length: NumberComparator
+  name: StringComparator
+  or: [ReleaseCollectionFilter!]
+  pipeline: ReleasePipelineFilter
+  some: ReleaseFilter
+  stage: ReleaseStageFilter
+  updatedAt: DateComparator
+  version: StringComparator
+}
+
+input ReleaseFilter {
+  and: [ReleaseFilter!]
+  completedAt: NullableDateComparator
+  createdAt: DateComparator
+  hasReleaseNotes: BooleanComparator
+  id: IDComparator
+  name: StringComparator
+  or: [ReleaseFilter!]
+  pipeline: ReleasePipelineFilter
+  stage: ReleaseStageFilter
+  updatedAt: DateComparator
+  version: StringComparator
+}
+
+input ReleaseStageFilter {
+  and: [ReleaseStageFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  name: StringComparator
+  or: [ReleaseStageFilter!]
+  type: ReleaseStageTypeComparator
+  updatedAt: DateComparator
+}
+
+input ReleaseStageTypeComparator {
+  eq: ReleaseStageType
+  in: [ReleaseStageType!]
+  neq: ReleaseStageType
+  nin: [ReleaseStageType!]
+  null: Boolean
+}
+
+enum ReleaseStageType {
+  canceled
+  completed
+  planned
+  started
+}
+
+input SlaStatusComparator {
+  eq: SlaStatus
+  in: [SlaStatus!]
+  neq: SlaStatus
+  nin: [SlaStatus!]
+  null: Boolean
+}
+
+enum SlaStatus {
+  Breached
+  Completed
+  Failed
+  HighRisk
+  LowRisk
+  MediumRisk
+}
+
+input SourceMetadataComparator {
+  null: Boolean
+  subType: SubTypeComparator
+  workflowDefinitionId: WorkflowDefinitionIdComparator
+}
+
+input SubTypeComparator {
+  eq: String
+  in: [String!]
+  neq: String
+  nin: [String!]
+  null: Boolean
+}
+
+input WorkflowDefinitionIdComparator {
+  eq: ID
+  in: [ID!]
+  neq: ID
+  nin: [ID!]
+  null: Boolean
+}
+
+input WorkflowStateFilter {
+  and: [WorkflowStateFilter!]
+  createdAt: DateComparator
+  description: StringComparator
+  id: IDComparator
+  issues: IssueCollectionFilter
+  name: StringComparator
+  or: [WorkflowStateFilter!]
+  position: NumberComparator
+  team: TeamFilter
+  type: StringComparator
+  updatedAt: DateComparator
+}
+
+input IssueSuggestionCollectionFilter {
+  and: [IssueSuggestionCollectionFilter!]
+  createdAt: DateComparator
+  every: IssueSuggestionFilter
+  id: IDComparator
+  length: NumberComparator
+  or: [IssueSuggestionCollectionFilter!]
+  some: IssueSuggestionFilter
+  state: StringComparator
+  suggestedLabel: IssueLabelFilter
+  suggestedProject: NullableProjectFilter
+  suggestedTeam: NullableTeamFilter
+  suggestedUser: NullableUserFilter
+  type: StringComparator
+  updatedAt: DateComparator
+}
+
+input IssueSuggestionFilter {
+  and: [IssueSuggestionFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  or: [IssueSuggestionFilter!]
+  state: StringComparator
+  suggestedLabel: IssueLabelFilter
+  suggestedProject: NullableProjectFilter
+  suggestedTeam: NullableTeamFilter
+  suggestedUser: NullableUserFilter
+  type: StringComparator
+  updatedAt: DateComparator
+}
+
+input NullableProjectUpdateFilter {
+  and: [NullableProjectUpdateFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  null: Boolean
+  or: [NullableProjectUpdateFilter!]
+  project: ProjectFilter
+  reactions: ReactionCollectionFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+input ProjectFilter {
+  accessibleTeams: TeamCollectionFilter
+  activityType: StringComparator
+  and: [ProjectFilter!]
+  canceledAt: NullableDateComparator
+  completedAt: NullableDateComparator
+  completedProjectMilestones: ProjectMilestoneCollectionFilter
+  createdAt: DateComparator
+  creator: UserFilter
+  customIdentifier: NullableStringComparator
+  customerCount: NumberComparator
+  customerImportantCount: NumberComparator
+  hasBlockedByRelations: RelationExistsComparator
+  hasBlockingRelations: RelationExistsComparator
+  hasDependedOnByRelations: RelationExistsComparator
+  hasDependsOnRelations: RelationExistsComparator
+  hasRelatedRelations: RelationExistsComparator
+  hasViolatedRelations: RelationExistsComparator
+  health: StringComparator
+  healthWithAge: StringComparator
+  id: EntityIdentifierIDComparator
+  initiatives: InitiativeCollectionFilter
+  issues: IssueCollectionFilter
+  labels: ProjectLabelCollectionFilter
+  lastAppliedTemplate: NullableTemplateFilter
+  lead: NullableUserFilter
+  leadTeam: NullableTeamFilter
+  members: UserCollectionFilter
+  name: StringComparator
+  needs: CustomerNeedCollectionFilter
+  nextProjectMilestone: ProjectMilestoneFilter
+  or: [ProjectFilter!]
+  priority: NullableNumberComparator
+  projectMilestones: ProjectMilestoneCollectionFilter
+  projectUpdates: ProjectUpdatesCollectionFilter
+  roadmaps: RoadmapCollectionFilter
+  searchableContent: ContentComparator
+  slugId: StringComparator
+  startDate: NullableDateComparator
+  startedAt: NullableDateComparator
+  state: StringComparator
+  status: ProjectStatusFilter
+  targetDate: NullableDateComparator
+  updatedAt: DateComparator
+}
+
+input ProjectUpdatesCollectionFilter {
+  and: [ProjectUpdatesCollectionFilter!]
+  createdAt: DateComparator
+  every: ProjectUpdatesFilter
+  health: StringComparator
+  id: IDComparator
+  length: NumberComparator
+  or: [ProjectUpdatesCollectionFilter!]
+  some: ProjectUpdatesFilter
+  updatedAt: DateComparator
+}
+
+input ProjectUpdatesFilter {
+  and: [ProjectUpdatesFilter!]
+  createdAt: DateComparator
+  health: StringComparator
+  id: IDComparator
+  or: [ProjectUpdatesFilter!]
+  updatedAt: DateComparator
+}
+
+input RoadmapCollectionFilter {
+  and: [RoadmapCollectionFilter!]
+  createdAt: DateComparator
+  creator: UserFilter
+  every: RoadmapFilter
+  id: IDComparator
+  length: NumberComparator
+  name: StringComparator
+  or: [RoadmapCollectionFilter!]
+  slugId: StringComparator
+  some: RoadmapFilter
+  updatedAt: DateComparator
+}
+
+input RoadmapFilter {
+  and: [RoadmapFilter!]
+  createdAt: DateComparator
+  creator: UserFilter
+  id: IDComparator
+  name: StringComparator
+  or: [RoadmapFilter!]
+  slugId: StringComparator
+  updatedAt: DateComparator
+}
+
+input ProjectStatusFilter {
+  and: [ProjectStatusFilter!]
+  createdAt: DateComparator
+  description: StringComparator
+  id: IDComparator
+  name: StringComparator
+  or: [ProjectStatusFilter!]
+  position: NumberComparator
+  projects: ProjectCollectionFilter
+  team: NullableTeamFilter
+  type: StringComparator
+  updatedAt: DateComparator
+}
+
+input NullableCustomerFilter {
+  and: [NullableCustomerFilter!]
+  createdAt: DateComparator
+  domains: StringArrayComparator
+  externalIds: StringArrayComparator
+  id: IDComparator
+  name: StringComparator
+  needs: CustomerNeedCollectionFilter
+  null: Boolean
+  or: [NullableCustomerFilter!]
+  owner: NullableUserFilter
+  revenue: NumberComparator
+  size: NumberComparator
+  slackChannelId: StringComparator
+  status: CustomerStatusFilter
+  tier: CustomerTierFilter
+  updatedAt: DateComparator
+}
+
+input StringArrayComparator {
+  every: StringItemComparator
+  length: NumberComparator
+  some: StringItemComparator
+}
+
+input StringItemComparator {
+  contains: String
+  containsIgnoreCase: String
+  containsIgnoreCaseAndAccent: String
+  endsWith: String
+  eq: String
+  eqIgnoreCase: String
+  in: [String!]
+  neq: String
+  neqIgnoreCase: String
+  nin: [String!]
+  notContains: String
+  notContainsIgnoreCase: String
+  notEndsWith: String
+  notStartsWith: String
+  startsWith: String
+  startsWithIgnoreCase: String
+}
+
+input CustomerStatusFilter {
+  and: [CustomerStatusFilter!]
+  color: StringComparator
+  createdAt: DateComparator
+  description: StringComparator
+  id: IDComparator
+  name: StringComparator
+  or: [CustomerStatusFilter!]
+  position: NumberComparator
+  type: StringComparator
+  updatedAt: DateComparator
+}
+
+input CustomerTierFilter {
+  and: [CustomerTierFilter!]
+  color: StringComparator
+  createdAt: DateComparator
+  description: StringComparator
+  displayName: StringComparator
+  id: IDComparator
+  null: Boolean
+  or: [CustomerTierFilter!]
+  position: NumberComparator
+  updatedAt: DateComparator
+}
+
+input CustomerNeedFilter {
+  and: [CustomerNeedFilter!]
+  comment: NullableCommentFilter
+  createdAt: DateComparator
+  customer: NullableCustomerFilter
+  id: IDComparator
+  issue: NullableIssueFilter
+  or: [CustomerNeedFilter!]
+  priority: NumberComparator
+  project: NullableProjectFilter
+  updatedAt: DateComparator
+}
+
+input NullableDocumentFilter {
+  and: [NullableDocumentFilter!]
+  createdAt: DateComparator
+  creator: UserFilter
+  cycle: CycleFilter
+  id: IDComparator
+  initiative: InitiativeFilter
+  isWorkspaceLevel: BooleanComparator
+  issue: IssueFilter
+  null: Boolean
+  or: [NullableDocumentFilter!]
+  owner: NullableUserFilter
+  parentDocument: NullableDocumentFilter
+  personalUser: NullableUserFilter
+  project: ProjectFilter
+  release: ReleaseFilter
+  searchableContent: ContentComparator
+  sharedWith: UserCollectionFilter
+  slugId: StringComparator
+  team: NullableTeamFilter
+  title: StringComparator
+  updatedAt: DateComparator
+}
+
+input CommentFilter {
+  and: [CommentFilter!]
+  body: StringComparator
+  createdAt: DateComparator
+  documentContent: NullableDocumentContentFilter
+  id: IDComparator
+  initiative: NullableInitiativeFilter
+  initiativeUpdate: NullableInitiativeUpdateFilter
+  issue: NullableIssueFilter
+  needs: CustomerNeedCollectionFilter
+  or: [CommentFilter!]
+  parent: NullableCommentFilter
+  project: NullableProjectFilter
+  projectUpdate: NullableProjectUpdateFilter
+  reactions: ReactionCollectionFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+scalar Int
+
+enum PaginationOrderBy {
+  createdAt
+  updatedAt
+}
+
+type IssueConnection {
+  nodes: [Issue!]!
+  pageInfo: PageInfo!
+}
+
+type Issue {
+  assignee: User
+  attachments(
+    after: String
+    before: String
+    filter: AttachmentFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): AttachmentConnection!
+  children(
+    after: String
+    before: String
+    filter: IssueFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueConnection!
+  comments(
+    after: String
+    before: String
+    filter: CommentFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): CommentConnection!
+  createdAt: DateTime!
+  cycle: Cycle
+  description: String
+  dueDate: TimelessDate
+  estimate: Float
+  id: ID!
+  identifier: String!
+  labels(
+    after: String
+    before: String
+    filter: IssueLabelFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueLabelConnection!
+  parent: Issue
+  priority: Float!
+  priorityLabel: String!
+  project: Project
+  relations(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueRelationConnection!
+  state: WorkflowState!
+  team: Team!
+  title: String!
+  updatedAt: DateTime!
+  url: String!
+}
+
+type AttachmentConnection {
+  nodes: [Attachment!]!
+}
+
+type Attachment {
+  id: ID!
+  title: String!
+  url: String!
+}
+
+type CommentConnection {
+  nodes: [Comment!]!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Cycle {
+  completedAt: DateTime
+  endsAt: DateTime!
+  id: ID!
+  name: String
+  number: Float!
+  progress: Float!
+  startsAt: DateTime!
+}
+
+scalar TimelessDate
+
+type IssueLabelConnection {
+  nodes: [IssueLabel!]!
+}
+
+type IssueLabel {
+  color: String!
+  id: ID!
+  name: String!
+}
+
+type Project {
+  description: String!
+  health: ProjectUpdateHealthType
+  id: ID!
+  lead: User
+  name: String!
+  progress: Float!
+  projectMilestones(
+    after: String
+    before: String
+    filter: ProjectMilestoneFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): ProjectMilestoneConnection!
+  startDate: TimelessDate
+  state: String!
+  targetDate: TimelessDate
+  updatedAt: DateTime!
+  url: String!
+}
+
+enum ProjectUpdateHealthType {
+  atRisk
+  offTrack
+  onTrack
+}
+
+type ProjectMilestoneConnection {
+  nodes: [ProjectMilestone!]!
+}
+
+type ProjectMilestone {
+  id: ID!
+  name: String!
+  progress: Float!
+  targetDate: TimelessDate
+}
+
+type IssueRelationConnection {
+  nodes: [IssueRelation!]!
+}
+
+type IssueRelation {
+  id: ID!
+  relatedIssue: Issue!
+  type: String!
+}
+
+type WorkflowState {
+  id: ID!
+  name: String!
+  position: Float!
+  type: String!
+}
+
+type Team {
+  activeCycle: Cycle
+  cycles(
+    after: String
+    before: String
+    filter: CycleFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): CycleConnection!
+  id: ID!
+  key: String!
+  labels(
+    after: String
+    before: String
+    filter: IssueLabelFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueLabelConnection!
+  members(
+    after: String
+    before: String
+    filter: UserFilter
+    first: Int
+    includeArchived: Boolean
+    includeDisabled: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+    sort: [UserSortInput!]
+  ): UserConnection!
+  name: String!
+  states(
+    after: String
+    before: String
+    filter: WorkflowStateFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): WorkflowStateConnection!
+}
+
+type CycleConnection {
+  nodes: [Cycle!]!
+  pageInfo: PageInfo!
+}
+
+input UserSortInput {
+  displayName: UserDisplayNameSort
+  name: UserNameSort
+}
+
+input UserDisplayNameSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+enum PaginationNulls {
+  first
+  last
+}
+
+enum PaginationSortOrder {
+  Ascending
+  Descending
+}
+
+input UserNameSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+type UserConnection {
+  nodes: [User!]!
+}
+
+type WorkflowStateConnection {
+  nodes: [WorkflowState!]!
+}
+
+input IssueSortInput {
+  assignee: AssigneeSort
+  completedAt: CompletedAtSort
+  createdAt: CreatedAtSort
+  customer: CustomerSort
+  customerCount: CustomerCountSort
+  customerImportantCount: CustomerImportantCountSort
+  customerRevenue: CustomerRevenueSort
+  cycle: CycleSort
+  delegate: DelegateSort
+  dueDate: DueDateSort
+  estimate: EstimateSort
+  label: LabelSort
+  labelGroup: LabelGroupSort
+  linkCount: LinkCountSort
+  manual: ManualSort
+  milestone: MilestoneSort
+  priority: PrioritySort
+  project: ProjectSort
+  release: ReleaseSort
+  rootIssue: RootIssueSort
+  slaStatus: SlaStatusSort
+  team: TeamSort
+  title: TitleSort
+  updatedAt: UpdatedAtSort
+  workflowState: WorkflowStateSort
+}
+
+input AssigneeSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CompletedAtSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CreatedAtSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CustomerSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CustomerCountSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CustomerImportantCountSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CustomerRevenueSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input CycleSort {
+  currentCycleFirst: Boolean
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input DelegateSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input DueDateSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input EstimateSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input LabelSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input LabelGroupSort {
+  labelGroupId: String!
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input LinkCountSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ManualSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input MilestoneSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input PrioritySort {
+  noPriorityFirst: Boolean
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+  usePrioritySortOrderTiebreaker: Boolean
+}
+
+input ProjectSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ReleaseSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input RootIssueSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+  sort: IssueSortInput!
+}
+
+input SlaStatusSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input TeamSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input TitleSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input UpdatedAtSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input WorkflowStateSort {
+  closedIssuesOrderedByRecency: Boolean
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+  typeOnly: Boolean
+}
+
+type Organization {
+  id: ID!
+  name: String!
+  urlKey: String!
+}
+
+type ProjectUpdate {
+  body: String!
+  createdAt: DateTime!
+  health: ProjectUpdateHealthType!
+  id: ID!
+  url: String!
+  user: User!
+}
+
+input ProjectUpdateFilter {
+  and: [ProjectUpdateFilter!]
+  createdAt: DateComparator
+  id: IDComparator
+  or: [ProjectUpdateFilter!]
+  project: ProjectFilter
+  reactions: ReactionCollectionFilter
+  updatedAt: DateComparator
+  user: UserFilter
+}
+
+type ProjectUpdateConnection {
+  nodes: [ProjectUpdate!]!
+}
+
+input ProjectSortInput {
+  createdAt: ProjectCreatedAtSort
+  health: ProjectHealthSort
+  lead: ProjectLeadSort
+  manual: ProjectManualSort
+  name: ProjectNameSort
+  priority: ProjectPrioritySort
+  startDate: StartDateSort
+  status: ProjectStatusSort
+  targetDate: TargetDateSort
+  updatedAt: ProjectUpdatedAtSort
+}
+
+input ProjectCreatedAtSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectHealthSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectLeadSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectManualSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectNameSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectPrioritySort {
+  noPriorityFirst: Boolean
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input StartDateSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectStatusSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input TargetDateSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+input ProjectUpdatedAtSort {
+  nulls: PaginationNulls
+  order: PaginationSortOrder
+}
+
+type ProjectConnection {
+  nodes: [Project!]!
+  pageInfo: PageInfo!
+}
+
+type IssueSearchPayload {
+  nodes: [IssueSearchResult!]!
+  pageInfo: PageInfo!
+}
+
+type IssueSearchResult {
+  assignee: User
+  id: ID!
+  identifier: String!
+  labels(
+    after: String
+    before: String
+    filter: IssueLabelFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueLabelConnection!
+  priority: Float!
+  priorityLabel: String!
+  project: Project
+  state: WorkflowState!
+  team: Team!
+  title: String!
+  updatedAt: DateTime!
+  url: String!
+}
+
+type TeamConnection {
+  nodes: [Team!]!
+}
+
+enum GitLinkKind {
+  closes
+  contributes
+  links
+}
+
+type AttachmentPayload {
+  attachment: Attachment!
+  success: Boolean!
+}
+
+input CommentCreateInput {
+  body: String
+  createAsUser: String
+  createOnSyncedSlackThread: Boolean
+  createdAt: DateTime
+  displayIconUrl: String
+  doNotSubscribeToIssue: Boolean
+  documentContentId: String
+  id: String
+  initiativeId: String
+  initiativeUpdateId: String
+  issueId: String
+  parentId: String
+  postId: String
+  projectId: String
+  projectUpdateId: String
+  quotedText: String
+}
+
+type CommentPayload {
+  comment: Comment!
+  success: Boolean!
+}
+
+type IssuePayload {
+  issue: Issue
+  success: Boolean!
+}
+
+input IssueCreateInput {
+  assigneeId: String
+  completedAt: DateTime
+  createAsUser: String
+  createdAt: DateTime
+  cycleId: String
+  delegateId: String
+  description: String
+  displayIconUrl: String
+  dueDate: TimelessDate
+  estimate: Int
+  id: String
+  labelIds: [String!]
+  lastAppliedTemplateId: String
+  parentId: String
+  preserveSortOrderOnCreate: Boolean
+  priority: Int
+  prioritySortOrder: Float
+  projectId: String
+  projectMilestoneId: String
+  referenceCommentId: String
+  releaseIds: [String!]
+  slaBreachesAt: DateTime
+  slaStartedAt: DateTime
+  slaType: SLADayCountType
+  sortOrder: Float
+  sourceCommentId: String
+  stateId: String
+  subIssueSortOrder: Float
+  subscriberIds: [String!]
+  teamId: String!
+  templateId: String
+  title: String
+  useDefaultTemplate: Boolean
+}
+
+enum SLADayCountType {
+  all
+  onlyBusinessDays
+}
+
+input IssueLabelCreateInput {
+  color: String
+  description: String
+  groupType: LabelGroupType
+  id: String
+  isGroup: Boolean
+  name: String!
+  parentId: String
+  retiredAt: DateTime
+  teamId: String
+}
+
+enum LabelGroupType {
+  multiSelect
+  singleSelect
+}
+
+type IssueLabelPayload {
+  issueLabel: IssueLabel!
+  success: Boolean!
+}
+
+input IssueRelationCreateInput {
+  id: String
+  issueId: String!
+  relatedIssueId: String!
+  type: IssueRelationType!
+}
+
+enum IssueRelationType {
+  blocks
+  duplicate
+  related
+  similar
+}
+
+type IssueRelationPayload {
+  issueRelation: IssueRelation!
+  success: Boolean!
+}
+
+input IssueUpdateInput {
+  addedLabelIds: [String!]
+  addedReleaseIds: [String!]
+  assigneeId: String
+  autoClosedByParentClosing: Boolean
+  cycleId: String
+  delegateId: String
+  description: String
+  dueDate: TimelessDate
+  estimate: Int
+  inheritsSharedAccess: Boolean
+  labelIds: [String!]
+  lastAppliedTemplateId: String
+  parentId: String
+  priority: Int
+  prioritySortOrder: Float
+  projectId: String
+  projectMilestoneId: String
+  releaseIds: [String!]
+  removedLabelIds: [String!]
+  removedReleaseIds: [String!]
+  slaBreachesAt: DateTime
+  slaStartedAt: DateTime
+  slaType: SLADayCountType
+  snoozedById: String
+  snoozedUntilAt: DateTime
+  sortOrder: Float
+  stateId: String
+  subIssueSortOrder: Float
+  subscriberIds: [String!]
+  teamId: String
+  title: String
+  trashed: Boolean
+}
+
+input ProjectUpdateCreateInput {
+  body: String
+  health: ProjectUpdateHealthType
+  id: String
+  isDiffHidden: Boolean
+  projectId: String!
+}
+
+type ProjectUpdatePayload {
+  projectUpdate: ProjectUpdate!
+  success: Boolean!
+}

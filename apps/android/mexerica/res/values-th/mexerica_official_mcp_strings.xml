@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">โฆษณา การค้นหาสินค้า Amazon, Mercado Livre, Shopee และ ERP ของ Titanos อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_otto">เนื้อหาและฉบับร่างของ Otto Doti อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_visor">บัญชี บัตร ค่าใช้จ่าย และงบประมาณของคุณผ่าน Open Finance อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_higgsfield">โปรเจกต์และงานสร้างภาพและวิดีโอของคุณใน Higgsfield อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_helium10">คีย์เวิร์ด สินค้า คู่แข่ง และกำไรของ Amazon ใน Helium 10 อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_text_junglescout">หมวดหมู่ แบรนด์ ยอดขาย และคีย์เวิร์ดของ Amazon ใน Jungle Scout อ่านอย่างเดียว</string>
+    <string name="mexerica_official_mcp_unavailable">ยังไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้</string>
+    <string name="mexerica_official_mcp_reconnect">ลงชื่อเข้าใช้อีกครั้ง</string>
+    <string name="mexerica_official_mcp_connected_line">เชื่อมต่อแล้ว · เฉพาะคุณ</string>
+    <string name="mexerica_official_mcp_reconnect_line">ลงชื่อเข้าใช้อีกครั้งเพื่อใช้งานต่อ</string>
+    <string name="mexerica_official_mcp_closing">กำลังยกเลิกการเชื่อมต่อ…</string>
+    <string name="mexerica_official_mcp_own_sign_in">คุณลงชื่อเข้าใช้ในหน้าของบริการเอง Mexerica ไม่เห็นรหัสผ่านของคุณ และการเชื่อมต่อเป็นของคุณคนเดียว</string>
+    <string name="mexerica_official_mcp_broad_title">สิทธิ์แบบกว้าง</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s มีสิทธิ์แบบกว้างเพียงแบบเดียว Mexerica จำกัดให้อ่านอย่างเดียวด้วยตัวเอง</string>
+    <string name="mexerica_official_mcp_broad_accept">ฉันเข้าใจและต้องการดำเนินการต่อ</string>
+    <string name="mexerica_official_mcp_disconnect">ยกเลิกการเชื่อมต่อ</string>
+    <string name="mexerica_official_mcp_disconnect_title">ยกเลิกการเชื่อมต่อ %1$s ไหม</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica จะหยุดใช้บัญชี %1$s ของคุณทันทีและขอให้บริการเพิกถอนการเข้าถึง</string>
+    <string name="mexerica_official_mcp_connected">เชื่อมต่อ %1$s แล้ว</string>
+    <string name="mexerica_official_mcp_disconnected">ยกเลิกการเชื่อมต่อ %1$s แล้ว</string>
+    <string name="mexerica_official_mcp_not_revoked">ยกเลิกการเชื่อมต่อ %1$s ที่นี่แล้ว แต่บริการไม่ได้ยืนยันการเพิกถอนการเข้าถึง โปรดเพิกถอนในเว็บไซต์ %1$s ด้วย</string>
+    <string name="mexerica_official_mcp_error_broad">ยอมรับสิทธิ์แบบกว้างเพื่อดำเนินการต่อ</string>
+    <string name="mexerica_official_mcp_error_changed">บริการเปลี่ยนวิธีลงชื่อเข้าใช้ โปรดลองอีกครั้งภายหลัง</string>
+    <string name="mexerica_official_mcp_error_expired">การลงชื่อเข้าใช้หมดอายุหรือเริ่มจากที่อื่น โปรดลองอีกครั้ง</string>
+    <string name="mexerica_official_mcp_error_cancelled">ยกเลิกการลงชื่อเข้าใช้แล้ว</string>
+    <string name="mexerica_official_mcp_error_failed">เชื่อมต่อไม่ได้ โปรดลองอีกครั้ง</string>
+</resources>

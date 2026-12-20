@@ -4,6 +4,7 @@ import {
   ERROR_COPY,
   LOCALIZED_ERROR_CODES,
   SUPPORTED_LANGUAGES,
+  isRtlLanguage,
   languageFromAcceptLanguage,
   localizedErrorMessage,
   withoutEnvNames,
@@ -14,25 +15,62 @@ import {
 describe('normalizeLanguage', () => {
   test('maps tags to the shipped languages', () => {
     expect(normalizeLanguage('pt-BR')).toBe('pt-BR')
-    expect(normalizeLanguage('pt-PT')).toBe('pt-BR')
+    expect(normalizeLanguage('pt-PT')).toBe('pt-PT')
+    expect(normalizeLanguage('pt')).toBe('pt-BR')
     expect(normalizeLanguage('es-ES')).toBe('es')
+    expect(normalizeLanguage('es-AR')).toBe('es-AR')
+    expect(normalizeLanguage('es-ar')).toBe('es-AR')
     expect(normalizeLanguage('en-US')).toBe('en')
+    expect(normalizeLanguage('fr-CA')).toBe('fr')
+    expect(normalizeLanguage('it-IT')).toBe('it')
+    expect(normalizeLanguage('de-DE')).toBe('de')
+    expect(normalizeLanguage('pl-PL')).toBe('pl')
+    expect(normalizeLanguage('ru-RU')).toBe('ru')
+    expect(normalizeLanguage('uk-UA')).toBe('uk')
+    expect(normalizeLanguage('hi-IN')).toBe('hi')
+    expect(normalizeLanguage('bn-BD')).toBe('bn')
+    expect(normalizeLanguage('ur-PK')).toBe('ur')
+    expect(normalizeLanguage('gn-PY')).toBe('gn')
     expect(normalizeLanguage('zh-CN')).toBe('zh-Hans')
     expect(normalizeLanguage('zh-TW')).toBe('zh-Hant')
     expect(normalizeLanguage('zh-HK')).toBe('zh-Hant')
     expect(normalizeLanguage('in-ID')).toBe('id')
-    expect(normalizeLanguage('de-DE')).toBeNull()
+    expect(normalizeLanguage('pt_PT.UTF-8')).toBe('pt-PT')
+    expect(normalizeLanguage('es_AR.UTF-8')).toBe('es-AR')
+    expect(normalizeLanguage('zh_TW.UTF-8')).toBe('zh-Hant')
+    expect(normalizeLanguage('de.UTF-8')).toBe('de')
+    expect(normalizeLanguage('ur.UTF-8')).toBe('ur')
+    expect(normalizeLanguage('pt-Latn-PT')).toBe('pt-PT')
+    expect(normalizeLanguage('es-Latn-AR')).toBe('es-AR')
+    expect(normalizeLanguage('xx-XX')).toBeNull()
     expect(normalizeLanguage('')).toBeNull()
     expect(normalizeLanguage(null)).toBeNull()
+  })
+})
+
+describe('isRtlLanguage', () => {
+  test('identifies Urdu as RTL and other shipped languages as LTR', () => {
+    expect(isRtlLanguage('ur')).toBe(true)
+    expect(isRtlLanguage('ur-PK')).toBe(true)
+    expect(isRtlLanguage('UR_IN')).toBe(true)
+    expect(isRtlLanguage('en')).toBe(false)
+    expect(isRtlLanguage('pt-BR')).toBe(false)
+    expect(isRtlLanguage('pt-PT')).toBe(false)
+    expect(isRtlLanguage('es-AR')).toBe(false)
+    expect(isRtlLanguage('gn')).toBe(false)
+    expect(isRtlLanguage(null)).toBe(false)
   })
 })
 
 describe('languageFromAcceptLanguage', () => {
   test('honours weights and falls through unsupported tags', () => {
     expect(languageFromAcceptLanguage('fr-CA,fr;q=0.9,en;q=0.8')).toBe('fr')
-    expect(languageFromAcceptLanguage('de-DE,en;q=0.5')).toBe('en')
+    expect(languageFromAcceptLanguage('pt-PT,pt;q=0.8,en;q=0.5')).toBe('pt-PT')
+    expect(languageFromAcceptLanguage('es-AR,es;q=0.8')).toBe('es-AR')
+    expect(languageFromAcceptLanguage('xx-XX,en;q=0.5')).toBe('en')
+    expect(languageFromAcceptLanguage('de-DE,en;q=0.5')).toBe('de')
     expect(languageFromAcceptLanguage('en;q=0,pt-BR;q=0.5')).toBe('pt-BR')
-    expect(languageFromAcceptLanguage('de-DE')).toBeNull()
+    expect(languageFromAcceptLanguage('xx-XX')).toBeNull()
     expect(languageFromAcceptLanguage(undefined)).toBeNull()
   })
 })
@@ -47,6 +85,7 @@ describe('resolveLanguage', () => {
       }),
     ).toBe('es')
     expect(resolveLanguage({ acceptLanguage: 'ja-JP' })).toBe('ja')
+    expect(resolveLanguage({ acceptLanguage: 'ur-PK' })).toBe('ur')
     expect(resolveLanguage({})).toBe('en')
   })
 })
@@ -59,9 +98,22 @@ describe('localizedErrorMessage', () => {
     expect(localizedErrorMessage('otp_invalid', 'Incorrect or expired code', 'pt-BR')).toBe(
       'Código incorreto ou expirado.',
     )
+    expect(
+      localizedErrorMessage(
+        'invalid_connection_name',
+        'Enter a name of 1 to 64 characters',
+        'pt-BR',
+      ),
+    ).toBe('Escolha um nome de 1 a 64 caracteres.')
     expect(localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'en')).toBe(
       'Incorrect email or password',
     )
+    expect(
+      localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'pt-PT'),
+    ).toBe('E-mail ou palavra-passe incorretos.')
+    expect(
+      localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'es-AR'),
+    ).toBe('Correo o contraseña incorrectos.')
   })
 
   test('leaves parametrized or unmapped messages untouched', () => {
@@ -87,6 +139,11 @@ describe('localizedErrorMessage', () => {
     expect(
       localizedErrorMessage('forbidden', 'Requires one of: ADMINISTRATOR, EDITOR', 'pt-BR'),
     ).toBe('Requer uma destas funções: ADMINISTRATOR, EDITOR.')
+    for (const language of SUPPORTED_LANGUAGES) {
+      expect(
+        localizedErrorMessage('forbidden', 'Requires one of: ADMINISTRATOR, EDITOR', language),
+      ).toContain('ADMINISTRATOR, EDITOR')
+    }
   })
 
   test('every catalogued code has copy in every shipped language', () => {
@@ -96,7 +153,7 @@ describe('localizedErrorMessage', () => {
         expect(entry[language]?.length).toBeGreaterThan(0)
       }
     }
-    expect(SUPPORTED_LANGUAGES).toHaveLength(10)
+    expect(SUPPORTED_LANGUAGES).toHaveLength(21)
   })
 })
 

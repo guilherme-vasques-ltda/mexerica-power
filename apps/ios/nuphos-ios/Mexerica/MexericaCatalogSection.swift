@@ -40,11 +40,24 @@ final class MexericaCatalogModel {
     private var servicesLoad = 0
     /// The team's connections and the requests to share (MEP-96), read with the same announcement.
     let team = MexericaTeamModel()
+    /// The person's own sign-ins to the official MCP servers (MEP-1032), drawn as cards of the list's categories.
+    let official: MexericaOfficialMcpModel
 
     private var token = ""
     private var teamId = ""
     private var isAdministrator = false
     private let login = MexericaChatConnectLogin()
+
+    init() {
+        let login = MexericaChatConnectLogin()
+        official = MexericaOfficialMcpModel { url in
+            switch await login.open(url, allowed: { _ in true }) {
+            case .returned(let callback): .returned(callback)
+            case .cancelled: .cancelled
+            case .failed: .failed
+            }
+        }
+    }
 
     var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: token) }
     var hasTeam: Bool { !teamId.isEmpty }
@@ -75,6 +88,8 @@ final class MexericaCatalogModel {
         } catch {
             // A failed reload keeps what is on screen; a first load that fails shows nothing.
         }
+        guard self.teamId == teamId else { return }
+        await official.load(server: MexericaOfficialMcpAPI(token: token), teamId: teamId)
         guard self.teamId == teamId else { return }
         await team.load(token: token, teamId: teamId, capabilities: overview?.capabilities, isAdmin: isAdministrator)
         guard self.teamId == teamId, overview != nil else { return }
@@ -288,6 +303,7 @@ private struct MexericaCatalogPrompts: ViewModifier {
             // While a service's sheet is open, its own copy of these prompts shows them.
             .mexericaCatalogAccountPrompts(model, active: model.opened == nil)
             .mexericaTeamPrompts(model.team)
+            .mexericaOfficialMcpPrompts(model.official)
     }
 }
 

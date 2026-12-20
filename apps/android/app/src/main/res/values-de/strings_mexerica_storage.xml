@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">Wo Dateien gespeichert werden</string>
+    <string name="mexerica_storage_place_bucket">Neue Dateien gehen in deinen Bucket „%1$s“.</string>
+    <string name="mexerica_storage_place_none">In diesem Team ist kein eigener Bucket verbunden.</string>
+    <string name="mexerica_storage_move_start">Meine Dateien verschieben</string>
+    <string name="mexerica_storage_move_start_note">Kopiert deine Dateien an den neuen Speicherort. Die alten Kopien bleiben, bis du zustimmst.</string>
+    <string name="mexerica_storage_move_progress">Dateien werden verschoben… %1$d von %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">In deinen Bucket „%1$s“</string>
+    <string name="mexerica_storage_move_to_device">Auf deinen Computer</string>
+    <string name="mexerica_storage_move_to_server">In den Speicher dieses Servers</string>
+    <string name="mexerica_storage_move_cancel">Verschieben stoppen</string>
+    <string name="mexerica_storage_move_copied">Die Dateien wurden kopiert. Die alten Kopien belegen noch Platz: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">Verschieben gestoppt. Bereits kopierte Dateien behalten ihre alten Kopien, bis du zustimmst: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">Der Umzug wurde gestoppt, da sich geändert hat, wohin neue Dateien verschoben werden.</string>
+    <string name="mexerica_storage_move_cleaning">Alte Kopien werden entfernt…</string>
+    <string name="mexerica_storage_move_done">Das Verschieben ist abgeschlossen.</string>
+    <string name="mexerica_storage_move_remove_old">Alte Kopien entfernen</string>
+    <string name="mexerica_storage_move_confirm_title">Alte Kopien entfernen?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s haben bereits eine Kopie am neuen Ort. Die alten Kopien werden dauerhaft gelöscht.</string>
+    <string name="mexerica_storage_move_confirm_yes">Ja, entfernen</string>
+    <string name="mexerica_storage_move_failed">Nicht verschoben:</string>
+    <string name="mexerica_storage_move_unnamed">Eine Datei</string>
+    <string name="mexerica_storage_move_retrying">versucht es erneut</string>
+    <string name="mexerica_storage_move_running">Ein Verschieben läuft bereits. Warte, bis es fertig ist.</string>
+    <string name="mexerica_storage_backup_title">Backup und Export</string>
+    <string name="mexerica_storage_backup_note">Speichert eine Kopie des Bots oder seiner Gespräche in seinem eigenen Speicher.</string>
+    <string name="mexerica_storage_backup_make">Bot sichern</string>
+    <string name="mexerica_storage_export_make">Gespräche exportieren</string>
+    <string name="mexerica_storage_backup_done">Backup in Backups gespeichert.</string>
+    <string name="mexerica_storage_backup_left">Einige Elemente passten nicht ins Backup: %1$d.</string>
+    <string name="mexerica_storage_open_folder">Ordner öffnen</string>
+    <string name="mexerica_storage_busy">Es wird bereits eine andere Kopie erstellt. Versuche es gleich erneut.</string>
+    <string name="mexerica_storage_device_off">Das liegt auf deinem Computer und er ist aus. Schalte Mexerica dort ein und versuche es erneut.</string>
+    <string name="mexerica_storage_failed">Das hat nicht geklappt. Versuche es erneut.</string>
+    <string name="mexerica_storage_cancel">Abbrechen</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$d Unterhaltung in Unterhaltungen gespeichert.</item>
+        <item quantity="other">%1$d Unterhaltungen in Unterhaltungen gespeichert.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d Unterhaltung passte nicht und wurde ausgelassen.</item>
+        <item quantity="other">%1$d Unterhaltungen passten nicht und wurden ausgelassen.</item>
+    </plurals>
+</resources>

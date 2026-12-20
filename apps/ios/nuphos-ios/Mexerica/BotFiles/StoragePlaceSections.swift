@@ -4,6 +4,8 @@ import SwiftUI
 /// progress, the files that did not move, stopping it, and the explicit yes that deletes the old copies.
 struct MexericaStoragePlaceSection: View {
     let api: BotStorageAPI
+    /// The server lets the person connect a bucket of her own from the app (MEP-1270).
+    var canConnect = false
     @State private var connection: StorageConnection?
     @State private var move: StorageMove?
     @State private var loaded = false
@@ -37,6 +39,7 @@ struct MexericaStoragePlaceSection: View {
                     Text(verbatim: "• \(failed.name ?? String(localized: "A file")) · \(status)").font(.caption).lineLimit(1)
                 }
                 if let failure { Text(failure).font(.caption).foregroundStyle(.red) }
+                if loaded, canConnect { connectLink }
                 if loaded { actions }
             }
             .accessibilityIdentifier("mexerica-storage-place")
@@ -49,6 +52,20 @@ struct MexericaStoragePlaceSection: View {
                 Text("The \(BotFilesFormat.count(Int(move?.kept ?? 0))) already moved stay where new files go. Their old copies are deleted for good and this cannot be undone.")
             }
         }
+    }
+
+    /// "Connect my storage", or "Change" once a bucket is connected: a page of its own.
+    private var connectLink: some View {
+        NavigationLink {
+            MexericaMyStorageView(api: api) { version += 1 }
+        } label: {
+            Label {
+                Text(connection == nil || connection?.state == .retired ? LocalizedStringKey("Connect my storage") : LocalizedStringKey("Change my storage"))
+            } icon: {
+                LucideIcon("cloud", size: 16)
+            }
+        }
+        .accessibilityIdentifier("mexerica-storage-connect")
     }
 
     @ViewBuilder private var actions: some View {

@@ -101,6 +101,62 @@ test('old clients, a fallback and a generic tool cannot turn an engine into an e
   expect(() => assertBotPlacement(ENGINE, embedded.id, 'new_bot')).not.toThrow()
 })
 
+test('a Bot can switch explicitly between live direct profiles on its own computer', async () => {
+  const first = installation(ENGINE)
+  const second = installation(ENGINE)
+  const instanceId = 'engine-970fb692-ca8e-4755-a924-22f67b477acc'
+  const from = {
+    ...first,
+    local: {
+      ...first.local,
+      engine: { origin: 'embedded' as const, version: '1', kind: 'card' as const, model: 'first' },
+    },
+  }
+  const to = {
+    ...second,
+    id: localRuntimeId({ userId: owner, deviceId, provider: ENGINE, instanceId }),
+    local: { ...second.local, instanceId, engine: { ...from.local.engine, model: 'second' } },
+  }
+  const active: AgentConversation = { ...bot('first'), runtimeId: from.id, agentRuntime: ENGINE }
+
+  expect(chooseEngine(active, from, to)).toEqual({
+    selection: { runtimeId: to.id, runtimeLabel: to.label, agentRuntime: ENGINE },
+    config: { model: 'second' },
+  })
+  expect(() => chooseEngine(active, from, from)).toThrow()
+  for (const change of [
+    { online: false },
+    { signedIn: false },
+    { ownerUserId: 'other' },
+    { deviceId: 'other' },
+    { engine: { ...to.local.engine, kind: 'managed' as const } },
+    { engine: { ...to.local.engine, vps: true as const } },
+    { engine: { ...to.local.engine, sourceInstanceId: 'legacy' } },
+  ]) {
+    expect(() => chooseEngine(active, from, { ...to, local: { ...to.local, ...change } })).toThrow()
+  }
+  const catalog = async () => [from, to]
+  const write = async (_filter: unknown, update: { $set?: Record<string, unknown> }) => {
+    expect(update.$set?.runtimeId).toBe(to.id)
+    expect(update.$set?.initialSessionConfig).toEqual({ model: 'second' })
+
+    return { matchedCount: 1 }
+  }
+
+  await expect(
+    switchEngine(
+      { ...request, fromRuntimeId: from.id, runtimeId: to.id },
+      {
+        read: async () => active,
+        catalog,
+        write,
+        idle: async (_, move) => move(),
+        close: () => {},
+      },
+    ),
+  ).resolves.toMatchObject({ runtimeId: to.id })
+})
+
 test('login, ownership, device, model and card must still match when switching', () => {
   const current = bot('first')
 

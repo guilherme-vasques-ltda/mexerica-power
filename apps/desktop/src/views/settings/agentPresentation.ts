@@ -1,5 +1,6 @@
 import { t } from '../../i18n/index.ts'
 import { isThisComputer } from '../../lib/agentName.ts'
+import { shownEngineName } from '../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../types/runtime.ts'
 
 import type {
@@ -32,9 +33,11 @@ const RUNS_ON: Record<RuntimeInstance['kind'], string> = {
  * This is the name it is stored under, which Rename edits; lists show `agentDisplayName`.
  */
 export function agentName(instance: RuntimeInstance): string {
-  return instance.kind === 'local'
-    ? (instance.local?.agentLabel ?? agentProvider(instance.provider).label)
-    : instance.label
+  return shownEngineName(
+    instance.kind === 'local'
+      ? (instance.local?.agentLabel ?? agentProvider(instance.provider).label)
+      : instance.label,
+  )
 }
 
 /** The number in the name a computer gives a later agent: the 2 of "Claude Code 2". */
@@ -46,9 +49,10 @@ const NUMBERED_DEFAULT = /^[2-9]\d*$/u
  * write any name, so a name the computer gave is told from a chosen one by its shape alone.
  */
 function agentNameOfPerson(agent: Pick<RuntimeInstance, 'provider' | 'local'>): string | undefined {
-  const label = agent.local?.agentLabel
+  const saved = agent.local?.agentLabel
 
-  if (!label) return undefined
+  if (!saved) return undefined
+  const label = shownEngineName(saved)
   const base = agentProvider(agent.provider).label
 
   if (label === base) return undefined
@@ -69,12 +73,12 @@ export function agentDisplayName(
 ): string {
   const local = instance.local
 
-  if (!local) return instance.label
+  if (!local) return shownEngineName(instance.label)
 
   return (
     agentNameOfPerson(instance) ??
     local.accountLabel ??
-    local.agentLabel ??
+    (local.agentLabel && shownEngineName(local.agentLabel)) ??
     agentProvider(instance.provider).label
   )
 }

@@ -12,7 +12,7 @@ import type * as dbActual from '@/lib/db'
 
 /**
  * Every route the app serves is declared in route-access.json with who may call
- * it: `public`, any signed-in `user`, or a team `member` / `editor` / `admin`.
+ * it: `public`, any signed-in `user`, a dedicated `bridge` bearer, or a team role.
  * A new route fails here until it is declared, and a declared route fails when
  * its gate no longer matches.
  *
@@ -20,7 +20,7 @@ import type * as dbActual from '@/lib/db'
  * the route, so they reflect what is enforced before the handler runs; checks
  * a handler makes on its own are not visible here.
  */
-type Access = 'public' | 'user' | 'member' | 'editor' | 'admin'
+type Access = 'public' | 'user' | 'member' | 'editor' | 'admin' | 'bridge'
 
 const OUTSIDER = '64b5f1c2e4b0a1d2c3e4f5aa'
 const ID = '64b5f1c2e4b0a1d2c3e4f501'
@@ -89,7 +89,9 @@ function enforcedTeamLevel(method: string, path: string): Access {
 
 const split = (key: string) => key.split(' ') as [string, string]
 const teamRoutes = endpoints.filter((key) => split(key)[1].startsWith('/teams/:teamId'))
-const signedIn = endpoints.filter((key) => table[key] && table[key] !== 'public')
+const signedIn = endpoints.filter(
+  (key) => table[key] && !['public', 'bridge'].includes(table[key]!),
+)
 
 test.each([
   '/teams/:teamId/supabase-integrations/start-oauth',
@@ -98,6 +100,7 @@ test.each([
   '/agent-sessions/:sessionId/teams/:teamId/vercel-integrations/:integrationId/execute',
   '/teams/:teamId/mcp-servers',
   '/webhooks/composio',
+  '/mexerica-calendly-hooks/:hookId',
 ])('the app rejects oversized bodies on %s', async (path) => {
   const body = JSON.stringify({ data: 'x'.repeat(1024 * 1024) })
   const response = await app.request(concrete(path), {
@@ -135,9 +138,21 @@ describe('route access table', () => {
       const [method, path] = split(key)
       const res = await app.request(concrete(path), { method })
 
-      if (res.status !== 401) answered.push(`${key} → ${String(res.status)}`)
+      const expected = path === '/mexerica-bot-bridge/owner/:teamId' ? 404 : 401
+
+      if (res.status !== expected) answered.push(`${key} → ${String(res.status)}`)
     }
     expect(answered).toEqual([])
+  })
+
+  test('the dedicated bridge bearer route is unavailable when the bridge is off', async () => {
+    const endpoints = Object.keys(table).filter((key) => table[key] === 'bridge')
+
+    for (const key of endpoints) {
+      const [method, path] = split(key)
+
+      expect((await app.request(path, { method })).status).toBe(404)
+    }
   })
 
   test('every team route refuses a signed-in user from another team', async () => {

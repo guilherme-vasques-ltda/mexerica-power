@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the visuals guide adds its lines */
 // Stable provider instructions and per-turn context for the active workspace.
 
 import { getConversationBySessionId } from '@/lib/agent/db'
@@ -7,18 +8,20 @@ import {
   CHANNEL_STYLE_NOTE,
   ENTITY_REF_NOTE,
   EXTERNAL_CHANNEL_NOTE,
+  LIVE_STEPS_NOTE,
   OWNER_DECISION_NOTE,
 } from '@/lib/agent/db/channel-notes'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice } from '@/lib/agent/devices/store'
-import { getSystemPrompt } from '@/lib/agent/system-prompt'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { turnPending } from '@/lib/agent/todos'
 import { COMPUTER_CARDS } from '@/lib/agent/tools-skilled/decision-tools'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
+import { agentBasePrompt } from '@/mexerica/agent-prompt'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
+import { chatVisualsGuide } from '@/mexerica/chat-ui/visuals-guide'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
@@ -166,7 +169,7 @@ async function channelsSection(sessionId: string): Promise<string | null> {
     `## Channels you are in\nThe "Channels you are in:" line that leads each turn names the channels you are a member of; without it, you are in none. channel_read shows who is in each. The people in a channel see you only there: nothing you write in this conversation reaches them, and only channel_post does. Whatever woke this turn (a channel, a sub-agent, an Inbox answer, a Trigger, a Nuphos notice or your owner here), when it produced something a channel's people are meant to see, such as a result, a finding or a blocker for work they asked for, post it in that channel with channel_post.`,
     CHANNEL_STYLE_NOTE,
     CHANNEL_READ_NOTE,
-    nuphos.length ? OWNER_DECISION_NOTE : '',
+    nuphos.length ? `${LIVE_STEPS_NOTE} ${OWNER_DECISION_NOTE}` : '',
     nuphos.length ? ENTITY_REF_NOTE : '',
     slack.length ? EXTERNAL_CHANNEL_NOTE : '',
   ]
@@ -254,18 +257,19 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
     ])
 
-    return [preferences, clientTime, bergaInstructions()].filter(Boolean).join('\n\n')
+    return [preferences, clientTime, bergaInstructions(false)].filter(Boolean).join('\n\n')
   }
   const noAccess = { credentials: '', permissionWall: '' }
-  const [base, cloudAccess, instructions, clientTime, where, taskName, channels] =
+  const [base, cloudAccess, instructions, clientTime, where, taskName, channels, visuals] =
     await Promise.all([
-      getSystemPrompt(args.locale),
+      agentBasePrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
       loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),
       channelsSection(args.sessionId).catch(() => null),
+      chatVisualsGuide(args.teamId),
     ])
 
   const nativeText = (text: string | null) => forProvider(args.provider, text)
@@ -278,6 +282,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     nativeText(runtimeNote(where)),
     chromeExtNote,
     visualWorkGuide(),
+    visuals,
     args.provider === 'codex' ? CODEX_WORKSPACE_NOTE : null,
     cloudAccess.credentials,
     CREDENTIAL_HANDLING_NOTE,

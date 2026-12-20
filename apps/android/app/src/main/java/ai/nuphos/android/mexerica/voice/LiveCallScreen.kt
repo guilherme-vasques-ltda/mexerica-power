@@ -179,7 +179,7 @@ private fun LiveCallScreen(session: ChatSession, call: LiveCall, close: () -> Un
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(status, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
                     TextButton(onClick = { expanded = true }) { Text(stringResource(R.string.mexerica_live_show)) }
-                    Controls(call, close, 40)
+                    Controls(call, close, 48)
                 }
             }
         }
@@ -217,7 +217,7 @@ private fun Controls(call: LiveCall, close: () -> Unit, size: Int) {
         FilledIconButton(
             onClick = close,
             modifier = Modifier.size(size.dp).testTag("mexerica-live-hang-up"),
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
         ) { Icon(Icons.Outlined.CallEnd, contentDescription = stringResource(R.string.mexerica_live_hang_up)) }
     }
 }

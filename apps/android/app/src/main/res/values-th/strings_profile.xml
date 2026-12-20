@@ -1,7 +1,8 @@
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_consent_title">ก่อนใช้เอเจนต์ AI</string>
     <string name="profile_consent_recipients_title">ผู้ที่ได้รับข้อมูลนี้</string>
+    <string name="profile_consent_recipients_body_opencode">ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีเนื้อหาการสนทนาและเครื่องมือ เพื่อวินิจฉัยปัญหาและปรับปรุงบริการ</string>
     <string name="profile_consent_choice_title">ตัวเลือกของคุณ</string>
     <string name="profile_consent_read_privacy_policy">อ่านนโยบายความเป็นส่วนตัว</string>
     <string name="profile_consent_agree">ยอมรับและดำเนินการต่อ</string>
@@ -126,4 +127,7 @@
     <string name="profile_usage_data">ส่งข้อมูลการใช้งาน</string>
     <string name="profile_usage_data_help">การตั้งค่านี้บันทึกไว้ในอุปกรณ์เครื่องนี้ Mexerica สำหรับ Android ยังไม่ส่งข้อมูลการใช้งาน</string>
     <string name="profile_two_factor_unavailable">เซิร์ฟเวอร์นี้ไม่รองรับการยืนยันตัวตนสองขั้นตอน โปรดแจ้งผู้ดูแล</string>
+    <string name="profile_consent_recipients_body">ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีเนื้อหาการสนทนาและเครื่องมือ เพื่อวินิจฉัยปัญหาและปรับปรุงบริการ</string>
+    <string name="profile_consent_choice_body">แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ บัญชี → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้</string>
+    <string name="profile_consent_intro">การใช้เอเจนต์จะส่งพรอมต์ ประวัติการสนทนา รูปภาพและไฟล์ที่อัปโหลด และผลลัพธ์ที่เกี่ยวข้องจากเครื่องมือที่เชื่อมต่อ ไปยังผู้ให้บริการที่จำเป็นต่อการทำตามคำขอของคุณ</string>
 </resources>

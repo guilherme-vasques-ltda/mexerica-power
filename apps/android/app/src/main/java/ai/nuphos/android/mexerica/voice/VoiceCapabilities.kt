@@ -26,7 +26,16 @@ data class VoiceCapabilities(
     val insecureServer: Boolean = false,
     /** Live calls carried by the server; null on servers before them or with them off: no call button. */
     val relay: Relay? = null,
+    /** The Voice screen in blocks; false from a server before it or one that turned it off, which keeps the earlier screen. */
+    val settingsV2: Boolean = false,
 ) {
+    /** The blocks of the Voice screen a provider's key serves on this server, in screen order. */
+    fun uses(provider: String): List<VoiceUse> = listOfNotNull(
+        VoiceUse.DICTATION.takeIf { provider in stt },
+        VoiceUse.BOT_VOICE.takeIf { provider in tts },
+        VoiceUse.LIVE_CONVERSATION.takeIf { relay?.providers?.contains(provider) == true },
+    )
+
     /** What `relay` offers: the providers a call may use, its silences and the Gemini terms' version. */
     data class Relay(
         val providers: List<String>,
@@ -119,11 +128,15 @@ data class VoiceCapabilities(
                 maxCallSeconds = maxCall,
                 silenceSeconds = silence,
                 relay = Relay.parse(voice["relay"] as? JsonObject),
+                settingsV2 = (voice["settingsV2"] as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true,
             )
         }
 
     }
 }
+
+/** A block of the Voice screen a key can serve. */
+enum class VoiceUse { DICTATION, BOT_VOICE, LIVE_CONVERSATION, TRANSCRIPTION }
 
 private fun JsonObject.number(key: String): Int? =
     (this[key] as? JsonPrimitive)?.takeUnless(JsonElement::isStringOrBool)?.intOrNull

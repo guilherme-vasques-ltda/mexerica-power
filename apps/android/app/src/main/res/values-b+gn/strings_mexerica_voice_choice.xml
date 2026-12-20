@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">Modelo rehegua</string>
+    <string name="mexerica_voice_voice">Ñe’ẽ</string>
+    <string name="mexerica_voice_preview">Ehendu peteĩ jehechaukarã</string>
+    <string name="mexerica_voice_preview_stop">Ojejoko jehechaukarã</string>
+    <string name="mexerica_voice_preview_text">Mba\'éichapa! Péva ha’e pe ñe’ẽ omoñe’ẽtava ndéve umi ñembohovái.</string>
+    <string name="mexerica_voice_choice_failed">Ndaikatúi osalva pe ñe’ẽ</string>
+    <string name="mexerica_voice_choices_failed">Ndaikatúi okargá umi ñe’ẽ</string>
+    <string name="mexerica_voice_choices_retry">Eñeha’ã jey</string>
+    <string name="mexerica_voice_preview_failed">Ndaikatúi oñembosarái pe jehechaukarã</string>
+</resources>

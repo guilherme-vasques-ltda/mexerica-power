@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">प्रतिक्रिया %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">आपकी प्रतिक्रिया शामिल है</string>
+    <string name="mexerica_reactions_add">प्रतिक्रिया जोड़ें</string>
+    <string name="mexerica_reactions_add_other">जोड़ें</string>
+    <string name="mexerica_reactions_other">अन्य इमोजी</string>
+    <string name="mexerica_reactions_someone">कोई</string>
+    <string name="mexerica_reactions_too_many">इस संदेश पर बहुत अधिक प्रतिक्रियाएँ हैं।</string>
+    <string name="mexerica_reactions_failed">प्रतिक्रिया सहेजी नहीं जा सकी।</string>
+    <string name="mexerica_reactions_bot_setting">Bot प्रतिक्रियाएं और इमोजी</string>
+    <string name="mexerica_reactions_bot_setting_help">Bots आपके संदेशों पर इमोजी से प्रतिक्रिया देते हैं। केवल टेक्स्ट के लिए इसे बंद करें।</string>
+    <string name="mexerica_reactions_setting_failed">यह सेटिंग सहेजी नहीं जा सकी।</string>
+</resources>

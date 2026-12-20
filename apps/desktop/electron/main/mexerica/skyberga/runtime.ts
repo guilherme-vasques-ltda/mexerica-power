@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 500] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 560] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isPointPasteFacts,
@@ -9,12 +9,16 @@ import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
+import { isWindowInput } from './live-keys.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
 import type { InputGuard, InputGuardOptions } from './input-guard.ts'
+import type { PointWindow } from './point-reply.ts'
+import type { LiveKeysInput } from './live-keys.ts'
+import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
 import type { SafetyDependencies, LegacyRequest } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -56,6 +60,12 @@ type Options = Omit<
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
+    /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
+    prepareQuickInput?: (
+      input: QuickInput | LiveKeysInput,
+      target: PointWindow,
+      signal: AbortSignal,
+    ) => Promise<Dispatch | null> | Dispatch | null
   }
 
 const denied = { kind: 'policy_denied', status: 403 } as const
@@ -85,6 +95,7 @@ export function createSkybergaRuntime(options: Options) {
     mandatoryApps: options.mandatoryApps,
     userForbiddenApps: options.userForbiddenApps,
     browserAllowed: options.browserAllowed,
+    browserPage: options.browserPage,
     hadSurfaceRead: (grant, turnId) =>
       surfaceReads.has(turnKey(grant, turnId)) || options.hadSurfaceRead(grant, turnId),
     consumeExecApproval: options.consumeExecApproval,
@@ -361,6 +372,7 @@ export function createSkybergaRuntime(options: Options) {
       },
     },
     decisionSettings: options.decisionSettings,
+    startMode: options.startMode,
     now: options.now,
     monotonicNow: options.monotonicNow,
     setTimer: options.setTimer,
@@ -397,9 +409,66 @@ export function createSkybergaRuntime(options: Options) {
     }
   }
 
+  /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
+  async function quickInput(
+    grant: SkybergaGrant,
+    input: QuickInput | LiveKeysInput,
+    target: PointWindow,
+    signal: AbortSignal,
+  ): Promise<QuickInputOutcome> {
+    const watchdog = guard
+    const allowed = () =>
+      !signal.aborted && grant.mode === 'act' && checkCapture(grant).kind === 'allowed'
+
+    if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
+      return 'refused'
+    if (!allowed()) return 'refused'
+    const pending = await options.prepareQuickInput(input, target, signal)
+
+    if (!pending) return 'refused'
+    const eventTag = pending.eventTag
+
+    if (eventTag === undefined || activeExecutor || !allowed()) {
+      pending.discard()
+
+      return 'refused'
+    }
+    activeExecutor = pending
+    let armed = false
+    const release = async () => {
+      if (!armed || (await watchdog.disarm(grant, pending.child.pid, eventTag))) {
+        if (activeExecutor === pending) activeExecutor = undefined
+        pending.discard()
+      } else await stopExecutor(pending.child)
+    }
+
+    armed = await watchdog.arm(grant, pending.child, eventTag, true)
+    if (!armed || !allowed() || pending.canWrite?.() === false) {
+      await release()
+
+      return 'refused'
+    }
+    const result = await pending.send()
+
+    if (typeof result === 'object' && result.evidence.via === 'pid-events') {
+      await release()
+
+      return 'sent'
+    }
+    if (result === 'not_dispatched') {
+      await release()
+
+      return 'refused'
+    }
+    await interruptDriver()
+
+    return 'unknown'
+  }
+
   return {
     controller,
     checkCapture,
+    quickInput,
     checkAction(intent: unknown) {
       if (
         !isActionIntent(intent) ||

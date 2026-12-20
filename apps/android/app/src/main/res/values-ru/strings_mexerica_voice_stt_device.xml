@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">Этот телефон (офлайн, бесплатно)</string>
+    <string name="mexerica_voice_stt_device_help">Телефон сам переводит речь в текст. Запись никуда не уходит.</string>
+    <string name="mexerica_voice_stt_device_language">Нет офлайн-распознавания. Скачайте язык в настройках Android.</string>
+    <string name="mexerica_voice_stt_device_unavailable">Нет офлайн-распознавания речи. Выберите другой вариант в Аккаунт &gt; Голос.</string>
+    <string name="mexerica_voice_stt_device_failed">Телефон не смог распознать запись. Попробуйте снова.</string>
+</resources>

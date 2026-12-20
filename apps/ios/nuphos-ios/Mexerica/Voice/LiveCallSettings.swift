@@ -6,6 +6,8 @@ struct LiveCallSettingsSection: View {
     @Environment(AuthSession.self) private var session
     let voice: VoiceCapabilities
     let keys: [VoiceKey]
+    /// False on the Voice screen in blocks, where the block above already names the call.
+    var titled = true
 
     @State private var provider: String?
     @State private var options: LiveCallOptions?
@@ -90,7 +92,7 @@ struct LiveCallSettingsSection: View {
                     Button("Try again") { Task { await load(current) } }
                 }
             } header: {
-                Text("Live calls")
+                if titled { Text("Live calls") }
             } footer: {
                 Text("Call the Bot of a chat with the phone button beside the microphone. Calls and voice samples are billed by the provider to your own key.")
             }
@@ -101,6 +103,9 @@ struct LiveCallSettingsSection: View {
                 GeminiTermsSheet(accept: acceptTerms, decline: { showingTerms = false })
             }
             .onDisappear { stopPreview() }
+            if voice.relay?.bergaActs == BergaDriveModel.version {
+                BergaDriveSection()
+            }
         }
     }
 

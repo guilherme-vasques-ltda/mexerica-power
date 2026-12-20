@@ -92,7 +92,7 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
                     ? await deps.readMetrics(device.userId, device.deviceId, demand)
                     : { metrics: null, metricsStatus: 'offline', metricsReceivedAt: null }),
                   ...(await deps.ownComputer(
-                    { ...device, managesBox: Boolean(device.box) && level !== 'use' },
+                    { ...device, managesBox: Boolean(device.box) },
                     userId,
                   )),
                   // A Box's displays besides its own, for the desktop's screen switcher.

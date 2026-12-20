@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">Planuj</string>
+    <string name="plans_back">Powrót</string>
+    <string name="plans_actions">Działania</string>
+    <string name="plans_mark_unplanned">Oznacz jako nieplanowane</string>
+    <string name="plans_plan_number">Zaplanuj %1$s</string>
+    <string name="plans_untitled">Plan bez nazwy</string>
+    <string name="plans_still_building">AI wciąż tworzy ten plan — kroki, koszt i ryzyko pojawią się przed zatwierdzeniem.</string>
+    <string name="plans_decisions">Decyzje</string>
+    <string name="plans_steps">Kroki</string>
+    <string name="plans_cost">Koszt</string>
+    <string name="plans_cost_one_time">Jednorazowo %1$s</string>
+    <string name="plans_cost_monthly">Miesięcznie %1$s</string>
+    <string name="plans_cost_savings">Oszczędność %1$s</string>
+    <string name="plans_risk">Ryzyko</string>
+    <string name="plans_risk_worst_case">Najgorszy przypadek %1$s</string>
+    <string name="plans_approval">Zatwierdzenie</string>
+    <string name="plans_approval_requester">Wnioskodawca %1$s</string>
+    <string name="plans_approval_team">Zespół %1$d/%2$d</string>
+    <string name="plans_loading">Ładuję plan…</string>
+    <string name="plans_unplan_confirm_title">Oznaczyć plan %1$s jako nieplanowany?</string>
+    <string name="plans_unplan_confirm_body">Plan zostanie zachowany jako odniesienie, ale nie będzie już uruchamiany.</string>
+    <string name="plans_error_title">Coś poszło nie tak</string>
+    <string name="plans_ok">OK</string>
+    <string name="plans_approval_notice_title">Zatwierdzenie planu</string>
+    <string name="plans_approval_already_recorded">Twoje zatwierdzenie dla tego planu jest już zapisane.</string>
+    <string name="plans_approve_failed">Nie udało się zatwierdzić planu.</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d krok</item>
+        <item quantity="few">%1$d kroki</item>
+        <item quantity="many">%1$d kroków</item>
+        <item quantity="other">%1$d kroku</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d zadanie</item>
+        <item quantity="few">%1$d zadania</item>
+        <item quantity="many">%1$d zadań</item>
+        <item quantity="other">%1$d zadania</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d polecenie</item>
+        <item quantity="few">%1$d polecenia</item>
+        <item quantity="many">%1$d poleceń</item>
+        <item quantity="other">%1$d polecenia</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">Zapisano %1$d zatwierdzenie.</item>
+        <item quantity="few">Zapisano %1$d zatwierdzenia.</item>
+        <item quantity="many">Zapisano %1$d zatwierdzeń.</item>
+        <item quantity="other">Zapisano %1$d zatwierdzenia.</item>
+    </plurals>
+</resources>

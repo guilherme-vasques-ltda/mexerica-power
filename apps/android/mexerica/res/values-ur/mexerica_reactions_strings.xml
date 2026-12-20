@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">ردعمل %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">آپ کا ردعمل شامل ہے</string>
+    <string name="mexerica_reactions_add">رد عمل شامل کریں</string>
+    <string name="mexerica_reactions_add_other">شامل کریں</string>
+    <string name="mexerica_reactions_other">دوسرا ایموجی</string>
+    <string name="mexerica_reactions_someone">کوئی</string>
+    <string name="mexerica_reactions_too_many">اس پیغام پر بہت زیادہ ردعمل ہیں۔</string>
+    <string name="mexerica_reactions_failed">ردعمل محفوظ نہیں ہو سکا۔</string>
+    <string name="mexerica_reactions_bot_setting">Bot ردعمل اور ایموجی</string>
+    <string name="mexerica_reactions_bot_setting_help">Bots آپ کے پیغامات پر ایموجی سے ردعمل دیتے ہیں۔ صرف متن کے لیے اسے بند کریں۔</string>
+    <string name="mexerica_reactions_setting_failed">یہ سیٹنگ محفوظ نہیں ہو سکی۔</string>
+</resources>

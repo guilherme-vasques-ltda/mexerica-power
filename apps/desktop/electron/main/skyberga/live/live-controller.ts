@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the caption lines add their wiring */
 import { isDeepStrictEqual } from 'node:util'
 import {
   isLiveCommand,
@@ -16,11 +17,19 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 
-import { liveMediaFacts, makeLiveSnapshot, pauseError, sameScope } from './live-snapshot.ts'
+import {
+  liveMediaFacts,
+  makeLiveSnapshot,
+  pauseError,
+  sameScope,
+  startError,
+} from './live-snapshot.ts'
 import type { Scope } from './live-snapshot.ts'
+import { createCaptionHub } from './live-captions.ts'
 import { connectMedia } from './live-media.ts'
+import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
-import { LiveFault } from './live-transport.ts'
+import { LiveFault, refused } from './live-transport.ts'
 
 type Stream = Media & { grant: SkybergaGrant; abort: AbortController; tools: number }
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
@@ -28,6 +37,9 @@ const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 export function createLiveController(options: LiveOptions) {
   const now = options.now ?? (() => performance.now())
   const listeners = new Set<(value: LiveSnapshot) => void>()
+  const captions = createCaptionHub(
+    (grant) => !!stream && isDeepStrictEqual(stream.grant, grant) && sameScope(scope, grant),
+  )
   let scope: Scope | null = null
   let snapshot: LiveSnapshot | null = null
   let config: LiveConfig | null = null
@@ -39,6 +51,7 @@ export function createLiveController(options: LiveOptions) {
   let muted = false
   let speaking = false
   let connecting = false
+  const meter = createLiveMeter(now, options.capCents)
 
   function publish() {
     if (!scope) return null
@@ -47,7 +60,7 @@ export function createLiveController(options: LiveOptions) {
       ++revision,
       config,
       { connecting, muted, speaking, pause },
-      { framesSent, lastBargeInMs },
+      { framesSent, lastBargeInMs, ...meter.metrics() },
     )
     for (const listener of listeners) listener(snapshot)
 
@@ -57,6 +70,7 @@ export function createLiveController(options: LiveOptions) {
   function close() {
     const old = stream
 
+    meter.land()
     stream = undefined
     speaking = false
     connecting = false
@@ -91,6 +105,7 @@ export function createLiveController(options: LiveOptions) {
       muted = false
       framesSent = 0
       lastBargeInMs = 0
+      meter.reset()
     }
     scope = next
     if (next) publish()
@@ -138,28 +153,18 @@ export function createLiveController(options: LiveOptions) {
   async function start(grant: SkybergaGrant, selected: LiveConfig): Promise<LiveCommandReply> {
     if (stream) return fail('live_policy_denied')
     if (options.consent && !options.consent(selected)) return fail('live_consent_revoked')
+    if (meter.reached()) return fail('live_cost_cap')
     config = selected
     pause = null
     muted = false
     connecting = true
     framesSent = 0
     lastBargeInMs = 0
-    const active: Stream = {
-      grant,
-      abort: new AbortController(),
-      tools: 0,
-    }
+    const active: Stream = { grant, abort: new AbortController(), tools: 0 }
     const signal = active.abort.signal
 
     stream = active
-    const failure = () =>
-      fail(
-        sameScope(scope, grant)
-          ? pause === 'provider_disconnected'
-            ? `${selected.provider}_disconnected`
-            : pauseError(pause)
-          : 'live_stale_generation',
-      )
+    const failure = () => fail(startError(sameScope(scope, grant), pause, selected))
     const admitted = (): LiveAudioFacts | null =>
       check(active, selected) ? liveMediaFacts(grant, selected) : null
 
@@ -189,18 +194,20 @@ export function createLiveController(options: LiveOptions) {
         pause: (reason) => {
           if (stream === active) suspend(reason)
         },
+        caption: (speaker, text) => stream === active && captions.publish(grant, speaker, text),
         frameSent: () => {
           if (stream !== active) return
           framesSent++
           publish()
         },
         tool: async (call) => {
-          if (!snapshot?.broadcast.active || !check(active, selected) || active.tools) return false
+          if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
+          if (active.tools) return refused('busy')
           active.tools++
           try {
-            const success = await options.tool(snapshot, grant, call, signal)
+            const outcome = await options.tool(snapshot, grant, call, signal)
 
-            return success && check(active, selected)
+            return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
           } finally {
             active.tools--
           }
@@ -213,6 +220,8 @@ export function createLiveController(options: LiveOptions) {
       const value = publish()!
 
       if (stream !== active) return failure()
+      // Closing the stream lands the meter, so a tick always belongs to this stream.
+      meter.air(selected, (reached) => (reached ? suspend('cost_cap') : publish()))
       activate()
 
       return stream === active ? { ok: true, snapshot: value } : failure()
@@ -239,6 +248,7 @@ export function createLiveController(options: LiveOptions) {
 
       return () => listeners.delete(listener)
     },
+    caption: { step: captions.step, subscribe: captions.subscribe },
     mintFor(grant: SkybergaGrant, selected: LiveConfig) {
       return (
         !!stream &&
@@ -292,6 +302,7 @@ export function createLiveController(options: LiveOptions) {
       snapshot = null
       config = null
       listeners.clear()
+      captions.clear()
     },
   }
 }

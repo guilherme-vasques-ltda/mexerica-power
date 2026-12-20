@@ -296,7 +296,9 @@ mod unix {
         if unsafe { libc::fcntl(master.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) } < 0 {
             return Err(io::Error::last_os_error());
         }
-        let master = AsyncFd::new(master)?;
+        // SAFETY: `master` is an `OwnedFd` already set to non-blocking; the `AsyncFd` takes it over
+        // and nothing else closes or replaces that descriptor.
+        let master = unsafe { AsyncFd::register(master)? };
         let (tx, mut rx) = mpsc::channel::<Value>(32);
         let id = id.to_string();
         tokio::spawn(async move {

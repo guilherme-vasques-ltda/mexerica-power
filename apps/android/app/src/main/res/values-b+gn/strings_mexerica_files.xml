@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Archivo-kuéra</string>
+    <string name="mexerica_files_open">Marandurenda ha media</string>
+    <string name="mexerica_files_takes_up">Ogueraha %1$s.</string>
+    <string name="mexerica_files_usage">Ojeporu %1$d%% · %2$s %3$s-gui · hemby %4$s</string>
+    <string name="mexerica_files_usage_near">Haimete osẽ espacio-gui. Embogue umi archivo térã emombo pe basura emosãso hag̃ua algúno.</string>
+    <string name="mexerica_files_usage_full">Ndaipóri espacio opytáva. Pe Bot ndaikatúi oñongatu vore pyahu remosãso peve michĩmi.</string>
+    <string name="mexerica_files_usage_zero">Ndaipóri espacio archivo-kuérape g̃uarã ko cuenta-pe. Pe Bot ndaikatúi oñongatu vore pyahu.</string>
+    <string name="mexerica_files_biggest">Oiporuvéva espacio</string>
+    <string name="mexerica_files_folder_received">Ojehupytyva’ekue</string>
+    <string name="mexerica_files_folder_generated">Ojejapo</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Ñemongetakuéra</string>
+    <string name="mexerica_files_folder_backups">Umi copia de seguridad rehegua</string>
+    <string name="mexerica_files_folder_exports">Exportaciones rehegua</string>
+    <string name="mexerica_files_trash">Basura</string>
+    <string name="mexerica_files_trash_note">Umi archivo oĩva basurero-pe oipyhy gueteri espacio. Emoĩjey térã embogue opa ára g̃uarã.</string>
+    <string name="mexerica_files_empty_trash">Emopotĩ ytyryru</string>
+    <string name="mexerica_files_empty_trash_title">¿Emopotĩ ytyryru?</string>
+    <string name="mexerica_files_delete_many_title">¿Embogue ko’ã archivo opa ára g̃uarã?</string>
+    <string name="mexerica_files_delete_many_body">Péva ndaikatúi ojedesatina. %1$s (%2$s) oñembogueva’erã opa ára g̃uarã ha ndaikatúi ojegueru jey.</string>
+    <string name="mexerica_files_delete_one_title">¿Ombogue “%1$s” iporãvape g̃uarã?</string>
+    <string name="mexerica_files_delete_one_body">Péva ndaikatúi ojedesatina. Pe archivo oñembogue opa ára g̃uarã ha ndaikatúi ojegueru jey.</string>
+    <string name="mexerica_files_delete_for_good">Embogue opa ára g̃uarã</string>
+    <string name="mexerica_files_cancel">Ombogue</string>
+    <string name="mexerica_files_move_to_trash">Egueraha ytyryrúpe</string>
+    <string name="mexerica_files_restore">Oñemoĩjey</string>
+    <string name="mexerica_files_download">Emboguejy</string>
+    <string name="mexerica_files_deletion_title">Pe Bot ojerure oñembogue hag̃ua vorekuéra opa ára g̃uarã</string>
+    <string name="mexerica_files_deletion_lost">Mba’épa okañýta: %1$s, %2$s. Péva ndaikatúi ojedesatina.</string>
+    <string name="mexerica_files_and_more">ha %1$d hetave</string>
+    <string name="mexerica_files_already_confirmed">Nde remoañetema. Pe ñembogue ojejoko opa mboyve.</string>
+    <string name="mexerica_files_decline">Oguejy</string>
+    <string name="mexerica_files_confirm">Omoañete</string>
+    <string name="mexerica_files_finish_deleting">Omohu’ã ombogue</string>
+    <string name="mexerica_files_trash_empty">Pe basura oĩ nandi</string>
+    <string name="mexerica_files_folder_empty">Mba’eve ko carpeta-pe</string>
+    <string name="mexerica_files_failed_load">Ndaikatúi ojehupi marandurenda</string>
+    <string name="mexerica_files_failed_change">Ndaikatúi oñemoambue pe vore</string>
+    <string name="mexerica_files_failed_download">Ndaikatúi omboguejy pe archivo</string>
+    <string name="mexerica_files_saved">Archivo oñeñongatúva</string>
+    <string name="mexerica_files_not_available">Ndojeguerekói</string>
+    <string name="mexerica_files_purge_on">Oñembogue opa ára g̃uarã %1$s-pe.</string>
+    <string name="mexerica_files_bucket_note">Ko’ã archivo oĩramo peteĩ mba’yru nde mba’évape, umi versión itujavéva ha umi copia ojehejáva upépe opyta mávapa upe mba’yru jára ndive.</string>
+    <string name="mexerica_files_back">Ojevy jey</string>
+    <string name="mexerica_files_retry">Eñeha’ã jey</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 marandurenda</item>
+        <item quantity="other">%1$d marandurenda</item>
+    </plurals>
+</resources>

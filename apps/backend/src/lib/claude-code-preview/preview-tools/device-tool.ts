@@ -47,6 +47,9 @@ export type DeviceToolDeps = {
   owner: (ctx: PreviewToolContext, deviceId: string) => Promise<string | null>
   standing?: (typeof gateDefaults)['standing']
   grantConversation?: (typeof gateDefaults)['grantConversation']
+  stopMark?: (typeof gateDefaults)['stopMark']
+  /** Mexerica (MEP-1241): whether the device's per-app card may be skipped for this turn. */
+  skipAppCard?: (typeof gateDefaults)['skipAppCard']
   card?: AccessCardFn
   connect: (
     ctx: PreviewToolContext,
@@ -145,8 +148,8 @@ function dispatch(
       call,
       ...gate,
       isSettled: () => settled,
-      onRefused: () => {
-        finish('rejected', toolError(notGrantedText(kind ?? 'apps', toolLabel)))
+      onRefused: (refusal) => {
+        finish('rejected', refusal ?? toolError(notGrantedText(kind ?? 'apps', toolLabel)))
       },
     })
     socket.addEventListener('close', () => {
@@ -168,11 +171,15 @@ function dispatch(
         return
       }
       // A session can start while the device is waiting for its app approval.
+      const approve = () =>
+        (deps.skipAppCard?.(ctx, gate.ownerUserId, gate.deviceId) ?? Promise.resolve(false))
+          .catch(() => false)
+          .then((skip) => skip || deps.approve(ctx, message))
       const approval = skybergaEnabled()
         ? legacyAllowed(gate.ownerUserId, gate.deviceId, ctx).then((allowed) =>
-            allowed && !settled ? deps.approve(ctx, message) : false,
+            allowed && !settled ? approve() : false,
           )
-        : deps.approve(ctx, message)
+        : approve()
 
       void approval
         .catch((error: unknown) => {

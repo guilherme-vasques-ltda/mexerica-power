@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; citations add filePath and conversationId */
 import {
   Copy,
   Download,
@@ -215,6 +216,8 @@ export function RuntimeFilesView({
               key={filePathShown}
               preview={preview}
               fileName={fileName}
+              filePath={filePathShown}
+              conversationId={conversationId}
               teamId={teamId}
               view={docView}
             />

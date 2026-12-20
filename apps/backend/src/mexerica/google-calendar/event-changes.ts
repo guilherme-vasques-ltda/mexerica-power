@@ -1,0 +1,223 @@
+// What the app and the Bots change in a person's Google calendars. The Bot path is narrower: it
+// never invites anyone, never changes the guest list and never deletes an event other people are on.
+import { AppError } from '@/lib/errors'
+
+import {
+  account,
+  allowBot,
+  calendarsOfAccount,
+  eventView,
+  guarded,
+  others,
+  refused,
+  sharedWithOthers,
+  updatesFor,
+} from './events-model'
+import { deleteEvent, getEvent, insertEvent, patchEvent } from './google'
+
+import type {
+  CalendarActor,
+  CalendarDeps,
+  CalendarEventView,
+  EventInput,
+  Owner,
+} from './events-model'
+import type { ConnectionEffect } from '../connection-policy'
+import type { GoogleEvent } from './google'
+
+type Target = { accountId: string; calendarId: string }
+
+/** The account, a token and the calendar, which a Bot may use only when not hidden from it. */
+async function targetCalendar(
+  owner: Owner,
+  target: Target,
+  actor: CalendarActor,
+  effects: ConnectionEffect[],
+  deps: CalendarDeps,
+) {
+  const connection = await account(owner, target.accountId)
+
+  await allowBot(owner, actor, connection, effects)
+  const { token, calendars } = await calendarsOfAccount(connection, deps)
+  const calendar = calendars.find((item) => item.id === target.calendarId)
+
+  if (!calendar || (actor.kind === 'bot' && calendar.hidden)) {
+    throw new AppError(404, 'google_calendar_not_found', 'This calendar is not available')
+  }
+  if (calendar.accessRole !== 'owner' && calendar.accessRole !== 'writer') {
+    throw refused('google_calendar_read_only', 'This calendar can only be read')
+  }
+
+  return { connection, token, calendar }
+}
+
+function eventTime(value: string, allDay: boolean, timeZone: string | undefined) {
+  return allDay
+    ? { date: value, dateTime: null }
+    : { dateTime: value, date: null, ...(timeZone ? { timeZone } : {}) }
+}
+
+/** The fields Google gets for the input given; arrays are replaced only when given. */
+function googleFields(input: EventInput, current: GoogleEvent | null): Record<string, unknown> {
+  const fields: Record<string, unknown> = {}
+  const allDay = input.allDay ?? Boolean(current?.start?.date)
+
+  if (input.title !== undefined) fields.summary = input.title
+  if (input.location !== undefined) fields.location = input.location ?? ''
+  if (input.description !== undefined) fields.description = input.description ?? ''
+  if (input.start !== undefined) fields.start = eventTime(input.start, allDay, input.timeZone)
+  if (input.end !== undefined) fields.end = eventTime(input.end, allDay, input.timeZone)
+  if (input.attendees !== undefined) {
+    const kept = (current?.attendees ?? []).filter((attendee) => attendee.self || attendee.resource)
+
+    fields.attendees = [
+      ...kept,
+      ...input.attendees
+        .filter(
+          (email) =>
+            !kept.some((attendee) => attendee.email?.toLowerCase() === email.toLowerCase()),
+        )
+        .map((email) => {
+          const before = current?.attendees?.find(
+            (attendee) => attendee.email?.toLowerCase() === email.toLowerCase(),
+          )
+
+          return before ?? { email }
+        }),
+    ]
+  }
+
+  return fields
+}
+
+function botMayNotInvite(actor: CalendarActor, input: EventInput, current: GoogleEvent | null) {
+  if (actor.kind !== 'bot' || input.attendees === undefined) return
+  const before = new Set(
+    others(current ?? { id: '' }).map((attendee) => attendee.email?.toLowerCase()),
+  )
+  const added = input.attendees.some((email) => !before.has(email.toLowerCase()))
+
+  if (added || input.attendees.length !== before.size) {
+    throw refused(
+      'google_calendar_person_only',
+      'Only the person can invite people or change the guest list, in the Mexerica app',
+    )
+  }
+}
+
+export async function createEventFor(
+  owner: Owner,
+  target: Target,
+  input: EventInput,
+  actor: CalendarActor,
+  deps: CalendarDeps = {},
+): Promise<CalendarEventView> {
+  if (!input.title || !input.start || !input.end) {
+    throw new AppError(400, 'invalid_request', 'An event needs a title, a start and an end')
+  }
+  botMayNotInvite(actor, input, null)
+  const { connection, token, calendar } = await targetCalendar(
+    owner,
+    target,
+    actor,
+    ['create'],
+    deps,
+  )
+  const created = await guarded(() =>
+    insertEvent(
+      token,
+      calendar.id,
+      googleFields(input, null),
+      updatesFor(null, input.attendees),
+      deps.fetch,
+    ),
+  )
+
+  return eventView(created, connection, calendar)
+}
+
+async function currentEvent(
+  token: string,
+  calendarId: string,
+  eventId: string,
+  deps: CalendarDeps,
+) {
+  const event = await guarded(() => getEvent(token, calendarId, eventId, deps.fetch))
+
+  if (event.status === 'cancelled') {
+    throw new AppError(
+      404,
+      'google_calendar_event_not_found',
+      'This event or calendar was not found',
+    )
+  }
+
+  return event
+}
+
+export async function updateEventFor(
+  owner: Owner,
+  target: Target & { eventId: string },
+  input: EventInput,
+  actor: CalendarActor,
+  deps: CalendarDeps = {},
+): Promise<CalendarEventView> {
+  const { connection, token, calendar } = await targetCalendar(owner, target, actor, ['edit'], deps)
+  const current = await currentEvent(token, calendar.id, target.eventId, deps)
+
+  botMayNotInvite(actor, input, current)
+  if (actor.kind === 'bot' && current.recurrence) {
+    throw refused(
+      'google_calendar_series',
+      'A Bot changes one occurrence at a time, never a whole repeating series',
+    )
+  }
+  const updated = await guarded(() =>
+    patchEvent(
+      token,
+      calendar.id,
+      target.eventId,
+      googleFields(input, current),
+      current.etag,
+      updatesFor(current, input.attendees),
+      deps.fetch,
+    ),
+  )
+
+  return eventView(updated, connection, calendar)
+}
+
+export async function deleteEventFor(
+  owner: Owner,
+  target: Target & { eventId: string },
+  actor: CalendarActor,
+  deps: CalendarDeps = {},
+): Promise<{ deleted: true }> {
+  const { token, calendar } = await targetCalendar(owner, target, actor, ['delete'], deps)
+  const current = await currentEvent(token, calendar.id, target.eventId, deps)
+
+  if (actor.kind === 'bot' && sharedWithOthers(current)) {
+    throw refused(
+      'google_calendar_person_only',
+      'Only the person can delete an event other people are on, in the Mexerica app',
+    )
+  }
+  if (actor.kind === 'bot' && current.recurrence) {
+    throw refused(
+      'google_calendar_series',
+      'A Bot deletes one occurrence at a time, never a whole repeating series',
+    )
+  }
+  await guarded(() =>
+    deleteEvent(
+      token,
+      calendar.id,
+      target.eventId,
+      current.etag,
+      updatesFor(current, undefined),
+      deps.fetch,
+    ),
+  )
+
+  return { deleted: true }
+}

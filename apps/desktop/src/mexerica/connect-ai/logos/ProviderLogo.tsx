@@ -1,18 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Each card's mark. Where and under which rule each one came from is in ORIGEM.md beside this
-// file; a provider without a published rule for its mark shows its initial in a color.
+// Each card's mark, drawn from marks.ts; a provider without a public mark shows its initial.
 
 import { Plug } from 'lucide-react'
 
 import { BRAND_SYMBOL } from '../../brandAssets'
 
-export type LogoId = 'maritaca' | 'fireworks' | 'kimi' | 'glm' | 'openrouter' | 'mexerica' | 'other'
+import { assets, kimi } from './marks'
 
-const INITIALS: Partial<Record<LogoId, { letter: string; color: string }>> = {
-  maritaca: { letter: 'M', color: '#1f8a4c' },
-  fireworks: { letter: 'F', color: '#6720ff' },
-  glm: { letter: 'G', color: '#2d5bff' },
-}
+import type { LogoId } from './marks'
 
 const TILE = 'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg'
 
@@ -44,23 +39,19 @@ function KimiMark({ className = 'h-5 w-5' }: { className?: string }) {
   )
 }
 
-export function ProviderLogo({ id }: { id: LogoId }) {
-  const initial = INITIALS[id]
+export function ProviderLogo({ id, name }: { id: LogoId; name?: string }) {
+  const asset = assets[id]
 
-  if (initial)
-    return (
-      <span
-        aria-hidden="true"
-        className={`${TILE} text-[15px] font-semibold text-white`}
-        style={{ backgroundColor: initial.color }}
-      >
-        {initial.letter}
-      </span>
-    )
-  if (id === 'openrouter' || id === 'kimi')
+  if (id === 'openrouter' || kimi(id) || asset)
     return (
       <span aria-hidden="true" className={`${TILE} border border-line-control bg-white`}>
-        {id === 'openrouter' ? <OpenRouterGlyph /> : <KimiMark />}
+        {asset ? (
+          <img src={asset} alt="" className="h-5 w-5 object-contain" />
+        ) : id === 'openrouter' ? (
+          <OpenRouterGlyph />
+        ) : (
+          <KimiMark />
+        )}
       </span>
     )
   if (id === 'mexerica')
@@ -72,27 +63,40 @@ export function ProviderLogo({ id }: { id: LogoId }) {
 
   return (
     <span aria-hidden="true" className={`${TILE} bg-state-selected text-secondary`}>
-      <Plug className="h-4 w-4" />
+      {id === 'other' ? (
+        <Plug className="h-4 w-4" />
+      ) : (
+        <span className="font-semibold">{(name ?? id).slice(0, 1).toUpperCase()}</span>
+      )}
     </span>
   )
 }
 
 /** The card's mark at the size of a runtime icon, where an OpenCode added for a card is shown. */
 export function ProviderMark({ id, className }: { id: LogoId; className?: string }) {
-  const initial = INITIALS[id]
+  const asset = assets[id]
 
-  if (initial)
+  if (id === 'openrouter' || kimi(id))
     return (
       <span
         aria-hidden="true"
-        className={`${className ?? ''} inline-flex shrink-0 items-center justify-center rounded-[3px] text-[9px] leading-none font-bold text-white`}
-        style={{ backgroundColor: initial.color }}
+        className={`${className ?? ''} inline-flex shrink-0 rounded-[3px] bg-white p-px`}
       >
-        {initial.letter}
+        {id === 'openrouter' ? (
+          <OpenRouterGlyph className="size-full" />
+        ) : (
+          <KimiMark className="size-full" />
+        )}
       </span>
     )
-  if (id === 'openrouter') return <OpenRouterGlyph className={className} />
-  if (id === 'kimi') return <KimiMark className={className} />
+  if (asset)
+    return (
+      <img
+        src={asset}
+        alt=""
+        className={`${className ?? ''} rounded-[3px] bg-white object-contain p-px`}
+      />
+    )
 
   return <Plug aria-hidden="true" className={className} />
 }

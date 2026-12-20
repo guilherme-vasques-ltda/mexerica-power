@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Gmail message the owner reviews before it goes (MEP-805). The agent proposes;
 // only the owner's own click, on this server, sends. At most one attempt per
 // proposal: a single conditional write decides it, the account and tool are checked
@@ -6,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { GMAIL_SEND_KIND, checkMail, digestOf, revisionOf } from './approval-edit'
+import { appendProvenanceBlock } from './connector-provenance-format'
 import { ReviewChanged } from './gmail-review-composio'
 import { decideReview, readSnapshot } from './gmail-review-decide'
 import { snapshotHashOf, unusableReason } from './gmail-review-snapshot'
@@ -20,7 +22,7 @@ import type {
   ReviewStatus,
 } from './gmail-review-store'
 
-export type { DecisionResult } from './gmail-review-decide'
+export type { DecideOptions, DecisionResult } from './gmail-review-decide'
 
 export const REVIEW_TTL_MS = 10 * 60_000
 /** A proposal shorter-lived than this is refused: no one could review it in time. */
@@ -59,12 +61,35 @@ const requestReused = () =>
     'This request id was already used for another message. Make a new request.',
   )
 
+function validateStampedProposal(
+  mail: MailContent,
+  provenanceStamp: string | undefined,
+): string | undefined {
+  const clean = provenanceStamp?.trim() ? provenanceStamp : undefined
+
+  if (!clean) return undefined
+  const stamped = checkMail({
+    ...mail,
+    body: appendProvenanceBlock(mail.body, clean),
+  })
+
+  if (!stamped.ok) {
+    throw new AppError(422, 'invalid_field', 'A field of the message is not accepted', {
+      field: stamped.field,
+      problem: stamped.problem,
+    })
+  }
+
+  return clean
+}
+
 export function createGmailReviewService(deps: ReviewDeps) {
   async function propose(input: {
     origin: OriginBinding
     selection: string | null
     requestId: string
     mail: MailContent
+    provenanceStamp?: string
   }): Promise<{ approvalId: string; status: ReviewStatus; expiresAt: Date }> {
     const { origin, selection } = input
 
@@ -77,8 +102,8 @@ export function createGmailReviewService(deps: ReviewDeps) {
         problem: checked.problem,
       })
     }
-    const mail = checked.value
-    const requestHash = digestOf([GMAIL_SEND_KIND, 'request', selection, mail])
+    const normalizedMail = checked.value
+    const requestHash = digestOf([GMAIL_SEND_KIND, 'request', selection, normalizedMail])
     // A replay is answered from the record, before any account read: the same
     // request gets the first proposal back, another message under its id a 409.
     const earlier = await deps.store.findRequest(
@@ -91,6 +116,8 @@ export function createGmailReviewService(deps: ReviewDeps) {
 
       return { approvalId: earlier._id, status: earlier.status, expiresAt: earlier.expiresAt }
     }
+    const provenanceStamp = validateStampedProposal(normalizedMail, input.provenanceStamp)
+    const mail = normalizedMail
     const now = deps.now()
     const expiresAt = new Date(Math.min(now + REVIEW_TTL_MS, origin.exp * 1000))
 
@@ -110,7 +137,9 @@ export function createGmailReviewService(deps: ReviewDeps) {
     if (unusable) throw changedState(unusable)
     const approvalId = deps.newId()
     const snapshotHash = snapshotHashOf(read.snapshot)
-    const proposalDigest = digestOf([GMAIL_SEND_KIND, 'proposal', mail])
+    const proposalDigest = provenanceStamp
+      ? digestOf([GMAIL_SEND_KIND, 'proposal', mail, provenanceStamp])
+      : digestOf([GMAIL_SEND_KIND, 'proposal', mail])
     const created = await deps.store.create({
       _id: approvalId,
       kind: GMAIL_SEND_KIND,
@@ -128,6 +157,7 @@ export function createGmailReviewService(deps: ReviewDeps) {
       selection,
       from: read.local.login,
       content: mail,
+      ...(provenanceStamp ? { provenanceStamp } : {}),
       createdAt: new Date(now),
       expiresAt,
       purgeAt: new Date(Math.max(now + RECEIPT_MS, origin.exp * 1000 + 3_600_000)),
@@ -146,8 +176,12 @@ export function createGmailReviewService(deps: ReviewDeps) {
 
   return {
     propose,
-    decide: (scope: ReviewScope, approvalId: string, raw: Uint8Array) =>
-      decideReview(deps, scope, approvalId, raw),
+    decide: (
+      scope: ReviewScope,
+      approvalId: string,
+      raw: Uint8Array,
+      options?: { supportsProvenanceFooter?: boolean },
+    ) => decideReview(deps, scope, approvalId, raw, options),
   }
 }
 

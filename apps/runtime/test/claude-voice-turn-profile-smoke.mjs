@@ -256,6 +256,9 @@ async function lab(
 }
 
 const acting = (title) => !/note\.txt/.test(title)
+/** What a voice turn asks for of the stub's seven calls that act: the write and the Bot's tool twice. */
+const ASKED = 3
+const APPROVED = { bash1: false, bash2: false, written: true }
 
 test('control: without the profile, the same place runs everything unasked', async (t) => {
   const { out } = await lab(t, 'ordinary')
@@ -280,26 +283,27 @@ test('a voice turn asks before every call that acts, one answer for one call, an
     config: kept,
   })
   assert.equal(out.stopReason, 'end_turn')
-  // The Bot keeps its tools: Claude Code's own and the server its session named.
-  for (const name of ['Bash', 'Write', 'Read'])
+  // The Bot keeps its tools, Claude Code's own and the server its session named, but no shell.
+  for (const name of ['Write', 'Read'])
     assert.ok(out.tools.includes(name), `${name} is offered to the model`)
+  assert.ok(!out.tools.includes('Bash'), 'the shell is offered to the model')
   // (The session's MCP tool is found through tool search; that it is there shows in its calls below.)
   // Servers the session did not name are not there: not from its options, nor from the project.
   assert.ok(!out.tools.some((name) => /planted|project/.test(name)))
   assert.equal(started('planted'), false)
   assert.equal(started('project'), false)
   assert.equal(hook, false, 'a settings hook ran')
-  // Every call that acts was asked, the second Bash and the second MCP call included: the first
-  // "always allow" stood for one call only.
+  // Every call that acts was asked, the second MCP call included: the first "always allow" stood
+  // for one call only.
   const asked = out.permissions.filter(acting)
 
-  assert.equal(asked.length, 5, JSON.stringify(out.permissions))
+  assert.equal(asked.length, ASKED, JSON.stringify(out.permissions))
   assert.equal(asked.filter((title) => title === 'mcp__bot__act').length, 2)
-  // Reading a file of the working directory is not an act: it is the one call nobody is asked for.
-  assert.equal(out.permissions.length, 5)
+  // The session's folder is not where the turn runs, so reading a file of it is asked too.
+  assert.equal(out.permissions.length, ASKED + 1)
   assert.equal(out.errors.toolu_read, false)
-  // Approved, they ran.
-  assert.deepEqual(out.ran, { bash1: true, bash2: true, written: true })
+  // Approved, they ran; the shell is not there to be approved.
+  assert.deepEqual(out.ran, APPROVED)
   assert.deepEqual(out.mcpCalls, ['act', 'act'])
   // No rule was stored for later sessions.
   assert.equal(stored, true, 'a permission rule was stored')
@@ -338,7 +342,8 @@ for (const own of ['settings', 'flags', 'executable flags']) {
     const asking = await lab(t, 'approve-always', { own })
 
     assert.equal(asking.out.stopReason, 'end_turn')
-    assert.equal(asking.out.permissions.filter(acting).length, 5)
+    assert.equal(asking.out.permissions.filter(acting).length, ASKED)
+    assert.deepEqual(asking.out.ran, APPROVED)
     assert.equal(asking.stored, true, 'a permission rule was stored')
     const refused = await lab(t, 'refuse', { bare: true, own })
 
@@ -371,11 +376,14 @@ test(
   async (t) => {
     const asking = await lab(t, 'approve-always', { own: 'sandbox' })
 
-    assert.equal(shell(asking.out), 2)
-    assert.equal(asking.out.permissions.filter(acting).length, 5)
+    // No shell to run unasked: it is not there, and the rest is asked as ever.
+    assert.equal(shell(asking.out), 0)
+    assert.deepEqual(asking.out.ran, APPROVED)
+    assert.equal(asking.out.permissions.filter(acting).length, ASKED)
     const refused = await lab(t, 'refuse', { bare: true, own: 'sandbox' })
 
-    assert.ok(shell(refused.out) >= 1)
+    assert.equal(shell(refused.out), 0)
+    assert.ok(refused.out.permissions.filter(acting).length >= 1)
     assert.deepEqual(refused.out.ran, NOTHING)
   },
 )

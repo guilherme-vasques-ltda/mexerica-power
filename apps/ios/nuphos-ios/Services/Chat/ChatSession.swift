@@ -115,7 +115,7 @@ final class ChatSession {
     }
 
     var runtimeDisplayName: String? {
-        runtimeLabel ?? runtime?.label ?? agentRuntime.map { RuntimeInstance.Provider.name($0) }
+        (runtimeLabel ?? runtime?.label).map(RuntimeInstance.Provider.shown) ?? agentRuntime.map { RuntimeInstance.Provider.name($0) }
     }
 
     private let observations: RuntimeObservations
@@ -1341,7 +1341,13 @@ final class ChatSession {
                 agentRuntime: firstPost ? options.agentRuntime : nil,
                 runtimeId: firstPost ? options.runtimeId : nil,
                 initialSessionConfig: firstPost ? options.initialSessionConfig : nil,
-                clientCapabilities: ["localTools": false, "serverQueue": true, "secretCard": true],
+                clientCapabilities: [
+                    "localTools": .bool(false),
+                    "serverQueue": .bool(true),
+                    "secretCard": .bool(true),
+                    "chartTypes": .array(["area", "bar", "line", "pie", "donut"].map(JSONValue.string)),
+                    "uiCatalog": .array(MexericaUICatalog.announced.map(JSONValue.string)),
+                ],
                 mexericaProjectId: firstPost ? options.mexericaProjectId : nil
             )
 

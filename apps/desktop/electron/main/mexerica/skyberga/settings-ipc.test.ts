@@ -13,7 +13,7 @@ import { SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { registerSkybergaSettingsIpc } from './settings-ipc.ts'
 import { OPENROUTER_KEY_ACCOUNT, TYPESAFE_KEY_ACCOUNT } from './decision-client.ts'
-import { SETTINGS_IPC, isCropRef } from './settings-wire.ts'
+import { DEFAULT_QUICK_SETTINGS, SETTINGS_IPC, isCropRef } from './settings-wire.ts'
 
 import type { SessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { MutableSettings, SkybergaSettingsState } from './settings-wire.ts'
@@ -46,6 +46,7 @@ function setup(
 ) {
   const handlers = new Map<string, Handler>()
   const push = new Map<string, Listener>()
+  let engine: unknown = { state: 'ready', version: '0.76.7' }
   const protocol = new Map<string, HandlerProtocol>()
   const ipc = {
     handle: (ch: string, handler: Handler) => handlers.set(ch, handler),
@@ -157,12 +158,13 @@ function setup(
     ...(directTest ? { credentials, directTest } : {}),
     load: async () => values,
     update: async (_user, patch) => {
-      const { source, consent, shortcuts, ...rest } = patch
+      const { source, consent, shortcuts, quick, ...rest } = patch
 
       values = {
         ...values,
         ...rest,
         shortcuts: { ...values.shortcuts, ...shortcuts },
+        ...(quick ? { quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick, ...quick } } : {}),
         decision: {
           source: source ?? values.decision.source,
           consent: consent ?? values.decision.consent,
@@ -176,12 +178,13 @@ function setup(
         keys.set(account, value)
       },
     },
-    prompt: async (source) => {
+    openCredential: async (_sender, { slot: source, save, current }) => {
       opened++
 
-      if (source === 'byok') return 'fixture-key-kept-in-main'
-
-      return 'fixture-' + source + '-key'
+      return save(
+        source === 'byok' ? 'fixture-key-kept-in-main' : 'fixture-' + source + '-key',
+        current,
+      )
     },
     pickApp: async () => mandatory,
     cloudTest: async () => {
@@ -205,6 +208,7 @@ function setup(
 
       return { ok: true, latencyMs: 3, model }
     },
+    engine: async () => engine,
   })
   const renderer = {
     invoke: async (channel: string, ...args: unknown[]) => handlers.get(channel)?.(event, ...args),
@@ -235,6 +239,9 @@ function setup(
     handlers,
     protocol,
     calls: () => [opened, cloud, byok],
+    setEngine: (value: unknown) => {
+      engine = value
+    },
     openrouterCalls: () => openrouter,
     ref: active.selection.cropPreviewRef,
     elapse: (ms: number) => {
@@ -740,7 +747,7 @@ test('B5 the optional preload source treats undefined as BYOK and rejects extra 
   assert.deepEqual(p.calls(), [1, 0, 0])
 })
 
-test('v1.3 IPC exposes boolean API key and OAuth discovery and keeps native prompts isolated', async (t) => {
+test('v1.3 IPC exposes boolean API key and OAuth discovery and keeps credential dialogs isolated', async (t) => {
   const calls: string[] = []
   const r = setup(undefined, undefined, async (source, key) => {
     calls.push(source)
@@ -1019,4 +1026,18 @@ test('OpenRouter model patches pass preload and abort even a round-trip model ch
   await settings.update({ openrouterModel })
   assert.deepEqual(await settings.testConnection('openrouter'), { ok: false, reason: 'offline' })
   await assert.rejects(settings.update({ openrouterModel: 'auto' as never }))
+})
+
+test('the engine card reads main only from the settings document, in its exact shape (MEP-1078)', async () => {
+  const p = setup()
+  const subframe = {
+    ...p.event,
+    senderFrame: { url: p.event.senderFrame!.url },
+  } as IpcMainInvokeEvent
+
+  assert.deepEqual(await p.api.settings.engine?.(), { state: 'ready', version: '0.76.7' })
+  assert.equal(await p.handlers.get(SETTINGS_IPC.engine)?.(subframe), null)
+  p.setEngine({ state: 'missing', looked: '/Applications/Mexerica.app' })
+  assert.equal(await p.api.settings.engine?.(), null)
+  p.native.dispose()
 })

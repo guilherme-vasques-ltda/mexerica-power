@@ -72,7 +72,7 @@ class BotStorageTest {
         val origin = "http://127.0.0.1:${new.address.port}"
         try {
             val on = runBlocking { BotStorageApi.capabilities("token", OkHttpClient(), origin) }
-            assertEquals(StorageCapabilities(botStorage = true, shared = false, quota = true), on)
+            assertEquals(StorageCapabilities(botStorage = true, shared = false, quota = true, s3 = true), on)
             assertEquals(StorageQuota(900, 1000, 100), runBlocking { BotStorageApi.quota("token", on, OkHttpClient(), origin) })
             asked.clear()
             assertNull(runBlocking { BotStorageApi.quota("token", on.copy(quota = false), OkHttpClient(), origin) })
@@ -88,7 +88,7 @@ class BotStorageTest {
         val words = Regex("managed|gerenciad|gestionad|géré|gérés|dikelola|管理|관리|จัดการ", RegexOption.IGNORE_CASE)
         val res = File("src/main/res")
         val files = res.listFiles()!!.filter { it.name.startsWith("values") }.mapNotNull { File(it, "strings_mexerica_files.xml").takeIf(File::exists) }
-        assertEquals(11, files.size)
+        assertEquals(22, files.size)
         files.forEach { assertFalse(it.path, words.containsMatchIn(it.readText())) }
         val source = File("src/main/java/ai/nuphos/android/mexerica/files").listFiles()!!.joinToString("\n") { it.readText() }
         assertFalse(Regex("managed", RegexOption.IGNORE_CASE).containsMatchIn(source))
@@ -99,7 +99,7 @@ class BotStorageTest {
         val res = File("src/main/res")
         val base = names.findAll(File(res, "values/strings_mexerica_files.xml").readText()).map { it.groupValues[1] }.toSet()
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings_mexerica_voice.xml").exists() }
-        assertEquals(10, dirs.size)
+        assertEquals(21, dirs.size)
         dirs.forEach { dir ->
             assertEquals(dir.name, base, names.findAll(File(dir, "strings_mexerica_files.xml").readText()).map { it.groupValues[1] }.toSet())
         }
@@ -114,7 +114,7 @@ class BotStorageTest {
         val res = File("src/main/res")
         assertEquals("If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.",
             note.find(File(res, "values/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
-        assertEquals("Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
+        assertEquals("Se os arquivos estão num espaço de armazenamento próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono desse espaço.",
             note.find(File(res, "values-pt-rBR/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
     }
 

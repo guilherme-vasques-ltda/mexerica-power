@@ -15,10 +15,10 @@ import {
   grouped,
   inTab,
   mergePages,
+  requestDisplayStatus,
   requestPaused,
   tabCounts,
   towerRows,
-  towerStatusOf,
   withRequestAttention,
 } from './tower-model'
 
@@ -71,7 +71,7 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
       matching.filter(
         (request) =>
           filter.tab === 'all' ||
-          (!requestPaused(request) && inTab(towerStatusOf(request.status), filter.tab)),
+          (!requestPaused(request) && inTab(requestDisplayStatus(request), filter.tab)),
       ),
     [matching, filter.tab],
   )

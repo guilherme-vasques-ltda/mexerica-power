@@ -10,6 +10,7 @@ pub mod facade;
 pub mod flow;
 pub mod meta_tool;
 pub mod oauth;
+pub mod output_cap;
 #[allow(deprecated)]
 pub mod runtime;
 #[allow(deprecated)]

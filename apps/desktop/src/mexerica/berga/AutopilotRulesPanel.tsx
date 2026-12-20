@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -146,7 +146,7 @@ export function AutopilotRulesPanel({
           disabled={suggest.isPending || memoryPaused}
           onClick={() => suggest.mutate()}
         >
-          <Sparkles aria-hidden className="size-3.5" />
+          <BookOpen aria-hidden className="size-3.5" />
           {suggest.isPending ? t('Learning…') : t('Learn from my tasks')}
         </Button>
       </div>

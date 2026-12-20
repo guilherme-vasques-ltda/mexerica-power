@@ -1,4 +1,3 @@
-import { TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import {
@@ -14,6 +13,7 @@ import { isDirectSource, keyView, sourceKeyMissing, sourceStatus } from './jev-v
 import { selectedOpenRouterModel } from './settings-shape.ts'
 import { JevConsent } from './JevConsent'
 import { JevKey } from './JevKey'
+import { LearnMore } from './LearnMore'
 import { JevOptions } from './JevOptions'
 import { JevStatusLine } from './JevStatusLine'
 import { TestButton, TestResult } from './JevTest'
@@ -210,18 +210,19 @@ export function JevSource({
           />
           <TestResult state={shown} />
         </div>
-        <p
-          role="note"
-          className="flex gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-[12px] leading-[17px] text-secondary"
-        >
-          <TriangleAlert aria-hidden size={15} className="mt-0.5 shrink-0 text-status-warning" />
-          <span>
-            <strong className="font-bold text-main">{sky('No silent switching.')}</strong>{' '}
+        <LearnMore>
+          <p role="note">
+            {sky('No silent switching.')}{' '}
             {sky(
               'If the chosen source fails, Skyberga says so in the panel and carries on without Jev, stopping when in doubt. It never uses another source on its own.',
             )}
-          </span>
-        </p>
+          </p>
+          <p>
+            {sky(
+              'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.',
+            )}
+          </p>
+        </LearnMore>
       </div>
       <JevConsent source={source} consent={consent} disabled={disabled} onChange={onConsent} />
     </>
