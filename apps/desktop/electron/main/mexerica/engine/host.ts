@@ -3,9 +3,18 @@ import { rmSync } from 'node:fs'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
-import { encode, readBinding, resolveBinding, runtimeBinding, unavailable } from './bindings.ts'
+import {
+  bindingSession,
+  claimToolCall,
+  encode,
+  isManaged,
+  readBinding,
+  resolveBinding,
+  runtimeBinding,
+  unavailable,
+} from './bindings.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
-import { checkedTools, projectSettings } from './policy.ts'
+import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { inspectWorker, runTurn } from './turn.ts'
 
@@ -14,11 +23,6 @@ import type { TurnPermission } from './grant.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
-type Session = {
-  histories: Map<string, unknown[]>
-  tokens: number
-  active: Map<string, AbortController>
-}
 type Options = Sources & {
   root: string
   file: string
@@ -30,7 +34,7 @@ type Options = Sources & {
 /** Main-process API only. No CLI, shell, remote create request or default account. */
 export class EngineHost {
   private readonly options: Options
-  private readonly sessions = new Map<string, Session>()
+  private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
   private epoch = 0
 
@@ -85,12 +89,7 @@ export class EngineHost {
 
   private session(account: string) {
     if (this.changing.has(account)) throw unavailable()
-    // Mark the session before the first await. Late reads must not undo a sign-out.
-    const session = this.sessions.get(account) ?? {
-      histories: new Map<string, unknown[]>(),
-      tokens: 0,
-      active: new Map<string, AbortController>(),
-    }
+    const session = this.sessions.get(account) ?? bindingSession()
 
     this.sessions.set(account, session)
 
@@ -121,10 +120,11 @@ export class EngineHost {
 
     if (turn?.revision && turn.revision !== binding.revision) throw unavailable()
     const connection = await resolveBinding(this.options, identity, binding, turn, folder)
+    const protocol = engineProtocol(connection, isManaged(binding))
 
     check()
 
-    return { ...profile, connection }
+    return { ...profile, connection: { ...connection, protocol } }
   }
 
   async probe(id: string) {
@@ -260,7 +260,7 @@ export class EngineHost {
       return value
     }
     const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories } = session
+    const { histories, toolCalls } = session
 
     session.active.set(slot, controller)
     try {
@@ -275,6 +275,7 @@ export class EngineHost {
           key,
           tools: turn.tools ? checkedTools(turn.tools) : tools,
           history: histories.get(historyId),
+          claimToolCall: (callId) => claimToolCall(toolCalls, historyId, callId),
           check: current,
         },
         connection.baseUrl,
