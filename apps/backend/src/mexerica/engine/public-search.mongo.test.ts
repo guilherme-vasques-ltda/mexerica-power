@@ -75,12 +75,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
     await connectDb()
     config.mexericaWebsearch = {
       ...previous,
-      enabled: true,
+      enabled: false,
       turnCapUsd: 0.02,
       allowedDomains: [],
       blockedDomains: ['denied.example'],
     }
     config.mexericaDirectSearch = {
+      enabled: true,
       installationCapMicros: 2_300_000,
       teamCaps: new Map([[team, 2_250_000]]),
     }
@@ -177,7 +178,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       })
       await expect(previewPublicSearch(room, draft)).rejects.toThrow()
       runtimeCatalog()
-      config.mexericaDirectSearch.teamCaps.delete(team)
+      config.mexericaDirectSearch.teamCaps.set(team, 0)
       await expect(previewPublicSearch(room, draft)).rejects.toMatchObject({
         code: 'public_search_cost_unverified',
       })
@@ -425,12 +426,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       },
     })
     try {
-      config.mexericaDirectSearch.teamCaps.delete(team)
-      const unavailable = await app.request(`${base}?teamId=${team}`)
+      const availability = () => app.request(`${base}?teamId=${team}`)
 
-      config.mexericaDirectSearch.teamCaps.set(team, 2_250_000)
-      expect(await unavailable.json()).toEqual({ v: 1, available: false })
-      const capability = await app.request(`${base}?teamId=${team}`)
+      config.mexericaDirectSearch.enabled = false
+      expect(await (await availability()).json()).toEqual({ v: 1, available: false })
+      config.mexericaDirectSearch.enabled = true
+      config.mexericaDirectSearch.installationCapMicros = 0
+      expect(await (await availability()).json()).toEqual({ v: 1, available: false })
+      config.mexericaDirectSearch.installationCapMicros = 5_000_000
+      config.mexericaDirectSearch.teamCaps.set(team, 0)
+      expect(await (await availability()).json()).toEqual({ v: 1, available: false })
+      config.mexericaDirectSearch.teamCaps.delete(team)
+      const capability = await availability()
 
       expect(await capability.json()).toEqual({ v: 1, available: true })
       expect(capability.headers.get('Cache-Control')).toBe('private, no-store')
@@ -442,6 +449,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       ).toBeNull()
       expect((await post('preview', draft, 'none')).status).toBe(409)
       expect((await post('preview', draft, 'agent')).status).toBe(409)
+      expect((await post('preview', { ...draft, maxCostMicros: 5_000_001 })).status).toBe(409)
       const preview = await post('preview', draft)
 
       expect(preview.status).toBe(200)
@@ -449,6 +457,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
 
       expect(offer).toMatchObject({
         query: draft.query,
+        maxCostMicros: draft.maxCostMicros,
         reservedCostMicros: 2_240_000,
         actualCostMicros: null,
       })
@@ -497,6 +506,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       expect(await agentMessages().countDocuments({ sessionId: channel })).toBe(1)
     } finally {
       resetTurnRunner()
+      config.mexericaDirectSearch.enabled = true
+      config.mexericaDirectSearch.installationCapMicros = 2_300_000
+      config.mexericaDirectSearch.teamCaps.set(team, 2_250_000)
       await agentMessages().deleteMany({ sessionId: { $in: [sessionId, channel] } })
       await agentConversations().deleteMany({ sessionId: { $in: [sessionId, channel] } })
       await teams().deleteOne({ _id: teamId })

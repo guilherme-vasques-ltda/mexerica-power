@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { DIRECT_SEARCH_MAX_COST_MICROS } from '@/config/mexerica-websearch'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { AppError } from '@/lib/errors'
@@ -31,7 +32,7 @@ const draft = z
   .object({
     v: z.literal(1),
     query: z.string().refine(searchQuery),
-    maxCostMicros: z.number().int().positive().max(5_000_000),
+    maxCostMicros: z.number().int().positive().max(DIRECT_SEARCH_MAX_COST_MICROS),
   })
   .strict()
 const acceptance = draft.extend({ offerId: z.string().uuid() }).strict()
