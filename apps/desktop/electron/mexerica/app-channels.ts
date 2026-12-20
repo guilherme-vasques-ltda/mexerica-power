@@ -11,6 +11,7 @@ import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
+import { clockChannels } from './clock-format'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
@@ -62,6 +63,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...clockChannels,
   ...equivalentModelChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,

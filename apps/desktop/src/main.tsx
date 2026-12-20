@@ -19,6 +19,7 @@ import { initAnalytics, track } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
 import { BroadcastModeHost } from './mexerica/broadcast-mode/BroadcastModeHost'
+import { startClockPreference } from './mexerica/clock-format/preference'
 import { EngineUpdateNotice } from './mexerica/engine-updates/EngineUpdateNotice'
 import { LocalMeetingIndicator } from './mexerica/meetings/LocalMeetingIndicator'
 import { GlobalDictationHost } from './mexerica/voice/GlobalDictationHost'
@@ -58,11 +59,13 @@ const offFullScreen = window.api.onWindowFullScreenChanged?.((fullScreen) => {
   document.documentElement.classList.toggle('window-fullscreen', fullScreen)
 })
 const offChunkRecovery = installChunkPreloadRecovery()
+const offClockPreference = startClockPreference(locale)
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     offFullScreen?.()
     offChunkRecovery()
+    offClockPreference()
   })
 }
 

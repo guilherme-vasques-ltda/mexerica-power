@@ -2,6 +2,8 @@ package ai.nuphos.android.mexerica.calendly
 
 import ai.nuphos.android.MainActivity
 import ai.nuphos.android.R
+import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.clock.ClockPreference
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,6 +12,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Locale
 
 /**
  * A Calendly booking notice (MEP-1287): a new booking, a cancel or a reschedule on one of the person's accounts, sent
@@ -22,11 +28,31 @@ object CalendlyPush {
     private const val TAG = "mexerica-calendly"
 
     /** The title and line to show; null when the message cannot be read. */
-    fun parse(data: Map<String, String>): Pair<String, String>? {
+    fun parse(
+        data: Map<String, String>,
+        clock: (Instant, ZoneId, Locale) -> String = { at, zone, locale ->
+            ClockPreference.label(at, zone, locale, date = "MMMdEEE")
+        },
+    ): Pair<String, String>? {
         if (data["kind"] != KIND) return null
         val title = data["title"]?.takeIf { it.isNotBlank() && it.length <= 200 } ?: return null
         val body = data["body"]?.takeIf { it.length <= 500 } ?: return null
-        return title to body
+        return title to (clockBody(data["mexericaClock"], clock) ?: body)
+    }
+
+    private fun clockBody(raw: String?, clock: (Instant, ZoneId, Locale) -> String): String? {
+        if (raw == null || raw.toByteArray().size > 700) return null
+        val fields = JsonValue.parse(raw) ?: return null
+        val prefix = fields["prefix"]?.stringValue ?: return null
+        val start = fields["start"]?.stringValue ?: return null
+        val zone = runCatching { ZoneId.of(fields["zone"]?.stringValue ?: "") }.getOrDefault(ZoneOffset.UTC)
+        val locale = fields["language"]?.stringValue?.let(Locale::forLanguageTag) ?: Locale.ENGLISH
+        return runCatching {
+            val current = clock(Instant.parse(start), zone, locale)
+            val before = fields["before"]?.stringValue?.let { clock(Instant.parse(it), zone, locale) }
+            val time = if (before == null) current else "$before → $current"
+            listOf(prefix, time).filter(String::isNotEmpty).joinToString(" · ").takeIf { it.length <= 500 }
+        }.getOrNull()
     }
 
     /** Removes every Calendly notice, as signing out or withdrawing consent removes the account's other ones. */

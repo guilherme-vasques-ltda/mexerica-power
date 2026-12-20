@@ -22,6 +22,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { returnTime } from '../../views/inbox/snooze'
 import { SnoozeItems, SnoozeMenu } from '../../views/inbox/SnoozeMenu'
+import { useClockPresentation } from '../clock-format/preference'
 
 import { useConversationLifecycleEnabled } from './preference'
 import { useConversationLifecycleActions, useConversationArchiveGate } from './queries'
@@ -72,6 +73,7 @@ export function TaskLifecycleButtons({
   lifecycle: ConversationLifecycle
   canArchive?: boolean
 }) {
+  useClockPresentation()
   const enabled = useConversationLifecycleEnabled()
   const { current, update, pending } = useLifecycleState(lifecycle, teamId)
   const gate = useConversationArchiveGate(teamId)

@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
-import { datetimeLocalValue, snoozeUntilProblem } from './snooze'
+import { datetimeLocalValue, parseSnoozeLocalTime, snoozeUntilProblem } from './snooze'
 
 /** Pick any future time, up to a year ahead, to snooze a conversation. */
 export function SnoozeUntilDialog({
@@ -23,10 +23,9 @@ export function SnoozeUntilDialog({
   max.setFullYear(max.getFullYear() + 1)
 
   const submit = () => {
-    const until = new Date(value)
-    const invalid = !value || snoozeUntilProblem(until, new Date())
+    const until = parseSnoozeLocalTime(value)
 
-    if (invalid) {
+    if (!until || snoozeUntilProblem(until, new Date())) {
       setProblem(t('Choose a date in the future, up to one year ahead.'))
 
       return
