@@ -1,0 +1,98 @@
+// mexerica_cloud_machines: the machines a team ordered from a provider other than instabox and k8s.
+// Each joins as a plain computer of the person who ordered it; this record says which machine at
+// which provider it is, so its end of life can remove both.
+import { db } from '@/lib/db'
+
+import type { Collection } from 'mongodb'
+
+export type CloudMachine = {
+  _id: string
+  teamId: string
+  provider: string
+  machineId: string
+  /** The team's account with the provider; none for the server's own. */
+  accountId?: string
+  /** Whose computer it becomes. */
+  userId: string
+  createdBy: string
+  /** Set once the machine joined. */
+  deviceId?: string
+  /** The id of the join token issued for it, never the token, so it can be revoked before it is used. */
+  joinTokenRef?: string
+  /** Set once its end began; from then on no computer may join through it. */
+  endingAt?: Date
+  ephemeral: boolean
+  /** When the machine and its computer are removed; none for a machine that lasts. */
+  expiresAt?: Date
+  createdAt: Date
+}
+
+export type CloudMachineStore = {
+  insert: (machine: CloudMachine) => Promise<void>
+  /** Links the computer that joined; false once the machine is ending, gone or already linked. */
+  setDevice: (id: string, userId: string, deviceId: string) => Promise<boolean>
+  /** Marks the machine ending, keeping the first time, and returns it as it is now; null when gone. */
+  markEnding: (id: string, now: Date) => Promise<CloudMachine | null>
+  findByDevice: (userId: string, deviceId: string) => Promise<CloudMachine | null>
+  listTeam: (teamId: string) => Promise<CloudMachine[]>
+  /** Expired or ending machines, by id, after `afterId`. */
+  listDue: (now: Date, limit: number, afterId?: string) => Promise<CloudMachine[]>
+  remove: (id: string) => Promise<void>
+}
+
+export const CLOUD_MACHINES = 'mexerica_cloud_machines'
+
+export const cloudMachines = (): Collection<CloudMachine> =>
+  db().collection<CloudMachine>(CLOUD_MACHINES)
+
+let indexed: Promise<unknown> | null = null
+
+function ensureIndexes(): Promise<unknown> {
+  indexed ??= Promise.all([
+    cloudMachines().createIndex({ teamId: 1 }),
+    cloudMachines().createIndex({ userId: 1, deviceId: 1 }),
+    cloudMachines().createIndex({ expiresAt: 1 }),
+    cloudMachines().createIndex({ endingAt: 1 }),
+  ]).catch((error: unknown) => {
+    indexed = null
+    throw error
+  })
+
+  return indexed
+}
+
+export function mongoCloudMachineStore(): CloudMachineStore {
+  return {
+    insert: async (machine) => {
+      await ensureIndexes()
+      await cloudMachines().insertOne(machine)
+    },
+    setDevice: async (id, userId, deviceId) =>
+      (
+        await cloudMachines().updateOne(
+          { _id: id, userId, deviceId: { $exists: false }, endingAt: { $exists: false } },
+          { $set: { deviceId } },
+        )
+      ).modifiedCount > 0,
+    markEnding: (id, now) =>
+      cloudMachines().findOneAndUpdate(
+        { _id: id },
+        [{ $set: { endingAt: { $ifNull: ['$endingAt', now] } } }],
+        { returnDocument: 'after' },
+      ),
+    findByDevice: (userId, deviceId) => cloudMachines().findOne({ userId, deviceId }),
+    listTeam: (teamId) => cloudMachines().find({ teamId }).toArray(),
+    listDue: (now, limit, afterId) =>
+      cloudMachines()
+        .find({
+          $or: [{ expiresAt: { $lte: now } }, { endingAt: { $exists: true } }],
+          ...(afterId ? { _id: { $gt: afterId } } : {}),
+        })
+        .sort({ _id: 1 })
+        .limit(limit)
+        .toArray(),
+    remove: async (id) => {
+      await cloudMachines().deleteOne({ _id: id })
+    },
+  }
+}
