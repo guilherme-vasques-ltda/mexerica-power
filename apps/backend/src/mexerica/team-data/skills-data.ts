@@ -2,6 +2,8 @@
 import { db } from '@/lib/db'
 
 import { sweepSkillNotices } from '../live-teams'
+import { eraseAccountHeldEdits, eraseTeamHeldFiles } from '../skill-approval/erase'
+import { HELD_COLLECTION, POLICY_COLLECTION } from '../skill-approval/store'
 
 import { escape, sameTeam } from './sign-in-erasure'
 
@@ -87,5 +89,35 @@ export const SKILLS_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A record of this server, not of a team',
     keptBecause: 'It holds only a public repository, branch and commit',
+  },
+  {
+    collection: POLICY_COLLECTION,
+    holds: 'Whether a team allows, holds for approval or blocks new team skills, and who set it',
+    exported: false,
+    why: 'A team setting the administrator sets again after an import',
+    eraseTeam: (teamId) => collection(POLICY_COLLECTION).deleteMany({ _id: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      collection(POLICY_COLLECTION).updateMany(
+        { updatedBy: userId },
+        { $set: { updatedBy: null } },
+      ),
+  },
+  {
+    collection: HELD_COLLECTION,
+    holds:
+      'Team skills and changes waiting for an administrator, who saved each one, and the files of a waiting change',
+    exported: false,
+    why: 'Approved skills travel in the ZIP; a waiting one stays out and is saved again',
+    eraseTeam: async (teamId) => {
+      await eraseTeamHeldFiles(teamId)
+      await collection(HELD_COLLECTION).deleteMany({ teamId: sameTeam(teamId) })
+    },
+    eraseAccount: async (userId) => {
+      await eraseAccountHeldEdits(userId)
+      await collection(HELD_COLLECTION).updateMany(
+        { requestedBy: userId },
+        { $set: { requestedBy: null } },
+      )
+    },
   },
 ]
