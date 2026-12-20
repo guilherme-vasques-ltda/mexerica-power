@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { constants } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -76,18 +77,18 @@ export async function readUntracked(root: string, file: string) {
       deletions: 0,
       omitted: 'special' as const,
     }
-  const length = Math.min(stat.size, MAX_UNTRACKED_FILE_BYTES)
-  const buffer = Buffer.alloc(length)
+  const handle = await open(resolved, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  let buffer: Buffer
   let bytesRead = 0
 
-  if (length > 0) {
-    const handle = await open(resolved, 'r')
+  try {
+    const opened = await handle.stat()
 
-    try {
-      bytesRead = (await handle.read(buffer, 0, length, 0)).bytesRead
-    } finally {
-      await handle.close()
-    }
+    if (!opened.isFile() || opened.ino !== stat.ino) throw new Error('Unexpected Git status path')
+    buffer = Buffer.alloc(Math.min(opened.size, MAX_UNTRACKED_FILE_BYTES))
+    if (buffer.length > 0) bytesRead = (await handle.read(buffer, 0, buffer.length, 0)).bytesRead
+  } finally {
+    await handle.close()
   }
   const content = buffer.subarray(0, bytesRead)
   const generated = isGenerated(file)
@@ -137,6 +138,7 @@ export function trackedEntries(
   selected: TrackedDescriptor[],
   counts: Map<string, Counts>,
   patches: Map<string, string>,
+  patchesTooLarge = false,
 ) {
   return selected.map((descriptor): ChangedFileView => {
     const stat = counts.get(descriptor.path) ?? { additions: 0, deletions: 0, binary: false }
@@ -160,6 +162,7 @@ export function trackedEntries(
     }
     const patch = patches.get(descriptor.path)
 
+    if (patchesTooLarge) entry.omitted = 'tooLarge'
     if (!patch) return entry
     if (Buffer.byteLength(patch) > MAX_PATCH_BYTES || lineCount(patch) > MAX_PATCH_LINES) {
       entry.omitted = 'tooLarge'

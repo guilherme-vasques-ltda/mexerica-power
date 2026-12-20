@@ -73,6 +73,7 @@ export async function taskChanges(
   const selectedUntracked = untracked.slice(0, remaining)
   const omittedFiles = Math.max(0, totalFiles - MAX_FILES)
   let patches = new Map<string, string>()
+  let patchesTooLarge = false
 
   if (selectedTracked.length > 0) {
     const pathspecs = [
@@ -81,7 +82,7 @@ export async function taskChanges(
           entry.previousPath ? [entry.previousPath, entry.path] : [entry.path],
         ),
       ),
-    ]
+    ].map((file) => `:(literal)${file}`)
     const diffOutput = await inspectGitLarge(
       root,
       'diff',
@@ -90,18 +91,19 @@ export async function taskChanges(
       base,
       '--',
       ...pathspecs,
-    )
+    ).catch(() => null)
 
-    patches = parsePatches(diffOutput)
+    if (diffOutput === null) patchesTooLarge = true
+    else patches = parsePatches(diffOutput)
   }
-  const files = trackedEntries(selectedTracked, counts, patches)
+  const files = trackedEntries(selectedTracked, counts, patches, patchesTooLarge)
 
   for (const file of selectedUntracked) {
     const entry = await readUntracked(root, file)
 
     if (entry) files.push(entry)
   }
-  const truncated = limitTotalPatches(files)
+  const truncated = limitTotalPatches(files) || patchesTooLarge
 
   return { state: 'ready', base, files, omittedFiles, truncated }
 }

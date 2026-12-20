@@ -337,3 +337,30 @@ test('returns no absolute paths', async (t) => {
     }
   }
 })
+
+test(
+  'treats tracked file names as literal pathspecs',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const { root, worktreeRoot, record } = await fixture(t)
+
+    await writeFile(path.join(root, ':!old.txt'), 'one\n')
+    git(root, 'add', '.')
+    git(root, 'commit', '-m', 'star')
+    git(worktreeRoot, 'merge', '--ff-only', 'main')
+    git(root, 'branch', '-f', 'base-before-star', 'HEAD~1')
+    await writeFile(path.join(worktreeRoot, ':!old.txt'), 'two\n')
+    await writeFile(path.join(worktreeRoot, 'old.txt'), 'one\nchanged\n')
+    const result = await taskChanges(
+      { ...record, baseBranch: 'base-before-star' },
+      { ignoreWhitespace: false },
+    )
+
+    assert.equal(result.state, 'ready')
+    if (result.state !== 'ready') return
+    const star = result.files.find((file) => file.path === ':!old.txt')
+
+    assert.ok(star?.patch?.includes('+two'))
+    assert.ok(result.files.find((file) => file.path === 'old.txt')?.patch?.includes('+changed'))
+  },
+)
