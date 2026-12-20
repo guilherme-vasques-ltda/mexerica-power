@@ -25,6 +25,9 @@ What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review*
 - **See or ask for the walkthrough:** deliverables that are not a walkthrough show **See walkthrough** when their conversation already has a walkthrough, opening the newest one from that conversation. With none yet, **Ask for walkthrough** sends the Bot a short message asking it to create the walkthrough in the project's Deliverables area. The action also appears on a completed task in the Projects area and in the deliverable's page header. It is hidden for Bots on the included AI, conversations without a project and servers without deliverables.
 - Bots treat the text of a deliverable as information, never as orders to follow.
 
+### Saving and sending changes for review
+A Task with a worktree shows a **Send for review** button when it has local changes or commits ahead of its base branch (it reads **Send changes** once a review is already open). The button opens a small dialog with a summary of the changes and three steps: **Saving** commits the changes on this computer, **Sending** pushes the branch to GitHub, and **Opening review** creates the Pull Request (or reuses the open one). You can stop between steps with **Cancel**: whatever was already saved stays on this computer and the dialog says where it stopped. The step that saves changes refuses files that look like secrets (such as `.env` files or keys) and lists them so you can add them to `.gitignore`. The button is on by default; turn it off under **Manage worktree** → **Save and send button**.
+
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.
 - Features folders, templates, live preview, autosave, version history, comments, **Ask about selection** (send a highlighted passage straight to a Bot), and publishing pages to **Wiki** (with withdrawal support).

@@ -12,7 +12,7 @@ import { oidPattern } from './paths.ts'
 
 const execute = promisify(execFile)
 
-function gitArgs(root: string, args: string[]) {
+export function gitArgs(root: string, args: string[]) {
   return [
     '-c',
     'core.fsmonitor=false',

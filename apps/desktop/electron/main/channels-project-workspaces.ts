@@ -16,6 +16,8 @@ import {
 } from '../project-workspaces/service.ts'
 import { worktreeAction } from '../project-workspaces/worktree-actions.ts'
 
+import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
+
 import { projectCommandChannels } from './channels-project-commands.ts'
 import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
@@ -275,4 +277,5 @@ export const projectWorkspaceChannels = {
     )
   }),
   ...projectCommandChannels,
+  ...projectPublishChannels,
 }
