@@ -20,6 +20,7 @@ const delegation = step.extend({
     .optional()
     .describe('Zero-based indices of earlier steps whose result is needed.'),
 })
+
 export const request = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
 export const proposedBot = noEdit.extend({
   name: text(80),
