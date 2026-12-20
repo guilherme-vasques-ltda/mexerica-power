@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 
+import { eraseFallbackSettings } from '../ai-fallback/store'
 import { PLUGINS_BRAND_NAME } from '../brand'
 import {
   deleteAllComposioConnections,
@@ -90,6 +91,13 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
+  {
+    collection: 'mexerica_ai_fallback_settings',
+    holds: 'The equivalent models the team chooses for automatic AI switching',
+    exported: false,
+    why: 'It names connections that are not migrated',
+    eraseTeam: eraseFallbackSettings,
+  },
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,

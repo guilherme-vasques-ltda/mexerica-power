@@ -13,6 +13,7 @@ import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
+import { PromptLinkPreference } from './PromptLinkPreference'
 
 import type { ReactNode } from 'react'
 
@@ -78,6 +79,7 @@ export function AppearanceWithParts({
         <ConversationLifecyclePreference />
         <ActivityDetailPreference />
         <WindowCapturePreference />
+        <PromptLinkPreference />
       </div>
       {teamId && berga && (
         <div id={APPEARANCE_PARTS[NOTICES_SECTION]}>

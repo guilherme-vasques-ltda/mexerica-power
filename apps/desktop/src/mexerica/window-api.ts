@@ -5,6 +5,7 @@ import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
+import type { EquivalentModelsWindowApi } from '../../shared/mexerica/equivalent-models'
 import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -113,6 +114,7 @@ export type MexericaWindowApi = SealedWindowApi &
   SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
   ConversationLifecycleWindowApi &
+  EquivalentModelsWindowApi &
   McpExtrasWindowApi &
   MexericaBridge
 

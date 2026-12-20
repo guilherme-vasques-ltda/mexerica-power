@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { TaskLifecycleMenu } from '../conversation-lifecycle/TaskLifecycleActions'
 import { WokeBadge } from '../conversation-lifecycle/WokeBadge'
 import { ProviderMark } from '../plugins/ProviderMark'
+import { CopyPromptLinkButton } from '../prompt-link/CopyPromptLinkButton'
 
 import { TaskDeliverySummary } from './deliverables/DeliverySummary'
 import { countText, tasksText } from './labels'
@@ -168,6 +169,17 @@ export function TaskRow({
           sessionId={task.sessionId}
           lifecycle={task.lifecycle}
           canArchive={task.canArchive}
+        />
+      )}
+      {summary && task.title && (
+        <CopyPromptLinkButton
+          input={{
+            prompt: task.title,
+            title: task.title,
+            projectId: summary.projectId,
+            teamId: summary.teamId,
+          }}
+          label={t('Copy request link')}
         />
       )}
       <button

@@ -42,7 +42,11 @@ async function withDeepLink(
     navigator: dom.navigator,
     location: dom.location,
     localStorage: dom.localStorage,
+    HTMLElement: dom.HTMLElement,
     IS_REACT_ACT_ENVIRONMENT: true,
+    requestAnimationFrame: (cb: FrameRequestCallback) =>
+      setTimeout(() => cb(0), 0) as unknown as number,
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
   }
   const original = Object.keys(values).map(
     (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
@@ -55,6 +59,7 @@ async function withDeepLink(
   const { useWorkspaceAgentLinks } = await import('./useWorkspaceAgentLinks')
   const store = await makeStore()
   const queue: AgentPromptSeed[] = []
+  const { PromptLinkDraftPromptHost } = await import('../../mexerica/prompt-link/draftPrompt')
   const Pane = () => {
     useWorkspaceAgentLinks({
       user: { id: 'u1' },
@@ -64,7 +69,7 @@ async function withDeepLink(
       enqueueChatPrompt: (seed: AgentPromptSeed) => queue.push(seed),
     } as never)
 
-    return null
+    return <PromptLinkDraftPromptHost />
   }
   const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
 
@@ -164,4 +169,91 @@ test('a chat deep link into the team on screen opens its new chat there', async 
       [['Look.', true]],
     )
   })
+})
+
+test('asks before replacing an existing draft and keeps autoSend off', async () => {
+  const { claimComposerDrafts, newChatDraftKey, saveComposerDraft } =
+    await import('../../components/agent/panel/composerDrafts')
+
+  await withDeepLink(async ({ deepLink, queue }) => {
+    const { act } = await import('react')
+
+    globalThis.localStorage.clear()
+    claimComposerDrafts('u1')
+    saveComposerDraft(newChatDraftKey(TEAM, 'primary'), {
+      text: 'old draft',
+      filePaths: [],
+      folderPaths: [],
+    })
+    await deepLink({ prompt: 'New request.' } as AgentChatDeepLinkPayload)
+    assert.equal(queue.length, 0)
+    const buttons = [...document.querySelectorAll('button')]
+    const replace = buttons.find((button) => button.textContent?.includes('Replace draft'))
+
+    assert.ok(replace)
+    await act(async () => {
+      replace.click()
+    })
+    assert.equal(queue.length, 1)
+    assert.equal(queue[0].replace, true)
+    assert.ok(!queue[0].autoSend)
+    assert.equal(queue[0].newChat, true)
+    globalThis.localStorage.clear()
+  })
+})
+
+test('cancelling the draft question queues nothing', async () => {
+  const { claimComposerDrafts, newChatDraftKey, saveComposerDraft } =
+    await import('../../components/agent/panel/composerDrafts')
+
+  await withDeepLink(async ({ deepLink, queue }) => {
+    const { act } = await import('react')
+
+    globalThis.localStorage.clear()
+    claimComposerDrafts('u1')
+    saveComposerDraft(newChatDraftKey(TEAM, 'primary'), {
+      text: 'old draft',
+      filePaths: [],
+      folderPaths: [],
+    })
+    await deepLink({ prompt: 'New request.' } as AgentChatDeepLinkPayload)
+    const cancel = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Cancel',
+    )
+
+    assert.ok(cancel)
+    await act(async () => {
+      cancel.click()
+    })
+    assert.equal(queue.length, 0)
+    globalThis.localStorage.clear()
+  })
+})
+
+test('warns discreetly when invisible characters were removed', async () => {
+  const { toast } = await import('../../components/ui/toast')
+  const original = toast.info
+  const calls: unknown[] = []
+
+  toast.info = ((...args: unknown[]) => {
+    calls.push(args)
+
+    return ''
+  }) as typeof toast.info
+  try {
+    await withDeepLink(async ({ deepLink, queue }) => {
+      await deepLink({
+        prompt: 'Clean prompt.',
+        files: [],
+        strippedInvisible: true,
+      } as AgentChatDeepLinkPayload)
+      assert.equal(queue.length, 1)
+      assert.ok(!queue[0].autoSend)
+      assert.ok(
+        calls.some((args) => String((args as unknown[])[0]).includes('invisible characters')),
+      )
+    })
+  } finally {
+    toast.info = original
+  }
 })
