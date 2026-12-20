@@ -27,7 +27,7 @@ export type SpendUnit = 'acu' | 'credits'
 /** A Bot's plans go without the card, within these caps (MEP-1421). */
 export type AutoRule = { maxSteps: number; maxPerDay: number; spendLimit?: number }
 export type HeldBy =
-  'no_rule' | 'unattended' | 'destructive' | 'refused' | 'spend' | 'steps' | 'daily'
+  'no_rule' | 'unattended' | 'untrusted' | 'destructive' | 'refused' | 'spend' | 'steps' | 'daily'
 export type Destination = {
   id: string
   name: string // project alias e.g. Checkout

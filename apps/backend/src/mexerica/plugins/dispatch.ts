@@ -2,7 +2,8 @@
 import { AppError } from '@/lib/errors'
 
 import { isCredentialRejected, isInsufficientScope, Rejected } from './adapter'
-import { watchSpend } from './auto-watch'
+import { autoStore } from './auto-store'
+import { watched, watchSpend } from './auto-watch'
 import { permit, conflict, day, missing } from './contract'
 import { resolveOwner } from './service'
 
@@ -19,6 +20,8 @@ const reauthorizationError =
 const insufficientScopeError = 'Permissão ou escopo insuficiente no serviço para esta operação.'
 const lease = 180_000
 const interval = 30_000
+/** A task the rule sent with a spending cap is read as often as the worker runs. */
+const watching = 5_000
 
 function captured(step: Step, remote: Remote): Step {
   const { summary, pr, ...receipt } = remote
@@ -47,31 +50,34 @@ async function request(
   const { target } = c
   const grant = c.grants[who.botId]
 
-  if (!grant || !deps.available(who).includes(target.provider)) return blocked(step)
+  // Taking the Bot's access away stops new sends, never the spending watch over one already out.
+  if ((!grant && !watched(plan, index, step)) || !deps.available(who).includes(target.provider))
+    return blocked(step)
   const adapter = deps.adapters[target.provider]
 
   if (step.status !== 'sending') {
     if (!step.remote?.id) return { ...step, status: 'unknown', error: uncertain }
+    let read: Step
+
     try {
       const share =
         grant === 'approve' && step.result && permit(c, who.botId) === plan.versions[index]
       const remote = await adapter.status(target, token, step.remote, share)
-      const read = captured({ ...step, result: share }, remote)
 
-      return await watchSpend(adapter, target, token, plan, index, step, read)
+      read = captured({ ...step, result: share }, remote)
     } catch (error) {
       if (isCredentialRejected(error)) {
+        await autoStore.markRefused(who, c.id).catch(() => {})
+
         return { ...step, error: reauthorizationError, errorCode: 'reauthorization_required' }
       }
       if (isInsufficientScope(error)) {
         return { ...step, error: insufficientScopeError, errorCode: 'insufficient_scope' }
       }
-
-      return {
-        ...step,
-        error: 'Não foi possível atualizar. O envio não será repetido.',
-      }
+      read = { ...step, error: 'Não foi possível atualizar. O envio não será repetido.' }
     }
+
+    return watchSpend(adapter, target, token, plan, index, step, read)
   }
 
   if (grant !== 'approve' || permit(c, who.botId) !== plan.versions[index]) return blocked(step)
@@ -101,6 +107,8 @@ async function request(
     return blocked(step)
   } catch (error) {
     if (isCredentialRejected(error)) {
+      await autoStore.markRefused(who, c.id).catch(() => {})
+
       return {
         ...step,
         status: 'failed',
@@ -225,7 +233,8 @@ export async function advance(deps: Services, scope: Scope, id: string) {
   const immediate = steps.some(
     (s) => s.status === 'queued' && s.after !== undefined && !pending(steps[s.after]!),
   )
-  const next = active ? Date.now() + (immediate ? 0 : interval) : undefined
+  const fast = steps.some((s, i) => pending(s) && watched(plan, i, s))
+  const next = active ? Date.now() + (immediate ? 0 : fast ? watching : interval) : undefined
   const saved = await deps.store.save(
     scope,
     { ...plan, steps, busyUntil: undefined, state: active ? 'active' : 'closed' },

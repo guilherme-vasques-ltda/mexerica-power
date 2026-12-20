@@ -16,6 +16,7 @@ import { onceOnly } from '@/mexerica/turn-guards/once-only'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
+import { autoStore } from './auto-store'
 import { mongoStore } from './store'
 
 import type { Scope } from './contract'
@@ -61,6 +62,8 @@ export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: s
     bot_documents_list: () => true,
     bot_documents_read: () => true,
   }
+/** Reads of text written by others: a plan from the same turn never goes without the card. */
+const UNTRUSTED_READS = new Set(['read_conversation', 'channel_read'])
 const REFUSAL =
   'Not available in a turn that read data through Mexerica Plugins: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to ask again in a new message if they want this done.'
 const EXTERNAL_REFUSAL =
@@ -119,6 +122,14 @@ export function guardProjectReads(
                   : undefined
 
               if (!allowed?.(args, chat)) return toolError(external ? EXTERNAL_REFUSAL : REFUSAL)
+            }
+            if (turnKey && UNTRUSTED_READS.has(name)) {
+              const marked = await autoStore.markUntrusted(scope, turnKey).then(
+                () => true,
+                () => false,
+              )
+
+              if (!marked) return toolError('Not available right now. Try again in a moment.')
             }
 
             return handler(args)

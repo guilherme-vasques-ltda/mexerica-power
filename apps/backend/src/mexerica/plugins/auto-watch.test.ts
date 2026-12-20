@@ -29,6 +29,7 @@ const plan = (over: Partial<RecordPlan> = {}): RecordPlan => ({
   caps: [10],
   ...over,
 })
+
 function fake(spent: number | undefined) {
   const stops: string[] = []
   const adapter: Adapter = {

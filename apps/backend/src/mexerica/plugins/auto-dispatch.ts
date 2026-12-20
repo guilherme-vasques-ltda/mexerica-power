@@ -5,8 +5,9 @@ import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { decide, ruleFits, spendUnit, spendUnitsOf } from './auto-policy'
 import { autoStore } from './auto-store'
-import { day, invalid, missing, permit } from './contract'
+import { invalid, missing, permit } from './contract'
 import { allowed, propose } from './service'
+import { turnOnlyReads } from './turn-guard'
 
 import type { AutoDecision, AutoTarget } from './auto-policy'
 import type {
@@ -21,15 +22,31 @@ import type {
 import type { Services } from './service'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-type TurnFacts = Pick<
-  PreviewToolContext,
-  'turnOrigin' | 'callerTurnOrigin' | 'turnHuman' | 'slackThread'
->
-type Checks = { held?: (sessionId: string) => Promise<boolean>; store?: typeof autoStore }
+type TurnFacts = Partial<PreviewToolContext>
+type Checks = {
+  held?: (sessionId: string) => Promise<boolean>
+  store?: typeof autoStore
+  onlyReads?: typeof turnOnlyReads
+}
 
-const canStop = (deps: Services, c: Connection) =>
-  spendUnit(c.target.provider) === 'acu' ||
-  typeof deps.adapters[c.target.provider].stop === 'function'
+/** Devin holds its own ACU limit; any other service must let the worker read and stop it. */
+const canStop = (deps: Services, c: Connection) => {
+  const adapter = deps.adapters[c.target.provider]
+
+  return (
+    spendUnit(c.target.provider) === 'acu' ||
+    (typeof adapter.stop === 'function' && typeof adapter.spend === 'function')
+  )
+}
+/** External steps per connection: each one is a send the day counts. */
+const sends = (plan: RecordPlan) => {
+  const count = new Map<string, number>()
+
+  for (const s of plan.steps)
+    if (s.destination !== 'local') count.set(s.destination, (count.get(s.destination) ?? 0) + 1)
+
+  return [...count]
+}
 
 /** The server says it can send by rule, and for which services; an older app ignores both. */
 export const announced = (view: Snapshot): Snapshot => ({
@@ -70,7 +87,7 @@ export async function sendByRule(
   who: Audience,
   plan: RecordPlan,
   facts: TurnFacts,
-  { held = heldByVoice, store = autoStore }: Checks = {},
+  { held = heldByVoice, store = autoStore, onlyReads = turnOnlyReads }: Checks = {},
 ): Promise<AutoDecision> {
   const connections = await allowed(deps, who, who.botId)
   const ruled = connections.filter((c) => c.auto?.[who.botId])
@@ -78,19 +95,30 @@ export async function sendByRule(
   if (!plan.steps.some((s) => ruled.some((c) => c.id === s.destination)))
     return { auto: false, reason: 'no_rule' }
   const recent = await deps.store.plans(who)
-  const since = Date.now() - day
-  const targets: AutoTarget[] = connections.map((c) => ({
-    id: c.id,
-    target: c.target,
-    grant: c.grants[who.botId],
-    rule: c.auto?.[who.botId],
-    refused: refusedKey(c, recent),
-    canStop: canStop(deps, c),
-  }))
-  const counts = await Promise.all(
-    ruled.map(async (c) => [c.id, await store.sentSince(who, who.botId, c.id, since)] as const),
+  const targets: AutoTarget[] = await Promise.all(
+    connections.map(async (c) => ({
+      id: c.id,
+      target: c.target,
+      grant: c.grants[who.botId],
+      rule: c.auto?.[who.botId],
+      refused: refusedKey(c, recent) || (await store.refused(who, c.id).catch(() => true)),
+      canStop: canStop(deps, c),
+    })),
   )
-  const decision = decide({
+  const counts = await Promise.all(
+    ruled.map(async (c) => [c.id, await store.sentSince(who, who.botId, c.id)] as const),
+  )
+  const turnKey = facts.turnKey ?? plan.turnKey
+  const untrusted = async () =>
+    (await onlyReads({
+      ...facts,
+      sessionId: facts.sessionId ?? who.sessionId,
+      userId: facts.userId ?? who.userId,
+      teamId: facts.teamId ?? who.teamId,
+      turnKey,
+    }).catch(() => true)) ||
+    (turnKey ? await store.untrustedInTurn(who, turnKey).catch(() => true) : false)
+  let decision = decide({
     turn: {
       person: (facts.callerTurnOrigin ?? facts.turnOrigin) === 'user' && facts.turnHuman === true,
       wake: Boolean(who.wake),
@@ -98,6 +126,7 @@ export async function sendByRule(
       external: Boolean(facts.slackThread),
       audience: await deps.audience(who, who.botId).catch(() => 'people' as const),
       readOverview: Boolean(plan.readOverview),
+      untrustedRead: await untrusted(),
     },
     action: plan.action,
     steps: plan.steps,
@@ -105,21 +134,40 @@ export async function sendByRule(
     sentToday: Object.fromEntries(counts),
   })
   const now = Date.now()
+  const taken: [string, number][] = []
+  const giveBack = () =>
+    Promise.all(taken.map(([id, n]) => store.release(who, who.botId, id, n, now)))
 
-  await deps.store.save(
-    who,
-    decision.auto
-      ? {
-          ...plan,
-          approvedAt: now,
-          state: 'active',
-          sentByRule: true,
-          caps: decision.caps,
-          steps: plan.steps.map((s) => ({ ...s, status: 'queued' })),
-        }
-      : { ...plan, heldBy: decision.reason },
-    decision.auto ? now : undefined,
-  )
+  if (decision.auto)
+    for (const [id, n] of sends(plan)) {
+      const max = ruled.find((c) => c.id === id)?.auto?.[who.botId]?.maxPerDay ?? 0
+
+      if (!(await store.reserve(who, who.botId, id, n, max, now))) {
+        decision = { auto: false, reason: 'daily' }
+        await giveBack()
+        break
+      }
+      taken.push([id, n])
+    }
+  await deps.store
+    .save(
+      who,
+      decision.auto
+        ? {
+            ...plan,
+            approvedAt: now,
+            state: 'active',
+            sentByRule: true,
+            caps: decision.caps,
+            steps: plan.steps.map((s) => ({ ...s, status: 'queued' })),
+          }
+        : { ...plan, heldBy: decision.reason },
+      decision.auto ? now : undefined,
+    )
+    .catch(async (error: unknown) => {
+      if (decision.auto) await giveBack()
+      throw error
+    })
 
   return decision
 }

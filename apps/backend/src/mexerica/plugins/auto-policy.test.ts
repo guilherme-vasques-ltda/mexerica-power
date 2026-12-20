@@ -147,6 +147,50 @@ describe('auto dispatch policy', () => {
       ).toEqual({ auto: false, reason: 'unattended' })
     })
 
+  test('the step cap is on the whole plan, local steps and every connection included', () => {
+    const one = { ...rule, maxSteps: 1 }
+    const other = { ...capy, id: 'other', rule: one }
+
+    expect(
+      decide({
+        turn: person,
+        steps: steps('local', 'capy'),
+        targets: [{ ...capy, rule: one }],
+        sentToday: {},
+      }),
+    ).toEqual({ auto: false, reason: 'steps' })
+    expect(
+      decide({
+        turn: person,
+        steps: steps('capy', 'other'),
+        targets: [{ ...capy, rule: one }, other],
+        sentToday: {},
+      }),
+    ).toEqual({ auto: false, reason: 'steps' })
+  })
+
+  test('the day counts each step sent, not each plan', () => {
+    expect(
+      decide({
+        turn: person,
+        steps: steps('capy', 'capy'),
+        targets: [{ ...capy, rule: { maxSteps: 6, maxPerDay: 1, spendLimit: 10 } }],
+        sentToday: {},
+      }),
+    ).toEqual({ auto: false, reason: 'daily' })
+  })
+
+  test('a turn that read text it cannot trust keeps the card, with its own reason', () => {
+    expect(
+      decide({
+        turn: { ...person, untrustedRead: true },
+        steps: steps('capy'),
+        targets: [capy],
+        sentToday: {},
+      }),
+    ).toEqual({ auto: false, reason: 'untrusted' })
+  })
+
   test('rule bounds and fit per service', () => {
     expect(autoRule.safeParse({ maxSteps: 7, maxPerDay: 1 }).success).toBe(false)
     expect(autoRule.safeParse({ maxSteps: 1, maxPerDay: 0 }).success).toBe(false)

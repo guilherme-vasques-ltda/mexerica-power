@@ -6,86 +6,16 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { proposeInTurn } from './auto-dispatch'
-import { missing, operation, providers } from './contract'
+import { harness as fixture, person, rule } from './auto-dispatch.fixture'
+import { operation } from './contract'
 import { advance } from './dispatch'
 import { pluginMarkedBots } from './private-bots'
-import { perform } from './routes'
 import { mongoStore, pluginConnections, pluginPlans } from './store'
-
-import type { Adapter, Provider } from './adapter'
-import type { Audience, Snapshot } from './contract'
-import type { Services } from './service'
 
 const database = Boolean(process.env.TEST_MONGODB_URI)
 const teamId = randomUUID()
 const oldKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
-const person = { turnOrigin: 'user' as const, turnHuman: true }
-const rule = { maxSteps: 2, maxPerDay: 2, spendLimit: 10 }
-
-function harness() {
-  const owner = { userId: randomUUID(), teamId }
-  const who: Audience = { ...owner, botId: 'bento', sessionId: 'chat' }
-  const launches: string[] = []
-  const stops: string[] = []
-  const spent = { value: 1 as number | undefined }
-  const adapter: Adapter = {
-    validate() {},
-    verify: async () => 'Verified',
-    async launch(_, __, text, id) {
-      launches.push(text)
-
-      return { id, status: 'running' }
-    },
-    status: async (_, __, remote) => ({ ...remote, status: 'running' }),
-    spend: async () => spent.value,
-    async stop(_, __, remote) {
-      stops.push(remote.id)
-
-      return { ...remote, status: 'stopped' }
-    },
-  }
-  const deps: Services = {
-    store: mongoStore,
-    adapters: Object.fromEntries(providers.map((p) => [p, adapter])) as Record<Provider, Adapter>,
-    available: () => [...providers],
-    identify: async (scope, id) => {
-      if (!['bento', 'chat'].includes(id) || scope.userId !== owner.userId) throw missing()
-
-      return who
-    },
-    notify: async () => {},
-    audience: async () => 'owner',
-  }
-  const user = (op: unknown) => perform(deps, owner, op) as Promise<Snapshot>
-  const connect = async (provider: Provider, extra: object = {}) => {
-    const name = `Checkout-${randomUUID().slice(0, 8)}`
-    const target = { provider, project: 'test', ...extra }
-    const view = await user({
-      kind: 'connect',
-      name,
-      target,
-      token: 'fake',
-      grants: { bento: 'approve' },
-    })
-
-    return view.destinations.find((d) => d.name === name)!
-  }
-  const ask = (project: string, destinations: string[], facts: object = person) =>
-    proposeInTurn(
-      deps,
-      who,
-      {
-        project,
-        steps: destinations.map((destination) => ({ destination, prompt: 'Fix', result: false })),
-      },
-      undefined,
-      facts,
-      { held: async () => false },
-    )
-
-  return { owner, deps, user, connect, ask, launches, stops, spent }
-}
+const harness = () => fixture(teamId)
 
 describe.skipIf(!database)('Plugins • send without the card (MEP-1421)', () => {
   beforeAll(async () => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { autoUnit, heldText, ruleChanges, ruleReady, stepErrorText } from './auto-rule.ts'
+import { pluginRequest } from './request.ts'
 
 import type { Destination, Snapshot } from './contract.ts'
 
@@ -63,9 +64,29 @@ test('only changed rules of Bots that may send are saved', () => {
 
 test('the reason a plan waits and a stopped step read in the app’s words', () => {
   assert.match(heldText('daily') ?? '', /send limit/)
+  assert.match(heldText('untrusted') ?? '', /read text from outside/)
   assert.equal(heldText('no_rule'), undefined)
   assert.equal(heldText(undefined), undefined)
   assert.match(stepErrorText({ errorCode: 'spend_limit', error: 'cru' }) ?? '', /spending cap/)
   assert.match(stepErrorText({ errorCode: 'spend_unread', error: 'cru' }) ?? '', /confirmed/)
   assert.equal(stepErrorText({ error: 'other' }), 'other')
+})
+
+test('the app’s channel carries the rule to the server, and turning it off too', () => {
+  const on = pluginRequest('team', { kind: 'autoDispatch', id: 'c1', botId: 'bento', rule })
+
+  assert.deepEqual(on.body, { kind: 'autoDispatch', id: 'c1', botId: 'bento', rule })
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'autoDispatch', id: 'c1', botId: 'bento', rule: null }).body,
+    { kind: 'autoDispatch', id: 'c1', botId: 'bento', rule: null },
+  )
+  for (const bad of [
+    { ...rule, maxSteps: 7 },
+    { ...rule, maxPerDay: 1.5 },
+    { ...rule, spendLimit: -1 },
+    { ...rule, spendLimit: Number.NaN },
+  ])
+    assert.throws(() =>
+      pluginRequest('team', { kind: 'autoDispatch', id: 'c1', botId: 'bento', rule: bad }),
+    )
 })

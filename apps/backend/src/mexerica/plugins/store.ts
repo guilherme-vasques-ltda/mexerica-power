@@ -10,7 +10,12 @@ import type { Connection, RecordPlan, Scope } from './contract'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 type PrivateRow = Scope & { _id: string; secret: EncryptedSecret }
-type ConnectionRow = PrivateRow & { connection: Connection; alias: string }
+type ConnectionRow = PrivateRow & {
+  connection: Connection
+  alias: string
+  autoSent?: Record<string, number[]>
+  refused?: boolean
+}
 type PlanRow = PrivateRow & {
   revision: string
   botId: string
@@ -20,7 +25,6 @@ type PlanRow = PrivateRow & {
   dueAt?: Date
   proposal?: string
   outstanding?: string
-  autoTo?: string[]
 }
 export const pluginConnections = () => db().collection<ConnectionRow>('mexerica_coding_connections')
 export const pluginPlans = () => db().collection<PlanRow>('mexerica_coding_plans')
@@ -99,7 +103,6 @@ function encode(scope: Scope, plan: RecordPlan, next?: number): PlanRow {
         }
       : {}),
     ...(open && source ? { outstanding: `${source.planId}:${source.index}` } : {}),
-    ...(plan.sentByRule ? { autoTo: plan.steps.map((s) => s.destination) } : {}),
   }
 }
 
@@ -219,7 +222,7 @@ export const mongoStore = {
       { ...audience(scope, connection.id), 'connection.version': connection.version },
       {
         $set: { secret, 'connection.version': randomUUID() },
-        $unset: { 'connection.permits': '' },
+        $unset: { 'connection.permits': '', refused: '' },
       },
     )
 

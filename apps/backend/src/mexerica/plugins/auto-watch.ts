@@ -10,10 +10,15 @@ const errors = {
   spend_limit: 'Interrompida pela regra da conexão: a tarefa passou do teto de gasto.',
   spend_unread: 'Interrompida pela regra da conexão: o gasto da tarefa não pôde ser confirmado.',
 } as const
+
 /** Reads in a row without a spend figure before the task is interrupted. */
 export const MAX_MISSES = 3
+/** A step the rule sent with a spending cap, once it left. */
+export const watched = (plan: RecordPlan, index: number, step: Step) =>
+  Boolean(plan.sentByRule) && plan.caps?.[index] != null && step.status !== 'sending'
 const live = (step: Step) => step.status === 'running' || step.status === 'waiting'
 
+/** Runs on every pass, also when the status could not be read: the cap never waits on it. */
 export async function watchSpend(
   adapter: Adapter,
   target: Target,
@@ -40,7 +45,7 @@ export async function watchSpend(
     spendMisses: misses,
   }
 
-  if (spent === undefined ? misses < MAX_MISSES : spent < cap) return next
+  if (spent === undefined ? misses < MAX_MISSES : spent <= cap) return next
   const errorCode = spent === undefined ? 'spend_unread' : 'spend_limit'
   const stopped = { ...next, errorCode, error: errors[errorCode] } satisfies Step
 

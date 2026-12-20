@@ -67,6 +67,8 @@ export function heldText(reason: HeldBy | undefined) {
   switch (reason) {
     case 'unattended':
       return t('Waiting for you: this did not come from you in the chat.')
+    case 'untrusted':
+      return t('Waiting for you: this turn read text from outside, so it asks first.')
     case 'destructive':
       return t('Waiting for you: stopping a task always asks.')
     case 'refused':
@@ -76,8 +78,9 @@ export function heldText(reason: HeldBy | undefined) {
     case 'steps':
       return t('Waiting for you: the plan has more steps than your rule allows.')
     case 'daily':
-      return t('Waiting for you: today’s send limit for this connection was reached.')
-    default:
+      return t('Waiting for you: this connection reached its send limit for the last 24 hours.')
+    case 'no_rule':
+    case undefined:
       return undefined
   }
 }

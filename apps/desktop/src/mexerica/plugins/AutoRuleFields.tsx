@@ -83,6 +83,11 @@ export function AutoRuleFields({
               )}
           </div>
           <p className="text-xs text-secondary">
+            {t(
+              'Steps count the whole plan. The send limit counts each step sent in the last 24 hours.',
+            )}
+          </p>
+          <p className="text-xs text-secondary">
             {unit === 'acu'
               ? t('Each task stops at {count} ACU, the limit of this connection.', {
                   count: acuLimit ?? 0,

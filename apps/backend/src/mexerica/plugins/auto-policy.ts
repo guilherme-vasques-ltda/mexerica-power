@@ -56,6 +56,8 @@ export type AutoTurn = {
   external: boolean
   audience: BotAudience
   readOverview: boolean
+  /** The turn read text it cannot trust (another service, a conversation, a channel). */
+  untrustedRead?: boolean
 }
 export type AutoTarget = {
   id: string
@@ -66,7 +68,7 @@ export type AutoTarget = {
   canStop: boolean
 }
 export type AutoReason =
-  'no_rule' | 'unattended' | 'destructive' | 'refused' | 'spend' | 'steps' | 'daily'
+  'no_rule' | 'unattended' | 'untrusted' | 'destructive' | 'refused' | 'spend' | 'steps' | 'daily'
 export type AutoDecision =
   { auto: true; caps: (number | null)[] } | { auto: false; reason: AutoReason }
 
@@ -92,6 +94,7 @@ export function decide(input: {
   const { turn, action, steps, targets, sentToday } = input
 
   if (!attended(turn)) return { auto: false, reason: 'unattended' }
+  if (turn.untrustedRead) return { auto: false, reason: 'untrusted' }
   if (action === 'stop') return { auto: false, reason: 'destructive' }
   const external = steps.filter((s) => s.destination !== 'local')
 
@@ -113,8 +116,9 @@ export function decide(input: {
   for (const [id, count] of perConnection) {
     const rule = targets.find((c) => c.id === id)!.rule!
 
-    if (count > rule.maxSteps) return { auto: false, reason: 'steps' }
-    if ((sentToday[id] ?? 0) + 1 > rule.maxPerDay) return { auto: false, reason: 'daily' }
+    // The cap is on the whole plan, local steps included; the day counts each step sent.
+    if (steps.length > rule.maxSteps) return { auto: false, reason: 'steps' }
+    if ((sentToday[id] ?? 0) + count > rule.maxPerDay) return { auto: false, reason: 'daily' }
   }
 
   return {
