@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
+import type { AgentFace, ChannelFace } from './channel-face'
 import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
@@ -17,6 +18,8 @@ export type AgentConversationPerson = {
   avatarURL?: string
   /** Former team member (removed, or account deleted) — render dimmed with a "Deactivated" tag. */
   deactivated?: boolean
+  /** Mexerica: the account was deleted and anonymized; shown as "Removed person". */
+  removed?: true
 }
 
 /** Who in the team may open a session without an invite; only a chat offers 'reply'. */
@@ -32,33 +35,6 @@ export type ConversationMoveCheck = {
 /** A participant replies while they may use the computer the session runs on; else they read. */
 export type ConversationAccess = 'owner' | 'reply' | 'view'
 
-/** Whether an agent can reply now, as the server works it out (#3308). */
-export type BotPresence =
-  | { state: 'online' }
-  | { state: 'busy' }
-  | {
-      state: 'offline'
-      reason:
-        | 'owner_removed'
-        | 'runtime_deleted'
-        | 'runtime_disabled'
-        | 'computer_offline'
-        | 'sign_in_required'
-        | 'usage_limit'
-      resetsAt?: string
-    }
-
-/** What makes a person an agent: the face it shows, whether this viewer may take it out, and
- *  whether it can reply now. */
-export type AgentFace = {
-  avatar?: string
-  /** The tint a Bot's face sits on, e.g. `sky`. Absent: none. */
-  avatarBackground?: string
-  provider?: AgentProvider
-  removable?: boolean
-  presence?: BotPresence
-}
-
 export type AgentConversationParticipant = AgentConversationPerson & {
   isOwner: boolean
   role: ConversationAccess | null
@@ -66,18 +42,11 @@ export type AgentConversationParticipant = AgentConversationPerson & {
   agent?: AgentFace
 }
 
-/** An agent in a channel: its session, which is the agent. */
-export type ChannelAgent = AgentFace & { sessionId: string; title: string; ownerId: string }
-
-/** A member a chat's icon shows (up to two, whoever spoke last first): a person, or an agent by its session. */
-export type ChannelFace = {
-  id: string
-  name: string
-  avatarURL?: string
-  agent?: { avatar?: string; avatarBackground?: string; provider?: AgentProvider }
-}
+export type { AgentFace, BotPresence, ChannelAgent, ChannelFace } from './channel-face'
 
 export type AgentConversation = AgentDecisionCardState & {
+  externalBotDirect?: true
+  externalBotPrivateRoom?: true
   /** Answered questions whose agent has not run the answer yet, with the line their card shows. */
   waitingAnswers?: { requestId: string; note: string }[]
   /** A channel: a place where people and agents talk. It runs no agent of its own. */
@@ -123,6 +92,12 @@ export type AgentConversation = AgentDecisionCardState & {
   archivedAt?: string
   /** The conversation that opened this one as a thread; the sidebar nests it there. */
   parentSessionId?: string
+  /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
+  checkpoint?: {
+    status: 'working' | 'waiting' | 'blocked' | 'done'
+    summary: string
+    updatedAt: string
+  }
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder
   /** This viewer gets its push notifications. Absent from a backend that predates watching. */
   watching?: boolean
@@ -228,7 +203,9 @@ export type AgentMessageMetadata = {
     avatarURL?: string
     agentRuntime?: AgentProvider
     /** An agent token's message: the user it acts for. */
-    onBehalfOf?: { id: string; displayName: string }
+    onBehalfOf?: { id: string; displayName: string; removed?: true }
+    /** Mexerica: the person's account was deleted; the name is the app's own label. */
+    removed?: true
   }
   source: 'nuphos' | 'slack' | 'discord' | 'lark' | 'whatsapp' | 'agent.thread' | 'agent.resource'
   sentAt: string

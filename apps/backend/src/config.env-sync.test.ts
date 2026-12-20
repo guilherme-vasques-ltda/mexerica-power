@@ -93,6 +93,9 @@ const SCRIPTS_BYPASS_ALLOWLIST = new Set([
   'scripts/agent-drive.ts',
   'scripts/test-deploy-flow.ts',
   'scripts/xtrace-webhook.ts',
+  // Mexerica: the behaviour ruler, run by hand. Its endpoint, model and spending cap are knobs
+  // for one run; it also seeds the two values config needs to build a prompt offline.
+  'scripts/agent-eval/run.ts',
 ])
 
 /**

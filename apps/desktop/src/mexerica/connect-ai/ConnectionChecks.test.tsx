@@ -30,6 +30,9 @@ for (const [key, value] of Object.entries({
   HTMLElement: dom.HTMLElement,
   Element: dom.Element,
   Node: dom.Node,
+  NodeFilter: dom.NodeFilter,
+  MutationObserver: dom.MutationObserver,
+  ResizeObserver: dom.ResizeObserver,
   getComputedStyle: dom.getComputedStyle.bind(dom),
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
@@ -65,6 +68,7 @@ const { useConnectionChecks } = await import('./verifyKey')
 const { CONNECT_AI_PROVIDERS } = await import('./catalog')
 const entry = CONNECT_AI_PROVIDERS[0]
 const ref = createRef<ReturnType<typeof useConnectionChecks>>()
+let blocked = false
 
 function read() {
   assert.ok(ref.current)
@@ -100,6 +104,7 @@ function Card({
       other={!provider}
       choose={choose}
       saving={false}
+      blocked={blocked}
     />
   )
 }
@@ -107,6 +112,8 @@ function Card({
 function fixture(provider: ConnectAiProvider | null = entry) {
   requests.length = 0
   const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const render = (apiKey = 'fixture-value', model = '') =>
     act(() =>
@@ -125,6 +132,27 @@ function fixture(provider: ConnectAiProvider | null = entry) {
   }
 
   const select = async (label: string, value: string) => {
+    if (label === 'Model') {
+      const input = container.querySelector('input[aria-label="Search models"]')
+      const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+      assert.ok(input instanceof dom.HTMLInputElement && setValue)
+      assert.equal(input.disabled, false)
+      await act(async () => {
+        input.focus()
+        input.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+        setValue.call(input, value)
+        input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+      })
+      const option = [...dom.document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (row) => row.textContent === value,
+      )
+
+      assert.ok(option)
+      await act(async () => option.click())
+
+      return
+    }
     const control = container.querySelector(`select[aria-label="${label}"]`)
 
     assert.ok(control instanceof dom.HTMLSelectElement)
@@ -136,8 +164,30 @@ function fixture(provider: ConnectAiProvider | null = entry) {
     })
   }
 
-  return { render, click, select, container, close: () => act(() => root.unmount()) }
+  const close = async () => {
+    await act(() => root.unmount())
+    container.remove()
+  }
+
+  return { render, click, select, container, close }
 }
+
+test('a key the form already refused leaves every check button off', async () => {
+  const ui = fixture()
+
+  blocked = true
+  try {
+    await ui.render()
+    const buttons = [...ui.container.querySelectorAll('button')]
+
+    assert.ok(buttons.length > 0)
+    assert.ok(buttons.every((button) => button.disabled))
+    assert.equal(requests.length, 0)
+  } finally {
+    blocked = false
+    ui.close()
+  }
+})
 
 test('nothing runs on paste; key, provider IDs and optional tool proof stay separate', async () => {
   const ui = fixture()
@@ -254,6 +304,33 @@ test('replacing a key preserves the existing model or waits for a new selection'
     assert.equal(read().value, undefined)
     await ui.select('Model', 'first')
     assert.equal(read().value?.models[0], 'first')
+  } finally {
+    await ui.close()
+  }
+})
+
+test('the Vercel card saves Token Pass models first when its catalog lists them among others', async () => {
+  const provider = CONNECT_AI_PROVIDERS.find(({ id }) => id === 'vercel-ai-gateway')
+
+  assert.ok(provider)
+  const ui = fixture(provider)
+
+  try {
+    await ui.render('fixture-value')
+    respond = async ({ action }) => {
+      if (action === 'list')
+        return {
+          status: 'ok',
+          models: ['other/a', 'deepseek/deepseek-v4.1-flash', 'zai/glm-5.3'],
+        }
+      if (action === 'key') return { status: 'ok' }
+
+      return { status: 'cancelled' }
+    }
+    await ui.click('Fetch models')
+    await ui.click('Test key')
+    assert.equal(read().selected, 'zai/glm-5.3')
+    assert.deepEqual(read().value?.models, ['zai/glm-5.3', 'deepseek/deepseek-v4.1-flash'])
   } finally {
     await ui.close()
   }

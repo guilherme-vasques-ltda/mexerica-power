@@ -1,0 +1,101 @@
+import { Archive, CalendarDays, CircleCheck, Clock3, Sun, TriangleAlert } from 'lucide-react'
+
+import { t } from '../../i18n'
+
+import { TaskRow } from './TaskRow'
+
+import type { Command, Item, List } from './contract'
+import type { GroupKey } from './groups'
+
+function labels(): Record<GroupKey, string> {
+  return {
+    overdue: t('Overdue|personalTasks'),
+    timed: t('With a time'),
+    flexible: t('When there is time'),
+    later: t('Later|personalTasks'),
+    completed: t('Completed|personalTasks'),
+    archived: t('Archived|personalTasks'),
+  }
+}
+
+const groupIcon = (key: GroupKey) => {
+  switch (key) {
+    case 'timed':
+      return <Clock3 size={18} aria-hidden />
+    case 'completed':
+      return <CircleCheck size={18} aria-hidden />
+    case 'archived':
+      return <Archive size={18} aria-hidden />
+    case 'later':
+      return <CalendarDays size={18} aria-hidden />
+    case 'overdue':
+      return <TriangleAlert size={18} aria-hidden />
+    case 'flexible':
+      return <Sun size={18} aria-hidden />
+  }
+}
+
+export function TaskGroups({
+  groups,
+  lists,
+  zone,
+  blocked,
+  editing,
+  openItem,
+  send,
+}: {
+  groups: { key: GroupKey; items: Item[] }[]
+  lists: List[]
+  zone: string
+  blocked: boolean
+  editing?: Item
+  openItem: (item: Item) => void
+  send: (command: Command) => void
+}) {
+  return (
+    <>
+      {groups.map(({ key, items: rows }) => {
+        const list = (
+          <ul>
+            {rows.map((item) => (
+              <TaskRow
+                key={item.id}
+                item={item}
+                lists={lists}
+                zone={zone}
+                blocked={blocked}
+                selected={editing?.id === item.id}
+                open={() => openItem(item)}
+                change={() =>
+                  send({
+                    kind: item.completedAt ? 'item.reopen' : 'item.complete',
+                    id: item.id,
+                    baseRev: item.rev,
+                  })
+                }
+              />
+            ))}
+          </ul>
+        )
+        const title = (
+          <>
+            {groupIcon(key)}
+            {labels()[key]} <small>{rows.length}</small>
+          </>
+        )
+
+        return key === 'later' ? (
+          <details key={key} className="personal-task-group">
+            <summary>{title}</summary>
+            {list}
+          </details>
+        ) : (
+          <section key={key} className="personal-task-group">
+            <h2>{title}</h2>
+            {list}
+          </section>
+        )
+      })}
+    </>
+  )
+}

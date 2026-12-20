@@ -65,9 +65,8 @@ export function pushTemplate(language: string | null, name: string): string {
 }
 
 export function fillTemplate(template: string, vars: Record<string, string | number>): string {
-  return Object.entries(vars).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
-    template,
+  return template.replace(/\{(\w+)\}/gu, (whole, key: string) =>
+    Object.hasOwn(vars, key) ? String(vars[key]) : whole,
   )
 }
 
@@ -77,15 +76,20 @@ export function fillTemplate(template: string, vars: Record<string, string | num
  * goes out, in English, rather than not going out.
  */
 export async function accountLanguage(userId: string): Promise<SupportedLanguage> {
+  return (await savedLanguage(userId)) ?? 'en'
+}
+
+/** The account's saved language, or null when it has none or cannot be read. */
+export async function savedLanguage(userId: string): Promise<SupportedLanguage | null> {
   try {
-    if (!ObjectId.isValid(userId)) return 'en'
+    if (!ObjectId.isValid(userId)) return null
     const user = await users().findOne(
       { _id: new ObjectId(userId) },
       { projection: { language: 1 } },
     )
 
-    return normalizeLanguage(user?.language) ?? 'en'
+    return normalizeLanguage(user?.language)
   } catch {
-    return 'en'
+    return null
   }
 }

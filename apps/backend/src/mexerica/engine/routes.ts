@@ -5,10 +5,11 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import { requireEmbedded, requireEngineEnabled, unavailable } from './choice'
+import { engineDefaultModel, requireEmbedded, requireEngineEnabled, unavailable } from './choice'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
 
+import type { TeamDefaultModel } from '../default-model/store'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -58,6 +59,7 @@ export async function newBotPlacement(
   agentRuntime?: OpenAbProvider,
   runtimeId?: string,
   runtimeLabel?: string,
+  preset?: TeamDefaultModel | null,
 ) {
   const ref = parseLocalRuntimeId(runtimeId ?? '')
 
@@ -69,7 +71,18 @@ export async function newBotPlacement(
     throw unavailable()
   const target = await requireRuntimeInstance(teamId, runtimeId, userId)
 
-  requireEmbedded(target, userId)
+  const engine = requireEmbedded(target, userId)
+  const model =
+    preset?.runtimeId === target.id && engine.models?.includes(preset.model)
+      ? preset.model
+      : engineDefaultModel(engine)
 
-  return { agentRuntime: target.provider, runtimeId: target.id, runtimeLabel: target.label }
+  if (engine.models && !model) throw unavailable()
+
+  return {
+    agentRuntime: target.provider,
+    runtimeId: target.id,
+    runtimeLabel: target.label,
+    ...(engine.models && model && { initialModel: model }),
+  }
 }

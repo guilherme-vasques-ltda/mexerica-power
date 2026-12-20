@@ -71,6 +71,13 @@ export type Parent = {
   erase: (target: Target, generation: Date, session: ClientSession) => Promise<void>
   /** Written with the receipt, in its transaction. */
   complete?: (target: Target, generation: Date, session: ClientSession) => Promise<void>
+  /**
+   * At the due date, before the parent may go (MEP-1272): makes the row unidentifiable, in the
+   * job's transaction, and returns the fields it cleared (none when already done).
+   */
+  anonymize?: (target: Target, generation: Date, session: ClientSession) => Promise<string[]>
+  /** Then the copies of the identity kept elsewhere, outside the transaction; idempotent. */
+  scrub?: (target: Target) => Promise<Record<string, number>>
   residue: (target: Target) => Promise<Record<string, number>>
 }
 

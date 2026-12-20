@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { HeaderEdge } from '../components/ui/header-edge'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
-import { CONNECTORS_SECTION } from '../mexerica/settings/catalog'
+import { CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
 import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
 
@@ -67,7 +67,11 @@ export function SettingsPage({
   onOpenConnectors,
   onOpenShortcutsHelp,
 }: Props) {
-  const [section, setSection] = useState<string>(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION)
+  const [landing, setLanding] = useState(() =>
+    resolveSection(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION),
+  )
+  const section = landing.section
+  const setSection = (key: string) => setLanding(resolveSection(key))
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -135,6 +139,7 @@ export function SettingsPage({
                 <div className="max-w-[640px] mx-auto py-10 px-8">
                   <MexericaSettingsSection
                     section={section}
+                    anchor={landing.anchor}
                     teamId={team?.id}
                     userId={user.id}
                     onSelect={setSection}

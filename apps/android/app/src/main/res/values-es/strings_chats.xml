@@ -2,7 +2,7 @@
 <resources>
     <string name="chats_question_credentials_and">%1$s y %2$s</string>
     <string name="chats_question_use_own">Usar tus propias credenciales de %1$s</string>
-    <string name="chats_question_choose_credentials">Elegir credenciales</string>
+    <string name="chats_question_choose_credentials">Elegir cuentas</string>
     <string name="chats_question_other">Otra…</string>
     <string name="chats_question_reply">Responder…</string>
     <string name="chats_question_send_failed">No se pudo enviar el mensaje · %1$s</string>
@@ -126,7 +126,7 @@
     <string name="chats_wake_paused">En pausa</string>
     <string name="chats_wake_failed">No se pudo activar la computadora.</string>
     <string name="chat_integration_pick_hint">Elige una cuenta conectada para que esta tarea la use.</string>
-    <string name="chat_integration_owner_hint">El propietario de la tarea puede elegir las credenciales de esta tarea.</string>
+    <string name="chat_integration_owner_hint">El propietario de la tarea puede elegir las cuentas de esta tarea.</string>
     <string name="chat_integration_connect_hint_admin">¿La cuenta aún no está conectada? Añádela en Conectores, vuelve aquí y elígela.</string>
     <string name="chat_integration_connect_hint_member">¿La cuenta aún no está conectada? Pide a un administrador del equipo que la añada en Conectores, vuelve aquí y elígela.</string>
     <string name="chats_working_open">Abrir la tarea</string>

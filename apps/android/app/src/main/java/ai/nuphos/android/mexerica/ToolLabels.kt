@@ -19,6 +19,27 @@ internal object ToolLabels {
         "create_bot" -> R.string.mx_tool_create_bot
         "transcribe_media" -> R.string.mx_tool_transcribe_media
         "translate_text" -> R.string.mx_tool_translate_text
+        "render_ui" -> R.string.mx_tool_render_ui
+        "linear_accounts" -> R.string.mexerica_tool_linear_accounts
+        "linear_search_issues" -> R.string.mexerica_tool_linear_search_issues
+        "linear_get_issue" -> R.string.mexerica_tool_linear_get_issue
+        "linear_list_comments" -> R.string.mexerica_tool_linear_list_comments
+        "linear_my_issues" -> R.string.mexerica_tool_linear_my_issues
+        "linear_team_context" -> R.string.mexerica_tool_linear_team_context
+        "linear_list_projects" -> R.string.mexerica_tool_linear_list_projects
+        "linear_get_project" -> R.string.mexerica_tool_linear_get_project
+        "linear_list_cycles" -> R.string.mexerica_tool_linear_list_cycles
+        "linear_create_issue" -> R.string.mexerica_tool_linear_create_issue
+        "linear_create_label" -> R.string.mexerica_tool_linear_create_label
+        "linear_project_update" -> R.string.mexerica_tool_linear_project_update
+        "linear_comment" -> R.string.mexerica_tool_linear_comment
+        "linear_update_issue" -> R.string.mexerica_tool_linear_update_issue
+        "linear_set_status" -> R.string.mexerica_tool_linear_set_status
+        "linear_set_labels" -> R.string.mexerica_tool_linear_set_labels
+        "linear_set_cycle_project" -> R.string.mexerica_tool_linear_set_cycle_project
+        "linear_link_pr" -> R.string.mexerica_tool_linear_link_pr
+        "linear_relate_issues" -> R.string.mexerica_tool_linear_relate_issues
+        "linear_link_conversation" -> R.string.mexerica_tool_linear_link_conversation
         else -> null
     }
 

@@ -76,17 +76,17 @@ beforeEach(() => {
 const labels = (list: ContextMenuItem[]) =>
   list.map((entry) => ('label' in entry ? entry.label : 'separator' in entry ? '-' : ''))
 
-test('a Bot’s menu lists each Session, No session and a new Session, and marks where it is', () => {
+test('a Bot’s menu lists each Session, My Bots and a new Session, and marks where it is', () => {
   const list = moveToItems('t1', 'u1', bot)
 
-  assert.deepEqual(labels(list), ['Move to', 'Loja', 'Clientes', 'No session', 'New Session…', '-'])
+  assert.deepEqual(labels(list), ['Move to', 'Loja', 'Clientes', 'My Bots', 'New group…', '-'])
   assert.deepEqual(
     list.map((entry) => ('hint' in entry && entry.hint ? 'here' : '')),
     ['', 'here', '', '', '', ''],
   )
 })
 
-test('choosing a Session or No session moves the Bot there, on the server’s revision', async () => {
+test('choosing a Session or My Bots moves the Bot there, on the server’s revision', async () => {
   const list = moveToItems('t1', 'u1', bot)
   const pick = (key: string) =>
     (list.find((entry) => entry.key === key) as { onSelect: () => void }).onSelect()

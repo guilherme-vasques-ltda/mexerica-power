@@ -6,6 +6,8 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useSlackApi } from '@/lib/test/doubles/slack-api'
+import { useSlackInstallations } from '@/lib/test/doubles/slack-installations'
 
 import type * as dbActual from '@/lib/db'
 import type { VerifiedChatConnect } from '@/mexerica/chat-connect-publisher'
@@ -49,16 +51,28 @@ const concluded =
 // The owner's private chats with the Bot, as find returns them.
 let ownerChats: Record<string, unknown>[] = [{ sessionId: 'chan-1', userId: 'owner' }]
 
+const reconcileOutboxWrites: Record<string, unknown>[] = []
+let onReconcileOutboxWrite: (() => void) | null = null
+let failSlackCardUpdate = false
+
 useDb({
   db: () => ({
-    collection: () => ({
+    collection: (name: string) => ({
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+        if (name === 'mexerica_slack_decision_reconcile_jobs') {
+          reconcileOutboxWrites.push((update.$set ?? {}) as Record<string, unknown>)
+          onReconcileOutboxWrite?.()
+
+          return { matchedCount: 0, upsertedCount: 1 }
+        }
+        if (name === 'mexerica_slack_decision_card_locks') return { matchedCount: 1 }
         if (JSON.stringify(filter).includes('"answered"')) reopened++
         if ('$pull' in update && 'inputRequests' in (update.$pull as object)) resolved++
         if ('$push' in update) pushed.push(...Object.keys(update.$push as object))
 
         return { matchedCount }
       },
+      deleteOne: () => Promise.resolve({ deletedCount: 1 }),
       // A concluded card's answer, as its conclusion left it.
       findOneAndUpdate: async () => {
         const message = left.shift()
@@ -78,6 +92,26 @@ useDb({
       }),
     }),
   }),
+})
+useSlackInstallations({
+  resolveSlackBotForWorkspace: () =>
+    Promise.resolve({
+      botToken: 'xoxb-test',
+      botUserId: 'UBOT',
+      nuphosTeamId: 't1',
+      binding: null,
+    }),
+})
+useSlackApi({
+  updateSlackMessage: () => {
+    if (failSlackCardUpdate) {
+      return Promise.reject(
+        Object.assign(new Error('rate_limited'), { slackError: 'rate_limited' }),
+      )
+    }
+
+    return Promise.resolve({ ok: true })
+  },
 })
 useIdentity({ getTeamMembership: async () => ({ role: 'member' }) })
 useAgentDb({
@@ -774,4 +808,54 @@ test('only the asking conversation keeps the full card when the answer outlives 
   expect(turns[1]?.session).toBe('reviewer')
   expect(turns[1]?.snapshot).toBeUndefined()
   for (const turn of turns) expect(turn.text).not.toContain('private tail')
+})
+
+test('answerDecision and dismissDecision pass sessionId and ownerUserId to Slack reconciliation outbox', async () => {
+  reconcileOutboxWrites.length = 0
+  failSlackCardUpdate = true
+  const twoEnqueued = new Promise<void>((resolve) => {
+    onReconcileOutboxWrite = () => {
+      if (reconcileOutboxWrites.length >= 2) resolve()
+    }
+  })
+
+  try {
+    const slackMessages = [{ workspaceId: 'T1', channel: 'C1', ts: '1700.ans', teamId: 't1' }]
+
+    await answerDecision({
+      conversation: ask({ slackMessages }),
+      requestId: 'q1',
+      answer: { choices: ['us-east'] },
+      actor,
+      teamId: 't1',
+    })
+    await dismissDecision({
+      conversation: ask({
+        slackMessages: [{ workspaceId: 'T1', channel: 'C1', ts: '1700.dis', teamId: 't1' }],
+      }),
+      requestId: 'q1',
+      actor,
+      teamId: 't1',
+    })
+    await twoEnqueued
+
+    expect(reconcileOutboxWrites).toHaveLength(2)
+    expect(reconcileOutboxWrites[0]).toMatchObject({
+      requestId: 'q1',
+      sessionId: 'bot',
+      ownerUserId: 'owner',
+      teamId: 't1',
+    })
+    expect(reconcileOutboxWrites[1]).toMatchObject({
+      requestId: 'q1',
+      sessionId: 'bot',
+      ownerUserId: 'owner',
+      teamId: 't1',
+    })
+    expect(typeof reconcileOutboxWrites[0]?.enqueueToken).toBe('string')
+    expect(typeof reconcileOutboxWrites[1]?.enqueueToken).toBe('string')
+  } finally {
+    onReconcileOutboxWrite = null
+    failSlackCardUpdate = false
+  }
 })

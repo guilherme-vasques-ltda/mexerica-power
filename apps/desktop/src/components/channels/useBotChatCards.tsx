@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -12,7 +13,7 @@ import type { Message } from '../agent/panel/model'
 
 /** The Bot turns read back for their cards: enough for a chat on screen. */
 const TAIL = 40
-const CARD_TOOLS = new Set(['render_artifact', 'render_chart'])
+const CARD_TOOLS = new Set(['render_artifact', 'render_chart', 'render_ui'])
 const NONE: Message[] = []
 
 /**

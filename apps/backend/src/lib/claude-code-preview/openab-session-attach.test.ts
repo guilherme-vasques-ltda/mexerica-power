@@ -1,7 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
+
+import { HandoffContentionError } from '@/mexerica/handoff-admission'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 
 import { attachOpenAbSession } from './openab-session-attach'
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { localRuntimeStatusSchema } from '@/lib/agent/devices/local-runtime/protocol'
 
 import type { OpenAbSessionRuntime } from './openab-acp-session'
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -191,4 +197,189 @@ test('confirmed model and effort override start defaults on resume and a fresh n
   )
   expect(calls[1]?.method).toBe('create')
   expect(calls[1]?.runtime?.defaults).toEqual({ model: 'chosen-model', effort: 'high' })
+})
+
+test('aborts pre-RPC with 0 loadSession calls if renewal signal aborts while loadFence.verify is suspended', async () => {
+  attachment = { openabSessionId: 'existing', runtimeUrl: endpoint.url }
+  const controller = new AbortController()
+  let verifyEntered!: () => void
+  let releaseVerify!: () => void
+  const verifyInFlight = new Promise<void>((resolve) => {
+    verifyEntered = resolve
+  })
+  const verifyGate = new Promise<void>((resolve) => {
+    releaseVerify = resolve
+  })
+  let released = 0
+
+  const attaching = attachOpenAbSession(
+    client(),
+    'team',
+    'conversation',
+    endpoint,
+    [],
+    undefined,
+    undefined,
+    undefined,
+    () =>
+      Promise.resolve({
+        release: () => {
+          released++
+        },
+        generation: 1,
+        handoffEpoch: 1,
+        signal: controller.signal,
+        verify: async () => {
+          verifyEntered()
+          await verifyGate
+
+          return true
+        },
+        isSuperseded: () => Promise.resolve(false),
+      }),
+  )
+
+  await verifyInFlight
+  controller.abort()
+  releaseVerify()
+
+  await expect(attaching).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(0)
+  expect(released).toBe(1)
+
+  // When superseded instead of merely contended, throws StaleHandoffAbortError with 0 loadSession calls.
+  const controller2 = new AbortController()
+
+  controller2.abort()
+  await expect(
+    attachOpenAbSession(
+      client(),
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => {
+            released++
+          },
+          generation: 1,
+          handoffEpoch: 1,
+          signal: controller2.signal,
+          isSuperseded: () => Promise.resolve(true),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(StaleHandoffAbortError)
+  expect(calls).toHaveLength(0)
+  expect(released).toBe(2)
+})
+
+test('createSession fallback aborts pre-RPC and before persisting binding when loadFence is aborted', async () => {
+  // No existing attachment -> fallback to createSession.
+  attachment = null
+  const aborted = new AbortController()
+
+  aborted.abort()
+  await expect(
+    attachOpenAbSession(
+      client(),
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => undefined,
+          generation: 1,
+          handoffEpoch: 1,
+          signal: aborted.signal,
+          isSuperseded: () => Promise.resolve(false),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(0)
+  expect(attachment).toBeNull()
+
+  // Abort occurring AFTER createSession resolves but BEFORE setConversationPreviewAttachment persists binding.
+  const midCreate = new AbortController()
+  const baseClient = client()
+  const slowCreateClient: TeamPreviewClient = {
+    ...baseClient,
+    createSession: async (...args) => {
+      const res = await baseClient.createSession(...args)
+
+      midCreate.abort()
+
+      return res
+    },
+  }
+
+  await expect(
+    attachOpenAbSession(
+      slowCreateClient,
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => undefined,
+          generation: 1,
+          handoffEpoch: 1,
+          signal: midCreate.signal,
+          isSuperseded: () => Promise.resolve(false),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(1)
+  expect(attachment).toBeNull()
+})
+
+// Mexerica (MEP-997): a machine above its RAM limit starts no new session; it resumes one.
+test('a full machine starts no new session but resumes the one it has', async () => {
+  const machine = { ...endpoint, runtimeId: 'local_owner_full-mac' }
+  const reading = (usedPercent: number) => ({
+    conn: 'c1',
+    seenAt: Date.now(),
+    status: localRuntimeStatusSchema.parse({ agents: {}, localMetrics: true }),
+    metrics: {
+      sampledAt: new Date().toISOString(),
+      cpuPercent: 10,
+      memory: { used: usedPercent, total: 100 },
+      disk: { used: 1, total: 2 },
+    },
+    metricsReceivedAt: Date.now(),
+  })
+
+  await runtimePresenceStore().put('owner', 'full-mac', reading(95))
+  try {
+    await expect(
+      attachOpenAbSession(client(), 'team', 'conversation', machine, [], undefined, undefined),
+    ).rejects.toMatchObject({
+      code: 'runtime_not_accepting_message',
+      details: { reason: 'machine_memory_full', percent: 95, limit: 90 },
+    })
+    expect(calls).toEqual([])
+    expect(attachment).toBeNull()
+
+    attachment = { openabSessionId: 'existing', runtimeUrl: machine.url }
+    await attachOpenAbSession(client(), 'team', 'conversation', machine, [], undefined, undefined)
+    expect(calls.map((call) => call.method)).toEqual(['resume'])
+
+    attachment = null
+    await runtimePresenceStore().put('owner', 'full-mac', reading(60))
+    await attachOpenAbSession(client(), 'team', 'conversation', machine, [], undefined, undefined)
+    expect(calls.map((call) => call.method)).toEqual(['resume', 'create'])
+  } finally {
+    await runtimePresenceStore().clear('owner', 'full-mac', 'c1')
+  }
 })

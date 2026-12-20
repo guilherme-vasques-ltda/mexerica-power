@@ -4,6 +4,7 @@ package ai.nuphos.android.model
 import ai.nuphos.android.R
 import ai.nuphos.android.data.Instants
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -165,9 +166,11 @@ data class AgentConversation(
         val email: String? = null,
         val avatarURL: String? = null,
         val deactivated: Boolean? = null,
+        /** A removed person (MEP-1272). */
+        val removed: Boolean? = null,
     ) {
         val displayName: String
-            get() = name?.takeIf { it.isNotEmpty() } ?: email?.takeIf { it.isNotEmpty() } ?: Words(R.string.convtext_user)
+            get() = if (removed == true) RemovedPerson.label else name?.takeIf { it.isNotEmpty() } ?: email?.takeIf { it.isNotEmpty() } ?: Words(R.string.convtext_user)
     }
 
     @Serializable
@@ -446,10 +449,14 @@ object PlanLink {
         } else if (uri.scheme != null) {
             return null
         }
-        val parts = uri.path.orEmpty().trim('/').split('/').filter { it.isNotEmpty() }
-        if (parts.size < 4 || parts[0] != "teams" || parts[2] != "plans") return null
-        if (parts[1].isEmpty() || parts[3].isEmpty()) return null
-        return Target(parts[1], parts[3])
+        val parts = uri.rawPath.orEmpty().trim('/').split('/')
+        if (parts.size != 4 || parts[0] != "teams" || parts[2] != "plans") return null
+        val teamId = parts[1]
+        val planId = parts[3]
+        if (!ai.nuphos.android.data.NuphosApi.isValidPathId(teamId) ||
+            !ai.nuphos.android.data.NuphosApi.isValidPathId(planId)
+        ) return null
+        return Target(teamId, planId)
     }
 }
 

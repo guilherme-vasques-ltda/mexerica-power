@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Ñe’ẽ guive jehaipyre peve</string>
+    <string name="mexerica_voice_stt_server">Dictación estándar rehegua</string>
+    <string name="mexerica_voice_stt_help">Oipuru micrófono oĩva marandu ryrúpe. Peteĩ proveedor ojefactura nde clave-pe ha ohupyty pe grabación ko servidor rupive, ndoñongatúiva mba’eve.</string>
+    <string name="mexerica_voice_stt_needs_key">Emoĩ voz clave Cuenta &gt; Voz-pe reiporu hag̃ua micrófono.</string>
+    <string name="mexerica_voice_stt_key_broken">Nde voz clave ndoikovéi. Ehecha Cuenta &gt; Voz-pe.</string>
+    <string name="mexerica_voice_stt_key_lost">Voz clave poravopyre ndoikói. Emoambue Cuenta &gt; Voz-pe.</string>
+    <string name="mexerica_voice_stt_limited">Hetaiterei mba’ejerure ñe’ẽ guive jehaipyre peve. Eñeha’ã jey upe rire.</string>
+    <string name="mexerica_voice_stt_audio_invalid">Ko formato de grabación ndojeguerohorýi.</string>
+    <string name="mexerica_voice_stt_too_large">Pe grabación ipukueterei ha ndaikatúi oñetranscribi.</string>
+    <string name="mexerica_voice_stt_refused">Ko clave ndaikatúi omoambue ñe’ẽ jeháipe. Eiporavo ambue.</string>
+    <string name="mexerica_voice_stt_dictation_note">Voz clave ndive grabación oho proveedor-pe; ápe mba’eve noñeñongatúi.</string>
+</resources>

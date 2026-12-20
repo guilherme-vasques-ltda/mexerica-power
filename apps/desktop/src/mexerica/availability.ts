@@ -43,4 +43,5 @@ export const ANTIGRAVITY_GOOGLE_CLOUD_UNAVAILABLE =
  */
 export const DECISION_FILES_ENABLED = false as boolean
 
-export const MEXERICA_ENGINE_ENABLED = false as boolean
+export const MEXERICA_ENGINE_ENABLED = true as boolean
+export const MEXERICA_ENGINE_VPS_ENABLED = false as boolean

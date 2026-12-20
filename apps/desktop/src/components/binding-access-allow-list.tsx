@@ -124,7 +124,7 @@ export function AllowListSelect({
               className="w-full h-8 rounded-md bg-surface border border-line-control pl-8 pr-2 text-[12.5px] text-main placeholder:text-tertiary outline-none focus:border-line-focus disabled:opacity-50"
             />
             {searchResults.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-md border border-line-control bg-surface-sunken shadow-2xl shadow-black/40 py-1">
+              <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-lg border border-line-control bg-surface-raised [box-shadow:var(--surface-shadow)] py-1">
                 {searchResults.map((member) => (
                   <button
                     key={member.id}

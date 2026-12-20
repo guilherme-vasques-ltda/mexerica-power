@@ -4,8 +4,8 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { BotSection, BotSectionsEdit } from './sections'
 import type { Item } from '../../components/sidebar/types'
+import type { BotSection, BotSectionsEdit } from './sections'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -40,13 +40,23 @@ mock.module('../../components/sidebar/sections-list', () => ({
       null,
       shown.flatMap((entry) =>
         entry.items.map((item) =>
-          createElement('li', { key: item.key, 'data-row': item.key }, item.label),
+          createElement(
+            'li',
+            {
+              key: item.key,
+              'data-row': item.key,
+              'data-dot': item.dot ?? '',
+            },
+            item.label,
+            item.trailing,
+          ),
         ),
       ),
     ),
 }))
 
 const { BotSessionGroups } = await import('./BotSessionGroups')
+const { setSidebarStatusCounters } = await import('./sidebarStatusPreference')
 const { SESSION_DRAG_TYPE } = await import('../../app/workspace/splitLayout')
 const { createRoot } = await import('react-dom/client')
 
@@ -57,12 +67,14 @@ const bot = (id: string, label: string, extra: Partial<Item> = {}): Item => ({
   bot: true,
   ...extra,
 })
-const items = [bot('a', 'Ana'), bot('b', 'Beto'), bot('c', 'Caio')]
+const defaultItems = [bot('a', 'Ana'), bot('b', 'Beto'), bot('c', 'Caio')]
+let activeItems = defaultItems
 const listProps = {} as never
 
 beforeEach(() => {
   edits.length = 0
   sections = []
+  activeItems = defaultItems
   dom.document.body.innerHTML = ''
   dom.localStorage.clear()
 })
@@ -77,7 +89,7 @@ async function render() {
       root.render(
         createElement(BotSessionGroups, {
           teamId: 't1',
-          sections: [{ items }],
+          sections: [{ items: activeItems }],
           listProps,
           sessions: {
             sections,
@@ -118,16 +130,31 @@ const named = (scope: Element, label: string) =>
     node.getAttribute('aria-label')?.startsWith(label),
   ) as HTMLButtonElement | undefined
 
+const statusPill = (scope: Element, kind: 'waiting' | 'failed') =>
+  scope.querySelector(`[data-sidebar-status="${kind}"]`) as HTMLElement | null
+const statusPills = (scope: Element) => [...scope.querySelectorAll('[data-sidebar-status]')]
+const pillNumber = (el: HTMLElement) => {
+  const copy = el.cloneNode(true) as HTMLElement
+
+  for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove()
+
+  return copy.textContent?.trim() ?? ''
+}
+const pillLabel = (el: HTMLElement) =>
+  el.querySelector('.sr-only')?.textContent ??
+  el.querySelector('[aria-label]')?.getAttribute('aria-label') ??
+  ''
+
 test('with no Session the Bots list as before, and a New Session button', async () => {
   const view = await render()
 
   assert.deepEqual(rows(view.container), ['agent-session:a', 'agent-session:b', 'agent-session:c'])
-  assert.equal(view.container.textContent?.includes('New Session'), false)
-  assert.equal(view.container.textContent?.includes('No session'), false)
+  assert.equal(view.container.textContent?.includes('New group'), false)
+  assert.equal(view.container.textContent?.includes('My Bots'), false)
   await view.unmount()
 })
 
-test('Bots appear under their Session in its order, the rest under No session', async () => {
+test('Bots appear under their Session in its order, the rest under My Bots', async () => {
   sections = [
     { id: 's1', name: 'Loja', collapsed: false, sessionIds: ['c', 'a'] },
     { id: 's2', name: 'Vazia', collapsed: false, sessionIds: [] },
@@ -141,7 +168,7 @@ test('Bots appear under their Session in its order, the rest under No session', 
   assert.equal(drops[1].textContent, 'Vazia0')
   assert.equal(named(drops[1], 'Vazia, 0 Bots')?.getAttribute('aria-expanded'), 'true')
   assert.deepEqual(rows(drops[2]), ['agent-session:b'])
-  assert.ok(drops[2].textContent?.includes('No session'))
+  assert.ok(drops[2].textContent?.includes('My Bots'))
   await view.unmount()
 })
 
@@ -156,7 +183,7 @@ test('a Session that is closed hides its Bots, and its title opens it', async ()
   await view.unmount()
 })
 
-test('a Bot dropped on a Session or on No session is moved; one this list does not have is not', async () => {
+test('a Bot dropped on a Session or on My Bots is moved; one this list does not have is not', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: [] }]
   const view = await render()
   const [loja, none] = [...view.container.querySelectorAll('[data-session-drop]')]
@@ -193,7 +220,7 @@ test('a Session’s menu offers rename, open or close, and delete', async () => 
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
   const view = await render()
 
-  await act(async () => named(view.container, 'Session options')?.click())
+  await act(async () => named(view.container, 'Group options')?.click())
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 30))
   })
@@ -201,11 +228,11 @@ test('a Session’s menu offers rename, open or close, and delete', async () => 
     node.textContent?.trim(),
   )
 
-  assert.deepEqual(items, ['Rename', 'Close', 'Delete Session'])
+  assert.deepEqual(items, ['Rename', 'Close', 'Delete group'])
   await view.unmount()
 })
 
-test('a pinned Bot dropped on a Session is unpinned and moved there, on No session too', async () => {
+test('a pinned Bot dropped on a Session is unpinned and moved there, on My Bots too', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: [] }]
   const unpinned: string[] = []
   const container = dom.document.createElement('div')
@@ -250,4 +277,145 @@ test('a pinned Bot dropped on a Session is unpinned and moved there, on No sessi
     { kind: 'move', sessionId: 'a', sectionId: null },
   ])
   await act(() => root.unmount())
+})
+
+const statusItems = [
+  bot('a', 'Ana', { dot: 'waiting' }),
+  bot('b', 'Beto', { dot: 'waiting' }),
+  bot('c', 'Caio', { failed: true }),
+]
+
+test('a closed Session shows the sum of waiting and failed Bots in its header', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: true, sessionIds: ['a', 'b', 'c'] }]
+  activeItems = statusItems
+  const view = await render()
+  const [loja] = [...view.container.querySelectorAll('[data-session-drop]')]
+
+  assert.deepEqual(rows(loja), [])
+  const waiting = statusPill(loja, 'waiting') as HTMLElement
+  const failed = statusPill(loja, 'failed') as HTMLElement
+
+  assert.equal(pillNumber(waiting), '2')
+  assert.equal(pillLabel(waiting), '2 waiting for you')
+  assert.match(waiting.innerHTML, /\bh-5\b/)
+  assert.match(waiting.innerHTML, /\bbg-action-primary\b/)
+  assert.equal(pillNumber(failed), '1')
+  assert.equal(pillLabel(failed), '1 failed')
+  assert.ok(failed.querySelector('svg'))
+  assert.match(failed.className, /text-status-danger/)
+  assert.doesNotMatch(failed.className, /bg-status-danger/)
+  await view.unmount()
+})
+
+test('an open Session leaves 1 waiting to the dot, shows the pill from 2 and one danger alert on failure', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a', 'b', 'c'] }]
+  activeItems = statusItems
+  const view = await render()
+  const [loja] = [...view.container.querySelectorAll('[data-session-drop]')]
+  const row = (id: string) => loja.querySelector(`[data-row="agent-session:${id}"]`) as HTMLElement
+
+  assert.equal(statusPills(named(loja, 'Loja')?.parentElement ?? loja).length, 0)
+  assert.equal(statusPill(row('a'), 'waiting'), null)
+  assert.equal(row('a').getAttribute('data-dot'), 'waiting')
+  assert.equal(statusPill(row('b'), 'waiting'), null)
+  assert.equal(row('b').getAttribute('data-dot'), 'waiting')
+  const failed = statusPill(row('c'), 'failed') as HTMLElement
+
+  assert.equal(pillNumber(failed), '')
+  assert.equal(pillLabel(failed), 'Failed')
+  assert.ok(failed.querySelector('svg'))
+  assert.match(failed.className, /text-status-danger/)
+  assert.equal(statusPill(row('a'), 'failed'), null)
+  await view.unmount()
+})
+
+test('a Bot row with one waiting sub-task shows no waiting pill, while two show the pill', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
+  activeItems = [
+    bot('a', 'Ana'),
+    bot('a1', 'Conferir estoque', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+  ]
+  const one = await render()
+  const oneRow = one.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+
+  assert.equal(statusPill(oneRow, 'waiting'), null)
+  await one.unmount()
+
+  activeItems = [
+    ...activeItems,
+    bot('a2', 'Enviar nota', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+  ]
+  const two = await render()
+  const twoRow = two.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+  const waiting = statusPill(twoRow, 'waiting') as HTMLElement
+
+  assert.equal(pillNumber(waiting), '2')
+  assert.equal(pillLabel(waiting), '2 waiting for you')
+  await two.unmount()
+})
+
+test('a failed Bot row replaces its own gray alert with one danger alert without a number', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['c'] }]
+  activeItems = [
+    bot('c', 'Caio', {
+      failed: true,
+      trailing: createElement('span', { 'data-own-alert': '' }, 'own alert'),
+    }),
+  ]
+  const view = await render()
+  const row = view.container.querySelector('[data-row="agent-session:c"]') as HTMLElement
+
+  assert.equal(row.querySelector('[data-own-alert]'), null)
+  const failed = statusPill(row, 'failed') as HTMLElement
+
+  assert.equal(pillNumber(failed), '')
+  assert.equal(pillLabel(failed), 'Failed')
+  assert.equal(statusPills(row).length, 1)
+  await view.unmount()
+})
+
+test('with the sidebar counters preference off, neither the group nor the rows show badges', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: true, sessionIds: ['a', 'b', 'c'] }]
+  activeItems = statusItems
+  setSidebarStatusCounters(false)
+  const view = await render()
+
+  assert.equal(statusPills(view.container).length, 0)
+  await view.unmount()
+})
+
+test('a Bot row sums its waiting and failed sub-tasks even though they sit under it', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
+  activeItems = [
+    bot('a', 'Ana'),
+    bot('a1', 'Conferir estoque', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+    bot('a12', 'Confirmar entrega', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+    bot('a2', 'Enviar nota', { parentKey: 'agent-session:a', task: true, failed: true }),
+  ]
+  const view = await render()
+  const row = view.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+  const waiting = statusPill(row, 'waiting') as HTMLElement
+  const failed = statusPill(row, 'failed') as HTMLElement
+
+  assert.equal(pillLabel(waiting), '2 waiting for you')
+  assert.equal(pillNumber(waiting), '2')
+  assert.equal(pillNumber(failed), '')
+  assert.equal(pillLabel(failed), 'Failed')
+  await view.unmount()
 })

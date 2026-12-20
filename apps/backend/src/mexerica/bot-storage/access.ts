@@ -2,12 +2,13 @@
 // already has: a bot is its owner's alone; a group follows who may read or post in the channel;
 // a team space follows the member's role. A team admin does not open another person's bot.
 import { getReadableConversation } from '@/lib/agent/db'
-import { conversationAccess, isBot } from '@/lib/agent/db/access'
+import { conversationAccess } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTeamIdShape } from '@/lib/team-id'
+import { opensAsBot } from '@/mexerica/berga/guard'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { botSpace, ensureSpace } from './files'
@@ -29,7 +30,12 @@ export type SpaceAccess = {
   top: string
 }
 
-type Ctx = Context<{ Variables: AuthVariables }>
+export type AuthedEnv = { Variables: AuthVariables }
+
+type Ctx = Context<AuthedEnv>
+
+/** A Bot the caller made, and the account that pays for its voice: its maker's. */
+export type OwnedBot = { botId: string; teamId: string; userId: string }
 
 const notFound = (what: string): never => {
   throw new AppError(404, 'not_found', `${what} not found`)
@@ -47,7 +53,7 @@ async function readable(c: Ctx) {
 export async function botAccess(c: Ctx): Promise<SpaceAccess> {
   const { userId, conversation: bot } = await readable(c)
 
-  if (!bot?.teamId || !isBot(bot) || conversationAccess(bot, userId) !== 'owner')
+  if (!bot?.teamId || !opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner')
     return notFound('Bot')
 
   return {
@@ -111,4 +117,19 @@ export async function teamAccess(c: Ctx): Promise<SpaceAccess> {
     folder: sharedFolder,
     top: '',
   }
+}
+
+/**
+ * The Bot settings rule: a Bot is its maker's alone, as in its files and settings. Anyone else,
+ * a teammate or another team included, is answered as if the Bot did not exist.
+ */
+export async function ownedBot(c: Ctx, botId: string): Promise<OwnedBot | null> {
+  const userId = c.get('userId')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const bot = botId ? await getReadableConversation(botId, userId, teamId) : null
+
+  if (!bot?.teamId || (teamId && bot.teamId !== teamId)) return null
+  if (!opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner') return null
+
+  return { botId: bot.sessionId, teamId: bot.teamId, userId: bot.userId }
 }

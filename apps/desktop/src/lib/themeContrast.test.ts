@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { cssValue, cssVariable, themes } from '../../../../packages/design-tokens/src/tokens.mjs'
+import { hex } from '../mexerica/theme/contrast.ts'
+import { mexericaLight } from '../mexerica/theme/lightPalette.ts'
 
 type Rgb = readonly [number, number, number]
 
@@ -109,7 +111,10 @@ function tint(foreground: Rgb, background: Rgb, alpha: number): Rgb {
 // Semantic tokens come from packages/design-tokens; index.css aliases legacy names to them.
 const designTokens = (theme: keyof typeof themes) =>
   new Map(
-    Object.entries(themes[theme]).map(([name, value]) => [cssVariable(name), cssValue(value)]),
+    Object.entries(theme === 'light' ? mexericaLight : themes.dark).map(([name, value]) => [
+      cssVariable(name),
+      cssValue(value),
+    ]),
   )
 const rootTokens = declarations(cssBlock(':root'))
 const darkTokens = new Map([
@@ -125,6 +130,7 @@ const lightTokens = new Map([
   // html.light, and matching it silently tested the dark values twice.
   ...declarations(cssBlock('html.light {')),
 ])
+const lightColor = (name: string) => resolveColor(lightTokens, cssVariable(name))
 
 for (const [theme, tokens] of [
   ['dark', darkTokens],
@@ -177,9 +183,34 @@ for (const [theme, tokens] of [
   })
 }
 
-test('user message bubbles keep white text readable in both themes', () => {
-  const white: Rgb = [255, 255, 255]
+test('Mexerica Light: normal text and focus stay visible on chat and sidebar states', () => {
+  const paint = (state: string, background: Rgb): Rgb => {
+    const value = mexericaLight[state]
 
-  assert.ok(contrast(white, [46, 46, 46]) >= 4.5)
-  assert.ok(contrast(white, [0, 0, 0]) >= 4.5)
+    assert.ok(typeof value === 'object')
+
+    return tint(hex(value.color), background, value.alpha)
+  }
+
+  for (const surface of ['surface.canvas', 'surface.panel', 'surface.sheet', 'surface.raised']) {
+    const base = lightColor(surface)
+
+    for (const state of ['rest', 'state.hover', 'state.selected']) {
+      const bg = state === 'rest' ? base : paint(state, base)
+
+      for (const [token, minimum] of [
+        ['text.primary', 4.5],
+        ['text.secondary', 4.5],
+        ['text.tertiary', 4.5],
+        ['text.link', 4.5],
+        ['line.focus', 3],
+        ['action.primary', 3],
+      ] as const) {
+        const ratio = contrast(lightColor(token), bg)
+
+        assert.ok(ratio >= minimum, `${token} on ${surface}/${state}: ${ratio.toFixed(2)}:1`)
+      }
+    }
+  }
+  assert.ok(contrast(lightColor('text.inverse'), lightColor('action.primary')) >= 4.5)
 })

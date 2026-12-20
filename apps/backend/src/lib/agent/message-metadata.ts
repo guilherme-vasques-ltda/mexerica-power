@@ -1,9 +1,10 @@
+import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { trustedAvatarURL } from '../identity/avatar-url'
 
 import { parseCreatedTriggers } from './message-created-triggers'
-import { answeredCardPreview, parseChannelPost } from './message-previews'
+import { answeredCardPreview, parseChannelPost, withRemovedMarks } from './message-previews'
 import { messageThread } from './message-thread'
 import { REMINDER_NOTE, resourceInstructions } from './resource-instructions'
 import { fenceUntrusted } from './untrusted-content'
@@ -16,7 +17,7 @@ export { systemSender } from './message-system-sender'
 /** Server-authored attribution. Never derive authorization from these fields. */
 export type MessageMetadata = {
   version: 1
-  sender: {
+  sender: { removed?: true } & {
     type: 'user' | 'agent' | 'system'
     id: string
     displayName: string
@@ -24,7 +25,7 @@ export type MessageMetadata = {
     avatarURL?: string
     agentRuntime?: string
     /** An agent token's message: the user it acts for. `id` is then the token's. */
-    onBehalfOf?: { id: string; displayName: string }
+    onBehalfOf?: { id: string; displayName: string; removed?: true }
   }
   /** Self-reported by the sender's registered Desktop; never proof of anything. */
   device?: MessageDevice
@@ -36,7 +37,7 @@ export type MessageMetadata = {
    * The message this one replies to. Third-party text, so never inside the JSON block.
    * `id` is the original's in the same chat, for a channel reply.
    */
-  replyTo?: { id?: string; authorName: string; text: string }
+  replyTo?: { id?: string; authorName: string; text: string; removed?: true }
   /** Slack's thread root, retained even when the root predates this connection. */
   slackThreadTs?: string
   telegramThreadId?: number
@@ -55,6 +56,7 @@ export type MessageMetadata = {
   channelPost?: ChannelPostPreview
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
+  outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
 }
 
 /**
@@ -66,7 +68,7 @@ export type ChannelPostPreview = {
   id: string
   sender: Pick<
     MessageMetadata['sender'],
-    'type' | 'id' | 'displayName' | 'avatarURL' | 'agentRuntime'
+    'type' | 'id' | 'displayName' | 'avatarURL' | 'agentRuntime' | 'removed'
   >
   text: string
   more: number
@@ -154,7 +156,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
         }
       : undefined
 
-  return {
+  return withRemovedMarks(m, {
     version: 1,
     sender: {
       type: senderType,
@@ -189,7 +191,8 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
-  }
+    ...keptOutsideSpans(m),
+  })
 }
 
 /** Called only at the model boundary; never store this prefix in message parts. */
@@ -203,7 +206,7 @@ export function renderAttributedMessage(id: string, text: string, metadata: unkn
       )
     : attribution?.sender.id.startsWith('reminder:')
       ? fenceUntrusted('reminder', text, REMINDER_NOTE)
-      : text
+      : outsideSpansBody(attribution, text)
 
   return [attributionHeader(id, metadata), body].filter(Boolean).join('\n\n')
 }
@@ -222,6 +225,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     replyTo,
     channelPost: _channelPost,
     answeredCard: _answeredCard,
+    outsideSpans: _outsideSpans,
     ...trusted
   } = attribution
   const { avatarURL: _avatarURL, ...sender } = attribution.sender

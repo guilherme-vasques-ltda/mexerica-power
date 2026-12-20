@@ -16,6 +16,7 @@ okhttp = "5.5.1"
 coil = "3.6.3"
 serialization = "1.13.0"
 tink = "1.24.0"
+bouncycastle = "1.87"
 coroutines = "1.11.0"
 browser = "1.10.0"
 webkit = "1.18.0"
@@ -60,6 +61,7 @@ androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidge
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
+bouncycastle-prov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }

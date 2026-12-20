@@ -55,8 +55,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-d6a2f5e5b3ccd27a7699d5b6
+    resource: repo://apps/backend/src/mexerica/berga/memory.ts
   - id: openwiki-source-0f754ca49103d5deca3c1f2f
     resource: repo://apps/backend/src/mexerica/language-prompt.test.ts
+  - id: openwiki-source-e4c4afca0f394c6815c26743
+    resource: repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts
+  - id: openwiki-source-0f530f5a98eacd962b4e8307
+    resource: repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts
   - id: openwiki-source-cda91bd42a6630c2249d1dad
     resource: repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts
   - id: openwiki-source-a87992aed9777d538d9893df
@@ -67,6 +73,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/notebooks/take-home.mongo.test.ts
   - id: openwiki-source-ca27b34fc2a0394ec59135ae
     resource: repo://apps/backend/src/mexerica/notebooks/take-home.ts
+  - id: openwiki-source-240434bb9e33ccbdc59e3509
+    resource: repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts
+  - id: openwiki-source-fbc926730c68c8287727fcd4
+    resource: repo://apps/backend/src/mexerica/personal-areas-tools/index.ts
   - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
     resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
   - id: openwiki-source-2ecca034bbe3fc59d01d3762
@@ -85,6 +95,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts
   - id: openwiki-source-f09a30b95ea9525b36f8ca9b
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
+  - id: openwiki-source-1cd37f21c7adcacc6790c8a6
+    resource: repo://apps/backend/src/mexerica/skill-links/latest.ts
+  - id: openwiki-source-103cef6621c7e9916448b001
+    resource: repo://apps/backend/src/mexerica/skill-links/watch.test.ts
+  - id: openwiki-source-37737b8d19b6f141b5e525dc
+    resource: repo://apps/backend/src/mexerica/skill-links/watch.ts
   - id: openwiki-source-59e407df60f4557a45e0aa67
     resource: repo://apps/backend/src/mexerica/skill-packs/pack-updates.ts
   - id: openwiki-source-d5dd7ce3054f5542ea6fcb25
@@ -119,16 +135,20 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
   - id: openwiki-source-37b57097d836dd89c63fdff0
     resource: repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts
-  - id: openwiki-source-f74194bf41e827ceeeff4c1e
-    resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
   - id: openwiki-source-d8de7ff9f7cc961e093e70d7
     resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
+  - id: openwiki-source-f74194bf41e827ceeeff4c1e
+    resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
+  - id: openwiki-source-30d350a06e34fc1c6d7cc78d
+    resource: repo://apps/desktop/src/mexerica/projects-area/model.ts
   - id: openwiki-source-a859eabb6bc6901b9f1d3d50
     resource: repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts
   - id: openwiki-source-27058ecf86679587888b4752
     resource: repo://apps/desktop/src/mexerica/projects-area/suggest.ts
+  - id: openwiki-source-d69325daa05f5e716cbab24d
+    resource: repo://apps/desktop/src/mexerica/projects-area/useAreaData.ts
   - id: openwiki-source-f37849bd5b7b6145e30ce3f7
     resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
   - id: openwiki-source-dc653825405c40d5775cb717
@@ -221,9 +241,21 @@ access and stores the channel and author with the quoted text. The Bot sees
 a quotation, not an instruction from its owner. No announcement is posted
 to the channel. Duplicate copies and posts containing credentials are refused.
 
+### Owner direct-message turns
+
+When the owner posts to a Bot in their own private chat in the signed-in app,
+the Bot's turn runs as a channel trigger. Memory access for that turn is
+granted only if the server verified the exact owner post. Group chats,
+delegations, schedules, Slack and guest access never receive this grant.
+
 ## Skills
 
 ### The skill store
+
+A skill can be linked to a GitHub source. For now the link only tells the person
+when a newer version exists. Automatic updates check the whole package and the
+person's authorization before writing, and they write only under the shared
+lock after download.
 
 `lib/agent/skill-store/` keeps skill files (a `SKILL.md` plus scripts) in S3
 under **scopes** (`scope.ts`): `global`, `teams/<teamId>`, and
@@ -334,7 +366,9 @@ dismissals. No titles are sent for analysis.
 
 Desktop offers Projects in New Tab only when the server supports the area.
 It starts in list view and remembers the chosen view. Cards show status,
-who is doing the work and one action. On the board, dragging between group
+who is doing the work and one action. For a waiting native task, the action
+names the next step when exactly one kind of request is pending.
+On the board, dragging between group
 columns changes only the grouping. Status columns put waiting work first
 and do not support dragging.
 See [Project task actions](../desktop/agent-chat-ui.md#project-task-actions)
@@ -374,6 +408,14 @@ Deleting unreadable notes by key cannot target the current key. The server
 commits the deletion and its record together, keeping the last 20 records
 with the time, key identifier and count, never the note text. A request that
 deletes nothing creates no record.
+
+### Berga and personal areas
+
+Berga and Bots can use the person's own tasks, people and notes, and read and
+save their own personal memories. The tools are listed only when the person's
+area is on, and they are checked again on each call. Access is limited to the
+signed-in owner's records; team data is not returned, and a search reads only
+personal memory.
 
 ## Berga operational rules
 

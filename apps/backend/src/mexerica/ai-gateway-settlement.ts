@@ -33,7 +33,7 @@ function usageForLog(usage: Json | undefined) {
 type Refusal = 'too_large' | 'limit' | 'exhausted' | 'busy'
 type ContextL2Outcome =
   | { delivery: 'refused'; success: false; refusal: Refusal }
-  | { delivery: 'responded' | 'unconfirmed'; success: boolean }
+  | { delivery: 'responded' | 'unconfirmed'; success: boolean; retries?: number }
 
 function recordContextL2(stats: ContextBudgetStats, outcome: ContextL2Outcome, usage?: Json): void {
   if (stats.before_bytes < L2_PRESSURE_BYTES) return
@@ -101,10 +101,11 @@ export function chatSettlement({
   const { caller, settings, store } = input
   let recorded = false
 
-  return async (status: number, usage: Json | undefined, responded: boolean) => {
+  return async (status: number, usage: Json | undefined, responded: boolean, retries = 0) => {
     if (recorded) return
     recorded = true
     const { usageKnown, ...used } = measured(usage, status, reservation, hosted)
+    const retryField = retries > 0 ? { retries } : {}
     const entry: AiUsage = {
       requestId: id,
       userId: caller.userId,
@@ -119,6 +120,7 @@ export function chatSettlement({
         ? costOf(settings, used.promptTokens, used.completionTokens)
         : reservation.usd,
       usageKnown,
+      ...retryField,
       createdAt: started,
     }
 
@@ -129,6 +131,7 @@ export function chatSettlement({
     const outcome = {
       delivery: responded ? ('responded' as const) : ('unconfirmed' as const),
       success: status >= 200 && status < 300,
+      ...retryField,
     }
 
     recordContextL2(stats, outcome, usage)

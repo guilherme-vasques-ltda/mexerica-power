@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
-import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { failureOf, runtimeAllows } from '../../../lib/runtimeExecution.ts'
 import { formatResetsDuration } from '../../../lib/runtimeQuota.ts'
+import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 import { withServerWait } from '../../../mexerica/computer-wait/queued.ts'
 import { fromServerPreview } from '../../../mexerica/queue/held.ts'
 import { failedReplyCause } from '../../channels/failedReplyReason.ts'
@@ -190,7 +191,7 @@ export function runtimeSendRefusal(snapshot: RuntimeExecution | undefined): stri
     runtimeAllows(snapshot, action),
   )
 
-  return takes ? null : runtimeStateLabel(snapshot)
+  return takes ? null : shownRuntimeStateLabel(snapshot)
 }
 
 /** An unsaved fork has no server session to report a runtime state, so its first

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Oipurúvo Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">Oipurúvo peteĩ app oñembojoajúva</string>
+    <string name="mexerica_tool_reading_file">Omoñe’ẽvo peteĩ archivo</string>
+    <string name="mexerica_tool_editing_file">Oñemohenda peteĩ vore</string>
+    <string name="mexerica_tool_running_command">Oñemongu’évo peteĩ tembiapoukapy</string>
+    <string name="mexerica_tool_searching_files">Ojehekávo umi archivo</string>
+    <string name="mexerica_tool_opening_page">Oipe’ávo peteĩ página web</string>
+    <string name="mexerica_tool_searching_web">Ojehekávo web-pe</string>
+    <string name="mexerica_tool_running_subtask">Oñemongu’évo peteĩ tembiapo michĩva</string>
+    <string name="mexerica_tool_updating_todos">Ombopyahúvo lista de tareas</string>
+    <string name="mexerica_tool_using_tool">Oipurúvo peteĩ tembipuru</string>
+    <string name="mexerica_tool_linear_accounts">Ehecha umi cuenta Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Eheka umi mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Emoñe’ẽ peteĩ mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Emoñe’ẽ umi comentario Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Ehecha che mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_team_context">Emoñe’ẽ equipo Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Eliste umi proyecto Linear</string>
+    <string name="mexerica_tool_linear_get_project">Emoñe’ẽ peteĩ proyecto Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Eliste umi ciclo Linear</string>
+    <string name="mexerica_tool_linear_create_issue">Emoheñói peteĩ mba’e’oka Linear-pe</string>
+    <string name="mexerica_tool_linear_create_label">Emoheñói peteĩ etiqueta Linear-pe</string>
+    <string name="mexerica_tool_linear_project_update">Emoherakuã peteĩ actualización proyecto Linear-pe</string>
+    <string name="mexerica_tool_linear_comment">Ecomenta peteĩ mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_update_issue">Emoambue peteĩ mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_set_status">Emoambue estado mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_set_labels">Emoambue etiqueta mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Emongu’e mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_link_pr">Embojoaju peteĩ pull request Linear-pe</string>
+    <string name="mexerica_tool_linear_relate_issues">Embojoaju umi mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">Embojoaju mba’e’oka Linear ñemongeta ndive</string>
+</resources>

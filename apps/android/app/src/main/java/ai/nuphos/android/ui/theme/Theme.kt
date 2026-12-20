@@ -28,34 +28,34 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 internal val LightScheme = lightColorScheme(
     primary = Color(0xFFB4530A),
     onPrimary = Color(0xFFFFF8EE),
-    primaryContainer = Color(0xFFF9E8D2),
-    onPrimaryContainer = Color(0xFF2A1C14),
-    secondary = Color(0xFF5E4E42),
+    primaryContainer = Color(0xFFFEECE4),
+    onPrimaryContainer = Color(0xFF242424),
+    secondary = Color(0xFF494B4E),
     onSecondary = Color(0xFFFFF8EE),
-    secondaryContainer = Color(0xFFF0E6D6),
-    onSecondaryContainer = Color(0xFF2A1C14),
+    secondaryContainer = Color(0xFFEEEFF1),
+    onSecondaryContainer = Color(0xFF242424),
     tertiary = Color(0xFFB83A0A),
     onTertiary = Color(0xFFFFF8EE),
     tertiaryContainer = Color(0xFFFBE3C2),
-    onTertiaryContainer = Color(0xFF2A1C14),
+    onTertiaryContainer = Color(0xFF242424),
     error = Color(0xFFB91C1C),
     onError = Color(0xFFFFF8EE),
     errorContainer = Color(0xFFFBE3E0),
     onErrorContainer = Color(0xFF7F1D1D),
     background = CanvasLight,
-    onBackground = Color(0xFF2A1C14),
+    onBackground = Color(0xFF242424),
     surface = SurfaceLight,
-    onSurface = Color(0xFF2A1C14),
+    onSurface = Color(0xFF242424),
     surfaceVariant = BubbleLight,
-    onSurfaceVariant = Color(0xFF5E4E42),
-    outline = Color(0xFF6B5A4D),
-    outlineVariant = Color(0xFFEADFCF),
-    surfaceContainerLowest = Color(0xFFFFFDF9),
-    surfaceContainerLow = Color(0xFFFBF2E4),
+    onSurfaceVariant = Color(0xFF494B4E),
+    outline = Color(0xFF5E6064),
+    outlineVariant = Color(0xFFDCDDE0),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF9FAFB),
     surfaceContainer = SurfaceLight,
     surfaceContainerHigh = BubbleLight,
-    surfaceContainerHighest = Color(0xFFE6DAC6),
-    inverseSurface = Color(0xFF2A1C14),
+    surfaceContainerHighest = Color(0xFFE9EBED),
+    inverseSurface = Color(0xFF242424),
     inverseOnSurface = Color(0xFFFFF8EE),
     inversePrimary = Color(0xFFB4530A),
 )
@@ -99,7 +99,7 @@ internal val DarkScheme = darkColorScheme(
  * Single Android app theme aligned with `packages/design-tokens` and iOS `Theme`.
  *
  * New screens should style directly with [MaterialTheme.colorScheme], [MaterialTheme.shapes], and
- * [MaterialTheme.typography] so they automatically inherit the warm palette, corner radii, and
+ * [MaterialTheme.typography] so they automatically inherit the Mexerica palette (neutral light, Ardósia dark), corner radii, and
  * typography scale. [dynamicColor] (Material You wallpaper colors) remains opt-in so Android
  * stays visually consistent with iOS and Desktop by default.
  */

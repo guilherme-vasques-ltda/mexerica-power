@@ -1,9 +1,11 @@
 // Where a person's new files go and moving the old ones there (MEP-180 S6), and the copies a Bot
 // saves into its own space (S10). Shown only on a server that announces them; anything the server
 // adds later is ignored, and an answer missing what a screen needs is dropped.
+import { connectBody, parseConnectPage } from './connect.ts'
 import { botStoragePath, parseFile, safeId } from './contract.ts'
 
 import type { StorageRequest } from './client.ts'
+import type { ConnectInput, ConnectPage } from './connect.ts'
 import type { StoredFile } from './contract.ts'
 
 export type ConnectionState = 'ok' | 'reconnect' | 'retired'
@@ -32,6 +34,9 @@ export type SavedCopy = { file: StoredFile; left: number }
 
 export type StoragePlaceOp =
   | { kind: 'connection' }
+  | { kind: 'connectPage' }
+  | { kind: 'connect'; input: ConnectInput }
+  | { kind: 'disconnect' }
   | { kind: 'moves' }
   | { kind: 'move'; moveId: string }
   | { kind: 'startMove' }
@@ -42,11 +47,15 @@ export type StoragePlaceOp =
 
 export type StoragePlaceResult<K extends StoragePlaceOp['kind']> = K extends 'connection'
   ? StorageConnection | null
-  : K extends 'moves'
-    ? StorageMove[]
-    : K extends 'backup' | 'exportConversations'
-      ? SavedCopy | null
-      : StorageMove | null
+  : K extends 'connectPage' | 'connect'
+    ? ConnectPage
+    : K extends 'disconnect'
+      ? null
+      : K extends 'moves'
+        ? StorageMove[]
+        : K extends 'backup' | 'exportConversations'
+          ? SavedCopy | null
+          : StorageMove | null
 
 /** The code a file kept on the person's computer answers with while that computer is off. */
 export const DEVICE_OFF = 'storage_unavailable'
@@ -141,6 +150,9 @@ export function parseSavedCopy(raw: unknown): SavedCopy | null {
 
 const PARSERS: Record<StoragePlaceOp['kind'], (raw: unknown) => unknown> = {
   connection: parseConnection,
+  connectPage: parseConnectPage,
+  connect: parseConnectPage,
+  disconnect: () => null,
   moves: parseMoves,
   move: parseMoveAnswer,
   startMove: parseMoveAnswer,
@@ -154,13 +166,18 @@ const PARSERS: Record<StoragePlaceOp['kind'], (raw: unknown) => unknown> = {
 export function storagePlaceRequest(
   teamId: string,
   op: StoragePlaceOp,
-): { method: 'GET' | 'POST'; path: string; body?: Json } {
+): { method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: string; body?: Json } {
   const team = `/agent/teams/${encodeURIComponent(safeId(teamId))}/mexerica-storage`
   const move = (id: string) => `${team}/moves/${encodeURIComponent(safeId(id))}`
 
   switch (op.kind) {
     case 'connection':
+    case 'connectPage':
       return { method: 'GET', path: `${team}/connection` }
+    case 'connect':
+      return { method: 'PUT', path: `${team}/connection`, body: connectBody(op.input) }
+    case 'disconnect':
+      return { method: 'DELETE', path: `${team}/connection` }
     case 'moves':
       return { method: 'GET', path: `${team}/moves` }
     case 'move':

@@ -55,21 +55,25 @@ mock.module('./connect-ai.ts', {
 
 const { engineChannels } = await import('./engine-choice.ts')
 
-test('a computer without the package can ask a capable server to recover to its OpenCode', async () => {
+test('a computer without the package can only ask a capable server to recover to another embedded profile', async () => {
   const change = engineChannels['agent:engineChange']
 
   await assert.rejects(change(event, { ...choice, recover: undefined }))
   supported = false
   await assert.rejects(change(event, choice))
   supported = true
-  assert.deepEqual(await change(event, choice), { runtimeId: choice.runtimeId })
+  await assert.rejects(change(event, choice), /Connect a compatible provider/)
+  assert.deepEqual(posts, [])
+  const runtimeId = 'local_owner_mac_mexerica-engine_engine-replacement'
+
+  await change(event, { ...choice, runtimeId })
   assert.deepEqual(posts, [
     {
       path: '/agent/bots/bot/engine',
       body: {
         teamId: 'team',
         fromRuntimeId: choice.fromRuntimeId,
-        runtimeId: choice.runtimeId,
+        runtimeId,
         recover: true,
       },
     },
@@ -84,7 +88,7 @@ test('an incompatible host gives the connection screen a specific reason without
   )
 })
 
-test('an unpackaged development window can still use the external connection flow', async (t) => {
+test('an unpackaged development window does not advertise an embedded connection', async (t) => {
   unsupported.restore()
   t.mock.module('../main/local-runtime/index.ts', {
     namedExports: { ...runtime, engineIssue: undefined },

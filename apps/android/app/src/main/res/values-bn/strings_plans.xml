@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">পরিকল্পনা</string>
+    <string name="plans_back">ফিরে</string>
+    <string name="plans_actions">কর্ম</string>
+    <string name="plans_mark_unplanned">অপরিকল্পিত চিহ্নিত করুন</string>
+    <string name="plans_plan_number">%1$s পরিকল্পনা করুন</string>
+    <string name="plans_untitled">শিরোনামহীন পরিকল্পনা</string>
+    <string name="plans_still_building">AI এখনো পরিকল্পনাটি তৈরি করছে — অনুমোদনের আগে ধাপ, খরচ ও ঝুঁকি আসবে।</string>
+    <string name="plans_decisions">সিদ্ধান্ত</string>
+    <string name="plans_steps">ধাপ</string>
+    <string name="plans_cost">খরচ</string>
+    <string name="plans_cost_one_time">একবার %1$s</string>
+    <string name="plans_cost_monthly">মাসিক %1$s</string>
+    <string name="plans_cost_savings">সঞ্চয় %1$s</string>
+    <string name="plans_risk">ঝুঁকি</string>
+    <string name="plans_risk_worst_case">সবচেয়ে খারাপ পরিস্থিতি %1$s</string>
+    <string name="plans_approval">অনুমোদন</string>
+    <string name="plans_approval_requester">অনুরোধকারী %1$s</string>
+    <string name="plans_approval_team">টিম %1$d/%2$d</string>
+    <string name="plans_loading">প্ল্যান লোড হচ্ছে...</string>
+    <string name="plans_unplan_confirm_title">পরিকল্পনা %1$s অপরিকল্পিত চিহ্নিত করবেন?</string>
+    <string name="plans_unplan_confirm_body">পরিকল্পনাটি রেফারেন্স হিসেবে থাকবে কিন্তু আর চলবে না।</string>
+    <string name="plans_error_title">কিছু ভুল হয়েছে</string>
+    <string name="plans_ok">ঠিক আছে</string>
+    <string name="plans_approval_notice_title">পরিকল্পনা অনুমোদন</string>
+    <string name="plans_approval_already_recorded">এই পরিকল্পনায় আপনার অনুমোদন আগেই নথিভুক্ত আছে।</string>
+    <string name="plans_approve_failed">পরিকল্পনা অনুমোদন করা যায়নি।</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$dটি ধাপ</item>
+        <item quantity="other">%1$dটি ধাপ</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$dটি কাজ</item>
+        <item quantity="other">%1$dটি কাজ</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$dটি কমান্ড</item>
+        <item quantity="other">%1$dটি কমান্ড</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">%1$dটি অনুমোদন নথিভুক্ত হয়েছে।</item>
+        <item quantity="other">%1$dটি অনুমোদন নথিভুক্ত হয়েছে।</item>
+    </plurals>
+</resources>

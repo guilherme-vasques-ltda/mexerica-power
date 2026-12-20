@@ -5,6 +5,12 @@ import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import * as observability from '@/lib/observability'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { forwardChatCompletion } from './ai-gateway'
+import {
+  classifyTransientNetworkError,
+  gatewayRequestWithRetry,
+  isTransientNetworkError,
+} from './ai-gateway-request'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { L2_PRESSURE_BYTES } from './context-budget'
 
@@ -1779,6 +1785,822 @@ describe('IA do Mexerica L2 accounting and lifecycle', () => {
     expect(res.status).toBe(400)
     expect(sent).toHaveLength(0)
     expect(reserve).toHaveBeenCalledTimes(0)
+  })
+})
+
+function networkError(message: string, code?: string, cause?: unknown): TypeError {
+  const error = new TypeError(message, cause === undefined ? undefined : { cause }) as TypeError & {
+    code?: string
+  }
+
+  if (code) error.code = code
+
+  return error
+}
+
+describe('IA do Mexerica pre-stream retry', () => {
+  const caller = { userId: alice.id, teamId: 'team-alice', plan: 'power' }
+
+  test('retries pre-connect and TLS handshake failures up to 2 times, logs safely, and settles once', async () => {
+    const delays: number[] = []
+    let calls = 0
+    const { sent, upstream } = gateway(() => {
+      calls++
+      if (calls === 1) throw networkError('ECONNREFUSED: Unable to connect.', 'ECONNREFUSED')
+      if (calls === 2) {
+        throw networkError('TLS handshake timeout', 'ERR_TLS_HANDSHAKE_TIMEOUT')
+      }
+
+      return completion()
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+    const meter = spyOn({ meter: () => Promise.resolve() }, 'meter')
+    const log = mockL2Log()
+
+    try {
+      const res = await forwardChatCompletion({
+        settings: settings(),
+        store,
+        caller,
+        body: ask(),
+        fetch: upstream,
+        meter,
+        retry: {
+          sleep: (ms) => {
+            delays.push(ms)
+
+            return Promise.resolve()
+          },
+          random: () => 0.5,
+        },
+      })
+
+      expect(res.status).toBe(200)
+      expect(await res.text()).toContain(SECRET_ANSWER)
+      expect(sent).toHaveLength(3)
+      expect(delays).toEqual([150, 400])
+      expect(reserve).toHaveBeenCalledTimes(1)
+      expect(record).toHaveBeenCalledTimes(1)
+      expect(meter).toHaveBeenCalledTimes(1)
+      expect(usage).toHaveLength(1)
+      expect(usage[0]).toMatchObject({ status: 200, totalTokens: 15, usageKnown: true, retries: 2 })
+      const retryLogs = log.mock.calls.filter(([, event]) => event === 'mexerica_ai.gateway_retry')
+
+      expect(retryLogs).toEqual([
+        [
+          'warn',
+          'mexerica_ai.gateway_retry',
+          {
+            request_id: usage[0]!.requestId,
+            attempt: 1,
+            max_retries: 2,
+            category: 'pre_connect',
+            error_code: 'ECONNREFUSED',
+            delay_ms: 150,
+          },
+        ],
+        [
+          'warn',
+          'mexerica_ai.gateway_retry',
+          {
+            request_id: usage[0]!.requestId,
+            attempt: 2,
+            max_retries: 2,
+            category: 'pre_connect',
+            error_code: 'ERR_TLS_HANDSHAKE_TIMEOUT',
+            delay_ms: 400,
+          },
+        ],
+      ])
+      const serializedLogs = JSON.stringify(retryLogs)
+
+      expect(serializedLogs).not.toContain(GATEWAY_TOKEN)
+      expect(serializedLogs).not.toContain(SECRET_PROMPT)
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test('retries a pre-stream drop on a streaming request and settles once after DONE', async () => {
+    const delays: number[] = []
+    let calls = 0
+    const { sent, upstream } = gateway(() => {
+      calls++
+      if (calls === 1) {
+        throw networkError('fetch failed', undefined, networkError('socket hang up', 'ECONNRESET'))
+      }
+
+      return sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'ok' } }], usage: { prompt_tokens: 6, completion_tokens: 4, total_tokens: 10 } })}\n\n`,
+        'data: [DONE]\n\n',
+      ])
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask({ stream: true }),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('[DONE]')
+    expect(sent).toHaveLength(2)
+    expect(delays).toHaveLength(1)
+    expect(delays[0]).toBeGreaterThanOrEqual(120)
+    expect(delays[0]).toBeLessThanOrEqual(180)
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]).toMatchObject({ status: 200, totalTokens: 10, usageKnown: true, retries: 1 })
+  })
+
+  test.each([
+    ['ECONNRESET', () => networkError('ECONNRESET: socket closed', 'ECONNRESET')],
+    ['EPIPE', () => networkError('write EPIPE', 'EPIPE')],
+    ['ConnectionClosed', () => networkError('connection closed', 'ConnectionClosed')],
+    ['socket hang up', () => networkError('fetch failed', undefined, new Error('socket hang up'))],
+    [
+      'other side closed',
+      () => networkError('fetch failed', undefined, new Error('other side closed')),
+    ],
+  ] as const)(
+    'caps ambiguous socket drop (%s) to at most 1 retry to limit duplicate billing risk',
+    async (_label, makeError) => {
+      const delays: number[] = []
+      const { sent, upstream } = gateway(() => {
+        throw makeError()
+      })
+      const { store, usage } = memoryStore()
+      const reserve = spyOn(store, 'reserve')
+      const record = spyOn(store, 'record')
+
+      const res = await forwardChatCompletion({
+        settings: settings(),
+        store,
+        caller,
+        body: ask(),
+        fetch: upstream,
+        retry: {
+          sleep: (ms) => {
+            delays.push(ms)
+
+            return Promise.resolve()
+          },
+          random: () => 0.5,
+        },
+      })
+
+      expect(res.status).toBe(502)
+      expect(sent).toHaveLength(2)
+      expect(delays).toEqual([150])
+      expect(reserve).toHaveBeenCalledTimes(1)
+      expect(record).toHaveBeenCalledTimes(1)
+      expect(usage[0]).toMatchObject({ status: 502, usageKnown: false, retries: 1 })
+    },
+  )
+
+  test('records FAILED and retry count once when all pre-connect retries are exhausted', async () => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      throw networkError('ECONNREFUSED: Unable to connect.', 'ECONNREFUSED')
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+    const log = mockL2Log()
+
+    try {
+      const res = await forwardChatCompletion({
+        settings: settings({ l2Prune: true }),
+        store,
+        caller,
+        body: ask({ messages: l2Messages() }),
+        fetch: upstream,
+        retry: {
+          sleep: (ms) => {
+            delays.push(ms)
+
+            return Promise.resolve()
+          },
+          random: () => 0.5,
+        },
+      })
+
+      expect(res.status).toBe(502)
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+        'mexerica_ai_unavailable',
+      )
+      expect(sent).toHaveLength(3)
+      expect(delays).toEqual([150, 400])
+      expect(reserve).toHaveBeenCalledTimes(1)
+      expect(record).toHaveBeenCalledTimes(1)
+      expect(usage).toHaveLength(1)
+      expect(usage[0]).toMatchObject({ status: 502, usageKnown: false, retries: 2 })
+      expect(l2Events(log)).toEqual([
+        expect.objectContaining({ delivery: 'unconfirmed', success: false, retries: 2 }),
+      ])
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test('enforces total timeoutMs budget across retry attempts without resetting per attempt', async () => {
+    let clock = 1_000
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      clock += 120
+      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
+    })
+    const { store, usage } = memoryStore()
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        timeoutMs: 350,
+        now: () => clock,
+        random: () => 0.5,
+        sleep: (ms) => {
+          delays.push(ms)
+          clock += ms
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    // Attempt 0 uses 120ms (230ms left) -> sleeps 150ms (80ms left) -> Attempt 1 uses 120ms (-40ms) -> stops.
+    expect(sent).toHaveLength(2)
+    expect(delays).toEqual([150])
+    expect(usage[0]).toMatchObject({ status: 502, retries: 1 })
+  })
+
+  test('reports zero retries when the total deadline expires during backoff sleep', async () => {
+    let clock = 1_000
+    const { sent, upstream } = gateway(() => {
+      clock += 50
+      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
+    })
+    const { store, usage } = memoryStore()
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        timeoutMs: 250,
+        now: () => clock,
+        random: () => 0.5,
+        sleep: () => {
+          // Simulates backoff sleep overshooting the remaining budget.
+          clock += 220
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test.each([0, -10, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648])(
+    'rejects invalid retry.timeoutMs (%p) instead of silently disabling or overflowing the timer',
+    async (badTimeout) => {
+      const { sent, upstream } = gateway(completion)
+
+      await expect(
+        gatewayRequestWithRetry(
+          'https://gateway.test/compat/chat/completions',
+          GATEWAY_TOKEN,
+          '{}',
+          {
+            fetch: upstream,
+            retry: { timeoutMs: badTimeout },
+          },
+        ),
+      ).rejects.toThrow(RangeError)
+      expect(sent).toHaveLength(0)
+    },
+  )
+
+  test('disarms the pre-stream deadline once HTTP 200 headers arrive so SSE streaming is not aborted', async () => {
+    const encoder = new TextEncoder()
+    const firstChunk = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'parte-1' } }] })}\n\n`
+    const secondChunk = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'parte-2' } }] })}\n\n`
+    const server = Bun.serve({
+      port: 0,
+      fetch: () =>
+        new Response(
+          new ReadableStream({
+            async start(controller) {
+              controller.enqueue(encoder.encode(firstChunk))
+              await Bun.sleep(160)
+              controller.enqueue(encoder.encode(secondChunk))
+              controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+              controller.close()
+            },
+          }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+    })
+
+    try {
+      const { store, usage } = memoryStore()
+      const res = await forwardChatCompletion({
+        settings: settings({ url: new URL('/compat', server.url).href }),
+        store,
+        caller,
+        body: ask({ stream: true }),
+        fetch,
+        retry: { timeoutMs: 80 },
+      })
+      const text = await res.text()
+
+      expect(res.status).toBe(200)
+      expect(text).toContain('parte-1')
+      expect(text).toContain('parte-2')
+      expect(text).toContain('[DONE]')
+      expect(usage[0]?.status).toBe(200)
+      expect(usage[0]?.retries).toBeUndefined()
+    } finally {
+      await server.stop(true)
+    }
+  })
+
+  test('enforces hard retry caps (2 pre_connect, 1 ambiguous_socket) regardless of delaysMs length', async () => {
+    const preDelays: number[] = []
+    const pre = gateway(() => {
+      throw networkError('ECONNREFUSED', 'ECONNREFUSED')
+    })
+    const preStore = memoryStore()
+    const preRes = await forwardChatCompletion({
+      settings: settings(),
+      store: preStore.store,
+      caller,
+      body: ask(),
+      fetch: pre.upstream,
+      retry: {
+        delaysMs: [10, 20, 30, 40],
+        random: () => 0.5,
+        sleep: (ms) => {
+          preDelays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(preRes.status).toBe(502)
+    expect(pre.sent).toHaveLength(3)
+    expect(preDelays).toEqual([10, 20])
+    expect(preStore.usage[0]?.retries).toBe(2)
+
+    const ambDelays: number[] = []
+    const amb = gateway(() => {
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const ambStore = memoryStore()
+    const ambRes = await forwardChatCompletion({
+      settings: settings(),
+      store: ambStore.store,
+      caller,
+      body: ask(),
+      fetch: amb.upstream,
+      retry: {
+        delaysMs: [10, 20, 30, 40],
+        random: () => 0.5,
+        sleep: (ms) => {
+          ambDelays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(ambRes.status).toBe(502)
+    expect(amb.sent).toHaveLength(2)
+    expect(ambDelays).toEqual([10])
+    expect(ambStore.usage[0]?.retries).toBe(1)
+  })
+
+  test('stops immediately without retrying when AbortSignal is already aborted', async () => {
+    const controller = new AbortController()
+
+    controller.abort()
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      signal: controller.signal,
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(0)
+    expect(delays).toHaveLength(0)
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(502)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test('stops immediately without retrying when AbortSignal aborts during a failed attempt', async () => {
+    const controller = new AbortController()
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      controller.abort()
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const { store, usage } = memoryStore()
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      signal: controller.signal,
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(502)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test('cancels backoff wait immediately when AbortSignal aborts between retries', async () => {
+    const controller = new AbortController()
+    const { sent, upstream } = gateway(() => {
+      setTimeout(() => {
+        controller.abort()
+      }, 15)
+      throw networkError('ECONNRESET', 'ECONNRESET')
+    })
+    const { store, usage } = memoryStore()
+    const started = Date.now()
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      signal: controller.signal,
+      fetch: upstream,
+      retry: { delaysMs: [5_000] },
+    })
+
+    expect(res.status).toBe(502)
+    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(sent).toHaveLength(1)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]?.status).toBe(502)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test.each([
+    [400, 400],
+    [401, 502],
+    [403, 502],
+    [404, 502],
+    [429, 429],
+    [500, 502],
+    [503, 502],
+  ] as const)('does not retry upstream HTTP %i response', async (upstreamStatus, clientStatus) => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(
+      () => new Response('upstream error', { status: upstreamStatus }),
+    )
+    const { store, usage } = memoryStore()
+    const reserve = spyOn(store, 'reserve')
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(clientStatus)
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(reserve).toHaveBeenCalledTimes(1)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(upstreamStatus)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test.each([
+    [
+      'UND_ERR_HEADERS_TIMEOUT',
+      () =>
+        networkError(
+          'fetch failed',
+          undefined,
+          networkError('Headers Timeout Error', 'UND_ERR_HEADERS_TIMEOUT'),
+        ),
+    ],
+    ['ETIMEDOUT', () => networkError('connect ETIMEDOUT', 'ETIMEDOUT')],
+    ['ESOCKETTIMEDOUT', () => networkError('ESOCKETTIMEDOUT', 'ESOCKETTIMEDOUT')],
+    ['ENOTFOUND', () => networkError('getaddrinfo ENOTFOUND bad.invalid', 'ENOTFOUND')],
+    ['EPROTO', () => networkError('EPROTO: The TLS handshake failed.', 'EPROTO')],
+    [
+      'message-only EPROTO cause',
+      () => networkError('fetch failed', undefined, new Error('EPROTO: TLS handshake failed')),
+    ],
+    [
+      'outer ECONNRESET with message-only Headers Timeout Error cause',
+      () => networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
+    ],
+    [
+      'outer ECONNREFUSED with primitive string Headers Timeout Error cause',
+      () => networkError('ECONNREFUSED', 'ECONNREFUSED', 'Headers Timeout Error'),
+    ],
+    [
+      'UND_ERR_INVALID_ARG cause',
+      () =>
+        networkError(
+          'fetch failed',
+          undefined,
+          networkError('invalid argument', 'UND_ERR_INVALID_ARG'),
+        ),
+    ],
+    [
+      'UnexpectedRedirect',
+      () => networkError('UnexpectedRedirect fetching url', 'UnexpectedRedirect'),
+    ],
+    ['invalid URL', () => networkError('fetch() URL is invalid', 'ERR_INVALID_URL')],
+    [
+      'nested redirect cause',
+      () => networkError('fetch failed', undefined, new Error('unexpected redirect')),
+    ],
+    [
+      'certificate error',
+      () =>
+        networkError(
+          'fetch failed',
+          undefined,
+          Object.assign(new Error('self-signed certificate'), {
+            code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+          }),
+        ),
+    ],
+    ['AbortError', () => new DOMException('The operation was aborted.', 'AbortError')],
+  ] as const)('does not retry non-transient or post-send error (%s)', async (_label, makeError) => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(() => {
+      throw makeError()
+    })
+    const { store, usage } = memoryStore()
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask(),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    expect(res.status).toBe(502)
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(502)
+    expect(usage[0]?.retries).toBeUndefined()
+  })
+
+  test('classifies Bun and Undici fetch error shapes directly via isTransientNetworkError', () => {
+    // Guaranteed pre-connect errors -> retryable as pre_connect.
+    expect(
+      classifyTransientNetworkError(
+        networkError('ECONNREFUSED: Unable to connect.', 'ECONNREFUSED'),
+      ),
+    ).toEqual({ kind: 'pre_connect', code: 'ECONNREFUSED' })
+    expect(
+      classifyTransientNetworkError(networkError('FailedToOpenSocket', 'FailedToOpenSocket')),
+    ).toEqual({ kind: 'pre_connect', code: 'FailedToOpenSocket' })
+    expect(
+      classifyTransientNetworkError(
+        networkError(
+          'fetch failed',
+          undefined,
+          networkError('connect timeout', 'UND_ERR_CONNECT_TIMEOUT'),
+        ),
+      ),
+    ).toEqual({ kind: 'pre_connect', code: 'UND_ERR_CONNECT_TIMEOUT' })
+    expect(
+      classifyTransientNetworkError(
+        new TypeError(
+          'Client network socket disconnected before secure TLS connection was established',
+        ),
+      ),
+    ).toEqual({ kind: 'pre_connect', code: 'TLS_HANDSHAKE' })
+
+    // Ambiguous socket drops -> retryable as ambiguous_socket (capped at 1 retry).
+    expect(
+      classifyTransientNetworkError(
+        networkError('ECONNRESET: The socket connection was closed unexpectedly.', 'ECONNRESET'),
+      ),
+    ).toEqual({ kind: 'ambiguous_socket', code: 'ECONNRESET' })
+    expect(
+      classifyTransientNetworkError(
+        networkError('fetch failed', undefined, new Error('socket hang up')),
+      ),
+    ).toEqual({ kind: 'ambiguous_socket', code: 'SOCKET_HANG_UP' })
+
+    // Non-retryable: explicit non-retryable cause must NOT fall back to outer "fetch failed".
+    expect(
+      isTransientNetworkError(
+        networkError('fetch failed', undefined, networkError('bad arg', 'UND_ERR_INVALID_ARG')),
+      ),
+    ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('fetch failed', undefined, new Error('unexpected downstream bug')),
+      ),
+    ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError(
+          'fetch failed',
+          undefined,
+          networkError('headers timeout', 'UND_ERR_HEADERS_TIMEOUT'),
+        ),
+      ),
+    ).toBe(false)
+    expect(isTransientNetworkError(networkError('ETIMEDOUT', 'ETIMEDOUT'))).toBe(false)
+    expect(isTransientNetworkError(networkError('getaddrinfo ENOTFOUND host', 'ENOTFOUND'))).toBe(
+      false,
+    )
+    expect(
+      isTransientNetworkError(networkError('EPROTO: The TLS handshake failed.', 'EPROTO')),
+    ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('fetch failed', undefined, new Error('EPROTO: TLS handshake failed')),
+      ),
+    ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('ECONNRESET', 'ECONNRESET', new Error('Headers Timeout Error')),
+      ),
+    ).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('ECONNREFUSED', 'ECONNREFUSED', 'Headers Timeout Error'),
+      ),
+    ).toBe(false)
+    expect(isTransientNetworkError(networkError('ECONNREFUSED', 'ECONNREFUSED', 'EPROTO'))).toBe(
+      false,
+    )
+    const fifthLevelEproto = networkError(
+      'ECONNREFUSED',
+      'ECONNREFUSED',
+      networkError(
+        'wrap-1',
+        undefined,
+        networkError(
+          'wrap-2',
+          undefined,
+          networkError('wrap-3', undefined, new Error('EPROTO: TLS handshake failed')),
+        ),
+      ),
+    )
+
+    expect(isTransientNetworkError(fifthLevelEproto)).toBe(false)
+
+    const cyclic = networkError('ECONNREFUSED', 'ECONNREFUSED') as TypeError & { cause?: unknown }
+
+    cyclic.cause = cyclic
+    expect(isTransientNetworkError(cyclic)).toBe(false)
+
+    let deepChain: Error = networkError('ECONNREFUSED', 'ECONNREFUSED')
+
+    for (let i = 0; i < 35; i++) {
+      deepChain = networkError('ECONNREFUSED', 'ECONNREFUSED', deepChain)
+    }
+    expect(isTransientNetworkError(deepChain)).toBe(false)
+
+    expect(isTransientNetworkError(new Error('getaddrinfo ENOTFOUND bad.invalid'))).toBe(false)
+    expect(isTransientNetworkError(new Error('connect ETIMEDOUT'))).toBe(false)
+    expect(isTransientNetworkError(new Error('ESOCKETTIMEDOUT'))).toBe(false)
+    expect(isTransientNetworkError(new Error('UND_ERR_HEADERS_TIMEOUT'))).toBe(false)
+    expect(
+      isTransientNetworkError(
+        networkError('UnexpectedRedirect fetching "http://localhost/"', 'UnexpectedRedirect'),
+      ),
+    ).toBe(false)
+    expect(isTransientNetworkError(networkError('fetch() URL is invalid', 'ERR_INVALID_URL'))).toBe(
+      false,
+    )
+  })
+
+  test('does not retry when a connection drops after the stream has started', async () => {
+    const delays: number[] = []
+    const { sent, upstream } = gateway(
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  'data: {"choices":[{"index":0,"delta":{"content":"hi"}}]}\n\n',
+                ),
+              )
+              controller.error(networkError('ECONNRESET', 'ECONNRESET'))
+            },
+          }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+    )
+    const { store, usage } = memoryStore()
+    const record = spyOn(store, 'record')
+
+    const res = await forwardChatCompletion({
+      settings: settings(),
+      store,
+      caller,
+      body: ask({ stream: true }),
+      fetch: upstream,
+      retry: {
+        sleep: (ms) => {
+          delays.push(ms)
+
+          return Promise.resolve()
+        },
+      },
+    })
+
+    await expect(res.text()).rejects.toThrow('IA do Mexerica stream ended')
+    expect(sent).toHaveLength(1)
+    expect(delays).toHaveLength(0)
+    expect(record).toHaveBeenCalledTimes(1)
+    expect(usage[0]?.status).toBe(499)
   })
 })
 

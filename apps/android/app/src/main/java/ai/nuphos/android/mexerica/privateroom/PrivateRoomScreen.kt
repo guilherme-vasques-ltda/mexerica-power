@@ -122,7 +122,7 @@ fun PrivateRoomSheet(
                 phase = "warn"
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                fail(e.message ?: context.getString(R.string.mexerica_private_failed))
+                fail(context.getString(R.string.mexerica_private_failed))
             }
         }
     }

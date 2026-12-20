@@ -9,16 +9,27 @@ class VaultStringsTest {
 
     private val expected = mapOf(
         "values" to "Shared with %1\$s",
-        "values-zh-rTW" to "共享給 %1\$s",
-        "values-zh-rCN" to "共享给 %1\$s",
+        "values-b+gn" to "Oñemboja\\'o %1\$s ndive.",
+        "values-bn" to "%1\$s এর সাথে শেয়ার করা হয়েছে",
+        "values-de" to "Geteilt mit %1\$s",
+        "values-es" to "Compartido con %1\$s",
+        "values-es-rAR" to "Compartido con %1\$s",
+        "values-fr" to "Partagé avec %1\$s",
+        "values-hi" to "%1\$s के साथ साझा किया गया",
+        "values-in" to "Dibagikan ke %1\$s",
+        "values-it" to "Condiviso con %1\$s",
         "values-ja" to "共有先: %1\$s",
         "values-ko" to "공유 대상: %1\$s",
-        "values-th" to "แชร์กับ %1\$s",
-        "values-in" to "Dibagikan ke %1\$s",
-        "values-es" to "Compartido con %1\$s",
-        "values-fr" to "Partagé avec %1\$s",
+        "values-pl" to "Udostępnione %1\$s",
         "values-pt" to "Compartilhado com %1\$s",
         "values-pt-rBR" to "Compartilhado com %1\$s",
+        "values-pt-rPT" to "Partilhado com %1\$s",
+        "values-ru" to "Совместно с %1\$s",
+        "values-th" to "แชร์กับ %1\$s",
+        "values-uk" to "Спільно з %1\$s",
+        "values-ur" to "%1\$s کے ساتھ اشتراک کیا گیا",
+        "values-zh-rCN" to "共享给 %1\$s",
+        "values-zh-rTW" to "共享給 %1\$s",
     )
 
     private fun string(dir: File, key: String) =

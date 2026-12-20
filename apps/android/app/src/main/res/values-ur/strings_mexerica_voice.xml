@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">آواز</string>
+    <string name="mexerica_voice_privacy">اپنے Bots سے بات کریں اور ان کے جوابات سنیں۔ کال میں، آڈیو اس ڈیوائس سے سیدھا آواز فراہم کرنے والے کو جاتا ہے۔ اس سرور کے ذریعے اپنی کلید کے ذریعے ڈکٹیشن اور بلند آواز سے پڑھیں، جو کچھ بھی نہیں رکھتا ہے۔ Mexerica کبھی بھی آڈیو کو اسٹور نہیں کرتا ہے۔ صرف متن گفتگو میں شامل ہوتا ہے۔</string>
+    <string name="mexerica_voice_call_answers">ایک کال میں، Bot کے بولے گئے جوابات آپ کی کلید کے صوتی فراہم کنندہ کے پاس جاتے ہیں۔ وہ گفتگو، فائلوں اور ٹول کے نتائج کا حوالہ دے سکتے ہیں۔</string>
+    <string name="mexerica_voice_limits">کالز %1$d منٹ کے بعد، یا %2$d s خاموشی کے بعد ختم ہو جاتی ہیں۔</string>
+</resources>

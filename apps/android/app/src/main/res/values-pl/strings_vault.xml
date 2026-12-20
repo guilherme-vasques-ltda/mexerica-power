@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Skarbiec</string>
+    <string name="vault_intro">Przechowuj sekrety czytelne tylko na zatwierdzonych urządzeniach. Nuphos szyfruje je.</string>
+    <string name="vault_load_failed">Nie udało się załadować skarbca.</string>
+    <string name="vault_failed">Coś poszło nie tak. Spróbuj ponownie.</string>
+    <string name="vault_changed">Zmieniono na innym urządzeniu. Spróbuj ponownie.</string>
+    <string name="vault_unlock">Odblokuj Sejf</string>
+    <string name="vault_set_up">Skonfiguruj ten telefon</string>
+    <string name="vault_set_up_body">Dodaj ten telefon do Sejfu. Klucz jest chroniony na urządzeniu.</string>
+    <string name="vault_needs_lock">Ustaw blokadę ekranu, aby używać Sejfu.</string>
+    <string name="vault_devices">Urządzenia</string>
+    <string name="vault_this_device">%1$s (ten telefon)</string>
+    <string name="vault_waiting">Oczekiwanie na zatwierdzenie</string>
+    <string name="vault_waiting_note">Zatwierdź ten telefon z urządzenia już w Sejfie.</string>
+    <string name="vault_approve">Zatwierdź</string>
+    <string name="vault_approve_title">Zatwierdzić %1$s?</string>
+    <string name="vault_approve_body">Zatwierdź tylko, jeśli kod zgadza się z drugim urządzeniem:\n\n%1$s</string>
+    <string name="vault_remove">Usuń</string>
+    <string name="vault_remove_title">Usunąć %1$s ze swojego skarbca?</string>
+    <string name="vault_remove_body">Przestanie otrzymywać nowe elementy.</string>
+    <string name="vault_items">Przedmioty</string>
+    <string name="vault_empty">Twój skarbiec jest pusty.</string>
+    <string name="vault_shared_with">Udostępnione %1$s</string>
+    <string name="vault_add">Dodaj element</string>
+    <string name="vault_edit">Edytuj</string>
+    <string name="vault_save">Zapisz</string>
+    <string name="vault_show">Pokaż</string>
+    <string name="vault_hide">Ukryj</string>
+    <string name="vault_copy">Kopiuj</string>
+    <string name="vault_delete">Usuń</string>
+    <string name="vault_delete_title">Usunąć %1$s?</string>
+    <string name="vault_delete_body">Każde urządzenie to gubi. Tego nie można cofnąć.</string>
+    <string name="vault_name">Imię</string>
+    <string name="vault_name_rules">Litery, cyfry, „.”, „_” lub „-”, do 128.</string>
+    <string name="vault_value">Wartość</string>
+    <string name="vault_too_large">Do 64 KiB.</string>
+    <string name="vault_key_lost">Klucz na tym telefonie nie działa. Usuń go i skonfiguruj ponownie.</string>
+    <string name="vault_backend_old">Twój serwer Nuphos nie obsługuje jeszcze dodawania z telefonu.</string>
+</resources>

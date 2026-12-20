@@ -11,7 +11,7 @@
 // packet the person reads as text: "host privado ainda não ligado ao agente".
 import { seal } from '../vault/crypto.ts'
 
-import { MAX_FRAME, openMessage, validRoom } from './private-room.ts'
+import { HOST_NOT_WIRED, MAX_FRAME, openMessage, validRoom } from './private-room.ts'
 
 import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-streams.ts'
 import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-protocol.ts'
@@ -19,7 +19,7 @@ import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-prot
 export type PrivateAgent = (text: string, room: string) => Promise<string>
 export type PrivateKeySource = (room: string) => Promise<Buffer | null>
 
-export const HOST_NOT_WIRED = 'host privado ainda não ligado ao agente'
+export { HOST_NOT_WIRED }
 
 /** Announces the stream, so the server only places private packets on a computer that has it. */
 export const withPrivateRoom =

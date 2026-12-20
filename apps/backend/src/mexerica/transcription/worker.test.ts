@@ -1093,3 +1093,119 @@ describe('a media the bot storage keeps', () => {
     expect(h.writes.at(-1)).toEqual({ state: 'off' })
   }, 10_000)
 })
+
+describe('an owner who picked Deepgram', () => {
+  const DEEPGRAM = 'https://api.deepgram.com'
+  const own = { key: 'deepgram-key-0123456789', revision: 'd1' }
+  const saved = () => ({
+    kind: 'file' as const,
+    file: {
+      size: 4,
+      contentType: 'audio/ogg',
+      open: () => Promise.resolve(new Blob(['oggs']).stream()),
+    },
+    still: () => Promise.resolve(true),
+  })
+
+  function deepgram(status = 200, key: OwnerKey | null = own, sources = {}) {
+    const h = harness()
+    const sent: { url: string; auth: string; body: string }[] = []
+
+    h.deps.preference = () =>
+      Promise.resolve({
+        provider: 'deepgram',
+        sources: { whatsapp: true, files: true, meetings: true, ...sources },
+      })
+    h.deps.ownerKey = (_userId, provider = 'mamute') =>
+      Promise.resolve(provider === 'deepgram' ? key : h.live.key)
+    h.deps.stored = () => Promise.resolve(saved())
+    h.deps.upstream = async (url, init) => {
+      const headers = init.headers as Record<string, string>
+
+      sent.push({
+        url,
+        auth: headers.Authorization ?? '',
+        body: await new Response(init.body).text(),
+      })
+
+      return new Response(
+        JSON.stringify({
+          metadata: { duration: 41 },
+          results: {
+            channels: [{ detected_language: 'pt', alternatives: [{ transcript: 'oi' }] }],
+          },
+        }),
+        { status },
+      )
+    }
+
+    return { h, sent }
+  }
+
+  test('the saved file goes to Deepgram alone, with the owner key, and the text is written', async () => {
+    const { h, sent } = deepgram()
+
+    await workJob(h.deps, job())
+    expect(sent).toHaveLength(1)
+    expect(new URL(sent[0]!.url).origin).toBe(DEEPGRAM)
+    expect(sent[0]!.auth).toBe(`Token ${own.key}`)
+    expect(sent[0]!.body).toBe('oggs')
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.checkpoints).toContainEqual({ step: 'creating', keyRevision: 'd1' })
+    expect(h.writes.at(-1)).toEqual({ state: 'done', language: 'pt', text: 'oi' })
+  })
+
+  test('without a saved file it fails clearly, never through the bridge or Mamute', async () => {
+    const { h, sent } = deepgram()
+
+    h.deps.stored = undefined
+    await workJob(h.deps, job())
+    expect(sent).toEqual([])
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('without the Deepgram key it fails, even with a Mamute key saved', async () => {
+    const { h, sent } = deepgram(200, null)
+
+    await workJob(h.deps, job())
+    expect(sent).toEqual([])
+    expect(h.provider).toEqual([])
+    expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+  })
+
+  test('an invalid key or an empty account ends the record as failed', async () => {
+    for (const status of [401, 402]) {
+      const { h, sent } = deepgram(status)
+
+      await workJob(h.deps, job())
+      expect(sent).toHaveLength(1)
+      expect(h.writes.at(-1)).toEqual({ state: 'failed' })
+    }
+  })
+
+  test('WhatsApp turned off sends nothing, whatever the provider', async () => {
+    const { h, sent } = deepgram(200, own, { whatsapp: false })
+
+    await workJob(h.deps, job())
+    expect(sent).toEqual([])
+    expect(h.writes).toEqual([{ state: 'off' }])
+    const mamute = harness({ answers: [UPLOAD] })
+
+    mamute.deps.preference = () =>
+      Promise.resolve({
+        provider: 'mamute',
+        sources: { whatsapp: false, files: true, meetings: true },
+      })
+    await workJob(mamute.deps, job())
+    expect(mamute.provider).toEqual([])
+    expect(mamute.writes).toEqual([{ state: 'off' }])
+  })
+
+  test('nothing saved keeps today: Mamute through its own host', async () => {
+    const h = harness({ answers: [UPLOAD] })
+
+    await workJob(h.deps, job())
+    expect(h.provider[0]).toBe('/v1/transcripts/upload')
+  })
+})

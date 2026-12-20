@@ -127,6 +127,8 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
     var reactions: [MessageReaction] = []
     /// The Nuphos objects it names, shown under it as live cards (#6602).
     var refs: [EntityRef] = []
+    /// Sent by a removed person (MEP-1272).
+    var removed = false
 
     init(id: String, senderId: String, isAgent: Bool, name: String, avatar: URL? = nil, runtime: String? = nil,
          text: String, uploads: [TransferUpload] = [], downloads: [String] = [], sentAt: Date?,
@@ -181,6 +183,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
         inboxRequest = metadata?["answeredIn"]?.stringValue == "inbox" ? metadata?["requestId"]?.stringValue : nil
         reactions = message.reactions
         self.refs = refs
+        removed = attributed?.removed == true
     }
 
     /// The senders of the records Nuphos leaves in a chat: an answer to a
@@ -221,8 +224,8 @@ enum ChannelItem: Equatable, Sendable {
     case answeredInInbox(ChannelPost)
     /// A Bot that could not reply, under the post it left unanswered.
     case replyFailed(MexericaReplyFailure.Reason)
-    /// Agents in a turn right now.
-    case typing([ChannelAgent])
+    /// Agents in a turn right now, or a 1:1 Bot's compact fallback working line.
+    case typing([ChannelAgent], fallback: Bool = false)
     /// In a Bot's chat: a question the Bot or an agent under it waits on (#1848).
     case question(BotQuestion)
     /// In a Bot's chat: an artifact or chart the Bot made in its own conversation, for a viewer who may open it.
@@ -239,7 +242,8 @@ extension ChannelPost {
     /// Posts, the loop guard's lines and the typing bubble, as rows.
     static func items(posts: [ChannelPost], events: [AgentConversationDetail.TimelineEvent],
                       typing: [ChannelAgent], questions: [BotQuestion] = [],
-                      cards: [(at: Date, card: ToolCard)] = [], replyFailures: Bool = false) -> [(id: String, item: ChannelItem)] {
+                      cards: [(at: Date, card: ToolCard)] = [],
+                      fallback: ChannelAgent? = nil, replyFailures: Bool = false) -> [(id: String, item: ChannelItem)] {
         var rows: [(at: Date, id: String, item: ChannelItem)] = []
         var previous: Date?
         for (index, post) in posts.enumerated() {
@@ -280,6 +284,7 @@ extension ChannelPost {
             a.element.at == b.element.at ? a.offset < b.offset : a.element.at < b.element.at
         }.map { (id: $0.element.id, item: $0.element.item) }
         if !typing.isEmpty { sorted.append((id: "typing", item: ChannelItem.typing(typing))) }
+        else if let fallback { sorted.append((id: "typing", item: ChannelItem.typing([fallback], fallback: true))) }
         return sorted
     }
 }

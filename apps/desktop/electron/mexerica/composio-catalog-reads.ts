@@ -1,6 +1,8 @@
 import {
+  catalogPageSearch,
   catalogUnavailable,
   parseCatalogCapabilities,
+  parseCatalogCounts,
   parseCatalogConnections,
   parseCatalogPage,
 } from '../../src/mexerica/composio/contract.ts'
@@ -33,17 +35,41 @@ export function readCatalogCapabilities(account?: SignedIn) {
   )
 }
 
-export function listCatalogServices(query: { q?: string; cursor?: string; team?: string }) {
+export function listCatalogServices(query: {
+  q?: string
+  cursor?: string
+  team?: string
+  all?: true
+}) {
   const params = new URLSearchParams()
 
   if (query.q?.trim()) params.set('q', query.q.trim().slice(0, 120))
   if (query.cursor) params.set('cursor', query.cursor)
   if (query.team) params.set('team', query.team)
+  if (query.all) params.set('all', '1')
   const search = params.size ? `?${params.toString()}` : ''
 
   return unlessUnavailable(
     async () => parseCatalogPage(await call('GET', `/composio-catalog/services${search}`)),
     { items: [], nextCursor: null },
+  )
+}
+
+type PageQuery = Parameters<typeof catalogPageSearch>[0]
+
+export function listCatalogPage(query: PageQuery) {
+  return unlessUnavailable(
+    async () =>
+      parseCatalogPage(await call('GET', `/composio-catalog/pages${catalogPageSearch(query)}`)),
+    { items: [], nextCursor: null },
+  )
+}
+
+export function readCatalogCounts(query: Omit<PageQuery, 'cursor' | 'category'>) {
+  return unlessUnavailable(
+    async () =>
+      parseCatalogCounts(await call('GET', `/composio-catalog/counts${catalogPageSearch(query)}`)),
+    null,
   )
 }
 
