@@ -1,4 +1,4 @@
-import { BookOpen, ImagePlus, ScanEye } from 'lucide-react'
+import { BookOpen, Globe, ImagePlus, ScanEye } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
 import { focusAtEndSoon } from '../../components/agent/panel/composerSerialize'
@@ -9,6 +9,8 @@ import { chatImageStudioAvailable } from '../chat-images/chatImageQuery'
 import { ChatImageStudio } from '../chat-images/ChatImageStudio'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
+import { PublicSearchDialog } from '../public-search/PublicSearchDialog'
+import { usePublicSearchAvailable } from '../public-search/publicSearchQuery'
 import { VisionDialog } from '../vision/VisionDialog'
 
 import { WikiExcerpt } from './WikiExcerpt'
@@ -27,7 +29,11 @@ export function useDraftSources(
   const user = useCurrentUser()
   const enabled = useEngineEnabled()
   const wiki = useDriveEnabled(enabled) && Boolean(teamId)
-  const [dialog, show] = useState<{ kind: 'vision' | 'wiki' | 'images'; scope: string }>()
+  const [dialog, show] = useState<{
+    kind: 'vision' | 'wiki' | 'images' | 'search'
+    scope: string
+  }>()
+  const searchAvailable = usePublicSearchAvailable(enabled && !readOnly ? imageScope : undefined)
   const scope = JSON.stringify([
     user?.id,
     teamId,
@@ -41,6 +47,7 @@ export function useDraftSources(
   if (!enabled || !user || readOnly || !draftKey) return { enabled: enabled && !readOnly }
   const vision = typeof window !== 'undefined' && typeof window.api?.visionProviders === 'function'
   const images = imageScope && chatImageStudioAvailable() ? imageScope : undefined
+  const search = imageScope && searchAvailable ? imageScope : undefined
   const insert = (text: string) => {
     const editor = state.ref.current
 
@@ -73,6 +80,14 @@ export function useDraftSources(
             {t('Create or edit images')}
           </MenuItem>
         )}
+        {search && (
+          <MenuItem
+            icon={<Globe className="size-3.5" />}
+            onClick={() => show({ kind: 'search', scope })}
+          >
+            {t('Search the web')}
+          </MenuItem>
+        )}
         {wiki && (
           <MenuItem
             icon={<BookOpen className="size-3.5" />}
@@ -90,6 +105,13 @@ export function useDraftSources(
           <ChatImageStudio
             key={scope}
             scope={{ teamId: images.teamId, sessionId: images.sessionId }}
+            onClose={close}
+          />
+        )}
+        {search && visible === 'search' && (
+          <PublicSearchDialog
+            key={scope}
+            scope={{ teamId: search.teamId, sessionId: search.sessionId }}
             onClose={close}
           />
         )}
