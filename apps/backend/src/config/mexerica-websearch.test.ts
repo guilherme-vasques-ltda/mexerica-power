@@ -106,7 +106,7 @@ test('the confirmed-request caps default to deny and never change the automatic 
     installationCapMicros: 3_000_000,
     teamCaps: new Map([[team, 2_250_000]]),
   })
-  expect(mexericaWebsearchConfig().turnCapUsd).toBe(0.02)
+  expect(mexericaWebsearchConfig().turnCapUsd).toBeCloseTo(0.02, 8)
   process.env.MEXERICA_WEBSEARCH_DIRECT_TEAM_CAPS = `${team}=2.25,${team}=3`
   expect(() => mexericaDirectSearchConfig()).toThrow()
 })

@@ -70,8 +70,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     isPublicSearchNotice(parseMessageMetadata(metadata)),
   )
   const stored = await getConversationBySessionId(sessionId)
+
   if (publicSearch && (!stored || stored.archivedAt || stored.agentRuntime !== 'mexerica-engine'))
     throw publicSearchUnavailable()
+
   const isPotentialNewConversation =
     !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
   const existingConversation = publicSearch
@@ -84,8 +86,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     source,
     ...(params.runtimeId ? { runtimeId: params.runtimeId } : {}),
   })
+
   if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
     throw publicSearchUnavailable()
+
   const runtimeProvider = chatRuntime.runtime
   const runtimeModelId = chatRuntime.runtime
 

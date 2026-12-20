@@ -368,6 +368,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
     installTurnRunner({
       claimAgentRunForSession: async () => {
         claims++
+
         return busy ? null : () => {}
       },
       claimAgentRunOrEnqueue: async () => {
@@ -399,6 +400,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
               runtimeId: runtime,
             },
           }
+
           await expect(
             preparePreviewTurn(
               { ...args, messages: [...input.messages, input.messages[0]!] },
@@ -425,6 +427,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
     try {
       config.mexericaDirectSearch.teamCaps.delete(team)
       const unavailable = await app.request(`${base}?teamId=${team}`)
+
       config.mexericaDirectSearch.teamCaps.set(team, 2_250_000)
       expect(await unavailable.json()).toEqual({ v: 1, available: false })
       const capability = await app.request(`${base}?teamId=${team}`)
@@ -443,6 +446,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
 
       expect(preview.status).toBe(200)
       const offer = (await preview.json()) as Awaited<ReturnType<typeof previewPublicSearch>>
+
       expect(offer).toMatchObject({
         query: draft.query,
         reservedCostMicros: 2_240_000,
@@ -451,11 +455,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       expect(claims).toBe(0)
       expect(await agentMessages().countDocuments({ sessionId: channel })).toBe(0)
       const active = { ...draft, offerId: offer.offerId }
+
       expect((await post('confirm', { ...active, query: `${draft.query}!` })).status).toBe(409)
       expect(claims).toBe(0)
       const responses = await Promise.all(Array.from({ length: 4 }, () => post('confirm', active)))
 
-      expect(responses.map(({ status }) => status).sort()).toEqual([202, 409, 409, 409])
+      expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual([
+        202, 409, 409, 409,
+      ])
       expect(await responses.find(({ status }) => status === 202)!.json()).toEqual({
         v: 1,
         status: 'accepted',
