@@ -59,6 +59,8 @@ function setUpDom() {
     HTMLElement: dom.HTMLElement,
     Element: dom.Element,
     Node: dom.Node,
+    HTMLInputElement: dom.HTMLInputElement,
+    HTMLTextAreaElement: dom.HTMLTextAreaElement,
     getComputedStyle: dom.getComputedStyle.bind(dom),
     requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
@@ -92,14 +94,38 @@ async function render() {
     ),
   )
   await settle()
-  const click = async (label: string) => {
-    const button = [...container.querySelectorAll('button')].find((b) =>
+  const button = (label: string) => {
+    const found = [...container.querySelectorAll('button')].find((b) =>
       b.textContent?.includes(label),
     )
 
-    assert.ok(button, label)
+    assert.ok(found, label)
+
+    return found as unknown as HTMLButtonElement
+  }
+  const click = async (label: string) => {
+    const target = button(label)
+
     await act(async () => {
-      button.click()
+      target.click()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+  }
+  const type = async (selector: string, value: string, index = 0) => {
+    const field = container.querySelectorAll(selector)[index] as unknown as
+      HTMLInputElement | HTMLTextAreaElement
+
+    assert.ok(field, selector)
+    const setter = Object.getOwnPropertyDescriptor(
+      field.tagName === 'TEXTAREA'
+        ? dom.HTMLTextAreaElement.prototype
+        : dom.HTMLInputElement.prototype,
+      'value',
+    )?.set
+
+    await act(async () => {
+      setter?.call(field, value)
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
   }
@@ -128,7 +154,7 @@ async function render() {
     })
   }
 
-  return { text: () => container.textContent ?? '', click, pick, toggle }
+  return { text: () => container.textContent ?? '', click, type, pick, toggle, button, container }
 }
 
 beforeEach(() => {
@@ -265,4 +291,89 @@ test('a sent report is read again at most once an hour, never on focus', async (
     false,
   )
   assert.equal(query.refetchInterval(state(report)), false)
+})
+
+test('an editable card lets the person cancel without sending and restores the server text', async () => {
+  capabilities = { supportTickets: 4 }
+  const card = await render()
+
+  await card.click('Edit')
+  assert.match(card.text(), /What you change is cleaned again before it leaves/)
+  await card.type('input:not([type="file"])', 'A different title')
+  await card.type('textarea', 'A different description long enough to send.', 0)
+  await card.click('Cancel')
+  assert.equal(calls.length, 0)
+  assert.match(card.text(), /The chat froze/)
+  assert.match(card.text(), /After sending, the chat stopped scrolling/)
+  assert.equal(card.text().includes('A different'), false)
+})
+
+test('dismissing while editing sends no edits and no report', async () => {
+  capabilities = { supportTickets: 4 }
+  const card = await render()
+
+  await card.click('Edit')
+  await card.type('textarea', 'A different description long enough to send.', 0)
+  await card.click('Dismiss')
+  assert.deepEqual(calls.find((c) => c.name === 'decide')?.args, [ID, 'dismiss'])
+})
+
+test('editing then sending sends the edited text', async () => {
+  capabilities = { supportTickets: 4 }
+  const card = await render()
+
+  await card.click('Edit')
+  await card.type('input:not([type="file"])', 'New title here')
+  await card.type('textarea', 'New description long enough to send.', 0)
+  await card.type('textarea', '1. Do this', 1)
+  await card.click('Send')
+  assert.deepEqual(calls.find((c) => c.name === 'decide')?.args, [
+    ID,
+    'send',
+    undefined,
+    {
+      title: 'New title here',
+      description: 'New description long enough to send.',
+      steps: '1. Do this',
+    },
+  ])
+})
+
+test('send is disabled with the reason while the description is too short', async () => {
+  capabilities = { supportTickets: 4 }
+  const card = await render()
+
+  await card.click('Edit')
+  await card.type('textarea', 'Too short', 0)
+  assert.equal(card.button('Send').disabled, true)
+  assert.match(card.text(), /The description needs at least 20 characters/)
+})
+
+test('an older server shows no edit button', async () => {
+  capabilities = { supportTickets: 3 }
+  const card = await render()
+
+  assert.equal(card.text().includes('Edit'), false)
+})
+
+test('the card counts hidden items and marks each placeholder in the read-only view', async () => {
+  capabilities = { supportTickets: 4 }
+  let card = await render()
+
+  assert.match(card.text(), /1 item was hidden/)
+  const chip = [...card.container.querySelectorAll('span')].find(
+    (span) => span.textContent === '[e-mail]',
+  )
+
+  assert.ok(chip)
+  assert.match(String(chip.className), /bg-surface-sunken/)
+  queryClient.clear()
+  report = { ...report, steps: 'Call [phone] or [CPF]' }
+  card = await render()
+  assert.match(card.text(), /3 items were hidden/)
+  queryClient.clear()
+  report = { ...report, description: 'Nothing hidden in this text at all.', steps: '' }
+  card = await render()
+  assert.equal(card.text().includes('was hidden'), false)
+  assert.equal(card.text().includes('were hidden'), false)
 })

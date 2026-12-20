@@ -173,6 +173,8 @@ export const mongoSupportReportStore: SupportReportStore = {
 
     if (!_id) return null
     const sent = to === 'new'
+    const { steps, ...rest } = facts
+    const clearSteps = sent && steps === ''
 
     return await supportReports().findOneAndUpdate(
       { _id, userId, status: 'proposed', expiresAt: { $gt: now } },
@@ -180,9 +182,9 @@ export const mongoSupportReportStore: SupportReportStore = {
         $set: {
           status: to,
           decidedAt: now,
-          ...(sent ? { sentAt: now, ...facts } : {}),
+          ...(sent ? { sentAt: now, ...rest, ...(steps && !clearSteps ? { steps } : {}) } : {}),
         },
-        ...(sent ? { $unset: { purgeAt: '' } } : {}),
+        ...(sent ? { $unset: { purgeAt: '', ...(clearSteps ? { steps: '' } : {}) } } : {}),
       },
       { returnDocument: 'after' },
     )
