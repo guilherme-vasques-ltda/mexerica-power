@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter で改行</string>
+    <string name="mexerica_composer_send_newline_help">物理キーボードでは Ctrl+Enter で送信します。返信中はメッセージが順番を待ちます。</string>
+</resources>

@@ -8,7 +8,13 @@ import {
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { skyLanguage } from './copy.ts'
-import { LIVE_CREDENTIAL_COPY, LIVE_PAUSE_COPY, LIVE_PROVIDER_COPY } from './live-copy.ts'
+import {
+  LIVE_CAP_MARGIN_COPY,
+  LIVE_CREDENTIAL_COPY,
+  LIVE_DUPLEX_DROP_COPY,
+  LIVE_PAUSE_COPY,
+  LIVE_PROVIDER_COPY,
+} from './live-copy.ts'
 
 import type {
   LiveConfig,
@@ -112,6 +118,22 @@ export function liveMediaWords(config: Pick<LiveConfig, 'voiceEnabled' | 'videoE
  * The view of Live mode. With `unknown`, main said something about Live this page could not
  * read: nothing is shown as live and nothing as safely off, only that it is not known.
  */
+/** A cost pause short of the cap is the safety margin, not the cap itself; Duplex drops agree with its name. */
+function pauseCopy({
+  pausedReason,
+  provider,
+  spentMicroUsd,
+  capMicroUsd,
+}: LiveSnapshot['broadcast']) {
+  if (!pausedReason) return null
+  if (pausedReason === 'provider_disconnected' && provider === 'gemini_duplex')
+    return LIVE_DUPLEX_DROP_COPY
+  if (pausedReason === 'cost_cap' && spentMicroUsd !== undefined && capMicroUsd !== undefined)
+    if (spentMicroUsd < capMicroUsd) return LIVE_CAP_MARGIN_COPY
+
+  return LIVE_PAUSE_COPY[pausedReason]
+}
+
 export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: Say): LiveView {
   if (unknown) return { ...NOTHING, phase: 'unknown' }
   if (!snapshot?.config) return NOTHING
@@ -127,8 +149,9 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
 
     return { kind, state: shown, label: say((kind === 'mic' ? MIC : SCREEN)[shown]) }
   }
-  const copy = broadcast.pausedReason ? LIVE_PAUSE_COPY[broadcast.pausedReason] : null
+  const copy = pauseCopy(broadcast)
   const cap = formatUsd(broadcast.capMicroUsd ?? 0)
+  const spent = formatUsd(broadcast.spentMicroUsd ?? 0)
 
   return {
     phase,
@@ -152,8 +175,8 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
       copy && broadcast.pausedReason
         ? {
             reason: broadcast.pausedReason,
-            title: say(copy.title, { provider, cap }),
-            line: say(copy.line, { provider, cap }),
+            title: say(copy.title, { provider, cap, spent }),
+            line: say(copy.line, { provider, cap, spent }),
             actions: copy.actions,
           }
         : null,

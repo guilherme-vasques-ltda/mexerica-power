@@ -1,8 +1,14 @@
 import { t } from '../../i18n/index.ts'
 
+import { failureText } from './reason.ts'
+
 // The server's and the runtime's own English lines for a turn that ended without an answer or a
 // message still waiting, said in the person's language. Anything else keeps the server's line, as before.
 const LINES: [RegExp, () => string][] = [
+  [
+    /^This model does not support chat\. Choose another model\.$/u,
+    () => failureText('chat_model_incompatible'),
+  ],
   [
     /agent not found/i,
     () =>

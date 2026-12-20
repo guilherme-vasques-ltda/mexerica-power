@@ -1,0 +1,26 @@
+<resources>
+    <string name="mexerica_about_title">À propos de Mexerica</string>
+    <string name="mexerica_about_version">Version</string>
+    <string name="mexerica_about_version_unavailable">Version indisponible</string>
+    <string name="mexerica_about_copy">Copier la version</string>
+    <string name="mexerica_about_copied">Version copiée</string>
+    <string name="mexerica_about_copy_failed">Impossible de copier. Sélectionnez la version et copiez-la à la main.</string>
+    <string name="mexerica_about_open_failed">Impossible d’ouvrir le lien. Réessayez.</string>
+    <string name="mexerica_about_help">Aide</string>
+    <string name="mexerica_about_policies">Politiques</string>
+    <string name="mexerica_about_downloads">Téléchargements</string>
+    <string name="mexerica_about_documentation">Documentation</string>
+    <string name="mexerica_about_website">Site web</string>
+    <string name="mexerica_about_terms">Conditions d’utilisation</string>
+    <string name="mexerica_about_privacy">Politique de confidentialité</string>
+    <string name="mexerica_about_security">Sécurité</string>
+    <string name="mexerica_about_subprocessors">Sous-traitants</string>
+    <string name="mexerica_about_license">Licence</string>
+    <string name="mexerica_about_notices">Mentions de droits d’auteur</string>
+    <string name="mexerica_about_art_license">Licence des illustrations</string>
+    <string name="mexerica_about_desktop">App pour Mac, Windows et Linux</string>
+    <string name="mexerica_about_ios_beta">Bêta pour iPhone et iPad</string>
+    <string name="mexerica_about_ios_beta_note">Bêta TestFlight à places limitées</string>
+    <string name="mexerica_about_chrome">Extension Chrome</string>
+    <string name="mexerica_about_policy_note">Ce sont les politiques du produit. Vos choix de confidentialité restent dans les paramètres de l’app.</string>
+</resources>

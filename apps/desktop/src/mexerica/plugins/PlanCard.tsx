@@ -5,6 +5,7 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import {
+  detailText,
   targetText,
   editableSteps,
   eligibleDestinations,
@@ -106,7 +107,7 @@ export function PluginPlanCard({
               </div>
               {draft && destination && (
                 <p className="text-sm text-secondary">
-                  {destination.detail} · {targetText(destination.target)}
+                  {detailText(destination)} · {targetText(destination.target)}
                   {destination.target.acuLimit !== undefined
                     ? ` · ${t('Limit: {count} ACUs', { count: destination.target.acuLimit })}`
                     : ''}

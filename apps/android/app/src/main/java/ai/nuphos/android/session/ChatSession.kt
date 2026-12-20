@@ -26,6 +26,10 @@ import ai.nuphos.android.model.Reactor
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.chatui.MexericaUiCatalog
+import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.nextprompt.NextPromptCapability
+import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
+import ai.nuphos.android.mexerica.nextprompt.updateNextPromptGeneration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,8 +74,27 @@ class ChatSession(
         if (hasAiAccess && currentLocalSender() != null) localSenders.sender(id, localSenderKey) else null
 
     private var suggestedPrompt by mutableStateOf<String?>(null)
+    var nextPrompt by mutableStateOf<NextPromptCapability?>(null)
+        private set
+    private var dismissedNextPrompt by mutableStateOf<NextPromptOffer?>(null)
+    private var nextPromptChangedAt = 0.0
+    val nextPromptOffer: NextPromptOffer? get() = NextPrompt.offer(
+        "$teamId:$sessionId", messages.lastOrNull()?.id, promptSuggestion, nextPrompt, dismissedNextPrompt,
+    )
+    fun dismissNextPrompt(expected: NextPromptOffer): Boolean {
+        if (nextPromptOffer != expected) return false
+        dismissedNextPrompt = expected
+        return true
+    }
+    suspend fun setNextPromptGeneration(enabled: Boolean): Boolean {
+        if (!updateNextPromptGeneration(token, teamId, sessionId, nextPrompt, enabled)) return false
+        nextPromptChangedAt = RuntimeObservation.now()
+        nextPrompt = nextPrompt?.copy(generationEnabled = enabled, suggestionId = null)
+        suggestedPrompt = null
+        return true
+    }
     val promptSuggestion: String? get() = suggestedPrompt?.takeIf {
-        hasAiAccess && loaded && loadError == null && !readOnly && !isArchived &&
+        hasAiAccess && loaded && loadError == null && !readOnly && !isArchived && !isBot &&
             !isStreaming && !hasActiveRun && !steeringPending && !submissionPending && canSubmit &&
             runtimeObservation?.let { !it.fresh(RuntimeObservation.now()) || it.phase in setOf("idle", "dormant", "cancelled") } != false &&
             retrySubmission == null &&
@@ -671,9 +694,10 @@ class ChatSession(
         observationClock = RuntimeObservation.now()
         val trimmed = submission.text.trim()
         val attachments = submission.attachments
-        if ((trimmed.isEmpty() && attachments.isEmpty()) || !canSubmit) return false
+        if ((trimmed.isEmpty() && attachments.isEmpty()) || !canSubmit ||
+            (submission.queueOnly && submissionPending && !queuesBehindOwnTurn)) return false
         suggestedPrompt = null
-        if (isNative && canEnqueueSteering) {
+        if (isNative && canEnqueueSteering && !submission.queueOnly) {
             if (attachments.isNotEmpty()) { error = Words(R.string.convtext_steering_text_only); return false }
             queued = queued + trimmed
             submitSteering()
@@ -697,7 +721,8 @@ class ChatSession(
         }
         val message = retryUserMessage?.takeIf { retrySubmission == submission } ?: ChatMessage(role = ChatMessage.Role.User, parts = parts)
         submissionAccepted = false
-        scope.launch { dispatch(message, if (trimmed.isEmpty()) Words(R.string.convtext_photo_title) else trimmed, reply) }
+        val waitsForTurn = submission.queueOnly && isNative && !reply && (runtimeTurnActive || sendQueues)
+        scope.launch { dispatch(message, if (trimmed.isEmpty()) Words(R.string.convtext_photo_title) else trimmed, reply, waitsForTurn) }
         return true
     }
 
@@ -733,11 +758,11 @@ class ChatSession(
         if (queued.isEmpty()) { steeringRetryRequired = false; if (!steeringUnconfirmed) error = null }
     }
 
-    private suspend fun dispatch(message: ChatMessage, titleText: String, reply: Boolean = false) {
+    private suspend fun dispatch(message: ChatMessage, titleText: String, reply: Boolean = false, waitsForTurn: Boolean = false) {
         if (!permissions.writable) { rejectedSubmission = pendingSubmission; pendingSubmission = null; submissionPending = false; return }
         val wasEmpty = messages.isEmpty()
         val lastAssistant = messages.indexOfLast { it.role == ChatMessage.Role.Assistant }
-        if (lastAssistant >= 0 && !sendQueues) {
+        if (lastAssistant >= 0 && !sendQueues && !waitsForTurn) {
             val updated = messages.toMutableList()
             updated[lastAssistant] = updated[lastAssistant].supersedePendingApprovals().finalizeIncompleteTools()
             messages = updated
@@ -1071,8 +1096,9 @@ class ChatSession(
     private fun refreshMetadata(detail: AgentConversationDetail, observedAt: Double, watchReadRevision: Long) {
         isBot = detail.avatar != null && !detail.isChannel
         shareable = detail.shareable ?: !isBot
-        suggestedPrompt = detail.promptSuggestion?.takeIf {
-            it.isNotBlank() && it.length <= ai.nuphos.android.data.IncomingShareIntents.MAX_TEXT
+        if (observedAt >= nextPromptChangedAt) {
+            nextPrompt = detail.nextPrompt
+            suggestedPrompt = NextPrompt.offer(sessionId, null, detail.promptSuggestion, nextPrompt)?.text
         }
         if (watchReadRevision == watchRevision) watching = detail.watching
         isArchived = detail.archivedAt != null
@@ -1446,8 +1472,10 @@ class ChatSession(
                             if (code == "stream_unresumable" && (sawTurnComplete || isNative)) return@collect
                             // Another turn took the runtime mid-start; the server put the message back at the head of the queue.
                             if (code == "message_queued") { queuedByServer = true; throw Terminal() }
-                            lastErrorText = frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
-                            runtimeCannotRun = code == "runtime_auth_required" || code == "runtime_usage_exhausted"
+                            val incompatible = code == "chat_model_incompatible"
+                            lastErrorText = if (incompatible) Words(R.string.reply_failed_chat_model_incompatible)
+                                else frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
+                            runtimeCannotRun = incompatible || code == "runtime_auth_required" || code == "runtime_usage_exhausted"
                             needsFreshRetry = true
                             return@collect
                         }

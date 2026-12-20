@@ -2,6 +2,8 @@
 // the next prompt, rather than reusing what the runtime already holds.
 import { storedPick } from './session-config-options'
 
+import { NEXT_PROMPT_ENV } from '@/mexerica/next-prompt/policy'
+
 import type { TeamSession } from './team-openab-runtime'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -27,6 +29,7 @@ export function previewSessionPrincipalChanged(
     session.userId !== nextUserId ||
     (nextRuntime !== undefined &&
       (session.runtime?.env?.NUPHOS_SESSION_ACTOR !== nextRuntime.env?.NUPHOS_SESSION_ACTOR ||
+        session.runtime?.env?.[NEXT_PROMPT_ENV] !== nextRuntime.env?.[NEXT_PROMPT_ENV] ||
         (session.runtime?.env?.NUPHOS_SESSION_HOME_EPOCH ?? '0') !==
           (nextRuntime.env?.NUPHOS_SESSION_HOME_EPOCH ?? '0')))
   )

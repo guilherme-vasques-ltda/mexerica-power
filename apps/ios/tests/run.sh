@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
 trap 'rm -rf "$test_dir"' EXIT
+swiftc -parse-as-library nuphos-ios/Mexerica/About/*.swift tests/MexericaAboutTests.swift -o "$test_dir/mexerica-about-tests"
+"$test_dir/mexerica-about-tests"
 # Suites that build against the app alone run in the nuphos-iosTests target (xcodebuild test).
 bash tests/analytics.sh
 bash tests/social-login.sh
@@ -37,6 +39,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/LiveCallModel.swift \
   nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallModelTests.swift -o "$test_dir/live-call-model-tests"
 "$test_dir/live-call-model-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift nuphos-ios/Mexerica/Voice/LiveCallInputFrames.swift \
+  tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallInputFramesTests.swift -o "$test_dir/live-call-input-frames-tests"
+"$test_dir/live-call-input-frames-tests"
 # What a person lets Berga do by voice in one call: read strictly, shown while in force, sent only whole (MEP-1179).
 swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
   tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
@@ -44,6 +49,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/s
 # What the car shows: Berga first, the Bots within the car's limit, five voice states and the words of a failed call (MEP-1178).
 swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
+swiftc -parse-as-library -default-isolation MainActor -D CARPLAY_DIAGNOSTICS_TEST \
+  nuphos-ios/Mexerica/CarPlay/CarPlayDiagnostics.swift tests/CarPlayDiagnosticsTests.swift -o "$test_dir/carplay-diagnostics-tests"
+"$test_dir/carplay-diagnostics-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
@@ -88,6 +96,8 @@ swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailabi
 "$test_dir/mexerica-two-factor-availability-tests"
 # Swipe actions on Bots rows: defaults, saved values, RTL and unavailable actions (MEP-1354).
 swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
+"$test_dir/next-prompt-tests"
 "$test_dir/conversation-swipe-preference-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
@@ -198,6 +208,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \
   nuphos-ios/Models/AgentConversation.swift \
+  nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
   nuphos-ios/Services/ConversationNesting.swift \
   nuphos-ios/Services/Chat/BotQuestions.swift \
   nuphos-ios/Models/CredentialCatalog.swift \
@@ -210,6 +221,7 @@ chat_sources=(
   nuphos-ios/Models/Team.swift \
   nuphos-ios/Services/SignInSessions.swift \
   nuphos-ios/Services/NuphosAPI.swift \
+  nuphos-ios/Mexerica/TaskCompletionAPI.swift \
   nuphos-ios/Services/WorkspaceAPI.swift \
   nuphos-ios/Services/Chat/OpenQuestions.swift \
   nuphos-ios/Services/BotFaces.swift \
@@ -238,7 +250,7 @@ chat_sources=(
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RemovedSenderTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"
@@ -271,6 +283,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   BotAvatars/BotWidgetSnapshot.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \
+  nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \
   nuphos-ios/Services/Chat/RuntimeTranscript.swift \

@@ -2,6 +2,7 @@
 import { locale, t } from '../../i18n/index.ts'
 
 import { ago } from './connectionState.ts'
+import { deliveryText } from './deliveryText.ts'
 
 import type { BridgeState } from './connectionState'
 
@@ -11,6 +12,10 @@ export const MUSE_EVERY_MINUTES = 15
 /** Where the Muse connection stands, in the words the person sees. */
 export function museStateText(state: BridgeState, now: number) {
   switch (state.kind) {
+    case 'noticed':
+    case 'fetched':
+    case 'answered':
+      return deliveryText(state, now, 'Muse')
     case 'paused':
       return t('External Bot paused')
     case 'expired':

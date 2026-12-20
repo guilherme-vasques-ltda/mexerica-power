@@ -6,6 +6,7 @@ import { locale } from '../../i18n/index.ts'
 import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
 
+import { DECISION_PROVIDERS_LOCALES, DECISION_PROVIDERS_PT_BR } from './copy.decision-providers.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
 import { LIVE_PT_BR } from './copy.live.ts'
@@ -13,8 +14,10 @@ import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
+import { LIVE_PAUSE_LOCALES, LIVE_PAUSE_PT_BR } from './copy.live-pause.ts'
 import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
 import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
+import { LIVE_SCREEN_LOCALES, LIVE_SCREEN_PT_BR } from './copy.live-screen.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
@@ -35,11 +38,14 @@ export const SKY_PT_BR = {
   ...LIVE_ACT_PT_BR,
   ...LOCK_PT_BR,
   ...LIVE_COST_PT_BR,
+  ...LIVE_PAUSE_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
   ...LIVE_FREE_KEY_PT_BR,
   ...LIVE_CAPTION_PT_BR,
+  ...LIVE_SCREEN_PT_BR,
   ...QUICK_PT_BR,
   ...ENGINE_PT_BR,
+  ...DECISION_PROVIDERS_PT_BR,
 }
 
 export type SkyKey = keyof typeof SKY_PT_BR
@@ -66,10 +72,13 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LIVE_ACT_LOCALES[language],
     LOCK_LOCALES[language],
     LIVE_COST_LOCALES[language],
+    LIVE_PAUSE_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],
     LIVE_FREE_KEY_LOCALES[language],
     LIVE_CAPTION_LOCALES[language],
+    LIVE_SCREEN_LOCALES[language],
     ENGINE_LOCALES[language],
+    DECISION_PROVIDERS_LOCALES[language],
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
   ] as Record<string, string>[])
     if (Object.hasOwn(table, key)) return fillText(table[key]!, vars)

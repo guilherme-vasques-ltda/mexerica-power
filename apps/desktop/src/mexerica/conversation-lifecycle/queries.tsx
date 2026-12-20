@@ -30,19 +30,27 @@ export const conversationLifecycleQuery = (
   read: (
     sessionId: string,
     teamId?: string,
+    taskCompletion?: boolean,
   ) => Promise<ConversationLifecycleStatus> = api.agentGetConversationLifecycle,
+  taskCompletion = false,
 ) =>
   queryOptions({
-    queryKey: conversationLifecycleKey(teamId, sessionId),
-    queryFn: () => read(sessionId, teamId),
+    queryKey: taskCompletion
+      ? [...conversationLifecycleKey(teamId, sessionId), 'task-completion']
+      : conversationLifecycleKey(teamId, sessionId),
+    queryFn: () => (taskCompletion ? read(sessionId, teamId, true) : read(sessionId, teamId)),
     staleTime: 0,
   })
 
 /** Reads the lifecycle and what still automates the conversation (for the archive warning). */
-export function useConversationLifecycleStatus(teamId: string, sessionId: string | undefined) {
+export function useConversationLifecycleStatus(
+  teamId: string,
+  sessionId: string | undefined,
+  taskCompletion?: boolean,
+) {
   return useQuery(
     {
-      ...conversationLifecycleQuery(teamId, sessionId ?? ''),
+      ...conversationLifecycleQuery(teamId, sessionId ?? '', undefined, taskCompletion),
       enabled: Boolean(sessionId),
     },
     queryClient,

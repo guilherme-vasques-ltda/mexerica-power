@@ -1,6 +1,5 @@
-// Projects (MEP-500), mounted by the server at /teams/:teamId/mexerica-projects: GitHub
-// repositories, one branch each, with instructions and who sees them. The renderer names an
-// operation; only main turns it into a path (`projectRequest`), so no free path crosses IPC.
+// Projects (MEP-500) at /teams/:teamId/mexerica-projects: repositories, branch, instructions, access.
+// The renderer names an operation; only main builds the path (`projectRequest`), so none crosses IPC.
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
 import { repoEntries, repoEntry } from './repo-entry.ts'
@@ -8,7 +7,6 @@ import { repoEntries, repoEntry } from './repo-entry.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
-
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
 
 export type ServerProject = {

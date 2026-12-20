@@ -9,7 +9,14 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Audio, OpenAudio } from './live-audio.ts'
 import { maxAudioBytes } from './live-transport.ts'
-import type { Connect, LiveTransport, Speaker, ToolCall, ToolOutcome } from './live-transport.ts'
+import type {
+  Connect,
+  Events,
+  LiveTransport,
+  Speaker,
+  ToolCall,
+  ToolOutcome,
+} from './live-transport.ts'
 import { createLiveVideo } from './live-video.ts'
 import type { MaskedFrame } from './live-video.ts'
 
@@ -50,7 +57,10 @@ type Options = {
   interrupt: () => void
   pause: (reason: LivePauseReason) => void
   frameSent: () => void
+  muted: () => boolean
   caption: (speaker: Speaker, text: string) => void
+  duplexUsage: NonNullable<Events['duplexUsage']>
+  connected: () => void
   now: () => number
 }
 
@@ -85,6 +95,7 @@ export async function connectMedia(
     disconnected: () => options.pause('provider_disconnected'),
     tool: options.tool,
     caption: options.caption,
+    duplexUsage: options.duplexUsage,
   })
 
   if (!options.check()) {
@@ -93,6 +104,7 @@ export async function connectMedia(
     return null
   }
   media.transport = transport
+  options.connected()
   if (config.voiceEnabled) {
     const audio = await options.openAudio(signal, {
       audio(bytes) {
@@ -136,11 +148,12 @@ export async function connectMedia(
   media.clearVideo = () => video.clear()
 
   return () => {
-    media.audio?.mute(false)
+    media.audio?.mute(options.muted())
     if (signal.aborted || !options.current()) return
     media.timer = setInterval(() => {
       if (options.check() && config.videoEnabled)
-        void video.tick(signal).catch(() => options.pause('window_lost'))
+        // One frame that fails is skipped: Live waits for the next one instead of pausing.
+        void video.tick(signal).catch(() => undefined)
     }, 100)
     media.timer.unref()
   }

@@ -8,6 +8,7 @@
 import { waitPastSessionCutoffs } from '@/lib/internal-token/revocation'
 import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
 import { logEvent } from '@/lib/observability'
+import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
 
 import { listSelectedCredentials } from './credential-listing'
 import { hiddenSkills } from './hidden-skills'
@@ -155,9 +156,15 @@ export async function previewSessionAccess(
   if (options?.agentRuntime === 'mexerica-engine' && !options.engine)
     return { mcpServers: [], notices: [], runtimeEnv: baseEnv }
   const base = previewMcpBaseUrl(options?.external, options?.backendUrl)
+  const nextPromptEnv = await nextPromptRuntimeEnv(conversationId, teamId, options)
 
   if (!base && options?.external) warnNoPublicBackendUrl()
-  if (!base || !userId) return { mcpServers: [], notices: [] }
+  if (!base || !userId)
+    return {
+      mcpServers: [],
+      notices: [],
+      ...(Object.keys(nextPromptEnv).length ? { runtimeEnv: nextPromptEnv } : {}),
+    }
   const mount = `${base.endsWith('/') ? base.slice(0, -1) : base}/agent-sessions/${conversationId}/teams/${teamId}`
 
   // Cutoffs only move up, so a token minted in the second the session was
@@ -198,6 +205,7 @@ export async function previewSessionAccess(
         ...baseEnv,
         NUPHOS_SESSION_HOME_EPOCH: String(options.sessionHomeEpoch ?? 0),
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        ...nextPromptEnv,
       },
     }
   }
@@ -295,7 +303,7 @@ export async function previewSessionAccess(
       // Every session compacts at 200k, not the model's full window (the ~57k fixed prompt
       // needs the headroom, #3970, #4195); a Bot skips the next-prompt suggestion nobody sees.
       CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000',
-      ...(options?.bot ? { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: '0' } : {}),
+      ...nextPromptEnv,
     },
   }
 }

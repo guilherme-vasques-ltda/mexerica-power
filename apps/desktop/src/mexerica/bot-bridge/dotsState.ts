@@ -99,6 +99,9 @@ export function dotsStateText(state: BridgeState, now: number, missed?: number) 
     case 'waiting':
     case 'rung':
     case 'missed':
+    case 'noticed':
+    case 'fetched':
+    case 'answered':
       return t('Waiting for Dots to check in')
     case 'seen':
       return t('Dots last checked in {time}', { time: ago(state.at, now, locale) })

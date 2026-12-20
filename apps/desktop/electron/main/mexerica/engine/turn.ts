@@ -13,6 +13,7 @@ import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { UsageEvent } from '../resource-monitor/worker.ts'
 import type { ManagedGrant } from './managed.ts'
 import type { ResponsesHistory } from './responses-history.ts'
+import type { ModelCallUsage } from './responses-turn-usage.ts'
 
 export type EngineTool = {
   name: string
@@ -29,6 +30,7 @@ export type Turn = {
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
+  onModelCall?: (call: ModelCallUsage) => void
   signal?: AbortSignal
   monitorStop?: () => void
   grant?: ManagedGrant
@@ -61,6 +63,7 @@ type WorkerEvent =
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
+  | { kind: 'modelCallUsage'; call: ModelCallUsage }
   | { kind: 'tool'; name: string; args: unknown; id?: string }
   | UsageEvent
   | ({ kind: 'done' } & Reply)
@@ -120,6 +123,9 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         case 'text':
           if (typeof message.text !== 'string') return fail()
           request.text(message.text)
+          break
+        case 'modelCallUsage':
+          if (protocol === 'openai-responses') request.onModelCall?.(message.call)
           break
         case 'tool': {
           check()

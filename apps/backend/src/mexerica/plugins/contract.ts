@@ -9,7 +9,15 @@ import { chatCursor } from './rest-capy-captains'
 
 import type { Remote, Target, Provider } from './adapter'
 
-export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3'] as const
+export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'] as const
+/** Services an app lists only from `services`: an older app reads `providers` and never sees them. */
+export const laterProviders: readonly Provider[] = ['cloudroom']
+/** The services an app says it can show (`?services=a,b`); an older app names none. */
+export const knownServices = (raw: string | undefined): Provider[] =>
+  (raw ?? '')
+    .slice(0, 200)
+    .split(',')
+    .filter((name): name is Provider => (providers as readonly string[]).includes(name))
 const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,128}$/u)
@@ -175,6 +183,8 @@ export type Snapshot = {
   destinations: Destination[]
   plans: Plan[]
   providers: Provider[]
+  /** Every service this server accepts, `laterProviders` included; absent on an older server. */
+  services?: Provider[]
   /** What this server supports beyond the first version; an older app ignores it. */
   features?: ('overview' | 'projectLink' | 'captainChat')[]
   /** Providers whose whole project can be read (`overview`). */
@@ -224,6 +234,15 @@ export const publicPlan = ({
   ...(action ? { action } : {}),
   ...(readOverview ? { readOverview } : {}),
 })
+/** An app sees a later service's connections only when it named it; a Bot sees only what it was granted. */
+export const visibleTo = (
+  c: Connection,
+  known: readonly Provider[],
+  offered: readonly Provider[],
+  botId?: string,
+) =>
+  (!laterProviders.includes(c.target.provider) || known.includes(c.target.provider)) &&
+  (!botId || (offered.includes(c.target.provider) && Object.hasOwn(c.grants, botId)))
 export const publicDestination = ({
   id,
   name,

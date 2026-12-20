@@ -3,7 +3,14 @@ import { AppError } from '@/lib/errors'
 import { consumePairQuotaOrLocal } from '@/lib/local-quota'
 import { toolResult } from '@/lib/mcp/protocol'
 
-import { Ambiguous, isCredentialRejected, isInsufficientScope, Mismatch, Rejected } from './adapter'
+import {
+  Ambiguous,
+  Blocked,
+  isCredentialRejected,
+  isInsufficientScope,
+  Mismatch,
+  Rejected,
+} from './adapter'
 
 import type { Scope } from './contract'
 
@@ -104,6 +111,12 @@ export function verificationError(error: unknown, scope?: Pick<Scope, 'teamId'>)
       422,
       'plugin_target_mismatch',
       'The Captain does not belong to this project. Check the Captain ID.',
+    )
+  if (error instanceof Blocked)
+    return new AppError(
+      422,
+      'plugin_endpoint_blocked',
+      'This server cannot reach this address. Use a public https:// address: a service that only listens on your computer or inside a private network is out of reach.',
     )
   if (isCredentialRejected(error)) return pluginReauthorizationError(scope)
   if (isInsufficientScope(error)) return pluginPermissionError()

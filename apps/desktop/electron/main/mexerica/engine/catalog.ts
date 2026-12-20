@@ -114,7 +114,9 @@ export function selectionCatalog({
 
         if (image) images.push(image)
         row.ready = true
-        if (modelList?.()) row.models = advertisedModels(folder, binding)
+        const options = { owner: account.identity.owner, legacy, list: modelList?.() }
+
+        row.models = advertisedModels(folder, binding, options)
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
       }

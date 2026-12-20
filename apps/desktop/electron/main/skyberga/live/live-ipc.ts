@@ -10,7 +10,7 @@ import {
   isLiveCaption,
   SKYBERGA_LIVE_CAPTION_IPC,
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { LIVE_KEY_PROMPT } from './live-key-wire.ts'
+import { LIVE_KEY_PROMPT, LIVE_SCREEN_SETTINGS } from './live-key-wire.ts'
 import type { createLiveKeyPrompt } from './live-key-prompt.ts'
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron'
 import { frameOf } from '../../mexerica/skyberga/ipc.ts'
@@ -26,6 +26,7 @@ export function registerLiveIpc(
   views: () => readonly WebContents[],
   keyPrompt: ReturnType<typeof createLiveKeyPrompt>,
   keyFrame = trusted,
+  openScreenSettings?: () => Promise<void>,
 ) {
   const owns = (sender: WebContents, frame: IpcMainInvokeEvent['senderFrame']) => {
     const caller = frameOf(sender, frame, trusted(sender))
@@ -87,6 +88,10 @@ export function registerLiveIpc(
         )
       : { saved: false }
   })
+  ipc.handle(LIVE_SCREEN_SETTINGS, async (event, ...args: unknown[]) => {
+    if (args.length === 0 && openScreenSettings && owns(event.sender, event.senderFrame))
+      await openScreenSettings().catch(() => undefined)
+  })
   const publish = (channel: string, value: unknown) => {
     for (const sender of views()) {
       try {
@@ -115,6 +120,7 @@ export function registerLiveIpc(
     unsub()
     unsubCaption()
     ipc.removeHandler(LIVE_KEY_PROMPT)
+    ipc.removeHandler(LIVE_SCREEN_SETTINGS)
     ipc.removeHandler(SKYBERGA_LIVE_IPC.getSnapshot)
     ipc.removeHandler(SKYBERGA_LIVE_IPC.command)
     live.dispose()
