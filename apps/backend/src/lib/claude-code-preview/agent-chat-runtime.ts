@@ -7,7 +7,7 @@ import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
 
-import { registerConversationWatchdog } from '@/mexerica/mcp-extras/watchdog-registry'
+import { conversationWatchdogs } from '@/mexerica/mcp-extras/watchdog-registry'
 
 import { registry } from './agent-chat-registry'
 import {
@@ -277,8 +277,7 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           projectMemory,
           computerWaitDelivery,
           ...(args.executionId ? { executionId: args.executionId } : {}),
-          onWatchdog: (watchdog) =>
-            registerConversationWatchdog(session.teamId, session.conversationId, watchdog),
+          onWatchdog: conversationWatchdogs(session),
         },
         attachments,
         personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,

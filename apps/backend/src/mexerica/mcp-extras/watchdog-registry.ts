@@ -80,3 +80,8 @@ export function observeElicitationTurnFrame(
     }
   }
 }
+
+/** Registers each turn watchdog of one conversation, as `PromptSessionContext.onWatchdog`. */
+export const conversationWatchdogs =
+  (scope: { teamId: string; conversationId: string }) => (watchdog: TurnWatchdog) =>
+    registerConversationWatchdog(scope.teamId, scope.conversationId, watchdog)
