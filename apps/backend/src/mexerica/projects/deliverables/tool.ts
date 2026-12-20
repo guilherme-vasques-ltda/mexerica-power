@@ -201,7 +201,11 @@ async function runComments(
   projectId: string,
   sessionId: string,
 ) {
-  const deps = { ...tool.deliverables, deliverables: tool.deliverables.store, comments: tool.comments }
+  const deps = {
+    ...tool.deliverables,
+    deliverables: tool.deliverables.store,
+    comments: tool.comments,
+  }
 
   if (!data.id || !DELIVERABLE_ID.test(data.id))
     throw new AppError(400, 'validation_error', 'A deliverable or comment id')

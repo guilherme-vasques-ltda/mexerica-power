@@ -201,7 +201,8 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     await comment(h, path)
     await h.call('PATCH', path, {
       expectedRevision: 1,
-      content: '# Loja\n\n## Novo\n\nTexto novo no começo.\n\nO **frete é grátis** acima de R$ 200.',
+      content:
+        '# Loja\n\n## Novo\n\nTexto novo no começo.\n\nO **frete é grátis** acima de R$ 200.',
     })
     expect((await list(h, path)).items[0]?.detached).toBe(false)
     await h.call('PATCH', path, { expectedRevision: 2, content: '# Loja\n\nO frete custa R$ 15.' })
@@ -285,8 +286,14 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     expect((await h.call('POST', `${path}/comments`, { ...frete, body: long })).status).toBe(400)
     expect((await h.call('POST', `${path}/comments`, { ...frete, body: '   ' })).status).toBe(400)
     expect(
-      (await h.call('POST', `${path}/comments`, { quote: ' — ', prefix: '', suffix: '', body: 'x' }))
-        .status,
+      (
+        await h.call('POST', `${path}/comments`, {
+          quote: ' — ',
+          prefix: '',
+          suffix: '',
+          body: 'x',
+        })
+      ).status,
     ).toBe(400)
     const first = await comment(h, path)
 
@@ -346,7 +353,7 @@ describe.skipIf(!database)('comments on deliverables in Mongo', () => {
     expect(await deliverableComments().countDocuments({ projectId: other._id })).toBe(1)
   })
 
-  test("erasing a person drops the comments in their private projects and their name from the rest", async () => {
+  test('erasing a person drops the comments in their private projects and their name from the rest', async () => {
     const h = harness()
     const person = new ObjectId().toHexString()
     const own = await made({ createdBy: person, visibility: 'private' })

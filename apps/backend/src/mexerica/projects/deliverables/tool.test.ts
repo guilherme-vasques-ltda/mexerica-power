@@ -112,7 +112,9 @@ function memoryComments(rows: DeliverableCommentDoc[]): CommentStore {
       ),
     get: (teamId, projectId, id) => Promise.resolve(one(teamId, projectId, id) ?? null),
     count: (teamId, projectId, deliverableId) =>
-      Promise.resolve(mine(teamId, projectId).filter((r) => r.deliverableId === deliverableId).length),
+      Promise.resolve(
+        mine(teamId, projectId).filter((r) => r.deliverableId === deliverableId).length,
+      ),
     insert(doc) {
       rows.push(doc)
 
@@ -415,8 +417,22 @@ describe('what the tool does', () => {
     const setup = deps({
       rows: [seed(PROJECT, 'O frete é grátis acima de R$ 200.')],
       comments: [
-        note({ body: attack, replies: [{ id: 'r', body: attack, author: { by: 'person', userId: 'ana' }, createdAt: new Date() }] }),
-        note({ _id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', number: 2, anchor: { quote: 'Pix sem taxa', prefix: '', suffix: '' } }),
+        note({
+          body: attack,
+          replies: [
+            {
+              id: 'r',
+              body: attack,
+              author: { by: 'person', userId: 'ana' },
+              createdAt: new Date(),
+            },
+          ],
+        }),
+        note({
+          _id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+          number: 2,
+          anchor: { quote: 'Pix sem taxa', prefix: '', suffix: '' },
+        }),
         note({ _id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', number: 3, status: 'resolved' }),
       ],
     })
@@ -426,7 +442,13 @@ describe('what the tool does', () => {
     })
     const data = result.structuredContent as {
       note: string
-      comments: { id: string; number: number; body: string; detached: boolean; replies: { body: string }[] }[]
+      comments: {
+        id: string
+        number: number
+        body: string
+        detached: boolean
+        replies: { body: string }[]
+      }[]
     }
 
     expect(result.isError).toBeUndefined()
@@ -462,15 +484,15 @@ describe('what the tool does', () => {
       (await call(setup, { action: 'comments', id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' })).result
         .isError,
     ).toBeUndefined()
-    expect((await call(setup, { action: 'resolve', id: COMMENT, content: 'ok' })).result.isError).toBe(
-      true,
-    )
+    expect(
+      (await call(setup, { action: 'resolve', id: COMMENT, content: 'ok' })).result.isError,
+    ).toBe(true)
     expect(setup.notes[0]?.status).toBe('open')
     const other = deps({ rows: [seed(PROJECT, 'texto')], comments: [note({ projectId: OTHER })] })
 
-    expect((await call(other, { action: 'resolve', id: COMMENT, content: 'ok' })).result.isError).toBe(
-      true,
-    )
+    expect(
+      (await call(other, { action: 'resolve', id: COMMENT, content: 'ok' })).result.isError,
+    ).toBe(true)
     expect(other.notes[0]?.status).toBe('open')
   })
 

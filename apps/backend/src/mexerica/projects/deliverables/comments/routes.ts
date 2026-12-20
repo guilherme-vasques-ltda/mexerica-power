@@ -38,7 +38,10 @@ const ids = {
 const deliverable = zv('param', z.object(ids))
 const one = zv('param', z.object({ ...ids, commentId: z.string().regex(COMMENT_ID) }))
 
-export function createCommentRoutes(deps: CommentDeps, enabled: () => boolean = () => config.mexericaDeliverableComments) {
+export function createCommentRoutes(
+  deps: CommentDeps,
+  enabled: () => boolean = () => config.mexericaDeliverableComments,
+) {
   const app = new Hono<Env>()
 
   app.use('/:projectId/:deliverableId/comments', async (_c, next) => {

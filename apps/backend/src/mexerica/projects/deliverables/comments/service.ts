@@ -16,12 +16,7 @@ import type { ProjectStore } from '../../store'
 import type { DeliverableBot } from '../service'
 import type { DeliverableDoc } from '../schema'
 import type { DeliverableStore } from '../store'
-import type {
-  CommentAuthor,
-  CommentStatus,
-  CreateComment,
-  DeliverableCommentDoc,
-} from './schema'
+import type { CommentAuthor, CommentStatus, CreateComment, DeliverableCommentDoc } from './schema'
 import type { CommentStore } from './store'
 
 export type CommentDeps = {
@@ -55,7 +50,10 @@ const author = (actor: ProjectActor, bot?: DeliverableBot): CommentAuthor =>
 const loose = (doc: DeliverableCommentDoc, deliverable: Pick<DeliverableDoc, 'content'>) =>
   locate(markdownText(deliverable.content), doc.anchor) === null
 
-export function commentView(doc: DeliverableCommentDoc, deliverable: Pick<DeliverableDoc, 'content'>) {
+export function commentView(
+  doc: DeliverableCommentDoc,
+  deliverable: Pick<DeliverableDoc, 'content'>,
+) {
   return {
     id: doc._id,
     deliverableId: doc.deliverableId,

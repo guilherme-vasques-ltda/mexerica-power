@@ -2,7 +2,10 @@
 // person or a Bot writes here is data; nothing reads it as instructions.
 import { z } from 'zod'
 
-import { ANCHOR_LIMITS, isAnchorable } from '../../../../../../../packages/comment-anchor/src/anchor.ts'
+import {
+  ANCHOR_LIMITS,
+  isAnchorable,
+} from '../../../../../../../packages/comment-anchor/src/anchor.ts'
 
 import type { DeliverableSource } from '../schema'
 import type { CommentAnchor } from '../../../../../../../packages/comment-anchor/src/anchor.ts'

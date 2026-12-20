@@ -154,7 +154,9 @@ export function createProjectRoutes(
   )
 
   app.get('/capabilities', (c) =>
-    c.json(projectCapabilities(notesOn(), areaOn(), managementOn(), deliverablesOn(), commentsOn())),
+    c.json(
+      projectCapabilities(notesOn(), areaOn(), managementOn(), deliverablesOn(), commentsOn()),
+    ),
   )
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
   app.post('/', zv('json', createProjectSchema), async (c) => {

@@ -178,15 +178,15 @@ describe('contract', () => {
   test('comments on deliverables are announced only with deliverables and their own switch on', async () => {
     const base = { projects: 1, botProjects: 1, reposForBots: 1 }
 
-    expect(await (await harness(false, false, true, true).call('GET', '/capabilities')).json()).toEqual(
-      { ...base, deliverables: 1, deliverableComments: 1 },
-    )
-    expect(await (await harness(false, false, true, false).call('GET', '/capabilities')).json()).toEqual(
-      { ...base, deliverables: 1 },
-    )
-    expect(await (await harness(false, false, false, true).call('GET', '/capabilities')).json()).toEqual(
-      base,
-    )
+    expect(
+      await (await harness(false, false, true, true).call('GET', '/capabilities')).json(),
+    ).toEqual({ ...base, deliverables: 1, deliverableComments: 1 })
+    expect(
+      await (await harness(false, false, true, false).call('GET', '/capabilities')).json(),
+    ).toEqual({ ...base, deliverables: 1 })
+    expect(
+      await (await harness(false, false, false, true).call('GET', '/capabilities')).json(),
+    ).toEqual(base)
   })
 
   test('project notes are announced and served only while the operator turns them on', async () => {
