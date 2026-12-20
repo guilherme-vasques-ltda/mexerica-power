@@ -1,6 +1,6 @@
 import Foundation
 
-/// The person's own sign-ins to the official MCP servers (MEP-1032), with no drawing in it: the six providers,
+/// The person's own sign-ins to the official MCP servers (MEP-1032), with no drawing in it: the providers,
 /// what the server's `GET /teams/:id/official-mcp` list means, the page a sign-in may open and the return it
 /// brings. Desktop's and Android's rules are the same; tested without UIKit.
 enum MexericaOfficialMcp {
@@ -11,7 +11,7 @@ enum MexericaOfficialMcp {
         let id: String
         let name: String
         let category: String
-        let logo: String
+        let logo: String?
         let authorizeHost: String
     }
 
@@ -22,6 +22,9 @@ enum MexericaOfficialMcp {
         Known(id: "higgsfield", name: "Higgsfield", category: "media", logo: "logo-official-higgsfield", authorizeHost: "higgsfield.ai"),
         Known(id: "helium10", name: "Helium 10", category: "sales", logo: "logo-official-helium10", authorizeHost: "members.helium10.com"),
         Known(id: "junglescout", name: "Jungle Scout", category: "sales", logo: "logo-official-junglescout", authorizeHost: "ai.junglescout.com"),
+        Known(id: "conty", name: "Conty", category: "social", logo: nil, authorizeHost: "mcp.appconty.com"),
+        Known(id: "himetrica", name: "Himetrica", category: "research", logo: nil, authorizeHost: "app.himetrica.com"),
+        Known(id: "dinzo", name: "Dinzo", category: "finance", logo: nil, authorizeHost: "api.dinzo.com.br"),
     ]
 
     static func known(_ id: String) -> Known? { known.first { $0.id == id } }
@@ -125,6 +128,9 @@ enum MexericaOfficialMcp {
         case "higgsfield": String(localized: "Your Higgsfield projects and image and video generations. Read only.")
         case "helium10": String(localized: "Amazon keywords, products, competitors and profits in Helium 10. Read only.")
         case "junglescout": String(localized: "Amazon categories, brands, sales and keywords in Jungle Scout. Read only.")
+        case "conty": String(localized: "Creator campaigns and results in Conty. Read only.")
+        case "himetrica": String(localized: "Website traffic and results in Himetrica. Read only.")
+        case "dinzo": String(localized: "Personal spending and balances in Dinzo. Read only.")
         default: ""
         }
     }

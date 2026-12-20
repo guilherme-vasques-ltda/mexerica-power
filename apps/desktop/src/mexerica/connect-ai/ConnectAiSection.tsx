@@ -20,6 +20,7 @@ import { pageOf } from './connectAiView'
 import { ConnectionList } from './ConnectionList'
 import { KeysOff, Unavailable } from './ConnectNotices'
 import { useMexericaAiModels } from './mexerica-ai-offer'
+import { takeConnectionOpening } from './openConnection'
 import { PlanSetupPage } from './PlanSetupPage'
 import { ProviderPage } from './ProviderPage'
 import { RemoveAiConnection } from './RemoveAiConnection'
@@ -57,7 +58,9 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
-  const [view, setView] = useState<View>(() => (leftDraft().selected ? 'connect' : 'list'))
+  const [view, setView] = useState<View>(
+    () => takeConnectionOpening() ?? (leftDraft().selected ? 'connect' : 'list'),
+  )
   const [managedChoice, setManagedChoice] = useState('')
   const [key, setKey] = useState('')
   const [replacing, setReplacing] = useState(false)

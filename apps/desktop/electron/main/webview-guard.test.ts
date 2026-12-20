@@ -3,7 +3,14 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
 
+import {
+  BROWSER_AUDIBILITY_CHANNEL,
+  BROWSER_POPUP_AUDIO_CHANNEL,
+} from '../../shared/mexerica/browser-audio.ts'
+
 const app = new EventEmitter()
+const ipcMain = new EventEmitter()
+const webContents = new Map<number, object>()
 const browserSession = {
   setPermissionCheckHandler: mock.fn<(handler: (...args: unknown[]) => boolean) => void>(),
   setPermissionRequestHandler:
@@ -34,7 +41,9 @@ before(async () => {
     namedExports: {
       app,
       BrowserWindow: { fromWebContents: () => opener },
+      ipcMain,
       session: { fromPartition: () => browserSession },
+      webContents: { fromId: (id: number) => webContents.get(id) },
       shell: {
         openExternal: async (url: string) => {
           externalUrls.push(url)
@@ -124,6 +133,59 @@ test('only the browser partition accepts arbitrary HTTP pages and every guest is
       assert.equal(preferences.contextIsolation, true)
     }
   }
+})
+
+test('browser audio is scoped to the owning top frame and its own Bot guest', () => {
+  const owner = Object.assign(host(), {
+    mainFrame: {},
+    isDestroyed: () => false,
+    send: mock.fn(),
+  })
+  const contents = Object.assign(new EventEmitter(), {
+    id: 417,
+    session: browserSession,
+    hostWebContents: owner,
+    getType: () => 'webview',
+    isDestroyed: () => false,
+    isAudioMuted: () => true,
+    setAudioMuted: mock.fn(),
+    setWindowOpenHandler: mock.fn(),
+  })
+  const prefs = { mexericaTabMuted: 'yes' }
+
+  owner.emit('will-attach-webview', {}, prefs, {
+    src: 'https://example.com',
+    partition: 'persist:browser',
+    webpreferences: 'mexericaAgentTab=bot-audio,mexericaTabMuted=yes',
+  })
+  app.emit('web-contents-created', {}, contents)
+  webContents.set(contents.id, contents)
+  assert.equal('mexericaTabMuted' in prefs, false)
+  assert.deepEqual(contents.setAudioMuted.mock.calls[0].arguments, [true])
+  contents.emit('audio-state-changed', { audible: true })
+  assert.deepEqual(owner.send.mock.calls[0].arguments, [
+    BROWSER_AUDIBILITY_CHANNEL,
+    contents.id,
+    true,
+  ])
+  ipcMain.emit(BROWSER_POPUP_AUDIO_CHANNEL, { sender: owner, senderFrame: {} }, contents.id, false)
+  const foreign = { mainFrame: {} }
+
+  ipcMain.emit(
+    BROWSER_POPUP_AUDIO_CHANNEL,
+    { sender: foreign, senderFrame: foreign.mainFrame },
+    contents.id,
+    false,
+  )
+  assert.equal(contents.setAudioMuted.mock.callCount(), 1)
+  ipcMain.emit(
+    BROWSER_POPUP_AUDIO_CHANNEL,
+    { sender: owner, senderFrame: owner.mainFrame },
+    contents.id,
+    false,
+  )
+  assert.deepEqual(contents.setAudioMuted.mock.calls[1].arguments, [false])
+  webContents.delete(contents.id)
 })
 
 test('browser redirects stay in-app while privileged schemes remain blocked', () => {

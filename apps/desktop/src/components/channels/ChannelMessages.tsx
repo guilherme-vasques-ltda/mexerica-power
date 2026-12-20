@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { Pause } from 'lucide-react'
-import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
@@ -13,7 +13,6 @@ import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata'
 import { DEFERRED_MESSAGE_STYLE } from '../agent/panel/status'
-import { CONVERSATION_TAIL_LIMIT } from '../agent/panel/taskTranscript'
 import { useAgentLinks } from '../agent/panel/useAgentLinks'
 import { ContextMenu } from '../ContextMenu'
 
@@ -24,8 +23,9 @@ import { sentSinceOpening, startsTimeGap, timeGapLabel } from './chatTime'
 import { entityRefOfHref } from './entityRefParts'
 import { EntityChip } from './EntityRefs'
 import { EntitySheet } from './EntitySheet'
-import { useOpenAtPost, usePostJump } from './postJump'
+import { useOpenAtPost } from './postJump'
 import { postMenuItems } from './postMenu'
+import { useRecentPosts } from './useRecentPosts'
 
 import type {
   AgentMessageReply,
@@ -90,37 +90,6 @@ function copyImageAction(
   return () => void copyTransferImage({ teamId, channelId, groupId, fileId, fileName, contentType })
 }
 
-/**
- * Where the drawn posts start. Opening draws the latest only, as a Task does: drawing every post
- * held the click that opened the chat (#4382). The rest are drawn on request, or for a link to one.
- */
-function useRecentPosts(messages: AgentPersistedMessage[], channelId: string) {
-  // The chat whose posts are all drawn: another chat opens with its latest again.
-  const [whole, setWhole] = useState<string>()
-  const anchorRef = useRef<string | null>(null)
-  const from = whole === channelId ? 0 : Math.max(0, messages.length - CONVERSATION_TAIL_LIMIT)
-  const jump = usePostJump(channelId)
-
-  if (from > 0 && jump && messages.slice(0, from).some((message) => message.id === jump))
-    setWhole(channelId)
-
-  const showEarlier = useCallback(() => {
-    anchorRef.current = messages[from]?.id ?? null
-    setWhole(channelId)
-  }, [channelId, from, messages])
-
-  useLayoutEffect(() => {
-    const top = anchorRef.current
-
-    if (!top || whole !== channelId) return
-    anchorRef.current = null
-    // The post that was first stays where the reader was, with the earlier ones above it.
-    document.querySelector(`[data-post-id="${CSS.escape(top)}"]`)?.scrollIntoView()
-  }, [whole, channelId])
-
-  return { from, showEarlier }
-}
-
 export function ChannelMessages({
   messages,
   events,
@@ -149,6 +118,7 @@ export function ChannelMessages({
   /** Compact fallback indicator when a 1:1 Bot or its sub-Task runs without another chat indicator. */
   fallbackBot?: ChannelAgent
 }) {
+  useClockPresentation()
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
 
   useOpenAtPost(channelId)

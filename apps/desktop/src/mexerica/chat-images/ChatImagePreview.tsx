@@ -7,7 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { chatImageDate } from './chatImageCopy'
+import { chatImageDate, chatImageOrigin } from './chatImageCopy'
 import { useChatImageUrl } from './useChatImageUrl'
 
 import type { ChatImageAttachment, ChatImageScope } from '../../../shared/mexerica/chat-images'
@@ -73,6 +73,7 @@ export function ChatImagePreview({
         {attachment && (
           <p className="text-[12px] text-tertiary">
             {t('Image {number}', { number })} · {chatImageDate(attachment.createdAt)}
+            {chatImageOrigin(attachment) && <> · {chatImageOrigin(attachment)}</>}
           </p>
         )}
       </ModalBody>

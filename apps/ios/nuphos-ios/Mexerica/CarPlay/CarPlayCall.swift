@@ -10,14 +10,14 @@ final class CarPlayCall {
 
     private let account: CarPlayAccount
     private let row: CarPlayRow
-    private let attempt: CarPlayAttempt
+    private let attempt: LiveCallAttempt
     /// The state to show, and why the call is over when it failed.
     private let changed: (CarPlayVoiceState, CarPlayFailure?) -> Void
     private var live: LiveCall?
     private var opening: Task<Void, Never>?
     private var over = false
 
-    init(account: CarPlayAccount, row: CarPlayRow, attempt: CarPlayAttempt,
+    init(account: CarPlayAccount, row: CarPlayRow, attempt: LiveCallAttempt,
          changed: @escaping (CarPlayVoiceState, CarPlayFailure?) -> Void) {
         self.account = account
         self.row = row
@@ -150,7 +150,7 @@ final class CarPlayCall {
         watch(call)
     }
 
-    private func finish(_ failure: CarPlayFailure?, reason: CarPlayAttempt.Failure? = nil) {
+    private func finish(_ failure: CarPlayFailure?, reason: LiveCallAttempt.Failure? = nil) {
         guard !over else { return }
         if let reason { attempt.finish(.failed(reason)) }
         over = true

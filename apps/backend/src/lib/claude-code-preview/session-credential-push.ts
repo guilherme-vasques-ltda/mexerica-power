@@ -5,6 +5,7 @@ import { supportsCredentialRefresh } from './openab-acp-session'
 import { UndeliveredCredentialPush } from './turn-credential-renewal'
 
 import type { OpenAbProvider } from './runtime-provider'
+import type { TeamSession } from './team-openab-runtime'
 
 type Env = Record<string, string> | undefined
 
@@ -18,6 +19,18 @@ export type CredentialPushTarget = {
   runtimeId?: string
   runtimeUrl: string
   openabSessionId: string
+}
+
+export function credentialPushTarget(session: TeamSession): CredentialPushTarget {
+  return {
+    teamId: session.teamId,
+    conversationId: session.conversationId,
+    userId: session.conversationOwnerUserId ?? session.userId,
+    provider: session.endpoint.provider ?? 'claude-code',
+    runtimeId: session.endpoint.runtimeId,
+    runtimeUrl: session.endpoint.url,
+    openabSessionId: session.openabSessionId,
+  }
 }
 
 /**

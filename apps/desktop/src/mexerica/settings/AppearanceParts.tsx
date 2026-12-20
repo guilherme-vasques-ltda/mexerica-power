@@ -17,6 +17,7 @@ import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
+import { TimeFormatPreference } from './TimeFormatPreference'
 
 import type { ReactNode } from 'react'
 
@@ -78,6 +79,7 @@ export function AppearanceWithParts({
     <div className="space-y-10">
       <div>
         {appearance}
+        <TimeFormatPreference />
         <ContentMinimapPreference />
         <ConversationLifecyclePreference />
         <TurnChangesPreference />

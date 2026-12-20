@@ -22,6 +22,7 @@ export type SkipReason =
   | 'overlapped'
   | 'too_many'
   | 'no_permission'
+  | 'secret'
 
 /** One scanned entry, with the copy of its content when there is one. */
 export type IndexEntry = Entry & { hash?: string; skip?: SkipReason }

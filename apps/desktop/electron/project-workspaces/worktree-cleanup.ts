@@ -3,19 +3,27 @@ import { lstat, mkdir, realpath, rmdir } from 'node:fs/promises'
 import path from 'node:path'
 
 import { commitOf, inspectGit, mutateGit, registeredWorktrees } from './git.ts'
-import { folderIdentity, managedWorktreePath } from './paths.ts'
+import { expectedRoot, folderIdentity, requireUuid, setRootPath } from './paths.ts'
 import { missingFile } from './store.ts'
 import { checkoutStatus } from './worktree-status.ts'
 
 import type { StoredWorktree } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
 
-async function verifyStorageParents(directory: string, repositoryId: string) {
-  for (const parent of [
-    directory,
-    path.join(directory, 'worktrees'),
-    path.join(directory, 'worktrees', repositoryId),
-  ]) {
+export async function removeEmptyDirectory(directory: string) {
+  await rmdir(directory).catch(() => {})
+}
+
+async function verifyStorageParents(directory: string, record: StoredWorktree) {
+  const parents = record.setId
+    ? [directory, path.join(directory, 'sets'), setRootPath(directory, requireUuid(record.setId))]
+    : [
+        directory,
+        path.join(directory, 'worktrees'),
+        path.join(directory, 'worktrees', record.repositoryId),
+      ]
+
+  for (const parent of parents) {
     const physical = await lstat(parent).catch((error: unknown) => {
       if (missingFile(error) && parent !== directory) return null
       throw error
@@ -28,7 +36,7 @@ async function verifyStorageParents(directory: string, repositoryId: string) {
 }
 
 async function registration(store: Worktrees, record: StoredWorktree) {
-  const target = managedWorktreePath(store.directory, record.repositoryId, record.id)
+  const target = expectedRoot(store.directory, record)
   const project = await store.project(record.projectId)
   const git = project.git
 
@@ -39,7 +47,7 @@ async function registration(store: Worktrees, record: StoredWorktree) {
     git?.repositoryId !== record.repositoryId
   )
     throw new Error('Worktree identity changed')
-  await verifyStorageParents(store.directory, record.repositoryId)
+  await verifyStorageParents(store.directory, record)
   const registered = (await registeredWorktrees(git.root)).find((entry) => entry.root === target)
 
   if (registered && (registered.locked || registered.branch !== record.branch))

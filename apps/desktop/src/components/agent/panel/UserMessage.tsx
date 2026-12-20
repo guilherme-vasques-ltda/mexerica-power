@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { FileText } from 'lucide-react'
 import { memo, useCallback, useMemo, useState } from 'react'
+import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 
 import { t } from '../../../i18n'
 import { parseAtlasLink } from '../../../lib/atlasLinkMention'
@@ -76,6 +77,7 @@ export const UserMessage = memo(
     /** Re-runs the message with new text, in a fork of the chat. */
     onEdit?: (messageId: string, text: string) => void
   }) => {
+    useClockPresentation()
     const sendMotionRef = useSentMessageMotion(message.id)
     const [preview, setPreview] = useState<number | null>(null)
     const [editing, setEditing] = useState(false)

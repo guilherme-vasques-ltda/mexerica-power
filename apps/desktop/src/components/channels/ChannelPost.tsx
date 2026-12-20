@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import clsx from 'clsx'
 import { Inbox } from 'lucide-react'
 import { memo } from 'react'
@@ -7,6 +6,7 @@ import { memo } from 'react'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
+import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
@@ -26,6 +26,7 @@ import { CreatedTriggersLine } from './CreatedTriggersLine'
 import { DecisionRecord } from './DecisionRecord'
 import { entityRefsOf, linkEntityRefs } from './entityRefParts'
 import { channelFiles } from './postFiles'
+import { selectedIn } from './postMenu'
 import { ReplyButton } from './ReplyButton'
 
 import type { OpenEntity } from './EntityRefs'
@@ -79,6 +80,7 @@ export const ChannelMessage = memo(function ChannelMessage({
   /** The last post of an answer given in the Inbox: it says so beneath. */
   answeredInInbox?: boolean
 }) {
+  useClockPresentation()
   // Whoever may reply may react, to any post.
   const reactTo = useReactionTarget(teamId, links.channelId, Boolean(onReply))
   const metadata = parseMessageMetadata(message.metadata)
@@ -288,20 +290,3 @@ const reactButton = (side?: 'left' | 'right') =>
     side === 'right' && 'left-full ml-[46px]',
     side === 'left' && 'right-full mr-[46px]',
   )
-
-/** The selected text, when part of the selection is inside `post`; one that only touches it is not. */
-function selectedIn(post: Element): string {
-  const selection = window.getSelection()
-
-  if (!selection || selection.isCollapsed) return ''
-  const selected = selection.getRangeAt(0)
-  const inPost = document.createRange()
-
-  inPost.selectNodeContents(post)
-  if (selected.compareBoundaryPoints(Range.START_TO_START, inPost) > 0)
-    inPost.setStart(selected.startContainer, selected.startOffset)
-  if (selected.compareBoundaryPoints(Range.END_TO_END, inPost) < 0)
-    inPost.setEnd(selected.endContainer, selected.endOffset)
-
-  return inPost.toString().trim() ? selection.toString() : ''
-}

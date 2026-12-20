@@ -1,6 +1,6 @@
 import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive } from './approval-policy'
-import { holder, saidNo, saidYes } from './consent'
+import { approvalAnswer, heldBack, holder } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { CARD_INTRO, fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
@@ -10,7 +10,7 @@ import type { ChatBridge, Waiting } from './chat'
 import type { Redacted } from './redact'
 import type { Proposal, Router } from './router'
 import type { Clock, Utterance } from './turns'
-import type { UpstreamEvent } from './upstream/types'
+import type { Upstream, UpstreamEvent } from './upstream/types'
 
 /**
  * The operator's authority, on the server: the voice model only talks, the router only proposes,
@@ -28,12 +28,6 @@ const POLL_MS = 2_000
 
 export type ApprovalResult = 'allowed' | 'denied' | 'app_only' | 'changed'
 
-type Tell = (
-  text: Redacted,
-  how: 'commentary' | 'thinking',
-  delegationId: string | null,
-) => string | undefined
-
 export type OperatorOptions = {
   chat: ChatBridge
   router: Router
@@ -50,7 +44,7 @@ type Card = { id: string; waitId: string; toolCallId: string; signature: string;
 
 export class LiveOperator {
   readonly ledger: TurnLedger
-  private tell: Tell | undefined
+  private tell: Upstream['tell']
   private readonly clock: Clock
   private card: Card | undefined
   private cards = 0
@@ -58,6 +52,7 @@ export class LiveOperator {
   /** Waits already told as for the app: each is told once. */
   private toldWaits = new Set<string>()
   private tasks = new Map<string, 'send' | 'status' | undefined>()
+  private latestTask: string | undefined
   private waitingTask: string | undefined
   private last: Utterance | undefined
   private routed = 0
@@ -77,7 +72,7 @@ export class LiveOperator {
   }
 
   /** The provider session is open; the operator starts watching the conversation. */
-  attach(tell: Tell) {
+  attach(tell: NonNullable<Upstream['tell']>) {
     this.tell = tell
     this.schedule()
   }
@@ -140,6 +135,7 @@ export class LiveOperator {
   private delegated(id: string, client: boolean, action?: 'send' | 'status') {
     if (!client || this.tasks.has(id)) return
     this.tasks.set(id, action)
+    this.latestTask = id
     this.say(SAID.received, 'thinking', id)
     if (
       this.last &&
@@ -168,13 +164,24 @@ export class LiveOperator {
     this.working++
     const said = await forProvider(utterance.text, 'request')
     const card = this.ledger.announcedCard()?.cardId ?? null
-    const proposal = await this.options
-      .router({ said: [said], card, action: this.tasks.get(task ?? '') })
-      .catch(() => null)
+    const proposal = await Promise.resolve({
+      said: [said],
+      card,
+      action: this.tasks.get(task ?? ''),
+    })
+      .then((ask) => this.options.router(ask))
+      .catch(() => false as const)
       .finally(() => this.working--)
 
-    if (this.done || utterance.revision !== this.ledger.revision || !proposal) return
-    await this.act(proposal, utterance, task)
+    if (this.done || utterance.revision !== this.ledger.revision) return
+    if (proposal) await this.act(proposal, utterance, task)
+    else if (proposal === false && task !== null && task === this.latestTask) {
+      if (
+        this.ledger.ownWords(utterance) &&
+        !heldBack(utterance, this.options, this.cardSet !== '')
+      )
+        this.say(SAID.notSent, 'commentary', task)
+    }
   }
 
   private async act(proposal: Proposal, utterance: Utterance, task: string | null) {
@@ -227,12 +234,7 @@ export class LiveOperator {
 
     if (!announced || !card || announced.cardId !== card.id || cardId !== card.id) return 'app_only'
     if (!this.ledger.firsthand(utterance, announced.at) || !card.voice) return 'app_only'
-    const { language } = this.options
-    const answer = saidYes(utterance.text, language)
-      ? 'allow'
-      : saidNo(utterance.text, language)
-        ? 'deny'
-        : undefined
+    const answer = approvalAnswer(utterance.text, this.options.language)
 
     if (!answer) return 'app_only'
     const result = await consumeAnnounced(this.options.chat, card, this.options.owner, answer)

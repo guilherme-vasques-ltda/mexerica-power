@@ -9,21 +9,23 @@ import { Field } from '../connect-ai/ConnectAiParts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { chatImageModelLabel } from './chatImageCopy'
-import { chatImageDraft } from './chatImageDraft'
+import { chatImageRequest } from './chatImageDraft'
 import { useChatImageUrl } from './useChatImageUrl'
 
 import type {
   ChatImageAttachment,
-  ChatImageDraft,
-  ChatImageModel,
+  ChatImageDirectOption,
   ChatImageProvider,
   ChatImageScope,
 } from '../../../shared/mexerica/chat-images'
-import type { ChatImageFormValue } from './chatImageDraft'
+import type { ChatImageChoice } from './chatImageDirect'
+import type { ChatImageFormValue, ChatImageRequest } from './chatImageDraft'
 
 export function ChatImageForm({
   scope,
   providers,
+  offers,
+  choices,
   source,
   form,
   canCreate,
@@ -35,6 +37,8 @@ export function ChatImageForm({
 }: {
   scope: ChatImageScope
   providers: ChatImageProvider[]
+  offers: ChatImageDirectOption[]
+  choices: ChatImageChoice[]
   source: ChatImageAttachment | undefined
   form: ChatImageFormValue
   canCreate: boolean
@@ -42,11 +46,11 @@ export function ChatImageForm({
   onChange: (form: ChatImageFormValue) => void
   onBack: () => void
   onDropSource: () => void
-  onReview: (draft: ChatImageDraft) => void
+  onReview: (request: ChatImageRequest) => void
 }) {
-  const provider = providers.find((item) => item.id === form.providerId)
+  const provider = choices.find((item) => item.id === form.providerId)
   const preview = useChatImageUrl(scope, source?.id)
-  const draft = canCreate ? chatImageDraft(form, providers, source) : undefined
+  const draft = canCreate ? chatImageRequest(form, providers, offers, source) : undefined
 
   return (
     <>
@@ -76,9 +80,9 @@ export function ChatImageForm({
               ariaLabel={t('Connection')}
               disabled={preparing}
               value={form.providerId}
-              options={providers.map(({ id, name }) => ({ value: id, label: name }))}
+              options={choices.map(({ id, name }) => ({ value: id, label: name }))}
               onValueChange={(id) => {
-                const next = providers.find((item) => item.id === id)
+                const next = choices.find((item) => item.id === id)
 
                 onChange({
                   ...form,
@@ -97,7 +101,7 @@ export function ChatImageForm({
                 value,
                 label: chatImageModelLabel(value),
               }))}
-              onValueChange={(model) => onChange({ ...form, model: model as ChatImageModel })}
+              onValueChange={(model) => onChange({ ...form, model })}
             />
           </Field>
         </div>
@@ -117,7 +121,7 @@ export function ChatImageForm({
           />
         </Field>
         <p className="flex justify-between gap-3 text-[12px] text-tertiary">
-          <span>{t('1024×1024 · Low quality')}</span>
+          <span>{!provider?.direct && t('1024×1024 · Low quality')}</span>
           <span className="tabular-nums">
             {form.prompt.length}/{CHAT_IMAGE_PROMPT_LIMIT}
           </span>
