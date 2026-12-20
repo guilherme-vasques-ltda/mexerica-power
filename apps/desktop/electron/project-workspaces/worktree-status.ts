@@ -166,7 +166,7 @@ export async function verifiedWorktreeStatus(
   return { ...status, locked: verified.git.locked }
 }
 
-const queue = new Serial()
+export const queue = new Serial()
 
 export class WorktreeStatusCache {
   private readonly cached = new Map<string, { expires: number; status: Promise<WorktreeStatus> }>()

@@ -12,6 +12,7 @@ import { chatSpeedMode } from '../../../mexerica/chat/chatSpeedMode'
 import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
 import { NO_MODELS } from '../../../mexerica/chat/noModels'
 import { useApplyEnginePick } from '../../../mexerica/chat/pendingEnginePick'
+import { useEffortStepShortcut } from '../../../mexerica/chat/useEffortStepShortcut'
 import { Menu, MenuPanel } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow, SummaryRow } from '../summary/ChatSummaryRows'
 
@@ -131,6 +132,13 @@ export function ModelSelector({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, setOpen])
   useApplyEnginePick(control)
+  useEffortStepShortcut({
+    enabled: Boolean(inComposer),
+    chipRef,
+    effort,
+    blocked,
+    select: (configId, value) => control.select({ configId, value }),
+  })
 
   // A runtime that exposes no model controls gets no picker at all.
   if (status === 'unsupported') return null

@@ -1,12 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { restoreArchivedConversation } from '@/lib/agent/db'
 import { logError, logEvent } from '@/lib/observability'
+import { hasUserLifecycle } from '@/mexerica/conversation-lifecycle/lifecycle'
+import { clearMemberLifecycleOnMessage } from '@/mexerica/conversation-lifecycle/store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ArchiveActor } from '@/lib/agent/db/archive'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
-type ArchivableConversation = Pick<AgentConversation, 'sessionId' | 'archivedAt'>
+type ArchivableConversation = Pick<
+  AgentConversation,
+  'sessionId' | 'archivedAt' | 'memberSettledAt' | 'memberSnoozedUntil' | 'memberSnoozeWoke'
+>
 
 type Turn = { userId: string; origin?: AgentSessionOrigin; messages: { metadata?: unknown }[] }
 
@@ -47,4 +53,6 @@ export async function restoreArchivedForTurn(
 ): Promise<void> {
   if (conversation?.archivedAt)
     await restoreArchivedSession(conversation.sessionId, turnActor(turn))
+  if (conversation && turn.origin !== 'trigger' && hasUserLifecycle(conversation, turn.userId))
+    await clearMemberLifecycleOnMessage(conversation.sessionId, turn.userId)
 }
