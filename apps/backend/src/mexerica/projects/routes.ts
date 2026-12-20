@@ -15,6 +15,7 @@ import { services } from '../plugins/runtime'
 
 import { keepAreaOfViewers, removeProjectArea } from './area'
 import { createAreaRoutes } from './area-routes'
+import { projectCapabilities } from './capabilities'
 import { moveBot } from './conversation'
 import {
   NOTE_LIMITS,
@@ -51,13 +52,6 @@ import type { OwnsThread } from './area-refs'
 import type { ProjectActor, ProjectDeps } from './service'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
-
-/** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_PROJECTS_CAPABILITIES = {
-  projects: 1,
-  botProjects: 1,
-  reposForBots: 1,
-} as const
 
 type Env = { Variables: TeamAuthVariables }
 
@@ -123,20 +117,6 @@ const sealedDrop = zv(
 )
 const sealedId = zv('param', z.object({ noteId: z.string().regex(PROJECT_ID) }))
 const sealedPatch = sealedSchema.extend({ version })
-
-/** What this server announces, with notes and the area only while the operator turns them on. */
-export const projectCapabilities = (
-  notes: boolean,
-  area = false,
-  management = false,
-  deliverables = false,
-) => ({
-  ...MEXERICA_PROJECTS_CAPABILITIES,
-  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
-  ...(area ? { projectsArea: 1 } : {}),
-  ...(management ? { projectManagement: 1 } : {}),
-  ...(deliverables ? { deliverables: 1 } : {}),
-})
 
 export function createProjectRoutes(
   deps: Partial<ProjectDeps> & {

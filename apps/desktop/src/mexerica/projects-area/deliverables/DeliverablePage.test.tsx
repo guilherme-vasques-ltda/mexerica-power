@@ -32,6 +32,16 @@ const messages: string[] = []
 const ops: DeliverablesOperation[] = []
 const conversations: string[] = []
 const external: string[] = []
+const copied: string[] = []
+
+Object.defineProperty(dom.navigator, 'clipboard', {
+  configurable: true,
+  value: {
+    writeText: async (text: string) => {
+      copied.push(text)
+    },
+  },
+})
 const at = '2026-12-19T18:00:00.000Z'
 const project = {
   id: projectId,
@@ -240,6 +250,7 @@ afterEach(() => {
   ops.length = 0
   conversations.length = 0
   external.length = 0
+  copied.length = 0
 })
 
 test('reads the deliverable in place and opens its source conversation', async () => {
@@ -257,7 +268,13 @@ test('reads the deliverable in place and opens its source conversation', async (
     assert.match(doc?.textContent ?? '', /# Plano/)
     assert.match(view.container.textContent ?? '', /Você/)
     assert.match(view.container.textContent ?? '', /Atualizado em /)
-    assert.match(view.container.textContent ?? '', /documentos/)
+    assert.match(view.container.textContent ?? '', /Pasta: documentos/)
+    assert.match(view.container.querySelector('header p')?.textContent ?? '', /^Plano/)
+    assert.ok(
+      [...view.container.querySelectorAll('header span')].some(
+        (entry) => entry.textContent === 'Estado',
+      ),
+    )
     assert.equal(
       view.container.querySelector<HTMLSelectElement>('select[aria-label="Estado"]')?.value,
       'in_progress',
@@ -285,6 +302,7 @@ test('a file shows its link and a deliverable with no text says so', async () =>
       'the item',
     )
     assert.equal(view.container.querySelector('a[href]'), null)
+    assert.match(view.container.textContent ?? '', /example\.com/)
     await act(async () => button(view, 'Abrir arquivo ou página').click())
     assert.deepEqual(external, ['https://example.com/vendas'])
     assert.equal(view.container.querySelector('[data-testid="deliverable-doc"]'), null)
@@ -330,6 +348,13 @@ test('edits the title and text over the revision it was read at', async () => {
       'the item',
     )
     await act(async () => button(view, 'Editar').click())
+    assert.equal(view.container.querySelector('h1')?.textContent, 'Editar entregável')
+    assert.equal(
+      [...view.container.querySelectorAll('h1')].some(
+        (entry) => entry.textContent === 'Plano da vitrine',
+      ),
+      false,
+    )
     await type(view, 'input[aria-label="Título"]', 'Plano novo')
     await type(view, 'textarea[aria-label="Texto"]', '# Plano novo\n\nSegundo passo.')
     await act(async () => button(view, 'Salvar').click())
@@ -379,12 +404,15 @@ test('a conflict shows the server phrase in Portuguese, blocks saving, and reloa
     await settle(
       () =>
         (view.container.textContent ?? '').includes(
-          'Outra pessoa alterou este entregável. Confira antes de salvar.',
+          'Outra pessoa alterou este entregável. Para continuar, carregue a versão nova; o que você escreveu aqui será perdido.',
         ),
       'the conflict alert',
     )
     assert.equal(button(view, 'Salvar').disabled, true)
-    assert.deepEqual(messages, [])
+    assert.ok(view.container.textContent?.includes('Carregue a versão nova para salvar.'))
+    await act(async () => button(view, 'Copiar meu texto').click())
+    assert.deepEqual(copied, ['# Plano\n\nPrimeiro passo.'])
+    assert.deepEqual(messages, ['Copiado'])
     assert.equal(ops.filter((op) => op.kind === 'updateDeliverable').length, 1)
     assert.equal(
       (ops.find((op) => op.kind === 'updateDeliverable') as { expectedRevision: number })
@@ -394,7 +422,7 @@ test('a conflict shows the server phrase in Portuguese, blocks saving, and reloa
 
     item = { ...item, title: 'Plano da vitrine atualizado', revision: 5 }
     updateFailure = null
-    await act(async () => button(view, 'Recarregar').click())
+    await act(async () => button(view, 'Carregar versão nova').click())
     await settle(
       () => !(view.container.textContent ?? '').includes('Outra pessoa alterou este entregável'),
       'the reload',
@@ -464,28 +492,38 @@ test('deleting asks on the page and sends the revision it was read at', async ()
       () => view.container.querySelector('h1')?.textContent === 'Plano da vitrine',
       'the item',
     )
-    await act(async () => button(view, 'Excluir').click())
+    await act(async () => button(view, 'Apagar').click())
     await settle(
-      () => (view.container.textContent ?? '').includes('Excluir este entregável?'),
+      () => (view.container.textContent ?? '').includes('Apagar este entregável?'),
       'the delete confirmation',
     )
     assert.equal(dom.document.body.querySelector('[role="dialog"]'), null)
     assert.match(
       view.container.textContent ?? '',
-      /“Plano da vitrine” será excluído para todas as pessoas que veem este projeto\./,
+      /“Plano da vitrine” será apagado para todas as pessoas que veem este projeto\. Não dá para desfazer\./,
+    )
+    const confirmation = view.container.querySelector('[role="alertdialog"]')
+
+    assert.ok(confirmation)
+    assert.equal(dom.document.activeElement, confirmation)
+    assert.equal(button(view, 'Editar').disabled, true)
+    assert.equal(button(view, 'Abrir conversa de origem').disabled, true)
+    assert.equal(
+      view.container.querySelector<HTMLSelectElement>('select[aria-label="Estado"]')?.disabled,
+      true,
     )
     assert.equal(
       ops.some((op) => op.kind === 'removeDeliverable'),
       false,
     )
     await act(async () => button(view, 'Cancelar').click())
-    assert.equal((view.container.textContent ?? '').includes('Excluir este entregável?'), false)
-    await act(async () => button(view, 'Excluir').click())
+    assert.equal((view.container.textContent ?? '').includes('Apagar este entregável?'), false)
+    await act(async () => button(view, 'Apagar').click())
     await settle(
-      () => (view.container.textContent ?? '').includes('Excluir este entregável?'),
+      () => (view.container.textContent ?? '').includes('Apagar este entregável?'),
       'the delete confirmation again',
     )
-    await act(async () => button(view, 'Excluir entregável').click())
+    await act(async () => button(view, 'Apagar entregável').click())
     await settle(() => opened.length === 1, 'the list after deleting')
     assert.deepEqual(
       ops.find((op) => op.kind === 'removeDeliverable'),
@@ -517,7 +555,7 @@ test('a read-only deliverable has no edit, delete or status controls', async () 
     assert.equal(view.container.querySelectorAll('select').length, 0)
     assert.equal(
       [...view.container.querySelectorAll('button')].some((entry) =>
-        ['Editar', 'Excluir'].includes(entry.textContent?.trim() ?? ''),
+        ['Editar', 'Apagar'].includes(entry.textContent?.trim() ?? ''),
       ),
       false,
     )
@@ -582,6 +620,24 @@ test('a link that is not a web address never shows a way to open it', async () =
       false,
     )
     assert.deepEqual(external, [])
+  } finally {
+    await view.close()
+  }
+})
+
+test('the first heading is not shown again when it repeats the title', async () => {
+  item = { ...item, content: '# Plano da vitrine\n\nPrimeiro passo.' }
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.querySelector('h1')?.textContent === 'Plano da vitrine',
+      'the item',
+    )
+    const doc = view.container.querySelector('[data-testid="deliverable-doc"]')?.textContent ?? ''
+
+    assert.equal(doc.includes('# Plano da vitrine'), false)
+    assert.match(doc, /Primeiro passo\./)
   } finally {
     await view.close()
   }

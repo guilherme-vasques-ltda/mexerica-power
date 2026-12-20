@@ -1,8 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { ARTIFACT_DOCUMENT_TYPE } from '../../../components/agent/artifacts/artifactTypography'
-import { MessageResponse } from '../../../components/agent/MessageResponse'
 import { toast } from '../../../components/ui/toast'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
@@ -23,6 +21,7 @@ import {
 } from './client'
 import { DeliverableHeader } from './DeliverableHeader'
 import {
+  DeliverableBody,
   DeliverableConflict,
   DeliverableEditor,
   DeliverableMissing,
@@ -240,7 +239,13 @@ export function DeliverablePage({
 
   return (
     <ProjectPageFrame area={area} onClose={goHome} trail={trail}>
-      {conflict && <DeliverableConflict busy={busy} onReload={() => void reload()} />}
+      {conflict && (
+        <DeliverableConflict
+          busy={busy}
+          myText={editing && draft ? draft.content : null}
+          onReload={() => void reload()}
+        />
+      )}
       {confirm && (
         <UnsavedConfirm
           kind={confirm}
@@ -261,36 +266,32 @@ export function DeliverablePage({
           }}
         />
       )}
-      <DeliverableHeader
-        item={item}
-        author={author}
-        when={when}
-        busy={busy}
-        editing={editing}
-        onChangeStatus={(status) => changeStatus.mutate({ current: item, status })}
-        onEdit={startEdit}
-        onRemove={() => remove.mutate(item)}
-        onOpenConversation={onOpenConversation}
-      />
       {editing && draft ? (
-        <DeliverableEditor
-          draft={draft}
-          onChange={setDraft}
-          busy={busy}
-          conflict={conflict}
-          onCancel={cancelEdit}
-          onSave={save}
-        />
+        <>
+          <h1 className="mb-5 text-[22px] font-semibold text-main">{t('Edit deliverable')}</h1>
+          <DeliverableEditor
+            draft={draft}
+            onChange={setDraft}
+            busy={busy}
+            conflict={conflict}
+            onCancel={cancelEdit}
+            onSave={save}
+          />
+        </>
       ) : (
-        <article className="max-w-[72ch]">
-          {item.content.trim() ? (
-            <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
-              {item.content}
-            </MessageResponse>
-          ) : (
-            <p className="text-[13px] text-secondary">{t('This deliverable has no text yet.')}</p>
-          )}
-        </article>
+        <>
+          <DeliverableHeader
+            item={item}
+            author={author}
+            when={when}
+            busy={busy}
+            onChangeStatus={(status) => changeStatus.mutate({ current: item, status })}
+            onEdit={startEdit}
+            onRemove={() => remove.mutate(item)}
+            onOpenConversation={onOpenConversation}
+          />
+          <DeliverableBody teamId={teamId} item={item} />
+        </>
       )}
     </ProjectPageFrame>
   )

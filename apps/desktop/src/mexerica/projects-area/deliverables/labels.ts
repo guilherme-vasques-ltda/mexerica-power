@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, Eye, FileText, ListChecks } from 'lucide-react'
+import { BookOpen, ClipboardList, Eye, FileText, Link2, ListChecks } from 'lucide-react'
 
 import { locale, t } from '../../../i18n'
 import { memberDisplayName } from '../../../lib/bindingAccess'
@@ -16,7 +16,7 @@ export const KIND_ICONS: Record<DeliverableKind, LucideIcon> = {
   task: ListChecks,
   review: Eye,
   walkthrough: BookOpen,
-  file: FileText,
+  file: Link2,
 }
 
 export function kindLabel(kind: DeliverableKind): string {
@@ -77,4 +77,19 @@ export function updatedLabel(iso: string): string {
   const formatted = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date)
 
   return t('Updated {date}', { date: formatted })
+}
+
+/** The text without its first heading when that heading only repeats the title shown above it. */
+export function withoutRepeatedTitle(content: string, title: string): string {
+  const lines = content.split('\n')
+  const at = lines.findIndex((line) => line.trim() !== '')
+  const first = lines[at]?.trim() ?? ''
+
+  if (!first.startsWith('# ')) return content
+  let heading = first.slice(2).trim()
+
+  while (heading.endsWith('#')) heading = heading.slice(0, -1).trimEnd()
+  if (heading.toLowerCase() !== title.trim().toLowerCase()) return content
+
+  return lines.slice(at + 1).join('\n')
 }

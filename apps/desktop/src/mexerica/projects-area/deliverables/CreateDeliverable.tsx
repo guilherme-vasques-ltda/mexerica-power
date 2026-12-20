@@ -13,6 +13,7 @@ import {
   isDeliverableMissing,
 } from './client'
 import { DeliverableFields } from './DeliverableForm'
+import { FormFooter } from './DeliverableParts'
 import { createDraft, draftProblem, emptyDraft } from './draft'
 import { refreshDeliverables } from './queries'
 
@@ -67,18 +68,18 @@ export function CreateDeliverable({
       <header className="mb-5 space-y-1">
         <h1 className="text-[22px] font-semibold text-main">{t('New deliverable')}</h1>
         <p className="text-[13px] text-secondary">
-          {t('Fill in the title and type. The text can come later.')}
+          {t('Fill in the title and type; the text can come later.')}
         </p>
       </header>
       <DeliverableFields draft={draft} onChange={setDraft} disabled={create.isPending} />
-      <div className="mt-6 flex items-center justify-end gap-2 border-t border-line-control/60 pt-4">
-        <Button size="sm" variant="secondary" disabled={create.isPending} onClick={onCancel}>
+      <FormFooter reason={draft.title.trim() ? null : t('Fill in the title to create')}>
+        <Button size="sm" variant="ghost" disabled={create.isPending} onClick={onCancel}>
           {t('Cancel')}
         </Button>
         <Button size="sm" disabled={create.isPending || !draft.title.trim()} onClick={submit}>
           {create.isPending ? t('Creating…') : t('Create deliverable')}
         </Button>
-      </div>
+      </FormFooter>
     </>
   )
 }

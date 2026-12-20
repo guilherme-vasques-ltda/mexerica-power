@@ -1,0 +1,21 @@
+// Projects (MEP-500): the parts this server announces on /capabilities.
+/** What this server supports: an app that finds a key missing hides that part. */
+export const MEXERICA_PROJECTS_CAPABILITIES = {
+  projects: 1,
+  botProjects: 1,
+  reposForBots: 1,
+} as const
+
+/** What this server announces, with notes and the area only while the operator turns them on. */
+export const projectCapabilities = (
+  notes: boolean,
+  area = false,
+  management = false,
+  deliverables = false,
+) => ({
+  ...MEXERICA_PROJECTS_CAPABILITIES,
+  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
+  ...(area ? { projectsArea: 1 } : {}),
+  ...(management ? { projectManagement: 1 } : {}),
+  ...(deliverables ? { deliverables: 1 } : {}),
+})

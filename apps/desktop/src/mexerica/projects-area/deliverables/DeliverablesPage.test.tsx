@@ -334,7 +334,9 @@ test('an empty project invites the first deliverable and creates it', async () =
       () => (view.container.textContent ?? '').includes('Novo entregável'),
       'the first-use empty state',
     )
-    assert.ok(view.container.textContent?.includes('Plano'))
+    assert.ok(view.container.textContent?.includes('Ainda não há entregáveis neste projeto.'))
+    assert.ok(view.container.textContent?.includes('Crie o primeiro ou peça a um Bot.'))
+    assert.equal(view.container.textContent?.includes('aparecem aqui'), false)
     await act(async () => button(view, 'Novo entregável').click())
     assert.ok(view.container.querySelector('h1')?.textContent)
     const create = () =>
@@ -343,7 +345,10 @@ test('an empty project invites the first deliverable and creates it', async () =
       )
 
     assert.equal(create()?.disabled, true)
+    assert.ok(view.container.textContent?.includes('Preencha o título para criar'))
+    assert.ok(view.container.textContent?.includes('Use # para títulos e - para listas.'))
     await type(view, 'input[aria-label="Título"]', 'Plano novo')
+    assert.equal(view.container.textContent?.includes('Preencha o título para criar'), false)
     await type(view, 'input[aria-label="Pasta"]', 'documentos/v2')
     await type(view, 'textarea[aria-label="Texto"]', '# Olá')
     await act(async () => create()!.click())

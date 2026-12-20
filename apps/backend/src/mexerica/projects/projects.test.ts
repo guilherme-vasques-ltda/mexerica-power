@@ -7,7 +7,8 @@ import { errorHandler } from '@/lib/errors'
 import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
 import { NOTES_BUDGET, notesReachEveryReader, renderProjectBlock } from './prompt'
-import { MEXERICA_PROJECTS_CAPABILITIES, createProjectRoutes } from './routes'
+import { MEXERICA_PROJECTS_CAPABILITIES } from './capabilities'
+import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDoc } from './schema'
@@ -162,10 +163,12 @@ describe('contract', () => {
     expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
+      reposForBots: 1,
     })
     expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
+      reposForBots: 1,
       deliverables: 1,
     })
   })

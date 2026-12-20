@@ -40,7 +40,7 @@ export function DeliverableTree({
     <div className="space-y-6">
       {byFolder(items).map(({ folder, items: rows }) => (
         <section key={folder || 'root'} aria-label={folderLabel(folder)}>
-          <h2 className="mb-2 flex items-center gap-1.5 px-1 text-[12px] font-semibold text-secondary">
+          <h2 className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-secondary">
             <Folder className="size-3.5 text-tertiary" aria-hidden />
             <span className="min-w-0 truncate">{folderLabel(folder)}</span>
             <span className="font-normal tabular-nums text-tertiary">{rows.length}</span>
@@ -68,9 +68,7 @@ export function DeliverableTree({
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-tertiary">
                         <span>{kindLabel(item.kind)}</span>
-                        <span aria-hidden>·</span>
                         <StatusBadge status={item.status} />
-                        <span aria-hidden>·</span>
                         <span>{author}</span>
                         {when && (
                           <>

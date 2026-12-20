@@ -9,6 +9,8 @@ import type {
 } from '../../src/mexerica/projects-area/deliverables/contract'
 import type { ProjectOperation } from '../../src/mexerica/projects/contract'
 
+import { FILE_ID, PLAN_ID, PROJECT_ID, SPEC_ID, TEAM, author, items } from './entregaveis-data'
+
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 const screen = params.get('screen') ?? 'list'
@@ -16,15 +18,6 @@ const screen = params.get('screen') ?? 'list'
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
-
-const TEAM = 'demo'
-const PROJECT_ID = '11111111-1111-4111-8111-111111111111'
-const PLAN_ID = '21111111-1111-4111-8111-111111111111'
-const SPEC_ID = '22222222-2222-4222-8222-222222222222'
-const FILE_ID = '23333333-3333-4333-8333-333333333333'
-const REVIEW_ID = '24444444-4444-4444-8444-444444444444'
-const WALKTHROUGH_ID = '25555555-5555-4555-8555-555555555555'
-const TASK_ID = '26666666-6666-4666-8666-666666666666'
 
 const project = {
   id: PROJECT_ID,
@@ -38,123 +31,6 @@ const project = {
   canEdit: true,
   revision: 1,
 }
-
-const planContent = `# Plano da vitrine
-
-A vitrine nova precisa mostrar os produtos com o preço e o estoque sempre atualizados.
-
-## O que muda
-
-- Cartão de produto com foto, nome e preço
-- Filtro por categoria no topo da página
-- Aviso de último estoque quando restarem menos de três peças
-
-## Passos
-
-1. Ajustar a lista de produtos
-2. Revisar o texto dos botões
-3. Testar no celular
-
-## O que ainda falta
-
-- Confirmar as fotos com a Bia
-- Publicar em homologação`
-
-const now = '2026-12-19T18:30:00.000Z'
-const author = (userId: string) => ({ by: 'person' as const, userId })
-
-const items: Deliverable[] = [
-  {
-    id: PLAN_ID,
-    projectId: PROJECT_ID,
-    folder: 'Documentos',
-    kind: 'plan',
-    title: 'Plano da vitrine',
-    status: 'in_progress',
-    link: null,
-    source: { ...author('demo'), sessionId: 'demo-plano' },
-    revision: 2,
-    createdAt: '2026-12-17T14:00:00.000Z',
-    updatedAt: now,
-    canManage: true,
-    content: planContent,
-  },
-  {
-    id: SPEC_ID,
-    projectId: PROJECT_ID,
-    folder: 'Documentos',
-    kind: 'spec',
-    title: 'Especificação da API',
-    status: 'done',
-    link: null,
-    source: author('bia'),
-    revision: 1,
-    createdAt: '2026-12-16T13:00:00.000Z',
-    updatedAt: '2026-12-18T17:10:00.000Z',
-    canManage: false,
-    content: '# Especificação da API\n\nOs pedidos chegam pelo aplicativo e pela página de vendas.',
-  },
-  {
-    id: FILE_ID,
-    projectId: PROJECT_ID,
-    folder: 'Documentos',
-    kind: 'file',
-    title: 'Página de vendas',
-    status: 'todo',
-    link: 'https://example.com/vendas',
-    source: { by: 'bot', userId: 'bot-lume', sessionId: 'demo-lume' },
-    revision: 1,
-    createdAt: '2026-12-15T10:00:00.000Z',
-    updatedAt: '2026-12-18T11:00:00.000Z',
-    canManage: true,
-    content: '',
-  },
-  {
-    id: REVIEW_ID,
-    projectId: PROJECT_ID,
-    folder: 'Revisões',
-    kind: 'review',
-    title: 'Revisão de dezembro',
-    status: 'done',
-    link: null,
-    source: { by: 'bot', userId: 'bot-lume', sessionId: 'demo-lume' },
-    revision: 3,
-    createdAt: '2026-12-10T09:00:00.000Z',
-    updatedAt: '2026-12-18T19:30:00.000Z',
-    canManage: true,
-    content: '# Revisão de dezembro\n\nTudo certo nos pedidos e no cadastro.',
-  },
-  {
-    id: WALKTHROUGH_ID,
-    projectId: PROJECT_ID,
-    folder: 'Revisões',
-    kind: 'walkthrough',
-    title: 'Guia do que mudou',
-    status: 'todo',
-    link: null,
-    source: author('demo'),
-    revision: 1,
-    createdAt: '2026-12-18T15:00:00.000Z',
-    updatedAt: '2026-12-18T16:00:00.000Z',
-    canManage: true,
-    content: '# Guia do que mudou\n\nO checkout agora tem uma etapa a menos.',
-  },
-  {
-    id: TASK_ID,
-    projectId: PROJECT_ID,
-    folder: 'Revisões',
-    kind: 'task',
-    title: 'Checklist de lançamento',
-    status: 'in_progress',
-    link: null,
-    source: author('bia'),
-    revision: 1,
-    createdAt: '2026-12-14T12:00:00.000Z',
-    updatedAt: '2026-12-17T18:00:00.000Z',
-    canManage: true,
-    content: '# Checklist de lançamento\n\n- Conferir as fotos\n- Testar o pagamento',
-  },
-]
 
 const failure = (status: number, code: string, message: string) => ({
   ok: false,
@@ -173,7 +49,7 @@ const api = {
           projectManagement: 0,
           projectNotes: 0,
           sealedProjectNotes: 0,
-          deliverables: 1,
+          deliverables: screen === 'noserver' ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -181,6 +57,9 @@ const api = {
 
     if (op.kind === 'deliverables') {
       if (screen === 'empty') return { ok: true, value: { items: [] } }
+      if (screen === 'loading') return new Promise(() => undefined)
+      if (screen === 'error') return failure(500, 'internal', 'Internal error')
+      if (screen === 'denied') return failure(404, 'project_not_found', 'Not found')
       const summaries = items.map(({ content: _content, ...summary }) => summary)
 
       return {
@@ -262,16 +141,29 @@ const { DeliverablesPage } =
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
 
+await import('@fontsource-variable/nunito')
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
 const DETAIL: Record<string, string> = { readonly: SPEC_ID, file: FILE_ID }
+const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group']
+
+if (screen === 'group')
+  (await import('../../src/mexerica/projects-area/deliverables/navigation')).openGroupDeliverables(
+    TEAM,
+    PROJECT_ID,
+    ['demo-lume'],
+    'Lançamento',
+  )
 
 export function Demo() {
   return (
     <div className="flex min-h-screen bg-appBg text-main">
-      <main className="m-2 flex h-[calc(100vh-1rem)] flex-1 flex-col overflow-hidden rounded-2xl border border-main bg-main">
-        {screen === 'list' || screen === 'empty' ? (
+      <main
+        style={{ height: 'calc(100vh - 1rem)' }}
+        className="m-2 flex flex-1 flex-col overflow-hidden rounded-2xl border border-main bg-main"
+      >
+        {LIST.includes(screen) ? (
           <DeliverablesPage teamId={TEAM} projectId={PROJECT_ID} />
         ) : (
           <DeliverablePage

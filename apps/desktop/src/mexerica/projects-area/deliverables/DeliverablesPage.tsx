@@ -170,10 +170,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
         <div className="flex min-h-[320px] flex-col">
           <EmptyState
             icon={FileText}
-            title={t('Deliverables')}
-            description={t(
-              'Plans, specifications and summaries from Bots and people show up here, filed by folder and status.',
-            )}
+            title={t('No deliverables in this project yet.')}
+            description={t('Create the first one or ask a Bot.')}
             primaryAction={{
               label: t('New deliverable'),
               icon: Plus,

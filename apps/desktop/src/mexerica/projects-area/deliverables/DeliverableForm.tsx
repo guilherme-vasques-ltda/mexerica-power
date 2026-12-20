@@ -61,13 +61,12 @@ export function DeliverableFields({
         <input
           aria-label={t('Folder')}
           className={`${fieldClass} h-9 w-full px-3`}
-          placeholder={t('For example: documents/version-1')}
           value={draft.folder}
           disabled={disabled}
           onChange={(event) => change({ folder: event.target.value })}
         />
         <span className="block text-[12px] text-tertiary">
-          {t('Up to three levels, separated by /.')}
+          {t('Use / to put a folder inside another, up to 3. Example: Documents/Version 1')}
         </span>
       </label>
       {draft.kind === 'file' && (
@@ -88,14 +87,14 @@ export function DeliverableFields({
         <span>{t('Text')}</span>
         <textarea
           aria-label={t('Text')}
-          rows={14}
-          className={`${fieldClass} min-h-[220px] w-full resize-y px-3 py-2.5 leading-relaxed`}
+          rows={10}
+          className={`${fieldClass} min-h-[160px] w-full resize-y px-3 py-2.5 leading-relaxed`}
           value={draft.content}
           disabled={disabled}
           onChange={(event) => change({ content: event.target.value })}
         />
         <span className="block text-[12px] text-tertiary">
-          {t('Write the deliverable text here.')}
+          {t('Use # for headings and - for lists.')}
         </span>
       </label>
     </div>
