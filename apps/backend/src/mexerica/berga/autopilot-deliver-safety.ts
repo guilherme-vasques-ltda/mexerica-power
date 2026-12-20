@@ -220,15 +220,6 @@ export async function inspectDeliverySafety(
       gate.hasFullAccess(proposal.sessionId, scope.userId),
       gate.queueState(scope.userId, proposal.sessionId),
     ])
-    if (
-      mode === 'auto' &&
-      (await gate.hasTodoLoginWait(scope.teamId, proposal.sessionId, scope.userId))
-    )
-      return policyError(
-        409,
-        'berga_autopilot_todo_login_required',
-        'The task is waiting on a request that needs the person.',
-      )
   } catch {
     return unavailableRefusal()
   }
@@ -244,7 +235,7 @@ export async function inspectDeliverySafety(
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This task has newer activity.')
 
-  const risky = await autoDeliveryRefusal(gate, scope.userId, proposal.sessionId, messages, mode)
+  const risky = await autoDeliveryRefusal(gate, scope, proposal.sessionId, messages, mode)
 
   return risky ?? { ok: true, links }
 }
