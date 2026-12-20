@@ -36,9 +36,7 @@ test('long conversation replays an opaque checkpoint and keeps current instructi
   const context = create({ count })
   const options = { include: ['reasoning.encrypted_content'], parallel_tool_calls: false }
   const initial = await context.prepare(payload(raw, options))
-  assert.deepEqual(calls, [
-    { model, input: raw, tools, parallel_tool_calls: false, truncation: 'disabled' },
-  ])
+  assert.deepEqual(calls, [])
   assert.deepEqual(initial.input, raw)
   assert.ok(initial.context_management[0].compact_threshold < 7000)
   assert.equal(initial.max_output_tokens, 1000)
@@ -55,9 +53,54 @@ test('long conversation replays an opaque checkpoint and keeps current instructi
   const afterBytes = Buffer.byteLength(JSON.stringify(next.input))
   assert.ok(afterBytes < beforeBytes / 4, `${beforeBytes} → ${afterBytes} bytes`)
   assert.equal(next.prompt_cache_key, key)
-  assert.equal(calls.length, 1)
+  assert.equal(calls.length, 0)
   assert.equal(raw[1].content, decision)
   assert.deepEqual(raw[5].content, image)
+})
+
+test('checkpoint transport keeps the full source input and never reuses it after source or scope changes', async () => {
+  const formerDecision = user('Use the gray cover.')
+  const currentDecision = user(decision)
+  const restriction = user('Do not share the draft outside the team.')
+  const evidence = {
+    ...result,
+    output: JSON.stringify({ claim: decision, document: 'cover-notes.txt', page: 7 }),
+  }
+  const facts = [system, formerDecision, currentDecision, restriction]
+  const acknowledgement = assistant('Noted.')
+  const raw = [...facts, call, evidence, acknowledgement]
+  const unchanged = structuredClone(raw)
+  const suffix = user('What applies now, and what supports it?')
+  const context = create()
+  const initial = await context.prepare(payload(raw))
+
+  assert.deepEqual(initial.input, unchanged)
+  assert.ok(initial.context_management)
+  context.observe(completed([compact]))
+  const checkpoint = context.checkpoint()
+
+  assert.ok(checkpoint)
+  const next = await create({ checkpoint }).prepare(payload([...raw, suffix]))
+
+  assert.deepEqual(next.input, [system, compact, suffix])
+  assert.deepEqual(raw, unchanged)
+
+  const corrected = {
+    ...evidence,
+    output: JSON.stringify({ claim: decision, document: 'final-notes.txt', page: 11 }),
+  }
+  const withoutSource = [...facts, acknowledgement, suffix]
+
+  for (const [overrides, body] of [
+    [{}, payload(withoutSource)],
+    [{}, payload([...facts, call, corrected, acknowledgement, suffix])],
+    [{ key: 'revoked-source-scope' }, payload(withoutSource, { tools: [] })],
+  ]) {
+    const request = await create({ checkpoint, ...overrides }).prepare(body)
+
+    assert.deepEqual(request.input, body.input)
+    assert.ok(!request.input.some((item) => item.type === 'compaction'))
+  }
 })
 
 test('a local fixture recovers a decision after compaction and measures cache reuse before it', async (t) => {
@@ -219,7 +262,7 @@ test('usage keeps missing cache fields distinct from reported zero and never ret
   assert.equal(second.outcome, 'incomplete')
 })
 
-test('counts media but never counts video, and rechecks cancellation after exact counting', async () => {
+test('counts files but never counts video, and rechecks cancellation after exact counting', async () => {
   const stop = new AbortController()
   let calls = 0
   const context = create({
@@ -229,11 +272,77 @@ test('counts media but never counts video, and rechecks cancellation after exact
       return { object: 'response.input_tokens', input_tokens: 10 }
     },
   })
-  await assert.rejects(context.prepare(payload([system, user(image)]), stop.signal), {
+  const file = { type: 'input_file', file_data: 'fixture' }
+
+  await assert.rejects(context.prepare(payload([system, user([file])]), stop.signal), {
     name: 'AbortError',
   })
   await context.prepare(payload([system, user([{ type: 'input_video', video_url: 'demo' }])]))
   assert.equal(calls, 1)
+})
+
+test('large images and encrypted checkpoints count by block, not base64 length', async () => {
+  const large = 'A'.repeat(2 * 1024 * 1024)
+  const print = { type: 'input_image', image_url: `data:image/png;base64,${large}` }
+  const fixture = (count) =>
+    payload([system, user(Array.from({ length: count }, () => print))], { model: 'no-compaction' })
+  const count = () => assert.fail('binary context must not be sent for a count')
+  const context = create({ count, window: 9_200 })
+  assert.equal((await context.prepare(fixture(5))).input[1].content.length, 5)
+  await assert.rejects(context.prepare(fixture(6)), /context budget/)
+
+  const opaque = payload([system, { ...compact, encrypted_content: large }], {
+    model: 'no-compaction',
+  })
+  assert.equal((await context.prepare(opaque)).input, opaque.input)
+  await assert.rejects(create({ count }).prepare(opaque), /context budget/)
+})
+
+test('the image byte ceiling keeps recent prints without mutating any originals', async () => {
+  const prints = [1, 2, 3, 4, 5].map((id) =>
+    Object.freeze({
+      type: 'input_image',
+      image_url: `data:image/png;base64,${`${id}AAA`.repeat(2 ** 21)}`,
+    }),
+  )
+  const input = Object.freeze(prints.map((print) => Object.freeze(user(Object.freeze([print])))))
+  const projected = await create({ window: 12000 }).prepare(payload(input))
+  const sent = projected.input.map(({ content }) => content[0])
+
+  assert.deepEqual(
+    sent.map(({ type }) => type),
+    ['input_text', 'input_text', 'input_text', 'input_image', 'input_image'],
+  )
+  assert.deepEqual(sent.slice(3), prints.slice(3))
+  assert.deepEqual(
+    input.map(({ content }) => content[0]),
+    prints,
+  )
+})
+
+test('projection for a text-only model does not promote a checkpoint or replace the transcript', async () => {
+  const raw = [system, user(image), assistant('Noted.'), user('Continue.')]
+  const context = create({ supportsImages: false })
+  const {
+    input: [, sent],
+  } = await context.prepare(payload(raw))
+
+  assert.equal(sent.content[0].type, 'input_text')
+  assert.match(sent.content[0].text, /kept in the conversation/)
+  assert.deepEqual(raw[1].content, image)
+  context.observe(completed([compact]))
+  assert.equal(context.checkpoint(), undefined)
+  assert.deepEqual((await create({ supportsImages: true }).prepare(payload(raw))).input, raw)
+})
+
+test('image recovery will not prepare a second request with other media', async () => {
+  for (const medium of ['input_file', 'input_audio', 'input_video', 'item_reference']) {
+    const raw = payload([system, user([...image, { type: medium }])])
+    const context = create()
+
+    await context.prepare(raw)
+    assert.equal(await context.retryWithoutImages(), undefined)
+  }
 })
 
 test('tracks each provider operation, including an interruption after a metered tool call', () => {

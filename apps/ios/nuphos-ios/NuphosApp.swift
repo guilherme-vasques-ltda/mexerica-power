@@ -8,6 +8,7 @@ struct NuphosApp: App {
     #endif
     @State private var session = AuthSession()
     @AppStorage(OnboardingLanguage.preferenceKey) private var onboardingLanguage = ""
+    @Environment(\.scenePhase) private var scenePhase
 
     #if DEBUG
     init() {
@@ -62,6 +63,9 @@ struct NuphosApp: App {
             #endif
         }
         .commands { NewChatCommand() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { ClockPreference.shared.refreshSystem() }
+        }
     }
 }
 

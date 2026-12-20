@@ -29,6 +29,7 @@ import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/dec
 import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-bridge'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
+import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -40,6 +41,7 @@ export type PreviewChatTurnArgs = {
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
   turnSource?: string
+  compactionTarget?: CompactionTarget
   triggerKind?: ConversationTriggerRunKind
   /** Server-side origin confirmed this turn started without interactive input. */
   observeRepeatedFailures?: boolean

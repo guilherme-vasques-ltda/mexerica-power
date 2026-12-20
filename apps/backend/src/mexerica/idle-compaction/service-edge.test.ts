@@ -51,6 +51,56 @@ function makeConversation(overrides: Partial<AgentConversation> = {}): AgentConv
 }
 
 describe('processDueIdleCompactions edge cases', () => {
+  test('does not start threshold compaction when a person queues a message after the worker claims the conversation', async () => {
+    const intent = makeIntent({
+      source: 'context_threshold',
+      threshold: {
+        model: 'example',
+        epoch: 'epoch',
+        revision: 1,
+        replyId: 'reply',
+        limit: 1_000_000,
+      },
+    })
+    let reads = 0
+    let ran = false
+    let released = false
+
+    const result = await processDueIdleCompactions(after(1_000), {
+      maxPerSweep: 1,
+      getConversation: async () => makeConversation(),
+      expireStale: async () => 0,
+      claimNext: async () => intent,
+      finish: async (_id, _worker, status) => {
+        intent.status = status
+
+        return true
+      },
+      hasActiveRun: async () => false,
+      hasQueuedMessage: async () => ++reads >= 2,
+      claimSession: async () => () => {
+        released = true
+      },
+      loadPriorMessages: async () => [{ id: 'reply', role: 'assistant', parts: [] }],
+      thresholdSession: async () => ({
+        sessionId: 'native',
+        epoch: 'epoch',
+        revision: 1,
+        usage: { model: 'example', usedTokens: intent.contextTokens, limitTokens: 1_000_000 },
+      }),
+      runCompact: async () => {
+        ran = true
+
+        return { status: 'completed' }
+      },
+    })
+
+    expect(result.skipped).toBe(1)
+    expect(intent.status).toBe('cancelled')
+    expect(ran).toBe(false)
+    expect(released).toBe(true)
+  })
+
   test('advances clock across sequential intents so a slow first compact never runs the next cold', async () => {
     const first = makeIntent({
       turnId: 'turn-1',

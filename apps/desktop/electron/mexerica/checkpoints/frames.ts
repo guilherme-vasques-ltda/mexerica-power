@@ -67,3 +67,14 @@ export function replyId(data: string) {
 
   return frame.id
 }
+
+/** The prompt with one text block first, for something the agent must know of this turn. */
+export function withNotice(data: string, text: string) {
+  const frame = parse<{ params?: { prompt?: unknown } }>(data)
+  const prompt = frame?.params?.prompt
+
+  if (!frame?.params || !Array.isArray(prompt)) return data
+  frame.params.prompt = [{ type: 'text', text }, ...(prompt as unknown[])]
+
+  return JSON.stringify(frame)
+}
