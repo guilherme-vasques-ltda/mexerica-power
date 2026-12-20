@@ -46,13 +46,7 @@ import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
-import {
-  enableDesktopPool,
-  desktopStatus,
-  openDesktop,
-  watchDesktops,
-  withDesktopRequests,
-} from './desktop-pool.ts'
+import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
@@ -61,9 +55,9 @@ import { hostMemoryProtection } from './memory-protection.ts'
 import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
+import { poolDesktops } from './pool-desktops.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import { agentHostDeps } from './vault-token.ts'
-import { VncStream } from './vnc-stream.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { DeviceIdentity } from '../device-identity-core.ts'
@@ -285,14 +279,7 @@ function desktops(status: () => LocalRuntimeTunnelStatus, instances?: Instances)
   if (macScreen) return macScreenDeps(macScreen, status, macScreenHost, instances)
   if (!desktopPool || !desktopWrapper) return {}
 
-  return {
-    instances: withDesktopRequests(
-      (sessionId) => openDesktop(desktopWrapper, desktopPool, sessionId),
-      instances,
-    ),
-    connectVnc: () => new VncStream(desktopPool),
-    status: () => ({ ...status(), ...desktopStatus(desktopWrapper, desktopPool) }),
-  }
+  return poolDesktops(desktopPool, desktopWrapper, dataDir, status, instances)
 }
 
 /** One line per agent whenever what the user would see changes. */

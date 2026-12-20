@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">Reacción %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">Oguereko nde reacción</string>
+    <string name="mexerica_reactions_add">Oñemoĩ pype reacción</string>
+    <string name="mexerica_reactions_add_other">Oñemoĩve</string>
+    <string name="mexerica_reactions_other">Ambue emoji</string>
+    <string name="mexerica_reactions_someone">Peteĩ tapicha</string>
+    <string name="mexerica_reactions_too_many">Ko marandu oguereko hetaiterei reacción.</string>
+    <string name="mexerica_reactions_failed">Ndaikatúi oñeñongatu reacción.</string>
+    <string name="mexerica_reactions_bot_setting">Bot reacciones ha emoji</string>
+    <string name="mexerica_reactions_bot_setting_help">Bots ombohovái emoji ndive. Embogue jehai añóntegua hag̃ua.</string>
+    <string name="mexerica_reactions_setting_failed">Ndaikatúi oñeñongatu ñemboheko.</string>
+</resources>

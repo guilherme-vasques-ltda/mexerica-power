@@ -71,6 +71,16 @@ test('an app before the screen in blocks reads the new offer as it did: the fiel
   assert.deepEqual(rest, capabilitiesFromResponse(200, JSON.stringify({ voice: offer })))
 })
 
+test('cost shows only where the server announces it, and the rest of the offer reads as before', () => {
+  assert.equal(parseVoiceCapabilities({ voice: offer })?.cost, undefined)
+  for (const value of [true, '1', 2, null, {}])
+    assert.equal(parseVoiceCapabilities({ voice: { ...offer, cost: value } })?.cost, undefined)
+  const { cost, ...rest } = parseVoiceCapabilities({ voice: { ...offer, cost: 1 } }) ?? {}
+
+  assert.equal(cost, 1)
+  assert.deepEqual(rest, parseVoiceCapabilities({ voice: offer }))
+})
+
 test('a server with voice off or without voice leaves it hidden', () => {
   assert.equal(parseVoiceCapabilities({}), null)
   assert.equal(parseVoiceCapabilities(null), null)

@@ -6,10 +6,20 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 
+import {
+  agentProviders,
+  agentRemotes,
+  agentStatus,
+  connectAgent,
+  disconnectAgent,
+  openAgent,
+} from './agents'
+import { setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
+import { bridgeCapabilities, bridgeProviderIds } from './providers'
 import { takeMcpSlot } from './rate-limit'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
@@ -35,7 +45,15 @@ const label = z
   .regex(/^[\p{L}\p{M}\p{N} ._-]+$/u)
 const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('list') }).strict(),
-  z.object({ kind: z.literal('invite'), name: label, account: label }).strict(),
+  z.object({ kind: z.literal('capabilities') }).strict(),
+  z
+    .object({
+      kind: z.literal('invite'),
+      name: label,
+      account: label,
+      provider: z.enum(bridgeProviderIds).optional(),
+    })
+    .strict(),
   z.object({ kind: z.literal('enroll'), id, code: z.string().regex(/^[\w-]{43}$/u) }).strict(),
   z
     .object({ kind: z.literal('attach'), id, channel: id, mode: z.enum(['direct', 'room']) })
@@ -51,6 +69,35 @@ const operation = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('revoke'), id, channel: id.optional() }).strict(),
   z.object({ kind: z.literal('pause'), id, channel: id, paused: z.boolean() }).strict(),
+  z
+    .object({
+      kind: z.literal('bell'),
+      id,
+      url: z.string().min(1).max(2048),
+      key: z.string().min(1).max(600),
+    })
+    .strict(),
+  z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
+  z.object({ kind: z.literal('bell-test'), id }).strict(),
+  z.object({ kind: z.literal('agent-status') }).strict(),
+  z
+    .object({
+      kind: z.literal('agent-connect'),
+      provider: z.enum(agentProviders),
+      key: z.string().min(1).max(600),
+      org: z.string().max(100).optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('agent-remotes'), provider: z.enum(agentProviders) }).strict(),
+  z
+    .object({
+      kind: z.literal('agent-open'),
+      provider: z.enum(agentProviders),
+      remote: z.string().min(1).max(100),
+      name: label,
+    })
+    .strict(),
+  z.object({ kind: z.literal('agent-disconnect'), provider: z.enum(agentProviders) }).strict(),
 ])
 
 export function createBotBridge({
@@ -113,7 +160,9 @@ export function createBotBridge({
     if (c.req.path !== mcpPath) return c.body(null, 404)
     if (c.req.raw.headers.has('Origin')) return c.body(null, 403)
     if (Number(c.req.header('Content-Length')) > 48_000) return c.body(null, 413)
-    const slot = await takeSlot()
+    const slot = await takeSlot(
+      /^Bearer ([\w-]{43})$/u.exec(c.req.header('Authorization') ?? '')?.[1],
+    )
 
     if (slot === 'unavailable') return c.body(null, 503)
     if (slot === 'limited') {
@@ -180,12 +229,23 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'invite') return c.json(await invite(scope, op.name, op.account))
+      if (op.kind === 'capabilities') return c.json(bridgeCapabilities())
+      if (op.kind === 'invite')
+        return c.json(await invite(scope, op.name, op.account, op.provider ?? 'grok'))
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))
       if (op.kind === 'attach') await attach(scope, op.id, op.channel, op.mode)
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))
       if (op.kind === 'revoke') await revoke(scope, op.id, op.channel)
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
+      if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
+      if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)
+      if (op.kind === 'bell-test') await testBell(scope, op.id)
+      if (op.kind === 'agent-status') return c.json(await agentStatus(scope))
+      if (op.kind === 'agent-connect') await connectAgent(scope, op.provider, op.key, op.org)
+      if (op.kind === 'agent-remotes') return c.json(await agentRemotes(scope, op.provider))
+      if (op.kind === 'agent-open')
+        return c.json(await openAgent(scope, op.provider, op.remote, op.name))
+      if (op.kind === 'agent-disconnect') await disconnectAgent(scope, op.provider)
 
       return c.json({ ok: true })
     },

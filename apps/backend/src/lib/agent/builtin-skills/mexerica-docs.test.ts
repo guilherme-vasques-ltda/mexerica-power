@@ -56,3 +56,13 @@ test('the product manual Berga reads never names internal pieces, vendors behind
     expect({ name, hit }).toEqual({ name, hit: undefined })
   }
 })
+
+const OWN_PRICE = /\$\s?\d[\d.,]*\s*\/\s*(?:mo|month|min|minute|h|hour)\b|\b(?:US|R)\$/iu
+
+test('the product manual quotes no price for what Mexerica sells', () => {
+  for (const doc of BUNDLED_DOCS) {
+    const hit = readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8').match(OWN_PRICE)?.[0]
+
+    expect({ doc, hit }).toEqual({ doc, hit: undefined })
+  }
+})

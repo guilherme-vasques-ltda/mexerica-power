@@ -306,11 +306,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:ae4a198a100d5d1f817316684c5ac5b34ce418fa3f9f3b1e0d0c9f2c35a56893"
+          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
-          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
+          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
         }
       ]
     },
@@ -332,7 +332,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
-          "version": "repo-file-v1:sha256:b65682bcb63d642f039cb6f716b649f5277a398ed6ef5301d88fed121494d034"
+          "version": "repo-file-v1:sha256:def7b1a4e295956459c541502dff823330776bef3d316c02b5b6d10b7e1eebb8"
         }
       ]
     },
@@ -392,7 +392,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx",
-          "version": "repo-file-v1:sha256:fdf10873ccf0a0a766adde7ae64a74e4c1938db51adf37a525de562021bd4479"
+          "version": "repo-file-v1:sha256:39beb4987a41abb4820b93d0968c454ac1c8eff93d4cc743f3efb22e9c085a02"
         }
       ]
     },
@@ -558,15 +558,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts",
-          "version": "repo-file-v1:sha256:90eddad780b66463b0d25970a5de6a9fe290e1d2bfb794ad30ce5ab83712c865"
+          "version": "repo-file-v1:sha256:d82ac79912c252037d75ee84cadc86c314ab48cb9fced7a0ea9ac3176492dda1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9681dcf6ee1829287971bd1f98e2aa73740e9dc10fb355eb92a8cabc0b9e0277"
+          "version": "repo-file-v1:sha256:38bad67b6d3bc9cb3228772b2041a58f2bfdeb4dcbb8b3033142680761153ee3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",
-          "version": "repo-file-v1:sha256:a0f258d4192c5ac24ed296c9d2430bbbd1ad704506d60c3046002b58a81b642b"
+          "version": "repo-file-v1:sha256:33c83598e08c1b18907e3c423fb4344cc887a6e30d9821c4f1b5a7317ce3576c"
         }
       ]
     },
@@ -618,11 +618,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:ae4a198a100d5d1f817316684c5ac5b34ce418fa3f9f3b1e0d0c9f2c35a56893"
+          "version": "repo-file-v1:sha256:d9573b101923c2d1b813ef5141f61df1d61d6bd3b59020e1f73162b97f41cf64"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
-          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
+          "version": "repo-file-v1:sha256:f34ebb4788641f4c25846c5032ebdaba7c320b312b13568e37a521bddb7c2ac4"
         }
       ]
     },
@@ -633,6 +633,28 @@
         {
           "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L2-L33",
           "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_259155ceefd2d44e8ce8ba95bd2eb6b6",
+      "statement": "An authorized Desktop retest addresses the already registered server by id. The private-chat check rejects private DNS answers even on deployments that permit private proxy routes. It bounds negotiation to five seconds and returns a localized diagnosis, not the destination, raw provider errors or tool output. Retesting lists tools without calling them and does not start the experimental MCP login.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
+          "version": "repo-file-v1:sha256:30bf89c9ad1960e6756a048a12dd8089e34e78b9b2bfb048f21b4d8574adff6e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:116ca4827d4fecc2938b04dd638db2172d420dd264eba7f9924f847f9a4d5699"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
+          "version": "repo-file-v1:sha256:44cf1edc2e30814edf49065bf87756a773fe6b745848116875c9a6d047218a9a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
+          "version": "repo-file-v1:sha256:def7b1a4e295956459c541502dff823330776bef3d316c02b5b6d10b7e1eebb8"
         }
       ]
     }

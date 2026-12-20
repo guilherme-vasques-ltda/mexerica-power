@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:9809d2fc3db0ccdc66caf5d8b698a60ec3887d3173553c94c87f326ffb0f364f"
+          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
         }
       ]
     },
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:9809d2fc3db0ccdc66caf5d8b698a60ec3887d3173553c94c87f326ffb0f364f"
+          "version": "repo-file-v1:sha256:42e8bc8293d2b6a7bc5bf6d3871abaf551af9d96dde8590281afaaaa75be1722"
         }
       ]
     },

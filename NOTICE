@@ -1853,6 +1853,13 @@ Mexerica iOS and Android also ship selected provider icons from
 The full license ships with the iOS app as lobe-icons-MIT.txt and with the
 Android app as connect-ai-logos/lobe-icons-MIT.txt.
 
+The macOS builds of Mexerica Desktop and of the Mexerica CLI bundle rtc-host
+(apps/desktop/local-runtime/rtc-host), built with Pion WebRTC (pion/webrtc and
+the other pion/* modules, MIT License, Copyright (c) The Pion community) and
+modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
+and the Go standard library). Their license texts ship beside the binary as
+rtc-host-LICENSES.txt.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

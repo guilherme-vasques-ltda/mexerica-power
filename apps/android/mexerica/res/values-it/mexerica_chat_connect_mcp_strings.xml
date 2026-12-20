@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">Il tuo server MCP</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">Un amministratore del team aggiunge i server MCP nelle Impostazioni.</string>
+    <string name="mexerica_chat_connect_mcp_add">Aggiungi un server MCP</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Questo server non può essere abilitato per Bots dalla chat.</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">Tutte le azioni di questo server, comprese quelle nuove</string>
+    <string name="mexerica_chat_connect_mcp_new">Nuovo server MCP</string>
+    <string name="mexerica_chat_connect_mcp_name">Nome</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">Intestazioni</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">Inviato con ogni richiesta, ad es. Autorizzazione: Al portatore &lt;key&gt;. I valori vengono archiviati crittografati e mai più visualizzati.</string>
+    <string name="mexerica_chat_connect_mcp_header_name">Nome dell\'intestazione</string>
+    <string name="mexerica_chat_connect_mcp_header_value">Valore dell\'intestazione</string>
+    <string name="mexerica_chat_connect_mcp_add_header">Aggiungi intestazione</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">Rimuovi intestazione</string>
+    <string name="mexerica_chat_connect_mcp_save">Salva</string>
+    <string name="mexerica_chat_connect_mcp_missing">Dai al server MCP un nome e un URL valido.</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">Impossibile salvare il server MCP</string>
+</resources>

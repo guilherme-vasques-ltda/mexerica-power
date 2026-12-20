@@ -33,7 +33,7 @@ internal fun ChatLoadFailed(title: String, detail: String, modifier: Modifier = 
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(painterResource(R.drawable.chat_lucide_message_circle_warning), null, Modifier.size(44.dp), tint = LocalMuted.current)
         Text(title, style = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+            color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
         Text(detail, style = IosText.subheadline, color = MaterialTheme.colorScheme.secondary, textAlign = TextAlign.Center)
         if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
     }

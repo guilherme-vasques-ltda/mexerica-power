@@ -1,0 +1,4 @@
+"NSCalendarsFullAccessUsageDescription" = "Mexerica lee y cambia los eventos de tu calendario solo para el Bot al que le permitas usar Calendario en esta Mac.";
+"NSRemindersFullAccessUsageDescription" = "Mexerica lee y cambia tus recordatorios solo para el Bot al que le permitas usar Recordatorios en esta Mac.";
+"NSContactsUsageDescription" = "Mexerica busca contactos, solo con los campos que permitas, para el Bot al que le permitas usar Contactos en esta Mac.";
+"NSAppleEventsUsageDescription" = "Mexerica usa la automatización para avisarle a Computer Use cuando termina el turno de un Bot, y para buscar y editar notas en Notas cuando le permitís a un Bot usar Notas en esta Mac.";

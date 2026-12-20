@@ -11,11 +11,17 @@ import {
   conflict,
   hash,
   key,
+  linkLife,
   live,
   member,
   unavailable,
 } from './store'
+import { agentView } from './agents'
+import { bellView } from './bell'
+import { externalBotProviders, linkProvider } from './providers'
 import { touch } from './turns'
+
+import type { BridgeProvider } from './providers'
 
 import type { Grant, Link, Scope } from './store'
 
@@ -25,32 +31,55 @@ export async function list(scope: Scope) {
     .aggregate<Link & { mongoNow: Date }>([
       { $match: { ...live(scope), bearer: { $exists: true } } },
       { $limit: 12 },
-      { $project: { name: 1, account: 1, grants: 1, turns: 1, seenAt: 1, expiresAt: 1 } },
+      {
+        $project: {
+          name: 1,
+          account: 1,
+          provider: 1,
+          grants: 1,
+          turns: 1,
+          seenAt: 1,
+          expiresAt: 1,
+          bell: 1,
+          agent: 1,
+        },
+      },
       { $set: { mongoNow: '$$NOW' } },
     ])
     .toArray()
 
-  return active.map(({ _id, name, account, grants, turns, seenAt, expiresAt, mongoNow }) => ({
-    id: _id,
-    name,
-    account,
-    provider: 'Grok Bot',
-    activation: 'manual',
-    seenAt: seenAt?.toISOString() ?? null,
-    expiresAt: expiresAt.toISOString(),
-    conversations: grants.map(({ channel, epoch, kind, paused }) => ({
-      channel,
-      kind,
-      ...(paused ? { paused } : {}),
-      waiting: turns.some(
-        (turn) =>
-          turn.channel === channel &&
-          turn.epoch === epoch &&
-          turn.state === 'pending' &&
-          turn.expiresAt > mongoNow,
-      ),
-    })),
-  }))
+  return active.map((link) => {
+    const { _id, name, account, grants, turns, seenAt, expiresAt, mongoNow } = link
+    const providerId = linkProvider(link)
+
+    return {
+      id: _id,
+      name,
+      account,
+      // Apps before providers existed keep only "Grok Bot" links with manual activation.
+      provider: externalBotProviders[providerId].label,
+      activation: 'manual',
+      providerId,
+      wake: externalBotProviders[providerId].wake,
+      renews: true,
+      ...(providerId === 'grok' ? { bell: bellView(link) } : {}),
+      ...(providerId === 'capy' || providerId === 'devin' ? { agent: agentView(link) } : {}),
+      seenAt: seenAt?.toISOString() ?? null,
+      expiresAt: expiresAt.toISOString(),
+      conversations: grants.map(({ channel, epoch, kind, paused }) => ({
+        channel,
+        kind,
+        ...(paused ? { paused } : {}),
+        waiting: turns.some(
+          (turn) =>
+            turn.channel === channel &&
+            turn.epoch === epoch &&
+            turn.state === 'pending' &&
+            turn.expiresAt > mongoNow,
+        ),
+      })),
+    }
+  })
 }
 function named(value: string) {
   let label = ''
@@ -64,7 +93,12 @@ function named(value: string) {
   return label.trim()
 }
 
-export async function invite(scope: Scope, name: string, account: string) {
+export async function invite(
+  scope: Scope,
+  name: string,
+  account: string,
+  provider: BridgeProvider = 'grok',
+) {
   const code = key()
   const id = randomUUID()
 
@@ -80,6 +114,7 @@ export async function invite(scope: Scope, name: string, account: string) {
             ...scope,
             name: { $literal: named(name) },
             account: { $literal: named(account) },
+            provider: { $literal: provider },
             invite: hash(code),
             grants: [],
             turns: [],
@@ -101,7 +136,7 @@ export async function enroll(scope: Scope, id: string, code: string) {
     await member(scope, session)
     const won = await bridgeLinks().updateOne(
       { ...live(scope), _id: id, invite: hash(code) },
-      [{ $unset: 'invite' }, { $set: { bearer: hash(bearer), expiresAt: after(24 * 60) } }],
+      [{ $unset: 'invite' }, { $set: { bearer: hash(bearer), expiresAt: linkLife() } }],
       { session },
     )
 
@@ -165,7 +200,7 @@ export async function revoke(scope: Scope, id: string, channel?: string) {
   if (!channel) {
     await bridgeLinks().updateOne(
       { ...scope, _id: id },
-      { $set: { revoked: true }, $unset: { bearer: '', invite: '' } },
+      { $set: { revoked: true }, $unset: { bearer: '', invite: '', bell: '' } },
     )
 
     return

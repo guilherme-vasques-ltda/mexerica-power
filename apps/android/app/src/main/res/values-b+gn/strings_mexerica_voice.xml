@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">Ñe’ẽ</string>
+    <string name="mexerica_voice_privacy">Eñe\'ê nde Bots ndive ha ehendu iñembohovái. Peteĩ ñehenóipe, audio oho derecho ko tembipuru’ígui ñe’ẽ ñeme’ẽhárape; dictación ha emoñe’ẽ en voz en voz nde clave reheve ohasa ko servidor rupive, ndoñongatúiva mba’eve. Mexerica araka’eve noñongatúi pe audio; pe jehaipyre añoite omoirũ pe ñomongeta.</string>
+    <string name="mexerica_voice_call_answers">Peteĩ ñehenóipe, umi Bot ñembohovái oñe’ẽva oho ne llave ñe’ẽme’ẽhárape. Ikatu ocita hikuái ñomongeta, archivo ha tembipuru resultado.</string>
+    <string name="mexerica_voice_limits">Umi ñehenói opa %1$d min rire, térã %2$d s kirirĩ rire.</string>
+</resources>

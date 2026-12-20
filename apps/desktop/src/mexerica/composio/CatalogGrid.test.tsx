@@ -104,7 +104,8 @@ const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
 })
 
-const { ConnectorBrowse, useCatalogGrid } = await import('./catalog-grid')
+const { ConnectorBrowse, ConnectorDetailPage, connectorPage, useCatalogGrid } =
+  await import('./catalog-grid')
 const { queryClient } = await import('../../lib/query/client')
 const { AVAILABLE_CATALOG } = await import('../../views/addIntegrationCatalog')
 
@@ -131,11 +132,13 @@ function Grid() {
       .searchProps(() => {})
       .extra.map(({ key, name }) => createElement('p', { key, 'data-suggestion': key }, name)),
     grid.enabled &&
-      createElement(ConnectorBrowse, {
-        grid,
-        sections: grid.categories([]).map(({ id, title }) => ({ id, title, cards: [] })),
-        empty: null,
-      }),
+      (connectorPage(grid)
+        ? createElement(ConnectorDetailPage, { grid })
+        : createElement(ConnectorBrowse, {
+            grid,
+            sections: grid.categories([]).map(({ id, title }) => ({ id, title, cards: [] })),
+            empty: null,
+          })),
   )
 }
 
@@ -272,7 +275,7 @@ test('Connect on a service with no account starts its sign-in through Mexerica P
   await view.unmount()
 })
 
-test('a connected service opens its accounts with Add another account', async () => {
+test('a connected service opens its accounts page with Connect another account', async () => {
   caps = { catalog: true, connections: true }
   role = 'MEMBER'
   const view = await render()
@@ -282,7 +285,9 @@ test('a connected service opens its accounts with Add another account', async ()
 
   assert.ok(text.includes('Work'))
   assert.ok(text.includes('Home'))
-  assert.ok(text.includes('Add another account'))
+  assert.ok(text.includes('Connected accounts'))
+  assert.ok(text.includes('Connect another account'))
+  assert.equal(globalThis.document.querySelectorAll('[aria-label^="Disconnect "]').length, 2)
   assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
   await view.unmount()
 })

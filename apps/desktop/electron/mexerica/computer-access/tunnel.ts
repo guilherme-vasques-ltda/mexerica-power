@@ -11,6 +11,7 @@ import {
   computerUsePaused,
   onComputerAccessRevoked,
   readComputerAccess,
+  readComputerPreferences,
   withComputerAccessRequest,
 } from '../../main/local-runtime/computer-access.ts'
 import { localToolStreams } from '../../main/local-runtime/cua-stream.ts'
@@ -38,6 +39,7 @@ export function withComputerAccessTunnel(
       computerAccess: readComputerAccess(dataDir),
       stopMarks: computerStopMarks(dataDir),
       computerPaused: computerUsePaused(dataDir),
+      computerPreferences: readComputerPreferences(dataDir),
     }),
     instances: withComputerAccessRequest(tunnel.instances, dataDir, changed),
   }

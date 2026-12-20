@@ -40,6 +40,8 @@ export type VoiceCapabilities = {
   audioTools?: AudioToolsOffer<VoiceProvider>
   /** Dictation providers added later; without it only \`stt\` dictates. */
   dictation?: DictationOffer
+  /** The month's use and approximate cost, under /cost; without it no cost shows. */
+  cost?: 1
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -231,6 +233,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
     ...(audioTools ? { audioTools } : {}),
     ...(dictation ? { dictation } : {}),
+    ...(voice.cost === 1 ? { cost: 1 as const } : {}),
   }
 }
 

@@ -182,6 +182,7 @@ export const ChannelMessage = memo(function ChannelMessage({
             <Avatar
               src={trustedAvatarURL(sender.avatarURL)}
               name={sender.displayName}
+              removed={sender.removed}
               size={33}
               className="rounded-full ring-1 ring-black/5 dark:ring-white/10"
             />
@@ -216,6 +217,7 @@ export const ChannelMessage = memo(function ChannelMessage({
               <Avatar
                 src={trustedAvatarURL(sender.avatarURL)}
                 name={sender.displayName}
+                removed={sender.removed}
                 size={33}
                 className="rounded-full ring-1 ring-black/5 dark:ring-white/10"
               />

@@ -215,6 +215,7 @@ export function ConnectionFields({
   setKey,
   apiKey,
   entry,
+  invalid = false,
 }: {
   cards: CardsDraft
   saving: boolean
@@ -222,6 +223,7 @@ export function ConnectionFields({
   setKey: (key: string) => void
   apiKey: string
   entry?: ConnectAiProvider
+  invalid?: boolean
 }) {
   const { url } = cards
   const invalidEndpoint = entry?.endpoint && url.trim() && !providerEndpoint(entry, url)
@@ -259,8 +261,9 @@ export function ConnectionFields({
           autoFocus
           disabled={saving}
           value={apiKey}
+          aria-invalid={invalid || undefined}
           onChange={(event) => setKey(event.target.value)}
-          className={clsx(inputClasses, 'font-mono')}
+          className={clsx(inputClasses, 'font-mono', invalid && '!border-error')}
         />
       </Field>
     </>

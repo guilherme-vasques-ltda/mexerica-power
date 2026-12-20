@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_appearance">Зовнішній вигляд</string>
+    <string name="account_bot_avatars">Аватари Bot</string>
+    <string name="account_bot_avatars_help">Надайте Bot аватар персонажа. Вимкніть, щоб показувати значок їхнього ШІ.</string>
+    <string name="account_integrations">Інтеграції</string>
+    <string name="account_connectors">Роз\'єми</string>
+    <string name="account_signed_in_accounts">Підключені облікові записи</string>
+</resources>

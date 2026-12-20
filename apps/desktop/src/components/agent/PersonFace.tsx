@@ -12,6 +12,7 @@ import type { TeamMember } from '../../types'
 export type Pickable = Pick<TeamMember, 'id' | 'name' | 'email' | 'avatarURL'> & {
   agent?: AgentFace
   externalLinkId?: string
+  removed?: true
 }
 
 /** The face of a person, a person's photo or an agent's avatar on a disc of the same size. */
@@ -25,7 +26,15 @@ export function PersonFace({
   className?: string
 }) {
   if (!person.agent)
-    return <Avatar src={person.avatarURL} name={person.name} size={size} className={className} />
+    return (
+      <Avatar
+        src={person.avatarURL}
+        name={person.name}
+        size={size}
+        className={className}
+        removed={person.removed}
+      />
+    )
 
   return (
     <span

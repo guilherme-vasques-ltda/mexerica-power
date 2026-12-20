@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the visuals guide adds its lines */
 // Stable provider instructions and per-turn context for the active workspace.
 
 import { getConversationBySessionId } from '@/lib/agent/db'
@@ -20,6 +21,7 @@ import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { agentBasePrompt } from '@/mexerica/agent-prompt'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
+import { chatVisualsGuide } from '@/mexerica/chat-ui/visuals-guide'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
@@ -258,7 +260,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     return [preferences, clientTime, bergaInstructions(false)].filter(Boolean).join('\n\n')
   }
   const noAccess = { credentials: '', permissionWall: '' }
-  const [base, cloudAccess, instructions, clientTime, where, taskName, channels] =
+  const [base, cloudAccess, instructions, clientTime, where, taskName, channels, visuals] =
     await Promise.all([
       agentBasePrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
@@ -267,6 +269,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),
       channelsSection(args.sessionId).catch(() => null),
+      chatVisualsGuide(args.teamId),
     ])
 
   const nativeText = (text: string | null) => forProvider(args.provider, text)
@@ -279,6 +282,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     nativeText(runtimeNote(where)),
     chromeExtNote,
     visualWorkGuide(),
+    visuals,
     args.provider === 'codex' ? CODEX_WORKSPACE_NOTE : null,
     cloudAccess.credentials,
     CREDENTIAL_HANDLING_NOTE,

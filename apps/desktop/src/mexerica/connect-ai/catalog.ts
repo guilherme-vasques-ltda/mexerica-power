@@ -25,6 +25,8 @@ export type ConnectAiProvider = {
   rootProof?: true
   /** The proof route names nothing, so an accepted key answers 404 and no key 401. */
   keyProofMissing?: true
+  /** A key may be restricted to a subset, so the proof route answers 403 to it. */
+  keyProofScoped?: true
   keyProofOrigin?: string
   modelFormat?: 'opencode' | 'google' | 'bedrock' | 'impossibl' | 'concentrate'
   /** A gateway that forwards the conversation to other companies' models. */

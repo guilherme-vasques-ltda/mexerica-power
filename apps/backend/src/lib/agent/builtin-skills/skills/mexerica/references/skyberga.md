@@ -31,13 +31,15 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again.
   - Providers (4, with no silent fallback):
-    - `gemini_live` (~$0.023/min voice, ~$0.038/min voice+screen — Cloud or BYOK)
-    - `openai_realtime` (~$0.05/min voice, ~$0.07/min voice+screen — Cloud or BYOK)
+    - `gemini_live` (voice, or voice + screen — Cloud or BYOK)
+    - `openai_realtime` (voice, or voice + screen — Cloud or BYOK)
     - `gemini_duplex` (natural conversation beta, **BYOK only**, charges even in silence)
     - `openai_live` (**BYOK only**, voice only)
+  - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
 
 ## Protected Apps & Safety Boundaries
 - **Always blocked from reading/acting:** password managers (1Password, Bitwarden, Keychain Access, Passwords, KeePass, LastPass, Dashlane, Proton Pass), System Settings, Privacy & Security, banking apps/sites (Nubank, Itaú, Bradesco, Santander, Chase, HSBC, Revolut, Wise, Inter, Caixa, etc.), Mexerica itself, and terminals (Terminal, iTerm2, Warp, Ghostty, Alacritty, Kitty — Show me only). You can block up to **100 additional `.app`s**.
+- **Bots on your own computer:** the same fixed lock (password, verification code and card fields, password apps, Mexerica itself) also guards your Bots when they use this computer's screen and apps. Browsers are no longer off limits to your Bots by default; turn on **Keep bots out of browsers** in the computer's settings ("How free your bots are here") to keep them out. A team computer keeps the stricter mode. See the AI and computers guide.
 - **Action security:** blocks destructive commands (`sudo`, `rm`, `dd`, `diskutil`, `chmod`, `git reset|push`, `drop table`). Approval tickets used at the fixed lock are single-use HMAC-SHA-256 with a **20 s** TTL and require a fresh screen snapshot.

@@ -1,4 +1,4 @@
-import { AlertTriangle, ExternalLink, Sparkles } from 'lucide-react'
+import { AlertTriangle, ExternalLink, Wrench } from 'lucide-react'
 
 import { api, parseAtlasError } from '../../api'
 import { Button } from '../../components/ui/button'
@@ -132,7 +132,7 @@ export function ErrorBlock({ message }: { message: string }) {
               onClick={fixWithAgent}
               title={t('Start a task with this permission error')}
             >
-              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <Wrench className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden />
               {t('Fix in a task')}
             </Button>
           </div>

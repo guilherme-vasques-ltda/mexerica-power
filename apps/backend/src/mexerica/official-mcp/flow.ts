@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
+import { checkStart, placeSignIn, tooMany } from './accounts'
 import { availableProvider, callbackUri } from './availability'
 import { clientFor } from './clients'
 import {
@@ -12,8 +13,8 @@ import {
   openGrant,
   sweepAbandoned,
 } from './grants'
-import { authorizeUrl, exchangeCode, revokeGrant, verifyProvider } from './oauth'
 import { currentEntry, stillMember } from './membership'
+import { authorizeUrl, exchangeCode, revokeGrant, verifyProvider } from './oauth'
 import { officialMcpProvider } from './providers'
 import { openOfficial, sealOfficial } from './seal'
 import {
@@ -27,7 +28,7 @@ import {
 } from './store'
 
 import type { FlowDeps, OfficialMcpConnectionView } from './grants'
-import type { OfficialMcpConnection, OfficialMcpGrant } from './store'
+import type { OfficialMcpConnection, OfficialMcpGrant, OfficialMcpPending } from './store'
 
 const PENDING_TTL_MS = 10 * 60_000
 const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
@@ -43,8 +44,9 @@ const metadataFailure = () =>
   )
 
 /**
- * Starts a sign-in for the person in this team. A newer start replaces an older one. A provider
- * that offers only a broad permission needs the person's explicit acceptance first.
+ * Starts a sign-in for the person in this team: another account, or one of theirs again. A newer
+ * start replaces an older one. A provider that offers only a broad permission needs the person's
+ * explicit acceptance first.
  */
 export async function startSignIn(
   input: {
@@ -53,6 +55,7 @@ export async function startSignIn(
     provider: string
     initiator: string
     acceptBroad?: boolean
+    target?: NonNullable<OfficialMcpPending['target']>
   },
   deps: FlowDeps = {},
 ): Promise<{ authorizeUrl: string; expiresAt: string }> {
@@ -72,6 +75,7 @@ export async function startSignIn(
   const membership = await currentEntry(input.teamId, input.userId)
 
   if (membership === null) throw notMember()
+  await checkStart({ ...input, provider }, input.target)
   const redirectUri = callbackUri(provider)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
@@ -106,6 +110,7 @@ export async function startSignIn(
     userId: input.userId,
     phase: 'authorizing',
     initiatorHash: sha256(input.initiator),
+    ...(input.target ? { target: input.target } : {}),
     membership,
     clientId,
     redirectUri,
@@ -203,7 +208,8 @@ export async function finishCallback(
 
 /**
  * The starting app claims the grant: the one-time code, the app instance proof, and the same
- * person and team are all needed. A reconnection never carries the old Bot permissions over.
+ * person and team are all needed. A new account is named after the provider, numbered when the
+ * name is taken; a reconnection keeps the account's name but never its old Bot permissions.
  */
 export async function completeSignIn(
   input: {
@@ -243,16 +249,22 @@ export async function completeSignIn(
     )
     throw notMember()
   }
-  await closeConnection(
-    { teamId: input.teamId, userId: input.userId, provider: provider.id },
-    deps.fetch,
-  )
+  const place = await placeSignIn({ ...input, provider }, pending.target)
+
+  if (!place) {
+    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
+      () => false,
+    )
+    throw tooMany()
+  }
+  if (place.replaced) await closeConnection({ _id: place.replaced._id }, deps.fetch)
   const _id = new ObjectId()
   const connection: OfficialMcpConnection = {
     _id,
     teamId: input.teamId,
     userId: input.userId,
     provider: provider.id,
+    name: place.name,
     membership: pending.membership,
     status: 'active',
     generation: 1,

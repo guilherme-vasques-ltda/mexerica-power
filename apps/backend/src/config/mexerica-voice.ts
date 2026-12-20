@@ -108,6 +108,12 @@ export type MexericaVoiceSettings = {
    * in it that is not such a pair is dropped, so a list with nothing valid is nobody, never everyone.
    */
   bergaActsFor?: readonly string[]
+  /**
+   * Shows each person their month of voice use on their own keys, its approximate cost at the
+   * providers' list prices, and an optional monthly cap. On by default; off, the apps show none of
+   * it and no cap is applied, as with a server that predates it.
+   */
+  cost?: boolean
 }
 
 const PAIR = /^[a-f0-9]{24}:[a-f0-9]{24}$/u
@@ -178,5 +184,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     bergaActs:
       enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', true),
     ...(listed ? { bergaActsFor: pairs(listed) } : {}),
+    cost: enabled && bool('MEXERICA_VOICE_COST', true),
   }
 }

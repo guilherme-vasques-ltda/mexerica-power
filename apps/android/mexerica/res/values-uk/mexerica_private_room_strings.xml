@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Приватна розмова</string>
+    <string name="mexerica_private_warning">Перед початком: ця розмова зберігається лише на ваших пристроях і комп’ютері Bot.</string>
+    <string name="mexerica_private_warning_body">При втраті всіх пристроїв і комп’ютера Bot історія не відновиться. Лише текст — без фото, файлів і реакцій.</string>
+    <string name="mexerica_private_understand">Зрозуміло</string>
+    <string name="mexerica_private_new">Нова приватна розмова</string>
+    <string name="mexerica_private_no_bot">Немає доступного Bot.</string>
+    <string name="mexerica_private_no_bot_device">Комп’ютера Bot ще немає в сейфі. Відкрийте там Mexerica і схваліть його.</string>
+    <string name="mexerica_private_approve_first">Спочатку схваліть цей пристрій у Mexerica Desktop (пристрої сейфа).</string>
+    <string name="mexerica_private_failed">Не вдалося виконати. Спробуйте ще раз.</string>
+    <string name="mexerica_private_message_hint">повідомлення</string>
+    <string name="mexerica_private_notification">Нове повідомлення</string>
+    <string name="mexerica_private_host_confirm_title">Підтвердіть комп’ютер Bot</string>
+    <string name="mexerica_private_host_confirm_body">Назва: %1$s\nID: %2$s\nВідбиток: %3$s\n\nПеревірте, що відбиток збігається з комп’ютером Bot.</string>
+    <string name="mexerica_private_host_confirm_use">Використовувати цей комп’ютер</string>
+    <string name="mexerica_private_host_pin_changed">Ключ комп’ютера Bot змінився. Нічого не надіслано. Перевірте пристрої сейфа.</string>
+    <string name="mexerica_private_host_ambiguous">Не вдалося безпечно визначити комп’ютер Bot. Нічого не надіслано.</string>
+</resources>

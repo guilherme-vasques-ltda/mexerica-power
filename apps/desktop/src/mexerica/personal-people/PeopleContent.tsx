@@ -3,7 +3,6 @@ import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
@@ -13,9 +12,10 @@ import { categoriesFor, categoryLabel, inCategory } from '../personal-areas/cate
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
 import { newOperation, peopleCall, peopleKeys } from './client'
+import { usePeopleEnrich } from './usePeopleEnrich'
 import { civilToday, normalized } from './dates'
 import { discardDraft, draftKey } from './drafts'
-import { blocked, failure, formatDay, initials, transient, upcoming } from './labels'
+import { blocked, failure, fieldsOf, initials, rowSummary, transient } from './labels'
 import { NewPersonModal } from './NewPersonModal'
 import { PeopleEmpty, PersonDetail } from './PersonDetail'
 import { PersonEditor } from './PersonEditor'
@@ -31,7 +31,14 @@ export function PeopleContent({
   teamName,
   offline,
   extras,
-}: Props & { people: Person[]; teamName?: string; offline: boolean; extras: boolean }) {
+  history = false,
+}: Props & {
+  people: Person[]
+  teamName?: string
+  offline: boolean
+  extras: boolean
+  history?: boolean
+}) {
   const today = civilToday()
   const [filter, setFilter] = useState('')
   const [category, setCategory] = useState('')
@@ -94,6 +101,7 @@ export function PeopleContent({
     }
   }
   const submit = (command: PeopleCommand) => send(newOperation(command))
+  const { enriching, enrichPerson, enrichDialog } = usePeopleEnrich(scope, offline, submit)
 
   function choose(id: string | undefined) {
     if (id === selected) return
@@ -154,7 +162,7 @@ export function PeopleContent({
         <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
           <Search className="size-3.5 text-tertiary" aria-hidden />
           <InputGroupInput
-            className="text-[12.5px]"
+            className="text-[12.5px] placeholder:text-tertiary"
             aria-label={t('Filter people')}
             placeholder={t('Filter people')}
             value={filter}
@@ -170,9 +178,6 @@ export function PeopleContent({
         />
         <ul className="personal-area-rows" aria-label={t('People')}>
           {shown.map((row) => {
-            const next = upcoming(row, today)
-            const group = categoryLabel('people', row.relation)
-
             return (
               <li key={row.id}>
                 <button
@@ -190,11 +195,7 @@ export function PeopleContent({
                   </i>
                   <span className="personal-area-row-text">
                     <span>{row.name}</span>
-                    <span>
-                      {[group, next && t('Next: {date}', { date: formatDay(next) })]
-                        .filter(Boolean)
-                        .join(' · ') || t('No dates yet')}
-                    </span>
+                    <span>{rowSummary(row, today)}</span>
                   </span>
                 </button>
               </li>
@@ -208,55 +209,60 @@ export function PeopleContent({
         </ul>
       </aside>
       <section className={`personal-area-sheet ${person ? '' : 'max-md:hidden'}`}>
-        {person ? (
+        {person && editing ? (
+          <div className="personal-area-detail">
+            <PersonEditor
+              key={person.id}
+              person={person}
+              categories={categories}
+              today={today}
+              scope={scope}
+              busy={apply.isPending || Boolean(pending)}
+              offline={offline}
+              extras={extras}
+              onDirty={markDirty}
+              onSave={(fields, baseRev) =>
+                submit({ kind: 'person.edit', id: person.id, baseRev, fields })
+              }
+              onSaved={() => {
+                dirty.current = false
+                setEditing(false)
+              }}
+              onDelete={async () => {
+                if (await submit({ kind: 'person.delete', id: person.id, baseRev: person.rev })) {
+                  discardDraft(draftKey(scope, person.id))
+                  dirty.current = false
+                  setEditing(false)
+                  setSelected(undefined)
+                }
+              }}
+              onBack={stopEditing}
+            />
+          </div>
+        ) : person ? (
           <PersonDetail
             key={person.id}
             person={person}
             today={today}
             initials={initials(person.name)}
+            teamId={scope.teamId}
+            categories={categories}
+            writable={!offline}
+            history={history && !offline}
+            busy={apply.isPending || Boolean(pending)}
             onEdit={() => setEditing(true)}
+            onEnrich={offline || !extras ? undefined : () => void enrichPerson(person)}
+            enriching={enriching || apply.isPending}
+            onChange={(patch) => {
+              const fields = { ...fieldsOf(person), ...patch }
+
+              return submit({ kind: 'person.edit', id: person.id, baseRev: person.rev, fields })
+            }}
           />
         ) : (
           <PeopleEmpty none={people.length === 0} offline={offline} onAdd={() => setAdding(true)} />
         )}
       </section>
-      <Modal
-        open={Boolean(person && editing)}
-        title={person ? t('Edit {name}', { name: person.name }) : t('People')}
-        titleHidden
-        width={680}
-        onClose={stopEditing}
-      >
-        {person && editing && (
-          <PersonEditor
-            key={person.id}
-            person={person}
-            categories={categories}
-            today={today}
-            scope={scope}
-            busy={apply.isPending || Boolean(pending)}
-            offline={offline}
-            extras={extras}
-            onDirty={markDirty}
-            onSave={(fields, baseRev) =>
-              submit({ kind: 'person.edit', id: person.id, baseRev, fields })
-            }
-            onSaved={() => {
-              dirty.current = false
-              setEditing(false)
-            }}
-            onDelete={async () => {
-              if (await submit({ kind: 'person.delete', id: person.id, baseRev: person.rev })) {
-                discardDraft(draftKey(scope, person.id))
-                dirty.current = false
-                setEditing(false)
-                setSelected(undefined)
-              }
-            }}
-            onBack={stopEditing}
-          />
-        )}
-      </Modal>
       {adding && (
         <NewPersonModal
           categories={categories}
@@ -273,6 +279,7 @@ export function PeopleContent({
           onClose={() => setAdding(false)}
         />
       )}
+      {enrichDialog}
       <ConfirmDialog
         open={leaving}
         title={t('Discard changes?')}

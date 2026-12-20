@@ -1,3 +1,5 @@
+import { delegationGuideRequest } from '../delegation-guide/contract.ts'
+
 import { directorRequest } from './director/request-director.ts'
 import { autopilotRequest } from './request-autopilot.ts'
 import { AUTONOMY_ID, isMinute } from './types.ts'
@@ -151,6 +153,8 @@ const HANDLERS: {
   directorAddLesson: directorRequest,
   directorEditLesson: directorRequest,
   directorRemoveLesson: directorRequest,
+  delegationGuide: delegationGuideRequest,
+  setDelegationGuide: delegationGuideRequest,
 }
 
 /** Main's only way from an operation to an authenticated route; anything else throws. */

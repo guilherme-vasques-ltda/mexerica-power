@@ -135,7 +135,7 @@
     <string name="chat_upload_cancel">Batalkan unggahan</string>
     <string name="chat_upload_retry">Coba lagi pesan lampiran</string>
     <string name="chat_upload_remove">Hapus pesan lampiran</string>
-    <string name="chat_computers_and_runtimes">Komputer dan runtime</string>
+    <string name="chat_computers_and_runtimes">Komputer &amp; AI</string>
     <string name="chat_agent_fallback_title">Tugas</string>
     <string name="chat_memory_updated">Memori diperbarui</string>
     <string name="chat_reasoning_thinking">Berpikir…</string>

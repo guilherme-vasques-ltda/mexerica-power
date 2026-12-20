@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Oñemoĩve pe catálogo-gui</string>
+    <string name="mexerica_catalog_empty">Embojoaju ambue servicio nde cuenta tee ndive. Eheja peteĩteĩ Bot Bot detalle-pe.</string>
+    <string name="mexerica_catalog_each_starts_empty">Káda joaju oñepyrũ ndojehejáigui Bot. Eheja chupe por Bot umi Bot detalle-pe.</string>
+    <string name="mexerica_catalog_reconnect_required">Oñeikotevẽ oñembojoaju jey</string>
+    <string name="mexerica_catalog_reconnect">Oñembojoaju jey</string>
+    <string name="mexerica_catalog_rename">Embohéra jey</string>
+    <string name="mexerica_catalog_remove">Ojepe’a</string>
+    <string name="mexerica_catalog_save">Oñongatu</string>
+    <string name="mexerica_catalog_only_me">Che añoite</string>
+    <string name="mexerica_catalog_project_confirmed">Proyecto omoañete</string>
+    <string name="mexerica_catalog_remove_title">¿Oipe’a ko joaju?</string>
+    <string name="mexerica_catalog_remove_body">Bots operde jeike %1$s-pe upepete, ha pe cuenta oñembogue servicio-pe.</string>
+    <string name="mexerica_catalog_remove_failed">Ndaikatúi ojeipe’a pe joaju</string>
+    <string name="mexerica_catalog_remove_changed">Joaju oñemoambue; rysýi ojehupi jey. Eha’ã jey.</string>
+    <string name="mexerica_catalog_stays_private">Cuenta ojeguerúva conexión directa Google-gui: opyta nendive añoite.</string>
+    <string name="mexerica_catalog_rename_title">Embohéra jey joaju</string>
+    <string name="mexerica_catalog_rename_hint">Eheja nandi eipuru hag̃ua téra automático peteĩ papapy reheve.</string>
+    <string name="mexerica_catalog_rename_taken">Ko téra ojeporúma.</string>
+    <string name="mexerica_catalog_rename_invalid">Eipuru peteĩ téra 1 guive 64 tai peve.</string>
+    <string name="mexerica_catalog_rename_stale">Ko joaju oñemoambue upe aja. Eñeha’ã jey.</string>
+    <string name="mexerica_catalog_connected">%1$s ojoaju</string>
+    <string name="mexerica_catalog_cancelled">Oñembogue pe conexión.</string>
+    <string name="mexerica_catalog_search">Umi servicio jeheka rehegua</string>
+    <string name="mexerica_catalog_sign_in_note">Reike pe servicio página-pe; Mexerica araka’eve ndohechái ne ñe’ẽñemi. Umi joaju pyahu oñepyrũ ndojehejáigui Bot.</string>
+    <string name="mexerica_catalog_connect">Oñembojoaju</string>
+    <string name="mexerica_catalog_show_more">Ehechaukave</string>
+    <string name="mexerica_catalog_none_found">Ndaipóri servicio ojoajúva ko jeheka rehe.</string>
+    <string name="mexerica_catalog_needs_preparation">Umi servicio oikotevẽva nde clave térã peteĩ ñembosako’i peteĩ jey rehegua mávapa omomba’apóva ko servidor ndaikatúi gueteri oñembojoaju.</string>
+    <string name="mexerica_catalog_auth_sign_in">Ombojoaju jeike ndive</string>
+    <string name="mexerica_catalog_auth_key">Ombojoaju nde llave ndive</string>
+    <string name="mexerica_catalog_auth_setup">Oikotevẽ ñembosako’i</string>
+    <string name="mexerica_catalog_other_account_body">Pe cuenta ou jeyva’ekue ndaha’éi pe rembojoaju jeyva’ekue. ¿Emoĩve peteĩ joaju pyahu ramo?</string>
+    <string name="mexerica_catalog_my_connections">Che catálogo joajukuéra</string>
+    <string name="mexerica_catalog_rename_failed">Ndaikatúi oñemoambue joaju réra</string>
+    <string name="mexerica_catalog_waiting">Emohu’ã jeike servicio roguépe. Ko pantalla oku’éta opa vove.</string>
+    <string name="mexerica_catalog_load_failed">Ndaikatúi ojehupi catálogo.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dock_new_tab">Pestaña pyahu</string>
+    <string name="chat_dock_recent">Nda’aréi ojejapóva</string>
+    <string name="chat_dock_workspace">Mba’apoha renda</string>
+    <string name="chat_dock_browser">Navegador rehegua</string>
+    <string name="chat_dock_files">Archivo-kuéra</string>
+    <string name="chat_dock_local_terminal">Terminal local rehegua</string>
+    <string name="chat_dock_runtime_terminal">Terminal tembipururã AI rehegua</string>
+    <string name="chat_dock_architecture">Arquitectura rehegua</string>
+    <string name="chat_dock_designs">Diseños rehegua</string>
+    <string name="chat_dock_dashboards">Umi cuadro de mando</string>
+    <string name="chat_dock_monitoring">Monitoreo rehegua</string>
+    <string name="chat_dock_opened_on_mac">%1$s ojepe’a ne Mac-pe.</string>
+    <string name="chat_dock_favorites">Umi mba’e ojehayhuvéva</string>
+    <string name="chat_dock_search_destinations">Eheka umi destino térã tembiasakue</string>
+    <string name="chat_dock_search_for">Eheka “%1$s”</string>
+</resources>

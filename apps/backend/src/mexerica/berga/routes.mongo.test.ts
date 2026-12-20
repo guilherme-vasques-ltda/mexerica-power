@@ -369,6 +369,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilotRules: 1,
       director: 1,
       directorLessons: 1,
+      delegationGuide: 1,
     }
 
     expect(ready.headers.get('cache-control')).toBe('private, no-store')

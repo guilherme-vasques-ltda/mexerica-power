@@ -46,10 +46,13 @@ export const actsForPerson = (ctx: McpCallContext) =>
   Boolean(ctx.agentRun) ||
   (ctx.cliToken?.principal.kind === 'agent' && !ctx.cliToken.principal.botSessionId)
 
+const refuseMeetingTranscripts: ToolHandler = async () =>
+  toolError('Meeting transcripts can only be read with a person token, not a task or agent token.')
+
 /**
  * As over REST, such an agent answers none of its person's questions or tool
- * approvals and leaves Full Access and a session's credentials to them, also on
- * a session it starts; the rest it does as they would.
+ * approvals and leaves Full Access, a session's credentials, and meeting transcripts
+ * to them, also on a session it starts; the rest it does as they would.
  */
 export function agentTools(tools: Record<string, ToolHandler>): Record<string, ToolHandler> {
   const { nuphos_ask: ask, nuphos_update_session: update } = tools as Record<
@@ -74,6 +77,9 @@ export function agentTools(tools: Record<string, ToolHandler>): Record<string, T
         ? toolError('Only its person changes Full Access, not a task or agent token.')
         : update(args),
     nuphos_update_credentials: refuseSessionCredentials,
+    nuphos_list_meetings: refuseMeetingTranscripts,
+    nuphos_get_meeting: refuseMeetingTranscripts,
+    nuphos_get_meeting_transcript: refuseMeetingTranscripts,
   }
 }
 

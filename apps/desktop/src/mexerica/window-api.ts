@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
+import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
+import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
-import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
-import type { ComputerWaitWindowApi } from './computer-wait/window-api'
-import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
-import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
+import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
@@ -15,9 +15,9 @@ import type {
   SettingProposal,
 } from './chat-settings/contract'
 import type { ChatPreviewsWindowApi } from './chat-ui/window-api'
-import type { CatalogWindowApi } from './composio/window-bridge'
-import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { CatalogWindowApi } from './composio/window-bridge'
+import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
@@ -37,35 +37,37 @@ import type {
   ThisMac,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
-import type { StorageWindowApi } from './files/window-api'
 import type { DraftWindowApi } from './files/attachment-upload'
+import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
-import type { PersonalAreasWindowApi } from './areas/window-api'
 import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
-import type { ProjectOperation, ProjectResponse } from './projects/contract'
+import type { ProjectResponse } from './projects/contract'
+import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
+import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type { SkillLinksWindowApi } from './skill-links/window-api'
-import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type {
   SkillPack,
   SkillPackPreview,
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
-import type { PlanRequest } from './task-plan/contract'
-import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
+import type { PlanRequest } from './task-plan/contract'
+import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { VoiceCostWindowApi } from './voice/cost-window-api'
 import type { SpeechToText } from './voice/dictation-offer'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -87,6 +89,7 @@ export type MexericaWindowApi = SealedWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
   AudioToolsWindowApi &
+  VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
   SupportWindowApi & {
@@ -221,7 +224,11 @@ type MexericaBridge = AiBridge & {
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
-  mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
+  mexericaProjects(teamId: string, op: AnyProjectOperation): Promise<ProjectResponse>
+  mexericaSaveDeliverablesZip(
+    defaultPath: string,
+    bytes: Uint8Array,
+  ): Promise<{ saved: boolean; path?: string }>
   mexericaTaskPlan: PlanRequest
   mexericaSharedTaskEpoch: () => Promise<number | null>
   onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
