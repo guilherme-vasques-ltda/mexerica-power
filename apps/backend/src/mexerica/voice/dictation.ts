@@ -17,7 +17,14 @@ export const dictationProvider = (value: string): value is DictationProvider =>
   DICTATION_PROVIDERS.some((provider) => provider === value)
 
 /** The version of the notice about Meta a person accepts before their first Muse dictation. */
-export const MUSE_TERMS_VERSION = 1
+export const MUSE_TERMS_VERSION = 2
+
+export const dictationUnavailable = () =>
+  new AppError(
+    409,
+    'voice_dictation_provider_unavailable',
+    'This provider is not offered for dictation on this server',
+  )
 
 /** Muse takes at most ten minutes of audio per request. */
 export const MUSE_MAX_SECONDS = 600

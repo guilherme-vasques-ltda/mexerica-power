@@ -182,7 +182,12 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
         const key = await connection.key()
 
         if (!key) throw geminiFailure()
-        const contents: Contents = [{ role: 'user', parts: [{ text: request.prompt }] }]
+        const contents: Contents = (request.history ?? []).map(({ role, text }) => ({
+          role: role === 'user' ? 'user' : 'model',
+          parts: [{ text }],
+        }))
+
+        contents.push({ role: 'user', parts: [{ text: request.prompt }] })
         const seen = new Set<string>()
         const visible: string[] = []
         const checkKey = async () => {

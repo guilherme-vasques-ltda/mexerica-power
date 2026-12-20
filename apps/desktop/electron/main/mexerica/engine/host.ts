@@ -14,7 +14,8 @@ import {
 } from './bindings.ts'
 import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
-import { nativeProviderAdapter } from './native-provider-selection.ts'
+import { runNativeConversation } from './native-conversation.ts'
+import { nativeTrial } from './native-trial.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { inspectWorker } from './turn.ts'
@@ -23,6 +24,7 @@ import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
 import type { NativeProviderSource } from './native-provider-selection.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
+import type { NativeTrial } from './native-trial.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
@@ -238,56 +240,31 @@ export class EngineHost {
     await this.execute(id, turn, adapter)
   }
 
+  async nativeToolTest(request: NativeTrial) {
+    const source = this.options.nativeProviders
+
+    if (!source?.record) return 'route'
+    const { instanceId, model, conversation } = request
+    const turn = { model, conversation, prompt: '', text: () => undefined }
+    const ready = await this.ready(instanceId, turn)
+
+    return nativeTrial(source, ready, request, () => readBinding(this.options.keys, ready.account))
+  }
+
   private async execute(id: string, turn: Turn, adapter?: NativeToolAdapter) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
     const ready = await this.ready(id, turn)
+    const run = (request: Turn, selected?: NativeToolAdapter) =>
+      executeTurn(ready, request, {
+        adapter: selected,
+        currentBinding: () => readBinding(this.options.keys, ready.account),
+        monitorAccount: () => this.options.monitorAccount?.(),
+      })
 
-    return executeTurn(ready, turn, {
-      adapter: adapter ?? (await this.nativeAdapter(id, turn, ready)),
-      currentBinding: () => readBinding(this.options.keys, ready.account),
-      monitorAccount: () => this.options.monitorAccount?.(),
-    })
-  }
-
-  private async nativeAdapter(
-    id: string,
-    turn: Turn,
-    ready: Awaited<ReturnType<EngineHost['ready']>>,
-  ) {
-    const source = this.options.nativeProviders
-    const { binding, connection, identity, session, check } = ready
-    const { access, conversation } = turn
-
-    if (session.nativeTurns.has(conversation)) throw unavailable()
-    if (
-      !source?.observe ||
-      access?.instanceId !== id ||
-      turn.revision !== binding.revision ||
-      binding.kind !== undefined
-    )
-      return
-    if (session.histories.has(JSON.stringify([binding.revision, conversation]))) return
-    const adapter = await nativeProviderAdapter(source, {
-      id,
-      identity,
-      revision: binding.revision,
-      connection,
-      turn: { ...turn, access },
-      tools: turn.tools ?? ready.tools,
-      check,
-    })
-
-    if (!adapter) return
-
-    return {
-      ...adapter,
-      run: async (input) => {
-        if (session.nativeTurns.has(conversation)) throw unavailable()
-        session.nativeTurns.add(conversation)
-        await adapter.run(input)
-      },
-    } satisfies NativeToolAdapter
+    return adapter
+      ? run(turn, adapter)
+      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run)
   }
 
   close() {

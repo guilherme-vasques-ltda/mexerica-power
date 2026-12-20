@@ -164,6 +164,52 @@ describe.skipIf(!database)('the deliverables tool in Mongo', () => {
     ).toEqual([author, author])
   })
 
+  test('a version saved through the Bot is the sender’s, and a Viewer saves none', async () => {
+    const own = await made()
+    const ctx = await bot(own._id)
+    const roles: Record<string, NuphosTeamRole> = {
+      [ana]: 'EDITOR',
+      [bia]: 'EDITOR',
+      vera: 'VIEWER',
+    }
+    const as = async (userId: string, args: Record<string, unknown>) => {
+      const turn = { ...ctx, userId }
+      const handler = (
+        await projectDeliverablesToolModule(turn, {
+          enabled: () => true,
+          audience: () => Promise.resolve('team'),
+          role: (id) => Promise.resolve(roles[id] ?? null),
+        })
+      ).handlers(turn)[DELIVERABLES_TOOL]
+
+      if (!handler) throw new Error('tool missing')
+
+      return handler(args)
+    }
+
+    expect(
+      (await as(bia, { action: 'create', kind: 'plan', title: 'Da Bia' })).isError,
+    ).toBeUndefined()
+    const row = await deliverables().findOne({ teamId: team, title: 'Da Bia' })
+
+    expect(row?.source).toMatchObject({ by: 'bot', userId: bia })
+    expect(
+      (await as(bia, { action: 'update', id: row?._id, expectedRevision: 1, content: 'v2' }))
+        .isError,
+    ).toBeUndefined()
+    const update = { action: 'update', id: row?._id, expectedRevision: 2, content: 'v3' }
+
+    expect((await as('vera', update)).isError).toBe(true)
+    expect((await as('vera', { action: 'create', kind: 'plan', title: 'Da Vera' })).isError).toBe(
+      true,
+    )
+    const versions = await deliverableVersions().find({ deliverableId: row?._id }).toArray()
+
+    expect(versions.map((version) => version.author.userId)).toEqual([bia, bia])
+    expect(await deliverables().findOne({ _id: row?._id })).toMatchObject({ content: 'v2' })
+    expect(await deliverables().countDocuments({ teamId: team, title: 'Da Vera' })).toBe(0)
+  })
+
   test('a Bot others talk to in a project not everyone sees gets no tool', async () => {
     const hidden = await made({ visibility: 'members', memberIds: [ana] })
     const shared = await bot(hidden._id, { participantIds: [bia] })

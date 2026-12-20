@@ -26,7 +26,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
-        hangUp()
+        hangUp(.disconnected)
         interface = nil
     }
 
@@ -93,7 +93,9 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         #endif
         // The list may be older than the iPhone's account: a row of another sign-in calls nobody.
         let active = preview ? nil : CarPlayAccount.current()
+        let attempt = active.map { CarPlayDiagnostics.begin(for: $0.token) }
         guard preview || CarPlayGate.mayCall(row, listed: account?.signIn, active: active?.signIn) else {
+            attempt?.finish(.failed(.signedOut))
             account = nil
             show(CarPlayList(), empty: active == nil ? CarPlayFailure.signedOut.words : nil)
             Task { await reload() }
@@ -119,15 +121,17 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             return CarPlayPreview.play { [weak self] state in self?.changed(state, nil) }
         }
         #endif
-        guard let account else { return }
-        let call = CarPlayCall(account: account, row: row) { [weak self] state, failure in self?.changed(state, failure) }
+        guard let account, let attempt else { return }
+        let call = CarPlayCall(account: account, row: row, attempt: attempt) { [weak self] state, failure in self?.changed(state, failure) }
         self.call = call
         Task {
             // No call without the screen that ends it: the microphone opens only once it is shown.
             let presented = try? await interface.presentTemplate(voice, animated: true)
             guard CarPlayGate.mayOpenAudio(presented: presented, connected: self.interface === interface,
                                            sameCall: self.call === call && self.voice === voice) else {
-                if self.call === call { hangUp() }
+                if self.call === call {
+                    hangUp(presented == true ? .hangUp : .screenUnavailable)
+                }
                 return
             }
             call.start()
@@ -161,8 +165,8 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         _ = try? await interface.presentTemplate(CPAlertTemplate(titleVariants: [failure.words], actions: [ok]), animated: true)
     }
 
-    private func hangUp() {
-        call?.end()
+    private func hangUp(_ exit: CarPlayCall.Exit = .hangUp) {
+        call?.end(exit)
         call = nil
         voice = nil
     }

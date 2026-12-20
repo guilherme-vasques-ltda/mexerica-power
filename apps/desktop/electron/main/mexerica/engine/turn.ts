@@ -12,6 +12,7 @@ import { expectedSettings } from './policy.ts'
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { UsageEvent } from '../resource-monitor/worker.ts'
 import type { ManagedGrant } from './managed.ts'
+import type { NativeMessage } from './native-transcript.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
 
@@ -30,6 +31,8 @@ export type Turn = {
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
+  history?: readonly NativeMessage[]
+  postedText?: () => readonly string[]
   onModelCall?: (call: ModelCallUsage) => void
   signal?: AbortSignal
   monitorStop?: () => void
@@ -38,6 +41,7 @@ export type Turn = {
     team: string
     chat: string
     instanceId: string
+    sessionEpoch?: string
     token: () => string
     cancel: () => void
   }

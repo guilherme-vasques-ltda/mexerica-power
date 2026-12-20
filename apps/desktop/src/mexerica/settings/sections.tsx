@@ -172,6 +172,12 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
           </div>
         ))}
         <div className={ROW}>
+          <span className="text-[13px] text-main">{t('About Mexerica')}</span>
+          <Button size="sm" variant="secondary" onClick={help.openAbout}>
+            {t('Open')}
+          </Button>
+        </div>
+        <div className={ROW}>
           <span className="text-[13px] text-main">{t('Full changelog')}</span>
           <Button
             size="sm"

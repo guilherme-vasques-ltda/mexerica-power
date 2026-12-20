@@ -7,6 +7,8 @@ import { MODEL_PROFILE_SCHEMA_VERSION } from '../../../../shared/mexerica/model-
 import { createGoogleAccess } from '../google-access.ts'
 
 import { frame, stream } from './gemini-native-fixtures.ts'
+import { originalChatTool } from './chat-tools.ts'
+import { nativeObservations } from './native-observations.ts'
 import { setup } from './test-host.ts'
 import { connect, message, metadata } from './test-transport.ts'
 
@@ -122,17 +124,20 @@ async function fixture(
     baseUrl?: string
     card?: 'other'
     revoke?: boolean
+    voluntary?: boolean
+    invalidSample?: boolean
   } = {},
 ) {
   let evidenceMode = options.mode
   let termsRevision = 'fixture-terms'
+  const observations = nativeObservations()
   const source: NativeProviderSource = {
     card: (id) => catalog.current()?.profiles.find((row) => row.instanceId === id && row.ready),
-    observe: (context, identity) => fixtureEvidence(context, identity, termsRevision, evidenceMode),
-    authorize: (_context, definition) =>
-      ['channel_read', 'channel_post', 'request_user_decision', 'update_self'].includes(
-        definition.name,
-      ),
+    observe: options.voluntary
+      ? observations.observe
+      : (context, identity) => fixtureEvidence(context, identity, termsRevision, evidenceMode),
+    record: observations.record,
+    authorize: (_context, _definition, _key, tool) => originalChatTool(tool),
     approval:
       options.mode === 'no-approval'
         ? undefined
@@ -158,6 +163,7 @@ async function fixture(
   }
   const key = randomUUID()
   const posts: Record<string, unknown>[] = []
+  const samples: Record<string, unknown>[] = []
   const toolRequests: unknown[] = []
   const meta = metadata({ NUPHOS_TOKEN: randomUUID() })
   const transport = engineTransport(host)
@@ -216,8 +222,53 @@ async function fixture(
       return Response.json({
         jsonrpc: '2.0',
         id: 1,
-        result: { content: [{ type: 'text', text: 'posted' }] },
+        result: { content: [{ type: 'text', text: '{"posted":true}' }] },
       })
+    }
+    const sample = /\btest-ok-([a-f0-9]{16})\b/u.exec(JSON.stringify(body))
+
+    if (sample) {
+      samples.push(body)
+      const text = options.invalidSample ? 'wrong' : sample[0]
+      const args = { code: sample[1] }
+
+      if (route.card === 'xai') {
+        assert.equal(url, `${grok.baseUrl}/responses`)
+        assert.equal(headers.get('authorization'), `Bearer ${key}`)
+        assert.equal(body.store, false)
+
+        return Response.json({
+          model: route.model,
+          status: 'completed',
+          output: [
+            { type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] },
+            {
+              type: 'function_call',
+              call_id: 'synthetic',
+              name: 'confirm_sample',
+              arguments: JSON.stringify(args),
+            },
+          ],
+        })
+      }
+      assert.equal(
+        url,
+        `https://generativelanguage.googleapis.com/v1beta/models/${google.model}:streamGenerateContent?alt=sse`,
+      )
+      assert.equal(headers.get('x-goog-api-key'), key)
+
+      return stream(
+        frame(
+          [
+            { text },
+            {
+              functionCall: { name: 'confirm_sample', args },
+              thoughtSignature: 'fixture-signature',
+            },
+          ],
+          true,
+        ),
+      )
     }
     posts.push(body)
     const call = posts.length === 1 || options.repeat === true
@@ -255,12 +306,41 @@ async function fixture(
   const { sessionId } = await client.get('session/new', { _meta: meta })
 
   assert.equal(typeof sessionId, 'string')
-  const prompt = () => client.call('session/prompt', message(String(sessionId), 'prompt', meta))
+  const prompt = (value = 'prompt') =>
+    client.call('session/prompt', message(String(sessionId), value, meta))
+  const anotherPrompt = async (value: string) => {
+    const other = await client.get('session/new', { _meta: meta })
+
+    assert.equal(typeof other.sessionId, 'string')
+
+    return client.call('session/prompt', message(String(other.sessionId), value, meta))
+  }
   const text = () => client.updates.flatMap(({ params }) => params.update?.content?.text ?? [])
   const usage = () =>
     client.updates.flatMap(({ params }) => (params.update?.usage ? [params.update.usage] : []))
 
-  return { prompt, text, usage, posts, toolRequests }
+  const prove = async (confirmed: boolean) => {
+    const target = await transport.nativeTestTarget(id, 'team', 'bot', route.model)
+
+    assert.ok(target)
+
+    return host.nativeToolTest({
+      ...target,
+      instanceId: id,
+      team: 'team',
+      chat: 'bot',
+      model: route.model,
+      signal: new AbortController().signal,
+      confirm: async (model, address) => {
+        assert.equal(model, route.model)
+        assert.equal(address, new URL(route.baseUrl).host)
+
+        return confirmed
+      },
+    })
+  }
+
+  return { prompt, anotherPrompt, text, usage, prove, posts, samples, toolRequests }
 }
 
 test('real ACP prompts select the native adapter and run an authorized app tool once', async (t) => {
@@ -293,9 +373,50 @@ test('real ACP prompts select the native adapter and run an authorized app tool 
           assert.equal(call.pricingContext, undefined)
         }
       }
-      assert.ok((await f.prompt()).error)
+      assert.deepEqual((await f.prompt('follow up')).result, { stopReason: 'end_turn' })
+      assert.equal(f.posts.length, 3)
+      assert.equal(f.toolRequests.length, 1)
+      const followup = f.posts[2]
+      const history = route.card === 'xai' ? followup.input : followup.contents
+
+      assert.ok(Array.isArray(history))
+      assert.equal(history.length, 3)
+      assert.match(JSON.stringify(history[0]), /prompt/u)
+      assert.match(JSON.stringify(history[1]), /"answer"/u)
+      assert.match(JSON.stringify(history[2]), /follow up/u)
+    })
+})
+
+test('voluntary native tests admit only a verified response and do not run a tool', async (t) => {
+  for (const route of [grok, google])
+    await t.test(route.card, async (child) => {
+      const f = await fixture(child, route, { voluntary: true })
+
+      assert.equal(await f.prove(false), 'cancelled')
+      assert.equal(f.samples.length, 0)
+      assert.deepEqual((await f.prompt('before opt-in')).result, { stopReason: 'end_turn' })
+      assert.equal(f.posts.length, 0)
+      assert.equal(await f.prove(true), 'ok')
+      assert.equal(f.samples.length, 1)
+      assert.equal(f.toolRequests.length, 0)
+      assert.doesNotMatch(JSON.stringify(f.samples), /before opt-in/u)
+      assert.deepEqual((await f.anotherPrompt('another session')).result, {
+        stopReason: 'end_turn',
+      })
+      assert.equal(f.posts.length, 0)
+      assert.deepEqual((await f.prompt('after opt-in')).result, { stopReason: 'end_turn' })
+      assert.match(JSON.stringify(f.posts[0]), /before opt-in/u)
+      assert.doesNotMatch(JSON.stringify(f.posts[0]), /another session/u)
       assert.equal(f.posts.length, 2)
       assert.equal(f.toolRequests.length, 1)
+
+      const bad = await fixture(child, route, { voluntary: true, invalidSample: true })
+
+      assert.equal(await bad.prove(true), 'unsupported')
+      assert.equal(bad.samples.length, 1)
+      assert.deepEqual((await bad.prompt()).result, { stopReason: 'end_turn' })
+      assert.equal(bad.posts.length, 0)
+      assert.equal(bad.toolRequests.length, 0)
     })
 })
 
