@@ -1,4 +1,5 @@
 import { readBinding, unavailable } from './bindings.ts'
+import { bindingChatVeto } from './chat-model.ts'
 import {
   chooseVisibility,
   initialModels,
@@ -29,12 +30,20 @@ function preferences(folder: string, binding: Binding) {
   return readModelVisibility(folder, initialModels(binding))
 }
 
-export function advertisedModels(folder: string, binding: Binding) {
+export function advertisedModels(
+  folder: string,
+  binding: Binding,
+  { owner, legacy, list }: { owner: string; legacy?: EngineCards; list?: boolean },
+) {
   let models: string[]
 
   try {
+    const veto = bindingChatVeto(binding, { cards: legacy }, owner)
+
+    if (!list) return veto(binding.model) ? [] : undefined
     models =
       binding.kind === 'vault' ? [binding.model] : visibleModels(preferences(folder, binding))
+    models = models.filter((id) => !veto(id))
   } catch {
     return []
   }

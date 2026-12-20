@@ -4,10 +4,19 @@ import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
 import { Field } from './ConnectAiParts'
+import { ConnectionCapabilities } from './ConnectionCapabilities'
 import { SearchableModelSelect } from './SearchableModelSelect'
 import { StatusLine } from './StatusLine'
 
 import type { useConnectionChecks } from './verifyKey'
+
+function manualHint(results: ReturnType<typeof useConnectionChecks>['results']) {
+  if (results.list === 'restricted')
+    return t('This key cannot list models. Enter the name of a model your key allows.')
+  if (results.models) return t('The provider returned no models. Enter a model name or try again.')
+
+  return t('Leave it empty to use the models the AI lists.')
+}
 
 export function ConnectionChecks({
   checks,
@@ -30,9 +39,9 @@ export function ConnectionChecks({
   saving: boolean
   blocked?: boolean
 }) {
-  const { results, ready, check, busy, selected, usable, protocol, setCustom } = checks
+  const { results, ready, check, busy, selected, toolsAllowed, protocol, setCustom } = checks
   const disabled = busy || saving || blocked
-  const listed = results.models ?? []
+  const listed = checks.listed
   const change = (value: string) => {
     checks.clearTool()
     choose(value)
@@ -84,7 +93,13 @@ export function ConnectionChecks({
         name={name}
         success={t('{count} models listed by {name}.', { count: listed.length, name })}
       />
-      <StatusLine status={results.key} name={name} success={t('Key accepted')} />
+      <StatusLine
+        status={
+          results.key === 'restricted' && results.list === 'restricted' ? undefined : results.key
+        }
+        name={name}
+        success={t('Key accepted')}
+      />
       {fixedModel && (
         <div className="text-xs text-secondary">
           {t('Model')}: {fixedModel}
@@ -101,14 +116,7 @@ export function ConnectionChecks({
         </Field>
       )}
       {!fixedModel && !listed.length && (other || results.models) && (
-        <Field
-          label={t('Model (optional)')}
-          hint={
-            results.models
-              ? t('The provider returned no models. Enter a model name or try again.')
-              : t('Leave it empty to use the models the AI lists.')
-          }
-        >
+        <Field label={t('Model (optional)')} hint={manualHint(results)}>
           <input
             spellCheck={false}
             disabled={disabled}
@@ -123,7 +131,7 @@ export function ConnectionChecks({
         type="button"
         size="sm"
         variant="neutral"
-        disabled={!ready || disabled || !usable || !fixedVisible || results.key === 'key'}
+        disabled={!ready || disabled || !toolsAllowed || !fixedVisible || results.key === 'key'}
         onClick={() => void check('tools')}
       >
         {t('Test tools')}
@@ -133,6 +141,7 @@ export function ConnectionChecks({
         name={name}
         success={t('The model requested the test tool. No tool was run.')}
       />
+      <ConnectionCapabilities summary={checks.summary} model={fixedModel ?? checks.shownModel} />
     </div>
   )
 }

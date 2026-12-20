@@ -94,6 +94,7 @@ export function chatTurn(
   if (scope !== session.scope) throw unavailable()
   if (attachments && (!Array.isArray(params.prompt) || params.prompt.length !== 1))
     throw unavailable()
+  runtime.checkChatModel(model)
 
   const prompt = promptText(params.prompt)
   const { identity, revision, check } = runtime

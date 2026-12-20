@@ -1,6 +1,7 @@
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
+import { bindingChatVeto, ChatModelIncompatible } from './chat-model.ts'
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
 
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
@@ -149,6 +150,8 @@ export async function resolveBinding(
   if (turn && isManaged(stored) !== Boolean(turn.grant)) throw unavailable()
   const model = turn?.model ?? stored.model
 
+  if (turn && bindingChatVeto(stored, sources, identity.owner)(model))
+    throw new ChatModelIncompatible()
   if (
     model !== stored.model &&
     (!folder ||
@@ -204,10 +207,11 @@ export function runtimeBinding(
       toolCalls: Map<string, Set<string>>
     }
   },
-  modelList?: () => boolean,
+  sources: Pick<Sources, 'modelList' | 'cards' | 'vault'>,
 ) {
   const { model, revision } = binding
   const historyId = (name: string) => JSON.stringify([revision, name])
+  const chatVeto = () => bindingChatVeto(binding, sources, identity.owner)
 
   return {
     identity,
@@ -215,16 +219,25 @@ export function runtimeBinding(
     model,
     revision,
     managed: isManaged(binding),
+    checkChatModel: (selected: string) => {
+      check()
+      if (chatVeto()(selected)) throw new ChatModelIncompatible()
+    },
     readModels: () => {
       check()
-      if (!modelList?.()) return { available: [model], visible: [model] }
-      const initial = initialModels(binding)
 
-      if (binding.kind === 'vault') return { available: initial, visible: initial }
       try {
+        const veto = chatVeto()
+
+        if (!sources.modelList?.() || binding.kind === 'vault')
+          return { available: [model], visible: veto(model) ? [] : [model] }
+        const initial = initialModels(binding)
         const state = readModelVisibility(folder, initial)
 
-        return { available: state.available, visible: visibleModels(state) }
+        return {
+          available: state.available,
+          visible: visibleModels(state).filter((id) => !veto(id)),
+        }
       } catch {
         return { available: [model], visible: [] }
       }
