@@ -11,15 +11,15 @@
     <string name="computer_notifications_load_failed">Não foi possível carregar os computadores.</string>
     <string name="computer_access_title">Acesso ao computador</string>
     <string name="computer_access_intro_title">O que o bot pode fazer sem perguntar</string>
-    <string name="computer_access_intro">Ligado por predefinição no seu próprio computador, desligado num computador de equipa. O que você ligar aqui, o bot faz sozinho enquanto está fora; o que estiver desligado pede a você no chat primeiro, e nada roda sem a sua resposta.</string>
-    <string name="computer_access_empty">Nenhum computador que você gerencia nesta equipa.</string>
-    <string name="computer_access_help">Enquanto você segura a ecrã de um computador pelo telemóvel, o bot pausa. Parar uma conversa corta o acesso dele nesse computador na hora.</string>
-    <string name="computer_access_screen">Ver a ecrã</string>
-    <string name="computer_access_screen_body">O bot pode ver o que está nesta ecrã e ler as janelas. As capturas de ecrã podem levar o que está na ecrã de volta para o chat.</string>
+    <string name="computer_access_intro">Ligado por predefinição no seu próprio computador, desligado num computador de equipa. O que ativar aqui, o bot faz sozinho enquanto estiver fora; o que estiver desligado pergunta-lhe primeiro no chat, e nada corre sem a sua resposta.</string>
+    <string name="computer_access_empty">Nenhum computador que gere nesta equipa.</string>
+    <string name="computer_access_help">Enquanto controla o ecrã de um computador pelo telemóvel, o bot pausa. Parar um turno corta de imediato o acesso dele a esse computador.</string>
+    <string name="computer_access_screen">Ver o ecrã</string>
+    <string name="computer_access_screen_body">O bot pode ver o que está neste ecrã e ler as janelas. Capturas de ecrã podem levar o que está no ecrã de volta para o chat.</string>
     <string name="computer_access_apps">Abrir e usar apps</string>
-    <string name="computer_access_apps_body">O bot pode clicar e digitar em apps neste computador. Ele pode agir em seu nome no que estiver aberto.</string>
+    <string name="computer_access_apps_body">O bot pode clicar e escrever em apps neste computador. Pode agir em seu nome no que estiver aberto.</string>
     <string name="computer_access_terminal">Usar o terminal</string>
-    <string name="computer_access_terminal_body">O bot pode rodar comandos em um terminal neste computador. Um comando pode ler, alterar ou apagar ficheiros.</string>
+    <string name="computer_access_terminal_body">O bot pode executar comandos num terminal neste computador. Um comando pode ler, alterar ou apagar ficheiros.</string>
     <string name="computer_access_load_failed">Não foi possível carregar os computadores.</string>
     <string name="account_computer_access">Acesso ao computador</string>
 </resources>
