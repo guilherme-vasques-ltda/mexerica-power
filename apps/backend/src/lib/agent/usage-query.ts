@@ -2,8 +2,10 @@
 // the dimensions a usage record carries, priced at list prices on read.
 import { providerCostUsd } from '@/lib/agent/model-pricing'
 import { agentTokenUsage } from '@/lib/agent/token-usage'
-import { KIND_TOKEN_SUMS } from '@/lib/agent/usage-aggregation'
+import { KIND_TOKEN_SUMS, MODEL_CALL_COST_SUMS } from '@/lib/agent/usage-aggregation'
 import { AppError } from '@/lib/errors'
+
+import type { ModelCallCostRollup } from './token-usage-db'
 
 // Each dimension as an expression over one usage record. `conversation` is the
 // record's own conversation, joined only when a conversation, Bot or Task is asked.
@@ -68,9 +70,10 @@ export type UsageQueryRow = {
   costUsd?: number
 }
 
-type GroupRow = Omit<UsageQueryRow, 'keys' | 'costUsd'> & {
-  _id: Record<string, string | Date | null> & { provider: string; modelId: string }
-}
+type GroupRow = ModelCallCostRollup &
+  Omit<UsageQueryRow, 'keys' | 'costUsd'> & {
+    _id: Record<string, string | Date | null> & { provider: string; modelId: string }
+  }
 
 /** The whole team's usage, for any member. Another member's private conversation counts as
  *  OTHERS_PRIVATE under every conversation grouping; `usageNames` decides the other names. */
@@ -137,6 +140,7 @@ export async function queryTeamUsage(teamId: string, query: UsageQuery): Promise
             modelId: '$modelId',
           },
           ...KIND_TOKEN_SUMS,
+          ...MODEL_CALL_COST_SUMS,
           reasoningTokens: {
             $sum: {
               $cond: [

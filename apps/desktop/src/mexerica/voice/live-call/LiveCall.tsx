@@ -1,12 +1,12 @@
 import clsx from 'clsx'
-import { AudioWaveform, Loader2, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
+import { AudioWaveform, PhoneOff } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 
-import { parseAtlasError } from '../../../api/errors'
 import { toast } from '../../../components/ui/toast'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
 import { liveCallErrorText } from '../live-call-errors'
+import { useOwnVoiceBot } from '../own-voice-bots'
 import {
   liveCallBlocker,
   liveCallProviders,
@@ -15,18 +15,18 @@ import {
   savedLiveCallPicks,
 } from '../realtime-contract'
 import { useVoiceCapabilities, useVoiceKeysQuery } from '../use-voice'
+import { readBotArea, useBotArea } from '../use-bot-voice-areas'
 
 import { callWithGeminiBot } from './gemini-bot'
 import { callWithGeminiTerms } from './gemini-terms'
 import { GeminiBotDialog } from './GeminiBot'
 import { GeminiTermsDialog } from './GeminiTerms'
-import { endedText, endingText } from './notices'
+import { LiveCallBar } from './LiveCallBar'
 import { endCallWithPanel } from './panel'
 import { liveCalls, useLiveCallState } from './store'
 
 import type { Tab } from '../../../components/agent/panel/model'
 import type { RelayCallRequest } from '../relay-contract'
-import type { CallState } from './call'
 import type { RefObject } from 'react'
 
 /** The conversations shown with a composer that may call: a composer finds its own by the page. */
@@ -110,84 +110,9 @@ export function MexericaLiveCall({ tab, panel }: { tab: Tab | null; panel: { vis
 
   return (
     <div {...{ [MARK]: sessionId }}>
-      {sessionId && <LiveCallBar sessionId={sessionId} />}
+      {sessionId && <LiveCallBar sessionId={sessionId} place={placeCall} />}
       {sessionId && <GeminiTermsDialog sessionId={sessionId} userId={userId} />}
       {sessionId && <GeminiBotDialog sessionId={sessionId} userId={userId} />}
-    </div>
-  )
-}
-
-function statusText(state: CallState) {
-  if (state.ending) return endingText(state.ending.reason, state.ending.inSeconds)
-  if (state.phase === 'connecting') return t('Connecting…')
-  if (state.card) return t('The Bot is asking for your approval. See it in the app.')
-
-  return t('On a call with the Bot')
-}
-
-/** How a call that ended is told: the terms asked again, a refusal by its code, or the reason. */
-function tellEnded(state: CallState) {
-  const code = state.error === undefined ? undefined : parseAtlasError(state.error).code
-
-  if (code === 'voice_gemini_terms_required' || code === 'voice_gemini_terms_changed') {
-    const again = liveCalls.lastRequest()
-
-    if (again) placeCall(again)
-  } else if (state.error !== undefined)
-    toast.apiError(t('The call could not start'), state.error, {
-      fallback: liveCallErrorText(undefined),
-    })
-  else if (state.ended && state.ended !== 'hangup')
-    toast.info(t('The call ended'), endedText(state.ended))
-}
-
-/** The call in progress: what it is doing, mute and hang up. */
-function LiveCallBar({ sessionId }: { sessionId: string }) {
-  const state = useLiveCallState()
-  const mine = state?.sessionId === sessionId ? state : null
-  const over = mine?.phase === 'ended'
-
-  useEffect(() => {
-    if (!mine || !over) return
-    tellEnded(mine)
-    liveCalls.dismiss()
-  }, [mine, over])
-
-  if (!mine || over) return null
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="surface-raised mb-2 flex items-center gap-2 rounded-xl bg-agentCanvas px-3 py-2"
-    >
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-state-hover text-main">
-        {mine.phase === 'connecting' ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Phone className="h-4 w-4" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-[13px] text-main">{statusText(mine)}</span>
-      <button
-        type="button"
-        onClick={() => liveCalls.setMuted(!mine.muted)}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-secondary hover:bg-state-hover hover:text-main"
-        title={mine.muted ? t('Unmute') : t('Mute')}
-        aria-label={mine.muted ? t('Unmute') : t('Mute')}
-        aria-pressed={mine.muted}
-      >
-        {mine.muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-      </button>
-      <button
-        type="button"
-        onClick={() => liveCalls.end(sessionId)}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-error hover:bg-state-hover"
-        title={t('Hang up')}
-        aria-label={t('Hang up')}
-      >
-        <PhoneOff className="h-4 w-4" />
-      </button>
     </div>
   )
 }
@@ -224,7 +149,14 @@ export function LiveCallButton({
 }) {
   const sessionId = useComposerSession(editor)
   const userId = useCurrentUser()?.id ?? ''
-  const voice = useVoiceCapabilities(userId)
+  const voice = useVoiceCapabilities(userId, teamId)
+  const owned = useOwnVoiceBot(
+    userId,
+    teamId ?? '',
+    sessionId ?? '',
+    Boolean(voice?.botVoiceAreas && sessionId),
+  )
+  const area = useBotArea(userId, teamId ?? '', 'live', sessionId ?? '', owned === true).data
   const keysQuery = useVoiceKeysQuery(userId, Boolean(voice?.relay))
   const keys = keysQuery.data
   const state = useLiveCallState()
@@ -233,7 +165,10 @@ export function LiveCallButton({
 
   if (!sessionId || !voice) return null
   const inCall = state?.sessionId === sessionId && state.phase !== 'ended'
-  const call = () => {
+
+  if (!inCall && (owned === undefined || (owned && area?.value.enabled !== true))) return null
+
+  const call = async () => {
     if (blocked === 'keys-unread') {
       keysUnread(keysQuery)
 
@@ -245,6 +180,31 @@ export function LiveCallButton({
       return
     }
     const picks = savedLiveCallPicks(userId)
+    const selected =
+      owned && teamId ? (await readBotArea(userId, teamId, 'live', sessionId)).value : undefined
+
+    if (selected?.enabled === false) return
+    if (selected?.choice) {
+      const { provider, model, voice: pickedVoice } = selected.choice
+
+      if (!providers.includes(provider)) {
+        toast.info(t('Live voice'), BLOCKED.key())
+
+        return
+      }
+
+      placeCall({
+        sessionId,
+        teamId,
+        provider,
+        model,
+        voice: pickedVoice,
+        language: locale,
+        useBotSettings: true,
+      })
+
+      return
+    }
     const provider = pickedProvider(providers, picks)
 
     if (!provider) return
@@ -259,6 +219,7 @@ export function LiveCallButton({
       ...(same && picks.model ? { model: picks.model } : {}),
       ...(same && picks.voice ? { voice: picks.voice } : {}),
       ...(silenceSeconds ? { silenceSeconds } : {}),
+      ...(selected && { useBotSettings: true }),
     })
   }
 
@@ -266,7 +227,15 @@ export function LiveCallButton({
     <button
       type="button"
       onMouseDown={(event) => event.preventDefault()}
-      onClick={() => (inCall ? liveCalls.end(sessionId) : call())}
+      onClick={() => {
+        if (inCall) liveCalls.end(sessionId)
+        else
+          void call().catch((error: unknown) =>
+            toast.apiError(t('The call could not start'), error, {
+              fallback: liveCallErrorText(undefined),
+            }),
+          )
+      }}
       className={clsx(
         hero ? 'h-8 w-8' : 'h-7 w-7',
         'flex items-center justify-center rounded-full transition-colors',

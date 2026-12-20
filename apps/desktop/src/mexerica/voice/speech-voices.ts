@@ -1,9 +1,34 @@
-import { VOICE_PROVIDERS } from './contract.ts'
+import { VOICE_PROVIDERS } from '../../../shared/mexerica/voice/providers.ts'
 
-import type { VoiceProvider } from './contract.ts'
+import type { SpeechChoice, VoiceProvider } from '../../../shared/mexerica/voice/providers.ts'
 
 /** The model and voice that read aloud for one provider; a provider without models has none. */
-export type SpeechChoice = { model: string | null; voice: string }
+export type { SpeechChoice }
+
+export function speechModelLabel(model: string): string {
+  switch (model) {
+    case 'gpt-transcribe':
+      return 'GPT-Transcribe'
+    case 'gemini-3.5-transcribe':
+      return 'Gemini 3.5 Transcribe'
+    case 'gemini-3.8-flash-tts':
+      return 'Gemini 3.8 Flash TTS'
+    case 'gemini-3.8-flash-lite-tts':
+      return 'Gemini 3.8 Flash Lite TTS'
+    case 'grok-voice-transcribe-2.0':
+      return 'Grok Voice Transcribe 2.0'
+    case 'scribe_v3':
+      return 'Scribe v3'
+    case 'nova-3':
+      return 'Nova-3'
+    case 'eleven_v4_turbo':
+      return 'Eleven v4 Turbo'
+    case 'eleven_v4':
+      return 'Eleven v4'
+    default:
+      return model
+  }
+}
 
 /**
  * What a provider offers to read aloud, with the person's current choice. Voices from the person's
@@ -75,7 +100,7 @@ function labelsOf(value: unknown, voices: string[]): Record<string, string> | un
       ([id, name]) =>
         voices.includes(id) && typeof name === 'string' && name.length > 0 && name.length <= 80,
     ),
-  ) as Record<string, string>
+  )
 
   return Object.keys(labels).length ? labels : undefined
 }

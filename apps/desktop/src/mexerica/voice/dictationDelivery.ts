@@ -15,13 +15,13 @@ import { locale, t } from '../../i18n'
 import { saveAudioDraft, saveTranscriptDraft } from './dictationSessionHelpers'
 import { saveNativeAudioRecording } from './nativeAudio'
 
+import type { Takes } from '../../components/agent/panel/voiceTakes'
 import type {
   DictationAudioMode,
   DictationPresenter,
   DictationStartOptions,
   DictationTarget,
 } from './dictationSessionHelpers'
-import type { Takes } from '../../components/agent/panel/voiceTakes'
 
 export function notifySavedDraft(target: DictationTarget): void {
   toast.info(
@@ -47,7 +47,7 @@ function findPresenterForTarget(
 ): DictationPresenter | undefined {
   const exact = presenters.get(target.ownerKey)
 
-  if (exact && exact.draftKey === target.draftKey) return exact
+  if (exact?.draftKey === target.draftKey) return exact
   let hiddenMatch: DictationPresenter | undefined
 
   for (const presenter of presenters.values()) {
@@ -157,6 +157,7 @@ export async function finalizeDictationRecording({
       recording,
       VOICE_PROMPT,
       () => !takes.isCurrent(id) || accountChanged(),
+      takes.signal(id),
     )
     const text = await dictationText(reply, locale)
 

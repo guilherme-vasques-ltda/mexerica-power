@@ -39,6 +39,7 @@ export type LinearCapabilities = {
   tools: boolean
   projectLinks: boolean
   links: boolean
+  linkedTask?: 1
 }
 
 export type LinearStatus = {
@@ -162,6 +163,7 @@ export function parseLinearCapabilities(value: unknown): LinearCapabilities | nu
     if (typeof flag !== 'boolean') return null
     result[key] = flag
   }
+  if (row.linkedTask === 1) result.linkedTask = 1
 
   return result
 }

@@ -246,7 +246,7 @@ export function responsesSessions(file) {
       assert.equal(sent.length, 2)
       assert.equal(counted.length, 2)
       deny = false
-      const usage = await turn('Keep the earlier decision.')
+      const { usage } = await turn('Keep the earlier decision.')
 
       assert.equal(usage.inputTokens, 218976)
       assert.equal(usage.cachedReadTokens, 1024)

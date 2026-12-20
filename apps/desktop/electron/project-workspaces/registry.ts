@@ -4,16 +4,31 @@ import path from 'node:path'
 import { hashPattern, oidPattern, requireUuid, uuidPattern } from './paths.ts'
 import { object } from './store.ts'
 
-import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
+import type {
+  WorkspaceSetRecord,
+  WorktreeRecord,
+} from '../../src/mexerica/project-workspaces/contract.ts'
+
+export type { WorkspaceSetRecord }
 
 type ProjectGrant = { id: string; path: string; identity: string; revoked?: boolean }
 export type StoredWorktree = WorktreeRecord & { identity: string | null }
 type Binding = { id: string; sessionId: string }
+export type StoredSet = {
+  id: string
+  slug: string
+  branch: string
+  sessionId: string | null
+  runtimeId: string
+  members: string[]
+  createdAt: number
+}
 export type Registry = {
   version: 1
   projects: ProjectGrant[]
   worktrees: StoredWorktree[]
   bindings: Binding[]
+  sets?: StoredSet[]
 }
 
 function validGrant(value: unknown): value is ProjectGrant {
@@ -57,8 +72,26 @@ function validWorktree(value: unknown): value is StoredWorktree {
         value.pullNumber > 0))
   )
 }
-export function validRegistry(value: unknown): value is Registry {
+function validSet(value: unknown): value is StoredSet {
   return (
+    object(value) &&
+    typeof value.id === 'string' &&
+    uuidPattern.test(value.id) &&
+    typeof value.slug === 'string' &&
+    typeof value.branch === 'string' &&
+    (value.sessionId === null ||
+      (typeof value.sessionId === 'string' && uuidPattern.test(value.sessionId))) &&
+    typeof value.runtimeId === 'string' &&
+    Array.isArray(value.members) &&
+    value.members.length >= 2 &&
+    value.members.length <= 20 &&
+    value.members.every((member) => typeof member === 'string' && uuidPattern.test(member)) &&
+    new Set(value.members).size === value.members.length &&
+    typeof value.createdAt === 'number'
+  )
+}
+export function validRegistry(value: unknown): value is Registry {
+  if (!(
     object(value) &&
     value.version === 1 &&
     Array.isArray(value.projects) &&
@@ -74,7 +107,17 @@ export function validRegistry(value: unknown): value is Registry {
         typeof item.sessionId === 'string' &&
         uuidPattern.test(item.sessionId),
     )
-  )
+  ))
+    return false
+
+  return value.sets === undefined || (Array.isArray(value.sets) && value.sets.every(validSet))
+}
+
+export function workspaceSets(registry: Registry): WorkspaceSetRecord[] {
+  return (registry.sets ?? []).map((set) => ({
+    ...set,
+    members: set.members.flatMap((id) => registry.worktrees.filter((record) => record.id === id)),
+  }))
 }
 
 export function workspaceRecords(registry: Registry) {

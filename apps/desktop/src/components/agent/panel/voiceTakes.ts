@@ -8,10 +8,13 @@ export function createTakes() {
   let current = 0
   let send = false
   let landed = false
+  let pending = new AbortController()
 
   return {
     /** A new take starts: earlier ones are stale, and it is not yet to be sent. */
     begin(): number {
+      pending.abort()
+      pending = new AbortController()
       current += 1
       send = false
       landed = false
@@ -20,6 +23,7 @@ export function createTakes() {
     },
     /** Discard: whatever is recording or transcribing is dropped. */
     discard(): void {
+      pending.abort()
       current += 1
     },
     /** Stop the take: with `send`, its transcript is sent once it lands. */
@@ -29,6 +33,9 @@ export function createTakes() {
     /** Whether `id` is still the take whose results may show. */
     isCurrent(id: number): boolean {
       return id === current
+    },
+    signal(id: number): AbortSignal {
+      return id === current ? pending.signal : AbortSignal.abort()
     },
     /**
      * The transcript for take `id` lands: how to hand it over, or null when it is

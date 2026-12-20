@@ -38,6 +38,7 @@ export const agentChannels = {
       decisionReplyTo?: string
       offlineComputerPolicy?: 'ask'
       attachmentScope?: string
+      responsesAttachments?: { version: 1; receipt: string; turnId: string }
       noFreshReplay?: boolean
       baseIndex?: number
       locale?: string
