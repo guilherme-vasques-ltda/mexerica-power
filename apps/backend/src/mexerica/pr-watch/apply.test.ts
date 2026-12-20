@@ -216,3 +216,14 @@ test('the wake carries the watch note in the CI summary the Bot reads', async ()
     ),
   ).toBeNull()
 })
+
+test('the wake adds provider guidance when a failed check runs on a provider runner', async () => {
+  const boatCi: SettledCi = {
+    id: 'ci-boat',
+    summary: 'GitHub CI finished on aaaaaaa: failed (Backend (boat)).',
+  }
+  const wake = await watchedCi(conversation, resource({ health: 'checks_failed' }), boatCi, deps)
+
+  expect(wake?.summary).toContain('Review watch: automatic fix attempt 1/')
+  expect(wake?.summary).toContain('gh run rerun --failed')
+})
