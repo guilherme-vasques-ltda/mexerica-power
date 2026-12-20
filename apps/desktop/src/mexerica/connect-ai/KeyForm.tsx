@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { useBotsOn } from './bots'
 import { ConnectionFields } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
+import { VercelTokenPassNotice } from './ConnectNotices'
 import { keyIssuerMessage } from './keyIssuerMessage'
 
 import type { ConnectAiProvider } from './catalog'
@@ -60,6 +61,7 @@ export function KeyForm({
           {conflict}
         </p>
       )}
+      {entry?.id === 'vercel-ai-gateway' && <VercelTokenPassNotice />}
       {entry?.keysUrl && (
         <a
           href={entry.keysUrl}

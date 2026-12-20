@@ -309,6 +309,33 @@ test('replacing a key preserves the existing model or waits for a new selection'
   }
 })
 
+test('the Vercel card saves Token Pass models first when its catalog lists them among others', async () => {
+  const provider = CONNECT_AI_PROVIDERS.find(({ id }) => id === 'vercel-ai-gateway')
+
+  assert.ok(provider)
+  const ui = fixture(provider)
+
+  try {
+    await ui.render('fixture-value')
+    respond = async ({ action }) => {
+      if (action === 'list')
+        return {
+          status: 'ok',
+          models: ['other/a', 'deepseek/deepseek-v4.1-flash', 'zai/glm-5.3'],
+        }
+      if (action === 'key') return { status: 'ok' }
+
+      return { status: 'cancelled' }
+    }
+    await ui.click('Fetch models')
+    await ui.click('Test key')
+    assert.equal(read().selected, 'zai/glm-5.3')
+    assert.deepEqual(read().value?.models, ['zai/glm-5.3', 'deepseek/deepseek-v4.1-flash'])
+  } finally {
+    await ui.close()
+  }
+})
+
 const parityCases = [
   ['maritaca', 'openai-chat', ['fixture-other', 'S5-br-sp', 'S5'], ['S5', 'S5-br-sp']],
   ['fireworks', 'openai-chat', ['fixture-fw-a', 'fixture-fw-b'], ['fixture-fw-a', 'fixture-fw-b']],

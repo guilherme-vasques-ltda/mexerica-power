@@ -3,11 +3,11 @@ import { ArrowUp, Pencil, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
 import { BergaFace } from '../berga/Welcome'
-import { localProjectFolder, renameGroup } from '../projects/client'
+import { renameGroup } from '../projects/client'
+import { projectFolderForTask } from '../projects/task-folder'
 
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
 import { tasksText } from './labels'
@@ -71,14 +71,12 @@ export function GroupView({
     const text = ask.trim()
 
     if (!text) return
-    localProjectFolder(teamId, project.folder).then(
-      (path) => {
-        startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
-        onOpenAgentChat(text, { send: true })
-        setAsk('')
-      },
-      (error: unknown) => toast.apiError(t('Could not open the project'), error),
-    )
+    void projectFolderForTask(teamId, project).then((path) => {
+      if (!path) return
+      startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
+      onOpenAgentChat(text, { send: true })
+      setAsk('')
+    })
   }
 
   return (
