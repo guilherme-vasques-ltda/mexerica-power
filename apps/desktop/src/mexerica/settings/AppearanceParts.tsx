@@ -7,11 +7,13 @@ import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
+import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
+import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
 
 import type { ReactNode } from 'react'
@@ -75,6 +77,8 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <ContentMinimapPreference />
+        <ConversationLifecyclePreference />
+        <TurnChangesPreference />
         <ActivityDetailPreference />
         <WindowCapturePreference />
         <PromptLinkPreference />

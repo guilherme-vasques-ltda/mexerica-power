@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">ก่อนเริ่มต้น โปรดตรวจสอบและยอมรับ</string>
+    <string name="mexerica_legal_lead">หากต้องการใช้บัญชี Mexerica โปรดตรวจสอบและยอมรับเอกสารทั้งสองฉบับด้านล่าง คุณสามารถอ่านแต่ละฉบับได้ที่นี่</string>
+    <string name="mexerica_legal_terms">ข้อกำหนดการใช้งาน</string>
+    <string name="mexerica_legal_privacy">นโยบายความเป็นส่วนตัว</string>
+    <string name="mexerica_legal_read">อ่าน</string>
+    <string name="mexerica_legal_accepted">ตอบรับ</string>
+    <string name="mexerica_legal_pending">รอดำเนินการ</string>
+    <string name="mexerica_legal_accept_continue">ยอมรับและดำเนินการต่อ</string>
+    <string name="mexerica_legal_saving">กำลังบันทึก…</string>
+    <string name="mexerica_legal_check_both_hint">ทำเครื่องหมายทั้งข้อกำหนดการใช้งานและนโยบายความเป็นส่วนตัวเพื่อดำเนินการต่อ</string>
+    <string name="mexerica_legal_try_again">ลองอีกครั้ง</string>
+    <string name="mexerica_legal_close">ปิด</string>
+    <string name="mexerica_legal_open_site">เปิดบน mexerica.app</string>
+    <string name="mexerica_legal_unavailable">ไม่สามารถโหลดเอกสารทางการได้ในขณะนี้ คุณสามารถเปิดดูในเบราว์เซอร์ได้</string>
+    <string name="mexerica_legal_section_title">ข้อกำหนดและความเป็นส่วนตัว</string>
+    <string name="mexerica_legal_section_sub">บันทึกการยอมรับที่เก็บไว้ในบัญชี Mexerica ของคุณ</string>
+    <string name="mexerica_legal_version_accepted">เวอร์ชัน %1$s · ยอมรับเมื่อ %2$s</string>
+    <string name="mexerica_legal_version_pending">เวอร์ชัน %1$s · ยังไม่ได้ยอมรับ</string>
+</resources>

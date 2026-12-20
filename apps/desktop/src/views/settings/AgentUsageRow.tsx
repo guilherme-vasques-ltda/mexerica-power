@@ -5,7 +5,13 @@ import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
-import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
+import {
+  claudeUsageUnsupported,
+  quotaLeftPercent,
+  quotaNote,
+  quotaWindowLabel,
+  quotaWindowTone,
+} from '../../lib/runtimeQuota'
 import { engineDetails } from '../../mexerica/engine/settings'
 import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 
@@ -47,14 +53,21 @@ function limitRuns(peak: readonly MetricPoint[]): { left: number; width: number 
  *  the bars go first. */
 function PlanLeft({ quota, vault }: { quota: RuntimeQuota | undefined; vault: boolean }) {
   if (!quota?.available || quota.windows.length === 0) {
-    // Claude reports no usage for a Vault token; the column is too narrow for why.
-    const unreported = vault && quota !== undefined
+    // Claude reports no usage for a Vault token or another long-lived sign-in; the column is too
+    // narrow for why.
+    const onVault = vault && quota !== undefined
+    const unreported = onVault || claudeUsageUnsupported(quota)
     const note = unreported ? t('Not reported') : quotaNote(quota)
-    const title = unreported
-      ? t(
-          'Not reported for Vault tokens. Claude reports usage only when signed in with a Claude account.',
-        )
-      : note
+    let title = note
+
+    if (onVault)
+      title = t(
+        'Not reported for Vault tokens. Claude reports usage only when signed in with a Claude account.',
+      )
+    else if (unreported)
+      title = t(
+        'Not reported for a long-lived access code or an API key. Claude reports usage only when signed in with a Claude account.',
+      )
 
     return (
       <span title={title ?? undefined} className="truncate text-[11px] leading-5 text-tertiary">
@@ -67,13 +80,16 @@ function PlanLeft({ quota, vault }: { quota: RuntimeQuota | undefined; vault: bo
     <span className="flex min-w-0 flex-col gap-1 text-[11px]">
       {quota.windows.map((window) => {
         const tone = quotaWindowTone(window)
+        const name = quotaWindowLabel(window)
 
         return (
           <span key={window.id} className="flex min-h-5 min-w-0 items-center gap-2">
-            <span className="w-12 shrink-0 truncate text-tertiary">{window.label}</span>
+            <span className="w-12 shrink-0 truncate text-tertiary" title={name}>
+              {name}
+            </span>
             <QuotaBar
               window={window}
-              label={t('{name} remaining', { name: window.label })}
+              label={t('{name} remaining', { name })}
               className="hidden h-1.5 min-w-0 flex-1 @3xl:block"
             />
             <span

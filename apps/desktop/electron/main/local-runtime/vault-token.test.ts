@@ -522,45 +522,39 @@ test('the CLI vault tells an item that is gone from a read that failed', async (
   assert.equal(await fake('ok', 'echo sk-ant-oat01-fictional').read(ref), 'sk-ant-oat01-fictional')
 })
 
-test('a Vault token reports usage from its own windows, other cases keep the default reader', async () => {
+test('a selected Vault token never reads the secret or falls back to other usage', async (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'vault-usage-'))
-  const realFetch = globalThis.fetch
-  let auth: string | undefined
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}))
+  const readUsage = t.mock.fn(async () => 'default')
+  const readVault = t.mock.fn(async () => 'sk-ant-oat01-fictional')
 
-  globalThis.fetch = ((_url: unknown, init?: RequestInit) => {
-    auth = (init?.headers as Record<string, string>).authorization
-
-    return Promise.resolve(
-      new Response('{}', {
-        headers: {
-          'anthropic-ratelimit-unified-5h-utilization': '0.5',
-          'anthropic-ratelimit-unified-5h-reset': '1796000000',
-        },
-      }),
-    )
-  }) as typeof fetch
   try {
+    const dir = path.join(root, 'users', 'u1')
     const deps = withVaultToken(
       {
         dataDir: () => root,
-        readUsage: () => Promise.resolve('default'),
+        readUsage,
         vault: {
           list: () => Promise.resolve({ vaults: [], items: [] }),
-          read: () => Promise.resolve('sk-ant-oat01-fictional'),
+          read: readVault,
         },
       } as unknown as LocalRuntimeControllerDeps,
       () => 'u1',
     )
 
     assert.equal(await deps.readUsage('claude-code', {}), 'default')
-    writeVaultRef(path.join(root, 'users', 'u1'), { owner: 'alice', item: 'claude' })
+    writeVaultRef(dir, { owner: 'test-owner', item: 'claude' })
     assert.equal(await deps.readUsage('codex', {}), 'default')
     assert.deepEqual(await deps.readUsage('claude-code', {}), {
-      five_hour: { utilization: 50, resets_at: '2026-11-30T00:53:20.000Z' },
+      usageUnavailable: 'unsupported-credential',
     })
-    assert.equal(auth, 'Bearer sk-ant-oat01-fictional')
+    assert.equal(readUsage.mock.callCount(), 2)
+    assert.equal(readVault.mock.callCount(), 0)
+    assert.equal(fetch.mock.callCount(), 0)
+
+    writeVaultRef(dir, null)
+    assert.equal(await deps.readUsage('claude-code', {}), 'default')
   } finally {
-    globalThis.fetch = realFetch
     rmSync(root, { recursive: true, force: true })
   }
 })
