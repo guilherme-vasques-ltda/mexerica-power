@@ -28,7 +28,9 @@ test('only reading and forgetting computers reach the server, on its routes', ()
   for (const kind of ['thisComputer', 'chooseFolder', 'defaultFolder'] as const)
     assert.throws(() => folderRequest('t1', { kind, ...local }))
   assert.throws(() => folderRequest('t1', { kind: 'localFolder', folder: 'Mexerica/loja' }))
-  assert.throws(() => folderRequest('t1', { kind: 'cloneRepo', ...local, fullName: 'acme/site' }))
+  assert.throws(() =>
+    folderRequest('t1', { kind: 'cloneRepo', projectId: id, fullName: 'acme/site' }),
+  )
   assert.throws(() => folderRequest('t1', { kind: 'clones', projectId: id }))
   assert.throws(() =>
     folderRequest('t1', { kind: 'cancelClone', projectId: id, fullName: 'acme/site' }),

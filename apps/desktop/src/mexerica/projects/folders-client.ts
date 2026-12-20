@@ -57,13 +57,8 @@ export const loadClones = async (teamId: string, projectId: string): Promise<Rep
   parseCloneStates(await request(teamId, { kind: 'clones', projectId }))
 
 /** Starts cloning a repository of the project into its folder here. */
-export async function cloneRepository(
-  teamId: string,
-  project: ServerProject,
-  fullName: string,
-  repos = project.repos.map((repo) => repo.fullName),
-) {
-  await request(teamId, { kind: 'cloneRepo', ...local(project), repos, fullName })
+export async function cloneRepository(teamId: string, projectId: string, fullName: string) {
+  await request(teamId, { kind: 'cloneRepo', projectId, fullName })
 }
 
 /** Stops a clone that is still running on this computer. */

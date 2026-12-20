@@ -37,12 +37,11 @@ export function CloneByLink({
         const existing = repos.find(
           (repo) => repo.fullName.toLowerCase() === fullName.toLowerCase(),
         )
-        let list = repos
 
         if (!existing) {
           const branch = await defaultBranchFor(teamId, fullName)
+          const list = [...repos, { fullName, branch }]
 
-          list = [...repos, { fullName, branch }]
           await updateProject(teamId, project.id, project.revision, {
             name: project.name,
             repos: list,
@@ -52,12 +51,7 @@ export function CloneByLink({
           })
           await refreshProjects(teamId, userId)
         }
-        await cloneRepository(
-          teamId,
-          project,
-          existing?.fullName ?? fullName,
-          list.map((repo) => repo.fullName),
-        )
+        await cloneRepository(teamId, project.id, existing?.fullName ?? fullName)
       },
       onSuccess: () => {
         setLink('')

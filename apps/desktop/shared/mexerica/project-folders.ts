@@ -31,7 +31,7 @@ export type FolderOperation =
   /** Where a task here works: the chosen folder, or the default one. Refused while it moved. */
   | { kind: 'localFolder'; folder: string; projectId?: string }
   /** Clones one repository of the project into its folder here, in the background. */
-  | ({ kind: 'cloneRepo'; fullName: string } & Local)
+  | { kind: 'cloneRepo'; projectId: string; fullName: string }
   /** The background clones of the project on this computer. */
   | { kind: 'clones'; projectId: string }
   /** Stops a clone that is still running. */

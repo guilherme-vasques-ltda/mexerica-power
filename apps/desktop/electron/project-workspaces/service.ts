@@ -104,7 +104,7 @@ export async function requireNewConversation(account: SignedIn, teamId: string, 
 
 export function registerWorkspaceTurnGuard() {
   validateWorkspaceTurns(async (turn) => {
-    await waitForClones(turn.path)
+    await waitForClones(turn)
     await validateConversationWorktree(turn)
   })
 }
