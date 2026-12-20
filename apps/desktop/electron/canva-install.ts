@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { publicProtocol } from '../../backend/src/mexerica/app-link.ts'
-
 import { shell } from 'electron'
 
 import * as atlas from './atlas.ts'
 import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 // Canva has its own deep-link host and uses the shared connector completion flow.
 export const CANVA_CALLBACK_HOST = 'canva-callback'
@@ -74,26 +73,13 @@ export function cancelPending(teamId: string) {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl)
-
-    return u.protocol === publicProtocol && u.hostname === CANVA_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, CANVA_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, CANVA_CALLBACK_HOST)
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[canva-install] received malformed deep link')
-
-    return
-  }
-  if (parsed.protocol !== publicProtocol || parsed.hostname !== CANVA_CALLBACK_HOST) return
+  if (!parsed) return
 
   const state = parsed.searchParams.get('state')
 
