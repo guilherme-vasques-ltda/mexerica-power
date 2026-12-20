@@ -660,18 +660,18 @@ test('the header asks the Bot for the delivery summary when the conversation has
 
   try {
     await settle(
-      () => button(view, 'Pedir resumo da entrega') !== undefined,
+      () => button(view, 'Pedir guia do que mudou') !== undefined,
       'the summary action in the header',
     )
-    await act(async () => button(view, 'Pedir resumo da entrega').click())
+    await act(async () => button(view, 'Pedir guia do que mudou').click())
     await settle(() => started.length === 1, 'the request to the Bot')
     assert.equal(started[0]?.sessionId, 's-1')
     assert.equal(started[0]?.teamId, team)
     assert.equal(
       started[0]?.messages[0]?.parts?.[0]?.text,
-      'Crie o guia do que mudou desta entrega na área de Entregáveis do projeto',
+      'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
     )
-    assert.deepEqual(messages, ['Resumo pedido ao Bot.'])
+    assert.deepEqual(messages, ['Guia do que mudou pedido ao Bot.'])
   } finally {
     await view.close()
   }
@@ -700,10 +700,10 @@ test('the header opens the newest guide of the conversation when there is one', 
 
   try {
     await settle(
-      () => button(view, 'Ver resumo da entrega') !== undefined,
+      () => button(view, 'Ver guia do que mudou') !== undefined,
       'the summary action in the header',
     )
-    await act(async () => button(view, 'Ver resumo da entrega').click())
+    await act(async () => button(view, 'Ver guia do que mudou').click())
     assert.match(
       opened[0] ?? '',
       new RegExp(`/projects/${projectId}/deliverables/10000000-0000-4000-8000-000000000012$`),

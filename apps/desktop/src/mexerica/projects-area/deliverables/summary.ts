@@ -48,7 +48,7 @@ export function conversationCanAskDeliverables(
 
 /** The short request the conversation's Bot receives when the person asks for a summary. */
 export const deliverySummaryRequest = () =>
-  t("Create the walkthrough of what changed in this delivery in the project's Deliverables area.")
+  t("Create the walkthrough of what changed in this delivery, in the project's Deliverables area.")
 
 /** Sends the request as the person's own message in the conversation, as the chat does. */
 export async function requestDeliverySummary(teamId: string, sessionId: string): Promise<void> {

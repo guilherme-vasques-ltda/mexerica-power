@@ -199,7 +199,7 @@ test('a completed task with a guide opens its newest walkthrough', async () => {
   const view = await mount([task()])
 
   try {
-    await settle(() => button(view, 'Ver resumo da entrega') !== undefined, 'the summary button')
+    await settle(() => button(view, 'Ver guia do que mudou') !== undefined, 'the summary button')
     assert.equal(
       ops.some(
         (op) =>
@@ -208,7 +208,7 @@ test('a completed task with a guide opens its newest walkthrough', async () => {
       ),
       true,
     )
-    await act(async () => button(view, 'Ver resumo da entrega')!.click())
+    await act(async () => button(view, 'Ver guia do que mudou')!.click())
     assert.equal(opened.length, 1)
     assert.match(opened[0] ?? '', new RegExp(`/projects/${projectId}/deliverables/${GUIDE_NEW}$`))
     assert.equal(started.length, 0)
@@ -228,8 +228,8 @@ test('a completed task with no guide asks the Bot in its conversation, in the ap
   const view = await mount([task({ sessionId: 's-ask' })])
 
   try {
-    await settle(() => button(view, 'Pedir resumo da entrega') !== undefined, 'the request button')
-    await act(async () => button(view, 'Pedir resumo da entrega')!.click())
+    await settle(() => button(view, 'Pedir guia do que mudou') !== undefined, 'the request button')
+    await act(async () => button(view, 'Pedir guia do que mudou')!.click())
     await settle(() => started.length === 1, 'the message to the Bot')
     assert.equal(started[0]?.sessionId, 's-ask')
     assert.equal(started[0]?.teamId, team)
@@ -237,9 +237,9 @@ test('a completed task with no guide asks the Bot in its conversation, in the ap
     assert.equal(started[0]?.messages[0]?.role, 'user')
     assert.equal(
       started[0]?.messages[0]?.parts?.[0]?.text,
-      'Crie o guia do que mudou desta entrega na área de Entregáveis do projeto',
+      'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
     )
-    assert.deepEqual(messages, [['success', 'Resumo pedido ao Bot.']])
+    assert.deepEqual(messages, [['success', 'Guia do que mudou pedido ao Bot.']])
   } finally {
     await view.close()
   }
@@ -250,12 +250,12 @@ test('the request failure is told in words and the button comes back', async () 
   const view = await mount([task()])
 
   try {
-    await settle(() => button(view, 'Pedir resumo da entrega') !== undefined, 'the request button')
-    await act(async () => button(view, 'Pedir resumo da entrega')!.click())
+    await settle(() => button(view, 'Pedir guia do que mudou') !== undefined, 'the request button')
+    await act(async () => button(view, 'Pedir guia do que mudou')!.click())
     await settle(() => messages.length === 1, 'the failure toast')
     assert.equal(messages[0]?.[0], 'apiError')
-    assert.equal(messages[0]?.[1], 'Não foi possível pedir o resumo da entrega. Tente de novo.')
-    assert.equal(button(view, 'Pedir resumo da entrega')?.disabled, false)
+    assert.equal(messages[0]?.[1], 'Não foi possível pedir o guia do que mudou. Tente de novo.')
+    assert.equal(button(view, 'Pedir guia do que mudou')?.disabled, false)
   } finally {
     await view.close()
   }
@@ -307,7 +307,7 @@ test('a Bot on the included AI, a conversation without a project and an older se
       await act(async () => new Promise((resolve) => setTimeout(resolve, 40)))
       const text = view.container.textContent ?? ''
 
-      assert.equal(text.includes('resumo da entrega'), false, item.label)
+      assert.equal(/(Ver|Pedir) guia do que mudou/u.test(text), false, item.label)
     } finally {
       await view.close()
       item.restore()
@@ -344,10 +344,10 @@ test('a completed task in the list opens its newest guide from the row itself', 
   })
   try {
     await settle(
-      () => button({ container }, 'Ver resumo da entrega') !== undefined,
+      () => button({ container }, 'Ver guia do que mudou') !== undefined,
       'the summary action in the list',
     )
-    await act(async () => button({ container }, 'Ver resumo da entrega')!.click())
+    await act(async () => button({ container }, 'Ver guia do que mudou')!.click())
     assert.match(opened[0] ?? '', new RegExp(`/projects/${projectId}/deliverables/${GUIDE_NEW}$`))
     assert.equal(started.length, 0)
   } finally {

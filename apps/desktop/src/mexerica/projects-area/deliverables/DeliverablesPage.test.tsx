@@ -486,40 +486,40 @@ test('each deliverable offers the delivery summary of its conversation, and hide
   const view = await mount()
 
   try {
-    await settle(() => button(view, 'Ver resumo da entrega') !== undefined, 'the summary action')
-    assert.ok(button(view, 'Pedir resumo da entrega'))
+    await settle(() => button(view, 'Ver guia do que mudou') !== undefined, 'the summary action')
+    assert.ok(button(view, 'Pedir guia do que mudou'))
     const rows = [...view.container.querySelectorAll('li')]
     const rowOf = (title: string) => rows.find((row) => row.textContent?.includes(title))
     const summaryButtons = (title: string) =>
       [...(rowOf(title)?.querySelectorAll('button') ?? [])].filter((entry) =>
-        entry.textContent?.includes('resumo da entrega'),
+        /(Ver|Pedir) guia do que mudou/u.test(entry.textContent ?? ''),
       )
 
     assert.equal(
       summaryButtons('Página de vendas')[0]?.textContent?.trim(),
-      'Ver resumo da entrega',
+      'Ver guia do que mudou',
     )
     assert.equal(
       summaryButtons('Plano da vitrine')[0]?.textContent?.trim(),
-      'Pedir resumo da entrega',
+      'Pedir guia do que mudou',
     )
     assert.equal(summaryButtons('Revisão de dezembro').length, 0)
     assert.equal(summaryButtons('Guia do que mudou').length, 0)
 
-    await act(async () => button(view, 'Ver resumo da entrega').click())
+    await act(async () => button(view, 'Ver guia do que mudou').click())
     assert.match(
       opened[0] ?? '',
       new RegExp(`/projects/${projectId}/deliverables/10000000-0000-4000-8000-000000000005$`),
     )
-    await act(async () => button(view, 'Pedir resumo da entrega').click())
+    await act(async () => button(view, 'Pedir guia do que mudou').click())
     await settle(() => started.length === 1, 'the request to the Bot')
     assert.equal(started[0]?.sessionId, 's1')
     assert.equal(started[0]?.teamId, team)
     assert.equal(
       started[0]?.messages[0]?.parts?.[0]?.text,
-      'Crie o guia do que mudou desta entrega na área de Entregáveis do projeto',
+      'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
     )
-    assert.deepEqual(messages, ['Resumo pedido ao Bot.'])
+    assert.deepEqual(messages, ['Guia do que mudou pedido ao Bot.'])
   } finally {
     await view.close()
   }

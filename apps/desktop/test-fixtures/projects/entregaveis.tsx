@@ -30,6 +30,7 @@ const screen = params.get('screen') ?? 'list'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
+localStorage.setItem('mexerica.projects.view', params.get('view') ?? 'list')
 document.documentElement.classList.add(theme)
 
 const project = {
@@ -142,7 +143,7 @@ const api = {
   },
   mexericaPlugins: async () => ({ destinations: [], plans: [], providers: [], features: [] }),
   agentListConversations: async () => ({ conversations, nextCursor: null }),
-  agentStart: async () => undefined,
+  agentStart: () => (params.has('asking') ? new Promise(() => undefined) : Promise.resolve()),
   atlasListTeamMembers: async () => [
     { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' },
     { id: 'bia', name: 'Bia', username: 'bia', email: 'bia@example.invalid' },

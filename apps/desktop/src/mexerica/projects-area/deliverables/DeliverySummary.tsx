@@ -57,7 +57,7 @@ function DeliverySummary({
         onClick={() => openDeliverablesPage(teamId, projectId, guide.id)}
       >
         <BookOpen className="size-3.5" aria-hidden />
-        {t('See delivery summary')}
+        {t('See walkthrough')}
       </Button>
     )
   const ask = () => {
@@ -66,9 +66,9 @@ function DeliverySummary({
     setAsking(true)
     requestDeliverySummary(teamId, sessionId)
       .then(
-        () => toast.success(t('Summary requested from the Bot.')),
+        () => toast.success(t('Walkthrough requested from the Bot.')),
         (error: unknown) =>
-          toast.apiError(t('Could not ask for the delivery summary. Try again.'), error),
+          toast.apiError(t('Could not ask for the walkthrough. Try again.'), error),
       )
       .finally(() => {
         busy.current = false
@@ -79,7 +79,7 @@ function DeliverySummary({
   return (
     <Button size={size} variant={variant} disabled={asking} onClick={ask}>
       <MessageSquare className="size-3.5" aria-hidden />
-      {asking ? t('Asking for the summary…') : t('Ask for delivery summary')}
+      {asking ? t('Asking…') : t('Ask for walkthrough')}
     </Button>
   )
 }

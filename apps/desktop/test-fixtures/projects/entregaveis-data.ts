@@ -34,15 +34,15 @@ A vitrine nova precisa mostrar os produtos com o preço e o estoque sempre atual
 ## O que ainda falta
 
 - Confirmar as fotos com a Bia
-- Publicar em homologação`
+- Falta publicar para teste`
 
 const now = '2026-12-19T18:30:00.000Z'
 
-const guideContent = `# Guia do que mudou
+const guideContent = `# Entrega da vitrine
 
 ## O que mudou
 
-A vitrine agora mostra o preço e o estoque juntos, e o checkout tem uma etapa a menos.
+A vitrine agora mostra o preço e o estoque juntos, e a finalização da compra tem uma etapa a menos.
 
 ## Por que mudou
 
@@ -52,17 +52,17 @@ Os pedidos estavam chegando com o preço desatualizado e as pessoas abandonavam 
 
 1. Cartão de produto com foto, nome e preço
 2. Aviso de último estoque
-3. Texto dos botões do checkout
+3. Texto dos botões da finalização da compra
 
 ## O que testar e pendências
 
 - Testar a vitrine no celular
 - Confirmar as fotos com a Bia
-- Falta publicar em homologação
+- Falta publicar para teste
 
-## Notas técnicas (opcional)
+## Notas técnicas
 
-Arquivos: lista de produtos e checkout. Nenhum risco conhecido.`
+Arquivos: lista de produtos e finalização da compra. Nenhum risco conhecido.`
 
 export const author = (userId: string) => ({ by: 'person' as const, userId })
 
@@ -132,8 +132,8 @@ export const items: Deliverable[] = [
     projectId: PROJECT_ID,
     folder: 'Revisões',
     kind: 'walkthrough',
-    title: 'Guia do que mudou',
-    status: 'todo',
+    title: 'Entrega da vitrine',
+    status: 'done',
     link: null,
     source: { by: 'bot', userId: 'demo', botId: TASK_GUIDE, sessionId: TASK_GUIDE },
     revision: 1,
