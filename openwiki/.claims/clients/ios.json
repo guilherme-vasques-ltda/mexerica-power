@@ -228,11 +228,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
-          "version": "repo-file-v1:sha256:5e9af041ca311745076aa63dd11b6536dfd148f4cd6c9cd6dcf44f1ddaa7d623"
+          "version": "repo-file-v1:sha256:5d4926675b950fc69d72062b8b60519796796a82c3999154872ce15503e67d5a"
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:345842fa6d33e504ea833bfe61f9257da0cdd793e46c89f7cfe740f6a61d04d9"
+          "version": "repo-file-v1:sha256:7912c59e9b0a2ae95a067cb103c22cf59c37c524c008d3dfced25ab07757fbad"
         }
       ]
     },
@@ -402,11 +402,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
-          "version": "repo-file-v1:sha256:5e9af041ca311745076aa63dd11b6536dfd148f4cd6c9cd6dcf44f1ddaa7d623"
+          "version": "repo-file-v1:sha256:5d4926675b950fc69d72062b8b60519796796a82c3999154872ce15503e67d5a"
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:345842fa6d33e504ea833bfe61f9257da0cdd793e46c89f7cfe740f6a61d04d9"
+          "version": "repo-file-v1:sha256:7912c59e9b0a2ae95a067cb103c22cf59c37c524c008d3dfced25ab07757fbad"
         }
       ]
     }
