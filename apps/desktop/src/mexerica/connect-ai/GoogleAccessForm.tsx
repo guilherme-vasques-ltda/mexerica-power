@@ -13,9 +13,9 @@ import {
 import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
-import { countryOptions, validProjectId } from './googleAccessContract'
+import { countryOptions, validProjectId } from './googleAccessRules'
 
-import type { GoogleAccessState } from './googleAccessContract'
+import type { GoogleAccessView } from '../../../shared/mexerica/google-access'
 
 type Country = { value: string; label: string }
 
@@ -26,7 +26,7 @@ export function GoogleAccessForm({
   onCancel,
   onDeclare,
 }: {
-  state: GoogleAccessState
+  state: GoogleAccessView
   disabled: boolean
   onCancel: () => void
   onDeclare: (answers: { projectId: string; countryCode: string; billingActive?: boolean }) => void

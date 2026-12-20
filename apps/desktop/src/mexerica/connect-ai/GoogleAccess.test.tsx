@@ -4,7 +4,7 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { GoogleAccessState } from './googleAccessContract'
+import type { GoogleAccessView } from '../../../shared/mexerica/google-access'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -22,9 +22,9 @@ for (const [key, value] of Object.entries(browser))
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { GoogleAccess, GoogleAccessFor } = await import('./GoogleAccess')
-const { countryOptions, googleAccessView, validProjectId } = await import('./googleAccessContract')
+const { countryOptions, accessStep, validProjectId } = await import('./googleAccessRules')
 
-const base: GoogleAccessState = {
+const base: GoogleAccessView = {
   status: 'missing',
   termsVersion: 'v1',
   billing: 'unknown',
@@ -61,12 +61,12 @@ async function mount(api: Record<string, unknown>, disabled = false) {
 }
 
 test('the view hides the block when the server lacks the feature and asks until declared', () => {
-  assert.equal(googleAccessView(undefined), 'hidden')
-  assert.equal(googleAccessView({ ...base, status: 'unavailable' }), 'hidden')
-  assert.equal(googleAccessView(base), 'ask')
-  assert.equal(googleAccessView({ ...base, status: 'revoked' }), 'ask')
-  assert.equal(googleAccessView({ ...base, status: 'outdated' }), 'ask')
-  assert.equal(googleAccessView({ ...base, status: 'declared' }), 'declared')
+  assert.equal(accessStep(undefined), 'hidden')
+  assert.equal(accessStep({ ...base, status: 'unavailable' }), 'hidden')
+  assert.equal(accessStep(base), 'ask')
+  assert.equal(accessStep({ ...base, status: 'revoked' }), 'ask')
+  assert.equal(accessStep({ ...base, status: 'outdated' }), 'ask')
+  assert.equal(accessStep({ ...base, status: 'declared' }), 'declared')
 })
 
 test('project IDs follow the Google Cloud rule and countries skip old aliases', () => {

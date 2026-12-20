@@ -4,17 +4,17 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
-import type { GoogleAccessState } from '../../src/mexerica/connect-ai/googleAccessContract'
+import type { GoogleAccessView } from '../../shared/mexerica/google-access'
 
 const params = new URLSearchParams(location.search)
 const theme = params.has('dark') ? 'dark' : 'light'
-const status = (params.get('state') ?? 'missing') as GoogleAccessState['status']
+const status = (params.get('state') ?? 'missing') as GoogleAccessView['status']
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
-let state: GoogleAccessState = {
+let state: GoogleAccessView = {
   status,
   revision: 'r1',
   termsVersion: '2026-12-20',
@@ -24,11 +24,17 @@ let state: GoogleAccessState = {
   ...(status === 'revoked' && { revokedAt: '2026-12-19T15:00:00Z' }),
 }
 
+const keep = (next: GoogleAccessView) => {
+  state = next
+
+  return Promise.resolve(state)
+}
+
 Object.assign(window, {
   api: {
-    googleAccessRead: async () => state,
-    googleAccessDeclare: async (_team: string, _id: string, answers: { billingActive?: boolean }) =>
-      (state = {
+    googleAccessRead: () => Promise.resolve(state),
+    googleAccessDeclare: (_team: string, _id: string, answers: { billingActive?: boolean }) =>
+      keep({
         ...state,
         status: 'declared',
         revision: 'r2',
@@ -36,13 +42,8 @@ Object.assign(window, {
         billing: answers.billingActive ? 'declared-active' : 'unknown',
         privateAllowed: Boolean(answers.billingActive),
       }),
-    googleAccessRevoke: async () =>
-      (state = {
-        ...state,
-        status: 'revoked',
-        revision: 'r3',
-        revokedAt: new Date().toISOString(),
-      }),
+    googleAccessRevoke: () =>
+      keep({ ...state, status: 'revoked', revision: 'r3', revokedAt: new Date().toISOString() }),
   },
 })
 

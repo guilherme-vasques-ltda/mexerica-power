@@ -1,47 +1,9 @@
 import { locale } from '../../i18n'
 
-/** What the server keeps about a Google connection's professional-use declaration (MEP-1466). */
-export type GoogleAccessState = {
-  status: 'unavailable' | 'missing' | 'declared' | 'revoked' | 'outdated'
-  revision?: string
-  termsVersion: string
-  declaredAt?: string
-  revokedAt?: string
-  billing: 'unknown' | 'declared-active' | 'verified-active' | 'verified-inactive'
-  privateAllowed: boolean
-}
-
-export type GoogleAccessDeclaration = {
-  revision?: string
-  termsVersion: string
-  projectId: string
-  countryCode: string
-  professional: true
-  adult: true
-  regionEligible: true
-  billingActive?: boolean
-}
-
-export type GoogleAccessWindowApi = {
-  googleAccessRead(teamId: string, connectionId: string): Promise<GoogleAccessState>
-  googleAccessDeclare(
-    teamId: string,
-    connectionId: string,
-    declaration: GoogleAccessDeclaration,
-  ): Promise<GoogleAccessState>
-  googleAccessRevoke(
-    teamId: string,
-    connectionId: string,
-    change: { revision?: string },
-  ): Promise<GoogleAccessState>
-}
-
-export const googleAccessApi = () => window.api as unknown as GoogleAccessWindowApi
+import type { GoogleAccessView } from '../../../shared/mexerica/google-access'
 
 /** Hidden keeps the connection exactly as before; ask offers the declaration; declared shows it. */
-export function googleAccessView(
-  state: GoogleAccessState | undefined,
-): 'hidden' | 'ask' | 'declared' {
+export function accessStep(state: GoogleAccessView | undefined): 'hidden' | 'ask' | 'declared' {
   if (!state || state.status === 'unavailable') return 'hidden'
 
   return state.status === 'declared' ? 'declared' : 'ask'

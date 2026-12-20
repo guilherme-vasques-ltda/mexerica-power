@@ -6,21 +6,21 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { googleAccessApi, googleAccessView, shownDate } from './googleAccessContract'
 import { GoogleAccessForm } from './GoogleAccessForm'
+import { accessStep, shownDate } from './googleAccessRules'
 
+import type { GoogleAccessView } from '../../../shared/mexerica/google-access'
 import type { LocalEngine } from '../engine/contract'
-import type { GoogleAccessState } from './googleAccessContract'
 import type { ReactNode } from 'react'
 
-const BILLING: Record<GoogleAccessState['billing'], string> = {
+const BILLING: Record<GoogleAccessView['billing'], string> = {
   unknown: t('Billing on the project: not confirmed.'),
   'declared-active': t('Billing on the project: you declared it active.'),
   'verified-active': t('Billing on the project: confirmed active.'),
   'verified-inactive': t('Billing on the project is off.'),
 }
 
-function askText(state: GoogleAccessState): string {
+function askText(state: GoogleAccessView): string {
   if (state.status === 'outdated')
     return t(
       'The declaration text changed. Declare again to use new operations with private content.',
@@ -49,7 +49,7 @@ export function GoogleAccess({
   const access = useQuery(
     {
       queryKey,
-      queryFn: () => googleAccessApi().googleAccessRead(teamId, connectionId),
+      queryFn: () => window.api.googleAccessRead(teamId, connectionId),
       retry: false,
     },
     queryClient,
@@ -57,11 +57,11 @@ export function GoogleAccess({
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const state = access.data
-  const view = access.isError ? 'hidden' : googleAccessView(state)
+  const view = access.isError ? 'hidden' : accessStep(state)
 
   if (view === 'hidden' || !state) return null
 
-  const save = async (change: () => Promise<GoogleAccessState>, failure: string) => {
+  const save = async (change: () => Promise<GoogleAccessView>, failure: string) => {
     setBusy(true)
     try {
       queryClient.setQueryData(queryKey, await change())
@@ -97,8 +97,8 @@ export function GoogleAccess({
           onClick={() =>
             void save(
               () =>
-                googleAccessApi().googleAccessRevoke(teamId, connectionId, {
-                  revision: state.revision,
+                window.api.googleAccessRevoke(teamId, connectionId, {
+                  revision: state.revision ?? '',
                 }),
               t('Could not revoke the declaration'),
             )
@@ -117,8 +117,8 @@ export function GoogleAccess({
         onDeclare={(answers) =>
           void save(
             () =>
-              googleAccessApi().googleAccessDeclare(teamId, connectionId, {
-                revision: state.revision,
+              window.api.googleAccessDeclare(teamId, connectionId, {
+                revision: state.revision ?? '',
                 termsVersion: state.termsVersion,
                 professional: true,
                 adult: true,
