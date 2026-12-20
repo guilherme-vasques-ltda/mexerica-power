@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Ñemongeta privado</string>
+    <string name="mexerica_private_warning">Eñepyrũ mboyve: ko ñemongeta oĩ nde tembiporu ha Bot computadora-pe añónte.</string>
+    <string name="mexerica_private_warning_body">Reperdéramo opa tembiporu, tembiasakue ndojevyvéima. Jehai añónte.</string>
+    <string name="mexerica_private_understand">Aikuaa</string>
+    <string name="mexerica_private_new">Ñemongeta privado pyahu</string>
+    <string name="mexerica_private_no_bot">Ndaipóri Bot gueteri.</string>
+    <string name="mexerica_private_no_bot_device">Bot computadora noĩri gueteri bóveda-pe. Eipe’a Mexerica upépe ha emoneĩ.</string>
+    <string name="mexerica_private_approve_first">Emoneĩ raẽ ko tembiporu Mexerica Desktop-pe.</string>
+    <string name="mexerica_private_failed">Ndaikatúi ojejapo. Eha’ã jey.</string>
+    <string name="mexerica_private_message_hint">Marandu</string>
+    <string name="mexerica_private_notification">Marandu pyahu</string>
+    <string name="mexerica_private_host_confirm_title">Emoneĩ ne Bot computadora</string>
+    <string name="mexerica_private_host_confirm_body">Téra: %1$s\nID: %2$s\nHuella: %3$s\n\nEhecha ko huella ojoajúpa ne Bot computadora ndive.</string>
+    <string name="mexerica_private_host_confirm_use">Eiporu ko computadora</string>
+    <string name="mexerica_private_host_pin_changed">Bot computadora clave oñemoambue. Mba’eve noñemondói.</string>
+    <string name="mexerica_private_host_ambiguous">Ndaikatúi ojekuaa porã Bot computadora. Mba’eve noñemondói.</string>
+</resources>

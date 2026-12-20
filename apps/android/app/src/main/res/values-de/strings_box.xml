@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Mexerica-Computer</string>
+    <string name="box_setup">KI-Engine einrichten</string>
+    <string name="box_connect">Schließe einen Computer an</string>
+    <string name="box_guide_body">Deine Bots und Aufgaben brauchen eine KI-Engine. Verbinde deinen Computer mit Mexerica Desktop oder bitte einen Team-Admin, eine zu teilen.</string>
+    <string name="box_description">Ein Linux-Computer, den Mexerica für dich betreibt, mit Claude Code, Codex, Mexerica und weiteren KI-Tools. Melde dich mit deinem eigenen Konto an.</string>
+    <string name="box_description_opencode">Ein Linux-Computer, den Mexerica für dich betreibt, mit Claude Code, Codex, OpenCode und weiteren KI-Tools. Melde dich mit deinem eigenen Konto an.</string>
+    <string name="box_step1">1. Öffne Mexerica auf deinem Computer.</string>
+    <string name="box_step2">2. Melde dich an und wähle dieses Team.</string>
+    <string name="box_step3">3. Verbinde deinen Computer und füge eine KI-Engine hinzu.</string>
+    <string name="box_body">Ein Linux-Computer mit Claude Code, Codex, Mexerica und weiteren KI-Tools. Laufende Computer zählen auf die vCPU deines Tarifs, pausierte nicht.</string>
+    <string name="box_body_opencode">Ein Linux-Computer mit Claude Code, Codex, OpenCode und weiteren KI-Tools. Laufende Computer zählen auf die vCPU deines Tarifs, pausierte nicht.</string>
+    <string name="box_name_help">Lässt du es leer, um es %1$s zu nennen.</string>
+    <string name="box_create">Computer erstellen</string>
+    <string name="box_creating">Erstellen…</string>
+    <string name="box_starting">Starten des Computers und seiner Laufzeiten, normalerweise 10 bis 30 Sekunden…</string>
+    <string name="box_ready">Dein Computer läuft. Wähle eine Laufzeit für die Anmeldung aus.</string>
+    <string name="box_failed">Der Computer konnte nicht gestartet werden.</string>
+    <string name="box_timeout">Der Computer ist nach 5 Minuten noch nicht gestartet.</string>
+    <string name="box_plan">Wähle einen Tarif in Mexerica auf deinem Computer.</string>
+    <string name="box_state_starting">Beginnt</string>
+    <string name="box_state_connecting">Verbinden</string>
+    <string name="box_state_paused">Angehalten</string>
+    <string name="box_state_error">Nicht gestartet</string>
+    <string name="box_resume">Lebenslauf</string>
+    <string name="box_create_failed">Computer konnte nicht erstellt werden</string>
+    <string name="box_refresh_failed">Computer konnten nicht aktualisiert werden. Versuche es erneut.</string>
+    <string name="box_resume_failed">Computer konnte nicht fortgesetzt werden. Versuche es erneut.</string>
+    <string name="box_uncertain">Die Anfrage war möglicherweise erfolgreich. Prüfe Computer &amp; KI-Engines, bevor du einen weiteren Computer erstellst.</string>
+    <string name="box_visit">Mexerica besuchen</string>
+    <string name="box_name">Name</string>
+    <string name="box_not_available">Das Erstellen eines Mexerica-Computers ist für dieses Team nicht mehr verfügbar.</string>
+</resources>

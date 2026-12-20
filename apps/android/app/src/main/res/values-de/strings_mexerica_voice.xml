@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">Stimme</string>
+    <string name="mexerica_voice_privacy">Sprichst du mit deinem Bots und höre sich seine Antworten an. Bei einem Anruf geht der Ton direkt von diesem Gerät an den Sprachanbieter; Diktieren und Vorlesen mit deinem Schlüssel passieren diesen Server, der nichts speichert. Mexerica speichert niemals das Audio; Nur der Text beteiligt sich an der Konversation.</string>
+    <string name="mexerica_voice_call_answers">Bei einem Anruf gehen die gesprochenen Antworten des Bot an den Sprachanbieter deines Schlüssels. Du kannst das Gespräch, die Dateien und die Arbeitsergebnisse zitieren.</string>
+    <string name="mexerica_voice_limits">Anrufe enden nach %1$d Minuten oder nach %2$d Sekunden Stille.</string>
+</resources>

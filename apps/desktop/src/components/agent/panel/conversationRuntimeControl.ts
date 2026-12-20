@@ -10,12 +10,13 @@ import {
   destinationNotice,
   destinationRefusal,
 } from '../../../mexerica/conversation-move/destination'
+import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
 
+import type { RuntimeInstance } from '../../../types/runtime'
 import type { PanelViewCtx } from './ctx'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { RuntimeInstance } from '../../../types/runtime'
 
 const ENGINE = 'mexerica-engine'
 
@@ -178,7 +179,9 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         ? {
             id: tab?.runtimeId,
             provider,
-            label: current?.label ?? tab?.runtimeLabel ?? agentProvider(provider).label,
+            label: shownEngineName(
+              current?.label ?? tab?.runtimeLabel ?? agentProvider(provider).label,
+            ),
             status: current?.status,
           }
         : null,

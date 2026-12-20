@@ -19,3 +19,20 @@ test('the operator can turn the projects area off', () => {
   process.env.MEXERICA_PROJECTS_AREA = 'false'
   expect(mexericaMemoryConfig().projectsArea).toBe(false)
 })
+
+const savedNotes = process.env.MEXERICA_PROJECT_NOTES
+
+afterEach(() => {
+  if (savedNotes === undefined) delete process.env.MEXERICA_PROJECT_NOTES
+  else process.env.MEXERICA_PROJECT_NOTES = savedNotes
+})
+
+test('project notes are on when nothing is set', () => {
+  delete process.env.MEXERICA_PROJECT_NOTES
+  expect(mexericaMemoryConfig().projectNotes).toBe(true)
+})
+
+test('the operator can turn project notes off', () => {
+  process.env.MEXERICA_PROJECT_NOTES = 'false'
+  expect(mexericaMemoryConfig().projectNotes).toBe(false)
+})

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">Аутентификация</string>
+    <string name="mexerica_auth_intro">Способы входа в этот аккаунт.</string>
+    <string name="mexerica_auth_email_code">Код электронной почты</string>
+    <string name="mexerica_auth_email_detail">Всегда доступно. Код отправляется на %1$s.</string>
+    <string name="mexerica_auth_connected">Подключено</string>
+    <string name="mexerica_auth_not_connected">Не подключено</string>
+    <string name="mexerica_auth_connect">Подключиться</string>
+    <string name="mexerica_auth_remove">Удалить</string>
+    <string name="mexerica_auth_remove_title">Удалить вход %1$s?</string>
+    <string name="mexerica_auth_remove_body">Вы по-прежнему можете войти в систему, используя код электронной почты, и снова подключить %1$s, когда захотите.</string>
+    <string name="mexerica_auth_connect_done">Способ входа подключен</string>
+    <string name="mexerica_auth_remove_done">Способ входа удален.</string>
+    <string name="mexerica_auth_connect_failed">Не удалось подключить метод входа</string>
+    <string name="mexerica_auth_remove_failed">Не удалось удалить метод входа.</string>
+    <string name="mexerica_auth_sign_in_again">Выйдите из системы и войдите снова, чтобы изменить методы входа.</string>
+    <string name="mexerica_auth_waiting">Завершите в браузере, чтобы подключить %1$s.</string>
+    <string name="mexerica_auth_last_method">Сохраните другой способ входа перед удалением этого.</string>
+</resources>

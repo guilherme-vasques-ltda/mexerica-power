@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Przypnij Bot</string>
+    <string name="pins_unpin_bot">Odepnij Bot</string>
+    <string name="pins_pin">Przypnij</string>
+    <string name="pins_unpin">Odepnij</string>
+    <string name="pins_no_messages">Nie ma jeszcze żadnych wiadomości</string>
+    <string name="pins_needs_input">Potrzebuje Twojego wkładu</string>
+    <string name="pins_running">Działanie</string>
+    <string name="pins_unread">Nieprzeczytane posty</string>
+</resources>

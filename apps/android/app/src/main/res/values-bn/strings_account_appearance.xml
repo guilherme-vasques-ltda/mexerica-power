@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_appearance">চেহারা</string>
+    <string name="account_bot_avatars">Bot অবতার</string>
+    <string name="account_bot_avatars_help">Bots-কে একটি চরিত্র অবতার দিন। AI ইঞ্জিন আইকন দেখাতে বন্ধ করুন।</string>
+    <string name="account_integrations">ইন্টিগ্রেশন</string>
+    <string name="account_connectors">সংযোগকারী</string>
+    <string name="account_signed_in_accounts">সাইন-ইন করা অ্যাকাউন্ট</string>
+</resources>

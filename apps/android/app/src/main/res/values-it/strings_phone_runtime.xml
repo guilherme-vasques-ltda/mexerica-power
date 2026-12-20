@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">Motore IA di questo telefono</string>
+    <string name="phone_runtime_notification_title">Nuphos è attivo su questo telefono</string>
+    <string name="phone_runtime_notification_text">I Bot possono continuare a lavorare mentre Nuphos è in background.</string>
+    <string name="phone_runtime_this_phone">Questo telefono</string>
+    <string name="phone_runtime_off">Spento</string>
+    <string name="phone_runtime_starting">Inizio</string>
+    <string name="phone_runtime_connecting">Connessione</string>
+    <string name="phone_runtime_online">In linea</string>
+    <string name="phone_runtime_online_sign_in">Online · accedi a Codex qui sotto</string>
+    <string name="phone_runtime_paused">In pausa finché non apri Nuphos</string>
+    <string name="phone_runtime_unavailable">Non disponibile</string>
+    <string name="phone_runtime_unavailable_body">Questa versione di Nuphos non include il motore IA del telefono.</string>
+    <string name="phone_runtime_failed">Impossibile avviare</string>
+    <string name="phone_runtime_failed_body">Il motore IA del telefono si è fermato subito dopo l’avvio. Riprova.</string>
+    <string name="phone_runtime_use">Usa questo telefono</string>
+    <string name="phone_runtime_use_body">Esegui Bot su questo telefono. Resta collegato finché non lo fermi.</string>
+    <string name="phone_runtime_stop">Fermare</string>
+</resources>

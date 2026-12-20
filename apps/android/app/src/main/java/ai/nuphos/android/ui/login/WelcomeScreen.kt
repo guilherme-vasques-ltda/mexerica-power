@@ -224,12 +224,29 @@ private fun Actions(onSignIn: () -> Unit, onUseOwnServer: () -> Unit) {
     }
 }
 
-/** The ten languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
+/** The 21 languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
 private val languages = listOf(
-    Triple("en", "English (United States)", "en"), Triple("zh-Hant", "繁體中文 (Taiwan)", "zh-TW"), Triple("zh-Hans", "简体中文 (China)", "zh-CN"),
-    Triple("ja", "日本語 (Japan)", "ja"), Triple("ko", "한국어 (South Korea)", "ko"), Triple("th", "ไทย (Thailand)", "th"),
-    Triple("id", "Bahasa Indonesia (Indonesia)", "id"), Triple("es", "Español (Spain)", "es"), Triple("fr", "Français (France)", "fr"),
+    Triple("en", "English (United States)", "en"),
+    Triple("zh-Hant", "繁體中文 (Taiwan)", "zh-TW"),
+    Triple("zh-Hans", "简体中文 (China)", "zh-CN"),
+    Triple("ja", "日本語 (Japan)", "ja"),
+    Triple("ko", "한국어 (South Korea)", "ko"),
+    Triple("th", "ไทย (Thailand)", "th"),
+    Triple("id", "Bahasa Indonesia (Indonesia)", "id"),
+    Triple("es", "Español (Spain)", "es"),
+    Triple("es-AR", "Español (Argentina)", "es-AR"),
     Triple("pt-BR", "Português (Brazil)", "pt-BR"),
+    Triple("pt-PT", "Português (Portugal)", "pt-PT"),
+    Triple("fr", "Français (France)", "fr"),
+    Triple("hi", "हिन्दी (India)", "hi"),
+    Triple("it", "Italiano (Italy)", "it"),
+    Triple("bn", "বাংলা (Bangladesh)", "bn"),
+    Triple("ru", "Русский (Russia)", "ru"),
+    Triple("ur", "اردو (Pakistan)", "ur"),
+    Triple("gn", "Avañe'ẽ (Paraguay)", "gn"),
+    Triple("de", "Deutsch (Germany)", "de"),
+    Triple("pl", "Polski (Poland)", "pl"),
+    Triple("uk", "Українська (Ukraine)", "uk"),
 )
 
 /** Picks the app's language before signing in; Android restarts the screen in it. */

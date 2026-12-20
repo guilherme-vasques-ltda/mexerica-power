@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">জোরে পড়ুন</string>
+    <string name="mexerica_voice_read_stop">পড়া বন্ধ করুন</string>
+    <string name="mexerica_voice_read_failed">জোরে উত্তর পড়তে পারলাম না</string>
+    <string name="mexerica_voice_read_device">এই ফোনের কণ্ঠ (ফ্রি)</string>
+    <string name="mexerica_voice_read_help">প্রতিটি উত্তরের নিচে শোনার বাটনে ব্যবহৃত হয়। ফোনের কণ্ঠ ফ্রি।</string>
+    <string name="mexerica_voice_read_key_missing">সেটিংস &gt; ভয়েস-এ বৈধ কী যোগ করুন।</string>
+    <string name="mexerica_voice_read_busy">ভয়েস প্রদানকারী ব্যস্ত। পরে চেষ্টা করুন।</string>
+</resources>

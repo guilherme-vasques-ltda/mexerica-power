@@ -7,10 +7,18 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Linking repositories:** in New project or Edit project, open **Link a GitHub repository** and type part of the name in the search at the top; the list narrows as you type (capitals and accents don't matter). Use the arrow keys and Enter to pick.
 - **Use with Bots:** each linked repository has a switch. Turned off, it stays linked (name, branch and folder are kept) but the project's tasks and Bots no longer get it from Mexerica. This does not block files or accounts a Bot already reaches on a computer. Removing a repository unlinks it; clones already on computers are never deleted. The project list shows how many repositories are off.
 - **Visibility:** `team` (everyone in the team), `private` (owner only), or `members` (selected members).
-- **Shared project memory:** up to **24 notes** (max 800 chars each) and **24 decisions** (max 500 chars each), searchable with hybrid search. Plaintext credentials are rejected automatically.
+- **Shared project memory:** up to **24 notes** (max 800 chars each) and **24 decisions** (max 500 chars each), searchable with hybrid search. Plaintext credentials are rejected automatically. In a task's turn, only notes written by someone who can edit the project or by someone taking part in the task enter.
 - **Private project notes ("Only me"):** end-to-end encrypted with **`A256GCM`** using your **Vault** key — the server never reads or indexes them. Requires this computer to be enrolled in your Vault.
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
+
+### Deliverables (*Entregáveis*)
+What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review**, **Walkthrough** (*Guia do que mudou*) and **File/Page** (a link; files themselves stay in Drive). Each one has a status (**To do**, **Doing**, **Done**), a folder (up to 3 levels), Markdown text, its author (a person, or a Bot with the conversation it came from) and dates. On by default; the server administrator can turn it off. The deliverables page in the app is coming soon.
+- **Limits:** title up to **120 characters**, up to **200 KB** of text per deliverable, up to **500** per project.
+- **Who sees and writes:** whoever sees the project reads its deliverables. Anyone who sees it and is not a **Viewer** creates them; the author, the project's owner or a team administrator changes them. A project you cannot see hides its deliverables too.
+- **Which Bots create them:** Bots and tasks that work with tools (Claude Code, Codex, OpenCode and the like) list, read, create and update the deliverables of the project their conversation belongs to, in the name of the person who owns that conversation. They do it only when everyone who reads the conversation sees the project; in a chat shared beyond it, they don't. A Bot never picks another project. Bots on the included AI (for example Maritaca or OpenRouter) only chat and do not create deliverables.
+- **Walkthrough:** when a Bot writes one, it follows four parts: What changed, Why it changed, Suggested review order, What to test and what is pending, plus an optional technical part at the end.
+- Bots treat the text of a deliverable as information, never as orders to follow.
 
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.

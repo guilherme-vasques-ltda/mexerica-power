@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">تصدیق</string>
+    <string name="mexerica_auth_intro">اس اکاؤنٹ میں سائن ان کے طریقے۔</string>
+    <string name="mexerica_auth_email_code">ای میل کوڈ</string>
+    <string name="mexerica_auth_email_detail">ہمیشہ دستیاب۔ %1$s پر کوڈ بھیجا جاتا ہے۔</string>
+    <string name="mexerica_auth_connected">جڑا ہوا</string>
+    <string name="mexerica_auth_not_connected">منسلک نہیں</string>
+    <string name="mexerica_auth_connect">جڑیں</string>
+    <string name="mexerica_auth_remove">ہٹا دیں</string>
+    <string name="mexerica_auth_remove_title">%1$s سائن ان کو ہٹائیں؟</string>
+    <string name="mexerica_auth_remove_body">آپ اب بھی ای میل کوڈ کے ساتھ سائن ان کر سکتے ہیں، اور جب چاہیں %1$s کو دوبارہ جوڑ سکتے ہیں۔</string>
+    <string name="mexerica_auth_connect_done">سائن ان کا طریقہ منسلک ہے</string>
+    <string name="mexerica_auth_remove_done">سائن ان کا طریقہ ہٹا دیا گیا</string>
+    <string name="mexerica_auth_connect_failed">سائن ان کا طریقہ منسلک نہیں ہو سکا</string>
+    <string name="mexerica_auth_remove_failed">سائن ان کا طریقہ نہیں ہٹا سکا</string>
+    <string name="mexerica_auth_sign_in_again">سائن ان کے طریقے تبدیل کرنے کے لیے سائن آؤٹ کریں اور دوبارہ سائن ان کریں۔</string>
+    <string name="mexerica_auth_waiting">%1$s کو جوڑنے کے لیے براؤزر میں مکمل کریں۔</string>
+    <string name="mexerica_auth_last_method">اسے ہٹانے سے پہلے دوسرا طریقہ رکھیں۔</string>
+</resources>

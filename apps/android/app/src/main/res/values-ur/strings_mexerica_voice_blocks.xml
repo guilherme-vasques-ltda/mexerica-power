@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">ڈکٹیشن (مائیکروفون)</string>
+    <string name="mexerica_voice_block_dictation_help">آپ مائیکروفون کے بٹن پر بولتے ہیں اور ٹیکسٹ پیغام کے باکس میں ظاہر ہوتا ہے۔</string>
+    <string name="mexerica_voice_tag_included">شامل</string>
+    <string name="mexerica_voice_tag_paid">آپ کی کلید کے ساتھ فراہم کنندہ کو ادائیگی کی گئی</string>
+    <string name="mexerica_voice_tag_needs_connecting">جڑنے کی ضرورت ہے</string>
+    <string name="mexerica_voice_block_read_title">Bot آواز (بلند آواز سے پڑھیں)</string>
+    <string name="mexerica_voice_block_read_help">ہر جواب کے نیچے سننے کا بٹن: Bot پڑھتا ہے کہ اس نے کیا لکھا ہے۔</string>
+    <string name="mexerica_voice_phone_voice">اس فون کی آواز</string>
+    <string name="mexerica_voice_tag_free">مفت</string>
+    <string name="mexerica_voice_block_live_title">لائیو گفتگو</string>
+    <string name="mexerica_voice_tag_costs_more">زیادہ قیمت ہے</string>
+    <string name="mexerica_voice_block_live_help">Bot کے ساتھ ایک کال: آپ بات کرتے ہیں اور یہ فوراً بلند آواز میں جواب دیتا ہے۔</string>
+    <string name="mexerica_voice_block_live_unavailable">لائیو گفتگو فی الحال اس سرور پر دستیاب نہیں ہے۔</string>
+    <string name="mexerica_voice_block_transcription_title">آڈیو اور ویڈیو کو ٹرانسکرائب کریں</string>
+    <string name="mexerica_voice_block_transcription_help">آپ کا Bots ان کے ذریعے موصول ہونے والے آڈیو اور ویڈیو پیغامات کو ٹیکسٹ میں تبدیل کر سکتا ہے۔</string>
+    <string name="mexerica_voice_block_transcription_unavailable">آڈیو اور ویڈیو کی نقل اس سرور پر دستیاب نہیں ہے۔</string>
+    <string name="mexerica_voice_block_tools_title">Bots کے لیے آڈیو ٹولز</string>
+    <string name="mexerica_voice_tag_soon">جلد آرہا ہے</string>
+    <string name="mexerica_voice_block_tools_help">جلد ہی آپ کا Bots آپ کے منسلک کردہ سروس کے ساتھ آڈیو، جیسے بیان اور آوازیں بنانے کے قابل ہو جائے گا۔</string>
+    <string name="mexerica_voice_block_tools_empty">ابھی ترتیب دینے کے لیے کچھ نہیں ہے۔ یہاں کچھ بھی استعمال یا بل نہیں دیا گیا ہے۔</string>
+    <string name="mexerica_voice_accounts_title">منسلک اکاؤنٹس</string>
+    <string name="mexerica_voice_accounts_help">فی فراہم کنندہ ایک کلید ہر وہ کام کرتا ہے جو فراہم کنندہ کرتا ہے۔ یہ انکرپٹڈ اسٹور کیا جاتا ہے اور دوبارہ کبھی نہیں دکھایا جاتا ہے۔</string>
+    <string name="mexerica_voice_used_for">کے لیے استعمال کیا جاتا ہے: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">اس سرور پر ابھی تک کوئی بھی چیز اسے استعمال نہیں کرتی ہے۔</string>
+    <string name="mexerica_voice_use_dictation">ڈکٹیشن</string>
+    <string name="mexerica_voice_use_bot_voice">Bot آواز</string>
+</resources>

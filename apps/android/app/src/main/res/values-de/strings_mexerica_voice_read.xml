@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Vorlesen</string>
+    <string name="mexerica_voice_read_stop">Hör auf zu lesen</string>
+    <string name="mexerica_voice_read_failed">Die Antwort konnte nicht vorgelesen werden</string>
+    <string name="mexerica_voice_read_device">Stimme dieses Telefons (kostenlos)</string>
+    <string name="mexerica_voice_read_help">Für die Vorlesetaste unter jeder Antwort. Anbieterstimmen kosten über deinen Schlüssel; die Telefonstimme ist kostenlos.</string>
+    <string name="mexerica_voice_read_key_missing">Füge unter Einstellungen &gt; Stimme einen gültigen Schlüssel hinzu.</string>
+    <string name="mexerica_voice_read_busy">Der Sprachanbieter ist beschäftigt. Versuche es später.</string>
+</resources>

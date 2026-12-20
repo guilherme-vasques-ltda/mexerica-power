@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">Аутентифікація</string>
+    <string name="mexerica_auth_intro">Способи входу в цей обліковий запис.</string>
+    <string name="mexerica_auth_email_code">Код електронної пошти</string>
+    <string name="mexerica_auth_email_detail">Завжди доступно. Код надсилається на %1$s.</string>
+    <string name="mexerica_auth_connected">Підключено</string>
+    <string name="mexerica_auth_not_connected">Не підключено</string>
+    <string name="mexerica_auth_connect">Підключитися</string>
+    <string name="mexerica_auth_remove">видалити</string>
+    <string name="mexerica_auth_remove_title">Видалити вхід %1$s?</string>
+    <string name="mexerica_auth_remove_body">Ви все ще можете ввійти за допомогою коду електронної пошти та підключити %1$s знову, коли забажаєте.</string>
+    <string name="mexerica_auth_connect_done">Спосіб входу підключено</string>
+    <string name="mexerica_auth_remove_done">Метод входу видалено</string>
+    <string name="mexerica_auth_connect_failed">Не вдалося підключити метод входу</string>
+    <string name="mexerica_auth_remove_failed">Не вдалося видалити метод входу</string>
+    <string name="mexerica_auth_sign_in_again">Вийдіть і ввійдіть знову, щоб змінити методи входу.</string>
+    <string name="mexerica_auth_waiting">Завершіть у браузері, щоб підключити %1$s.</string>
+    <string name="mexerica_auth_last_method">Збережіть інший спосіб входу перед видаленням цього.</string>
+</resources>
