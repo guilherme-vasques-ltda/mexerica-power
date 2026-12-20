@@ -21,6 +21,7 @@ const coordination = new Set([
   'berga_director_settings',
   'berga_overview',
   'berga_propose_bot',
+  'berga_propose_loop_action',
   'berga_stop',
   'berga_tower',
   'list_agent_runtimes',

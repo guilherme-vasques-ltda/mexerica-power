@@ -85,17 +85,11 @@ struct ProfileSheet: View {
                 .listRowBackground(Theme.surface)
                 #endif
 
-                Section {
+                NotifyOnCompletionToggle {
                     NavigationLink("Computer notifications") {
                         ComputerNotificationsView()
                     }
-                } header: {
-                    Text("Notifications")
-                } footer: {
-                    Text("Off by default. Choose which computers you want to hear about.")
                 }
-
-                .listRowBackground(Theme.surface)
 
                 if store?.selectedTeam != nil {
                     Section {
@@ -121,6 +115,8 @@ struct ProfileSheet: View {
                     Text("Give Bots a character avatar. Turn off to show Runtime icons.")
                 }
                 .listRowBackground(Theme.surface)
+
+                ConversationSwipeSettingsSection()
 
                 Section {
                     Toggle("Send usage data", isOn: $sendUsageData)

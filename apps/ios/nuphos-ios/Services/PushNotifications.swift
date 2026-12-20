@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 import UserNotifications
@@ -76,6 +77,16 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     /// Sends the account sheet's switch to the backend with this phone's registration.
     func computerAlertsChanged() {
+        Task { await upload() }
+    }
+
+    /// On unless turned off; older servers answer without `supports` and the switch stays hidden.
+    private static var notifyOnCompletion: Bool {
+        UserDefaults.standard.object(forKey: NotifyOnCompletion.enabledKey) as? Bool ?? true
+    }
+
+    /// Sends the "Notify when a reply is ready" switch with this phone's registration.
+    func notifyOnCompletionChanged() {
         Task { await upload() }
     }
 
@@ -174,16 +185,18 @@ final class PushNotifications: NSObject, UNUserNotificationCenterDelegate {
     private func performUpload() async {
         guard let authToken, let deviceToken else { return }
         let appIcon = AppIconPicker.current
-        let pair = "\(authToken)/\(deviceToken)/\(liveActivityStartToken ?? "")/\(Self.computerAlerts)/\(appIcon)"
+        let pair = "\(authToken)/\(deviceToken)/\(liveActivityStartToken ?? "")/\(Self.computerAlerts)/\(Self.notifyOnCompletion)/\(appIcon)"
         guard pair != registeredPair else { return }
         do {
-            try await AgentChatAPI.registerPushDevice(
+            let supportsNotifyOnCompletion = try await AgentChatAPI.registerPushDevice(
                 token: authToken,
                 device: .init(token: deviceToken, deviceId: Self.deviceId, environment: Self.environment,
                               bundleId: Bundle.main.bundleIdentifier ?? "",
                               liveActivityStartToken: liveActivityStartToken,
-                              computerAlerts: Self.computerAlerts, appIcon: appIcon)
+                              computerAlerts: Self.computerAlerts,
+                              notifyOnCompletion: Self.notifyOnCompletion, appIcon: appIcon)
             )
+            UserDefaults.standard.set(supportsNotifyOnCompletion, forKey: NotifyOnCompletion.supportsKey)
             if self.authToken == authToken { registeredPair = pair }
         } catch {
             // Retried on the next launch or token refresh.

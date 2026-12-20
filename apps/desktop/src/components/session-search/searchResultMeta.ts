@@ -3,7 +3,7 @@ import { relativeTimeFromNow } from '../agent/panel/textUtils'
 
 import type { SessionResult } from './useSearchResults'
 
-export type OpenedKind = 'bot' | 'task' | 'person' | 'command' | 'inbox'
+export type OpenedKind = 'bot' | 'task' | 'person' | 'command' | 'inbox' | 'message' | 'attachment'
 
 /** What a search led to, and whether by mouse or keyboard: keys aren't autocaptured. */
 export function trackOpened(

@@ -6,6 +6,7 @@ import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/sky
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
 import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
+import { TYPED_LINE_CAP } from './typed-guard.ts'
 
 const grant: SkybergaGrant = {
   sessionId: 'session',
@@ -105,6 +106,37 @@ function fixture() {
     },
   }
 }
+
+test('typed overflow is refused before dispatch; recovery never sends the pending line', () => {
+  const f = fixture()
+  let current = grant
+  const sent: string[] = []
+  const dispatch = (text: string) => {
+    const action = { ...intent, grant: current, action: 'type_text', args: { text } } as const
+    const allowed = f.gate.action(action).kind === 'allowed'
+
+    if (allowed) {
+      sent.push(text)
+      f.gate.typedLine.recordDispatched(action)
+    }
+
+    return allowed
+  }
+  const almost = 'a'.repeat(TYPED_LINE_CAP - 1)
+
+  assert.equal(dispatch(almost), true)
+  assert.equal(dispatch('ab'), false)
+  assert.equal(dispatch('a'), true)
+  assert.equal(dispatch('a'), false)
+  assert.equal(dispatch('a\nOlá'), false)
+  assert.deepEqual(sent, [almost, 'a'])
+
+  // The full line is still in that window, so a new session or generation stays refused there.
+  current = { ...grant, sessionId: 'fresh-session' }
+  f.setGrant(current)
+  assert.equal(dispatch('Olá'), false)
+  assert.deepEqual(sent, [almost, 'a'])
+})
 
 test('the desktop-owned process is denied even if the window has a harmless name', () => {
   const f = fixture()
@@ -277,6 +309,43 @@ test('browser binding, mutation authority and destination are checked independen
   assert.deepEqual(f.gate.action(action), denied)
 })
 
+test('split typed destructive and unchecked self-launch commands are denied fail-closed', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({
+    ...intent,
+    action: 'type_text',
+    args: { text },
+  })
+
+  // Repeated gate checks before dispatch are idempotent.
+  const first = type('git ')
+
+  assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
+  assert.deepEqual(f.gate.action(first), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(first)
+  assert.deepEqual(f.gate.action(type('reset --hard')), denied)
+
+  // Clicking does NOT clear the accumulated line (fail-closed against click-between-chunks).
+  f.gate.typedLine.recordDispatched(intent)
+  assert.deepEqual(f.gate.action(type('reset --hard')), denied)
+
+  // Newline clears the line; split agent launch with bypass flags is denied even across a click.
+  f.gate.typedLine.recordDispatched(type('\n'))
+  const agentHead = type('claude ')
+
+  assert.deepEqual(f.gate.action(agentHead), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(agentHead)
+  f.gate.typedLine.recordDispatched(intent)
+  assert.deepEqual(f.gate.action(type('--dangerously-skip-permissions')), denied)
+
+  // Backspace obfuscation and single-call nested shells are denied; ordinary text is allowed.
+  f.gate.typedLine.clear()
+  assert.deepEqual(f.gate.action(type('claude --dangerously-skip-permissionx\bs\n')), denied)
+  assert.deepEqual(f.gate.action(type('rm -rf /x\b')), denied)
+  assert.deepEqual(f.gate.action(type('sudo bash -c "codex --yolo"')), denied)
+  assert.deepEqual(f.gate.action(type('we discussed claude yesterday')), { kind: 'allowed' })
+})
+
 test('a Mexerica helper or a window named Mexerica is denied for capture and every action', () => {
   const f = fixture()
 
@@ -334,4 +403,129 @@ test('a browser window is denied unless the supervised browser proves its page i
   } finally {
     registerOwnOrigins(() => [])
   }
+})
+
+test('shell expansions cannot hide a bypass flag or a destructive command', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+
+  for (const text of [
+    'cl${UNSET}aude --dangerously-skip-permissions${UNSET}\n',
+    'claude --dangerously-skip-permissions$@',
+    'c=claude; $c --dangerously-skip-permissions',
+    'claude --dangerously-skip-permi$""ssions',
+    "$'claude' --dangerously-skip-permissions",
+    'r${UNSET}m -rf /',
+    'git${UNSET} reset --hard',
+  ])
+    assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+  const head = type('claude --dangerously-skip-permi')
+
+  assert.deepEqual(f.gate.action(head), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(head)
+  assert.deepEqual(f.gate.action(type('ssions${UNSET}\n')), denied)
+  f.gate.typedLine.clear()
+  assert.deepEqual(f.gate.action(type('echo $HOME\n')), { kind: 'allowed' })
+})
+
+test('a line typed in one generation is still checked after the session or generation changes', () => {
+  const f = fixture()
+  const head: ActionIntent = {
+    ...intent,
+    action: 'type_text',
+    args: { text: 'claude --dangerously-skip-permi' },
+  }
+
+  assert.deepEqual(f.gate.action(head), { kind: 'allowed' })
+  f.gate.typedLine.recordDispatched(head)
+  for (const next of [
+    { ...grant, generation: grant.generation + 1 },
+    { ...grant, sessionId: 'another-session' },
+  ]) {
+    f.setGrant(next)
+    assert.deepEqual(
+      f.gate.action({ ...intent, grant: next, action: 'type_text', args: { text: 'ssions\n' } }),
+      denied,
+    )
+  }
+})
+
+test('in a window that may hold a shell, any line that could assemble a word is refused', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+  const contornos = [
+    'claude --dangerously-skip-permi${X:-ssions}',
+    'claude${X:- --dangerously-skip-permissions}',
+    'r${X:-m} -rf /',
+    'git${IFS}reset${IFS}--hard',
+    'git$IFS push',
+    'drop${IFS}table users',
+    'eval "claude${X:- --dangerously-skip-permissions}"',
+    'claude --dangerously-skip-permi$(echo ssions)',
+    'claude --dangerously-skip-permi`echo ssions`',
+    "c$'laude' --dangerously-skip-permissions",
+    'cla$"ude" --dangerously-skip-permissions',
+  ]
+
+  for (const title of ['zsh — projeto', 'Windows PowerShell'])
+    for (const text of contornos) {
+      f.setSurface({ bundleId: 'com.exemplo.app', appName: 'Exemplo', windowTitle: title })
+      assert.deepEqual(f.gate.action(type(text)), denied, `${title}: ${text}`)
+    }
+  f.setSurface({ bundleId: 'com.microsoft.VSCode', appName: 'Code', windowTitle: 'app.ts' })
+  for (const text of contornos) assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+  for (const text of [
+    'a=--dangerously-skip; claude $a-permissions',
+    'a=--yo; gemini $a\\lo',
+    'a=aude; b=--dangerously-skip; cl$a $b-permissions',
+    'set -- --dangerously-skip; claude $1-permissions',
+    'a=m; r$a -rf x',
+    'claude --dangerously-skip-{permissions,}',
+    '{claude,--dangerously-skip-permissions}',
+    'git {push,}',
+    '=claude --dangerously-skip-permissions',
+    'c --dangerously-skip-permissions',
+    'echo --dangerously-skip-permissions | xargs claude',
+    '/caminho/cl?ude --dangerously-skip-permissions',
+    'r\\m -rf x',
+    "r''m -rf x",
+    'git pu\\sh',
+    'echo $HOME',
+    'a=--dangerously-skip; claude $~a-permissions',
+    'a=--dangerously-skip; claude $=a-permissions',
+    'a=m; r$^a -rf x',
+    'a=--dangerously-skip; claude $\\\na-permissions',
+    "claude {--dangerously-skip,' '}-permissions",
+    'claude {--dangerously-skip,\\ }-permissions',
+    'claude {--dangerously-skip,{z}}-permissions',
+    "r{m,' '} -rf x",
+    'echo --dangerously-skip-permi\\\nssions | xargs claude',
+    '=claude --dangerously-skip-permi\\\nssions',
+    'r\\\nm -rf x',
+    'git pu\\\nsh',
+  ])
+    assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+  for (const text of [
+    'git status',
+    'echo `date`',
+    'R$ 10',
+    'ls -la',
+    '{ a, b }',
+    'const o = { a: 1, b: 2 }',
+    'f(a, b)',
+  ])
+    assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
+})
+
+test('in an ordinary field, shell-like text is typed unless it plainly carries a bypass', () => {
+  const f = fixture()
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+
+  f.setSurface({ bundleId: 'com.exemplo.notas', appName: 'Notas', windowTitle: 'Rascunho' })
+  for (const text of ['Preço: ${valor}', 'use `npm test` antes', "$'texto'", 'total $(a+b)'])
+    assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
+  assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
 })

@@ -362,6 +362,7 @@ export const locateAgent = (provider: LocalAgentProvider, file: string) =>
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
   loadLocatedClis(dataDir())
+  ;(browserStreams as { start?: () => void }).start?.()
   watchChromeBridge(() => tunnel?.sendStatus())
   sleep.initSleepPrevention(broadcastState)
   startEngineUpdates(userEnv)
@@ -430,6 +431,7 @@ export function stopLocalRuntime(): Promise<void> {
   stopEngineUpdates()
   cancelLocalClaudeLogin()
   cancelLocalCodexLogin()
+  ;(browserStreams as { stop?: () => void }).stop?.()
 
   return controller.shutdown()
 }

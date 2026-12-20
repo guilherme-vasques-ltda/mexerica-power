@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { generateKeyPairSync } from 'node:crypto'
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
@@ -705,6 +706,101 @@ describe('nudge', () => {
     await n.nudge('user-1', push)
 
     expect(sent).toHaveLength(2)
+  })
+})
+
+describe('notify on completion preference', () => {
+  test('a finished reply without a plan sends only the badge to a phone with the preference off', async () => {
+    devices = [device('off'), device('on')]
+    devices[0]!.notifyOnCompletion = false
+    await notifier().runEnded(run())
+
+    const off = sent.find((r) => r.deviceToken === 'off')
+    const on = sent.find((r) => r.deviceToken === 'on')
+
+    expect(sent).toHaveLength(2)
+    expect(off?.collapseId).toBe('badge')
+    expect(off?.payload).toEqual({ accountId: 'user-1', aps: { badge: 3 } })
+    expect(on?.collapseId).toBe('session-1')
+    expect(on?.payload).toMatchObject({
+      aps: { alert: { title: 'Clear the cache', body: 'All done.' }, badge: 3 },
+    })
+  })
+
+  test('the preference off still receives plans, approvals, failures and nudges', async () => {
+    devices = [{ ...device('aa'), notifyOnCompletion: false }]
+    const n = notifier()
+
+    planNumber = 7
+    await n.runEnded(run({ sessionId: 's-plan' }))
+    planNumber = null
+    await n.runEnded(
+      run({ sessionId: 's-fail', frames: [frame({ type: 'error', errorText: 'Boom' })] }),
+    )
+    const gated = run({
+      sessionId: 's-approval',
+      awaitingAuthorization: true,
+      frames: [
+        frame({ type: 'tool-input-start', toolCallId: 'c1', toolName: 'Terminal' }),
+        frame({ type: 'tool-approval-request', toolCallId: 'c1' }),
+      ],
+    })
+
+    await n.approvalRequested(gated)
+    await n.nudge('user-1', { sessionId: 's-nudge', teamId: 'team-1', title: 'T', body: 'B' })
+
+    expect(sent.length).toBeGreaterThanOrEqual(4)
+    expect(sent.every((r) => r.deviceToken === 'aa')).toBe(true)
+  })
+
+  test('a phone without the field receives every finished reply', async () => {
+    devices = [device('aa')]
+    await notifier().runEnded(run())
+
+    expect(sent.map((r) => r.deviceToken)).toEqual(['aa'])
+  })
+
+  test('two phones of the same person are filtered one by one', async () => {
+    devices = [{ ...device('off'), notifyOnCompletion: false }, device('on')]
+    await notifier().runEnded(run())
+
+    expect(sent.find((r) => r.deviceToken === 'off')?.payload).toEqual({
+      accountId: 'user-1',
+      aps: { badge: 3 },
+    })
+    expect(sent.find((r) => r.deviceToken === 'on')?.payload).toMatchObject({
+      aps: { alert: { body: 'All done.' } },
+    })
+  })
+
+  test('with every phone off, a finished reply sends only the badge after the activity is recorded', async () => {
+    devices = [{ ...device('off'), notifyOnCompletion: false }]
+    let recorded = false
+
+    await notifier({
+      unreadCount: () => Promise.resolve(recorded ? 4 : 3),
+    }).runEnded(
+      run({
+        activityRecorded: Promise.resolve().then(() => {
+          recorded = true
+        }),
+      }),
+    )
+
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.collapseId).toBe('badge')
+    expect(sent[0]?.payload).toEqual({ accountId: 'user-1', aps: { badge: 4 } })
+  })
+
+  test('a finished reply with a proposed plan still reaches a phone with the preference off', async () => {
+    devices = [{ ...device('aa'), notifyOnCompletion: false }]
+    planNumber = 7
+    await notifier().runEnded(run())
+
+    expect(sent.map((r) => r.deviceToken)).toEqual(['aa'])
+    expect(sent[0]?.payload).toMatchObject({
+      aps: { alert: { body: 'Plan #7 is waiting for approval' } },
+    })
   })
 })
 

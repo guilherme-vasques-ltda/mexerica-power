@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError } from '@/lib/observability'
 
 import { createPushAdmitter } from './admit'
@@ -53,7 +54,7 @@ export type Alert = {
   speaker?: ReturnType<typeof notificationIdentity> // Not the conversation it opens: a Bot in a channel.
 }
 
-type Content = { text: string; quiet?: boolean } | null // quiet: see splitByCard
+type Content = { text: string; quiet?: boolean; completion?: boolean } | null // quiet: see splitByCard
 type Delivery = {
   run: NotifiableRun
   body: (
@@ -147,21 +148,28 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         }
         const content = await text
 
-        if (content === null || !admit(userId, run.sessionId)) return
-        await run.activityRecorded
-        const push = { title: conversationTitle(conversation), body: content.text, teamId }
-        const showing = content.quiet ? deps.onCard : undefined
+        if (content === null) return
+        const eligible = content.completion
+          ? devices.filter((device) => device.notifyOnCompletion !== false)
+          : devices
 
-        for (const [targets, aps] of await splitByCard(showing, userId, sessionId, devices))
-          await alertUser(userId, targets, { ...push, sessionId, aps }, conversation)
+        if (!admit(userId, run.sessionId)) return
+        await run.activityRecorded
+        const excluded = devices.filter((device) => !eligible.includes(device))
+
+        if (eligible.length > 0) {
+          const push = { title: conversationTitle(conversation), body: content.text, teamId }
+          const showing = content.quiet ? deps.onCard : undefined
+
+          for (const [targets, aps] of await splitByCard(showing, userId, sessionId, eligible))
+            await alertUser(userId, targets, { ...push, sessionId, aps }, conversation)
+        }
+        if (excluded.length > 0) await pushBadge(userId, excluded)
       }),
     )
   }
 
-  async function refreshBadge(userId: string): Promise<void> {
-    badgePending.delete(userId)
-    const devices = await deps.devices.listForUser(userId)
-
+  async function pushBadge(userId: string, devices: PushDevice[]): Promise<void> {
     if (devices.length === 0) return
     const badge = await deps.unreadCount(userId)
     const project = deps.fcmProject?.()
@@ -171,6 +179,11 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         deps.devices.removeToken(token),
       )
     await send(devices, { accountId: userId, aps: { badge } }, 'badge')
+  }
+
+  async function refreshBadge(userId: string): Promise<void> {
+    badgePending.delete(userId)
+    await pushBadge(userId, await deps.devices.listForUser(userId))
   }
 
   async function planNumber(run: NotifiableRun, conversation: PushConversation | null) {
@@ -208,6 +221,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
           return {
             text: outcomeBody(outcome, plan, language),
             quiet: outcome.kind === 'finished' && !plan,
+            completion: outcome.kind === 'finished' && plan === null,
           }
         },
       })

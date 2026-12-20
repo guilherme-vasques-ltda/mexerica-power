@@ -4,13 +4,33 @@ import { isBotAvatar } from '@/lib/agent/bot-avatars'
 import { db } from '@/lib/db'
 
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
+import type { LoopStatus } from '@/mexerica/loops/policy'
+import type { Loop } from '@/mexerica/loops/store'
 
 export const MAX_BOT_PROPOSALS_PER_TURN = 4
+
+export type LoopControlOperation = 'pause' | 'resume' | 'cancel'
+
+export type LoopControlSummary = {
+  reason: string
+  status: LoopStatus
+  checks: number
+  maxChecks: number
+  nextCheckAt: string | null
+  deadlineAt: string
+}
 
 export type Scope = Pick<ThreadActor, 'teamId' | 'userId'>
 export type Action =
   | { kind: 'bot'; name: string; role: string; avatar?: string; summary?: string }
   | { kind: 'handoff'; botId: string; title: string; prompt: string }
+  | {
+      kind: 'loop_control'
+      operation: LoopControlOperation
+      loopId: string
+      targetDigest: string
+      summary: LoopControlSummary
+    }
 export type Receipt = { sessionId?: string; requestId?: string }
 export type Proposal = Scope & {
   _id: string
@@ -57,12 +77,82 @@ export async function withTurnLock<T>(key: string, fn: () => Promise<T>): Promis
   }
 }
 
+export function actionDetails(action: Action) {
+  if (action.kind === 'handoff') {
+    return { botId: action.botId, role: [action.title, action.prompt].join('\n\n') }
+  }
+  if (action.kind === 'loop_control') {
+    return { operation: action.operation, loopId: action.loopId, summary: action.summary }
+  }
+
+  return {
+    role: action.role,
+    ...(action.avatar ? { avatar: action.avatar } : {}),
+    ...(action.summary ? { summary: action.summary } : {}),
+  }
+}
+
+export function card(proposal: Proposal) {
+  const { action } = proposal
+
+  return {
+    id: proposal._id,
+    kind: action.kind,
+    name: proposal.name,
+    originSessionId: proposal.originSessionId,
+    ...actionDetails(action),
+    createdAt: proposal.createdAt.toISOString(),
+  }
+}
+
 export function sanitizeAction(action: Action): Action {
   if (action.kind !== 'bot' || action.avatar === undefined || isBotAvatar(action.avatar))
     return action
   const { avatar: _ignored, ...rest } = action
 
   return rest
+}
+
+export function loopTargetDigest(
+  loop: Pick<
+    Loop,
+    | '_id'
+    | 'status'
+    | 'reason'
+    | 'check'
+    | 'checks'
+    | 'maxChecks'
+    | 'nextCheckAt'
+    | 'deadlineAt'
+    | 'updatedAt'
+  >,
+): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        loop._id.toHexString(),
+        loop.status,
+        loop.reason,
+        loop.check,
+        loop.checks,
+        loop.maxChecks,
+        loop.nextCheckAt?.toISOString() ?? null,
+        loop.deadlineAt.toISOString(),
+        loop.updatedAt.toISOString(),
+      ]),
+    )
+    .digest('hex')
+}
+
+export function loopSummary(loop: Loop): LoopControlSummary {
+  return {
+    reason: loop.reason,
+    status: loop.status,
+    checks: loop.checks,
+    maxChecks: loop.maxChecks,
+    nextCheckAt: loop.status === 'active' ? (loop.nextCheckAt?.toISOString() ?? null) : null,
+    deadlineAt: loop.deadlineAt.toISOString(),
+  }
 }
 
 export function proposalIdFor(
@@ -75,7 +165,9 @@ export function proposalIdFor(
   const parts =
     action.kind === 'bot'
       ? [scope.teamId, scope.userId, sessionId, key, action.kind, name.trim().toLowerCase()]
-      : [scope.teamId, scope.userId, sessionId, key, action.kind]
+      : action.kind === 'loop_control'
+        ? [scope.teamId, scope.userId, sessionId, key, action.kind, action.operation, action.loopId]
+        : [scope.teamId, scope.userId, sessionId, key, action.kind]
 
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 }

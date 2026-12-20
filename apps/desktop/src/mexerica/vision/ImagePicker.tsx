@@ -2,9 +2,11 @@ import { ImagePlus, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { useReduceImages, setReduceImages } from './reducePref'
 import { createVisionPreparer, VISION_FORMATS, VisionImageError } from './resize'
 
 import type { VisionFile } from './types'
@@ -15,6 +17,10 @@ function refusal(error: unknown) {
       return t('Choose a PNG, JPEG or WebP image up to 25 MB.')
     case 'too-large':
       return t('Could not reduce this image to 5 MB. Choose a smaller one.')
+    case 'too-large-original':
+      return t(
+        'This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.',
+      )
     case 'unreadable':
       return t('Could not read this image. Choose another PNG, JPEG or WebP file.')
   }
@@ -31,8 +37,10 @@ export function ImagePicker({
 }) {
   const input = useRef<HTMLInputElement>(null)
   const preview = useRef<HTMLCanvasElement>(null)
+  const reduce = useReduceImages()
   const [preparer] = useState(createVisionPreparer)
   const [preparing, setPreparing] = useState(false)
+  const chosen = useRef<File | undefined>(undefined)
   const Icon = preparing ? LoaderCircle : ImagePlus
   const label = file?.name ?? t('Image')
 
@@ -71,10 +79,10 @@ export function ImagePicker({
     }
   }, [file])
 
-  function choose(picked: File) {
+  function prepare(source: File, reduceImages: boolean) {
     select(undefined)
     setPreparing(true)
-    void preparer.choose(picked).then(
+    void preparer.choose(source, { reduce: reduceImages }).then(
       (ready) => {
         if (!ready) return
         select(ready)
@@ -87,49 +95,82 @@ export function ImagePicker({
     )
   }
 
-  return (
-    <div className="flex items-center gap-3 rounded-xl border border-dashed border-line-control p-3">
-      <input
-        ref={input}
-        type="file"
-        accept={VISION_FORMATS.join(',')}
-        hidden
-        disabled={busy}
-        onChange={(event) => {
-          const picked = event.target.files?.[0]
+  function choose(next: File) {
+    chosen.current = next
+    prepare(next, reduce)
+  }
 
-          event.target.value = ''
-          if (picked) choose(picked)
-        }}
-      />
-      {file ? (
-        <canvas
-          aria-hidden
-          ref={preview}
-          width={112}
-          height={112}
-          className="size-14 rounded-lg bg-surface-sunken"
+  function changeReduce(next: boolean) {
+    setReduceImages(next)
+    if (chosen.current) prepare(chosen.current, next)
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3 rounded-xl border border-dashed border-line-control p-3">
+        <input
+          ref={input}
+          type="file"
+          accept={VISION_FORMATS.join(',')}
+          hidden
+          disabled={busy}
+          onChange={(event) => {
+            const next = event.target.files?.[0]
+
+            event.target.value = ''
+            if (next) choose(next)
+          }}
         />
-      ) : (
-        <Icon
-          aria-hidden
-          className={`mx-2 size-6 shrink-0 text-tertiary ${preparing ? 'animate-spin' : ''}`}
-        />
-      )}
-      <div className="min-w-0 flex-1">
-        <div
-          className="truncate text-[13px] font-medium text-main"
-          role={preparing ? 'status' : undefined}
+        {file ? (
+          <canvas
+            aria-hidden
+            ref={preview}
+            width={112}
+            height={112}
+            className="size-14 rounded-lg bg-surface-sunken"
+          />
+        ) : (
+          <Icon
+            aria-hidden
+            className={`mx-2 size-6 shrink-0 text-tertiary ${preparing ? 'animate-spin' : ''}`}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <div
+            className="truncate text-[13px] font-medium text-main"
+            role={preparing ? 'status' : undefined}
+          >
+            {preparing ? t('Preparing image…') : label}
+          </div>
+          <div className="text-xs text-tertiary">
+            {reduce
+              ? t('PNG, JPEG or WebP up to 25 MB. Large ones are reduced automatically.')
+              : t('PNG, JPEG or WebP up to 5 MB, sent at original size.')}
+          </div>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => input.current?.click()}
         >
-          {preparing ? t('Preparing image…') : label}
-        </div>
-        <div className="text-xs text-tertiary">
-          {t('PNG, JPEG or WebP up to 25 MB. Large images are reduced to 5 MB automatically.')}
-        </div>
+          {file ? t('Change') : t('Choose')}
+        </Button>
       </div>
-      <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {file ? t('Change') : t('Choose')}
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-main">{t('Reduce large images')}</p>
+          <p className="text-xs text-tertiary">
+            {t('Turn off to send long screenshots at their original size, up to 5 MB.')}
+          </p>
+        </div>
+        <Switch
+          checked={reduce}
+          disabled={busy}
+          label={t('Reduce large images')}
+          onChange={changeReduce}
+        />
+      </div>
     </div>
   )
 }

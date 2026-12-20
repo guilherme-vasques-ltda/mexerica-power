@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">स्वाइप क्रियाएँ</string>
+    <string name="mexerica_swipe_right">दाएँ स्वाइप करें</string>
+    <string name="mexerica_swipe_left">बाएँ स्वाइप करें</string>
+    <string name="mexerica_swipe_full">पूरा स्वाइप</string>
+    <string name="mexerica_swipe_full_help">Bots सूची में, बटन पर टैप किए बिना कार्रवाई करने के लिए पूरा स्वाइप करें। किसी Bot को आर्काइव करने पर पहले भी पुष्टि माँगी जाती है।</string>
+    <string name="mexerica_swipe_none">कोई नहीं</string>
+</resources>

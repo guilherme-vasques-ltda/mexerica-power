@@ -619,6 +619,8 @@ describe('records delegation', () => {
         feedback: null,
         confidence: 'unrated',
         expired: false,
+        stale: true,
+        staleAfterDays: 90,
       },
     })
   })

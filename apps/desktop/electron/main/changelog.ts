@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
-import { isNuphosCloud } from '../api-endpoint.ts'
 import { CHANGELOG_ENABLED } from '../mexerica/release-channel.ts'
 
-import { CHANGELOG_FEED_URL, parseChangelogFeed } from './changelog-feed.ts'
+import { changelogFeedUrl, parseChangelogFeed } from './changelog-feed.ts'
+import { onMainLocaleChange } from './i18n-electron.ts'
+import { activeLocaleCode } from './i18n.ts'
 
 import type { ChangelogEntry } from './changelog-feed.ts'
 
@@ -29,23 +30,26 @@ export function getChangelogState(): ChangelogState {
 }
 
 export async function fetchChangelogOnce() {
-  if (!CHANGELOG_ENABLED || !isNuphosCloud()) {
+  if (!CHANGELOG_ENABLED) {
     setChangelogState({ kind: 'unavailable' })
 
     return
   }
   if (fetchInFlight) return
   fetchInFlight = true
+  const feedUrl = changelogFeedUrl(activeLocaleCode())
+  const stale = () => feedUrl !== changelogFeedUrl(activeLocaleCode())
+
   try {
-    const res = await fetch(CHANGELOG_FEED_URL, {
+    const res = await fetch(feedUrl, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     })
 
     if (!res.ok) throw new Error(`changelog feed http ${String(res.status)}`)
     const entries = parseChangelogFeed(await res.json())
 
-    if (isNuphosCloud() && entries && entries.length > 0)
-      setChangelogState({ kind: 'ready', entries })
+    if (stale()) return
+    if (entries && entries.length > 0) setChangelogState({ kind: 'ready', entries })
     else setChangelogState({ kind: 'unavailable' })
   } catch {
     // Expected until the landing-page feed ships, and on any network failure:
@@ -53,11 +57,14 @@ export async function fetchChangelogOnce() {
     setChangelogState({ kind: 'unavailable' })
   } finally {
     fetchInFlight = false
+    // The language changed while this request ran: read the feed in the new one.
+    if (stale()) void fetchChangelogOnce()
   }
 }
 
 export function startChangelogPolling() {
   if (changelogTimer) return
   void fetchChangelogOnce()
+  onMainLocaleChange(() => void fetchChangelogOnce())
   changelogTimer = setInterval(() => void fetchChangelogOnce(), POLL_INTERVAL_MS)
 }

@@ -8,6 +8,7 @@ import { noteLostTurn } from '@/lib/agent/undelivered-send'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
 import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
+import { clearMemberLifecycleOnMessage } from '@/mexerica/conversation-lifecycle/store'
 import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
@@ -127,6 +128,7 @@ export function launchAcceptedChatTurn(args: {
     try {
       appendAgentRunPhase(run, 'saving-turn')
       void restoreArchivedSession(sessionId, { source: 'turn', userId: chatCtx.userId })
+      void clearMemberLifecycleOnMessage(sessionId, chatCtx.userId)
       const persisted =
         args.storedTurn !== undefined
           ? Promise.resolve(args.storedTurn)

@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { isAddIntegrationKey } from '../../views/addIntegrationCatalog'
 import { TeamHomeBindFlow } from '../../views/cloud/team-home-bind-flow'
 import { announcePersonalCredential } from '../../views/settings/personalCredentials'
@@ -113,62 +114,92 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
   return (
     <>
       {retry && retry.teamId === teamId && (
-        <TeamHomeBindFlow
-          key={retry.sequence}
-          ref={retryFlow}
-          teamId={teamId}
-          onDialogsClosed={closeRetry}
-          onChanged={() => {
-            if (!closeRetry()) return
-            ws.updateActiveTab((tab) => ({ ...tab, refreshKey: tab.refreshKey + 1 }))
+        <PanelErrorBoundary
+          panel="bind-flow"
+          variant="modal"
+          resetKey={`${teamId}:${retry.provider}:${String(retry.sequence)}`}
+          onClose={() => {
+            closeRetry()
           }}
-        />
+        >
+          <TeamHomeBindFlow
+            key={retry.sequence}
+            ref={retryFlow}
+            teamId={teamId}
+            onDialogsClosed={closeRetry}
+            onChanged={() => {
+              if (!closeRetry()) return
+              ws.updateActiveTab((tab) => ({ ...tab, refreshKey: tab.refreshKey + 1 }))
+            }}
+          />
+        </PanelErrorBoundary>
       )}
       <Suspense fallback={null}>
         {template && currentTeam && (
-          <BotTemplateDialog
-            key={JSON.stringify([currentTeam.id, template.id, template.version])}
-            teamId={currentTeam.id}
-            template={template}
+          <PanelErrorBoundary
+            panel="bot-template-dialog"
+            variant="modal"
+            resetKey={`${currentTeam.id}:${template.id}:${template.version}`}
             onClose={() => setTemplate(null)}
-            onOpen={(id) => {
-              // Its chat is listed under Bots, so the sidebar turns there as it opens.
-              setSidebarMode(currentTeam.id, 0)
-              ws.workspaceActions.selectSession(id)
-            }}
-          />
+          >
+            <BotTemplateDialog
+              key={JSON.stringify([currentTeam.id, template.id, template.version])}
+              teamId={currentTeam.id}
+              template={template}
+              onClose={() => setTemplate(null)}
+              onOpen={(id) => {
+                // Its chat is listed under Bots, so the sidebar turns there as it opens.
+                setSidebarMode(currentTeam.id, 0)
+                ws.workspaceActions.selectSession(id)
+              }}
+            />
+          </PanelErrorBoundary>
         )}
         {bindGithubTarget && (
-          <BindGithubDialog
-            open
-            teamId={bindGithubTarget.teamId}
+          <PanelErrorBoundary
+            panel="bind-github-dialog"
+            variant="modal"
+            resetKey={`${bindGithubTarget.teamId}:${bindGithubTarget.tabId}`}
             onClose={() => setBindGithubTarget(null)}
-            onBound={() => {
-              const target = bindGithubTarget
+          >
+            <BindGithubDialog
+              open
+              teamId={bindGithubTarget.teamId}
+              onClose={() => setBindGithubTarget(null)}
+              onBound={() => {
+                const target = bindGithubTarget
 
-              setBindGithubTarget(null)
-              updateTab(target.tabId, (tab) => ({
-                ...tab,
-                refreshKey: tab.refreshKey + 1,
-              }))
-            }}
-          />
+                setBindGithubTarget(null)
+                updateTab(target.tabId, (tab) => ({
+                  ...tab,
+                  refreshKey: tab.refreshKey + 1,
+                }))
+              }}
+            />
+          </PanelErrorBoundary>
         )}
         {bindGitlabTarget && (
-          <BindGitlabDialog
-            open
-            teamId={bindGitlabTarget.teamId}
+          <PanelErrorBoundary
+            panel="bind-gitlab-dialog"
+            variant="modal"
+            resetKey={`${bindGitlabTarget.teamId}:${bindGitlabTarget.tabId}`}
             onClose={() => setBindGitlabTarget(null)}
-            onBound={() => {
-              const target = bindGitlabTarget
+          >
+            <BindGitlabDialog
+              open
+              teamId={bindGitlabTarget.teamId}
+              onClose={() => setBindGitlabTarget(null)}
+              onBound={() => {
+                const target = bindGitlabTarget
 
-              setBindGitlabTarget(null)
-              updateTab(target.tabId, (tab) => ({
-                ...tab,
-                refreshKey: tab.refreshKey + 1,
-              }))
-            }}
-          />
+                setBindGitlabTarget(null)
+                updateTab(target.tabId, (tab) => ({
+                  ...tab,
+                  refreshKey: tab.refreshKey + 1,
+                }))
+              }}
+            />
+          </PanelErrorBoundary>
         )}
       </Suspense>
     </>

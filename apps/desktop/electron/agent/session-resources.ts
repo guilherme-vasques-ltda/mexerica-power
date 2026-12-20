@@ -1,6 +1,9 @@
 import { callJson, teamQuery } from './http'
 
-import type { SessionResourcesResponse } from '../../src/api/session-resource-types'
+import type {
+  SessionResource,
+  SessionResourcesResponse,
+} from '../../src/api/session-resource-types'
 
 export function getSessionResources(
   sessionId: string,
@@ -23,6 +26,20 @@ export function unlinkSessionResource(
     'DELETE',
     `/agent/conversations/${encodeURIComponent(sessionId)}/resources/${encodeURIComponent(resourceId)}${teamQuery(teamId)}`,
     undefined,
+    12_000,
+  )
+}
+
+export function setSessionResourceWatch(
+  sessionId: string,
+  teamId: string,
+  resourceId: string,
+  enabled: boolean,
+): Promise<{ resource: SessionResource }> {
+  return callJson(
+    'PATCH',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/resources/${encodeURIComponent(resourceId)}/watch${teamQuery(teamId)}`,
+    { enabled },
     12_000,
   )
 }

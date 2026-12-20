@@ -1,0 +1,121 @@
+// Original clean-room implementation for Mexerica (MEP-898).
+
+export type MessageSearchMatchFilter = 'all' | 'message' | 'attachment'
+
+export type MessageSearchArchivedFilter = 'exclude' | 'include' | 'only'
+
+export type HighlightRange = {
+  start: number
+  end: number
+}
+
+export type MessageSearchHit = {
+  sessionId: string
+  conversationTitle: string
+  conversationKind: 'channel' | 'agent'
+  agentRuntime?: string
+  runtimeId?: string
+  isBot: boolean
+  messageId: string
+  messageIndex: number
+  role: 'user' | 'assistant'
+  senderName?: string
+  createdAt: string
+  matchSource: 'message' | 'attachment'
+  attachment?: {
+    fileName: string
+    groupId?: string
+    mimeType?: string
+  }
+  snippet: string
+  matchRanges: HighlightRange[]
+}
+
+export type MessageSearchResponse = {
+  hits: MessageSearchHit[]
+  nextCursor: string | null
+  hasMore: boolean
+  indexingPending: boolean
+}
+
+export type MessageSearchIpcResponse =
+  { ok: true; value: MessageSearchResponse } | { ok: false; status: number; message: string }
+
+export type MessageSearchParams = {
+  q: string
+  ownerId?: string
+  match?: MessageSearchMatchFilter
+  archived?: MessageSearchArchivedFilter
+  limit?: number
+  cursor?: string
+}
+
+const SEGMENT = /^[\w.:-]{1,128}$/u
+const MAX_QUERY_CHARS = 200
+const MAX_CURSOR_CHARS = 256
+const DEFAULT_LIMIT = 20
+const MAX_LIMIT = 50
+const ALLOWED_MATCH = new Set<MessageSearchMatchFilter>(['all', 'message', 'attachment'])
+const ALLOWED_ARCHIVED = new Set<MessageSearchArchivedFilter>(['exclude', 'include', 'only'])
+
+export function messageSearchRequest(
+  teamId: string,
+  params: MessageSearchParams,
+): { method: 'GET'; path: string } {
+  if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) {
+    throw new Error('Invalid team id')
+  }
+
+  const unchecked = params as MessageSearchParams | null | undefined
+
+  if (!unchecked || typeof unchecked.q !== 'string') {
+    throw new Error('Invalid search query')
+  }
+
+  const q = unchecked.q.trim().slice(0, MAX_QUERY_CHARS)
+
+  if (!q) {
+    throw new Error('Empty search query')
+  }
+
+  const query = new URLSearchParams({ teamId, q })
+
+  if (unchecked.ownerId !== undefined) {
+    if (typeof unchecked.ownerId !== 'string' || !SEGMENT.test(unchecked.ownerId)) {
+      throw new Error('Invalid owner id')
+    }
+    query.set('ownerId', unchecked.ownerId)
+  }
+
+  if (unchecked.match !== undefined) {
+    if (!ALLOWED_MATCH.has(unchecked.match)) throw new Error('Invalid match filter')
+    query.set('match', unchecked.match)
+  }
+
+  if (unchecked.archived !== undefined) {
+    if (!ALLOWED_ARCHIVED.has(unchecked.archived)) throw new Error('Invalid archived filter')
+    query.set('archived', unchecked.archived)
+  }
+
+  const rawLimit = unchecked.limit ?? DEFAULT_LIMIT
+
+  if (typeof rawLimit !== 'number' || !Number.isFinite(rawLimit)) {
+    throw new Error('Invalid limit')
+  }
+  const limit = Math.max(1, Math.min(MAX_LIMIT, Math.trunc(rawLimit)))
+
+  query.set('limit', String(limit))
+
+  if (unchecked.cursor !== undefined) {
+    if (
+      typeof unchecked.cursor !== 'string' ||
+      unchecked.cursor.length === 0 ||
+      unchecked.cursor.length > MAX_CURSOR_CHARS
+    ) {
+      throw new Error('Invalid cursor')
+    }
+    query.set('cursor', unchecked.cursor)
+  }
+
+  return { method: 'GET', path: `/mexerica-search/messages?${query.toString()}` }
+}

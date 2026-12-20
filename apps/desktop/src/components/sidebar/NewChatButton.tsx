@@ -79,7 +79,7 @@ export function NewChatButton({
     if (empty) clearConnectOnLanding()
   }, [empty])
   // Mexerica: no form; the new chat opens on its page with the steps in Grok.
-  const connectExternal = (provider: 'grok' | 'muse' = 'grok') => {
+  const connectExternal = (provider: 'grok' | 'muse' | 'dots' = 'grok') => {
     if (connectingExternal.current) return
     connectingExternal.current = true
     void connectExternalBot(teamId, externalBots.links, provider)
@@ -141,6 +141,12 @@ export function NewChatButton({
             {externalBots.available &&
               externalOffer.providers.some((provider) => provider.id === 'muse') && (
                 <MenuItem onClick={() => connectExternal('muse')}>{t('Connect Muse')}</MenuItem>
+              )}
+            {externalBots.available &&
+              externalOffer.providers.some((provider) => provider.id === 'dots') && (
+                <MenuItem onClick={() => connectExternal('dots')}>
+                  {t('Connect Dots (ChatGPT)')}
+                </MenuItem>
               )}
             {externalBots.available && externalOffer.agents.includes('capy') && (
               <MenuItem onClick={() => setAgentDialog('capy')}>
