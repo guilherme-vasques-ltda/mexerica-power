@@ -135,7 +135,7 @@ test('the task dialog marks Done for now, updates its action and shows the wake 
   const view = await render(task({ ...EMPTY, wokeReason: 'question' }))
 
   try {
-    assert.match(dom.document.body.textContent ?? '', /Asked you something/)
+    assert.ok(dom.document.body.querySelector('[aria-label="Asked you something"]'))
     assert.ok(button(dom.document, 'Done for now'))
     await act(() => button(dom.document, 'Done for now')!.click())
     await act(() => Promise.resolve())

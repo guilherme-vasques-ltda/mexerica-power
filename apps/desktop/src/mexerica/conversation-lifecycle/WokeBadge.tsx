@@ -1,3 +1,5 @@
+import { AlarmClockOff } from 'lucide-react'
+
 import { t } from '../../i18n'
 
 import type { ConversationLifecycleWokeReason } from './contract'
@@ -8,10 +10,6 @@ const LABELS: Record<ConversationLifecycleWokeReason, () => string> = {
   failed: () => t('Failed'),
 }
 
-function wokeReasonLabel(reason: ConversationLifecycleWokeReason): string {
-  return LABELS[reason]()
-}
-
 /** A quiet mark on a conversation that woke from snooze or Done for now and wants the person. */
 export function WokeBadge({
   reason,
@@ -19,13 +17,17 @@ export function WokeBadge({
   reason: ConversationLifecycleWokeReason | null | undefined
 }) {
   if (!reason) return null
+  const label = LABELS[reason]()
 
   return (
     <span
       data-woke-reason={reason}
-      className="inline-flex max-w-full shrink-0 items-center truncate rounded-full bg-surface-sunken px-1.5 py-0.5 text-[11px] font-medium text-secondary"
+      role="img"
+      aria-label={label}
+      title={label}
+      className="inline-flex shrink-0 items-center text-status-attention"
     >
-      {wokeReasonLabel(reason)}
+      <AlarmClockOff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
     </span>
   )
 }

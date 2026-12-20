@@ -5,7 +5,7 @@ import type {
   ConversationLifecycleChange,
   ConversationLifecycleResponse,
   ConversationLifecycleStatus,
-} from '../../src/mexerica/conversation-lifecycle/contract'
+} from '../../shared/mexerica/conversation-lifecycle.ts'
 
 export async function setConversationLifecycle(
   sessionId: string,

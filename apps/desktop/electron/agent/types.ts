@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ConversationLifecycle } from '../../src/mexerica/conversation-lifecycle/contract.ts'
+import type { ConversationLifecycle } from '../../shared/mexerica/conversation-lifecycle.ts'
 import type { AgentProvider } from '../../src/types/runtime.ts'
 export type Conversation = {
   agentRuntime?: AgentProvider

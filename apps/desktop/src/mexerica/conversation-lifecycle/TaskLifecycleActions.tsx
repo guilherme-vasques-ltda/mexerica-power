@@ -50,6 +50,16 @@ function useLifecycleState(initial: ConversationLifecycle, teamId: string) {
   return { current, update, pending }
 }
 
+/** The first button: back to active when concluded or snoozed, else Done for now. */
+function primaryAction(settled: boolean, snoozed: boolean) {
+  if (settled)
+    return { label: t('Mark active'), icon: RotateCcw, change: { state: 'active' } as const }
+  if (snoozed)
+    return { label: t('Cancel snooze'), icon: RotateCcw, change: { state: 'active' } as const }
+
+  return { label: t('Done for now'), icon: CheckCircle2, change: { state: 'settled' } as const }
+}
+
 /** The lifecycle buttons for a task's detail dialog: Done for now, Snooze and Archive. */
 export function TaskLifecycleButtons({
   teamId,
@@ -69,40 +79,20 @@ export function TaskLifecycleButtons({
   const snoozed = Boolean(current.snoozedUntil)
 
   if (!enabled) return null
+  const primary = primaryAction(settled, snoozed)
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-lifecycle-actions>
-      {settled ? (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={pending}
-          onClick={() => void update(sessionId, { state: 'active' })}
-        >
-          {t('Mark active')}
-        </Button>
-      ) : snoozed ? (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={pending}
-          onClick={() => void update(sessionId, { state: 'active' })}
-        >
-          {t('Cancel snooze')}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={pending}
-          onClick={() => void update(sessionId, { state: 'settled' })}
-        >
-          {t('Done for now')}
-        </Button>
-      )}
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={pending}
+        onClick={() => void update(sessionId, primary.change)}
+      >
+        <primary.icon aria-hidden className="size-3.5" />
+        {primary.label}
+      </Button>
       <SnoozeMenu
         onSnooze={(until) =>
           void update(sessionId, { state: 'snoozed', until: until.toISOString() })

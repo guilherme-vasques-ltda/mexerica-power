@@ -181,9 +181,12 @@ test('the row carries the lifecycle and shows the wake reason only with the swit
   const root = createRoot(container as unknown as HTMLElement)
 
   await act(() => root.render(createElement('div', null, shown.note as ReactNode)))
-  assert.equal(container.textContent?.trim(), 'Needs approval')
+  assert.equal(
+    container.querySelector('[data-woke-reason]')?.getAttribute('aria-label'),
+    'Needs approval',
+  )
   await act(() => root.render(createElement('div', null, hidden.note as ReactNode)))
-  assert.equal(container.textContent?.trim(), '')
+  assert.equal(container.querySelector('[data-woke-reason]'), null)
   await act(() => root.unmount())
   container.remove()
 })

@@ -260,7 +260,7 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('agent:setConversationArchived', sessionId, archived, teamId),
   agentSetConversationLifecycle: (
     sessionId: string,
-    change: import('../../src/mexerica/conversation-lifecycle/contract').ConversationLifecycleChange,
+    change: import('../../shared/mexerica/conversation-lifecycle.ts').ConversationLifecycleChange,
     teamId?: string,
   ) => ipcRenderer.invoke('agent:setConversationLifecycle', sessionId, change, teamId),
   agentGetConversationLifecycle: (sessionId: string, teamId?: string) =>

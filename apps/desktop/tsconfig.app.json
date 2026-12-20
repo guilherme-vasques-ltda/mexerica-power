@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
+    "test-fixtures/conversation-lifecycle/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",
     "test-fixtures/local-activity/*.tsx",

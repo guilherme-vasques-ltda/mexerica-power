@@ -185,7 +185,7 @@ test('the group filters tasks by Active, Snoozed and Done, and marks a wake reas
 
     assert.deepEqual(titles(), ['Task active', 'Task awake'])
     assert.equal(button(view.container, 'Active')?.getAttribute('aria-pressed'), 'true')
-    assert.match(view.container.textContent ?? '', /Needs approval/)
+    assert.ok(view.container.querySelector('[aria-label="Needs approval"]'))
     await act(() => button(view.container, 'Snoozed')!.click())
     assert.deepEqual(titles(), ['Task snoozed'])
     await act(() => button(view.container, 'Done')!.click())
