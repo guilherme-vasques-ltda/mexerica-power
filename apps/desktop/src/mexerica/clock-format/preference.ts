@@ -8,7 +8,7 @@ import type {
   ClockWindowApi,
 } from '../../../shared/mexerica/clock-format.ts'
 
-export { CLOCK_FORMATS } from '../../../shared/mexerica/clock-format.ts'
+export { CLOCK_FORMATS, isClockFormat } from '../../../shared/mexerica/clock-format.ts'
 export type { ClockFormat } from '../../../shared/mexerica/clock-format.ts'
 
 type Presentation = ClockSettings & { timeZone: string }

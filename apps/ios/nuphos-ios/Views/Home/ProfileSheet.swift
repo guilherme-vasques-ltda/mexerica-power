@@ -116,6 +116,7 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
 
+                ClockFormatSection()
                 ConversationSwipeSettingsSection()
 
                 Section {

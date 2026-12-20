@@ -29,9 +29,14 @@ export function parseSnoozeLocalTime(value: string): Date | null {
   return Number.isFinite(date.getTime()) && datetimeLocalValue(date) === value ? date : null
 }
 
-export function snoozeHourOptions(format?: ClockFormat) {
-  return Array.from({ length: 24 }, (_, hour) => ({
-    value: String(hour).padStart(2, '0'),
-    label: clockLabel(Date.UTC(2000, 0, 1, hour), { timeZone: 'UTC' }, format),
-  }))
+/** Quarter-hour choices: the value stays HH:MM, only the label follows the time format. */
+export function snoozeTimeOptions(format?: ClockFormat) {
+  return Array.from({ length: 96 }, (_, slot) => {
+    const at = Date.UTC(2000, 0, 1, Math.floor(slot / 4), (slot % 4) * 15)
+
+    return {
+      value: new Date(at).toISOString().slice(11, 16),
+      label: clockLabel(at, { timeZone: 'UTC' }, format),
+    }
+  })
 }

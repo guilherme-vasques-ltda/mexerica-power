@@ -10,7 +10,7 @@ import { returnTime, snoozeTimes } from '../../views/inbox/snooze.ts'
 import {
   datetimeLocalValue,
   parseSnoozeLocalTime,
-  snoozeHourOptions,
+  snoozeTimeOptions,
 } from '../conversation-lifecycle/snooze.ts'
 
 const midnight = '2026-12-20T00:00:00.000Z'
@@ -73,15 +73,19 @@ test('nonexistent or malformed local input cannot silently select a different ti
 })
 
 test('a snooze picker can change its labels without changing the chosen hour', () => {
-  const twelve = snoozeHourOptions('12h')
-  const twentyFour = snoozeHourOptions('24h')
+  const twelve = snoozeTimeOptions('12h')
+  const twentyFour = snoozeTimeOptions('24h')
 
   assert.deepEqual(
     twelve.map((choice) => choice.value),
     twentyFour.map((choice) => choice.value),
   )
+  assert.equal(twelve.length, 96)
+  assert.equal(twelve[0].value, '00:00')
+  assert.equal(twelve[49].value, '12:15')
   assert.match(twelve[0].label, /^12:00\sAM$/)
-  assert.match(twelve[12].label, /^12:00\sPM$/)
+  assert.match(twelve[48].label, /^12:00\sPM$/)
   assert.equal(twentyFour[0].label, '00:00')
-  assert.equal(twentyFour[12].label, '12:00')
+  assert.equal(twentyFour[48].label, '12:00')
+  assert.equal(parseSnoozeLocalTime(`2026-03-08T${twelve[57].value}`)?.getHours(), 14)
 })
