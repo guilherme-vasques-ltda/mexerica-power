@@ -16,6 +16,7 @@ import {
   turnActive,
   unavailable,
 } from './store'
+import { privateAddressProviderIds } from './providers'
 import { append, touch } from './turns'
 
 import type { Link, Scope, Turn } from './store'
@@ -27,10 +28,13 @@ export async function connector(
     global,
     allowed,
     disabledTeams,
+    fromAddress = false,
   }: {
     global: boolean
     allowed: readonly Scope[]
     disabledTeams: readonly string[]
+    /** The secret came in the connector's address: only providers that need it accept that. */
+    fromAddress?: boolean
   },
 ) {
   if (!global && !allowed.length) return
@@ -39,6 +43,7 @@ export async function connector(
     teamId: { $nin: [...disabledTeams] },
     bearer: hash(secret),
     revoked: { $ne: true },
+    ...(fromAddress && { provider: { $in: privateAddressProviderIds } }),
     $expr: activeClock,
   })
 

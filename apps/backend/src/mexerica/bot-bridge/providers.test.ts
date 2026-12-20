@@ -20,6 +20,7 @@ test('each provider declares how it wakes; only bell and poll go through the bri
       { id: 'muse', wake: 'poll' },
     ],
     quota: 'connection',
+    privateAddress: ['muse'],
     agents: ['capy', 'devin'],
   })
 })
