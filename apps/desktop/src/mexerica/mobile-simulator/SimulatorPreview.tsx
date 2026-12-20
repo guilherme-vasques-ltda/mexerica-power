@@ -3,7 +3,7 @@ import { Input } from '@base-ui/react/input'
 import { ArrowLeft, House, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 
-import { mapPoint } from '../../../shared/mexerica/mobile-simulator-geometry.ts'
+import { containedBox, mapPoint } from '../../../shared/mexerica/mobile-simulator-geometry.ts'
 import { Button } from '../../components/ui/button.tsx'
 import { fieldClass } from '../../components/ui/input-group.tsx'
 import { t } from '../../i18n/index.ts'
@@ -154,17 +154,14 @@ export function SimulatorPreview({
     const landscapeImage = rotation === 'landscape' && width > height
     const deviceW = landscapeImage ? height : width
     const deviceH = landscapeImage ? width : height
+    const box = containedBox(rect.width, rect.height, width, height)
+    const x = event.clientX - rect.left - box.left
+    const y = event.clientY - rect.top - box.top
+
+    if (x < 0 || y < 0 || x > box.width || y > box.height) return
 
     try {
-      const point = mapPoint(
-        event.clientX - rect.left,
-        event.clientY - rect.top,
-        rect.width,
-        rect.height,
-        deviceW,
-        deviceH,
-        rotation,
-      )
+      const point = mapPoint(x, y, box.width, box.height, deviceW, deviceH, rotation)
 
       void onInput({ type: 'tap', x: point.x, y: point.y })
     } catch {
