@@ -9,12 +9,12 @@ import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
 
 import { dayText, metaPdfIssueText } from './copy'
 
-import type { MetaPdfConnectionView, MetaPdfIssue } from '../../../shared/mexerica/meta-pdf'
-import type { MetaPdfAvailability } from './api'
+import type { MetaPdfConnectionView } from '../../../shared/mexerica/meta-pdf'
+import type { MetaPdfAvailability, MetaPdfShownIssue } from './api'
 
 type Busy = 'connect' | 'test' | 'revoke' | undefined
 
-function Status({ busy, issue }: { busy: Busy; issue?: MetaPdfIssue }) {
+function Status({ busy, issue }: { busy: Busy; issue?: MetaPdfShownIssue }) {
   if (busy)
     return (
       <span role="status" className="flex items-center gap-2">
@@ -39,7 +39,7 @@ function KeyForm({
   onConnect,
 }: {
   busy: Busy
-  issue?: MetaPdfIssue
+  issue?: MetaPdfShownIssue
   onCancel: () => void
   onConnect: (key: string, payerLabel: string) => void
 }) {
@@ -109,7 +109,7 @@ export function MetaPdfAccount({
   connection: MetaPdfConnectionView
   access: MetaPdfAvailability | null
   busy: Busy
-  issue?: MetaPdfIssue
+  issue?: MetaPdfShownIssue
   onCancel: () => void
   onConnect: (key: string, payerLabel: string) => void
   onTest: () => void

@@ -9074,6 +9074,7 @@
   "The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.": "Mexerica 工具无法启动。请检查引擎的代理（HTTPS_PROXY）和证书（NODE_EXTRA_CA_CERTS）设置，然后重试。",
   "The OAuth grant reports no scopes — reconnect the account to re-authorize.": "此 OAuth 授权未返回任何作用域 — 请重新连接账号以重新授权。",
   "The PDF may already have reached Meta. It was not sent again.": "PDF 可能已经送达 Meta。没有重新发送。",
+  "The test may have reached Meta and made a charge. It was not sent again.": "测试可能已到达 Meta 并产生了费用。我们没有重新发送。",
   "The S3 address of your region, like https://s3-us-east-1.mamutecloud.com.": "你所在区域的 S3 地址，例如 https://s3-us-east-1.mamutecloud.com。",
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "TKE 集群的公网端点设有 CIDR 白名单，其中不包含你当前的 IP，请在 {path} 下添加。",
   "The TRN of the role you created in step 2.": "你在第 2 步创建的角色的 TRN。",

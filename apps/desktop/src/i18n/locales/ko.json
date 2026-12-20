@@ -9074,6 +9074,7 @@
   "The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.": "Mexerica 도구를 시작할 수 없습니다. 엔진의 프록시(HTTPS_PROXY)와 인증서(NODE_EXTRA_CA_CERTS) 설정을 확인한 후 다시 시도하세요.",
   "The OAuth grant reports no scopes — reconnect the account to re-authorize.": "이 OAuth 권한 부여에 범위가 없습니다 — 계정을 다시 연결하여 재승인하세요.",
   "The PDF may already have reached Meta. It was not sent again.": "PDF가 이미 Meta에 도착했을 수 있습니다. 다시 보내지 않았습니다.",
+  "The test may have reached Meta and made a charge. It was not sent again.": "테스트가 Meta에 도달해 요금이 발생했을 수 있습니다. 다시 보내지 않았습니다.",
   "The S3 address of your region, like https://s3-us-east-1.mamutecloud.com.": "리전의 S3 주소입니다. 예: https://s3-us-east-1.mamutecloud.com",
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "TKE 클러스터의 퍼블릭 엔드포인트에 CIDR 허용 목록이 있으며 현재 IP가 포함되어 있지 않습니다. {path}에서 추가하세요.",
   "The TRN of the role you created in step 2.": "2단계에서 만든 역할의 TRN입니다.",
