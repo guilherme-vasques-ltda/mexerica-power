@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 
 import { accountMocks } from './accounts'
 import { calendlyMocks } from './calendly'
+import { githubAccountRuleMocks } from './github-account-rules'
 import { linearMocks } from './linear'
 import { bots, officialMocks } from './official'
 import { ottoMocks } from './otto'
@@ -132,7 +133,6 @@ const known: Record<string, (...args: never[]) => unknown> = {
     ),
   atlasListTeams: () => Promise.resolve([{ id: 'demo', name: 'Pomar', role: 'owner' }]),
   atlasListTeamConnectors: () => Promise.resolve({ sharing: {} }),
-  atlasListPersonalCredentials: () => Promise.resolve([]),
   appOpenExternal: () => Promise.resolve(),
   agentListConversations: (_team: string, options: { scope?: string; kind?: string }) =>
     Promise.resolve({
@@ -145,6 +145,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   ...ottoMocks(params),
   ...calendlyMocks(params),
   ...linearMocks(params),
+  ...githubAccountRuleMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }

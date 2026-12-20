@@ -39,6 +39,10 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type {
+  GithubAccountRules,
+  GithubAccountRulesView,
+} from '../../src/mexerica/github-account-rules/contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
@@ -125,6 +129,13 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
       ipcRenderer.invoke('atlas:renameConnection', target, change),
+    atlasGithubAccountRules: (teamId: string): Promise<GithubAccountRulesView | null> =>
+      ipcRenderer.invoke('atlas:githubAccountRules', teamId),
+    atlasWriteGithubAccountRules: (
+      teamId: string,
+      input: GithubAccountRules,
+    ): Promise<GithubAccountRulesView | null> =>
+      ipcRenderer.invoke('atlas:writeGithubAccountRules', teamId, input),
     mexericaTeamDefaultModel: (teamId: string) =>
       ipcRenderer.invoke('mexerica:teamDefaultModel', teamId),
     mexericaSaveTeamDefaultModel: (teamId: string, value: unknown) =>

@@ -12,6 +12,7 @@ import { GoogleCatalogAccounts } from '../../mexerica/composio/CatalogPersonal'
 import { PersonalAccountBots } from '../../mexerica/connector-accounts/PersonalAccountBots'
 import { useDirectGoogleAccounts } from '../../mexerica/composio/use-catalog'
 import { usePersonalConnectionNames } from '../../mexerica/connection-name-surfaces'
+import { GithubAccountRules } from '../../mexerica/github-account-rules/GithubAccountRules'
 import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
 import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
 import { refreshGmailAccounts, useGmailAccounts } from '../../mexerica/use-gmail-accounts'
@@ -173,6 +174,7 @@ export function PersonalAccountManager({
         />
       )}
       <PersonalAccountBots teamId={teamId} accounts={accounts} />
+      {provider === 'github' && accounts.length > 1 && <GithubAccountRules teamId={teamId} />}
       {accounts.length > 0 && <GoogleCatalogAccounts teamId={teamId} provider={provider} />}
       {needsTeamClient && (
         <GoogleClientHint teamId={teamId} onOpenTeamSettings={onOpenTeamSettings} />

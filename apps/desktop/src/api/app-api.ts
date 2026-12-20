@@ -10,6 +10,10 @@ import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
+import type {
+  GithubAccountRules,
+  GithubAccountRulesView,
+} from '../mexerica/github-account-rules/contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
 import type {
   ChangelogState,
@@ -78,6 +82,13 @@ export const appApi = {
   atlasConnectionNames: (target: ConnectionNameTarget) => window.api.atlasConnectionNames(target),
   atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
     window.api.atlasRenameConnection(target, change),
+  atlasGithubAccountRules: (teamId: string): Promise<GithubAccountRulesView | null> =>
+    window.api.atlasGithubAccountRules(teamId),
+  atlasWriteGithubAccountRules: (
+    teamId: string,
+    input: GithubAccountRules,
+  ): Promise<GithubAccountRulesView | null> =>
+    window.api.atlasWriteGithubAccountRules(teamId, input),
   mexericaQueueCapabilities: () => window.api.mexericaQueueCapabilities(),
   mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
     window.api.mexericaReorderQueue(sessionId, ids, teamId),

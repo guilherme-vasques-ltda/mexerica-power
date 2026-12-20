@@ -17,6 +17,7 @@ import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
+import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
 import {
@@ -52,6 +53,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { GithubAccountRules } from '../../src/mexerica/github-account-rules/contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
@@ -125,6 +127,9 @@ export const mexericaAppChannels = {
     target: ConnectionNameTarget,
     change: ConnectionRenameChange,
   ) => renameConnection(target, change),
+  'atlas:githubAccountRules': (_e: unknown, teamId: string) => readGithubAccountRules(teamId),
+  'atlas:writeGithubAccountRules': (_e: unknown, teamId: string, input: GithubAccountRules) =>
+    writeGithubAccountRules(teamId, input),
   'mexerica:teamDefaultModel': (_e: unknown, teamId: string) => readTeamDefaultModel(teamId),
   'mexerica:saveTeamDefaultModel': (_e: unknown, teamId: string, value: unknown) =>
     saveTeamDefaultModel(teamId, value),
