@@ -8,6 +8,7 @@ import '../shared/mexerica/model-profile/resolve.test.ts'
 import '../shared/mexerica/model-profile/tools.test.ts'
 import '../shared/mexerica/model-profile/variants/lookup.test.ts'
 import '../shared/mexerica/model-profile/variants/matrix.test.ts'
+import '../shared/mexerica/model-profile/withdrawal.test.ts'
 import { scenario } from '../shared/mexerica/model-profile/fixtures.test-data.ts'
 import { publishedProfile, resolveCapability } from '../shared/mexerica/model-profile/index.ts'
 
