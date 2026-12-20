@@ -55,6 +55,24 @@ describe('redactErrorEvent', () => {
     assert.equal(redactErrorEvent(null), null)
   })
 
+  test('a pageview never carries a page title, and its addresses are cleaned', () => {
+    const out = redactErrorEvent(
+      event('$pageview', {
+        token: 'phc_project',
+        title: 'Conversa com maria@exemplo.com',
+        $current_url: 'mexerica://chat?with=maria@exemplo.com',
+        pathname: '/home/ana/notes',
+        scope_kind: 'chat',
+      }),
+    )
+    const props = out?.properties as Record<string, unknown>
+
+    assert.equal('title' in props, false)
+    assert.doesNotMatch(JSON.stringify(props), /maria@exemplo\.com|\/home\/ana/)
+    assert.equal(props.scope_kind, 'chat')
+    assert.equal(props.token, 'phc_project')
+  })
+
   test('posthog-js runs it on every event before sending', () => {
     const source = readFileSync(new URL('../../lib/analytics.ts', import.meta.url), 'utf8')
 

@@ -1,5 +1,7 @@
 import { createElement } from 'react'
 
+import { DESKTOP_UI_CATALOG } from '../../../shared/mexerica/chat-ui-catalog.ts'
+
 import { parseUiFence, resolveUiBlock } from './resolveUiBlock'
 import { UiBlockCode, UiBlockLoading, UiBlockView } from './UiBlock'
 
@@ -14,9 +16,10 @@ type FenceProps = { code: string; isIncomplete: boolean; language: string; meta?
 export function createUiBlockRenderer(Markdown: ComponentType<{ children: string }>) {
   function UiBlockFence({ code, isIncomplete }: FenceProps) {
     if (isIncomplete) return createElement(UiBlockLoading)
-    const resolved = resolveUiBlock(parseUiFence(code), { fromFence: true })
+    const resolved = resolveUiBlock(parseUiFence(code), DESKTOP_UI_CATALOG, { fromFence: true })
 
-    if (resolved.kind === 'block') return createElement(UiBlockView, { block: resolved.block })
+    if (resolved.kind === 'block')
+      return createElement(UiBlockView, { block: resolved.block, Markdown })
     if (resolved.kind === 'fallback') return createElement(Markdown, null, resolved.markdown)
 
     return createElement(UiBlockCode, { code })

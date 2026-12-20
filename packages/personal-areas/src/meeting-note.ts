@@ -156,6 +156,18 @@ export type MeetingCardPreview = {
   excerpt: string
 }
 
+const isWordChar = (char: string) => !/\s/u.test(char)
+const isTrailingGap = (char: string) => /[\s,;:]/u.test(char)
+
+/** The text without the run of characters matching `drop` at its end. */
+function trimTrailing(text: string, drop: (char: string) => boolean): string {
+  let end = text.length
+
+  while (end > 0 && drop(text[end - 1] ?? '')) end--
+
+  return text.slice(0, end)
+}
+
 /**
  * The parts of a saved meeting note a card shows: duration, who took part and the first
  * section's text without its heading. Where and how it was recorded stays in the note itself.
@@ -196,7 +208,7 @@ export function readMeetingPreview(preview: string, cut = false): MeetingCardPre
     excerpt:
       whole || !excerpt.includes(' ')
         ? excerpt
-        : `${excerpt.replace(/\s+\S*$/, '').replace(/[\s,;:]+$/, '')}…`,
+        : `${trimTrailing(trimTrailing(excerpt, isWordChar), isTrailingGap)}…`,
   }
 }
 

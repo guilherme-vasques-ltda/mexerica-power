@@ -29,7 +29,8 @@ export function UiBlockToolPart({ part, now }: { part: ToolPart; now: number }) 
   // The server echoes the validated block with its fallback; the input draws other blocks while streaming.
   const resolved = resolveUiBlock(done ? part.output : input)
 
-  if (resolved.kind === 'block') return <UiBlockView block={resolved.block} />
+  if (resolved.kind === 'block')
+    return <UiBlockView block={resolved.block} Markdown={MessageResponse} />
   if (resolved.kind === 'fallback') return <MessageResponse>{resolved.markdown}</MessageResponse>
 
   return done ? <ToolPartView part={part} now={now} /> : <UiBlockLoading />

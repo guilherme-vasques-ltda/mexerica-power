@@ -1,13 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { expect, test } from 'bun:test'
+
 import { parseRuntimeFile } from './runtime-file-codec'
 import {
+  MANIFEST_MAX_FILE_BYTES,
   RUNTIME_FILE_LIMIT,
   RUNTIME_FILE_OUTPUT_MAX,
   RUNTIME_FILE_PROGRAM,
@@ -325,5 +327,336 @@ test('a saved secret under /tmp is read only when the read asks for one', async 
     await rm(root, { recursive: true, force: true })
     await rm(dir, { recursive: true, force: true })
     await rm(other, { recursive: true, force: true })
+  }
+})
+
+const sha256 = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
+
+type ProgramResult = {
+  files?: { area: string; path: string; size: number; sha256: string }[]
+  count?: number
+  bytes?: number
+  skipped?: number
+  overLimit?: string
+  error?: string
+  name?: string
+  size?: number
+  data?: string
+}
+
+function runFileProgram(params: Record<string, unknown>, home: string): ProgramResult {
+  return JSON.parse(
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- Uses the installed Node interpreter against synthetic temporary files, without a shell.
+    execFileSync('node', ['--input-type=module', '-e', RUNTIME_FILE_PROGRAM], {
+      input: JSON.stringify(params),
+      env: { PATH: process.env.PATH, HOME: home },
+      encoding: 'utf8',
+      timeout: 60_000,
+    }),
+  ) as ProgramResult
+}
+
+async function homeFixture(prefix: string) {
+  const root = await mkdtemp(join(tmpdir(), prefix))
+  const workspace = join(root, 'workspace')
+  const homes = join(root, '.mexerica', 'session-homes')
+  const home = join(homes, sha256('s1'))
+
+  await mkdir(workspace)
+  await mkdir(home, { recursive: true })
+
+  return { root, workspace, homes, home }
+}
+
+test('manifest lists regular files from home and imported with sizes and sha256', async () => {
+  const { root, workspace, home } = await homeFixture('runtime-manifest-')
+
+  try {
+    await mkdir(join(home, 'notes'), { recursive: true })
+    await mkdir(join(workspace, 'imported', 's1', 'sub'), { recursive: true })
+    await writeFile(join(home, 'notes', 'a.txt'), 'hello')
+    await writeFile(join(workspace, 'imported', 's1', 'sub', 'b.bin'), Buffer.from([1, 2, 3]))
+    const result = runFileProgram({ action: 'manifest', workspace, sessionId: 's1' }, root)
+
+    expect(result).toEqual({
+      files: [
+        { area: 'home', path: 'notes/a.txt', size: 5, sha256: sha256('hello') },
+        { area: 'imported', path: 'sub/b.bin', size: 3, sha256: sha256(Buffer.from([1, 2, 3])) },
+      ],
+      count: 2,
+      bytes: 8,
+      skipped: 0,
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('manifest skips dot entries, reserved names, temps and symlinks, counting them as skipped', async () => {
+  const { root, workspace, home } = await homeFixture('runtime-manifest-skip-')
+  const outside = await mkdtemp(join(tmpdir(), 'runtime-manifest-outside-'))
+
+  try {
+    await writeFile(join(outside, 'secret'), 'private')
+    await mkdir(join(home, '.aws'), { recursive: true })
+    await writeFile(join(home, '.aws', 'credentials'), 'secret')
+    await writeFile(join(home, '.gitconfig'), 'secret')
+    await writeFile(join(home, 'mexerica-secret-1'), 'secret')
+    await writeFile(join(home, 'keep.txt'), 'ok')
+    await symlink(join(outside, 'secret'), join(home, 'link-file'))
+    await symlink(outside, join(home, 'link-dir'))
+    await mkdir(join(workspace, 'imported', 's1', 'dir'), { recursive: true })
+    await writeFile(join(workspace, 'imported', 's1', '.mexerica-import-temp'), 'temp')
+    await writeFile(join(workspace, 'imported', 's1', 'mexerica-secret-2'), 'secret')
+    await writeFile(join(workspace, 'imported', 's1', 'dir', 'keep2.txt'), 'ok2')
+    await symlink(outside, join(workspace, 'imported', 's1', 'link'))
+    const result = runFileProgram({ action: 'manifest', workspace, sessionId: 's1' }, root)
+
+    expect(result.files).toEqual([
+      { area: 'home', path: 'keep.txt', size: 2, sha256: sha256('ok') },
+      { area: 'imported', path: 'dir/keep2.txt', size: 3, sha256: sha256('ok2') },
+    ])
+    expect(result.count).toBe(2)
+    expect(result.bytes).toBe(5)
+    expect(result.skipped).toBe(8)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
+  }
+})
+
+test('manifest rejects a session id with path traversal', async () => {
+  const { root, workspace } = await homeFixture('runtime-manifest-session-')
+
+  try {
+    for (const sessionId of ['../other', 'a/b', '..', '', 's1\\evil', 'a'.repeat(101)]) {
+      expect(runFileProgram({ action: 'manifest', workspace, sessionId }, root).error).toBe(
+        'invalid_path',
+      )
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('manifest returns an empty manifest when both areas are missing', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'runtime-manifest-empty-'))
+
+  try {
+    const workspace = join(root, 'workspace')
+
+    await mkdir(workspace)
+    expect(runFileProgram({ action: 'manifest', workspace, sessionId: 's1' }, root)).toEqual({
+      files: [],
+      count: 0,
+      bytes: 0,
+      skipped: 0,
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('manifest stops at each limit with its overLimit reason', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'runtime-manifest-limits-'))
+  const workspace = join(root, 'workspace')
+
+  try {
+    const many = join(workspace, 'imported', 'many')
+
+    await mkdir(many, { recursive: true })
+    for (let i = 0; i < 501; i++) await writeFile(join(many, `f${String(i)}`), '')
+    expect(runFileProgram({ action: 'manifest', workspace, sessionId: 'many' }, root)).toEqual({
+      files: [],
+      count: 500,
+      bytes: 0,
+      skipped: 0,
+      overLimit: 'files',
+    })
+
+    const big = join(workspace, 'imported', 'big')
+
+    await mkdir(big, { recursive: true })
+    await writeFile(join(big, 'large.bin'), '')
+    await truncate(join(big, 'large.bin'), MANIFEST_MAX_FILE_BYTES + 1)
+    expect(runFileProgram({ action: 'manifest', workspace, sessionId: 'big' }, root)).toEqual({
+      files: [],
+      count: 0,
+      bytes: 0,
+      skipped: 0,
+      overLimit: 'file_size',
+    })
+
+    const total = join(workspace, 'imported', 'total')
+
+    await mkdir(total, { recursive: true })
+    for (let i = 0; i < 9; i++) {
+      const file = join(total, `part${String(i)}.bin`)
+
+      await writeFile(file, '')
+      await truncate(file, MANIFEST_MAX_FILE_BYTES)
+    }
+    const overTotal = runFileProgram({ action: 'manifest', workspace, sessionId: 'total' }, root)
+
+    expect(overTotal.overLimit).toBe('total')
+    expect(overTotal.files).toEqual([])
+    expect(overTotal.count).toBe(8)
+    expect(overTotal.bytes).toBe(8 * MANIFEST_MAX_FILE_BYTES)
+
+    const longPath = join(workspace, 'imported', 'path')
+
+    await mkdir(join(longPath, ...Array.from({ length: 18 }, () => 'a'.repeat(60))), {
+      recursive: true,
+    })
+    await writeFile(join(longPath, ...Array.from({ length: 18 }, () => 'a'.repeat(60)), 'x'), 'x')
+    expect(runFileProgram({ action: 'manifest', workspace, sessionId: 'path' }, root)).toEqual({
+      files: [],
+      count: 0,
+      bytes: 0,
+      skipped: 0,
+      overLimit: 'path',
+    })
+
+    const deepPath = join(workspace, 'imported', 'deep')
+
+    await mkdir(join(deepPath, ...Array.from({ length: 33 }, () => 'd')), { recursive: true })
+    await writeFile(join(deepPath, ...Array.from({ length: 33 }, () => 'd'), 'x'), 'x')
+    expect(runFileProgram({ action: 'manifest', workspace, sessionId: 'deep' }, root)).toEqual({
+      files: [],
+      count: 0,
+      bytes: 0,
+      skipped: 0,
+      overLimit: 'path',
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}, 60_000)
+
+test('a 500-file manifest with long paths stays under the job output limit', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'runtime-manifest-size-'))
+  const workspace = join(root, 'workspace')
+
+  try {
+    const base = join(
+      workspace,
+      'imported',
+      'long',
+      ...Array.from({ length: 8 }, () => 'a'.repeat(120)),
+    )
+
+    await mkdir(base, { recursive: true })
+    for (let i = 0; i < 500; i++)
+      await writeFile(join(base, `f${String(i).padStart(3, '0')}-${'x'.repeat(40)}.txt`), '')
+    const output = execFileSync(
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- Uses the installed Node interpreter against synthetic temporary files, without a shell.
+      'node',
+      ['--input-type=module', '-e', RUNTIME_FILE_PROGRAM],
+      {
+        input: JSON.stringify({ action: 'manifest', workspace, sessionId: 'long' }),
+        env: { PATH: process.env.PATH, HOME: root },
+        encoding: 'utf8',
+        timeout: 60_000,
+      },
+    )
+    const result = JSON.parse(output) as ProgramResult
+
+    expect(output.length).toBeLessThan(RUNTIME_FILE_OUTPUT_MAX)
+    expect(result.count).toBe(500)
+    expect(result.files).toHaveLength(500)
+    expect(result.files?.[0]?.path.length ?? 0).toBeGreaterThan(900)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('stat and upload address a relative path inside the session home with area home', async () => {
+  const { root, workspace, home } = await homeFixture('runtime-area-home-')
+  const outside = await mkdtemp(join(tmpdir(), 'runtime-area-outside-'))
+  const bytes = Buffer.from('video')
+  let received: Buffer | undefined
+  const server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      if (request.method !== 'PUT') return new Response(null, { status: 405 })
+      received = Buffer.from(await request.arrayBuffer())
+
+      return new Response(null, { status: 200 })
+    },
+  })
+
+  try {
+    await writeFile(join(outside, 'secret'), 'private')
+    await mkdir(join(home, 'recordings'), { recursive: true })
+    await mkdir(join(home, '.aws'), { recursive: true })
+    await writeFile(join(home, 'recordings', 'box1.mp4'), bytes)
+    await writeFile(join(home, '.aws', 'credentials'), 'secret')
+    await symlink(join(outside, 'secret'), join(home, 'link'))
+    await symlink(outside, join(home, 'linkdir'))
+    await symlink(join(home, 'recordings', 'box1.mp4'), join(home, 'inside-link'))
+    const base = { workspace, sessionId: 's1', area: 'home' }
+
+    expect(runFileProgram({ ...base, action: 'stat', path: 'recordings/box1.mp4' }, root)).toEqual({
+      name: 'box1.mp4',
+      size: bytes.length,
+    })
+
+    const child = Bun.spawn(['node', '--input-type=module', '-e', RUNTIME_FILE_PROGRAM], {
+      stdin: new Blob([
+        JSON.stringify({
+          ...base,
+          action: 'upload',
+          path: 'recordings/box1.mp4',
+          url: `http://127.0.0.1:${String(server.port)}/upload`,
+          size: bytes.length,
+        }),
+      ]),
+      env: { PATH: process.env.PATH ?? '', HOME: root },
+    })
+
+    expect(JSON.parse(await new Response(child.stdout).text())).toEqual({
+      name: 'box1.mp4',
+      size: bytes.length,
+    })
+    expect(received?.equals(bytes)).toBe(true)
+
+    for (const path of [
+      '../outside',
+      '/etc/passwd',
+      'recordings/../box1.mp4',
+      './recordings/box1.mp4',
+      '.aws/credentials',
+      'recordings//box1.mp4',
+      'recordings\\box1.mp4',
+      'recordings/box1.mp4\u0000',
+      '',
+    ])
+      expect(runFileProgram({ ...base, action: 'stat', path }, root).error).toBe('invalid_path')
+    expect(runFileProgram({ ...base, action: 'stat', path: 'recordings' }, root).error).toBe(
+      'not_a_file',
+    )
+    expect(runFileProgram({ ...base, action: 'stat', path: 'link' }, root).error).toBe(
+      'forbidden_path',
+    )
+    expect(runFileProgram({ ...base, action: 'stat', path: 'linkdir/secret' }, root).error).toBe(
+      'forbidden_path',
+    )
+    expect(runFileProgram({ ...base, action: 'stat', path: 'inside-link' }, root).error).toBe(
+      'forbidden_path',
+    )
+    expect(
+      runFileProgram({ ...base, sessionId: 'missing', action: 'stat', path: 'box.mp4' }, root)
+        .error,
+    ).toBe('forbidden_path')
+    expect(
+      runFileProgram({ ...base, area: 'imported', action: 'stat', path: 'box.mp4' }, root).error,
+    ).toBe('invalid_path')
+    expect(
+      runFileProgram({ ...base, action: 'read', path: 'recordings/box1.mp4' }, root).error,
+    ).toBe('invalid_path')
+  } finally {
+    await server.stop(true)
+    await rm(root, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
   }
 })

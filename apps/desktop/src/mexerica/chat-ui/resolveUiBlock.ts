@@ -2,7 +2,7 @@ import { fallbackOf, MAX_FALLBACK_LENGTH, parseBlock } from '@mexerica/chat-ui'
 
 import { DESKTOP_UI_CATALOG } from '../../../shared/mexerica/chat-ui-catalog.ts'
 
-import type { ChatUiBlock } from '@mexerica/chat-ui'
+import type { ChatUiBlock, ChatUiCatalogId } from '@mexerica/chat-ui'
 
 export type ResolvedUiBlock =
   { kind: 'block'; block: ChatUiBlock } | { kind: 'fallback'; markdown: string } | { kind: 'none' }
@@ -29,10 +29,11 @@ const isEvidenceCheck = (value: unknown): boolean =>
  */
 export function resolveUiBlock(
   value: unknown,
+  drawnIds: readonly ChatUiCatalogId[] = DESKTOP_UI_CATALOG,
   options: { fromFence?: boolean } = {},
 ): ResolvedUiBlock {
   if (options.fromFence && isEvidenceCheck(value)) return { kind: 'none' }
-  const drawn = parseBlock(value, { allowedIds: DESKTOP_UI_CATALOG })
+  const drawn = parseBlock(value, { allowedIds: drawnIds })
 
   if (drawn.ok) return { kind: 'block', block: drawn.block }
   const known = parseBlock(value)

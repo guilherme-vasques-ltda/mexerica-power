@@ -55,30 +55,38 @@ function pendingCalls(calls: unknown[], ids: Set<string>): Map<string, string> |
   return pending
 }
 
+type PairOutcome =
+  { kind: 'complete'; step: Step } | { kind: 'stopped'; consumed: number } | { kind: 'invalid' }
+
 function pairResults(
   messages: unknown[],
   start: number,
   pending: Map<string, string>,
-): Step | undefined {
+): PairOutcome {
   const count = pending.size
   const results: Step = []
 
   for (let index = start; index < start + count; index++) {
     const message = messages[index]
 
-    if (!isObject(message) || message.role !== 'tool') return
-    if ('tool_calls' in message || 'function_call' in message) return
+    // End of conversation or a non-tool turn means this tool turn was stopped before completing.
+    if (!isObject(message) || message.role !== 'tool') {
+      return { kind: 'stopped', consumed: results.length }
+    }
+    if ('tool_calls' in message || 'function_call' in message) return { kind: 'invalid' }
     const id = message.tool_call_id
 
-    if (!nonemptyText(id)) return
+    if (!nonemptyText(id)) return { kind: 'invalid' }
     const name = pending.get(id)
 
-    if (name === undefined || ('name' in message && message.name !== name)) return
+    if (name === undefined || ('name' in message && message.name !== name)) {
+      return { kind: 'invalid' }
+    }
     pending.delete(id)
     results.push({ index, name, message })
   }
 
-  return results
+  return { kind: 'complete', step: results }
 }
 
 function completeSteps(
@@ -107,11 +115,17 @@ function completeSteps(
     }
     if (ids.size + calls.length > MAX_CALLS) return { reason: 'analysis_limit' }
     const pending = pendingCalls(calls, ids)
-    const step = pending && pairResults(messages, index + 1, pending)
 
-    if (!step) return { reason: 'ambiguous_history' }
-    steps.push(step)
-    index += step.length
+    if (!pending) return { reason: 'ambiguous_history' }
+    const paired = pairResults(messages, index + 1, pending)
+
+    if (paired.kind === 'invalid') return { reason: 'ambiguous_history' }
+    if (paired.kind === 'stopped') {
+      index += paired.consumed
+      continue
+    }
+    steps.push(paired.step)
+    index += paired.step.length
   }
 
   return { steps }
