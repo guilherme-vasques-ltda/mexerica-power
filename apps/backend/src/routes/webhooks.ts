@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { matchesPayloadFilters } from '@/lib/agent/trigger-payload-filter'
+import { evaluatePayloadFilters } from '@/lib/agent/trigger-payload-filter'
 import {
   AwsSnsValidationError,
   confirmAwsSnsSubscription,
@@ -20,6 +21,11 @@ import {
   claimWebhookDelivery,
   releaseWebhookDelivery,
 } from '@/mexerica/webhook-inbound'
+import {
+  deliveryOutcomeStatus,
+  isInvalidJsonBody,
+  recordWebhookDelivery,
+} from '@/mexerica/webhook-delivery-status'
 import { deliverToTrigger, deliveryResponse } from '@/routes/webhook-delivery'
 import { composioWebhookRoutes } from '@/routes/webhooks-composio'
 
@@ -55,15 +61,32 @@ webhooksRoutes.post('/:triggerId', async (c) => {
   // callers cannot probe trigger.enabled or trigger malformed-JSON parsing.
   const verified = await authenticateWebhookRequest(c, trigger)
   let { payload, meta, replayKey } = verified
+  const receivedAt = new Date()
+  const invalidJson = isInvalidJsonBody(
+    verified.rawBody,
+    c.req.header('content-type') ?? '',
+    verified.snsMessageType,
+  )
 
   if (isAwsSnsRequest({ headerMessageType: verified.snsMessageType, payload })) {
-    const snsResult = await handleAwsSnsDelivery(c, {
-      triggerId,
-      snsMessageType: verified.snsMessageType,
-      payload,
-      meta,
-      replayKey,
-    })
+    let snsResult: Awaited<ReturnType<typeof handleAwsSnsDelivery>>
+
+    try {
+      snsResult = await handleAwsSnsDelivery(c, {
+        triggerId,
+        snsMessageType: verified.snsMessageType,
+        payload,
+        meta,
+        replayKey,
+      })
+    } catch (error) {
+      await recordWebhookDelivery(trigger._id, {
+        status: 'failed',
+        reason: invalidJson ? 'invalid_json' : 'unavailable',
+        at: receivedAt,
+      })
+      throw error
+    }
 
     if (snsResult.response) return snsResult.response
     payload = snsResult.payload
@@ -72,14 +95,45 @@ webhooksRoutes.post('/:triggerId', async (c) => {
   }
 
   if (!trigger.enabled) {
+    await recordWebhookDelivery(trigger._id, {
+      status: 'paused',
+      reason: 'trigger_disabled',
+      at: receivedAt,
+    })
+
     return c.json({ ok: false, reason: 'trigger_disabled' }, 200)
   }
 
-  if (!matchesPayloadFilters(buildWebhookFilterView(payload, meta), trigger.payloadFilters)) {
+  const filterResult = evaluatePayloadFilters(
+    buildWebhookFilterView(payload, meta),
+    trigger.payloadFilters,
+  )
+
+  if (!filterResult.matched) {
+    await recordWebhookDelivery(
+      trigger._id,
+      invalidJson
+        ? { status: 'failed', reason: 'invalid_json', at: receivedAt }
+        : {
+            status: 'filtered',
+            reason: filterResult.reason,
+            filterPath: filterResult.path,
+            at: receivedAt,
+          },
+    )
+
     return c.json({ ok: true, skipped: true, reason: 'filtered' }, 200)
   }
 
-  return deliverWithAntiReplay(c, { trigger, triggerId, payload, meta, replayKey })
+  return deliverWithAntiReplay(c, {
+    trigger,
+    triggerId,
+    payload,
+    meta,
+    replayKey,
+    invalidJson,
+    receivedAt,
+  })
 })
 
 async function handleAwsSnsDelivery(
@@ -169,9 +223,11 @@ async function deliverWithAntiReplay(
     payload: unknown
     meta: WebhookDeliveryMeta
     replayKey: string | undefined
+    invalidJson: boolean
+    receivedAt: Date
   },
 ) {
-  const { trigger, triggerId, payload, meta, replayKey } = input
+  const { trigger, triggerId, payload, meta, replayKey, invalidJson, receivedAt } = input
 
   if (replayKey) {
     const claim = await claimWebhookDelivery({
@@ -196,6 +252,11 @@ async function deliverWithAntiReplay(
   try {
     outcome = await deliverToTrigger(trigger, payload, meta)
   } catch (error) {
+    await recordWebhookDelivery(trigger._id, {
+      status: 'failed',
+      reason: 'unavailable',
+      at: receivedAt,
+    })
     if (replayKey) {
       await releaseWebhookDelivery(triggerId, replayKey).catch((releaseError: unknown) => {
         logError('webhook.replay_release_failed', releaseError, { trigger_id: triggerId })
@@ -203,6 +264,10 @@ async function deliverWithAntiReplay(
     }
     throw error
   }
+  await recordWebhookDelivery(
+    trigger._id,
+    deliveryOutcomeStatus(outcome, { invalidJson, at: receivedAt }),
+  )
 
   if (outcome.kind === 'retry' && replayKey) {
     await releaseWebhookDelivery(triggerId, replayKey).catch((releaseError: unknown) => {

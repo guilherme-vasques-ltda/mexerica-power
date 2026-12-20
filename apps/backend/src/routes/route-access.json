@@ -425,6 +425,7 @@
   "DELETE /mexerica-vault/entries/:id": "user",
   "PUT /mexerica-vault/files/:id": "user",
   "GET /mexerica-vault/files/:id": "user",
+  "GET /mexerica-search/messages": "user",
   "GET /mexerica-skill-packs/notices": "user",
   "GET /mexerica-calendly/notices": "user",
   "POST /mexerica-calendly/notices/seen": "user",

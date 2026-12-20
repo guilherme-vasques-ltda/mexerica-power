@@ -6,6 +6,7 @@ import { usePaneId } from '../../../app/workspace/WorkspacePaneContext'
 import { t } from '../../../i18n'
 import { useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
 import { setChatSummaryOpen, useChatSummaryDocked } from '../../../lib/chatSummaryPanel'
+import { PanelErrorBoundary } from '../../../mexerica/error-recovery/PanelErrorBoundary'
 import { shellsFromRuntimeState } from '../panel/shells'
 
 import { BackgroundTasksSection } from './ChatSummaryBackgroundTasks'
@@ -81,7 +82,15 @@ export function ChatSummaryPanel({
   const close = onClose ?? (() => setChatSummaryOpen(paneId, false))
 
   return mounted ? (
-    <SummaryBody {...props} onClose={close} onDismiss={onDismiss ?? close} motion={motion} />
+    <PanelErrorBoundary
+      panel="chat-summary"
+      variant="compact"
+      className="w-[300px] shrink-0"
+      resetKey={open ? `${props.teamId}:${props.sessionId}` : false}
+      onClose={close}
+    >
+      <SummaryBody {...props} onClose={close} onDismiss={onDismiss ?? close} motion={motion} />
+    </PanelErrorBoundary>
   ) : null
 }
 

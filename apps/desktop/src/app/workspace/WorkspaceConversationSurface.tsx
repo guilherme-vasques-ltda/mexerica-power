@@ -1,6 +1,8 @@
 import { clsx } from 'clsx'
 import { useState } from 'react'
 
+import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+
 import { BotTaskMode } from './BotTaskMode'
 import { WorkspaceDockPanels } from './WorkspaceDockPanels'
 import { WorkspaceMainPage } from './WorkspaceMainPage'
@@ -37,28 +39,50 @@ export function WorkspaceConversationSurface({
           className={clsx('min-h-0 min-w-0 flex-1', ws.mainPageTab ? 'hidden' : 'flex')}
           inert={taskOpen}
         >
-          <WorkspaceSessionPane
-            ws={ws}
-            user={user}
-            workspaceExpanded={ws.workspaceDockExpanded || ws.mainPageOpen}
-            onOpenTask={setTaskSessionId}
-          />
+          <PanelErrorBoundary
+            panel="chat"
+            resetKey={`${ws.scope?.teamId ?? ''}:${ws.selectedSessionId ?? ''}`}
+          >
+            <WorkspaceSessionPane
+              ws={ws}
+              user={user}
+              workspaceExpanded={ws.workspaceDockExpanded || ws.mainPageOpen}
+              onOpenTask={setTaskSessionId}
+            />
+          </PanelErrorBoundary>
         </div>
         {ws.mainPageTab && (
-          <WorkspaceMainPage key={ws.mainPageTab.id} ws={ws} user={user} tab={ws.mainPageTab} />
+          <PanelErrorBoundary
+            panel="main-page"
+            resetKey={`${ws.mainPageTab.id}:${ws.mainPageTab.active}:${String(ws.mainPageTab.refreshKey)}`}
+          >
+            <WorkspaceMainPage key={ws.mainPageTab.id} ws={ws} user={user} tab={ws.mainPageTab} />
+          </PanelErrorBoundary>
         )}
         {taskOpen && taskSessionId && ws.scope?.teamId && (
-          <BotTaskMode
-            ws={ws}
-            user={user}
-            teamId={ws.scope.teamId}
-            sessionId={taskSessionId}
-            onSessionChange={setTaskSessionId}
-            onBack={() => setTaskSessionId(null)}
-          />
+          <PanelErrorBoundary
+            panel="bot-task"
+            resetKey={`${ws.scope.teamId}:${taskSessionId}`}
+            onClose={() => setTaskSessionId(null)}
+          >
+            <BotTaskMode
+              ws={ws}
+              user={user}
+              teamId={ws.scope.teamId}
+              sessionId={taskSessionId}
+              onSessionChange={setTaskSessionId}
+              onBack={() => setTaskSessionId(null)}
+            />
+          </PanelErrorBoundary>
         )}
       </div>
-      <WorkspaceDockPanels ws={ws} user={user} />
+      <PanelErrorBoundary
+        panel="dock"
+        variant={ws.dockOpen ? 'panel' : 'silent'}
+        resetKey={`${ws.scope?.teamId ?? ''}:${String(ws.dockOpen)}:${ws.activeTabId ?? ''}`}
+      >
+        <WorkspaceDockPanels ws={ws} user={user} />
+      </PanelErrorBoundary>
     </div>
   )
 }

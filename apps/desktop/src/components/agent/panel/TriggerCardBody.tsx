@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
 import { nextOccurrencesAfter } from '../../../views/triggers/calendar/occurrences'
 import { utcOffsetLabel, viewerTimeZone, zoneLabel } from '../../../views/triggers/cronTime'
 import { formatViewerRun, sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -25,6 +27,21 @@ function useMinuteClock(): Date {
 export function NextRuns({ trigger }: { trigger: AgentTrigger }) {
   const now = useMinuteClock()
   const timeZone = viewerTimeZone()
+
+  if (trigger.triggerType === 'webhook') {
+    return (
+      <div className="flex flex-col gap-1">
+        {!trigger.enabled && <p className="text-[12.5px] text-tertiary">{pausedNote(trigger)}</p>}
+        {trigger.lastWebhookDelivery && (
+          <WebhookDeliveryStatus delivery={trigger.lastWebhookDelivery} />
+        )}
+        {!trigger.lastWebhookDelivery && trigger.enabled && (
+          <p className="text-[12.5px] text-tertiary">{t('Waiting for webhook')}</p>
+        )}
+      </div>
+    )
+  }
+
   const runs = nextOccurrencesAfter(trigger.cronExpression ?? '', now, 3, trigger.timeZone)
 
   if (!trigger.enabled) return <p className="text-[12.5px] text-tertiary">{pausedNote(trigger)}</p>

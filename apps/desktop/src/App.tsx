@@ -19,6 +19,7 @@ import { CurrentUserContext } from './hooks/useCurrentUser'
 import { t } from './i18n'
 import { identifyUser, track } from './lib/analytics'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
+import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
 
@@ -160,24 +161,34 @@ function SignedInApp() {
     />
   )
 
-  if (auth.status === 'anonymous') return signIn
+  if (auth.status === 'anonymous') {
+    return (
+      <PanelErrorBoundary panel="login" resetKey={signInNotice ?? 'anonymous'}>
+        {signIn}
+      </PanelErrorBoundary>
+    )
+  }
 
   return (
     <CurrentUserContext value={auth.user}>
       {/* Inert behind the sign-in screen: no focus, no keys, nothing to approve. */}
       <div className="contents" inert={adding !== null}>
-        <LazyWorkspace
-          user={auth.user}
-          onUserUpdated={(user) => {
-            identifyUser(user)
-            setAuth({ status: 'authenticated', user })
-          }}
-          onLogout={() => logout()}
-        />
+        <PanelErrorBoundary panel="workspace" resetKey={auth.user.id}>
+          <LazyWorkspace
+            user={auth.user}
+            onUserUpdated={(user) => {
+              identifyUser(user)
+              setAuth({ status: 'authenticated', user })
+            }}
+            onLogout={() => logout()}
+          />
+        </PanelErrorBoundary>
         <BoxPaywallHost />
         <AgentSetupHost />
         <ChangeBotAvatarHost />
-        <LocalPressureNotice active={adding === null} />
+        <PanelErrorBoundary panel="local-pressure-notice" variant="silent" resetKey={auth.user.id}>
+          <LocalPressureNotice active={adding === null} />
+        </PanelErrorBoundary>
         <StepUpPrompt />
       </div>
       {/* Over the workspace, which stays mounted: Cancel returns to it as it was. */}
@@ -188,7 +199,21 @@ function SignedInApp() {
           {...{ [ACCOUNT_TAKEOVER_ATTR]: '' }}
           className="fixed inset-0 z-screen bg-main outline-none"
         >
-          <Suspense fallback={<Splash />}>{signIn}</Suspense>
+          <PanelErrorBoundary
+            panel="add-account"
+            variant="modal"
+            resetKey={adding.notice ?? 'add-account'}
+            onClose={
+              signedIn
+                ? () => {
+                    void api.authCancel()
+                    cancelAddAccount()
+                  }
+                : undefined
+            }
+          >
+            <Suspense fallback={<Splash />}>{signIn}</Suspense>
+          </PanelErrorBoundary>
         </div>
       )}
     </CurrentUserContext>
