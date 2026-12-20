@@ -4,6 +4,7 @@
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { announcedBoxProviders } from '@/mexerica/box-drivers/providers'
 
 /** Whether Boxes here live only on accounts the teams connected. */
 export const boxTeamAccountOnly = (): boolean => config.box.teamAccountOnly
@@ -22,9 +23,12 @@ export function requireTeamAccount(accountId: string | undefined): void {
  * The device list's Box flags. Where only team accounts hold Boxes, `boxAvailable` (the
  * deployment's own account) stays false, so clients that predate the flag offer no plan, free
  * Box or Upgrade, and `boxTeamAccountOnly` tells newer ones to offer the team's accounts.
+ * `boxProviders` names each provider and what its machines can do; older clients ignore it.
  */
 export function boxListFlags(available: boolean) {
+  const boxProviders = announcedBoxProviders(available)
+
   return boxTeamAccountOnly()
-    ? { boxAvailable: false, boxTeamAccountOnly: available }
-    : { boxAvailable: available }
+    ? { boxAvailable: false, boxTeamAccountOnly: available, boxProviders }
+    : { boxAvailable: available, boxProviders }
 }
