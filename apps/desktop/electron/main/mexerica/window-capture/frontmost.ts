@@ -30,8 +30,11 @@ export type FrontmostCapture =
   | { kind: 'refused' }
   | { kind: 'picker' }
 
+export type UserProtectedApp = { bundleId: string; name: string }
+
 export type FrontmostEnv = {
   platform?: NodeJS.Platform
+  userApps?: readonly UserProtectedApp[]
   root?: string
   exists?: (path: string) => boolean
   surface?: (executable: string) => FrontmostSurface | null
@@ -41,8 +44,10 @@ export type FrontmostEnv = {
 
 export function isProtectedSurface(
   surface: Pick<FrontmostSurface, 'bundleId' | 'appName' | 'appPid'>,
+  userApps: readonly UserProtectedApp[] = [],
 ): boolean {
   return (
+    userApps.some((app) => app.bundleId === surface.bundleId) ||
     isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName }) ||
     PAYMENT_BUNDLES.some(
       (bundle) => surface.bundleId === bundle || surface.bundleId.startsWith(`${bundle}.`),
@@ -67,12 +72,16 @@ export async function captureFrontmostWindow(env: FrontmostEnv = {}): Promise<Fr
   const initial = surfaceAt(guardPath)
 
   if (!initial) return { kind: 'picker' }
-  if (isProtectedSurface(initial)) return { kind: 'refused' }
+  const userApps = env.userApps ?? []
+
+  if (isProtectedSurface(initial, userApps)) return { kind: 'refused' }
+  const protectedApps = () => userApps.map((app) => app.bundleId)
   const live = () => surfaceAt(guardPath)
   const capture = (env.capture ?? createCaptureAdapter)({
     executable: capturePath,
     surface: live,
     excludedWindows: () => [],
+    protectedApps,
   })
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 4000)
@@ -89,6 +98,7 @@ export async function captureFrontmostWindow(env: FrontmostEnv = {}): Promise<Fr
         executable: ocrPath,
         surface: live,
         excludedWindows: () => [],
+        protectedApps,
       })
       const result: OcrAdapterResult = await ocr(initial, controller.signal, () => true)
 

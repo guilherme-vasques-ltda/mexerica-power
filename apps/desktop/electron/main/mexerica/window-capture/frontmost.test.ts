@@ -111,3 +111,16 @@ test('captureFrontmostWindow returns OCR text through windowText', async () => {
     assert.equal(result.count, 1)
   }
 })
+
+test('captureFrontmostWindow honours apps the person protected', async () => {
+  const result = await captureFrontmostWindow({
+    platform: 'darwin',
+    root: '/x',
+    exists: () => true,
+    userApps: [{ bundleId: 'com.apple.TextEdit', name: 'TextEdit' }],
+    surface: () => surface(),
+    capture: () => async () => png,
+  })
+
+  assert.deepEqual(result, { kind: 'refused' })
+})

@@ -51,3 +51,18 @@ test('eligibleSources respects a custom protected names list', () => {
     ['b'],
   )
 })
+
+test('eligibleSources drops windows of apps the person protected', () => {
+  const filtered = sources.eligibleSources(
+    [
+      { id: 'window:1:0', name: 'Diário' },
+      { id: 'window:2:0', name: 'Notes' },
+    ],
+    { ownSourceIds: [], protectedNames: [...sources.PROTECTED_WINDOW_NAMES, 'Diário'] },
+  )
+
+  assert.deepEqual(
+    filtered.map((source) => source.id),
+    ['window:2:0'],
+  )
+})

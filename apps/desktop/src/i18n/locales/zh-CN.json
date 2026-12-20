@@ -8950,6 +8950,7 @@
   "This voice request was not run. Type the request in the app.": "此语音请求未执行。请在应用中输入请求。",
   "This week": "本周",
   "This window can no longer save. Close it and try again.": "此窗口已无法保存。请关闭后重试。",
+  "This window is protected and was not captured.": "此窗口受保护，未进行截取。",
   "This worktree is unavailable. Open a new conversation in a worktree.": "此工作树不可用。请在工作树中打开新会话。",
   "Thousand characters a month": "每月千字符数",
   "Threshold": "阈值",

@@ -68,14 +68,16 @@ const ownSourceIds = () =>
     .filter((win) => !win.isDestroyed())
     .map((win) => win.getMediaSourceId())
 
-export async function listWindowSources(): Promise<ListedWindow[]> {
+export async function listWindowSources(
+  protectedNames: readonly string[] = PROTECTED_WINDOW_NAMES,
+): Promise<ListedWindow[]> {
   const sources = await desktopCapturer.getSources({
     types: ['window'],
     thumbnailSize: { width: 320, height: 180 },
     fetchWindowIcons: true,
   })
 
-  return eligibleSources(sources, { ownSourceIds: ownSourceIds() })
+  return eligibleSources(sources, { ownSourceIds: ownSourceIds(), protectedNames })
     .filter((source) => !source.thumbnail.isEmpty())
     .map((source) => ({
       id: source.id,

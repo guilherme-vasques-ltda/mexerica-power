@@ -8950,6 +8950,7 @@
   "This voice request was not run. Type the request in the app.": "この音声リクエストは実行されませんでした。アプリでリクエストを入力してください。",
   "This week": "今週",
   "This window can no longer save. Close it and try again.": "このウィンドウではもう保存できません。閉じてからやり直してください。",
+  "This window is protected and was not captured.": "このウィンドウは保護されているため、キャプチャされませんでした。",
   "This worktree is unavailable. Open a new conversation in a worktree.": "この worktree は利用できません。worktree で新しい会話を開いてください。",
   "Thousand characters a month": "月あたりの千文字数",
   "Threshold": "しきい値",

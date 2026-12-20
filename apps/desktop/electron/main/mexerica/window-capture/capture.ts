@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow, desktopCapturer, screen } from 'electron'
 
-import { eligibleSources } from './sources.ts'
+import { eligibleSources, PROTECTED_WINDOW_NAMES } from './sources.ts'
 
 import type { ListedWindow } from './sources.ts'
 
@@ -14,11 +14,13 @@ type CaptureEnv = {
   getSources: (options: Electron.SourcesOptions) => Promise<Electron.DesktopCapturerSource[]>
   ownSourceIds: () => string[]
   largestDisplay: () => { width: number; height: number }
+  protectedNames: readonly string[]
 }
 
 const MAX_EDGE = 8192
 
 const defaultEnv: CaptureEnv = {
+  protectedNames: PROTECTED_WINDOW_NAMES,
   getSources: (options) => desktopCapturer.getSources(options),
   ownSourceIds: () =>
     BrowserWindow.getAllWindows()
@@ -63,7 +65,7 @@ export async function captureSource(
         thumbnailSize: { width: 320, height: 180 },
         fetchWindowIcons: true,
       }),
-      { ownSourceIds: deps.ownSourceIds() },
+      { ownSourceIds: deps.ownSourceIds(), protectedNames: deps.protectedNames },
     )
 
     if (!listed.some((source) => source.id === id)) return { ok: false, reason: 'stale' }
@@ -74,7 +76,7 @@ export async function captureSource(
         thumbnailSize: size,
         fetchWindowIcons: false,
       }),
-      { ownSourceIds: deps.ownSourceIds() },
+      { ownSourceIds: deps.ownSourceIds(), protectedNames: deps.protectedNames },
     )
     const target = fresh.find((source) => source.id === id)
 

@@ -4,15 +4,20 @@ import { join } from 'node:path'
 
 import { app, BrowserWindow, globalShortcut } from 'electron'
 
+import { authSession } from '../../../auth-session.ts'
 import { appWindow } from '../../../mexerica/app-window.ts'
 import { bundleRoot } from '../../local-runtime/index.ts'
 import { screenHost } from '../../local-runtime/mac-screen.ts'
 import { askMacPermission, readDesktopMacPermissions } from '../../mac-permissions.ts'
+import { accountKeyOf } from '../../window-session-core.ts'
 import { showMainWindow } from '../../windows.ts'
+import { preferences } from '../skyberga/preferences.ts'
 
 import { captureSource } from './capture.ts'
 import { captureFrontmostWindow } from './frontmost.ts'
-import { listWindowSources } from './sources.ts'
+import { listWindowSources, PROTECTED_WINDOW_NAMES } from './sources.ts'
+
+import type { UserProtectedApp } from './frontmost.ts'
 
 export const WINDOW_CAPTURE_SHORTCUT = 'CommandOrControl+Shift+2'
 export const WINDOW_CAPTURE_OPEN_PICKER = 'window-capture:open-picker'
@@ -42,6 +47,22 @@ function saveWindowCaptureSettings(next: State): void {
     // An unwritable profile keeps today's choice for this run only.
   }
 }
+
+function userProtectedApps(): readonly UserProtectedApp[] {
+  try {
+    const { api, userId } = authSession.context()
+    const key = accountKeyOf(api, userId)
+
+    return key ? preferences(app.getPath('userData')).load(key).userApps : []
+  } catch {
+    return []
+  }
+}
+
+const protectedNames = () => [
+  ...PROTECTED_WINDOW_NAMES,
+  ...userProtectedApps().map((entry) => entry.name),
+]
 
 function unregisterShortcut(): void {
   if (!registered) return
@@ -81,11 +102,14 @@ async function onShortcut(): Promise<void> {
     return
   }
   if (process.platform === 'darwin') {
-    const result = await captureFrontmostWindow()
-
-    if (result.kind === 'refused') return
+    const result = await captureFrontmostWindow({ userApps: userProtectedApps() })
     const win = showMainWindow()
 
+    if (result.kind === 'refused') {
+      sendToWindow(win, WINDOW_CAPTURE_RESULT, { ok: false, reason: 'protected' })
+
+      return
+    }
     if (result.kind === 'captured')
       sendToWindow(win, WINDOW_CAPTURE_RESULT, {
         ok: true,
@@ -135,7 +159,7 @@ export const windowCaptureChannels = {
     if (!appWindow(event as never)) return { ok: false, reason: 'failed' }
     if (await screenBlocked()) return { ok: false, reason: 'permission' }
     try {
-      return { ok: true, sources: await listWindowSources() }
+      return { ok: true, sources: await listWindowSources(protectedNames()) }
     } catch {
       return { ok: false, reason: 'failed' }
     }
@@ -144,7 +168,7 @@ export const windowCaptureChannels = {
     if (!appWindow(event as never)) return { ok: false, reason: 'failed' }
     if (await screenBlocked()) return { ok: false, reason: 'permission' }
 
-    return captureSource(id)
+    return captureSource(id, { protectedNames: protectedNames() })
   },
   'window-capture:requestPermission': async (event: unknown) => {
     if (!appWindow(event as never)) return { ok: false }

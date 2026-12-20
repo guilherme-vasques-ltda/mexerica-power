@@ -1,5 +1,8 @@
 import { useEffect } from 'react'
 
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+
 import { deliverWindowCapture } from './composerTarget'
 import { setWindowCapturePickerOpen, useWindowCapturePickerOpen } from './pickerStore'
 import { WindowCapturePicker } from './WindowCapturePicker'
@@ -12,6 +15,8 @@ export function WindowCaptureHost() {
     const offOpen = window.api?.onWindowCaptureOpenPicker?.(() => setWindowCapturePickerOpen(true))
     const offResult = window.api?.onWindowCaptureResult?.((payload) => {
       if (payload.ok) void deliverWindowCapture(payload)
+      else if (payload.reason === 'protected')
+        toast.info(t('This window is protected and was not captured.'))
     })
 
     return () => {
