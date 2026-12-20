@@ -14,6 +14,7 @@ import { unlinkSessionThread } from './session-thread-resources'
 import type { AgentConversation } from './db'
 import type { PullHealth } from './github-pull-health'
 import type { ResolvedResource } from './session-resource-lookup'
+import type { PrWatch } from '@/mexerica/pr-watch/policy'
 
 export const sessionResourceInput = z.discriminatedUnion('provider', [
   z
@@ -69,6 +70,8 @@ export type SessionResource = {
   mergedAt?: string
   /** A GitHub issue rather than a pull request; absent for pull requests. */
   kind?: 'issue'
+  /** Review watch policy for a linked GitHub pull request; absent means on by default. */
+  watch?: PrWatch
   linkedAt: string
   /** When a read last checked the provider for changes webhooks may have missed. */
   checkedAt?: string

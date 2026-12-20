@@ -66,6 +66,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/tool-approvals\/[^/]+\/?$/],
   [/^PUT$/, /^\/agent\/auto-mode\/bypass\/?$/],
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/credentials\/?$/],
+  // A linked PR's review watch caps the Bot's own automatic fixes: the person's switch.
+  [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/resources\/[^/]+\/watch\/?$/],
   [/^POST$/, /^\/agent\/bot-imports\/(preview|[^/]+\/apply)\/?$/],
   // The vault's devices and items: an agent could enroll and approve its own key, or delete
   // or overwrite what only the person's devices can open. Reading returns ciphertext only.
