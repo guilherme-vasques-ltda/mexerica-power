@@ -127,6 +127,8 @@ export const KO: Record<MessageKey, string> = {
   bgModeLabel: '백그라운드 탭',
   notifyLabel: '승인이 필요할 때 알림 받기',
   notifyDesc: '패널이 뒤에 있을 때 시스템 알림을 표시합니다.',
+  composerNewlineLabel: 'Enter로 줄 바꿈',
+  composerNewlineDesc: '{keys}(으)로 보냅니다. 이 단축키는 진행 중인 답변을 멈추지 않습니다.',
   openSettings: '설정',
   emptyChatTitle: '이 탭에서 무엇을 도와드릴까요?',
   emptyChatBody: '이 페이지 내용을 첨부하거나 화면에 핀을 꽂거나 브라우저 작업을 맡겨 보세요.',

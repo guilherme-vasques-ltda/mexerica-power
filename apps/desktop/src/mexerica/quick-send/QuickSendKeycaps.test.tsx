@@ -22,6 +22,7 @@ for (const [key, value] of Object.entries(globals))
 
 const { QuickSendKeycaps } = await import('./QuickSendKeycaps.tsx')
 const { hasOpenDecisionCard, handleQuickSendKeyDown } = await import('./shortcuts.ts')
+const { setComposerSendKeyMode } = await import('../composer-send/preference.ts')
 
 function render(node: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
   const host = document.createElement('div')
@@ -41,6 +42,29 @@ function render(node: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
     },
   }
 }
+
+test('changing to multiline removes the Send now keycap without removing Send and next', () => {
+  const view = render(
+    <QuickSendKeycaps
+      canSendNow
+      hasNextPending
+      sendDisabled={false}
+      hasPayload
+      onSendNow={() => {}}
+      onSendAndNext={() => {}}
+    />,
+  )
+
+  try {
+    assert.ok(view.host.querySelector('[aria-label="Send now"]'))
+    act(() => setComposerSendKeyMode('enter-for-newline'))
+    assert.equal(view.host.querySelector('[aria-label="Send now"]'), null)
+    assert.ok(view.host.querySelector('[aria-label="Send and go to next pending"]'))
+  } finally {
+    view.cleanup()
+    setComposerSendKeyMode('enter-to-send')
+  }
+})
 
 test('QuickSendKeycaps hides when empty or sendDisabled', () => {
   const empty = render(

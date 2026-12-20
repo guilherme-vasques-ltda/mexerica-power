@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter zaczyna nowy wiersz</string>
+    <string name="mexerica_composer_send_newline_help">Na klawiaturze fizycznej wysyłaj za pomocą Ctrl+Enter. Podczas odpowiedzi wiadomość czeka na swoją kolej.</string>
+</resources>

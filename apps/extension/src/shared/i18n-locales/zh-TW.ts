@@ -127,6 +127,8 @@ export const ZH_TW: Record<MessageKey, string> = {
   bgModeLabel: '背景分頁',
   notifyLabel: '需要核准時通知我',
   notifyDesc: '側邊欄在背景時顯示系統通知。',
+  composerNewlineLabel: 'Enter 換行',
+  composerNewlineDesc: '用 {keys} 傳送。此快速鍵不會中斷進行中的回覆。',
   openSettings: '設定',
   emptyChatTitle: '這個分頁需要什麼幫忙？',
   emptyChatBody: '附加目前頁面內容、在螢幕上標記位置，或直接讓我在瀏覽器中完成任務。',
