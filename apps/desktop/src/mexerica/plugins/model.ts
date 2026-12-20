@@ -18,6 +18,14 @@ export const offeredServices = (snapshot: Pick<Snapshot, 'providers' | 'services
     Object.hasOwn(providerNames, provider),
   )
 
+/** Cloudroom's note on a new connection is fixed, so it is shown in the app's language. */
+export const detailText = (destination: Pick<Destination, 'detail' | 'target'>) =>
+  destination.target.provider === 'cloudroom'
+    ? t(
+        'Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.',
+      )
+    : destination.detail
+
 /** A service's own id (like project_01…) means nothing to a person, so it is never shown. */
 export const isRawId = (value: string) => /^[a-z]+_[0-9a-z]{16,}$/iu.test(value.trim())
 

@@ -7,13 +7,14 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 import { forgetConnectionPlacements } from '../projects/area'
 
 import { captainChat, isChatOp } from './captain-chat'
-import { invalid, operation } from './contract'
+import { invalid, knownServices, laterProviders, operation } from './contract'
 import { advance, startWorker } from './dispatch'
 import { services } from './runtime'
 import { grantOverview, projectOverview, projectThread } from './overview'
 import { linkProject } from './project-link'
 import { change, snapshot } from './service'
 
+import type { Provider } from './adapter'
 import type { Operation, Scope } from './contract'
 import type { Services } from './service'
 import type { AuthVariables } from '@/middleware/auth'
@@ -23,13 +24,19 @@ export function requirePerson(auth: Pick<AuthVariables, 'sessionId' | 'agentRun'
     throw new AppError(403, 'session_required', 'Abra o aplicativo para gerenciar plugins.')
 }
 
-export async function perform(deps: Services, scope: Scope, input: unknown) {
+/** `known` names the services the app can show; the server's own callers know them all. */
+export async function perform(
+  deps: Services,
+  scope: Scope,
+  input: unknown,
+  known: readonly Provider[] = laterProviders,
+) {
   const parsed = operation.safeParse(input)
 
   if (!parsed.success) throw invalid()
   const op: Operation = parsed.data
 
-  if (op.kind === 'list') return snapshot(deps, scope, op.sessionId)
+  if (op.kind === 'list') return snapshot(deps, scope, op.sessionId, known)
   if (op.kind === 'projectOverview' || op.kind === 'projectThread' || isChatOp(op)) throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
@@ -38,11 +45,16 @@ export async function perform(deps: Services, scope: Scope, input: unknown) {
   // A connection gone takes its conversations out of the person's project groups (MEP-620).
   if (op.kind === 'disconnect') await forgetConnectionPlacements(scope, op.id)
 
-  return snapshot(deps, scope)
+  return snapshot(deps, scope, undefined, known)
 }
 
 /** The person's own reads of a whole project; everything else answers with the snapshot. */
-export async function respond(deps: Services, scope: Scope, input: unknown) {
+export async function respond(
+  deps: Services,
+  scope: Scope,
+  input: unknown,
+  known: readonly Provider[] = laterProviders,
+) {
   const parsed = operation.safeParse(input)
 
   if (parsed.success && parsed.data.kind === 'projectOverview')
@@ -52,7 +64,7 @@ export async function respond(deps: Services, scope: Scope, input: unknown) {
   // The side chat with a captain (MEP-625): only here, from the person's own session.
   if (parsed.success && isChatOp(parsed.data)) return captainChat(deps, scope, parsed.data)
 
-  return perform(deps, scope, input)
+  return perform(deps, scope, input, known)
 }
 
 export function createPluginRoutes(deps: Services = services) {
@@ -64,7 +76,9 @@ export function createPluginRoutes(deps: Services = services) {
     if (!c.req.header('content-type')?.toLowerCase().startsWith('application/json')) throw invalid()
     const scope = { userId: c.get('userId'), teamId: c.req.param('teamId').toLowerCase() }
 
-    return c.json(await respond(deps, scope, await c.req.json().catch(() => null)))
+    const known = knownServices(c.req.query('services'))
+
+    return c.json(await respond(deps, scope, await c.req.json().catch(() => null), known))
   })
 
   return app

@@ -1573,6 +1573,7 @@
   "Cloudflare D1 · provider managed": "Cloudflare D1 · 공급자 관리형",
   "Cloudflare account": "Cloudflare 계정",
   "Cloudroom address": "Cloudroom 주소",
+  "Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.": "Cloudroom: 키가 작동합니다. 워크스페이스와 실행 제공자는 작업을 보낼 때 확인됩니다.",
   "Cluster": "클러스터",
   "Cluster IP": "Cluster IP",
   "Cluster Name": "클러스터 이름",

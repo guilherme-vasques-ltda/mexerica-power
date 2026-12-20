@@ -52,6 +52,9 @@ function steps(value: unknown) {
   })
 }
 
+/** Every service this app can show; the server keeps the others' connections out of its answers. */
+const services = ['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom']
+
 /** An allowlisted route and body. Never accepts URLs, account headers or arbitrary methods from IPC. */
 export function pluginRequest(teamId: string, operation: PluginOp) {
   const op = record(operation)
@@ -67,8 +70,7 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
     case 'connect': {
       const raw = record(op.target)
 
-      if (!['capy', 'devin', 'cursor', 'paradev', 't3', 'cloudroom'].includes(String(raw.provider)))
-        throw new Error('Invalid provider')
+      if (!services.includes(String(raw.provider))) throw new Error('Invalid provider')
       const target: Record<string, unknown> = {
         provider: raw.provider,
         project: text(raw.project, 1000),
@@ -163,7 +165,7 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
 
   return {
     method: 'POST' as const,
-    path: `/mexerica-plugins/${encodeURIComponent(id(teamId))}`,
+    path: `/mexerica-plugins/${encodeURIComponent(id(teamId))}?services=${services.join(',')}`,
     body,
   }
 }

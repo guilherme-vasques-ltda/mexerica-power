@@ -166,9 +166,15 @@ Endereço recusado vira `plugin_endpoint_blocked`.
 pedido em `POST /v1/sessions/{id}/prompts` (`<chave>_p`). Status lê
 `GET /v1/sessions/{id}/requests/{request_id}`: `accepted` e `delivered` seguem
 rodando, `completed` conclui, `interrupted` e `cancelled` param, `failed` falha.
-O resultado autorizado junta o texto depois do recibo daquele pedido em
-`GET /v1/sessions/{id}/events?after=N`, até 4 páginas de 256 registros; registro
-fora de ordem ou de outra sessão é recusado. Follow-up entra na fila da sessão.
+O resultado autorizado é só o texto do turno daquele pedido em
+`GET /v1/sessions/{id}/events?after=N`: começa no recibo em que o pedido passa a
+rodar, segue em recibos repetidos do mesmo pedido e termina no recibo final dele
+ou quando outro pedido começa (recibo de outro pedido que não seja `accepted`, ou
+registro `state` com outro pedido). Lê até 4 páginas de 256 registros; além disso
+devolve o que leu com a marca de resposta incompleta. Falha de leitura ou página
+fora do formato não segura o status: o resumo vira a marca de resposta
+indisponível. Envio incerto guarda o `runId` determinístico, para conferir depois
+só lendo. Follow-up entra na fila da sessão.
 Stop usa `interrupt` com o pedido como alvo: para só o turno atual.
 
 [Contrato do core](https://github.com/davidondrej/cloudroom/blob/main/core/docs/api.md).

@@ -8,7 +8,7 @@ import {
   resolvePublicTarget,
 } from '../../lib/net/safe-outbound'
 
-import { Blocked } from './adapter'
+import { Blocked, Rejected } from './adapter'
 import { id, input, mutation, parse, remoteInput, requireValid, summary } from './rest-shared'
 
 import type { Adapter, Remote, Target } from './adapter'
@@ -42,14 +42,25 @@ const events = z.object({
     )
     .max(pageSize),
 })
-const statuses: Record<string, Remote['status']> = {
-  accepted: 'running',
-  delivered: 'running',
-  completed: 'completed',
-  interrupted: 'stopped',
-  cancelled: 'stopped',
-  failed: 'failed',
-}
+const statuses = new Map<string, Remote['status']>([
+  ['accepted', 'running'],
+  ['delivered', 'running'],
+  ['completed', 'completed'],
+  ['interrupted', 'stopped'],
+  ['cancelled', 'stopped'],
+  ['failed', 'failed'],
+])
+const ended = new Set([
+  'completed',
+  'interrupted',
+  'cancelled',
+  'failed',
+  'unknown',
+  'unknown_after_restart',
+])
+const textLimit = 16_000
+const incomplete = '\n[resposta incompleta: o registro passou do limite lido]'
+const unreadable = '[resposta indisponível: não foi possível ler o registro]'
 
 /** Resolve, refuse private answers and pin the connection; a redirect comes back unfollowed. */
 export function cloudroomTransport(lookup?: HostLookup): Transport {
@@ -135,6 +146,19 @@ function text(data: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
+/** Where a record moves this turn: it starts on its own delivery and ends on its own end or another turn's start. */
+function turn(kind: string, data: unknown, runId: string | undefined): 'start' | 'end' | undefined {
+  if ((kind !== 'receipt' && kind !== 'state') || typeof data !== 'object' || data === null)
+    return undefined
+  const { request_id: request, state } = data as { request_id?: unknown; state?: unknown }
+
+  if (typeof request !== 'string') return undefined
+  if (request !== runId) return kind === 'state' || state !== 'accepted' ? 'end' : undefined
+  if (kind !== 'receipt' || state === 'accepted') return undefined
+
+  return typeof state === 'string' && ended.has(state) ? 'end' : 'start'
+}
+
 export function createCloudroom(call: CoreRequest): Adapter {
   async function reply(root: string, token: string, remote: Remote): Promise<string | undefined> {
     let after = 0
@@ -151,17 +175,17 @@ export function createCloudroom(call: CoreRequest): Adapter {
         if (record.sequence <= after || (record.session_id && record.session_id !== remote.id))
           throw new Error('Registro divergente.')
         after = record.sequence
-        const data = record.data as { request_id?: unknown } | null
+        const step = turn(record.kind, record.data, remote.runId)
 
-        if (record.kind === 'receipt' && data?.request_id === remote.runId) {
-          found = true
-          out = ''
-        } else if (found && record.kind === 'text_delta') out += text(record.data)
+        if (step === 'start') found = true
+        else if (step === 'end' && found) return summary(out, token)
+        else if (found && record.kind === 'text_delta')
+          out = (out + text(record.data)).slice(0, textLimit)
       }
       if (records.length < pageSize) return found ? summary(out, token) : undefined
     }
 
-    return undefined
+    return summary(out + incomplete, token)
   }
 
   return {
@@ -202,7 +226,7 @@ export function createCloudroom(call: CoreRequest): Adapter {
 
           return { id: session, runId: run, status: 'running' }
         },
-        { id: session, status: 'unknown' },
+        { id: session, runId: run, status: 'unknown' },
       )
     },
     async status(target, token, remote, includeResult) {
@@ -213,8 +237,14 @@ export function createCloudroom(call: CoreRequest): Adapter {
         request,
         await call(root, token, `/sessions/${remote.id}/requests/${String(remote.runId)}`),
       )
-      const status = statuses[state ?? ''] ?? 'unknown'
-      const result = includeResult ? await reply(root, token, remote) : undefined
+      const status = statuses.get(state ?? '') ?? 'unknown'
+      const result = includeResult
+        ? await reply(root, token, remote).catch((error: unknown) => {
+            if (error instanceof Rejected) throw error
+
+            return unreadable
+          })
+        : undefined
 
       return {
         id: remote.id,
@@ -241,7 +271,7 @@ export function createCloudroom(call: CoreRequest): Adapter {
 
           return { id: remote.id, runId: requestId, status: 'running' }
         },
-        { id: remote.id, status: 'unknown' },
+        { id: remote.id, runId: requestId, status: 'unknown' },
       )
     },
     async stop(target, token, remote) {

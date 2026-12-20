@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { offeredServices, providerNames, targetText } from './model.ts'
+import { detailText, offeredServices, providerNames, targetText } from './model.ts'
 import { pluginRequest } from './request.ts'
 
 import type { Provider } from './contract.ts'
@@ -62,5 +62,27 @@ test('a Cloudroom card shows the workspace and address, never the token', () => 
       endpoint: 'https://core.example.test',
     }),
     'checkout · https://core.example.test',
+  )
+})
+
+test('the Cloudroom confirmation is shown in the app language, not as the server wrote it', () => {
+  const cloudroom = { provider: 'cloudroom', project: 'checkout' } as const
+  const server =
+    'Cloudroom: credencial válida. O espaço de trabalho e o agente serão verificados no envio.'
+
+  assert.equal(
+    detailText({ detail: server, target: cloudroom }),
+    'Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.',
+  )
+  assert.equal(
+    detailText({ detail: 'Cursor note', target: { provider: 'cursor', project: 'p' } }),
+    'Cursor note',
+  )
+})
+
+test('every request tells the server which services this app can show', () => {
+  assert.equal(
+    pluginRequest('team', { kind: 'list' }).path,
+    '/mexerica-plugins/team?services=capy,devin,cursor,paradev,t3,cloudroom',
   )
 })

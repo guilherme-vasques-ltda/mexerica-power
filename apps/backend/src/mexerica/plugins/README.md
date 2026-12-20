@@ -22,7 +22,7 @@ Os plugins são pessoais dentro da equipe. A instalação de um serviço não li
 - **Cloudroom** usa o endereço público `https://` do servidor Cloudroom da pessoa, a chave de API, a pasta do espaço de trabalho e o agente opcional (`codex`, `claude-code` e outros que o servidor tenha). Cada tarefa abre uma conversa própria no servidor. Uma instrução adicional entra na fila depois do turno atual. A interrupção afeta só o turno atual. O servidor do Mexerica precisa alcançar o endereço: um Cloudroom que só escuta no computador da pessoa ou dentro de uma rede privada ou VPN fica fora de alcance, e o endereço é recusado.
 - **Paradev** usa chave de API, máquina e projeto ou `cloud` e ambiente, agente e branch opcional. Em nuvem selecione `claude` ou `codex`. Inicia workspaces e acompanha sessões. A disponibilidade do texto depende da sessão de terminal. Para instruções adicionais, interrupção e controle dos custos do workspace, abra o Paradev.
 
-O app lista um serviço só quando o servidor o anuncia em `services`. Um servidor antigo, sem esse campo, segue mostrando a lista de `providers`, e o app antigo não vê o Cloudroom.
+O app lista um serviço só quando o servidor o anuncia em `services`. Um servidor antigo, sem esse campo, segue mostrando a lista de `providers`, e o app antigo não vê o Cloudroom. O app também diz quais serviços sabe mostrar (`?services=capy,…,cloudroom` na rota); um app que não nomeia o Cloudroom não recebe as conexões dele, e o servidor antigo ignora esse parâmetro.
 
 Veja as permissões e os contratos dos [adaptadores REST](rest.md) e de [T3 Code e Paradev](mcp.md). A validação de uma credencial pode comprovar apenas leitura. A escrita ainda depende das permissões e do saldo no momento do envio.
 

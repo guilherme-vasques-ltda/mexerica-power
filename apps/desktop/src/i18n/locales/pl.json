@@ -1573,6 +1573,7 @@
   "Cloudflare D1 · provider managed": "Cloudflare D1 · zarządzany przez dostawcę",
   "Cloudflare account": "Konto Cloudflare",
   "Cloudroom address": "Adres Cloudroom",
+  "Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.": "Cloudroom: klucz działa. Obszar roboczy i dostawca wykonania są sprawdzane przy wysyłce.",
   "Cluster": "Klaster",
   "Cluster IP": "IP klastra",
   "Cluster Name": "Nazwa klastra",

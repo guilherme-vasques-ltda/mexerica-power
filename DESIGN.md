@@ -235,6 +235,8 @@ Os modelos do Vercel AI Gateway que estão no Vercel Token Pass aparecem no grup
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
 
+Serviço com endereço próprio nos Mexerica Plugins (T3 Code, Cloudroom): o `ConnectForm` pede o endereço `https://` com o rótulo do serviço ("Endereço do Cloudroom"). Quando o serviço precisa ser alcançado pelo servidor (Cloudroom), uma frase fixa em texto secundário, logo acima do acesso dos Bots, diz que um serviço que só escuta no computador da pessoa, numa rede privada ou numa VPN fica fora de alcance. A confirmação no cartão do serviço e no plano é texto do app, traduzido (`detailText` em `model.ts`), nunca a frase crua que o servidor gravou. Serviço que o servidor não anuncia em `services` não aparece na lista.
+
 Página de Conectores do Desktop (`mexerica/connectors/ConnectorsPage.tsx`, grade em `mexerica/composio/ConnectorBrowse.tsx`):
 
 - Abre na área principal, como a página Plugins, e o botão da tomada na barra lateral fica marcado: ícone e título, uma frase do que é e a ação "Gerenciar conexões" no topo, com a mesma largura e o mesmo espaçamento de Plugins. Não é janela.

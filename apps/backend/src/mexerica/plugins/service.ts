@@ -14,6 +14,7 @@ import {
   missing,
   publicDestination,
   publicPlan,
+  visibleTo,
 } from './contract'
 import { draftSteps } from './draft'
 import { forgetConnection } from './overview-cursors'
@@ -60,15 +61,14 @@ export async function snapshot(
   deps: Services,
   scope: Scope,
   sessionId?: string,
+  known: readonly Provider[] = laterProviders,
 ): Promise<Snapshot> {
   const providers = deps.available(scope)
   const audience = sessionId ? await deps.identify(scope, sessionId) : undefined
   const botId = audience?.botId
   const connections = await deps.store.connections(scope)
   const destinations = connections
-    .filter(
-      (c) => !botId || (providers.includes(c.target.provider) && Object.hasOwn(c.grants, botId)),
-    )
+    .filter((c) => visibleTo(c, known, providers, botId))
     .map((c) => ({
       ...publicDestination(c),
       ...(botId ? { grants: { [botId]: c.grants[botId]! } } : {}),

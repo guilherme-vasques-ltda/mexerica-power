@@ -4,42 +4,19 @@ import { describe, expect, test } from 'bun:test'
 import { Blocked, Rejected } from './adapter'
 import { createRestAdapters } from './rest'
 import { cloudroomTransport } from './rest-cloudroom'
+import {
+  accepted,
+  harness,
+  key,
+  record,
+  remote,
+  run,
+  session,
+  target,
+  token,
+} from './rest-cloudroom.fixture'
 
-import type { Remote, Target } from './adapter'
-import type { RestTransport } from './rest'
-
-const token = 'test-secret-never-a-real-key'
-const target: Target = {
-  provider: 'cloudroom',
-  project: 'checkout',
-  endpoint: 'https://core.example.test',
-  agent: 'codex',
-}
-const key = '6f1c2d4e-0000-4000-8000-000000000001-0'
-const session = `cr_${key}`
-const run = `${key}_p`
-const remote: Remote = { id: session, runId: run, status: 'running' }
-const accepted = (id = session) =>
-  Response.json({ session_id: id, receipt: { state: 'accepted' }, saving: false }, { status: 202 })
-
-function harness(...responses: unknown[]) {
-  const calls: { url: string; init: RequestInit; body: unknown }[] = []
-  const transport: RestTransport = (url, init) => {
-    calls.push({
-      url,
-      init,
-      body: typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
-    })
-    const response = responses.shift()
-
-    if (response instanceof Error) return Promise.reject(response)
-    if (response === undefined) return Promise.reject(new Error('Unexpected mocked request'))
-
-    return Promise.resolve(response instanceof Response ? response : Response.json(response))
-  }
-
-  return { cloudroom: createRestAdapters(transport).cloudroom, calls }
-}
+import type { Remote } from './adapter'
 
 describe('Cloudroom destination', () => {
   test('accepts a public HTTPS core without I/O', () => {
@@ -129,6 +106,7 @@ describe('Cloudroom tasks', () => {
 
     expect(await h.cloudroom.launch(target, token, 'task', key)).toEqual({
       id: session,
+      runId: run,
       status: 'unknown',
     })
     expect(h.calls).toHaveLength(1)
@@ -138,6 +116,7 @@ describe('Cloudroom tasks', () => {
 
     expect(await h.cloudroom.launch(target, token, 'task', key)).toEqual({
       id: session,
+      runId: run,
       status: 'unknown',
     })
     expect(h.calls).toHaveLength(2)
@@ -192,12 +171,6 @@ describe('Cloudroom tasks', () => {
     expect(h.calls[0]!.init.method).toBe('GET')
   })
   test('result follows the paginated log and keeps only the reply to this request', async () => {
-    const record = (sequence: number, kind: string, data: unknown) => ({
-      sequence,
-      session_id: session,
-      kind,
-      data,
-    })
     const first = Array.from({ length: 256 }, (_, i) =>
       record(i + 1, 'text_delta', { delta: 'older reply' }),
     )
@@ -223,7 +196,7 @@ describe('Cloudroom tasks', () => {
     expect((await plain.cloudroom.status(target, token, remote, false)).summary).toBeUndefined()
     expect(plain.calls).toHaveLength(1)
   })
-  test('a log too long to read in full gives no result instead of an old one', async () => {
+  test('a log too long to read in full says so instead of showing an old reply', async () => {
     const full = (from: number) =>
       Array.from({ length: 256 }, (_, i) => ({
         sequence: from + i + 1,
@@ -237,7 +210,7 @@ describe('Cloudroom tasks', () => {
     )
     const result = await h.cloudroom.status(target, token, remote, true)
 
-    expect(result.summary).toBeUndefined()
+    expect(result.summary).toBe('\n[resposta incompleta: o registro passou do limite lido]')
     expect(h.calls).toHaveLength(5)
   })
   test('a log record from another session is never shown', async () => {
@@ -246,7 +219,9 @@ describe('Cloudroom tasks', () => {
       { events: [{ sequence: 1, session_id: 'cr_other', kind: 'text_delta', data: {} }] },
     )
 
-    await expect(h.cloudroom.status(target, token, remote, true)).rejects.toThrow()
+    expect((await h.cloudroom.status(target, token, remote, true)).summary).toBe(
+      '[resposta indisponível: não foi possível ler o registro]',
+    )
   })
   test('follow-up queues a new prompt in the same session', async () => {
     const h = harness(accepted())
@@ -262,6 +237,7 @@ describe('Cloudroom tasks', () => {
 
     expect(await unsure.cloudroom.followUp!(target, token, remote, 'next', 'follow-1')).toEqual({
       id: session,
+      runId: 'follow-1',
       status: 'unknown',
     })
   })

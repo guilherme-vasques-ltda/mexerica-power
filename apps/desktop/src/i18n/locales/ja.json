@@ -1573,6 +1573,7 @@
   "Cloudflare D1 · provider managed": "Cloudflare D1 · プロバイダー管理",
   "Cloudflare account": "Cloudflare アカウント",
   "Cloudroom address": "Cloudroom のアドレス",
+  "Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.": "Cloudroom: キーは有効です。ワークスペースと実行プロバイダーは送信時に確認されます。",
   "Cluster": "クラスター",
   "Cluster IP": "Cluster IP",
   "Cluster Name": "クラスター名",

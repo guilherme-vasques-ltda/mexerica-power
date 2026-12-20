@@ -1573,6 +1573,7 @@
   "Cloudflare D1 · provider managed": "Cloudflare D1 · 由服务商托管",
   "Cloudflare account": "Cloudflare 账号",
   "Cloudroom address": "Cloudroom 地址",
+  "Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.": "Cloudroom：密钥有效。工作区和执行提供方会在发送时检查。",
   "Cluster": "集群",
   "Cluster IP": "Cluster IP",
   "Cluster Name": "集群名称",

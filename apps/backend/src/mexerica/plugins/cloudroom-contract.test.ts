@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { laterProviders, operation, providers } from './contract'
+import { knownServices, laterProviders, operation, providers } from './contract'
 import { perform } from './routes'
 import { snapshot } from './service'
 
@@ -103,5 +103,23 @@ describe('Cloudroom between app and server versions', () => {
     expect(saved[0]![2]).toBe('test-token')
     expect(JSON.stringify(view)).not.toContain('test-token')
     expect(view).toMatchObject({ destinations: [{ target, actions: [] }] })
+  })
+  test('an older app that does not name Cloudroom never gets its connections', async () => {
+    const d = deps()
+    const connect = { kind: 'connect', name: 'Checkout', target, token: 'test-token', grants: {} }
+
+    expect((await perform(d, scope, connect, knownServices(undefined))).destinations).toEqual([])
+    expect((await perform(d, scope, { kind: 'list' }, knownServices(''))).destinations).toEqual([])
+    const newer = await perform(d, scope, { kind: 'list' }, knownServices('capy,cloudroom'))
+
+    expect(newer.destinations).toMatchObject([{ target }])
+    expect(newer.services).toContain('cloudroom')
+  })
+  test('the services an app names are read only from known names', () => {
+    expect(knownServices('cloudroom,__proto__,constructor,later,capy')).toEqual([
+      'cloudroom',
+      'capy',
+    ])
+    expect(knownServices('x'.repeat(5000))).toEqual([])
   })
 })

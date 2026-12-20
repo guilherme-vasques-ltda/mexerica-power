@@ -1573,6 +1573,7 @@
   "Cloudflare D1 · provider managed": "Cloudflare D1 · gestito dal provider",
   "Cloudflare account": "Conto Cloudflare",
   "Cloudroom address": "Indirizzo di Cloudroom",
+  "Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.": "Cloudroom: la chiave funziona. Lo spazio di lavoro e il fornitore di esecuzione vengono verificati all’invio.",
   "Cluster": "Grappolo",
   "Cluster IP": "IP del cluster",
   "Cluster Name": "Nome del cluster",
