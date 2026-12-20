@@ -11,13 +11,21 @@ import { normalizeName } from '../connection-name-text'
 import { CONNECTION_EFFECTS } from '../connection-policy'
 import { openCalendar } from '../google-calendar/seal'
 
-import { calendlyConnections, ready, tokenContext } from './store'
+import { hookState, switchesOf } from './notice-state'
+import {
+  calendlyConnections,
+  calendlyDeliveries,
+  calendlyNotices,
+  ready,
+  tokenContext,
+} from './store'
 
 import type { CalendlyFetch } from './api'
-import type { CalendlyConnection } from './store'
+import type { CalendlyConnection, CalendlyNoticeSwitches } from './store'
 import type { ConnectionEffect } from '../connection-policy'
 
-export type CalendlyDeps = { fetch?: CalendlyFetch }
+/** `baseUrl` stands in for the server's public address in tests. */
+export type CalendlyDeps = { fetch?: CalendlyFetch; baseUrl?: string | null }
 export type Owner = { teamId: string; userId: string; membership: number }
 
 export const MAX_ACCOUNTS = 10
@@ -44,10 +52,15 @@ export type CalendlyAccountView = {
   missingScopes: string[]
   orgAdmin: boolean | null
   bots: { botId: string; effects: ConnectionEffect[] }[]
+  /** Booking notices; an older server sends none, and the app then hides them. */
+  notices: { state: ReturnType<typeof hookState>; switches: CalendlyNoticeSwitches }
   createdAt: string
 }
 
-export const accountView = (row: CalendlyConnection): CalendlyAccountView => ({
+export const accountView = (
+  row: CalendlyConnection,
+  deps: CalendlyDeps = {},
+): CalendlyAccountView => ({
   id: row._id.toHexString(),
   name: row.name,
   calendlyName: row.calendlyName,
@@ -57,6 +70,7 @@ export const accountView = (row: CalendlyConnection): CalendlyAccountView => ({
   missingScopes: row.missingScopes,
   orgAdmin: row.orgAdmin,
   bots: row.bots,
+  notices: { state: hookState(row, deps), switches: switchesOf(row) },
   createdAt: row.createdAt.toISOString(),
 })
 
@@ -91,8 +105,11 @@ export async function accountsOf(owner: Owner): Promise<CalendlyConnection[]> {
   return calendlyConnections().find(owner).sort({ createdAt: 1, _id: 1 }).toArray()
 }
 
-export async function listAccounts(owner: Owner): Promise<CalendlyAccountView[]> {
-  return (await accountsOf(owner)).map(accountView)
+export async function listAccounts(
+  owner: Owner,
+  deps: CalendlyDeps = {},
+): Promise<CalendlyAccountView[]> {
+  return (await accountsOf(owner)).map((row) => accountView(row, deps))
 }
 
 /** The account's key, opened only on the server and only for a call to Calendly. */
@@ -174,16 +191,45 @@ export async function setAccountBot(
   return accountView(updated)
 }
 
+/** Turns each booking notice of one account on or off. */
+export async function setNoticeSwitches(
+  owner: Owner,
+  id: string,
+  switches: CalendlyNoticeSwitches,
+): Promise<CalendlyConnection> {
+  await ready()
+  const updated = await calendlyConnections().findOneAndUpdate(
+    accountFilter(owner, id),
+    { $set: { notices: switches, updatedAt: new Date() } },
+    { returnDocument: 'after' },
+  )
+
+  if (!updated) throw notFound()
+
+  return updated
+}
+
+/** What was kept for the notices of these accounts. */
+async function eraseNotices(ids: ObjectId[]): Promise<void> {
+  const accountIds = ids.map((id) => id.toHexString())
+
+  await calendlyNotices().deleteMany({ accountId: { $in: accountIds } })
+  await calendlyDeliveries().deleteMany({ accountId: { $in: accountIds } })
+}
+
 /**
- * Removes one account and its sealed key at once. A pasted key can only be deleted by the person
- * in Calendly, so the app tells them where.
+ * Removes one account, its sealed key and its notices at once. A pasted key can only be deleted by
+ * the person in Calendly, so the app tells them where.
  */
-export async function disconnectAccount(owner: Owner, id: string): Promise<void> {
+export async function disconnectAccount(owner: Owner, id: string): Promise<CalendlyConnection> {
   await ready()
   const removed = await calendlyConnections().findOneAndDelete(accountFilter(owner, id))
 
   if (!removed) throw notFound()
+  await eraseNotices([removed._id])
   logEvent('info', 'mexerica.calendly.disconnected', {})
+
+  return removed
 }
 
 /** Every account matched, removed with its key: erasure, departures and old entries. */
@@ -194,5 +240,13 @@ export async function eraseWhere(filter: {
 }): Promise<void> {
   if (!filter.teamId && !filter.userId) throw new AppError(500, 'internal', 'Unscoped erase')
   await ready()
-  await calendlyConnections().deleteMany(filter)
+  const ids = (
+    await calendlyConnections()
+      .find(filter, { projection: { _id: 1 } })
+      .toArray()
+  ).map((row) => row._id)
+
+  await calendlyConnections().deleteMany({ _id: { $in: ids } })
+  await eraseNotices(ids)
+  if (!filter.membership) await calendlyNotices().deleteMany(filter)
 }

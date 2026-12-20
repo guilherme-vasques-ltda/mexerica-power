@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   calendlyError,
   parseCalendlyAccount,
+  parseCalendlyNotices,
   parseCalendlyState,
 } from '../../../shared/mexerica/calendly.ts'
 
@@ -28,7 +29,7 @@ test('the server’s Calendly list is read as sent, and an unknown shape is refu
     accounts: [account],
   })
 
-  assert.deepEqual(state?.accounts[0], account)
+  assert.deepEqual(state?.accounts[0], { ...account, notices: null })
   assert.equal(parseCalendlyState({ version: 2, available: true, scopes: [], accounts: [] }), null)
   assert.equal(parseCalendlyAccount({ ...account, status: 'closing' }), null)
   assert.equal(
@@ -52,4 +53,46 @@ test('the server’s error codes become reasons the app explains', () => {
   assert.equal(calendlyError('calendly_too_many'), 'too_many')
   assert.equal(calendlyError('toString'), 'failed')
   assert.equal(calendlyError(undefined), 'failed')
+})
+
+test('booking notices are read when the server sends them, and hidden on an older one', () => {
+  const switches = { booked: true, canceled: false, rescheduled: true }
+
+  assert.deepEqual(
+    parseCalendlyAccount({ ...account, notices: { state: 'on', switches } })?.notices,
+    {
+      state: 'on',
+      switches,
+    },
+  )
+  assert.equal(parseCalendlyAccount(account)?.notices, null)
+  assert.equal(
+    parseCalendlyAccount({ ...account, notices: { state: 'maybe', switches } })?.notices,
+    null,
+  )
+  assert.equal(
+    parseCalendlyAccount({ ...account, notices: { state: 'on', switches: { booked: true } } })
+      ?.notices,
+    null,
+  )
+})
+
+test('the notices the computer shows are read as sent; a malformed one is skipped', () => {
+  const notice = {
+    id: 'n1',
+    teamId: 't1',
+    accountId: 'a1',
+    kind: 'rescheduled',
+    guest: 'Ana',
+    eventName: 'Conversa de 30 min',
+    start: '2026-12-23T15:00:00.000Z',
+    previousStart: '2026-12-22T13:00:00.000Z',
+    timezone: 'America/Sao_Paulo',
+  }
+
+  assert.deepEqual(parseCalendlyNotices({ notices: [notice, { ...notice, kind: 'other' }] }), [
+    notice,
+  ])
+  assert.deepEqual(parseCalendlyNotices({}), [])
+  assert.deepEqual(parseCalendlyNotices(null), [])
 })

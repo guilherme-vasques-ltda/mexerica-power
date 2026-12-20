@@ -207,7 +207,10 @@
       "skillPackTitle": "Skill pack update available",
       "skillPackBodyOne": "{title}: 1 skill can be updated. Open Skills to review the changes.",
       "skillPackBodySome": "{title}: {count} skills can be updated. Open Skills to review the changes.",
-      "triggerEndedNote": "“{name}” reached its end date, {date}, and is now off. It runs again only if its owner changes or removes the end date and turns it back on."
+      "triggerEndedNote": "“{name}” reached its end date, {date}, and is now off. It runs again only if its owner changes or removes the end date and turns it back on.",
+      "calendlyBooked": "New Calendly booking",
+      "calendlyCanceled": "Calendly booking canceled",
+      "calendlyRescheduled": "Calendly booking rescheduled"
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -225,7 +228,10 @@
       "skillPackTitle": "Atualização de pacote de habilidades disponível",
       "skillPackBodyOne": "{title}: 1 habilidade pode ser atualizada. Abra Habilidades para ver as mudanças.",
       "skillPackBodySome": "{title}: {count} habilidades podem ser atualizadas. Abra Habilidades para ver as mudanças.",
-      "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a rodar se o dono mudar ou tirar a data de fim e ligar de novo."
+      "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a rodar se o dono mudar ou tirar a data de fim e ligar de novo.",
+      "calendlyBooked": "Nova reunião no Calendly",
+      "calendlyCanceled": "Reunião cancelada no Calendly",
+      "calendlyRescheduled": "Reunião remarcada no Calendly"
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -243,7 +249,10 @@
       "skillPackTitle": "Actualización de paquete de habilidades disponible",
       "skillPackBodyOne": "{title}: 1 habilidad puede actualizarse. Abre Habilidades para revisar los cambios.",
       "skillPackBodySome": "{title}: {count} habilidades pueden actualizarse. Abre Habilidades para revisar los cambios.",
-      "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a ejecutarse si su dueño cambia o quita la fecha de fin y lo vuelve a activar."
+      "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a ejecutarse si su dueño cambia o quita la fecha de fin y lo vuelve a activar.",
+      "calendlyBooked": "Nueva reunión en Calendly",
+      "calendlyCanceled": "Reunión cancelada en Calendly",
+      "calendlyRescheduled": "Reunión reprogramada en Calendly"
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -261,7 +270,10 @@
       "skillPackTitle": "Mise à jour de pack de compétences disponible",
       "skillPackBodyOne": "{title} : 1 compétence peut être mise à jour. Ouvre Compétences pour voir les changements.",
       "skillPackBodySome": "{title} : {count} compétences peuvent être mises à jour. Ouvre Compétences pour voir les changements.",
-      "triggerEndedNote": "« {name} » a atteint sa date de fin, {date}, et est désactivé. Il ne reprend que si son propriétaire modifie ou supprime la date de fin et le réactive."
+      "triggerEndedNote": "« {name} » a atteint sa date de fin, {date}, et est désactivé. Il ne reprend que si son propriétaire modifie ou supprime la date de fin et le réactive.",
+      "calendlyBooked": "Nouveau rendez-vous Calendly",
+      "calendlyCanceled": "Rendez-vous Calendly annulé",
+      "calendlyRescheduled": "Rendez-vous Calendly déplacé"
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -279,7 +291,10 @@
       "skillPackTitle": "Pembaruan paket keterampilan tersedia",
       "skillPackBodyOne": "{title}: 1 keterampilan dapat diperbarui. Buka Keterampilan untuk meninjau perubahan.",
       "skillPackBodySome": "{title}: {count} keterampilan dapat diperbarui. Buka Keterampilan untuk meninjau perubahan.",
-      "triggerEndedNote": "“{name}” sudah mencapai tanggal berakhirnya, {date}, dan kini nonaktif. Ini hanya berjalan lagi jika pemiliknya mengubah atau menghapus tanggal berakhir dan mengaktifkannya kembali."
+      "triggerEndedNote": "“{name}” sudah mencapai tanggal berakhirnya, {date}, dan kini nonaktif. Ini hanya berjalan lagi jika pemiliknya mengubah atau menghapus tanggal berakhir dan mengaktifkannya kembali.",
+      "calendlyBooked": "Rapat baru di Calendly",
+      "calendlyCanceled": "Rapat Calendly dibatalkan",
+      "calendlyRescheduled": "Rapat Calendly dijadwalkan ulang"
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -297,7 +312,10 @@
       "skillPackTitle": "スキルパックの更新が利用可能です",
       "skillPackBodyOne": "{title}: 1 つのスキルを更新できます。変更を確認するにはスキルを開いてください。",
       "skillPackBodySome": "{title}: {count} つのスキルを更新できます。変更を確認するにはスキルを開いてください。",
-      "triggerEndedNote": "「{name}」は終了日（{date}）に達したため、オフになりました。所有者が終了日を変更または削除して再びオンにした場合にのみ、再び実行されます。"
+      "triggerEndedNote": "「{name}」は終了日（{date}）に達したため、オフになりました。所有者が終了日を変更または削除して再びオンにした場合にのみ、再び実行されます。",
+      "calendlyBooked": "Calendly に新しい予約",
+      "calendlyCanceled": "Calendly の予約がキャンセルされました",
+      "calendlyRescheduled": "Calendly の予約が変更されました"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -315,7 +333,10 @@
       "skillPackTitle": "스킬 팩 업데이트 가능",
       "skillPackBodyOne": "{title}: 스킬 1개를 업데이트할 수 있습니다. 변경 내용을 확인하려면 스킬을 여세요.",
       "skillPackBodySome": "{title}: 스킬 {count}개를 업데이트할 수 있습니다. 변경 내용을 확인하려면 스킬을 여세요.",
-      "triggerEndedNote": "“{name}”이(가) 종료일({date})에 도달해 꺼졌습니다. 소유자가 종료일을 바꾸거나 없앤 뒤 다시 켜야만 다시 실행됩니다."
+      "triggerEndedNote": "“{name}”이(가) 종료일({date})에 도달해 꺼졌습니다. 소유자가 종료일을 바꾸거나 없앤 뒤 다시 켜야만 다시 실행됩니다.",
+      "calendlyBooked": "Calendly 새 예약",
+      "calendlyCanceled": "Calendly 예약이 취소되었습니다",
+      "calendlyRescheduled": "Calendly 예약이 변경되었습니다"
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -333,7 +354,10 @@
       "skillPackTitle": "มีการอัปเดตแพ็กสกิล",
       "skillPackBodyOne": "{title}: อัปเดตสกิลได้ 1 รายการ เปิดสกิลเพื่อดูการเปลี่ยนแปลง",
       "skillPackBodySome": "{title}: อัปเดตสกิลได้ {count} รายการ เปิดสกิลเพื่อดูการเปลี่ยนแปลง",
-      "triggerEndedNote": "“{name}” ถึงวันสิ้นสุดแล้ว ({date}) และถูกปิดแล้ว จะทำงานอีกครั้งก็ต่อเมื่อเจ้าของเปลี่ยนหรือลบวันสิ้นสุดและเปิดใช้อีกครั้ง"
+      "triggerEndedNote": "“{name}” ถึงวันสิ้นสุดแล้ว ({date}) และถูกปิดแล้ว จะทำงานอีกครั้งก็ต่อเมื่อเจ้าของเปลี่ยนหรือลบวันสิ้นสุดและเปิดใช้อีกครั้ง",
+      "calendlyBooked": "มีการจองใหม่ใน Calendly",
+      "calendlyCanceled": "การจองใน Calendly ถูกยกเลิก",
+      "calendlyRescheduled": "การจองใน Calendly ถูกเลื่อน"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -351,7 +375,10 @@
       "skillPackTitle": "技能包有更新可用",
       "skillPackBodyOne": "{title}：1 个技能可以更新。打开“技能”查看更改。",
       "skillPackBodySome": "{title}：{count} 个技能可以更新。打开“技能”查看更改。",
-      "triggerEndedNote": "“{name}”已到结束日期（{date}），现已关闭。只有所有者更改或删除结束日期并重新开启后，才会再次运行。"
+      "triggerEndedNote": "“{name}”已到结束日期（{date}），现已关闭。只有所有者更改或删除结束日期并重新开启后，才会再次运行。",
+      "calendlyBooked": "Calendly 有新预约",
+      "calendlyCanceled": "Calendly 预约已取消",
+      "calendlyRescheduled": "Calendly 预约已改期"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -369,7 +396,10 @@
       "skillPackTitle": "技能包有更新可用",
       "skillPackBodyOne": "{title}：1 個技能可以更新。開啟「技能」查看變更。",
       "skillPackBodySome": "{title}：{count} 個技能可以更新。開啟「技能」查看變更。",
-      "triggerEndedNote": "「{name}」已到結束日期（{date}），現已關閉。只有擁有者變更或刪除結束日期並重新開啟後，才會再次執行。"
+      "triggerEndedNote": "「{name}」已到結束日期（{date}），現已關閉。只有擁有者變更或刪除結束日期並重新開啟後，才會再次執行。",
+      "calendlyBooked": "Calendly 有新預約",
+      "calendlyCanceled": "Calendly 預約已取消",
+      "calendlyRescheduled": "Calendly 預約已改期"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -387,7 +417,10 @@
       "skillPackTitle": "Atualização do pacote de Skills disponível",
       "skillPackBodyOne": "{title}: 1 Skill pode ser atualizada. Abre Skills para rever as alterações.",
       "skillPackBodySome": "{title}: {count} Skills podem ser atualizadas. Abre Skills para rever as alterações.",
-      "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a correr se o dono mudar ou remover a data de fim e o voltar a ligar."
+      "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a correr se o dono mudar ou remover a data de fim e o voltar a ligar.",
+      "calendlyBooked": "Nova reunião no Calendly",
+      "calendlyCanceled": "Reunião cancelada no Calendly",
+      "calendlyRescheduled": "Reunião remarcada no Calendly"
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -405,7 +438,10 @@
       "skillPackTitle": "Actualización de paquete de Skills disponible",
       "skillPackBodyOne": "{title}: 1 Skill se puede actualizar. Abrí Skills para ver los cambios.",
       "skillPackBodySome": "{title}: {count} Skills se pueden actualizar. Abrí Skills para ver los cambios.",
-      "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a correr si su dueño cambia o saca la fecha de fin y lo vuelve a prender."
+      "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a correr si su dueño cambia o saca la fecha de fin y lo vuelve a prender.",
+      "calendlyBooked": "Nueva reunión en Calendly",
+      "calendlyCanceled": "Reunión cancelada en Calendly",
+      "calendlyRescheduled": "Reunión reprogramada en Calendly"
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -423,7 +459,10 @@
       "skillPackTitle": "Aggiornamento del pacchetto di Skills disponibile",
       "skillPackBodyOne": "{title}: 1 Skill può essere aggiornata. Apri Skills per vedere le modifiche.",
       "skillPackBodySome": "{title}: {count} Skills possono essere aggiornate. Apri Skills per vedere le modifiche.",
-      "triggerEndedNote": "“{name}” ha raggiunto la data di fine ({date}) ed è ora spento. Riparte solo se il proprietario cambia o rimuove la data di fine e lo riattiva."
+      "triggerEndedNote": "“{name}” ha raggiunto la data di fine ({date}) ed è ora spento. Riparte solo se il proprietario cambia o rimuove la data di fine e lo riattiva.",
+      "calendlyBooked": "Nuova prenotazione su Calendly",
+      "calendlyCanceled": "Prenotazione Calendly annullata",
+      "calendlyRescheduled": "Prenotazione Calendly spostata"
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -441,7 +480,10 @@
       "skillPackTitle": "Update für Skills-Paket verfügbar",
       "skillPackBodyOne": "{title}: 1 Skill kann aktualisiert werden. Öffne Skills, um die Änderungen anzusehen.",
       "skillPackBodySome": "{title}: {count} Skills können aktualisiert werden. Öffne Skills, um die Änderungen anzusehen.",
-      "triggerEndedNote": "„{name}“ hat sein Enddatum ({date}) erreicht und ist jetzt aus. Es läuft erst wieder, wenn der Eigentümer das Enddatum ändert oder entfernt und es wieder einschaltet."
+      "triggerEndedNote": "„{name}“ hat sein Enddatum ({date}) erreicht und ist jetzt aus. Es läuft erst wieder, wenn der Eigentümer das Enddatum ändert oder entfernt und es wieder einschaltet.",
+      "calendlyBooked": "Neue Calendly-Buchung",
+      "calendlyCanceled": "Calendly-Buchung storniert",
+      "calendlyRescheduled": "Calendly-Buchung verschoben"
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -459,7 +501,10 @@
       "skillPackTitle": "Dostępna aktualizacja pakietu Skills",
       "skillPackBodyOne": "{title}: 1 Skill może zostać zaktualizowany. Otwórz Skills, aby zobaczyć zmiany.",
       "skillPackBodySome": "{title}: {count} Skills można zaktualizować. Otwórz Skills, aby zobaczyć zmiany.",
-      "triggerEndedNote": "„{name}” osiągnął datę zakończenia ({date}) i jest wyłączony. Uruchomi się ponownie tylko wtedy, gdy właściciel zmieni lub usunie datę zakończenia i włączy go z powrotem."
+      "triggerEndedNote": "„{name}” osiągnął datę zakończenia ({date}) i jest wyłączony. Uruchomi się ponownie tylko wtedy, gdy właściciel zmieni lub usunie datę zakończenia i włączy go z powrotem.",
+      "calendlyBooked": "Nowa rezerwacja w Calendly",
+      "calendlyCanceled": "Rezerwacja w Calendly anulowana",
+      "calendlyRescheduled": "Rezerwacja w Calendly przełożona"
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -477,7 +522,10 @@
       "skillPackTitle": "Доступно обновление пакета Skills",
       "skillPackBodyOne": "{title}: можно обновить 1 Skill. Открой Skills, чтобы посмотреть изменения.",
       "skillPackBodySome": "{title}: можно обновить {count} Skills. Открой Skills, чтобы посмотреть изменения.",
-      "triggerEndedNote": "«{name}» достиг даты окончания ({date}) и выключен. Он снова заработает, только если владелец изменит или уберёт дату окончания и включит его обратно."
+      "triggerEndedNote": "«{name}» достиг даты окончания ({date}) и выключен. Он снова заработает, только если владелец изменит или уберёт дату окончания и включит его обратно.",
+      "calendlyBooked": "Новая запись в Calendly",
+      "calendlyCanceled": "Запись в Calendly отменена",
+      "calendlyRescheduled": "Запись в Calendly перенесена"
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -495,7 +543,10 @@
       "skillPackTitle": "Доступне оновлення пакета Skills",
       "skillPackBodyOne": "{title}: можна оновити 1 Skill. Відкрий Skills, щоб переглянути зміни.",
       "skillPackBodySome": "{title}: можна оновити {count} Skills. Відкрий Skills, щоб переглянути зміни.",
-      "triggerEndedNote": "«{name}» досяг дати завершення ({date}) і вимкнений. Він знову запрацює, лише якщо власник змінить або прибере дату завершення й увімкне його знову."
+      "triggerEndedNote": "«{name}» досяг дати завершення ({date}) і вимкнений. Він знову запрацює, лише якщо власник змінить або прибере дату завершення й увімкне його знову.",
+      "calendlyBooked": "Новий запис у Calendly",
+      "calendlyCanceled": "Запис у Calendly скасовано",
+      "calendlyRescheduled": "Запис у Calendly перенесено"
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -513,7 +564,10 @@
       "skillPackTitle": "Skills पैक का अपडेट उपलब्ध है",
       "skillPackBodyOne": "{title}: 1 Skill अपडेट की जा सकती है। बदलाव देखने के लिए Skills खोलें।",
       "skillPackBodySome": "{title}: {count} Skills अपडेट की जा सकती हैं। बदलाव देखने के लिए Skills खोलें।",
-      "triggerEndedNote": "“{name}” की अंतिम तारीख ({date}) आ गई है और अब यह बंद है। यह तभी फिर चलेगा जब इसका मालिक अंतिम तारीख बदले या हटाए और इसे दोबारा चालू करे।"
+      "triggerEndedNote": "“{name}” की अंतिम तारीख ({date}) आ गई है और अब यह बंद है। यह तभी फिर चलेगा जब इसका मालिक अंतिम तारीख बदले या हटाए और इसे दोबारा चालू करे।",
+      "calendlyBooked": "Calendly पर नई बुकिंग",
+      "calendlyCanceled": "Calendly बुकिंग रद्द हुई",
+      "calendlyRescheduled": "Calendly बुकिंग का समय बदला"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -531,7 +585,10 @@
       "skillPackTitle": "Skills প্যাকের আপডেট পাওয়া যাচ্ছে",
       "skillPackBodyOne": "{title}: 1টি Skill আপডেট করা যাবে। পরিবর্তন দেখতে Skills খুলুন।",
       "skillPackBodySome": "{title}: {count}টি Skills আপডেট করা যাবে। পরিবর্তন দেখতে Skills খুলুন।",
-      "triggerEndedNote": "“{name}”-এর শেষ তারিখ ({date}) হয়ে গেছে এবং এটি এখন বন্ধ। মালিক শেষ তারিখ বদলে বা মুছে আবার চালু করলে তবেই এটি চলবে।"
+      "triggerEndedNote": "“{name}”-এর শেষ তারিখ ({date}) হয়ে গেছে এবং এটি এখন বন্ধ। মালিক শেষ তারিখ বদলে বা মুছে আবার চালু করলে তবেই এটি চলবে।",
+      "calendlyBooked": "Calendly-তে নতুন বুকিং",
+      "calendlyCanceled": "Calendly বুকিং বাতিল হয়েছে",
+      "calendlyRescheduled": "Calendly বুকিংয়ের সময় বদলেছে"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -549,7 +606,10 @@
       "skillPackTitle": "Skills پیک کا اپ ڈیٹ دستیاب ہے",
       "skillPackBodyOne": "{title}: 1 Skill اپ ڈیٹ ہو سکتی ہے۔ تبدیلیاں دیکھنے کے لیے Skills کھولیں۔",
       "skillPackBodySome": "{title}: {count} Skills اپ ڈیٹ ہو سکتی ہیں۔ تبدیلیاں دیکھنے کے لیے Skills کھولیں۔",
-      "triggerEndedNote": "“{name}” کی آخری تاریخ ({date}) آ گئی ہے اور اب یہ بند ہے۔ یہ صرف تب دوبارہ چلے گا جب اس کا مالک آخری تاریخ بدلے یا ہٹائے اور اسے دوبارہ آن کرے۔"
+      "triggerEndedNote": "“{name}” کی آخری تاریخ ({date}) آ گئی ہے اور اب یہ بند ہے۔ یہ صرف تب دوبارہ چلے گا جب اس کا مالک آخری تاریخ بدلے یا ہٹائے اور اسے دوبارہ آن کرے۔",
+      "calendlyBooked": "Calendly پر نئی بکنگ",
+      "calendlyCanceled": "Calendly بکنگ منسوخ ہو گئی",
+      "calendlyRescheduled": "Calendly بکنگ کا وقت بدل گیا"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -567,7 +627,10 @@
       "skillPackTitle": "Oĩ Skills aty ñembopyahu",
       "skillPackBodyOne": "{title}: 1 Skill ikatu oñembopyahu. Eipe’a Skills ehecha hag̃ua umi moambue.",
       "skillPackBodySome": "{title}: {count} Skills ikatu oñembopyahu. Eipe’a Skills ehecha hag̃ua umi moambue.",
-      "triggerEndedNote": "“{name}” ohupyty ijapýra ára ({date}) ha og̃uéma. Oiko jeýta ijára omoambue térã oipe’a ramo ijapýra ára ha omyendy jey."
+      "triggerEndedNote": "“{name}” ohupyty ijapýra ára ({date}) ha og̃uéma. Oiko jeýta ijára omoambue térã oipe’a ramo ijapýra ára ha omyendy jey.",
+      "calendlyBooked": "Ñembohasa pyahu Calendly-pe",
+      "calendlyCanceled": "Ñembohasa Calendly-pe oñembogue",
+      "calendlyRescheduled": "Ñembohasa Calendly-pe oñemoambue ára"
     }
   }
 }

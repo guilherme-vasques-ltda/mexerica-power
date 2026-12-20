@@ -11,13 +11,18 @@ import { currentEntry } from '../official-mcp/membership'
 import { calendlyAvailable, requireCalendly } from './availability'
 import { connectAccount } from './connect'
 import {
+  accountId,
+  accountView,
   CALENDLY_SCOPES,
   disconnectAccount,
   listAccounts,
+  notFound,
   renameAccount,
   setAccountBot,
+  setNoticeSwitches,
 } from './connections'
 import { startCalendlySweep } from './departures'
+import { dropHook, refreshHook } from './hooks'
 import { eventsFor, meetingFor } from './service'
 
 import type { CalendlyDeps, Owner } from './connections'
@@ -28,6 +33,9 @@ const PERSON = { kind: 'person' } as const
 const keyBody = z.object({ key: z.string().min(1).max(4096) }).strict()
 const nameBody = z.object({ name: z.string().trim().max(64).nullable() }).strict()
 const botBody = z.object({ effects: z.array(z.enum(CONNECTION_EFFECTS)).max(4) }).strict()
+const noticesBody = z
+  .object({ booked: z.boolean(), canceled: z.boolean(), rescheduled: z.boolean() })
+  .strict()
 const windowQuery = z.object({ from: z.string().max(64), to: z.string().max(64) })
 
 type Vars = { Variables: AuthVariables & { teamId: string } }
@@ -36,7 +44,7 @@ type Vars = { Variables: AuthVariables & { teamId: string } }
  * The person's Calendly accounts are managed here only by the person, signed in to the app: a CLI
  * token, an agent run or a conversation's token is refused, so a Bot never allows itself.
  */
-const personOnly = createMiddleware<Vars>(async (c, next) => {
+export const personOnly = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
   if (
     !c.get('sessionId') ||
     c.get('cliToken') ||
@@ -76,7 +84,7 @@ export function createCalendlyRoutes(deps: CalendlyDeps = {}) {
       version: 1 as const,
       available,
       scopes: CALENDLY_SCOPES,
-      accounts: available ? await listAccounts(await owner(c)) : [],
+      accounts: available ? await listAccounts(await owner(c), deps) : [],
     })
   })
 
@@ -93,9 +101,28 @@ export function createCalendlyRoutes(deps: CalendlyDeps = {}) {
     await next()
   })
 
-  team.post('/accounts', zv('json', keyBody), async (c) =>
-    c.json(await connectAccount(await owner(c), c.req.valid('json').key, deps)),
-  )
+  /** The account as stored after its booking notices are brought in line. */
+  const withNotices = async (who: Owner, id: string) => {
+    const row = await refreshHook(who, accountId(id), deps)
+
+    if (!row) throw notFound()
+
+    return accountView(row, deps)
+  }
+
+  team.post('/accounts', zv('json', keyBody), async (c) => {
+    const who = await owner(c)
+    const connected = await connectAccount(who, c.req.valid('json').key, deps)
+
+    return c.json(await withNotices(who, connected.id))
+  })
+
+  team.put('/accounts/:id/notices', zv('json', noticesBody), async (c) => {
+    const who = await owner(c)
+    const row = await setNoticeSwitches(who, c.req.param('id'), c.req.valid('json'))
+
+    return c.json(await withNotices(who, row._id.toHexString()))
+  })
 
   team.patch('/accounts/:id', zv('json', nameBody), async (c) =>
     c.json(await renameAccount(await owner(c), c.req.param('id'), c.req.valid('json').name)),
@@ -113,7 +140,7 @@ export function createCalendlyRoutes(deps: CalendlyDeps = {}) {
   )
 
   team.delete('/accounts/:id', async (c) => {
-    await disconnectAccount(await owner(c), c.req.param('id'))
+    await dropHook(await disconnectAccount(await owner(c), c.req.param('id')), deps)
 
     return c.json({ ok: true })
   })
