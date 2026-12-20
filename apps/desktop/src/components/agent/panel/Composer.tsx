@@ -40,6 +40,7 @@ import { useSessionConfig } from './useSessionConfig'
 
 import type { AgentConversation, AgentSlackThread, LocalAgentSessionInfo } from '../../../api'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution'
+import type { ChatImageScope } from '../../../mexerica/chat-images/contract'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { CredentialSelectorControl } from './credentialSections'
@@ -82,6 +83,7 @@ export function Composer({
   onOpenConversation,
   onImportSession,
   mentionScope,
+  imageScope,
   placeholder,
   promptSuggestion,
   recall,
@@ -134,6 +136,8 @@ export function Composer({
   /** Turns on @teammate mentions; with a session, mentioned outsiders get an
    *  invite prompt after sending. */
   mentionScope?: Parameters<typeof useComposerMentions>[2]
+  /** Mexerica: the person's own saved conversation, for Create or edit images. */
+  imageScope?: ChatImageScope
   placeholder?: string
   promptSuggestion?: string | null
   recall?: ComposerRecall
@@ -184,7 +188,7 @@ export function Composer({
     outbox?.isOffline === true
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
-  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
+  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const slash = useComposerSlashCommands(
     state.ref,

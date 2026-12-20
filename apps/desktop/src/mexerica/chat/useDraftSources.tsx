@@ -1,10 +1,12 @@
-import { BookOpen, ScanEye } from 'lucide-react'
+import { BookOpen, ImagePlus, ScanEye } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
 import { focusAtEndSoon } from '../../components/agent/panel/composerSerialize'
 import { MenuItem } from '../../components/ui/menu'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { chatImageStudioAvailable } from '../chat-images/chatImageQuery'
+import { ChatImageStudio } from '../chat-images/ChatImageStudio'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { VisionDialog } from '../vision/VisionDialog'
@@ -12,23 +14,33 @@ import { VisionDialog } from '../vision/VisionDialog'
 import { WikiExcerpt } from './WikiExcerpt'
 
 import type { ComposerState } from '../../components/agent/panel/useComposerState'
+import type { ChatImageScope } from '../chat-images/contract'
 
 export function useDraftSources(
   state: Pick<ComposerState, 'ref' | 'readText' | 'syncEmpty'>,
   readOnly: boolean,
   draftKey?: string,
   teamId?: string,
+  /** The person's own saved conversation; the new-chat composer has none. */
+  imageScope?: ChatImageScope,
 ) {
   const user = useCurrentUser()
   const enabled = useEngineEnabled()
   const wiki = useDriveEnabled(enabled) && Boolean(teamId)
-  const [dialog, show] = useState<{ kind: 'vision' | 'wiki'; scope: string }>()
-  const scope = JSON.stringify([user?.id, teamId, draftKey])
+  const [dialog, show] = useState<{ kind: 'vision' | 'wiki' | 'images'; scope: string }>()
+  const scope = JSON.stringify([
+    user?.id,
+    teamId,
+    draftKey,
+    imageScope?.teamId,
+    imageScope?.sessionId,
+  ])
   const close = useCallback(() => show(undefined), [])
 
   if (dialog && (dialog.scope !== scope || readOnly || !enabled)) close()
   if (!enabled || !user || readOnly || !draftKey) return { enabled: enabled && !readOnly }
   const vision = typeof window !== 'undefined' && typeof window.api?.visionProviders === 'function'
+  const images = imageScope && chatImageStudioAvailable() ? imageScope : undefined
   const insert = (text: string) => {
     const editor = state.ref.current
 
@@ -53,6 +65,14 @@ export function useDraftSources(
             {t('Analyze an image')}
           </MenuItem>
         )}
+        {images && (
+          <MenuItem
+            icon={<ImagePlus className="size-3.5" />}
+            onClick={() => show({ kind: 'images', scope })}
+          >
+            {t('Create or edit images')}
+          </MenuItem>
+        )}
         {wiki && (
           <MenuItem
             icon={<BookOpen className="size-3.5" />}
@@ -66,6 +86,13 @@ export function useDraftSources(
     dialog: (
       <>
         {vision && visible === 'vision' && <VisionDialog onClose={close} onInsert={insert} />}
+        {images && visible === 'images' && (
+          <ChatImageStudio
+            key={scope}
+            scope={{ teamId: images.teamId, sessionId: images.sessionId }}
+            onClose={close}
+          />
+        )}
         {wiki && teamId && visible === 'wiki' && (
           <WikiExcerpt teamId={teamId} userId={user.id} onClose={close} onInsert={insert} />
         )}
