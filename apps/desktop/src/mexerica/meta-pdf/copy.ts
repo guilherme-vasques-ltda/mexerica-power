@@ -29,14 +29,12 @@ export const limitsText = () =>
     { pages: metaPdfLimits.pages, visual: metaPdfLimits.visualPages },
   )
 
-export function coverageText({ pages, visualThrough }: MetaPdfCoverage) {
-  return pages > visualThrough
-    ? t('{pages} pages: text on all of them, images only on pages 1 to {visual}.', {
-        pages,
-        visual: visualThrough,
-      })
-    : t('{pages} pages: text and images.', { pages })
-}
+/** What may be read, never a claim that it was read. */
+export const coverageText = ({ textThrough, visualThrough }: MetaPdfCoverage) =>
+  t('Up to {text} pages of text and {visual} of images.', {
+    text: textThrough,
+    visual: visualThrough,
+  })
 
 /** After Send only a refused review is known to stop before the PDF leaves; anything else may have reached Meta. */
 export function metaPdfRunIssueText(issue: MetaPdfIssue): string {

@@ -96,8 +96,8 @@ export function MetaPdfReview({
           <Row label={t('File')} note={sizeText(offer.file.bytes)}>
             {offer.file.name}
           </Row>
-          <Row label={t('Pages read')}>{coverageText(offer.coverage)}</Row>
-          <Row label={t('Sent to')} note={offer.destination.model}>
+          <Row label={t('Reading limits')}>{coverageText(offer.coverage)}</Row>
+          <Row label={t('Destination')} note={offer.destination.model}>
             Meta
           </Row>
           <Row label={t('Who pays')}>{offer.destination.payerLabel}</Row>
@@ -114,7 +114,7 @@ export function MetaPdfReview({
         <ul className="list-disc space-y-1 pl-4 text-[12px] leading-5 text-secondary">
           <li>
             {t(
-              'The whole PDF goes to Meta with storage turned off (store: false). That does not guarantee Meta keeps nothing.',
+              'The whole PDF goes to Meta with storage turned off. That does not guarantee Meta keeps nothing.',
             )}
           </li>
           <li>{t('There is no guarantee the whole document is read.')}</li>
