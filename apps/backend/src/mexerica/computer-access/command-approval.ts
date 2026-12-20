@@ -1,8 +1,8 @@
 // Commands that reach a computer through a Mexerica tool (local_exec, the dock terminal,
 // file transfers) skip the agent's own shell, so its permission rules never see them.
 // An agent that asks before each tool call is answered by the permission bridge; for
-// the others the tool asks here: Full Access lets the call through, Auto Mode parks it
-// on the chat card. An agent whose own shell the runtime denies (OpenCode, for API-model
+// the others the tool asks here: Full Access lets the call through (a destructive one is
+// still asked, see command-guard), Auto Mode parks it on the chat card. An agent whose own shell the runtime denies (OpenCode, for API-model
 // Bots) is asked every time, so a tool cannot hand back the shell its runtime took away.
 import { randomUUID } from 'node:crypto'
 
@@ -11,6 +11,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
+import { guardToolCall } from '@/mexerica/command-guard/guard'
 
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -29,6 +30,8 @@ export type CommandApproval = (
   action: string,
   justification?: string,
   protectedCard?: boolean,
+  /** A destructive command: asked for even with Full Access. */
+  catastrophic?: boolean,
 ) => Promise<string | null>
 
 const MAX_JUSTIFICATION_CHARS = 200
@@ -164,10 +167,15 @@ export function commandApproval(
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
   const turnKey = turn.turnKey ?? randomUUID()
 
-  return async (device, action, justification, protectedCard) => {
+  return async (device, action, justification, protectedCard, catastrophic) => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
 
-    if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
+    if (
+      !alwaysAsk &&
+      !catastrophic &&
+      (await deps.bypass(turn.sessionId, owner).catch(() => false))
+    )
+      return null
     if (action.length > SHOWN_COMMAND_CHARS) return TOO_LONG(action.length)
     // An automatic turn is asked only in its owner's Bot chat, and the card is the owner's
     // to answer; anywhere else nobody can answer it, so it is refused at once.
@@ -249,7 +257,8 @@ export function gateComputerTools(
         {
           ...inner,
           execute: async (input: Input, options: unknown) => {
-            const action = describe(input)
+            const guard = guardToolCall(name, input)
+            const action = guard.catastrophic && guard.line ? guard.line : describe(input)
             const device = devices.find(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
@@ -257,7 +266,13 @@ export function gateComputerTools(
             const justification = name === 'local_exec' ? text(input.justification) : undefined
             const refusal =
               action !== null && device
-                ? await approve(device, action, justification, name === 'vault_get')
+                ? await approve(
+                    device,
+                    action,
+                    justification,
+                    name === 'vault_get',
+                    guard.catastrophic,
+                  )
                 : null
 
             return refusal ? { error: refusal } : inner.execute(input, options)

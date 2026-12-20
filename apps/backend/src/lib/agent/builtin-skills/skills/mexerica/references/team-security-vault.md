@@ -35,6 +35,13 @@
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
 
+## Destructive commands always ask, even with Full Access
+Some commands can wipe out work in one step: deleting a whole disk, the home folder or a system folder, erasing a drive, overwriting a repository's history on the remote, deleting a repository, a database, a cloud project or a cluster's resources, and deleting a Box. When a Bot tries one of these, Mexerica shows an approval card in the conversation **even when Full Access is on**. The card has no "always allow" option: each one needs its own yes. In an automatic turn (a schedule or a channel message) with nobody there to answer, the command is not run and the Bot says so. Ordinary commands, such as cleaning a project's build folder or a normal `git push`, keep running without a card under Full Access.
+
+Where this applies:
+- **Bots that ask before each action (Claude Code, Antigravity):** every command and action, including the Bot's own terminal.
+- **Other Bots (for example Codex):** commands and actions that go through Mexerica's tools (running a command or typing in the shared terminal on a computer, and deleting a Box). Commands those Bots run in their own built-in terminal are not checked yet; keep Full Access off for them when the computer holds work you cannot lose.
+
 ## Vault (`Settings → Vault`)
 End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
 - **Crypto:** per-device **X25519** keys (private key stays in OS keychain), **HPKE (RFC 9180)** key wrapping, **AES-256-GCM** payloads (max **64 KiB**/item). Item **names are not encrypted** (`[A-Za-z0-9][A-Za-z0-9._-]{0,127}`). Bots see `[vault:NAME]` in outputs instead of raw values.

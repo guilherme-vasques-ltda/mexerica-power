@@ -23,6 +23,7 @@ import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
+import { gatedBoxToolModule } from '@/mexerica/command-guard/box-gate'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
@@ -49,7 +50,6 @@ import { publishPreviewFrame } from '../run-frame-bridge'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
 import { dispatcherModule } from './antigravity-dispatcher'
-import { boxToolModule } from './boxes'
 import { channelInviteToolModule } from './channel-invites'
 import { channelToolModule } from './channels'
 import { connectorToolModule } from './connectors'
@@ -206,7 +206,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(channelInviteToolModule()),
   resolveMeetingToolModule,
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
-  (ctx) => Promise.resolve(boxToolModule(ctx)),
+  (ctx) => Promise.resolve(gatedBoxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),
   () => Promise.resolve(chatMcpStatusModule()),
   () => Promise.resolve(chatSettingsToolModule()),

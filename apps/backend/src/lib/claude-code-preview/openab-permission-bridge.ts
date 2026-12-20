@@ -4,6 +4,7 @@ import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { guardToolCall } from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
@@ -138,6 +139,7 @@ export async function handleOpenAbPermissionRequest(
   const revealedTool = call.name
   const mustAsk =
     isAlwaysAskTool(revealedTool) ||
+    guardToolCall(revealedTool, call.input, request.toolCall.name).catastrophic ||
     (await requiresOwnerApprovalInMeeting(args.conversationId, revealedTool))
   const effectiveBypass = bypass && !mustAsk
   const rawInput = call.input
