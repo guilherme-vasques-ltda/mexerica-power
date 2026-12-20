@@ -232,6 +232,22 @@ for (const [label, change] of Object.entries(changes)) {
   }
 }
 
+test('a sign-in credential cannot start a tool check on a gateway', async (t) => {
+  const { run, sender } = await setup(t)
+  const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+  const result = await run({
+    action: 'tools',
+    protocol: 'openai-chat',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: ['sk', 'ant', 'oat01', 'example'].join('-'),
+    model: 'example',
+  })
+
+  assert.deepEqual(result, { status: 'key' })
+  assert.equal(fetches.mock.callCount(), 0)
+  assert.equal(sender.prompts.length, 0)
+})
+
 test('a key from another company never leaves for a provider card', async (t) => {
   const { run, sender } = await setup(t)
   const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
