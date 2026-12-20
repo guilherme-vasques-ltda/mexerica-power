@@ -17,7 +17,13 @@ import { openConnection } from '../connect-ai/openConnection'
 import { useCardProfiles } from '../connect-ai/useCardProfiles'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
-import { chosenModel, nativeConnection, proofStatus, proofText } from './native-tools-proof'
+import {
+  chosenModel,
+  googleBlock,
+  nativeConnection,
+  proofStatus,
+  proofText,
+} from './native-tools-proof'
 
 import type { SessionConfigState } from '../../api/session-config-types'
 import type { NativeToolsStatus } from '../connect-ai/checks'
@@ -73,7 +79,7 @@ export function Proof({
   defaultOpen?: boolean
 }) {
   const [open, setOpen] = useState(defaultOpen)
-  const label = t('Test native tools')
+  const label = t('Test tools')
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -101,7 +107,7 @@ export function Proof({
   )
 }
 
-function ProofDetail({
+export function ProofDetail({
   profile,
   model,
   teamId,
@@ -127,12 +133,7 @@ function ProofDetail({
   )
   const [running, setRunning] = useState(false)
   const [status, setStatus] = useState<NativeToolsStatus>()
-  const needsDeclaration =
-    google &&
-    !access.isError &&
-    (access.data?.status === 'missing' ||
-      access.data?.status === 'revoked' ||
-      access.data?.status === 'outdated')
+  const blocked = google && !access.isPending ? googleBlock(access.data, access.isError) : undefined
 
   const run = () => {
     setRunning(true)
@@ -158,7 +159,7 @@ function ProofDetail({
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <p className="text-[13px] font-medium text-primary">{t('Test native tools')}</p>
+        <p className="text-[13px] font-medium text-primary">{t('Test tools')}</p>
         <p className="text-xs leading-5 text-secondary">
           {t(
             'Sends one made-up example to {provider} to see whether {model} calls a tool through this connection. No message or file from this conversation goes with it, the example tool does not run on this computer, and the test does not repeat.',
@@ -177,12 +178,13 @@ function ProofDetail({
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           {t('Checking…')}
         </p>
-      ) : needsDeclaration ? (
+      ) : blocked ? (
         <div className="space-y-2">
+          <p role="status" className="text-xs leading-5 text-warning">
+            {blocked}
+          </p>
           <p className="text-xs leading-5 text-secondary">
-            {t(
-              'With Google, this test needs the professional-use declaration on this connection. Without it, this conversation keeps working as it does today.',
-            )}
+            {t('This conversation keeps working as it does today.')}
           </p>
           <Button
             size="sm"
@@ -190,7 +192,7 @@ function ProofDetail({
             type="button"
             onClick={() => openConnection(profile.instanceId)}
           >
-            {t('Open the connection')}
+            {t('Check the connection')}
           </Button>
         </div>
       ) : (

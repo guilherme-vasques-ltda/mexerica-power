@@ -14,7 +14,8 @@ const requests: NativeToolsCheck[] = []
 const reads: string[] = []
 const opened: string[] = []
 let respond: () => Promise<unknown> = async () => ({ status: 'ok' })
-let access: () => Promise<{ status: string }> = async () => ({ status: 'declared' })
+type Access = { status: string; billing?: string; privateAllowed?: boolean }
+let access: () => Promise<Access> = async () => ({ status: 'declared', privateAllowed: true })
 
 Object.assign(dom, {
   api: {
@@ -54,7 +55,7 @@ mock.module('../connect-ai/openConnection', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
-const { Proof } = await import('./NativeToolsProof')
+const { ProofDetail } = await import('./NativeToolsProof')
 const { chosenModel, nativeConnection, proofStatus, proofText } =
   await import('./native-tools-proof')
 
@@ -84,13 +85,13 @@ async function fixture(profile: Profile) {
 
   await act(() =>
     root.render(
-      <Proof profile={profile} model="model-x" teamId="team-a" chatId="chat-a" defaultOpen />,
+      <ProofDetail profile={profile} model="model-x" teamId="team-a" chatId="chat-a" open />,
     ),
   )
   await settle()
-  const text = () => dom.document.body.textContent ?? ''
+  const text = () => container.textContent ?? ''
   const button = (label: string) =>
-    [...dom.document.querySelectorAll('button')].find((b) => b.textContent === label) as
+    [...container.querySelectorAll('button')].find((b) => b.textContent === label) as
       HTMLButtonElement | undefined
   const done = () => {
     act(() => root.unmount())
@@ -129,7 +130,8 @@ test('every answer reads as a plain sentence, and an unknown one as a refusal', 
   const ok = proofText('ok', 'xAI', 'model-x')
 
   assert.match(ok, /model-x called the example tool through xAI/)
-  assert.match(ok, /does not change what this conversation can do/)
+  assert.match(ok, /can now use tools through this confirmed route/)
+  assert.match(ok, /does not approve any action/)
   assert.equal(proofText('cancelled', 'xAI', 'm'), 'Test cancelled.')
   assert.match(proofText('unsupported', 'xAI', 'm'), /did not call the example tool/)
   assert.match(proofText('route', 'xAI', 'm'), /not available for this conversation/)
@@ -189,35 +191,62 @@ test('a broken or unknown answer shows the provider failure, never a raw error',
   route.done()
 })
 
-for (const status of ['missing', 'revoked', 'outdated'])
-  test(`Google with a ${status} declaration leads to the connection instead of testing`, async () => {
-    access = async () => ({ status })
-    const view = await fixture(card({ card: 'google', label: 'Google' }))
-
-    assert.deepEqual(reads, ['conn-a'])
-    assert.match(view.text(), /keeps working as it does today/)
-    assert.equal(view.button('Test'), undefined)
-    await act(async () => view.button('Open the connection')?.click())
-    assert.deepEqual(opened, ['conn-a'])
-    assert.equal(requests.length, 0)
-    view.done()
-  })
-
-for (const [name, read] of [
-  ['declared', async () => ({ status: 'declared' })],
-  ['unavailable', async () => ({ status: 'unavailable' })],
+const blocked: [string, () => Promise<Access>, RegExp][] = [
+  [
+    'missing',
+    async () => ({ status: 'missing', privateAllowed: false }),
+    /needs the professional-use declaration/,
+  ],
+  ['revoked', async () => ({ status: 'revoked', privateAllowed: false }), /was withdrawn/],
+  ['outdated', async () => ({ status: 'outdated', privateAllowed: false }), /terms .* changed/],
+  [
+    'unavailable',
+    async () => ({ status: 'unavailable', privateAllowed: false }),
+    /not available for this connection/,
+  ],
   [
     'unreadable',
     async () => {
       throw new Error('read failed')
     },
+    /Could not check the Google declaration/,
   ],
-] as const)
-  test(`Google with a ${name} declaration does not block the test`, async () => {
+  [
+    'billing off',
+    async () => ({ status: 'declared', billing: 'verified-inactive', privateAllowed: false }),
+    /billing is not active/,
+  ],
+  [
+    'not allowed',
+    async () => ({ status: 'declared', privateAllowed: false }),
+    /does not allow this test yet/,
+  ],
+]
+
+for (const [name, read, reason] of blocked)
+  test(`Google ${name} shows the reason and the connection instead of testing`, async () => {
     access = read
     const view = await fixture(card({ card: 'google', label: 'Google' }))
 
-    assert.ok(view.button('Test'))
-    assert.equal(view.button('Open the connection'), undefined)
+    assert.deepEqual(reads, ['conn-a'])
+    assert.match(view.text(), reason)
+    assert.match(view.text(), /keeps working as it does today/)
+    assert.doesNotMatch(view.text(), /read failed/)
+    assert.equal(view.button('Test'), undefined)
+    await act(async () => view.button('Check the connection')?.click())
+    assert.deepEqual(opened, ['conn-a'])
+    assert.equal(requests.length, 0)
     view.done()
   })
+
+test('Google declared with private use allowed offers the test', async () => {
+  access = async () => ({ status: 'declared', billing: 'declared-active', privateAllowed: true })
+  const view = await fixture(card({ card: 'google', label: 'Google' }))
+
+  assert.ok(view.button('Test'))
+  assert.equal(view.button('Check the connection'), undefined)
+  await act(async () => view.button('Test')?.click())
+  await settle()
+  assert.equal(requests.length, 1)
+  view.done()
+})
