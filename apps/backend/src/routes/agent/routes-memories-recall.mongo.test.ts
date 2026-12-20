@@ -139,7 +139,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
       expect((await set(row, 'profile')).status).toBe(404)
     }
     expect(await recall('resposta')).toEqual([
-      { id: key, mode: 'profile', text: 'Resposta direta' },
+      {
+        id: key,
+        mode: 'profile',
+        text: 'Resposta direta',
+        updatedAt: now.toISOString().slice(0, 10),
+      },
     ])
   })
 
@@ -181,6 +186,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
     expect(results[0]!.id).toBe(item)
     expect((await set(item, 'off')).status).toBe(200)
     expect(await recall('produto')).toEqual([])
+  })
+
+  test('an old note verified recently is not flagged stale, an unverified one is', async () => {
+    const old = new Date(now.getTime() - 200 * 86_400_000)
+    const verified = await fact('Fornecedor oficial de embalagens')
+    const unverified = await fact('Fornecedor oficial de etiquetas')
+
+    for (const key of [verified, unverified]) expect((await set(key, 'relevant')).status).toBe(200)
+    await profiles().updateOne(
+      { _id: new ObjectId(verified) },
+      { $set: { updatedAt: old, lastVerifiedAt: now } },
+    )
+    await profiles().updateOne({ _id: new ObjectId(unverified) }, { $set: { updatedAt: old } })
+    const results = await recall('Quem é o fornecedor oficial?')
+
+    expect(results).toHaveLength(2)
+    expect(results.find((item) => item.id === verified)).not.toHaveProperty('stale')
+    expect(results.find((item) => item.id === unverified)).toMatchObject({ stale: true })
   })
 
   test('removing and restoring a memory never reinstates the previous selection', async () => {

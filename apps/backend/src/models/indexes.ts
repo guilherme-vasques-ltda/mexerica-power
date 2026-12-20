@@ -59,6 +59,7 @@ import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
@@ -151,6 +152,7 @@ export async function setupIndexes(): Promise<void> {
     ['webhook-replay', setupWebhookReplayIndexes],
     ['reminders', setupReminderIndexes],
     ['computer-waits', setupComputerWaitIndexes],
+    ['conversation-file-moves', setupConversationFileMoveIndexes],
     ['todos', setupTodoIndexes],
     ['plans', setupPlanIndexes],
     ['skill-metadata', setupSkillMetadataIndexes],

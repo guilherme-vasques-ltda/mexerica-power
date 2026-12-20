@@ -73,6 +73,8 @@ export type PersonalRecallItem = {
   id: string
   mode: Exclude<PersonalRecallMode, 'off'>
   text: string
+  updatedAt?: string
+  stale?: boolean
 }
 
 type Owner = { userId: string; teamId: string }

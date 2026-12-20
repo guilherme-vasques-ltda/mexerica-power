@@ -1820,6 +1820,18 @@ Inherited files modified for transactional memory review fencing:
 - apps/backend/src/lib/agent/memory-slots/native.test.ts
 - apps/backend/src/lib/agent/memory-slots/types-records.ts
 
+Additional inherited files modified for local_browser idle tab cleanup and tracker blocking (MEP-909):
+
+- apps/desktop/electron/main/local-runtime/browser-streams.ts
+- apps/desktop/electron/main/local-runtime/dock-mirror.ts
+- apps/desktop/electron/main/local-runtime/dock-mirror.test.ts
+- apps/desktop/electron/preload-parts/api-device.ts
+- apps/desktop/src/app/workspace/store/dockBrowserTabs.ts
+- apps/desktop/src/app/workspace/store/dockMirror.test.ts
+- apps/desktop/src/app/workspace/watchedDockTabs.ts
+- apps/desktop/src/app/workspace/watchedDockTabs.test.ts
+- apps/desktop/src/views/BrowserView.tsx
+
 Mexerica Skyberga adapts background interaction and action verification
 patterns from Freefall (https://github.com/walidboulanouar/freefall).
 https://github.com/walidboulanouar/freefall/blob/main/LICENSE

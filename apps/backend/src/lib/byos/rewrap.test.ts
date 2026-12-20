@@ -8,8 +8,10 @@ import {
   decryptLinearSecret,
   decryptCustomMcpSecret,
   decryptGrafanaSecret,
+  decryptWebhookSecret,
   encryptCustomMcpSecret,
   encryptGrafanaSecret,
+  encryptWebhookSecret,
 } from './secrets'
 
 import type { EncryptedSecret } from './secrets'
@@ -37,6 +39,8 @@ afterEach(() => {
   delete process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY_PREVIOUS
   delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY
   delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS
+  delete process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY
+  delete process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY_PREVIOUS
 })
 
 describe('findEnvelopes', () => {
@@ -135,4 +139,29 @@ test('a transcription key and the candidate waiting to replace it are both rewra
     'candidate-key',
     'saved-key',
   ])
+})
+
+test('team_webhooks headers, signingSecret, and previousSigningSecret are all rewrapped', () => {
+  process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = 'aa'.repeat(32)
+  process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY_PREVIOUS = OLD
+  const doc = {
+    _id: new ObjectId(),
+    teamId: 'team-1',
+    headers: [{ name: 'Authorization', value: sealWith(OLD, 'Bearer old') }],
+    signingSecret: sealWith(OLD, 'whsec_current'),
+    previousSigningSecret: { value: sealWith(OLD, 'whsec_prev'), expiresAt: new Date() },
+    currentHeader: encryptWebhookSecret('Bearer fresh'),
+  }
+  const fields = new Set(['headers', 'signingSecret', 'previousSigningSecret'])
+  const { updates } = planRewrap(doc, (field) => (fields.has(field) ? 'webhooks' : undefined))
+
+  expect(updates.map((u) => u.path).sort((a, b) => a.localeCompare(b))).toEqual([
+    'headers.0.value',
+    'previousSigningSecret.value',
+    'signingSecret',
+  ])
+  delete process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY_PREVIOUS
+  expect(updates.map((u) => decryptWebhookSecret(u.to)).sort((a, b) => a.localeCompare(b))).toEqual(
+    ['Bearer old', 'whsec_current', 'whsec_prev'],
+  )
 })

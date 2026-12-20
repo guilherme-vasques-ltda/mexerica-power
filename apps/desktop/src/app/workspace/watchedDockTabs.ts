@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useSyncExternalStore } from 'react'
 
 import type { CSSProperties } from 'react'
@@ -7,7 +8,13 @@ import type { WebviewTag } from 'electron'
  * The page size a phone watching a dock tab asked for, in CSS pixels, and the tab's
  * conversation; or an agent's tab (`agent`), kept painting the same way while out of sight.
  */
-export type WatchSize = { width: number; height: number; sessionId: string; agent?: boolean }
+export type WatchSize = {
+  width: number
+  height: number
+  sessionId: string
+  agent?: boolean
+  agentToken?: string
+}
 
 const watched = new Map<string, WatchSize>()
 const listeners = new Set<() => void>()
@@ -28,6 +35,14 @@ export function setWatchedDockTab(tabId: string, size: WatchSize | null): void {
 
 export function isWatchedDockTab(tabId: string): boolean {
   return watched.has(tabId)
+}
+
+/** WebPreferences for a dock tab webview; agent tabs carry their exact token for pre-load adblock. */
+export function agentWebviewPreferences(tabId: string): string {
+  const base = 'sandbox=yes,contextIsolation=yes'
+  const watch = watched.get(tabId)
+
+  return watch?.agent === true ? `${base},mexericaAgentTab=${watch.agentToken ?? tabId}` : base
 }
 
 /**
