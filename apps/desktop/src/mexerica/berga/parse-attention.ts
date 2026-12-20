@@ -1,12 +1,20 @@
+import {
+  isWorkflowId,
+  isWorkflowProjectId,
+} from '../../../shared/mexerica/project-workflows/model.ts'
+
 import { isRaw, list, optional, text } from './parse-raw.ts'
 
 import type { BergaAttentionItem } from './types.ts'
 
-/** What waits on the person because it failed or was paused; an entry without its key, kind and title is dropped. */
+/**
+ * What waits on the person because it failed, was paused or needs approval. An entry without its
+ * key, kind and title is dropped, as is a kind this app does not know.
+ */
 export function parseAttention(raw: unknown): BergaAttentionItem[] {
   if (!isRaw(raw)) throw new Error('Invalid attention list')
 
-  return list(raw.items).flatMap((entry) => {
+  return list(raw.items).flatMap((entry): BergaAttentionItem[] => {
     const key = text(entry.key)
     const title = text(entry.title)
 
@@ -15,9 +23,31 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
       !title ||
       (entry.kind !== 'task_failed' &&
         entry.kind !== 'step_blocked' &&
-        entry.kind !== 'routine_paused')
+        entry.kind !== 'routine_paused' &&
+        entry.kind !== 'workflow_waiting')
     )
       return []
+    if (entry.kind === 'workflow_waiting') {
+      const projectId = text(entry.projectId)
+      const runId = text(entry.runId)
+
+      if (!isWorkflowProjectId(projectId) || !isWorkflowId(runId)) return []
+
+      return [
+        optional(
+          {
+            key,
+            kind: entry.kind,
+            title,
+            projectId,
+            runId,
+            at: text(entry.at) ?? '',
+          },
+          entry,
+          ['detail', 'sessionId'],
+        ),
+      ]
+    }
 
     return [
       optional(
