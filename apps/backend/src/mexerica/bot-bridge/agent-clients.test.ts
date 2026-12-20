@@ -190,3 +190,29 @@ test('a key is tried with one light read before it is saved', async () => {
       .catch((error: unknown) => (error as AgentApiError).kind),
   ).toBe('rejected')
 })
+
+test('a Captain with a history longer than 25 pages still opens a chat', async () => {
+  let pages = 0
+  const seen = serve(({ method, url }) => {
+    if (method === 'POST') return json({ id: 'mine', deduped: false })
+    if (url.includes('after=mine'))
+      return json({ items: [{ id: 'new', source: 'assistant', text: 'fresh' }], cursor: null })
+    pages++
+
+    return json({
+      items: [{ id: `m${String(pages)}`, source: 'assistant', text: 'old' }],
+      cursor: pages < 30 ? `m${String(pages)}` : null,
+    })
+  })
+
+  expect(await agentClients.capy.read({ key }, { remoteId: 'th-very-long' })).toEqual({ items: [] })
+  const sent = await agentClients.capy.send({ key }, { remoteId: 'th-very-long' }, 'hi', 'turn-1')
+
+  expect(sent).toEqual({ remoteId: 'th-very-long', cursor: 'mine' })
+  expect(await agentClients.capy.read({ key }, sent)).toEqual({
+    items: [{ id: 'new', text: 'fresh' }],
+    cursor: 'new',
+  })
+  expect(pages).toBe(0)
+  expect(seen).toHaveLength(2)
+})

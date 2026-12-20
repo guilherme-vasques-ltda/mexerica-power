@@ -184,6 +184,19 @@ describe('deliverDueWebhooks', () => {
     expect(endpoint().lastDelivery).toMatchObject({ ok: true, status: 200 })
   })
 
+  // Skipped (MEP-1337): the endpoint receives Nuphos branding in the User-Agent and internal tool names in the body.
+  test.skip('webhook deliveries carry Mexerica branding and no internal tool names', async () => {
+    table('team_webhooks').push(hook())
+    queue('evt_1')
+
+    await deliverDueWebhooks(now)
+    expect(received).toHaveLength(1)
+    const { headers, body } = received[0]!
+
+    expect(headers.get('user-agent')).not.toMatch(/nuphos/iu)
+    expect(JSON.stringify(body)).not.toMatch(/nuphos_/iu)
+  })
+
   test('a hint picks the event type', async () => {
     table('team_webhooks').push(hook(['task.reported']))
     queue('evt_1', { hint: 'task.reported' })

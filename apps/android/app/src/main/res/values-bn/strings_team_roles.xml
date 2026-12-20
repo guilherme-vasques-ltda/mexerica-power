@@ -20,6 +20,6 @@
     <string name="team_capability_rename_team">দলের নাম পরিবর্তন করুন এবং এর ছবি পরিবর্তন করুন</string>
     <string name="team_capability_connect_integrations">ক্লাউড অ্যাকাউন্ট, ক্লাস্টার, ডাটাবেস এবং অন্যান্য ইন্টিগ্রেশন সংযুক্ত করুন বা সরান</string>
     <string name="team_capability_manage_members">লোকেদের আমন্ত্রণ জানান, ভূমিকা পরিবর্তন করুন এবং সদস্যদের সরিয়ে দিন</string>
-    <string name="team_capability_manage_team_settings">webhooks, MCP সার্ভার, AIs এবং অনুমোদিত ইমেল ডোমেনগুলি পরিচালনা করুন</string>
+    <string name="team_capability_manage_team_settings">webhooks, MCP সার্ভার, AI এবং অনুমোদিত ইমেল ডোমেনগুলি পরিচালনা করুন</string>
     <string name="team_role_change_confirm">%1$s থেকে %2$s পরিবর্তন করবেন? %3$s</string>
 </resources>
