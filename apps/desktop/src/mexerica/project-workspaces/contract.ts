@@ -1,4 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { TaskChanges } from '../../../shared/mexerica/task-changes.ts'
+
+export type {
+  ChangedFileStatus,
+  ChangedFileView,
+  TaskChanges,
+} from '../../../shared/mexerica/task-changes.ts'
 export type WorktreeForkRequest = { sessionId: string; isolated: true }
 
 export type WorkspaceSelection =
@@ -141,26 +148,6 @@ export type WorkspaceRequests = {
   }
 }
 export type WorkspaceChannel = keyof WorkspaceRequests
-
-export type ChangedFileStatus = 'added' | 'modified' | 'deleted' | 'renamed'
-export type ChangedFileView = {
-  path: string
-  previousPath?: string
-  status: ChangedFileStatus
-  additions: number
-  deletions: number
-  patch?: string
-  omitted?: 'binary' | 'tooLarge' | 'generated' | 'special'
-}
-export type TaskChanges =
-  | {
-      state: 'ready'
-      base: string
-      files: ChangedFileView[]
-      omittedFiles: number
-      truncated: boolean
-    }
-  | { state: 'unavailable'; reason: 'missing' | 'no-base' | 'busy' }
 
 export type WindowProjectWorkspacesApi = {
   onProjectCommandsChanged(listener: (teamId: string) => void): () => void

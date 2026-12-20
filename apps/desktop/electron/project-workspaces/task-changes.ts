@@ -10,7 +10,9 @@ import {
 import { parseNameStatus, parseNumstat, parsePatches } from './task-changes-parse.ts'
 import { gitOperation } from './worktree-status.ts'
 
-import type { TaskChanges, WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
+import type { TaskChanges } from '../../shared/mexerica/task-changes.ts'
+
+type TaskWorktree = { state: string; worktreeRoot: string; baseBranch: string; baseCommit: string }
 
 export {
   MAX_FILES,
@@ -30,7 +32,7 @@ function diffFlags(ignoreWhitespace: boolean) {
   ]
 }
 
-async function resolveBase(root: string, record: WorktreeRecord) {
+async function resolveBase(root: string, record: TaskWorktree) {
   try {
     const merged = (
       await inspectGit(root, 'merge-base', `refs/heads/${record.baseBranch}`, 'HEAD')
@@ -47,7 +49,7 @@ async function resolveBase(root: string, record: WorktreeRecord) {
 }
 
 export async function taskChanges(
-  record: WorktreeRecord,
+  record: TaskWorktree,
   options: { ignoreWhitespace: boolean },
 ): Promise<TaskChanges> {
   if (record.state !== 'ready') return { state: 'unavailable', reason: 'missing' }

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ChangedFileStatus } from '../../src/mexerica/project-workspaces/contract.ts'
+import type { ChangedFileStatus } from '../../shared/mexerica/task-changes.ts'
 
 export type TrackedDescriptor = {
   path: string

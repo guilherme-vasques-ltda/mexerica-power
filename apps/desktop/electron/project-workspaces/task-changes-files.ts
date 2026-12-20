@@ -6,7 +6,7 @@ import path from 'node:path'
 import { isInside } from './paths.ts'
 import { missingFile } from './store.ts'
 
-import type { ChangedFileView } from '../../src/mexerica/project-workspaces/contract.ts'
+import type { ChangedFileView } from '../../shared/mexerica/task-changes.ts'
 import type { Counts, TrackedDescriptor } from './task-changes-parse.ts'
 
 export const MAX_FILES = 300
