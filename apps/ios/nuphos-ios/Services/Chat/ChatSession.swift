@@ -428,7 +428,7 @@ final class ChatSession {
     /// Loads the tail of an existing conversation; if a reply is still
     /// running on the server, attaches to it.
     func load() async {
-        guard !loading else { return }
+        guard !loading, !Task.isCancelled else { return }
         loading = true
         defer { loading = false }
         // A reread that lands after this chat sent or changed is stale.
@@ -436,8 +436,11 @@ final class ChatSession {
         do {
             let observedAt = ProcessInfo.processInfo.systemUptime
             await MexericaReactions.shared.refresh(token: token, teamId: teamId)
+            try Task.checkCancellation()
             let detail = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId)
+            try Task.checkCancellation()
             if let shown, streaming || signature() != shown { return }
+            loadError = nil
             fromDevice = false
             serverTail = ServerTail(detail)
             adopt(detail)
@@ -472,7 +475,7 @@ final class ChatSession {
             if isNativeRuntime, !transportStreaming { Task { await refreshSessionConfig() } }
         } catch {
             // A failed reread keeps the transcript already shown.
-            guard !loaded else { return }
+            guard !loaded, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
             loadError = error.localizedDescription
             loaded = true
         }

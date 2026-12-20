@@ -42,6 +42,7 @@ struct BotDirectCallSource: View {
         Color.clear
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .onAppear { receive(offer) }
             .onReceive(Just(offer).receive(on: DispatchQueue.main), perform: receive)
     }
 }

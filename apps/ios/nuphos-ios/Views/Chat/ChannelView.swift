@@ -19,7 +19,7 @@ struct ChannelView: View {
     var openTask: (String, String) -> Void = { _, _ in }
     /// After the viewer leaves the chat from its members.
     var onLeft: () -> Void = {}
-    @State private var canOpenTask = false
+    @State private var readableTaskBot: String?
     /// The Bot whose details show, opened from its name (#2983): this chat's own,
     /// or one of yours tapped in a group chat, on its post or among the members.
     @State private var shownBot: ChatSession?
@@ -64,6 +64,16 @@ struct ChannelView: View {
     private func owns(_ agentId: String?) -> Bool {
         guard let viewerId = channel.viewerId else { return false }
         return channel.agents.contains { $0.sessionId == agentId && $0.ownerId == viewerId }
+    }
+
+    private var canOpenTask: Bool {
+        guard let bot = channel.botId else { return false }
+        return owns(bot) || readableTaskBot == bot
+    }
+
+    private var botNeedingTaskRead: String? {
+        guard channel.loaded, channel.loadError == nil, let bot = channel.botId, !owns(bot) else { return nil }
+        return bot
     }
 
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
@@ -269,22 +279,18 @@ struct ChannelView: View {
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
             }
-            .task(id: channel.botId) {
-                canOpenTask = false
+            .onChange(of: channel.botId, initial: true) { _, bot in
                 // Made before the details open: a sheet shown in the same update that
                 // sets what its content reads comes up empty.
-                botSession = channel.botId.map { session(of: $0, title: channel.title) }
-                guard let bot = channel.botId else { return }
-                await botSession?.load()
-                guard !Task.isCancelled, channel.botId == bot else { return }
-                if channel.agents.contains(where: { $0.sessionId == bot && $0.ownerId == channel.viewerId }) {
-                    canOpenTask = true
-                } else {
-                    // Channel membership alone does not grant session access.
-                    let detail = try? await NuphosAPI.conversationDetail(token: store.token, teamId: channel.teamId, sessionId: bot, tail: 1, displayed: false)
-                    guard !Task.isCancelled, channel.botId == bot else { return }
-                    canOpenTask = detail != nil
-                }
+                botSession = bot.map { session(of: $0, title: channel.title) }
+            }
+            .task(id: botNeedingTaskRead) {
+                readableTaskBot = nil
+                guard let bot = botNeedingTaskRead else { return }
+                // Channel membership alone does not grant session access.
+                let detail = try? await NuphosAPI.conversationDetail(token: store.token, teamId: channel.teamId, sessionId: bot, tail: 1, displayed: false)
+                guard !Task.isCancelled, botNeedingTaskRead == bot, detail != nil else { return }
+                readableTaskBot = bot
             }
             .task(id: botPresenceState) {
                 guard channel.botId != nil, botPresenceState != nil else { return }
@@ -341,7 +347,11 @@ struct ChannelView: View {
             }
             .onChange(of: channel.loaded ? channel.posts.count : -1, initial: true) { showPendingPost() }
             // The Bot posts after its turn's work, so a new post is when a new card may exist.
-            .onChange(of: channel.posts.count) { if canOpenTask { Task { await botSession?.load() } } }
+            .onChange(of: channel.loaded ? channel.posts.count : nil) { previous, _ in
+                if previous != nil, canOpenTask, let botSession, botSession.sessionId == channel.botId {
+                    Task { await botSession.load() }
+                }
+            }
             .onChange(of: draft) { _, text in ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token) }
             .alert("Couldn't send the message", isPresented: Binding(
                 get: { channel.sendError != nil }, set: { if !$0 { channel.sendError = nil } })) {
