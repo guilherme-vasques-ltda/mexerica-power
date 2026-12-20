@@ -9238,7 +9238,7 @@
   "The plan changed. Review it before trying again.": "План змінився. Перегляньте його перед повторною спробою.",
   "The plugin was not changed": "Плагін не змінено",
   "The preview expires after 30 minutes. Existing sign-ins, connector access and full chat history are not transferred.": "Попередній перегляд закінчується через 30 хвилин. Існуючі входи, доступ до конектора та повна історія чату не переносяться.",
-  "The preview is a short sentence in this voice, billed to your key and never stored.": "Попередній перегляд — це коротке речення цим голосом, яке виставляється на ваш ключ і ніколи не зберігається.",
+  "The preview is a short sentence in this voice, billed to your key.": "Зразок — це коротке речення, озвучене цим голосом. Плата нараховується за вашим ключем.",
   "The preview uses a voice installed on this computer.": "Для зразка використовується голос, установлений на цьому комп’ютері.",
   "The project this key belongs to, as shown in Google AI Studio.": "Проєкт, до якого належить цей ключ, як його показано в Google AI Studio.",
   "The project was created, but its folder could not be prepared on this computer.": "Проєкт створено, але його папку не вдалося підготувати на цьому комп’ютері.",

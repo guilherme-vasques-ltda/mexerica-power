@@ -9238,7 +9238,7 @@
   "The plan changed. Review it before trying again.": "Rencana berubah. Periksa kembali sebelum mencoba lagi.",
   "The plugin was not changed": "Plugin tidak diubah",
   "The preview expires after 30 minutes. Existing sign-ins, connector access and full chat history are not transferred.": "Pratinjau kedaluwarsa setelah 30 menit. Login, akses konektor, dan seluruh riwayat obrolan tidak ditransfer.",
-  "The preview is a short sentence in this voice, billed to your key and never stored.": "Pratinjau berupa kalimat singkat dengan suara ini, ditagihkan ke kunci Anda dan tidak pernah disimpan.",
+  "The preview is a short sentence in this voice, billed to your key.": "Pratinjau berupa kalimat singkat dengan suara ini dan ditagihkan ke kunci Anda.",
   "The preview uses a voice installed on this computer.": "Pratinjau memakai suara yang terpasang di komputer ini.",
   "The project this key belongs to, as shown in Google AI Studio.": "Proyek tempat kunci ini berada, seperti yang tampil di Google AI Studio.",
   "The project was created, but its folder could not be prepared on this computer.": "Proyek dibuat, tetapi foldernya tidak dapat disiapkan di komputer ini.",

@@ -9238,7 +9238,7 @@
   "The plan changed. Review it before trying again.": "計画が変更されました。内容を確認してからもう一度お試しください。",
   "The plugin was not changed": "プラグインは変更されませんでした",
   "The preview expires after 30 minutes. Existing sign-ins, connector access and full chat history are not transferred.": "プレビューは30分後に期限切れになります。既存のログイン、コネクターのアクセス権、チャット履歴全体は移行されません。",
-  "The preview is a short sentence in this voice, billed to your key and never stored.": "プレビューはこの声による短い一文で、あなたのキーに課金され、保存されることはありません。",
+  "The preview is a short sentence in this voice, billed to your key.": "プレビューではこの声で短い文を読み上げ、ご自身のキーに料金がかかります。",
   "The preview uses a voice installed on this computer.": "音声サンプルには、このコンピューターに入っている声が使われます。",
   "The project this key belongs to, as shown in Google AI Studio.": "このキーが属するプロジェクト（Google AI Studio に表示されるもの）。",
   "The project was created, but its folder could not be prepared on this computer.": "プロジェクトは作成されましたが、このコンピューターでフォルダーを準備できませんでした。",

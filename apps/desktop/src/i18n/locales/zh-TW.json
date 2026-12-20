@@ -9238,7 +9238,7 @@
   "The plan changed. Review it before trying again.": "計畫已變更。請先確認再試一次。",
   "The plugin was not changed": "外掛未變更",
   "The preview expires after 30 minutes. Existing sign-ins, connector access and full chat history are not transferred.": "預覽將在 30 分鐘後到期。既有登入、連接器存取權與完整聊天記錄不會移轉。",
-  "The preview is a short sentence in this voice, billed to your key and never stored.": "試聽是用此聲音朗讀的一句短句，費用計入你的金鑰，且不會被儲存。",
+  "The preview is a short sentence in this voice, billed to your key.": "試聽會用這個聲音朗讀一個短句，費用計入你的金鑰。",
   "The preview uses a voice installed on this computer.": "試聽使用這台電腦上已安裝的聲音。",
   "The project this key belongs to, as shown in Google AI Studio.": "此金鑰所屬的專案，與 Google AI Studio 中顯示的一致。",
   "The project was created, but its folder could not be prepared on this computer.": "專案已建立，但無法在此電腦上準備其資料夾。",

@@ -9238,7 +9238,7 @@
   "The plan changed. Review it before trying again.": "Le plan a changé. Vérifie-le avant de réessayer.",
   "The plugin was not changed": "Le plugin n’a pas été modifié",
   "The preview expires after 30 minutes. Existing sign-ins, connector access and full chat history are not transferred.": "L’aperçu expire au bout de 30 minutes. Les connexions existantes, l’accès aux connecteurs et l’historique complet des chats ne sont pas transférés.",
-  "The preview is a short sentence in this voice, billed to your key and never stored.": "L’aperçu est une courte phrase avec cette voix, facturée sur votre clé et jamais conservée.",
+  "The preview is a short sentence in this voice, billed to your key.": "L’aperçu est une courte phrase prononcée avec cette voix et facturée sur votre clé.",
   "The preview uses a voice installed on this computer.": "L’aperçu utilise une voix installée sur cet ordinateur.",
   "The project this key belongs to, as shown in Google AI Studio.": "Le projet auquel appartient cette clé, tel qu’affiché dans Google AI Studio.",
   "The project was created, but its folder could not be prepared on this computer.": "Le projet a été créé, mais son dossier n’a pas pu être préparé sur cet ordinateur.",

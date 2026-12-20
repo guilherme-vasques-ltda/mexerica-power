@@ -9238,7 +9238,7 @@
   "The plan changed. Review it before trying again.": "계획이 변경되었습니다. 확인 후 다시 시도하세요.",
   "The plugin was not changed": "플러그인이 변경되지 않았습니다",
   "The preview expires after 30 minutes. Existing sign-ins, connector access and full chat history are not transferred.": "미리 보기는 30분 후 만료됩니다. 기존 로그인, 커넥터 접근 권한, 전체 채팅 기록은 이전되지 않습니다.",
-  "The preview is a short sentence in this voice, billed to your key and never stored.": "미리 듣기는 이 목소리로 된 짧은 문장이며, 내 키로 청구되고 저장되지 않습니다.",
+  "The preview is a short sentence in this voice, billed to your key.": "미리 듣기는 이 목소리로 짧은 문장을 읽으며, 요금은 내 키로 청구됩니다.",
   "The preview uses a voice installed on this computer.": "미리 듣기에는 이 컴퓨터에 설치된 목소리를 사용합니다.",
   "The project this key belongs to, as shown in Google AI Studio.": "Google AI Studio에 표시되는, 이 키가 속한 프로젝트입니다.",
   "The project was created, but its folder could not be prepared on this computer.": "프로젝트는 만들어졌지만 이 컴퓨터에서 폴더를 준비하지 못했습니다.",

@@ -120,9 +120,7 @@ export function SpeechVoicePicker({
             <p className="text-[13px] font-semibold text-primary">{t('Voice preview')}</p>
             <p className="mt-1 text-[13px] text-secondary">{sample}</p>
             <p className="mt-1 text-[12px] text-secondary">
-              {t(
-                'The preview is a short sentence in this voice, billed to your key and never stored.',
-              )}
+              {t('The preview is a short sentence in this voice, billed to your key.')}
             </p>
           </div>
           <VoiceSampleButton provider={provider} choice={shown} sample={sample} />
