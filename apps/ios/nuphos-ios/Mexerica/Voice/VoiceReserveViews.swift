@@ -34,6 +34,29 @@ final class VoiceReserveStore {
         dictations[token] = (value, Date())
     }
 
+    func clearBeforeSwitch(_ area: VoiceReserveArea, session: AuthSession) async throws {
+        guard let token = session.token else { throw CancellationError() }
+        switch area {
+        case .readAloud:
+            let current = try await readAloud(token: token, force: true)
+            guard session.token == token else { throw CancellationError() }
+            if current.value != nil {
+                let next = try await VoiceAPI.changeReserve(area, VoiceReserveEdit<ReadReserve>.clear, ifRevision: current.revision, token: token)
+                guard next.value == nil else { throw NuphosAPI.Failure.invalidResponse }
+                keep(next, token: token)
+            }
+        case .dictation:
+            let current = try await dictation(token: token, force: true)
+            guard session.token == token else { throw CancellationError() }
+            if current.value != nil {
+                let next = try await VoiceAPI.changeReserve(area, VoiceReserveEdit<DictationReserve>.clear, ifRevision: current.revision, token: token)
+                guard next.value == nil else { throw NuphosAPI.Failure.invalidResponse }
+                keep(next, token: token)
+            }
+        }
+        guard session.token == token else { throw CancellationError() }
+    }
+
     /// The marks for one read of `primary`, only while the account's backup is in force for it; nil sends none.
     func readAloudMarks(token: String, primary: String, consent: Bool) async -> (marks: [String: Any], provider: String)? {
         guard let offer = VoiceOffer.shared.capabilities(for: token, consent: consent)?.reserve, offer.readAloud != nil,

@@ -298,6 +298,9 @@ struct ReadAloudButton: View {
 
 /// Settings -> Voice -> Read aloud: the phone's voice, or a provider the person has a working key for.
 struct ReadAloudPicker: View {
+    @Environment(AuthSession.self) private var session
+    @State private var switching = false
+    @State private var switchFailed = false
     let voice: VoiceCapabilities
     let keys: [VoiceKey]
     let userID: String?
@@ -309,14 +312,26 @@ struct ReadAloudPicker: View {
         let shown = usable.contains(current) ? current : ReadAloudText.device
         Section {
             Picker("Read aloud", selection: Binding(get: { shown }, set: { value in
-                ReadAloud.choose(value, for: userID)
-                saved = value
+                guard !switching, value != current else { return }
+                switching = true
+                Task {
+                    defer { switching = false }
+                    do {
+                        if voice.reserve?.readAloud != nil {
+                            try await VoiceReserveStore.shared.clearBeforeSwitch(.readAloud, session: session)
+                        }
+                        ReadAloud.choose(value, for: userID)
+                        saved = value
+                    } catch { switchFailed = true }
+                }
             })) {
                 Text("This phone’s voice (free)").tag(ReadAloudText.device)
                 ForEach(usable, id: \.self) { provider in
                     Text(VoiceKey.names[provider] ?? provider).tag(provider)
                 }
             }
+            .disabled(switching)
+            .alert("Could not change the backup", isPresented: $switchFailed) { Button("OK", role: .cancel) {} }
             if shown != ReadAloudText.device, voice.speechVoices.contains(shown) {
                 // One picker per provider, so an answer for the previous one never shows under the next.
                 SpeechVoicePicker(provider: shown).id(shown)
@@ -326,6 +341,7 @@ struct ReadAloudPicker: View {
         }
         if voice.reserve?.readAloud != nil {
             VoiceReserveSection(area: .readAloud, voice: voice, keys: keys, primary: shown == ReadAloudText.device ? nil : shown)
+                .id(shown).disabled(switching)
         }
     }
 }

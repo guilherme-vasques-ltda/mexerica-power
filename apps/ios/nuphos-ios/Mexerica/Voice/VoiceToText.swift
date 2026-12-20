@@ -104,6 +104,9 @@ extension View {
 }
 
 struct VoiceToTextPicker: View {
+    @Environment(AuthSession.self) private var session
+    @State private var switching = false
+    @State private var switchFailed = false
     let voice: VoiceCapabilities?
     let keys: [VoiceKey]
     let account: String?
@@ -120,8 +123,18 @@ struct VoiceToTextPicker: View {
             ?? VoiceToTextChoice.server
         Section {
             Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
-                VoiceToText.choose(value, for: account)
-                saved = value
+                guard !switching, value != shown else { return }
+                switching = true
+                Task {
+                    defer { switching = false }
+                    do {
+                        if voice?.reserve?.dictation != nil {
+                            try await VoiceReserveStore.shared.clearBeforeSwitch(.dictation, session: session)
+                        }
+                        VoiceToText.choose(value, for: account)
+                        saved = value
+                    } catch { switchFailed = true }
+                }
             })) {
                 Text("Standard dictation").tag(VoiceToTextChoice.server)
                 if device || chosen == VoiceToTextChoice.device {
@@ -131,6 +144,8 @@ struct VoiceToTextPicker: View {
                     Text(VoiceKey.names[provider] ?? provider).tag(provider)
                 }
             }
+            .disabled(switching)
+            .alert("Could not change the backup", isPresented: $switchFailed) { Button("OK", role: .cancel) {} }
         } footer: {
             if lost {
                 Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
@@ -147,6 +162,7 @@ struct VoiceToTextPicker: View {
         if let voice, voice.reserve?.dictation != nil {
             VoiceReserveSection(area: .dictation, voice: voice, keys: keys,
                                 primary: lost || shown == VoiceToTextChoice.server || shown == VoiceToTextChoice.device ? nil : shown)
+                .id(shown).disabled(switching)
         }
     }
 }

@@ -34,8 +34,9 @@ enum VoiceReserveTests {
 
     static func offer() {
         check(capabilities("")?.reserve == nil, "a server before the backup offers none, and the flow stays as it is")
-        let full = capabilities(#"{"version":1,"noticeVersion":2,"readAloud":{"primary":["openai","meta","acme"],"secondary":["google","xai"]},"dictation":{"primary":["openai"],"secondary":["deepgram","google","meta"]}}"#)?.reserve
-        check(full?.noticeVersion == 2, "the notice version comes from the offer")
+        let full = capabilities(#"{"version":1,"noticeVersion":1,"readAloud":{"primary":["openai","meta","acme"],"secondary":["google","xai"]},"dictation":{"primary":["openai"],"secondary":["deepgram","google","meta"]}}"#)?.reserve
+        check(full?.noticeVersion == 1, "the notice version comes from the offer")
+        check(capabilities(#"{"version":1,"noticeVersion":2,"readAloud":{"primary":["openai"],"secondary":["google"]}}"#)?.reserve == nil, "an unknown notice cannot be accepted")
         check(full?.readAloud == VoiceReserveOffer.Pair(primary: ["openai"], secondary: ["google", "xai"]), "unknown providers and meta are left out of read aloud")
         check(full?.dictation == VoiceReserveOffer.Pair(primary: ["openai"], secondary: ["google", "deepgram"]), "dictation keeps the providers this app knows, never meta")
         check(capabilities(#"{"version":2,"noticeVersion":1,"readAloud":{"primary":["openai"],"secondary":["google"]}}"#)?.reserve == nil, "another version is no offer")
@@ -188,7 +189,7 @@ enum VoiceReserveTests {
 
     /// After an undo, an earlier Bot backup is only offered back: grouped by destination, never turned on by itself.
     static func restore() {
-        let offer = capabilities(#"{"version":1,"noticeVersion":2,"readAloud":{"primary":["openai","google"],"secondary":["google","xai"]}}"#)?.reserve
+        let offer: VoiceReserveOffer? = VoiceReserveOffer(noticeVersion: 2, readAloud: .init(primary: ["openai", "google"], secondary: ["google", "xai"]), dictation: nil)
         func before(_ primary: String, _ destination: String) -> VoiceReserveView<ReadReserve>? {
             VoiceReserveView(reserve: ReadReserve(primaryProvider: primary, choice: .cloud(provider: destination, model: nil, voice: "v", tuning: nil)),
                              noticeVersion: 1, active: true)

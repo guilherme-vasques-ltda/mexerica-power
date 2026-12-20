@@ -153,7 +153,7 @@ struct VoiceReserveOffer: Equatable, Sendable {
 
     static func parse(_ value: Any?) -> VoiceReserveOffer? {
         guard let block = value as? [String: Any], whole(block["version"]) == version,
-              let notice = whole(block["noticeVersion"]), notice >= 1 else { return nil }
+              let notice = whole(block["noticeVersion"]), notice == 1 else { return nil }
         let offer = VoiceReserveOffer(noticeVersion: notice, readAloud: pair(block["readAloud"], known: readProviders),
                                       dictation: pair(block["dictation"], known: dictationProviders))
         return offer.readAloud == nil && offer.dictation == nil ? nil : offer
