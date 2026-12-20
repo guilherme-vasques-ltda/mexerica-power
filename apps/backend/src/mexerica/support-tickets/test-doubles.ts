@@ -32,12 +32,18 @@ export function memoryReportStore() {
 
       if (!doc || doc.userId !== userId || doc.status !== 'proposed' || doc.expiresAt <= now)
         return Promise.resolve(null)
+      const { steps, ...rest } = facts
+
       Object.assign(
         doc,
         { status: to, decidedAt: now },
-        to === 'new' ? { sentAt: now, ...facts } : {},
+        to === 'new' ? { sentAt: now, ...rest } : {},
       )
-      if (to === 'new') delete doc.purgeAt
+      if (to === 'new') {
+        if (steps === '') delete doc.steps
+        else if (steps) doc.steps = steps
+        delete doc.purgeAt
+      }
 
       return Promise.resolve({ ...doc })
     },
