@@ -7,6 +7,8 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
+import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
+import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
 import { CitationDraftKeyContext } from '../../../mexerica/citations/citationContext'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
@@ -15,6 +17,7 @@ import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
+import { McpElicitationPanel } from '../../../mexerica/mcp-extras/McpElicitationPanel'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -153,6 +156,26 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const hasActiveTab = activeTab !== null
   const activeSessionId = activeTab?.sessionId ?? ''
   const activeReadOnly = activeTab?.readOnly
+  const quote = useConversationQuote({
+    sessionId: activeSessionId,
+    readOnly: activeReadOnly === true,
+    composerEl: composer,
+    fallbackAuthorName:
+      activeTab?.isBot && activeTab.title.trim() ? activeTab.title.trim() : undefined,
+    onSend: (text, filePaths, mentions, mode, completeWait, replyTo, onSendFailed) =>
+      sendInActive(
+        text,
+        filePaths,
+        undefined,
+        undefined,
+        mentions,
+        mode,
+        undefined,
+        completeWait,
+        replyTo,
+        onSendFailed,
+      ),
+  })
   const activeForeign = activeTab?.foreign
   const connectCardValue = useMemo<ConnectCardContextValue>(
     () => ({
@@ -356,6 +379,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                             onOpenAgentSettings={onOpenAgentSettings}
                             onEditMessage={editMessage}
                             onSendPrompt={(text) => stableSendInActive(text, [])}
+                            onQuote={quote.handleQuoteSelection}
                           />
                         </CitationDraftKeyContext.Provider>
                       </ChatUiTeamContext.Provider>
@@ -364,7 +388,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                 </TurnSwitchAgentContext.Provider>
               </ConnectCardContext.Provider>
             </div>
-            <div ref={setComposer} className="col-start-1 row-start-2 z-10">
+            <div
+              ref={setComposer}
+              className="col-start-1 row-start-2 z-10"
+              onKeyDown={quote.handleComposerKeyDown}
+            >
               {shown && (
                 <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
                   {c.visible &&
@@ -388,7 +416,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
                     )}
                   {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
-                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                    <>
+                      <McpElicitationPanel
+                        teamId={teamId}
+                        sessionId={shown.sessionId}
+                        streaming={shown.streaming}
+                      />
+                      <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                    </>
                   )}
                   <MexericaLiveCall tab={shown} panel={c} />
                   <TurnGuardNotice streamId={shown.streamId} />
@@ -396,18 +431,15 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     <DelayedPanelReveal>
                       <Composer
                         outbox={localDelivery}
-                        onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
-                          sendInActive(
-                            text,
-                            filePaths,
-                            undefined,
-                            undefined,
-                            mentions,
-                            mode,
-                            undefined,
-                            completeWait,
-                          )
+                        aboveStatus={
+                          quote.activeQuote ? (
+                            <QuoteBanner
+                              quote={quote.activeQuote}
+                              onCancel={quote.clearActiveQuote}
+                            />
+                          ) : undefined
                         }
+                        onSend={quote.sendWithQuote}
                         onStop={stopActive}
                         onSendFirstQueued={sendFirstQueued}
                         autoFocus={focusComposerOnOpen}
@@ -441,18 +473,15 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   ) : (
                     <Composer
                       outbox={localDelivery}
-                      onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
-                        sendInActive(
-                          text,
-                          filePaths,
-                          undefined,
-                          undefined,
-                          mentions,
-                          mode,
-                          undefined,
-                          completeWait,
-                        )
+                      aboveStatus={
+                        quote.activeQuote ? (
+                          <QuoteBanner
+                            quote={quote.activeQuote}
+                            onCancel={quote.clearActiveQuote}
+                          />
+                        ) : undefined
                       }
+                      onSend={quote.sendWithQuote}
                       onStop={stopActive}
                       onSendFirstQueued={sendFirstQueued}
                       promptSuggestion={

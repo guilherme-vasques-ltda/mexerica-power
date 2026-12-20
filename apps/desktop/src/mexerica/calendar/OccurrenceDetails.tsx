@@ -1,6 +1,7 @@
 import { t, locale } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { zoneLabel } from '../../views/triggers/cronTime'
+import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
 
 import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
@@ -46,6 +47,9 @@ export function OccurrenceDetails({
         <p>
           {t('Schedule time zone')}: {row.trigger.timeZone ?? 'UTC'}
         </p>
+      )}
+      {row.trigger.triggerType === 'webhook' && row.trigger.lastWebhookDelivery && (
+        <WebhookDeliveryStatus delivery={row.trigger.lastWebhookDelivery} />
       )}
       {row.trigger.scheduleDescription && (
         <p className="break-words">{row.trigger.scheduleDescription}</p>

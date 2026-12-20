@@ -7,6 +7,7 @@
 
 import { memo, useLayoutEffect, useState } from 'react'
 
+import { useSearchMessageReveal } from '../../mexerica/search/useSearchMessageReveal'
 import { SlashCommandsContext } from './panel/composerSlashCommands'
 import { HOME_TAB_ID } from './panel/model'
 import { PanelContent, PanelSidebarLayout } from './panel/panelContent'
@@ -228,6 +229,7 @@ export const AgentPanel = memo(function AgentPanel({
 
   useConversationCatchUp(acc15)
   usePanelSessionBridge(acc15)
+  useSearchMessageReveal(acc15)
   const c: PanelViewCtx = { ...acc15, ...computePanelRenderState(acc15) }
   const { activeId, setActiveId } = c
 

@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
+import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
-import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
@@ -66,6 +67,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <>
       <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
       <NativeControlSection />
+      <MoveFilesPreference />
     </>
   ),
 }

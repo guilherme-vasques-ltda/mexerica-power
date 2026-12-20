@@ -6,6 +6,10 @@ export const SUPPORT_TICKETS_VERSION = 1
 export const SUPPORT_IMAGES_VERSION = 2
 /** From this version the server cleans reports with the rules every error report shares. */
 export const SUPPORT_REDACTION_VERSION = 3
+/** From this version the server takes the person's edited title, description and steps with a send. */
+export const SUPPORT_EDIT_VERSION = 4
+/** The editable text of a report card, before sending. */
+export type SupportEdits = { title: string; description: string; steps: string }
 /** At most this many screenshots, and 1 MB for the whole report. */
 export const MAX_REPORT_IMAGES = 3
 export const REPORT_MAX_BYTES = 1_000_000
@@ -30,6 +34,18 @@ export const supportImagesReady = (capabilities: SupportCapabilities | undefined
 
 export const supportRedactionReady = (capabilities: SupportCapabilities | undefined) =>
   (capabilities?.supportTickets ?? 0) >= SUPPORT_REDACTION_VERSION
+
+export const supportEditReady = (capabilities: SupportCapabilities | undefined) =>
+  (capabilities?.supportTickets ?? 0) >= SUPPORT_EDIT_VERSION
+
+/** The placeholders the server's masking writes in a report's text. */
+export const HIDDEN =
+  /\[(?:•••|REDACTED:[^\]]+|link with sign-in|e-mail|CPF|CNPJ|card number|IP address|phone|hidden)\]/gu
+
+/** How many placeholders the masking left in a report's text. */
+export function hiddenCount(text: string): number {
+  return text.match(HIDDEN)?.length ?? 0
+}
 
 /** The card the server draws in the chat, under this tool name. */
 export const SUPPORT_CARD_TOOL = 'mexerica_support_report'

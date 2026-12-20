@@ -40,9 +40,14 @@ import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type {
+  MessageSearchIpcResponse,
+  MessageSearchParams,
+} from '../../shared/mexerica/message-search'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
+import type { McpExtrasWindowApi } from './mcp-extras/window-bridge'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { PluginOp, Snapshot } from './plugins/contract'
@@ -104,6 +109,7 @@ export type MexericaWindowApi = SealedWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
   ChatPreviewsWindowApi &
+  McpExtrasWindowApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
@@ -319,4 +325,8 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaSearchMessages(
+    teamId: string,
+    params: MessageSearchParams,
+  ): Promise<MessageSearchIpcResponse>
 }

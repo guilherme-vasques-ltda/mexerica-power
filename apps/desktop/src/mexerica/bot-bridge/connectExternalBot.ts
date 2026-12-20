@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { isBridgeId } from '../../../shared/mexerica/bot-bridge'
+import { bridgeProviders, isBridgeId } from '../../../shared/mexerica/bot-bridge'
 import { api } from '../../api'
 
 import { nextBotName } from './connectionState'
@@ -19,7 +19,7 @@ export async function connectExternalBot(
 ) {
   const name = nextBotName(
     links.map((link) => link.name),
-    provider === 'muse' ? 'Muse' : 'Grok',
+    provider === 'grok' ? 'Grok' : bridgeProviders[provider].label,
   )
   const offer = await bridgeCall<{ id: string; code: string }>(teamId, {
     kind: 'invite',

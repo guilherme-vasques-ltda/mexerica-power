@@ -39,6 +39,8 @@ export async function moveConversationRuntime(
     by?: SettingsChangeBy
     /** Mexerica (MEP-1018): the project folder, when the destination has it too. */
     workspace?: NonNullable<AgentConversation['workspace']>
+    /** Mexerica (MEP-1353): runs once the session claim and lock are held, before the move commits. */
+    beforeCommit?: () => Promise<void>
   } = {},
 ) {
   const teamId = conversation.teamId
@@ -140,6 +142,9 @@ export async function moveConversationRuntime(
           : { actorId: userId, via: 'runtime_move' })),
       ...(retry ? { retrying: true as const } : {}),
     }
+
+    await options.beforeCommit?.()
+
     const result = await updateConversationSettings(
       {
         sessionId: conversation.sessionId,

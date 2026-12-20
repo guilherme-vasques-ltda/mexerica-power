@@ -1811,6 +1811,20 @@ Inherited files modified for Chrome profile and macOS keyboard control:
 - apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
 - apps/desktop/tsconfig.json
 
+Inherited files modified to record and display compact webhook delivery
+diagnostics on Triggers (MEP-906):
+
+- apps/backend/src/lib/agent/trigger-db-types.ts
+- apps/backend/src/lib/agent/trigger-payload-filter.ts
+- apps/backend/src/lib/agent/trigger-payload-filter.test.ts
+- apps/backend/src/routes/webhooks.ts
+- apps/backend/src/routes/webhooks.test.ts
+- apps/desktop/src/api/agent-trigger-types.ts
+- apps/desktop/src/components/agent/panel/TriggerCardBody.tsx
+- apps/desktop/src/components/agent/panel/TriggerCardBody.test.tsx
+- apps/desktop/src/components/agent/summary/TriggerRow.tsx
+- apps/desktop/src/i18n/locales/*.json
+
 Inherited files modified for transactional memory review fencing:
 
 - apps/backend/src/lib/agent/memory-native/memory-native.test.ts
@@ -1819,6 +1833,18 @@ Inherited files modified for transactional memory review fencing:
 - apps/backend/src/lib/agent/memory-slots/native.conformance.test.ts
 - apps/backend/src/lib/agent/memory-slots/native.test.ts
 - apps/backend/src/lib/agent/memory-slots/types-records.ts
+
+Additional inherited files modified for local_browser idle tab cleanup and tracker blocking (MEP-909):
+
+- apps/desktop/electron/main/local-runtime/browser-streams.ts
+- apps/desktop/electron/main/local-runtime/dock-mirror.ts
+- apps/desktop/electron/main/local-runtime/dock-mirror.test.ts
+- apps/desktop/electron/preload-parts/api-device.ts
+- apps/desktop/src/app/workspace/store/dockBrowserTabs.ts
+- apps/desktop/src/app/workspace/store/dockMirror.test.ts
+- apps/desktop/src/app/workspace/watchedDockTabs.ts
+- apps/desktop/src/app/workspace/watchedDockTabs.test.ts
+- apps/desktop/src/views/BrowserView.tsx
 
 Mexerica Skyberga adapts background interaction and action verification
 patterns from Freefall (https://github.com/walidboulanouar/freefall).
@@ -1845,6 +1871,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
+
+- apps/backend/src/lib/byos/cloudflare-oauth.test.ts
+- apps/backend/src/lib/byos/cloudflare-oauth.ts
+- apps/backend/src/lib/byos/github-http.ts
+- apps/backend/src/lib/byos/linear-http.ts
+- apps/backend/src/lib/byos/linear-oauth.ts
+- apps/backend/src/lib/byos/linear-tokens.test.ts
+- apps/backend/src/lib/byos/linear-tokens.ts
+- apps/backend/src/lib/byos/posthog-tokens.test.ts
+- apps/backend/src/lib/byos/posthog-tokens.ts
+- apps/backend/src/lib/personal-credentials/github.ts
+- apps/backend/src/routes/agent-sessions/plaud.test.ts
+- apps/backend/src/routes/agent-sessions/plaud.ts
 
 Mexerica's macOS and Windows bundles use Cua Driver (cua-driver-rs v0.76.7).
 The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the

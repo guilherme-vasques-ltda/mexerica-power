@@ -83,6 +83,7 @@ test("the agent's commands come first, matched by name, then Nuphos actions", ()
 
 function label(option: SlashOption | null) {
   if (option === null) return null
+  if (option.kind === 'mcp-prompt') return `mcp:${option.prompt.serverName}:${option.prompt.name}`
 
   return option.kind === 'agent' ? `agent:${option.command.name}` : `nuphos:${option.action.id}`
 }
@@ -287,4 +288,36 @@ test('visual command aliases are discoverable and only run on a full match', () 
 
   assert.equal(slashEnterTarget([option!], 'arq', { active: 0, armed: false }), null)
   assert.equal(slashEnterTarget([option!], 'arquitetura', { active: 0, armed: false }), option)
+})
+
+test('MCP prompts match by server or prompt name and Enter opens the prompt dialog instead of sending', () => {
+  const prompts = [
+    {
+      serverId: 's1',
+      serverName: 'github',
+      name: 'review-pr',
+      description: 'Review pull request',
+      arguments: [{ name: 'pr', required: true }],
+    },
+    {
+      serverId: 's2',
+      serverName: 'linear',
+      name: 'triage',
+      description: 'Triage issue',
+      arguments: [],
+    },
+  ]
+
+  assert.deepEqual(matchSlashOptions(agent, commands, 'gith', true, {}, prompts).map(label), [
+    'mcp:github:review-pr',
+  ])
+  const byPrompt = matchSlashOptions([], [], 'rev', true, {}, prompts)
+
+  assert.deepEqual(byPrompt.map(label), ['mcp:github:review-pr'])
+  assert.equal(
+    label(slashEnterTarget(byPrompt, 'rev', { active: -1, armed: false })),
+    'mcp:github:review-pr',
+  )
+  // Mid-message slash does not show MCP prompts.
+  assert.deepEqual(matchSlashOptions([], [], 'rev', false, {}, prompts), [])
 })

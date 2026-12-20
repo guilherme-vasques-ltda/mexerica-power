@@ -13,11 +13,14 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
 /** A resumable current-state notification, rebuilt from stored answers and Task reports. */
-export async function sessionNotification(sessionId: string, userId: string) {
-  const conversation = await getReadableConversation(sessionId, userId)
+export async function sessionNotification(sessionId: string, userId: string, teamId?: string) {
+  const conversation = await getReadableConversation(sessionId, userId, teamId)
 
   if (!conversation) return null
-  const checked = await nuphosCheck({ session_id: sessionId }, { userId })
+  const checked = await nuphosCheck(
+    { session_id: sessionId },
+    { userId, ...(teamId ? { teamId } : {}) },
+  )
 
   if (checked.isError) return null
   const state = checked.structuredContent as Record<string, unknown>
