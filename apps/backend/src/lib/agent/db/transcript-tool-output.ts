@@ -17,6 +17,7 @@ const STORED_OUTPUT_TOOLS = new Set([
   'request_user_decision',
   'database_change_propose',
   'render_chart',
+  'render_ui',
   'create_thread',
   'send_message_to_thread',
 ])

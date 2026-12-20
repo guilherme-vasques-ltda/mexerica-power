@@ -8,7 +8,7 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 export type VoiceKeyStatus = 'ok' | 'invalid'
 
 /** Every provider whose personal key this vault keeps: the voice ones and transcription's. */
-export const KEY_PROVIDERS = [...VOICE_PROVIDERS, 'mamute'] as const
+export const KEY_PROVIDERS = [...VOICE_PROVIDERS, 'mamute', 'deepgram'] as const
 export type KeyProvider = (typeof KEY_PROVIDERS)[number]
 
 /** What the apps ever see of a key: never the key, only its last four characters. */
@@ -113,6 +113,15 @@ const CHECKS: Record<
   }),
   xai: (key) => ({
     url: 'https://api.x.ai/v1/models',
+    headers: { Authorization: `Bearer ${key}` },
+  }),
+  // A read of one voice: the key must list the account's voices to read with them.
+  elevenlabs: (key) => ({
+    url: 'https://api.elevenlabs.io/v2/voices?page_size=1',
+    headers: { 'xi-api-key': key },
+  }),
+  meta: (key) => ({
+    url: 'https://api.meta.ai/v1/models',
     headers: { Authorization: `Bearer ${key}` },
   }),
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">کمپیوٹر اطلاعات</string>
+    <string name="computer_notifications_intro_title">جو اہم ہو وہ چنیں</string>
+    <string name="computer_notifications_intro">ان کمپیوٹروں کو فالو کریں جن پر آپ انحصار کرتے ہیں۔ باقی خاموش رہیں گے۔</string>
+    <string name="computer_notifications_empty">اس ٹیم میں کوئی کمپیوٹر نہیں۔</string>
+    <string name="computer_notifications_help">پہلے سے بند۔ منتخب کمپیوٹر 2 منٹ آف لائن رہنے اور دوبارہ جڑنے پر اطلاع دیں گے۔ صرف آپ کے اکاؤنٹ پر لاگو۔</string>
+    <string name="computer_notifications_online">آن لائن</string>
+    <string name="computer_notifications_offline">آف لائن</string>
+    <string name="account_notifications">اطلاعات</string>
+    <string name="computer_notifications_load_failed">کمپیوٹر لوڈ نہیں ہو سکے۔</string>
+    <string name="computer_access_title">کمپیوٹر رسائی</string>
+    <string name="computer_access_intro_title">Bot بغیر پوچھے کیا کر سکتا ہے</string>
+    <string name="computer_access_intro">آپ کے اپنے کمپیوٹر پر بطور ڈیفالٹ آن، ٹیم کمپیوٹر پر آف۔ آپ یہاں جو کچھ آن کرتے ہیں، بوٹ خود ہی کرتا ہے جب آپ دور ہوتے ہیں۔ بات چیت میں سب سے پہلے آپ سے کچھ بھی پوچھتا ہے، اور آپ کے جواب کے بغیر کچھ نہیں چلتا ہے۔</string>
+    <string name="computer_access_empty">اس ٹیم میں آپ کا کوئی کمپیوٹر نہیں ہے۔</string>
+    <string name="computer_access_help">جب آپ فون سے کمپیوٹر اسکرین چلاتے ہیں تو Bot رک جاتا ہے۔ باری روکنے پر اس کی رسائی فوراً ختم ہو جاتی ہے۔</string>
+    <string name="computer_access_screen">سکرین دیکھیں</string>
+    <string name="computer_access_screen_body">بوٹ اس اسکرین پر موجود چیزوں کو دیکھ سکتا ہے اور ونڈوز کو پڑھ سکتا ہے۔ اسکرین شاٹس اسکرین پر موجود چیزوں کو واپس چیٹ میں لے جا سکتے ہیں۔</string>
+    <string name="computer_access_apps">ایپس کھولیں اور استعمال کریں</string>
+    <string name="computer_access_apps_body">بوٹ اس کمپیوٹر پر ایپس پر کلک اور ٹائپ کر سکتا ہے۔ یہ جو کچھ بھی کھلا ہے اس میں آپ کے نام سے کام کر سکتا ہے۔</string>
+    <string name="computer_access_terminal">ٹرمینل استعمال کریں</string>
+    <string name="computer_access_terminal_body">بوٹ اس کمپیوٹر پر ٹرمینل میں کمانڈ چلا سکتا ہے۔ ایک کمانڈ فائلوں کو پڑھ، تبدیل یا حذف کر سکتی ہے۔</string>
+    <string name="computer_access_load_failed">کمپیوٹر لوڈ نہیں ہو سکے۔</string>
+    <string name="account_computer_access">کمپیوٹر رسائی</string>
+</resources>

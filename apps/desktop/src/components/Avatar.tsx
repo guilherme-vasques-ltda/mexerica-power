@@ -3,15 +3,18 @@ import { useState } from 'react'
 import { initials, initialsFontSize } from '../lib/avatarInitials'
 import { avatarGradient } from '../lib/avatarPalette'
 import { reportFrontendError } from '../lib/frontendErrorReporter'
+import { RemovedPersonAvatar } from '../mexerica/removed-person/RemovedPersonAvatar'
 
 type Props = {
   src?: string | null
   name: string
   size?: number
   className?: string
+  /** Mexerica: a person whose account was deleted gets a neutral face. */
+  removed?: boolean
 }
 
-export function Avatar({ src, name, size = 28, className = '' }: Props) {
+export function Avatar({ src, name, size = 28, className = '', removed }: Props) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showImage = Boolean(src) && src !== failedSrc
   // Default to a rounded square, but yield to any `rounded-*` the consumer
@@ -21,6 +24,9 @@ export function Avatar({ src, name, size = 28, className = '' }: Props) {
   const rounding = /(^|\s)rounded(-|\b)/.test(className) ? '' : 'rounded-md'
   const text = initials(name)
   const gradient = avatarGradient(name)
+
+  if (removed)
+    return <RemovedPersonAvatar size={size} className={[rounding, className].join(' ')} />
 
   return (
     <div

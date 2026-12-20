@@ -20,6 +20,15 @@ export type CardBinding = {
 }
 
 export type EngineCards = {
+  available?: (
+    owner: string,
+    device: string,
+  ) => {
+    card: ConnectAiLink['card']
+    instanceId: string
+    model: string
+    ref: string
+  }[]
   bind: (owner: string, sourceInstanceId: string, model: string) => CardBinding
   resolve: (
     owner: string,
@@ -65,7 +74,7 @@ export function engineCards(
   keys: KeyStore,
   links: (owner: string) => ConnectAiLink[],
 ): EngineCards {
-  function selected(owner: string, id: string, model: string) {
+  function selected(owner: string, id: string, model?: string) {
     try {
       const account = accountDir(root, owner)
       const link = links(owner).find((item) => item.instanceId === id)
@@ -80,27 +89,45 @@ export function engineCards(
       localFile(dir, 'custom-providers.json')
       const saved = readCustomProviders(dir).opencode
 
-      if (!isCompatibleConnection(saved) || !saved[credentialRef] || !saved.models.includes(model))
-        throw unavailable()
+      if (!isCompatibleConnection(saved) || !saved[credentialRef]) throw unavailable()
+      const chosen = model ?? saved.models[0]
+
+      if (!chosen || !saved.models.includes(chosen)) throw unavailable()
       const identity = [
         owner,
         id,
         link.runtimeId,
         link.card,
-        model,
+        chosen,
         saved.type,
         saved.baseUrl,
         saved[credentialRef],
       ]
       const ref = createHash('sha256').update(JSON.stringify(identity)).digest('hex')
 
-      return { dir, saved, ref }
+      return { dir, saved, ref, model: chosen }
     } catch {
       throw unavailable()
     }
   }
 
   return {
+    available(owner, device) {
+      return links(owner)
+        .slice(0, 100)
+        .flatMap((link) => {
+          const { instanceId, card, runtimeId } = link
+
+          if (runtimeId !== `local_${owner}_${device}_opencode_${instanceId}`) return []
+          try {
+            const { model, ref } = selected(owner, instanceId)
+
+            return [{ instanceId, card, model, ref }]
+          } catch {
+            return []
+          }
+        })
+    },
     bind(owner, sourceInstanceId, model) {
       const { ref } = selected(owner, sourceInstanceId, model)
 

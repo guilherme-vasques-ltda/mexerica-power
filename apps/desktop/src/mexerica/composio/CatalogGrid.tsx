@@ -1,24 +1,18 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import { ChevronRight } from 'lucide-react'
 
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { CATALOG_GRID, accountsLines } from './catalog-card'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogQueryCards } from './CatalogQueryCards'
 import { ConnectionLogo } from './ConnectionLogo'
-import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
+import { CatalogServicePage } from './CatalogServicePage'
 import { queryCatalogCards } from './contract'
 import { useRequestCatalogSetup } from './use-catalog'
 
-import type { PluginCategoryId } from './catalog-categories'
 import type { CatalogGridState } from './use-catalog-grid'
-
-type Service = CatalogGridState['services'][number]
 
 function PendingServices({ grid }: { grid: CatalogGridState }) {
   const requestSetup = useRequestCatalogSetup(grid.teamId)
@@ -47,6 +41,7 @@ function PendingServices({ grid }: { grid: CatalogGridState }) {
               toolkit={service.slug}
               name={service.name}
               logoUrl={service.logoUrl}
+              lazyImage
             />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium text-main">
@@ -105,78 +100,45 @@ function NativeChoice({
   )
 }
 
-function ServiceCards({ grid, services }: { grid: CatalogGridState; services: Service[] }) {
-  return services.map((service) => (
-    <ServiceRow
-      key={service.slug}
-      slug={service.slug}
-      name={service.name}
-      text={service.text}
-      logo={
-        <ConnectionLogo
-          teamId={grid.teamId}
-          toolkit={service.slug}
-          name={service.name}
-          logoUrl={service.logoUrl}
-          size={20}
-        />
+/** A service's accounts through Mexerica Plugins, as a page of Connectors. */
+export function CatalogServiceDetail({ grid }: { grid: CatalogGridState }) {
+  const { caps, detail } = grid
+
+  if (!caps || !detail) return null
+
+  return (
+    <CatalogServicePage
+      teamId={grid.teamId}
+      caps={caps}
+      slug={detail.slug}
+      name={detail.name}
+      keyed={detail.key}
+      logoUrl={grid.logoOf(detail.slug)}
+      busy={grid.busy}
+      notice={
+        detail.native && (
+          <div className="space-y-2">
+            <NativeChoice grid={grid} slug={detail.slug} name={detail.name} />
+          </div>
+        )
       }
-      accounts={accountsLines(grid.accountsOf(service.slug))}
-      onActivate={() => grid.open(service)}
+      {...(detail.native && {
+        addLabel: t('Connect with {name}', { name: t('Mexerica Plugins') }),
+      })}
+      onAdd={() => grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed')}
     />
-  ))
+  )
 }
 
-/** The catalog services filed in one category of the grid, after its native cards. */
-export function CatalogCategoryCards({
-  grid,
-  category,
-}: {
-  grid: CatalogGridState
-  category: PluginCategoryId
-}) {
-  return <ServiceCards grid={grid} services={grid.inCategory(category)} />
-}
-
-/**
- * What no category takes, under "More services"; the administrator-only list of services that
- * still need setup; and a service's accounts once it is opened.
- */
+/** The administrator-only list of services that still need setup. */
 export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
-  const { caps, pages, detail } = grid
+  const { caps } = grid
 
   if (!caps) return null
   const waiting = grid.pending.length + grid.adminCards.length
 
   return (
     <>
-      {grid.rest.length > 0 && (
-        <section>
-          <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
-            {t('More services')}
-          </h2>
-          <div className={CATALOG_GRID}>
-            <ServiceCards grid={grid} services={grid.rest} />
-          </div>
-        </section>
-      )}
-      {grid.enabled && pages.hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={pages.isFetchingNextPage}
-            onClick={() =>
-              void pages.fetchNextPage().then(({ error }) => {
-                if (error) toast.apiError(t('Could not load more services'), error)
-              })
-            }
-          >
-            {t('Show more')}
-          </Button>
-        </div>
-      )}
       {waiting > 0 && (
         <Collapsible.Root>
           <Collapsible.Trigger className="group flex w-full items-center gap-1.5 border-b border-line-control/55 pb-2.5 text-left text-[13px] font-medium text-main">
@@ -190,29 +152,6 @@ export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
             <PendingServices grid={grid} />
           </Collapsible.Panel>
         </Collapsible.Root>
-      )}
-      {detail && (
-        <Modal open title={detail.name} onClose={grid.closeDetail}>
-          <div className="space-y-3 px-4 py-3">
-            {detail.native && <NativeChoice grid={grid} slug={detail.slug} name={detail.name} />}
-            <CatalogServiceAccounts
-              teamId={grid.teamId}
-              caps={caps}
-              slug={detail.slug}
-              keyed={detail.key}
-              logoUrl={grid.logoOf(detail.slug)}
-              busy={grid.busy}
-              addLabel={
-                detail.native
-                  ? t('Connect with {name}', { name: t('Mexerica Plugins') })
-                  : undefined
-              }
-              onAdd={() =>
-                grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed')
-              }
-            />
-          </div>
-        </Modal>
       )}
       {grid.enabled && <CatalogReturn teamId={grid.teamId} />}
     </>

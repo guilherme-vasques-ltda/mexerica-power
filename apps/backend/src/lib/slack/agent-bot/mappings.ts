@@ -1,21 +1,35 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import {
   isDuplicateKeyError,
   slackChannelMappings,
   slackUserMappings,
 } from '@/lib/slack/agent-bot/collections'
+import { insertAutoSlackUserMapping, slackMappingPairKey } from '@/mexerica/slack-user-mapping-auto'
 
 import type { SlackChannelMapping, SlackUserMapping } from '@/lib/slack/agent-bot/collections'
+import type { ClientSession } from 'mongodb'
 
 export async function getSlackChannelMapping(
   slackWorkspaceId: string,
   slackChannelId: string,
 ): Promise<SlackChannelMapping | null> {
-  return await slackChannelMappings().findOne({
+  const mapping = await slackChannelMappings().findOne({
     slackWorkspaceId,
     slackChannelId,
     enabled: true,
   })
+
+  return (mapping?.enabled as unknown) === true ? mapping : null
+}
+
+/** Looks up a team's channel mapping regardless of `enabled` (for atomic disconnect). */
+export async function getAnySlackChannelMapping(
+  slackWorkspaceId: string,
+  slackChannelId: string,
+  teamId: string,
+): Promise<SlackChannelMapping | null> {
+  return await slackChannelMappings().findOne({ slackWorkspaceId, slackChannelId, teamId })
 }
 
 /**
@@ -115,20 +129,50 @@ export async function upsertSlackChannelMapping(data: {
   return mapping
 }
 
+function buildExternalChatFilter(expectedExternalChatId?: string | null): Record<string, unknown> {
+  if (expectedExternalChatId === undefined) return {}
+  if (expectedExternalChatId === null) return { externalChatId: { $exists: false } }
+
+  return { externalChatId: expectedExternalChatId }
+}
+
 /** Disconnects a channel: the mapping it removed, if there was one. */
 export async function deleteSlackChannelMapping(
   slackWorkspaceId: string,
   slackChannelId: string,
   teamId: string,
+  session?: ClientSession,
+  expectedExternalChatId?: string | null,
 ): Promise<SlackChannelMapping | null> {
-  return await slackChannelMappings().findOneAndDelete({
+  const filter = {
     slackWorkspaceId,
     slackChannelId,
     teamId,
-  })
+    ...buildExternalChatFilter(expectedExternalChatId),
+  }
+
+  return session
+    ? await slackChannelMappings().findOneAndDelete(filter, { session })
+    : await slackChannelMappings().findOneAndDelete(filter)
 }
 
 export async function getSlackUserMapping(
+  slackWorkspaceId: string,
+  teamId: string,
+  slackUserId: string,
+): Promise<SlackUserMapping | null> {
+  const mapping = await slackUserMappings().findOne({
+    slackWorkspaceId,
+    teamId,
+    slackUserId,
+    enabled: true,
+  })
+
+  return (mapping?.enabled as unknown) === true ? mapping : null
+}
+
+/** Looks up a Slack user mapping regardless of `enabled`, so disabled links are never silently reactivated. */
+export async function getAnySlackUserMapping(
   slackWorkspaceId: string,
   teamId: string,
   slackUserId: string,
@@ -137,7 +181,6 @@ export async function getSlackUserMapping(
     slackWorkspaceId,
     teamId,
     slackUserId,
-    enabled: true,
   })
 }
 
@@ -146,12 +189,14 @@ export async function getSlackUserMappingForNuphosUser(
   teamId: string,
   nuphosUserId: string,
 ): Promise<SlackUserMapping | null> {
-  return await slackUserMappings().findOne({
+  const mapping = await slackUserMappings().findOne({
     slackWorkspaceId,
     teamId,
     nuphosUserId,
     enabled: true,
   })
+
+  return (mapping?.enabled as unknown) === true ? mapping : null
 }
 
 export async function upsertSlackUserMapping(data: {
@@ -176,9 +221,11 @@ export async function upsertSlackUserMapping(data: {
         slackUserId: { $ne: data.slackUserId },
         enabled: true,
       },
-      { $set: { enabled: false, updatedAt: now } },
+      { $set: { enabled: false, confirmed: false, updatedAt: now }, $unset: { confirmedFor: '' } },
     )
   }
+  const confirmed = enabled && !data.createdBy.startsWith('auto:')
+
   try {
     const mapping = await slackUserMappings().findOneAndUpdate(
       {
@@ -194,8 +241,11 @@ export async function upsertSlackUserMapping(data: {
         $set: {
           nuphosUserId: data.nuphosUserId,
           enabled,
+          confirmed,
+          ...(confirmed ? { confirmedFor: slackMappingPairKey(data) } : {}),
           updatedAt: now,
         },
+        ...(confirmed ? {} : { $unset: { confirmedFor: '' } }),
       },
       { upsert: true, returnDocument: 'after' },
     )
@@ -216,9 +266,8 @@ export async function upsertSlackUserMapping(data: {
 }
 
 /**
- * Atomically claim a Slack identity for the same Nuphos user. Unlike the
- * administrator-facing upsert, this auto-link path never overwrites another
- * user's active claim; a duplicate-key race is reported as null.
+ * Atomically claim a Slack identity for the same Nuphos user without ever
+ * reactivating a disabled mapping or overwriting/inheriting another user's row.
  */
 export async function claimSlackUserMapping(data: {
   slackWorkspaceId: string
@@ -227,34 +276,7 @@ export async function claimSlackUserMapping(data: {
   nuphosUserId: string
   createdBy: string
 }): Promise<SlackUserMapping | null> {
-  const now = new Date()
-
-  try {
-    return await slackUserMappings().findOneAndUpdate(
-      {
-        slackWorkspaceId: data.slackWorkspaceId,
-        teamId: data.teamId,
-        slackUserId: data.slackUserId,
-        $or: [
-          { nuphosUserId: data.nuphosUserId },
-          { enabled: false },
-          { nuphosUserId: { $exists: false } },
-        ],
-      },
-      {
-        $setOnInsert: { createdAt: now, createdBy: data.createdBy },
-        $set: {
-          nuphosUserId: data.nuphosUserId,
-          enabled: true,
-          updatedAt: now,
-        },
-      },
-      { upsert: true, returnDocument: 'after' },
-    )
-  } catch (err) {
-    if ((err as { code?: number }).code === 11000) return null
-    throw err
-  }
+  return await insertAutoSlackUserMapping(data)
 }
 
 export async function deleteSlackUserMapping(

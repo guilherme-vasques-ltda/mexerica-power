@@ -101,6 +101,7 @@ function main(options: Side = {}) {
             getSnapshot: () =>
               'read' in options ? Promise.resolve(options.read) : memory.getSnapshot(),
             onSnapshot: memory.onSnapshot,
+            onCaption: memory.onCaption,
             command: (command: Command) => {
               sent.push(command)
               if (state.hold) return new Promise((resolve) => held.push(resolve))
@@ -341,6 +342,74 @@ test('listening shows the microphone and the screen as main said, and nothing mo
   assert.equal(hud.button('Close'), undefined)
 })
 
+test('on the air, the panel shows what Live heard, said and is doing, one line each', async () => {
+  const side = main({ live: snapshots.listening })
+  const hud = await mount(side)
+  const region = () => hud.one('[data-live-captions]')
+  const lines = () =>
+    hud
+      .all('[data-live-caption]')
+      .map((line) => `${String(line.getAttribute('data-live-caption'))}=${line.textContent}`)
+
+  assert.equal(region()?.getAttribute('aria-live'), 'polite')
+  assert.equal(region()?.getAttribute('aria-label'), 'What Live heard, said and is doing')
+  assert.deepEqual(lines(), [])
+  await hud.later(() => {
+    side.memory.caption({ ...SCOPE, kind: 'step', text: 'Clicking Save' })
+    side.memory.caption({ ...SCOPE, kind: 'user', text: 'Open Safari' })
+    side.memory.caption({ ...SCOPE, kind: 'model', text: 'Opening Safari' })
+  })
+  assert.deepEqual(lines(), [
+    'user=You: Open Safari',
+    'model=Skyberga: Opening Safari',
+    'step=Now: Clicking Save',
+  ])
+  await hud.later(() => side.memory.caption({ ...SCOPE, kind: 'user', text: 'And search' }))
+  assert.deepEqual(lines()[0], 'user=You: And search')
+})
+
+test('a caption of an old generation, another session or an unreadable shape is dropped', async () => {
+  const side = main({ live: snapshots.listening })
+  const hud = await mount(side)
+
+  await hud.later(() => {
+    side.memory.caption({ ...SCOPE, generation: 2, kind: 'user', text: 'old' })
+    side.memory.caption({ ...SCOPE, sessionId: 'other', kind: 'user', text: 'other' })
+    side.memory.caption({ ...SCOPE, kind: 'user', text: 'bad\nline' })
+    side.memory.caption({ ...SCOPE, kind: 'user', text: 'x', token: 'private' })
+    side.memory.caption({ ...SCOPE, kind: 'debug', text: 'x' })
+  })
+  assert.equal(hud.all('[data-live-caption]').length, 0)
+})
+
+test('the caption lines go away when Live leaves the air, and a long line shows its end', async () => {
+  const side = main({ live: snapshots.listening })
+  const hud = await mount(side)
+  const long = 'start ' + 'word '.repeat(30) + 'end'
+
+  await hud.later(() => side.memory.caption({ ...SCOPE, kind: 'model', text: long.trim() }))
+  const line = hud.one('[data-live-caption="model"]')
+
+  assert.ok(line?.textContent?.startsWith('Skyberga: …'))
+  assert.ok(line?.textContent?.endsWith('end'))
+  assert.doesNotMatch(line?.textContent ?? '', /start/)
+  assert.equal(line?.getAttribute('title'), long.trim())
+  await hud.click('End Live mode')
+  assert.equal(hud.one('[data-live-captions]'), null)
+  assert.equal(hud.all('[data-live-caption]').length, 0)
+})
+
+test('a preload with no caption channel shows Live as before, with no line', async () => {
+  const side = main({ live: snapshots.listening })
+  const live = { ...side.raw.live! } as Partial<NonNullable<typeof side.raw.live>>
+
+  delete live.onCaption
+  const hud = await mount({ ...side, raw: { ...side.raw, live } })
+
+  assert.deepEqual(hud.notices(), ['on-air'])
+  assert.equal(hud.all('[data-live-caption]').length, 0)
+})
+
 test('speaking is told apart from listening, and its animation yields to reduced motion', async () => {
   const hud = await mount(main({ live: snapshots.speaking }))
   const state = hud.one('[data-live-state]')
@@ -550,13 +619,21 @@ test('a muted microphone with no screen offers to unmute, and a withdrawn permis
   assert.deepEqual(revoked.sent, [{ sessionId: 'live-demo', generation: 4, type: 'stopLive' }])
 })
 
-test('each of the fourteen closed errors is said as main said it, with no other provider offered', async () => {
+test('each of the closed errors is said as main said it, with no other provider offered', async () => {
   for (const error of LIVE_ERRORS) {
     // The error is shown for a stream it can be about: the person's key of that provider.
     const config = [
       configs.gemini,
       configs.openai,
       { ...configs.gemini, credentialSource: 'byok' as const },
+      { ...configs.gemini, provider: 'gemini_duplex' as const, credentialSource: 'byok' as const },
+      {
+        ...configs.openai,
+        provider: 'openai_live' as const,
+        credentialSource: 'byok' as const,
+        videoEnabled: false,
+        maxFps: 0,
+      },
     ].find((candidate) => isLiveErrorFor(candidate, error))
 
     assert.ok(config, error)
@@ -776,4 +853,72 @@ test('under StrictMode the stream is heard once and every control still works', 
   await hud.unmount()
   side.memory.publish({ ...snapshots.listening, generation: 9, revision: 1 })
   assert.equal(side.sent.length, 5)
+})
+
+test('with acting allowed, turning Live on moves the session to Act first and starts Live there', async () => {
+  const side = main({ settings: { ...ALLOWED, allowAct: true } })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  assert.match(hud.text(), /Live acts here on its own/)
+  assert.deepEqual(types(side), [])
+  await hud.click('Turn Live on')
+  const moved = side.bridge.current()!
+
+  assert.equal(moved.mode, 'act')
+  assert.deepEqual(
+    side.bridge.commands.map((command) => command.type),
+    ['setMode'],
+  )
+  assert.deepEqual(side.sent, [
+    {
+      sessionId: moved.sessionId,
+      generation: moved.generation,
+      type: 'startLive',
+      config: configs.gemini,
+    },
+  ])
+})
+
+test('with acting allowed and the session already in Act, Live starts with no mode change', async () => {
+  const side = main({
+    settings: { ...ALLOWED, allowAct: true },
+    session: { ...SESSION, mode: 'act' },
+  })
+  const hud = await mount(side)
+
+  await hud.later(() => hud.entry()?.click())
+  assert.match(hud.text(), /Live acts here on its own/)
+  await hud.click('Turn Live on')
+  assert.deepEqual(side.bridge.commands, [])
+  assert.deepEqual(side.sent, [{ ...SCOPE, type: 'startLive', config: configs.gemini }])
+})
+
+test('when main refuses the move to Act, Live does not start', async () => {
+  const side = main({ settings: { ...ALLOWED, allowAct: true } })
+  const hud = await mount(side)
+
+  side.bridge.command = async () => ({ ok: false, error: 'policy_denied' }) as never
+  await hud.later(() => hud.entry()?.click())
+  await hud.click('Turn Live on')
+  assert.deepEqual(side.sent, [])
+})
+
+test('with acting off in Settings, the question says nothing about clicking', async () => {
+  const hud = await mount(main())
+
+  await hud.later(() => hud.entry()?.click())
+  assert.doesNotMatch(hud.text(), /acts here on its own/)
+})
+
+test('with the screen going live, the question says a switched window is seen without asking again', async () => {
+  const hud = await mount(main())
+
+  await hud.later(() => hud.entry()?.click())
+  assert.match(hud.text(), /If you switch to another window or app, Live sees the new one/)
+  const voice = { ...configs.gemini, videoEnabled: false, maxFps: 0 }
+  const voiceOnly = await mount(main({ settings: { liveConfig: voice, liveConsent: true } }))
+
+  await voiceOnly.later(() => voiceOnly.entry()?.click())
+  assert.doesNotMatch(voiceOnly.text(), /If you switch to another window/)
 })

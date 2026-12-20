@@ -18,10 +18,10 @@ export const isJevSource = literal(...JEV_SOURCES)
 export type JevSource = Infer<typeof isJevSource>
 export const JEV_MODELS = Object.freeze({
   cloud: 'jev-1.14.0',
-  byok: 'jev-1.14.0',
+  byok: 'jev-1.16.0',
   openrouter: OPENROUTER_DECISION_MODELS[0],
 } as const satisfies Record<JevSource, string>)
-export const isJevModel = literal(JEV_MODELS.cloud, ...OPENROUTER_DECISION_MODELS)
+export const isJevModel = literal(JEV_MODELS.cloud, JEV_MODELS.byok, ...OPENROUTER_DECISION_MODELS)
 export type JevModel = Infer<typeof isJevModel>
 export function isJevModelFor(source: unknown, model: unknown): model is JevModel {
   return source === 'openrouter'

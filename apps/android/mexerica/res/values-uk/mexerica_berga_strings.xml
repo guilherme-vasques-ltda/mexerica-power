@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_berga_needs_computer">Для спілкування потрібен комп’ютер</string>
+    <string name="mexerica_berga_delegates">Представники працюють у вашому Bots</string>
+    <string name="mexerica_berga_chat">Побалакати з Berga</string>
+    <string name="mexerica_berga_handoff_approved">Передача схвалена</string>
+    <string name="mexerica_berga_bot_created">Bot створено</string>
+    <string name="mexerica_berga_create_title">Створити %1$s?</string>
+    <string name="mexerica_berga_create_body">Bot створюється без з’єднань. Ви вибираєте, до чого він може дійти пізніше, у його налаштуваннях.</string>
+    <string name="mexerica_berga_cancel">Скасувати</string>
+    <string name="mexerica_berga_create_bot">Створити Bot</string>
+    <string name="mexerica_berga_needs_computer_title">Berga потрібен комп\'ютер</string>
+    <string name="mexerica_berga_open_failed">Не вдалося відкрити Berga</string>
+    <string name="mexerica_berga_answer_failed">Не зміг відповісти на пропозицію</string>
+    <string name="mexerica_berga_ok">добре</string>
+    <string name="mexerica_berga_proposals">Пропозиції</string>
+    <string name="mexerica_berga_handoff_kind">Передача між Bots</string>
+    <string name="mexerica_berga_specialist_kind">Новий спеціаліст</string>
+    <string name="mexerica_berga_pass_to">Перейти до %1$s</string>
+    <string name="mexerica_berga_approve_handoff">Підтвердити передачу</string>
+    <string name="mexerica_berga_create_without">Створювати без підключень</string>
+    <string name="mexerica_berga_not_now">Не зараз</string>
+    <string name="mexerica_berga_open_origin">Відкрити вихідну бесіду</string>
+    <string name="mexerica_berga_needs_you">Потребує вас</string>
+    <string name="mexerica_berga_untitled">Без назви</string>
+    <string name="mexerica_berga_open">відкритий</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="one">%1$d запит чекає на ваше рішення</item>
+        <item quantity="few">%1$d запити чекають на ваше рішення</item>
+        <item quantity="many">%1$d запитів чекають на ваше рішення</item>
+        <item quantity="other">%1$d запиту чекає на ваше рішення</item>
+    </plurals>
+    <string name="mexerica_berga_orders">Запити</string>
+    <string name="mexerica_berga_delegated">Делеговані запити</string>
+    <string name="mexerica_berga_permissions">Наступні кроки використовують поточні права кожного Bot. Продовження не схвалює дії.</string>
+    <string name="mexerica_berga_final">Скасування остаточне. Завершена робота зберігається.</string>
+    <string name="mexerica_berga_progress">В роботі</string>
+    <string name="mexerica_berga_pausing">Пауза</string>
+    <string name="mexerica_berga_paused">Призупинено</string>
+    <string name="mexerica_berga_steps">Кроки</string>
+    <string name="mexerica_berga_pending">В очікуванні</string>
+    <string name="mexerica_berga_starting">Запуск</string>
+    <string name="mexerica_berga_running">Біг</string>
+    <string name="mexerica_berga_waiting_step">Очікування</string>
+    <string name="mexerica_berga_uncertain">Статус для підтвердження</string>
+    <string name="mexerica_berga_hold">Наступні кроки призупинено. Уже надіслані кроки можна продовжити.</string>
+    <string name="mexerica_berga_saved">Прогрес збережено.</string>
+    <string name="mexerica_berga_result">Відновити для отримання результату.</string>
+    <string name="mexerica_berga_sent">Усі кроки вже розіслано.</string>
+    <string name="mexerica_berga_pause">Призупинити наступні дії</string>
+    <string name="mexerica_berga_resume">Запит на відновлення</string>
+    <string name="mexerica_berga_stop">Скасувати запит</string>
+    <string name="mexerica_berga_back">Назад</string>
+    <string name="mexerica_berga_update_failed">Не вдалося оновити запит</string>
+    <string name="mexerica_berga_full">Немає доступного слота. Все ще на паузі. Повторіть спробу пізніше.</string>
+</resources>

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The Bots list grouped into the viewer's Sessions (MEP-413), inside the Bots page's `List`: each
-/// Session with its Bots, then "No session". A Bot is dragged onto a Session (its name or one of its
-/// Bots) or onto "No session"; "Move to" in its menu does the same without dragging. On a server
+/// Session with its Bots, then "My Bots". A Bot is dragged onto a Session (its name or one of its
+/// Bots) or onto "My Bots"; "Move to" in its menu does the same without dragging. On a server
 /// without Sessions, and while searching, the rows list as before.
 struct BotSectionsList<Row: View>: View {
     let rows: [NestedConversation]
@@ -89,7 +89,7 @@ struct BotSectionsList<Row: View>: View {
     private func target(_ over: Bool, key: String, sectionId: String?, _ home: MexericaHome) {
         if over {
             home.dropTargets[key] = sectionId.flatMap { id in home.sections.first { $0.id == id }?.name }
-                ?? String(localized: "No session")
+                ?? String(localized: "My Bots")
         } else {
             home.dropTargets[key] = nil
         }
@@ -158,7 +158,7 @@ struct BotSectionsList<Row: View>: View {
         Button { withAnimation(.snappy) { home.looseCollapsed.toggle() } } label: {
             HStack(spacing: 10) {
                 MexericaIcon(home.looseCollapsed ? "chev-r" : "chev-d", size: 16)
-                Text("No session").font(.body.weight(.medium)).foregroundStyle(Theme.heading)
+                Text("My Bots").font(.body.weight(.medium)).foregroundStyle(Theme.heading)
                 Text(count, format: .number).font(.subheadline).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -195,7 +195,7 @@ struct BotSectionsList<Row: View>: View {
     }
 }
 
-/// "Move to" in a Bot's menu: each Session, "No session" and a new Session with the Bot in it.
+/// "Move to" in a Bot's menu: each Session, "My Bots" and a new Session with the Bot in it.
 struct BotSectionsMoveMenu: View {
     let sessionId: String
     let title: String
@@ -211,7 +211,7 @@ struct BotSectionsMoveMenu: View {
                     }
                 }
                 Button { home.move(sessionId, title: title, to: nil) } label: {
-                    Label { Text("No session") } icon: { Image(current == nil ? "mx-check" : "mx-loose") }
+                    Label { Text("My Bots") } icon: { Image(current == nil ? "mx-check" : "mx-loose") }
                 }
                 if home.sections.count < BotSections.maxSections {
                     Divider()

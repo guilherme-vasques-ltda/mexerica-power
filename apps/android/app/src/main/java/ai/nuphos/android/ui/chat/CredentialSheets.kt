@@ -221,7 +221,7 @@ fun CredentialPickerSheet(
                                 "onpremClusters" -> stringResource(R.string.storetext_credentials_clusters)
                                 "personalCredentials" -> stringResource(R.string.storetext_credentials_personal)
                                 else -> section.provider.title
-                            }, style = MaterialTheme.typography.titleSmall, color = if (computersOnly) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                            }, style = MaterialTheme.typography.titleSmall, color = if (computersOnly) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
                             if (!computersOnly && devices && !hidden) {
                                 val allSelected = selection.containsAllComputers(catalog)
                                 TextButton(onClick = {

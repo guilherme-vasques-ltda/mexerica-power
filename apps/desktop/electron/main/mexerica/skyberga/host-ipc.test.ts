@@ -1,0 +1,130 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Verifies HUD composer text interception in main (host-ipc.ts) and zero pass-through leaks.
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+
+import { HOST_IPC } from './host-wire.ts'
+
+test('registerPanelHost intercepts HUD text when onQuickText handles it and passes through otherwise', async () => {
+  const handlers = new Map<string, (...args: unknown[]) => unknown>()
+  const forwarded: unknown[] = []
+  let cleared = 0
+  let quickEnabled = true
+
+  mock.module('electron', {
+    namedExports: {
+      ipcMain: {
+        handle(channel: string, fn: (...args: unknown[]) => unknown) {
+          handlers.set(channel, fn)
+        },
+        removeHandler(channel: string) {
+          handlers.delete(channel)
+        },
+      },
+    },
+  })
+
+  const { registerPanelHost } = await import('./host-ipc.ts')
+  const { createSkybergaPreloadApi } = await import('../../../preload-parts/skyberga.ts')
+  const hudFrame = { url: 'app://./skyberga-hud.html' }
+  const sourceFrame = {
+    url: 'app://./index.html',
+    send(_ch: string, payload: unknown) {
+      forwarded.push(payload)
+    },
+  }
+  const hudContents = { mainFrame: hudFrame, isDestroyed: () => false }
+  const sourceContents = { mainFrame: sourceFrame, isDestroyed: () => false }
+  let generation = 1
+  const state = {
+    closed: false,
+    source: { webContents: sourceContents },
+    binding: { userId: 'u', deviceId: 'd', teamId: 't', conversationId: 'c' },
+    hud: {
+      win: { webContents: hudContents, isDestroyed: () => false },
+      setFocus: () => {},
+      resizeContent: () => {},
+      setClickThrough: () => {},
+    },
+    measured: true,
+  }
+  const core = {
+    active: () => state.binding,
+    controller: {
+      grant: () => ({
+        sessionId: 's1',
+        generation,
+        userId: 'u',
+        deviceId: 'd',
+        conversationId: 'c',
+        mode: 'act',
+      }),
+      snapshot: () => null,
+    },
+    stop: () => {},
+    crops: { ack: () => {} },
+    ink: {
+      subscribe: () => () => {},
+      clear: async () => {
+        cleared += 1
+      },
+    },
+  }
+  const trusted = (sender: unknown) =>
+    sender === hudContents
+      ? {
+          url: hudFrame.url,
+          owner: () => ({ userId: 'u', deviceId: 'd', conversationId: 'c' }),
+          approvalFocused: () => false,
+          permit: async () => true,
+        }
+      : undefined
+
+  const dispose = registerPanelHost(state as never, core as never, trusted as never, {
+    onQuickText: async (text) => {
+      if (text === 'pergunta antiga') {
+        await Promise.resolve()
+        generation++
+      }
+
+      return quickEnabled && text === 'rola para baixo'
+        ? { handled: true, ok: false, intent: 'scroll', error: 'quick_unsupported' }
+        : { handled: false }
+    },
+  })
+
+  try {
+    const handler = handlers.get(HOST_IPC)!
+    const hudEvent = { sender: hudContents, senderFrame: hudFrame }
+    const preload = createSkybergaPreloadApi(
+      {
+        invoke: async (_channel, value) => handler(hudEvent, value),
+        on: () => {},
+        removeListener: () => {},
+      },
+      true,
+    )!
+
+    // Handled locally -> NOT forwarded to source/model.
+    assert.equal(await preload.host.sendText('rola para baixo'), 'quick_unsupported')
+    assert.equal(forwarded.length, 0)
+
+    // Unhandled natural language -> forwarded to source/model unchanged.
+    await handler(hudEvent, { type: 'send', text: 'explique esta página' })
+    assert.equal(forwarded.length, 1)
+
+    // Flag off -> instant phrase also forwards unchanged.
+    quickEnabled = false
+    await handler(hudEvent, { type: 'send', text: 'rola para baixo' })
+    assert.equal(forwarded.length, 2)
+
+    await handler(hudEvent, { type: 'send', text: 'pergunta antiga' })
+    assert.equal(forwarded.length, 2)
+
+    await handler(hudEvent, { type: 'clearInk' })
+    assert.equal(cleared, 1)
+    assert.equal(forwarded.length, 2)
+  } finally {
+    dispose()
+  }
+})

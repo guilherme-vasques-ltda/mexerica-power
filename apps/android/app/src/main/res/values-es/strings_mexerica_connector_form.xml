@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">Cómo conseguir la clave</string>
+    <string name="mexerica_connector_get_setup">Cómo configurarlo</string>
+    <string name="mexerica_connector_help_label">Un nombre para reconocer esta cuenta, como “Producción”.</string>
+    <string name="mexerica_connector_help_url">La dirección que abres en el navegador para entrar en %1$s.</string>
+    <string name="mexerica_connector_help_secret">Las claves y contraseñas quedan en el servidor y no vuelven a aparecer en la app.</string>
+    <string name="mexerica_connector_summary_aws">Permite que tus Bots trabajen con los recursos de esta cuenta de AWS.</string>
+    <string name="mexerica_connector_summary_azure">Permite que tus Bots trabajen con los recursos de esta suscripción de Azure.</string>
+    <string name="mexerica_connector_summary_linode">Permite que tus Bots trabajen con tus servidores de Linode.</string>
+    <string name="mexerica_connector_summary_hetzner">Permite que tus Bots trabajen con tus servidores de Hetzner Cloud.</string>
+    <string name="mexerica_connector_summary_zeabur">Permite que tus Bots trabajen con tus proyectos de Zeabur.</string>
+    <string name="mexerica_connector_summary_betterstack">Permite que tus Bots vean monitores, incidentes y registros de Better Stack.</string>
+    <string name="mexerica_connector_summary_uptime_kuma">Permite que tus Bots vean los monitores de tu Uptime Kuma.</string>
+    <string name="mexerica_connector_summary_grafana">Permite que tus Bots lean paneles y alertas de Grafana.</string>
+    <string name="mexerica_connector_summary_tailscale">Permite que tus Bots vean los dispositivos de tu red Tailscale.</string>
+    <string name="mexerica_connector_summary_vanta">Permite que tus Bots sigan tus pruebas y controles de cumplimiento en Vanta.</string>
+    <string name="mexerica_connector_summary_secureframe">Permite que tus Bots sigan tus pruebas y controles de cumplimiento en Secureframe.</string>
+    <string name="mexerica_connector_summary_sonarqube">Permite que tus Bots lean los problemas de calidad y seguridad del código en SonarQube.</string>
+    <string name="mexerica_connector_summary_notion">Permite que tus Bots lean y escriban en las páginas de Notion que compartas con la integración.</string>
+    <string name="mexerica_connector_summary_upstash">Permite que tus Bots trabajen con tus bases de datos de Upstash.</string>
+    <string name="mexerica_connector_summary_resend">Permite que tus Bots envíen correos y sigan las entregas con Resend.</string>
+    <string name="mexerica_connector_either_betterstack">Rellena al menos una de las dos claves.</string>
+    <string name="mexerica_connector_either_uptime_kuma">Usa la clave, o el nombre de usuario y la contraseña.</string>
+</resources>

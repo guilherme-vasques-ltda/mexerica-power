@@ -5,7 +5,7 @@ description: How the Mexerica backend starts (telemetry first, Mongo, indexes, m
 tags: [backend, bootstrap, config, observability, shutdown]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-16T19:42:30.984Z
 sources:
   - id: openwiki-source-abab49dcfffc7cb473b7eecf
     resource: repo://apps/backend/src/config.env-sync.test.ts
@@ -75,7 +75,8 @@ claim until it drains; shutdown prevents new claims.
 
 ## Request pipeline
 
-`src/index-app.ts` registers middleware in a deliberate order:
+`src/index-app.ts` mounts the external Bot bridge separately before
+registering the standard middleware in this order:
 
 1. `trimTrailingSlash`
 2. **compression** — outermost, so OpenTelemetry records the uncompressed

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was near the limit; the browser switch (MEP-1241) adds its lines */
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 
@@ -7,11 +8,16 @@ import {
   validMacArgs,
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
-import { sentAllowedApps, evaluateCuaCall, cuaModeOf } from '../../mexerica/cua-policy.ts'
+import {
+  blockedBrowser,
+  browsersAllowedHere,
+  sentAllowedApps,
+  evaluateCuaCall,
+  cuaModeOf,
+} from '../../mexerica/cua-policy.ts'
 import { appNameFromPath } from '../../mexerica/cua-sensitive-apps.ts'
-
+import { isOwnDesktop } from '../../mexerica/own-desktop.ts'
 import { failed } from './cua-host.ts'
-
 import type { CuaCall, CuaToolResult } from './cua-host.ts'
 import type { MacInputArgs } from '../../../src/mexerica/chrome-agent/arguments.ts'
 
@@ -33,10 +39,6 @@ const errors: ReadonlySet<string> = new Set([
   'CANCELLED',
   'DELIVERY_UNVERIFIED',
 ])
-const BROWSERS = [
-  /chrome|chromium|safari|firefox|edge|brave|vivaldi|opera|\barc\b|orion|nuphos|mexerica/i,
-  /duckduckgo|torbrowser|\btor browser\b|thebrowser\.dia|\bdia\b|\bcomet\b|librewolf|waterfox|zen[.-]browser/i,
-]
 
 type Identity = { pid: number; bundleId: string; launchTime: number; name?: string; path?: string }
 type Reply = Record<string, unknown>
@@ -198,6 +200,7 @@ export class MacPidInput {
     const target = targetOf(lookup)
 
     if (!target || (args.pid !== undefined && target.pid !== args.pid)) return failure(lookup)
+    if (isOwnDesktop(target.pid, target.bundleId)) return failure({ code: 'SENSITIVE_TARGET' })
     const allowed = this.authorize(call, target)
 
     if (!allowed.allow) return failed(allowed.reason)
@@ -213,6 +216,8 @@ export class MacPidInput {
       expectedLaunchTime: target.launchTime,
       windowId: args.window_id,
       restoreFocus: args.restoreFocus !== false,
+      // Mexerica (MEP-1241): the helper refuses browsers unless the owner's switch lets them.
+      allowBrowsers: browsersAllowedHere(),
       action:
         call.tool === 'mac_type_text'
           ? { kind: 'text', text: args.text }
@@ -264,8 +269,8 @@ export class MacPidInput {
 
   private authorize(call: CuaCall, target: Identity) {
     if (
-      [target.bundleId, target.name, appNameFromPath(target.path ?? '')].some((value) =>
-        BROWSERS.some((pattern) => pattern.test(value ?? '')),
+      [target.bundleId, target.name, appNameFromPath(target.path ?? '')].some(
+        (value) => value && blockedBrowser({ bundleId: value, name: value }),
       )
     )
       return {

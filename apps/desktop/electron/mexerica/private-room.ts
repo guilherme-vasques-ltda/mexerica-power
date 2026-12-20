@@ -32,7 +32,8 @@ import {
 import type { HostDevice } from './private-room-devices.ts'
 
 export type PrivateRole = 'user' | 'assistant'
-export type PrivateMessage = { role: PrivateRole; text: string }
+/** `unavailable`: the Bot's computer could not ask its agent; the app says so in the person's language. */
+export type PrivateMessage = { role: PrivateRole; text: string; unavailable?: true }
 export type PrivateDevice = { deviceId: string; privateKey: Buffer; publicKey: Buffer }
 export type WrapTarget = { deviceId: string; publicKey: string }
 export type PrivateCapabilities = { privateRooms: boolean }
@@ -40,6 +41,9 @@ export type PrivateCapabilities = { privateRooms: boolean }
 export { hostPinDecision, migrateHostPins, parseVaultDevices, pinRoom, resolveHostDevice }
 export type { HostDevice, HostPins, VaultDeviceInfo } from './private-room-devices.ts'
 export type PrivateRead = { messages: PrivateMessage[]; nextAfter: number; bad: number }
+
+/** What the Bot's computer seals back when it has no agent to ask (private-room-device.ts). */
+export const HOST_NOT_WIRED = 'host privado ainda não ligado ao agente'
 
 /** A frame larger than this is not one of ours (bot-storage-device.ts sets the same bound). */
 export const MAX_FRAME = 300 * 1024
@@ -167,10 +171,12 @@ export async function createPrivateRoom(
 ): Promise<{ roomId: string; key: Buffer }> {
   const roomId = randomUUID()
   const key = randomBytes(32)
-  const targets = [
-    { deviceId: device.deviceId, publicKey: device.publicKey.toString('base64') },
-    { deviceId: host.deviceId, publicKey: host.publicKey },
-  ]
+  const mine = { deviceId: device.deviceId, publicKey: device.publicKey.toString('base64') }
+  // The Bot on this computer opens the room with this device's own key: one wrap, ours.
+  const targets =
+    host.deviceId === device.deviceId
+      ? [mine]
+      : [mine, { deviceId: host.deviceId, publicKey: host.publicKey }]
   const keys = targets.map((target) => ({
     deviceId: target.deviceId,
     wrapped: wrapRoomKey(key, roomId, target.publicKey),
@@ -236,65 +242,4 @@ export async function sendPacket(
     packet: sealMessage(key, room, text),
     kind,
   })
-}
-
-type PacketItem = { packet: string; seq?: number; senderDeviceId?: string }
-
-function parsePackets(raw: unknown): PacketItem[] {
-  const items: PacketItem[] = []
-
-  for (const item of listOf(raw, 'packets')) {
-    if (typeof item === 'string') items.push({ packet: item })
-    else {
-      const entry = record(item)
-
-      if (typeof entry.packet === 'string')
-        items.push({
-          packet: entry.packet,
-          ...(typeof entry.seq === 'number' ? { seq: entry.seq } : {}),
-          ...(typeof entry.senderDeviceId === 'string'
-            ? { senderDeviceId: entry.senderDeviceId }
-            : {}),
-        })
-    }
-  }
-
-  return items
-}
-
-/** Packets after `after`, opened; one that does not open is counted, never shown. */
-export async function readRoom(
-  request: PrivateRequest,
-  room: string,
-  key: Buffer,
-  after: number,
-  myDeviceId: string,
-): Promise<PrivateRead> {
-  const items = parsePackets(
-    await request(
-      'GET',
-      `/mexerica-private/rooms/${encodeURIComponent(room)}/packets?after=${String(after)}`,
-    ),
-  )
-  const messages: PrivateMessage[] = []
-  let bad = 0
-
-  for (const item of items) {
-    try {
-      messages.push({
-        role: item.senderDeviceId === myDeviceId ? 'user' : 'assistant',
-        text: openMessage(key, room, item.packet),
-      })
-    } catch {
-      bad += 1
-    }
-  }
-  const seqs = items.flatMap((item) => (item.seq === undefined ? [] : [item.seq]))
-
-  return {
-    messages,
-    // The server returns seq > after, so the next read resumes AT the last seq.
-    nextAfter: seqs.length ? Math.max(...seqs) : after,
-    bad,
-  }
 }

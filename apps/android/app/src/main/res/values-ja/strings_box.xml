@@ -28,7 +28,7 @@
     <string name="box_create_failed">コンピュータを作成できませんでした</string>
     <string name="box_refresh_failed">コンピューターを更新できませんでした。もう一度お試しください。</string>
     <string name="box_resume_failed">コンピューターを再開できませんでした。もう一度お試しください。</string>
-    <string name="box_uncertain">リクエストが成功した可能性があります。別のコンピューターを作成する前に、コンピューターとランタイムを確認してください。</string>
+    <string name="box_uncertain">リクエストが成功した可能性があります。別のコンピューターを作成する前に、「コンピューターと AI」を確認してください。</string>
     <string name="box_visit">Mexerica を開く</string>
     <string name="box_name">名前</string>
     <string name="box_not_available">このチームでは現在 Mexerica コンピューターを作成できません。</string>

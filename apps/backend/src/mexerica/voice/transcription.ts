@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import type { VoiceProvider } from './capabilities'
+import type { SttProvider, VoiceProvider } from './capabilities'
 import type { Recording } from './transcription-upload'
 import type { Upstream } from './keys'
 
@@ -15,7 +15,7 @@ export const TRANSCRIPTION_MAX_ANSWER_BYTES = 1024 * 1024
  * defaults and are checked again in the listening test.
  */
 export const TRANSCRIPTION: Record<
-  VoiceProvider,
+  SttProvider,
   {
     model: string
     request: (key: string, audio: Recording, prompt?: string) => { url: string; init: RequestInit }
@@ -82,7 +82,7 @@ export const TRANSCRIPTION: Record<
   },
 }
 
-const unreachable = () =>
+export const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 
 /** The answer's text and language, whatever shape each provider gives them. */
@@ -133,7 +133,7 @@ export function transcriptOf(
 }
 
 /** Reads a small JSON answer, stopping once it passes the limit. */
-async function readAnswer(response: Response): Promise<unknown> {
+export async function readAnswer(response: Response): Promise<unknown> {
   if (!response.body) return null
   const declared = Number(response.headers.get('content-length') ?? '')
 
@@ -172,7 +172,7 @@ async function readAnswer(response: Response): Promise<unknown> {
  * provider's own error text is never read or passed on.
  */
 export async function transcribe(
-  provider: VoiceProvider,
+  provider: SttProvider,
   key: string,
   audio: Recording,
   upstream: Upstream,

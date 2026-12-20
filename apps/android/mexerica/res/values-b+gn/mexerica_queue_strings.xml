@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Emondo ko\'ágã</string>
+    <string name="mexerica_queue_send_now_hint">Emondo ko’ág̃a oike turno ko’ag̃aguápe ha ikatu ojoko tembiporu.</string>
+    <string name="mexerica_queue_reorder_failed">Ndaikatúi oñemoambue orden. Rysýi ojevy servidor orden-pe.</string>
+    <string name="mexerica_queue_drag">Ejoko ha egueraha remoambue hag̃ua orden</string>
+    <string name="mexerica_queue_edit">Omohenda</string>
+</resources>

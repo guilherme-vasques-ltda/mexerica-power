@@ -8,6 +8,8 @@ import './styles/transitions-root.css'
 import './styles/transitions.css'
 import './index.css'
 import './mexerica/theme/classic.css'
+import './mexerica/theme/rtl.css'
+import './mexerica/chat/composer-emphasis.css'
 import App from './App.tsx'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { ToastProvider } from './components/ui/ToastProvider'
@@ -16,7 +18,11 @@ import { locale } from './i18n'
 import { initAnalytics, track } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
+import { BroadcastModeHost } from './mexerica/broadcast-mode/BroadcastModeHost'
 import { EngineUpdateNotice } from './mexerica/engine-updates/EngineUpdateNotice'
+import { LocalMeetingIndicator } from './mexerica/meetings/LocalMeetingIndicator'
+import { GlobalDictationHost } from './mexerica/voice/GlobalDictationHost'
+import { GlobalVoiceInputIndicator } from './mexerica/voice/GlobalVoiceInputIndicator'
 import { installChunkPreloadRecovery } from './mexerica/error-recovery/chunkReload'
 
 initAnalytics()
@@ -74,7 +80,11 @@ createRoot(document.getElementById('root')!).render(
         <ThemeProvider>
           <ToastProvider>
             <App />
+            <GlobalVoiceInputIndicator />
+            <GlobalDictationHost />
+            <LocalMeetingIndicator />
             <EngineUpdateNotice />
+            <BroadcastModeHost />
           </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>

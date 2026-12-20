@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_tagline">Bawa langganan AI Anda ke satu meja,\ndan bekerja bersama Bot Anda.</string>
+    <string name="welcome_tagline">Kenali Berga dan tim Bot Anda.\nMasuk dengan akun Anda agar semuanya tetap tersinkron.</string>
     <string name="welcome_sign_in">Masuk atau buat akun</string>
     <string name="welcome_own_server">Gunakan server sendiri</string>
     <string name="welcome_art">Ilustrasi Bot duduk di sepanjang meja panjang</string>
     <string name="welcome_language">Bahasa</string>
+    <string name="welcome_sync_hint">Gunakan akun yang sama dari Desktop untuk menyinkronkan Berga, Bot, dan komputer Anda.</string>
 </resources>

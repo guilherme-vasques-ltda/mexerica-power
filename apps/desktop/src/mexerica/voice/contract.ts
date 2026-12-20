@@ -1,10 +1,17 @@
+import { parseAudioToolsOffer } from './audio-tools-offer.ts'
+import { parseDictationOffer } from './dictation-offer.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 
+import type { AudioToolsOffer } from './audio-tools-offer.ts'
+import type { DictationOffer } from './dictation-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
+export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
+export type { SpeechToText } from './dictation-offer.ts'
+
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs', 'meta'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
 export type VoiceEngine = (typeof VOICE_ENGINES)[number]
@@ -24,6 +31,17 @@ export type VoiceCapabilities = {
   limits: { maxCallSeconds: number; silenceSeconds: number }
   /** Live calls the server carries; without it this app shows no call button. */
   relay?: RelayOffer
+  /** The Voice screen in blocks; without it, from an older server or one that turned it off, the
+   * earlier screen shows. */
+  settingsV2?: true
+  /** Each Bot's own voice, under /voice/bots; without it no voice per Bot shows. */
+  botVoice?: 1
+  /** Audio tools for Bots, under /audio-tools; without it the block stays "coming soon". */
+  audioTools?: AudioToolsOffer<VoiceProvider>
+  /** Dictation providers added later; without it only \`stt\` dictates. */
+  dictation?: DictationOffer
+  /** The month's use and approximate cost, under /cost; without it no cost shows. */
+  cost?: 1
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -109,12 +127,13 @@ export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
       '/mexerica-voice/keys',
       `${TRANSCRIPTION_PATH}/keys`,
       `${TRANSCRIPTION_PATH}/usage`,
+      `${TRANSCRIPTION_PATH}/preferences`,
     ].includes(path)
 
   return (
     method === 'DELETE' &&
     (VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`) ||
-      path === `${TRANSCRIPTION_PATH}/keys/mamute`)
+      ['mamute', 'deepgram'].some((provider) => path === `${TRANSCRIPTION_PATH}/keys/${provider}`))
   )
 }
 
@@ -170,11 +189,10 @@ export function offerForOrigin(
   if (!offer || voiceOriginIsSafe(api)) return offer
 
   const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
-  const { relay, ...rest } = offer
+  // A live call and the added dictation providers are dropped too: nothing is usable here.
+  const { relay: _relay, dictation: _dictation, ...rest } = offer
 
-  return relay
-    ? { ...rest, ...none, insecureServer: true }
-    : { ...offer, ...none, insecureServer: true }
+  return { ...rest, ...none, insecureServer: true }
 }
 
 const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
@@ -198,6 +216,8 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
 
   if (!maxCallSeconds || !silenceSeconds) return null
   const relay = parseRelayOffer(voice.relay)
+  const audioTools = parseAudioToolsOffer(voice.audioTools, VOICE_PROVIDERS)
+  const dictation = parseDictationOffer(voice.dictation)
 
   return {
     version: 1,
@@ -209,6 +229,11 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     speechVoices: known(VOICE_PROVIDERS, voice.speechVoices),
     limits: { maxCallSeconds, silenceSeconds },
     ...(relay ? { relay } : {}),
+    ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
+    ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
+    ...(audioTools ? { audioTools } : {}),
+    ...(dictation ? { dictation } : {}),
+    ...(voice.cost === 1 ? { cost: 1 as const } : {}),
   }
 }
 

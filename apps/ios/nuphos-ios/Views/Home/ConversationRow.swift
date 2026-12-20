@@ -214,7 +214,8 @@ struct OwnerAvatar: View {
                 email: owner?.email ?? "",
                 name: owner?.name ?? "",
                 username: "",
-                avatarURL: owner?.avatarURL ?? ""
+                avatarURL: owner?.avatarURL ?? "",
+                removed: owner?.removed == true
             ),
             size: size
         )

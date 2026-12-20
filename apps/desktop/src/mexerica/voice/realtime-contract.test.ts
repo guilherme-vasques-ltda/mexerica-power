@@ -188,17 +188,23 @@ test('options keep only well-formed ids and fall back to the first when the defa
 
 test('a saved model or voice the account no longer lists gives way to the default', () => {
   const options = parseRealtimeOptions({
-    options: { provider: 'openai', models: ['m2', 'm1'], defaultModel: 'm2', voices: ['v1', 'v2'] },
+    options: {
+      provider: 'openai',
+      models: ['gpt-live-1.2', 'gpt-live-1.1'],
+      defaultModel: 'gpt-live-1.2',
+      voices: ['v1', 'v2'],
+    },
   })
 
-  assert.deepEqual(pickedChoice(options, { model: 'm1', voice: 'v2' }), {
-    model: 'm1',
+  assert.deepEqual(pickedChoice(options, { model: 'gpt-live-1.1', voice: 'v2' }), {
+    model: 'gpt-live-1.1',
     voice: 'v2',
   })
   assert.deepEqual(pickedChoice(options, { model: 'old', voice: 'gone' }), {
-    model: 'm2',
+    model: 'gpt-live-1.2',
     voice: 'v1',
   })
+  assert.equal(pickedChoice(options, {}).model, 'gpt-live-1.2')
   assert.equal(pickedProvider(['openai'], { provider: 'google' }), 'openai')
   assert.equal(pickedProvider([], {}), undefined)
 })

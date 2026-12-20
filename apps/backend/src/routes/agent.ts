@@ -10,6 +10,7 @@ import './agent/routes-conversations'
 import './agent/routes-session-resources'
 import './agent/routes-suggestions'
 import './agent/routes-conversations-mutations'
+import './agent/routes-conversation-title'
 import '@/mexerica/reactions/gate'
 import './agent/routes-message-reactions'
 import './agent/routes-conversation-move'
@@ -35,8 +36,10 @@ import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
 import { createGmailReviewRoutes } from '@/mexerica/gmail-review-routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
+import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
+import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
 import { agent } from './agent/router'
@@ -59,9 +62,11 @@ agent.route('/', createNotebookRoutes())
 agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
+agent.route('/', createChatUiRoutes())
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
 agent.route('/', createGmailReviewRoutes())
+agent.route('/', createSupportTicketRoutes())
 
 export { chatSurfaceMessage } from './agent/chat-surface'
 export { launchQueuedChatTurn } from './agent/session-queue-turn'

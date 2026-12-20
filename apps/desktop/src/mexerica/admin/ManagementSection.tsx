@@ -10,10 +10,20 @@ import { CostTab, MeteringTab } from './MeteringTab'
 import { OverviewTab } from './OverviewTab'
 import { PeopleTab } from './PeopleTab'
 import { adminText } from './text'
+import { TicketsTab } from './TicketsTab'
 import { UsageTab } from './UsageTab'
 import { useAdminAccess } from './use-admin'
 
-const TABS = ['overview', 'usage', 'metering', 'cost', 'people', 'accounts', 'audit'] as const
+const TABS = [
+  'overview',
+  'usage',
+  'metering',
+  'cost',
+  'people',
+  'accounts',
+  'tickets',
+  'audit',
+] as const
 
 type Tab = (typeof TABS)[number]
 
@@ -24,6 +34,7 @@ const TAB_LABEL: Record<Tab, () => string> = {
   cost: () => adminText('tabCost'),
   people: () => adminText('tabPeople'),
   accounts: () => adminText('tabAccounts'),
+  tickets: () => adminText('tabTickets'),
   audit: () => adminText('tabAudit'),
 }
 
@@ -61,6 +72,7 @@ export function ManagementSection() {
         {tab === 'cost' && <CostTab month={month} onMonth={setMonth} />}
         {tab === 'people' && <PeopleTab month={month} />}
         {tab === 'accounts' && <AccountsTab />}
+        {tab === 'tickets' && <TicketsTab />}
         {tab === 'audit' && <AuditTab />}
       </div>
     </HeaderEdge>

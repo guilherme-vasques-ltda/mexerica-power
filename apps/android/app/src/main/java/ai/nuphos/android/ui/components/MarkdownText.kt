@@ -108,6 +108,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.chatui.CalloutCard
+import ai.nuphos.android.mexerica.chatui.parseCalloutBlockQuote
+import ai.nuphos.android.mexerica.chatui.ReadOnlyTaskCheckbox
+import ai.nuphos.android.mexerica.chatui.ReadOnlyTaskList
+import ai.nuphos.android.mexerica.chatui.parseTaskListBlock
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
@@ -342,7 +347,9 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
     val capCenter = with(LocalDensity.current) { (body.fontSize.value * CAP_HEIGHT / 2).sp.toDp() }
     val components = markdownComponents(
         codeFence = gapped { model -> MarkdownCodeFence(model.content, model.node, model.typography.code) { code, language, style ->
-            NuphosCodeBlock(code, language, style, codeShade, textColor)
+            if (language == ai.nuphos.android.mexerica.chatui.UiBlock.FENCE) {
+                ai.nuphos.android.mexerica.chatui.UiFence(code) { NuphosCodeBlock(code, language, style, codeShade, textColor) }
+            } else NuphosCodeBlock(code, language, style, codeShade, textColor)
         } },
         codeBlock = gapped { model -> MarkdownCodeBlock(model.content, model.node, model.typography.code) { code, language, style ->
             NuphosCodeBlock(code, language, style, codeShade, textColor)
@@ -355,12 +362,33 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
         heading6 = gapped(CurrentComponentsBridge.heading6),
         setextHeading1 = gapped(CurrentComponentsBridge.setextHeading1),
         setextHeading2 = gapped(CurrentComponentsBridge.setextHeading2),
-        blockQuote = gapped(CurrentComponentsBridge.blockQuote),
+        blockQuote = gapped { model ->
+            val raw = model.content.substring(model.node.startOffset, model.node.endOffset)
+            val callout = parseCalloutBlockQuote(raw)
+            if (callout != null) {
+                CalloutCard(callout, renderBody = { bodyText ->
+                    MarkdownText(bodyText, compact = compact, bodyStyle = bodyStyle, chips = chips)
+                })
+            } else {
+                CurrentComponentsBridge.blockQuote(model)
+            }
+        },
         paragraph = gapped(CurrentComponentsBridge.paragraph),
         orderedList = gapped { model -> NuphosList(model, ordered = true, spacing, capCenter, textColor) },
-        unorderedList = gapped { model -> NuphosList(model, ordered = false, spacing, capCenter, textColor) },
+        unorderedList = gapped { model ->
+            val raw = model.content.substring(model.node.startOffset, model.node.endOffset)
+            val taskItems = parseTaskListBlock(raw)
+            if (taskItems != null) {
+                ReadOnlyTaskList(taskItems)
+            } else {
+                NuphosList(model, ordered = false, spacing, capCenter, textColor)
+            }
+        },
         horizontalRule = gapped(CurrentComponentsBridge.horizontalRule),
-        checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) },
+        checkbox = {
+            val raw = it.content.substring(it.node.startOffset, it.node.endOffset)
+            ReadOnlyTaskCheckbox(checked = raw.contains('x', ignoreCase = true))
+        },
         table = gapped { NuphosMarkdownTable(it) },
     )
     // Each block sets its own gap above it (markdownGapBefore), so the renderer adds none of its own.

@@ -1,12 +1,13 @@
 // The vault devices a private room is wrapped for (MEP-396, contract v2):
 // read from GET /vault/devices like the rest of the app reads the vault.
-// The host device is never picked silently: either the enrolled device
-// linked to the Bot computer (computer.userId + computer.deviceId), or —
-// when that link is not determinable — exactly one other enrolled device
-// (the CLI rule). The caller shows its fingerprint, asks for confirmation
-// the first time and pins per host, recording each room it hosted
-// (private-room-host-pin.ts). One pinned host for every room: a different
-// host deviceId blocks instead of asking (captain's rule, all clients).
+// The host device is never picked silently: it is the enrolled device the
+// vault links to the Bot computer (computer.userId + computer.deviceId), the
+// same check the server makes before it creates a room. When the Bot runs on
+// this very computer that device is this one, and nobody else holds the key.
+// For another computer the caller shows its fingerprint, asks for
+// confirmation the first time and pins per host, recording each room it
+// hosted (private-room-host-pin.ts). One pinned host for every room: a
+// different host deviceId blocks instead of asking (captain's rule, all clients).
 import { fingerprint } from '../vault/crypto.ts'
 
 const record = (raw: unknown): Record<string, unknown> =>
@@ -47,7 +48,8 @@ export function parseVaultDevices(raw: unknown): VaultDeviceInfo[] {
     )
       devices.push({
         deviceId,
-        name: typeof device.name === 'string' && device.name ? device.name : deviceId,
+        // No name is shown as a plain one by the app; an id never is.
+        name: typeof device.name === 'string' ? device.name.trim() : '',
         publicKey,
         state: typeof device.state === 'string' ? device.state : 'enrolled',
         ...(typeof computer.deviceId === 'string' ? { computerDeviceId: computer.deviceId } : {}),
@@ -64,7 +66,8 @@ export type HostDevice = {
   /** Shown to the person to compare with the Bot computer's screen. */
   fingerprint: string
   publicKey: string
-  via: 'computer-link' | 'only-enrolled'
+  /** This device itself (the Bot runs on this computer), or another linked computer. */
+  via: 'this-device' | 'computer-link'
 }
 
 const asHost = (device: VaultDeviceInfo, via: HostDevice['via']): HostDevice => ({
@@ -77,29 +80,31 @@ const asHost = (device: VaultDeviceInfo, via: HostDevice['via']): HostDevice => 
 
 /**
  * The Bot computer's vault device, or null (blocked, never a silent guess):
- * the enrolled device linked to that computer (deviceId + owner) when the
- * link is determinable; else, only if the vault has exactly one other
- * enrolled device. If links are exposed but none matches this computer,
- * null too — a look-alike enrolled device is not the host.
+ * the one enrolled device linked to that computer (deviceId + owner), this
+ * one included. An enrolled device with no link, or a Bot with no computer,
+ * never hosts: the server refuses such a room, and a look-alike is no host.
  */
 export function resolveHostDevice(
   devices: VaultDeviceInfo[],
   mineId: string,
   botComputer?: { deviceId: string; userId: string },
 ): HostDevice | null {
-  const others = devices.filter((d) => d.state === 'enrolled' && d.deviceId !== mineId)
+  if (!botComputer) return null
+  const linked = devices.filter(
+    (d) =>
+      d.state === 'enrolled' &&
+      d.computerDeviceId === botComputer.deviceId &&
+      d.computerUserId === botComputer.userId,
+  )
 
-  if (botComputer) {
-    const linked = others.find(
-      (d) => d.computerDeviceId === botComputer.deviceId && d.computerUserId === botComputer.userId,
-    )
+  if (linked.length !== 1) return null
+  const [host] = linked
 
-    if (linked) return asHost(linked, 'computer-link')
-    if (others.some((d) => d.computerDeviceId !== undefined)) return null
-  }
-
-  return others.length === 1 ? asHost(others[0], 'only-enrolled') : null
+  return asHost(host, host.deviceId === mineId ? 'this-device' : 'computer-link')
 }
+
+/** This computer hosts the Bot: its own key opens the room, so there is no one else to trust. */
+export const hostIsThisDevice = (host: HostDevice) => host.via === 'this-device'
 
 export type HostPinRecord = { fingerprint: string; roomIds: string[] }
 export type HostPins = Record<string, HostPinRecord>
@@ -132,21 +137,29 @@ export function migrateHostPins(raw: unknown): HostPins {
   return {}
 }
 
+/** The host the person was shown and confirmed: its device and key fingerprint. */
+export type ConfirmedHost = { deviceId: string; fingerprint: string }
+
 /**
  * What the pins say about this host. One host device for all rooms: with
  * any pin already recorded, a different deviceId blocks (no confirmation,
  * no re-pin — a second Bot computer is a later, explicit action), and the
  * pinned host with a changed fingerprint blocks too. With no pin at all,
- * the first use asks for confirmation.
+ * the first use asks for confirmation, and the confirmation is the device
+ * and fingerprint the person was shown: it counts only for that very
+ * device and key, so a key swapped in between asks again.
  */
 export function hostPinDecision(
   pins: HostPins,
   host: HostDevice,
-  confirmed: boolean,
+  confirmed?: ConfirmedHost,
 ): 'ok' | 'needs-confirmation' | 'blocked' {
   const pinnedIds = Object.keys(pins)
 
-  if (!pinnedIds.length) return confirmed ? 'ok' : 'needs-confirmation'
+  if (!pinnedIds.length)
+    return confirmed?.deviceId === host.deviceId && confirmed.fingerprint === host.fingerprint
+      ? 'ok'
+      : 'needs-confirmation'
 
   const pin = pins[host.deviceId]
 

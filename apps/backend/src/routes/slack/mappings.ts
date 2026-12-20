@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
@@ -9,6 +10,7 @@ import { getTeamMembers, getTeamsByIds } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import {
   deleteSlackChannelMapping,
+  getAnySlackChannelMapping,
   getSlackChannelMapping,
   listSlackChannelMappings,
   upsertSlackChannelMapping,
@@ -218,16 +220,43 @@ export function registerSlackMappingRoutes(
 
     if (!teamId) throw new AppError(400, 'invalid_request', 'Valid teamId is required')
     await requireTeamAdmin(c, teamId)
-    const deleted = await deleteSlackChannelMapping(
-      normalizeSlackId(c.req.param('workspaceId'), 'workspaceId'),
-      normalizeSlackId(c.req.param('channelId'), 'channelId'),
-      teamId,
-    )
+    const workspaceId = normalizeSlackId(c.req.param('workspaceId'), 'workspaceId')
+    const channelId = normalizeSlackId(c.req.param('channelId'), 'channelId')
 
-    // A disconnected channel keeps nothing: its record and the Slack messages it held.
-    if (deleted?.externalChatId) await removeExternalChat(deleted.externalChatId)
+    // Acquire the external chat's session lock BEFORE deleting the mapping so a transient
+    // lock/DB failure leaves the mapping intact for retry instead of orphaning the chat.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const existing = await getAnySlackChannelMapping(workspaceId, channelId, teamId)
 
-    return c.json({ ok: true, deleted: deleted !== null })
+      if (!existing) return c.json({ ok: true, deleted: false })
+      if (!existing.externalChatId) {
+        const deleted = await deleteSlackChannelMapping(
+          workspaceId,
+          channelId,
+          teamId,
+          undefined,
+          null,
+        )
+
+        if (deleted) return c.json({ ok: true, deleted: true })
+        continue
+      }
+      const deleted = await removeExternalChat(existing.externalChatId, async (session) => {
+        const removed = await deleteSlackChannelMapping(
+          workspaceId,
+          channelId,
+          teamId,
+          session,
+          existing.externalChatId,
+        )
+
+        return removed !== null
+      })
+
+      if (deleted) return c.json({ ok: true, deleted: true })
+    }
+
+    return c.json({ ok: true, deleted: false })
   })
 }
 

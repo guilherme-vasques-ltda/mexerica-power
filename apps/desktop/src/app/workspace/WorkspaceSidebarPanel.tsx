@@ -5,6 +5,7 @@ import { pageLocationForTab } from '../../app/workspaceTabFactory'
 import { Sidebar } from '../../components/Sidebar'
 import { sidebarView } from '../../components/sidebar/view'
 import { useStableCallback } from '../../hooks/useStableCallback'
+import { isConnectorsPage } from '../../lib/connectorScopeCrumb'
 import { historyShortcut } from '../../lib/historyShortcut'
 import { isMac } from '../../lib/platform'
 import { reportShellRender } from '../../lib/tabSwitchLog'
@@ -160,7 +161,7 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
         repositoryNav={sidebarRepositoryNav}
         rootIntegrations={rootIntegrations}
         rootIntegrationsLoading={!accounts}
-        connectorsOpen={ws.connectorsDialog !== null}
+        connectorsOpen={isConnectorsPage(scope, active)}
         slackConnected={
           Boolean(accounts?.slackInstallation) || (accounts?.slackLinkedChannels?.count ?? 0) > 0
         }

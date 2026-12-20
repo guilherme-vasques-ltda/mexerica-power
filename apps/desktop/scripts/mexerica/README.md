@@ -26,3 +26,17 @@ O smoke exige que o Electron confirme o perfil temporário. Conecta ao renderer 
 O prazo funcional padrão é de 45 segundos, incluindo descoberta e eventuais novas tentativas. A limpeza tem limites próprios. Os códigos de saída são `0` para sucesso com limpeza concluída, `1` para falha no smoke ou limpeza e `2` para argumento, artefato incompatível ou pré-requisito ausente. `SIGHUP`, `SIGINT` e `SIGTERM` saem com `129`, `130` e `143` após tentar a limpeza. Se a desmontagem falhar, o diretório temporário fica retido. Encerramento forçado com `SIGKILL` ou desligamento pode deixar recursos temporários.
 
 `pnpm test` executa os testes simulados de CDP e do harness, incluindo uma integração com processo Node filho. A execução de pacotes reais usa o comando explícito `pnpm smoke:desktop`.
+
+# Bancada de latência do Skyberga Rápido (`skyberga-bench.mjs`)
+
+Mede localmente (sem rede) os roteiros da bancada Practice com relógio monotônico (3 aquecimentos + 20 repetições por padrão), relatando `p50` e `p95` em tabela Markdown e saída opcional em JSONL (sem gravar texto digitado ou falado).
+
+```sh
+node apps/desktop/scripts/mexerica/skyberga-bench.mjs --mode no-model --runs 20 --warmup 3
+node apps/desktop/scripts/mexerica/skyberga-bench.mjs --mode fake-model --runs 20 --warmup 3
+node apps/desktop/scripts/mexerica/skyberga-bench.mjs --fixture /caminho/para/skyberga-fixture --locale pt-BR --out baseline.jsonl
+```
+
+Os testes unitários da bancada rodam automaticamente em `pnpm test` (`skyberga-bench.test.mjs`).
+
+Para provar o motor de fundo num Mac ou num PC com Windows de verdade (12 × 7 na calculadora sem mexer no cursor nem no app da frente), use a [bancada de prova do motor](../../local-runtime/mexerica/engine-bench/README.md).

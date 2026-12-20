@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">IA deste telemóvel</string>
+    <string name="phone_runtime_notification_title">O Mexerica está rodando neste telemóvel</string>
+    <string name="phone_runtime_notification_text">Os agentes podem continuar trabalhando com o Mexerica em segundo plano.</string>
+    <string name="phone_runtime_this_phone">Este telemóvel</string>
+    <string name="phone_runtime_off">Desativado</string>
+    <string name="phone_runtime_starting">A iniciar</string>
+    <string name="phone_runtime_connecting">A ligar</string>
+    <string name="phone_runtime_online">Online</string>
+    <string name="phone_runtime_online_sign_in">On-line · entre no Codex abaixo</string>
+    <string name="phone_runtime_paused">Pausado até o Mexerica abrir</string>
+    <string name="phone_runtime_unavailable">Indisponível</string>
+    <string name="phone_runtime_unavailable_body">Esta versão do Mexerica não roda a IA no telemóvel.</string>
+    <string name="phone_runtime_failed">Não foi possível iniciar</string>
+    <string name="phone_runtime_failed_body">A IA do telemóvel parou logo depois de começar. Tente de novo.</string>
+    <string name="phone_runtime_use">Usar este telemóvel</string>
+    <string name="phone_runtime_use_body">Rode agentes neste telemóvel. Ele entra na lista dos seus computadores até você parar.</string>
+    <string name="phone_runtime_stop">Parar</string>
+</resources>

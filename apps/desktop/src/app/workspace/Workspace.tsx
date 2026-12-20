@@ -12,7 +12,6 @@ import { recordSessionVisit } from '../../lib/sessionHistory'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 
-import { ConnectorsDialog } from './ConnectorsDialog'
 import { ActivePaneSidebar } from './SidebarSlotHost'
 import { usePaletteCommand } from './usePaletteCommand'
 import { useWorkspaceController } from './useWorkspaceController'
@@ -282,7 +281,6 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
           <PortForwardBottomBar />
         </PanelErrorBoundary>
         <WorkspaceBindDialogs ws={ws} />
-        <ConnectorsDialog ws={ws} user={user} />
       </div>
       <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
       <WorkspaceSearch ws={ws} userId={user.id} shown={searchShown} onCommand={runPaletteCommand} />

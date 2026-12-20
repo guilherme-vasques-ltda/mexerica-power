@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 import { composerTextState } from '../../../lib/composerTextState'
 import { cssDurationMs } from '../../../lib/motion'
+import { useImageThumbUrls } from '../../../mexerica/image-annotation/useImageThumbUrls'
 import { useComposerAttachmentPaths } from '../../../mexerica/useComposerAttachmentPaths'
 
 import { isImageAttachmentPath } from './attachments'
@@ -36,9 +37,7 @@ export function useComposerState({
   /** The idle text, e.g. a channel's "Message #name"; offers no Tab completion. */
   placeholder?: string
 }) {
-  // One suggestion per composer mount, picked at random. Rotating it moved the
-  // sentence out from under whoever was reading it; pinning it to the first
-  // prompt turned it into furniture nobody sees after a week.
+  // One suggestion per composer mount, picked at random.
   const placeholderPool = AGENT_PLACEHOLDER_PROMPTS
   const [placeholderIndex] = useState(
     () => crypto.getRandomValues(new Uint32Array(1))[0] % placeholderPool.length,
@@ -55,6 +54,11 @@ export function useComposerState({
   // Data-URL previews for image attachments so the composer shows a thumbnail
   // instead of a generic chip. Keyed by path; loaded lazily.
   const [imageThumbs, setImageThumbs] = useState<Record<string, string>>({})
+  const { revokeThumb, replaceImageAttachment } = useImageThumbUrls({
+    filePaths,
+    setFilePaths,
+    setImageThumbs,
+  })
 
   useEffect(() => {
     const missing = filePaths.filter(
@@ -145,6 +149,7 @@ export function useComposerState({
       renumberImageRefs(ref.current, image)
       syncEmpty()
     }
+    revokeThumb(filePath)
     setFilePaths((prev) => prev.filter((path) => path !== filePath))
     setFolderPaths((prev) => {
       if (!prev.has(filePath)) return prev
@@ -288,6 +293,7 @@ export function useComposerState({
     clearEditor,
     onCompositionStart,
     removeAttachment,
+    replaceImageAttachment,
     onCompositionEnd,
     seedAlreadySeen,
   }

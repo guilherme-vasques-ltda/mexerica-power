@@ -55,6 +55,18 @@ describe('brandForModel', () => {
     expect(brandForModel(undefined)).toBeUndefined()
   })
 
+  test('a tag named inline does not open a block of people’s text', () => {
+    const bot = '<nuphos_bot_identity>\nYou are "Nuphos fan", a Bot.\n</nuphos_bot_identity>'
+
+    expect(
+      brandForModel<string>(
+        `Its identity block (\`<nuphos_bot_identity>\`) comes first.\n\nNuphos rules.\n\n${bot}`,
+      ),
+    ).toBe(
+      `Its identity block (\`<nuphos_bot_identity>\`) comes first.\n\n${BRAND_NAME} rules.\n\n${bot}`,
+    )
+  })
+
   test('leaves no product name from the origin in the base prompt', async () => {
     const { prompt } = await getSystemPrompt('en-US')
     const branded = brandForModel(prompt)

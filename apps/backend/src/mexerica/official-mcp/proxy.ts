@@ -1,0 +1,223 @@
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
+import { isBot } from '@/lib/agent/db/read-state'
+import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
+import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
+
+import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
+
+import { providerAvailable } from './availability'
+import { eraseWhere } from './connections'
+import { closeConnection } from './grants'
+import { stillMember } from './membership'
+import { checkBody } from './policy'
+import { officialMcpProvider } from './providers'
+import { officialMcpConnections, ready } from './store'
+import { accessTokenFor } from './tokens'
+
+import type { TokenDeps } from './tokens'
+import type { AgentRef } from '@/lib/agents/identity'
+import type { McpProxyFetch } from '@/lib/mcp/proxy'
+import type { Context } from 'hono'
+
+const REQUEST_HEADERS = [
+  'content-type',
+  'accept',
+  'mcp-session-id',
+  'mcp-protocol-version',
+] as const
+const RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-control'] as const
+const MAX_BODY_BYTES = 1024 * 1024
+const UPSTREAM_TIMEOUT_MS = 120_000
+
+async function readBody(req: Request): Promise<Uint8Array> {
+  const declared = Number(req.headers.get('content-length'))
+  const tooLarge = () =>
+    new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
+
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooLarge()
+  const reader = req.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined
+
+  if (!reader) return new Uint8Array(0)
+  const chunks: Uint8Array[] = []
+  let total = 0
+
+  for (;;) {
+    const { done, value } = await reader.read()
+
+    if (done) break
+    total += value.byteLength
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {})
+      throw tooLarge()
+    }
+    chunks.push(value)
+  }
+
+  return Buffer.concat(chunks, total)
+}
+
+const refused = (id: unknown) =>
+  Response.json({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    error: {
+      code: -32001,
+      message:
+        'Mexerica blocked this request: only functions classified as read-only run on this connection.',
+    },
+  })
+
+export type OfficialProxyDeps = TokenDeps & {
+  upstream?: McpProxyFetch
+  membership?: typeof getTeamMembership
+  source?: typeof credentialSourceOf
+}
+
+/**
+ * Who may use the account in this conversation: only its owner acting in their own
+ * conversation, still in the team; under a Bot, only a Bot the owner allowed on that account.
+ * Without an account id (a session set up before several accounts), the oldest account.
+ */
+async function usableConnection(
+  agent: AgentRef,
+  teamId: string,
+  providerId: string,
+  accountId: string | undefined,
+  deps: OfficialProxyDeps,
+) {
+  const owner = agent.conversationOwnerUserId ?? agent.userId
+
+  if (agent.userId !== owner) return null
+  if (!(await (deps.membership ?? getTeamMembership)(owner, teamId))) {
+    // Someone who left the team keeps nothing here: revoke at the provider and remove.
+    await eraseWhere({ teamId, userId: owner }, deps).catch(() => {})
+
+    return null
+  }
+  if (accountId !== undefined && !/^[a-f0-9]{24}$/u.test(accountId)) return null
+  const connection = await officialMcpConnections().findOne(
+    {
+      teamId,
+      userId: owner,
+      provider: providerId as never,
+      ...(accountId === undefined ? {} : { _id: new ObjectId(accountId) }),
+      status: 'active',
+    },
+    { sort: { createdAt: 1, _id: 1 } },
+  )
+
+  if (!connection) return null
+
+  // A connection made in an earlier entry in the team ended with it.
+  if (!(await stillMember(connection))) {
+    await closeConnection({ _id: connection._id }, deps.fetch).catch(() => {})
+
+    return null
+  }
+  const source = await (deps.source ?? credentialSourceOf)(agent.sessionId)
+
+  if (!source || source.userId !== owner) return null
+  const bot = isBot(source) ? source.sessionId : null
+
+  if (bot && !connection.botIds.includes(bot)) return null
+
+  return { connection, bot }
+}
+
+/**
+ * The conversation's door to one official MCP server: every request is authorized again here
+ * (owner, team, Bot, method and tool), the bearer is added only on the server, and the dial is
+ * DNS-pinned to the provider's fixed address with redirects refused.
+ */
+export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
+  const upstream = deps.upstream ?? pinnedFetch
+
+  return async (
+    c: Context<{ Variables: { agent: AgentRef; teamId: string } }>,
+  ): Promise<Response> => {
+    const provider = officialMcpProvider(c.req.param('provider') ?? '')
+
+    if (!provider || !providerAvailable(provider, config.mexericaOfficialMcp)) {
+      throw new AppError(404, 'official_mcp_unavailable', 'This connector is not available')
+    }
+    const method = c.req.method.toUpperCase()
+
+    if (method !== 'POST' && method !== 'DELETE') {
+      return new Response(null, { status: 405, headers: { Allow: 'POST, DELETE' } })
+    }
+    await ready()
+    const teamId = c.get('teamId')
+    const usable = await usableConnection(
+      c.get('agent'),
+      teamId,
+      provider.id,
+      c.req.param('connection'),
+      deps,
+    )
+
+    if (!usable) {
+      throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
+    }
+    const body = method === 'POST' ? await readBody(c.req.raw) : undefined
+
+    if (body) {
+      const check = checkBody(provider, body)
+
+      if (!check.allowed) return refused(check.id)
+      if (check.calls > 0 && usable.bot) {
+        await enforceConfiguredConnectionPolicy(
+          { teamId, botId: usable.bot, connection: `official-mcp:${provider.id}` },
+          { effects: ['read'], verified: true },
+        )
+      }
+    }
+    const headers = new Headers()
+
+    for (const name of REQUEST_HEADERS) {
+      const value = c.req.header(name)
+
+      if (value) headers.set(name, value)
+    }
+    headers.set('authorization', `Bearer ${await accessTokenFor(usable.connection._id, deps)}`)
+    let response: Response
+
+    try {
+      response = await upstream(provider.resource, {
+        method,
+        headers,
+        body,
+        signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+      })
+    } catch (error) {
+      if (error instanceof OutboundBlockedError) {
+        throw new AppError(error.status, 'outbound_blocked', error.message)
+      }
+      throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
+    }
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel().catch(() => {})
+      throw new AppError(502, 'upstream_redirect_blocked', 'Remote MCP server returned a redirect.')
+    }
+    if (response.status === 401) {
+      await response.body?.cancel().catch(() => {})
+      throw new AppError(
+        409,
+        'official_mcp_reconnect',
+        'Sign in again to keep using this connection',
+      )
+    }
+    const out = new Headers()
+
+    for (const name of RESPONSE_HEADERS) {
+      const value = response.headers.get(name)
+
+      if (value) out.set(name, value)
+    }
+
+    return new Response(response.body, { status: response.status, headers: out })
+  }
+}

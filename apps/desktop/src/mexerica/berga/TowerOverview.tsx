@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
@@ -58,7 +58,7 @@ function Section({
   )
 }
 
-function ProposalCard({
+export function ProposalCard({
   proposal,
   teamId,
   refresh,
@@ -138,7 +138,7 @@ function ProposalCard({
             'The Bot is created with no connections. You choose what it may reach later, in its settings.',
           )}
           confirmLabel={t('Create Bot')}
-          icon={<Sparkles className="h-4 w-4" strokeWidth={2} />}
+          icon={<UserPlus className="h-4 w-4" strokeWidth={2} aria-hidden />}
           onConfirm={() => send(true)}
           onClose={() => setConfirm(false)}
         />
@@ -190,11 +190,13 @@ function BotCard({
   teamId,
   userId,
   onShowWork,
+  onOpenSession,
 }: {
   bot: BergaBot
   teamId: string
   userId: string
   onShowWork: (botId: string) => void
+  onOpenSession: (sessionId: string) => void
 }) {
   const [routing, setRouting] = useState(false)
   const teammate = isTeammateBot(bot)
@@ -214,6 +216,11 @@ function BotCard({
       <BotPlace bot={bot} teammate={teammate} />
       <Capabilities capabilities={bot.capabilities} />
       <div className="mt-2 flex flex-wrap gap-2">
+        {!teammate && bot.meetingJoin?.chat && (
+          <Button size="xs" variant="secondary" onClick={() => onOpenSession(bot.botId)}>
+            {t('Meetings')}: {t('Open chat')}
+          </Button>
+        )}
         <Button size="xs" variant="secondary" onClick={() => onShowWork(bot.botId)}>
           {t('Show its work')}
         </Button>
@@ -276,6 +283,7 @@ export function TowerOverview(props: Props) {
                 teamId={props.teamId}
                 userId={props.userId}
                 onShowWork={props.onShowWork}
+                onOpenSession={props.onOpenSession}
               />
             ))}
           </ul>

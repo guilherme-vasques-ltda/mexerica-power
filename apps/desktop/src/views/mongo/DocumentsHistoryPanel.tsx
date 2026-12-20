@@ -23,7 +23,7 @@ export function DocumentsHistoryPanel({
   onLoadEntry: (event: DatabaseQueryAudit) => void
 }) {
   return (
-    <div className="absolute inset-y-0 right-0 z-30 flex w-[430px] flex-col border-l border-line-control bg-surface-canvas shadow-2xl">
+    <div className="absolute inset-y-0 right-0 z-30 flex w-[430px] flex-col border-l border-line-control bg-surface-canvas [box-shadow:var(--surface-shadow-raised)]">
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line-control px-3">
         <div>
           <div className="text-[12px] font-medium text-main">{t('Query history')}</div>

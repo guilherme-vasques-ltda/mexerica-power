@@ -1,4 +1,4 @@
-import { divertConnectorsPage } from './connectorsDialog.ts'
+import { divertConnectorsPage, openConnectorsRequest } from './connectorsDialog.ts'
 import { finalizeWorkspaceState } from './workspaceNormalize.ts'
 import {
   MAIN_PAGE_BUCKET_KEY,
@@ -279,7 +279,10 @@ export function workspaceReducer(
   action: WorkspaceAction,
   deps: WorkspaceStoreDeps,
 ): WorkspaceState {
-  const next = divertConnectorsPage(state, applyAction(state, action, deps))
+  const next = openConnectorsRequest(
+    divertConnectorsPage(state, applyAction(state, action, deps)),
+    (base, teamId, updater) => openMainPage(base, teamId, deps, updater),
+  )
 
   if (next === state) return state
 

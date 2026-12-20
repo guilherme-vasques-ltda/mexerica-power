@@ -18,6 +18,11 @@ enum VoiceKeysRead {
     var keys: [VoiceKey]? { if case .read(let keys) = self { keys } else { nil } }
 }
 
+/// A block of the Voice screen a key can serve.
+enum VoiceUse: Equatable, Sendable {
+    case dictation, botVoice, liveConversation, transcription
+}
+
 /// A saved voice key as the server shows it: never the key, only its last four characters.
 struct VoiceKey: Equatable, Sendable, Identifiable {
     let provider: String
@@ -78,6 +83,18 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
 
     static func parseOne(_ data: Data, providers: [String] = VoiceCapabilities.providers) -> VoiceKey? {
         parse(((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["key"], providers: providers)
+    }
+
+    /// The blocks of the Voice screen a provider's key serves on this server, in screen order.
+    static func uses(of provider: String, in voice: VoiceCapabilities) -> [VoiceUse] {
+        [voice.stt.contains(provider) ? .dictation : nil,
+         voice.tts.contains(provider) ? .botVoice : nil,
+         voice.relay?.providers.contains(provider) == true ? .liveConversation : nil].compactMap { $0 }
+    }
+
+    /// Whether the person has a key for this provider that works, so the option is paid with it.
+    static func works(_ provider: String, in keys: [VoiceKey]) -> Bool {
+        keys.contains { $0.provider == provider && $0.working }
     }
 
     /// How each provider is named and where a person gets a key. ElevenLabs fits here as a fourth.

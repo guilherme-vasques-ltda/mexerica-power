@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the registry lists one entry per Mexerica collection */
 // Mexerica collections: team ZIP import/export and team or account deletion (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
@@ -11,23 +12,31 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
+import { eraseGoogleRevocations } from '../google-direct-revocations'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { CALENDAR_TEAM_DATA } from './calendly-data'
+import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
+import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
+import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { LINEAR_TEAM_DATA } from './linear-data'
+import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MEMORY_DATA } from './memory-data'
+import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
+import { OTTO_TEAM_DATA } from './otto-data'
+import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
-  escape,
   noRevocationLeft,
-  prefix,
-  pullNames,
   sameTeam,
   signInErasers,
   sweepErasedAccounts,
@@ -37,6 +46,7 @@ import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+import { X_BOT_TEAM_DATA } from './x-bot-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 import type { ClientSession } from 'mongodb'
@@ -73,27 +83,19 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ...PERSONAL_WORK_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
-  {
-    collection: 'mexerica_connection_names',
-    holds: 'The names people give their connections',
-    exported: false,
-    why: 'Each name belongs to a connection, and connections are not migrated',
-    eraseTeam: async (teamId) => {
-      await collection('mexerica_connection_names').deleteMany({
-        _id: { $in: [teamPrefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`, 'i')] },
-      })
-      // A person's own names list holds the names of their connections in every team.
-      await pullNames(teamPrefix(`team:${teamId}:`))
-    },
-    eraseAccount: (userId) =>
-      collection('mexerica_connection_names').deleteMany({
-        _id: prefix(`personal:${userId}:`),
-      }),
-  },
+  ...BOT_DISPATCH_TEAM_DATA,
+  ...OFFICIAL_MCP_TEAM_DATA,
+  ...CALENDAR_TEAM_DATA,
+  ...OTTO_TEAM_DATA,
+  ...LINEAR_TEAM_DATA,
+  ...CONNECTION_NAMES_TEAM_DATA,
+  ...MCP_ICONS_TEAM_DATA,
+  ...CHAT_PREVIEW_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
@@ -130,6 +132,15 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     // A revocation the provider has not confirmed holds the receipt, failed ones included.
     eraseTeam: (teamId) => noRevocationLeft({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => noRevocationLeft({ userId: sameTeam(userId) }),
+  },
+  {
+    collection: 'mexerica_google_revocations',
+    holds:
+      'Sealed Google tokens still to revoke after a team replaced or removed its own Google OAuth client',
+    exported: false,
+    why: 'Work in progress against another service',
+    eraseTeam: (teamId) => eraseGoogleRevocations({ teamId }),
+    eraseAccount: (userId) => eraseGoogleRevocations({ userId }),
   },
   {
     collection: 'mexerica_composio_departures',
@@ -262,14 +273,9 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
       collection('mexerica_composio_setup_requests').deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => collection('mexerica_composio_setup_requests').deleteMany({ userId }),
   },
-  {
-    collection: 'mexerica_composio_generic_key_configs',
-    holds: `Which ${PLUGINS_BRAND_NAME} key setup this server uses for each service`,
-    exported: false,
-    why: 'A setting of this server, not of a team',
-    keptBecause: "It holds only a service name and the server's own setup id",
-  },
+  ...COMPOSIO_SERVER_DATA,
   ...VOICE_TEAM_DATA,
+  ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
   ...MEMORY_DATA,

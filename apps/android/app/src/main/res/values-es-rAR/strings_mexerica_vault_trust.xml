@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Sin confirmar en este dispositivo</string>
+    <string name="vault_confirm">Confirmar</string>
+    <string name="vault_confirm_title">Confirmar %1$s</string>
+    <string name="vault_confirm_body">Abrí la Bóveda en %1$s y revisá que muestra este mismo código:\n\n%2$s\n\nConfirma solo si coinciden: desde entonces, lo que guardes aquí también se podrá abrir allí.</string>
+    <string name="vault_confirm_match">Coinciden</string>
+    <string name="vault_remove_elsewhere">Tus otros dispositivos dejan de confiar en él al abrir la Bóveda. Si se perdió o lo robaron, cierra también su sesión.</string>
+    <string name="vault_removed_session_ended">%1$s salió de la Bóveda y de tu cuenta. Si sigue conectado de otra forma, desconéctalo en Dispositivos con sesión iniciada.</string>
+    <string name="vault_removed_session_kept">%1$s salió de la Bóveda, pero su acceso no se cerró. Si se perdió o lo robaron, cierra su acceso en Dispositivos con sesión iniciada.</string>
+    <string name="vault_removed_this_device">Este dispositivo salió de la Bóveda. Seguís con la sesión iniciada en esta cuenta.</string>
+    <string name="vault_error_approver_required">Hazlo desde otro dispositivo que ya esté en tu Bóveda</string>
+    <string name="vault_error_proof_failed">No se pudo confirmar este dispositivo; inténtalo de nuevo</string>
+    <string name="vault_error_proof_limit">Demasiados intentos; inténtalo de nuevo en unos minutos</string>
+    <string name="vault_error_last_enrolled">Es el último dispositivo de tu Bóveda; se queda</string>
+    <string name="vault_error_session_required">Iniciá sesión en este dispositivo para hacerlo</string>
+</resources>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { formatElapsed } from '../../components/agent/panel/voiceDictation'
 import { t } from '../../i18n'
+import { installFailureReason, setupErrorText } from '../../mexerica/runtime-login/setupErrors'
 import { agentProvider } from '../../types/runtime'
 
 import { timeLeft } from './runtimeLogin'
@@ -146,8 +147,11 @@ export function SetupSteps({
 
   let broke: Phase | null = null
 
+  const installReason = installFailureReason(login?.error)
+
   if (failed) broke = phase === 'start' ? 'start' : 'signin'
-  if (broke === 'signin' && track.since.install && !track.asked) broke = 'install'
+  if (broke === 'signin' && ((track.since.install && !track.asked) || installReason))
+    broke = 'install'
 
   const status = (step: Phase): Status => {
     const at = PHASES.indexOf(step)
@@ -159,7 +163,7 @@ export function SetupSteps({
 
     return 'active'
   }
-  const reason = login?.error ?? error ?? t('Sign-in was cancelled.')
+  const reason = setupErrorText(login?.error, name) ?? error ?? t('Sign-in was cancelled.')
 
   const title: Record<Phase, Record<Status, string>> = {
     start: {
@@ -184,7 +188,7 @@ export function SetupSteps({
 
   const body = (step: Phase, current: Status, ms: number): ReactNode => {
     if (current === 'failed' && step === 'install')
-      return <InstallFailed instance={instance} error={reason} />
+      return <InstallFailed instance={instance} error={installReason ?? reason} />
     if (current === 'failed' && step === 'signin' && failure) return <>{failure.body}</>
     if (current === 'failed')
       return <p className="mt-1 text-[13px] leading-5 text-error">{reason}</p>

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mexerica_reply_file_unavailable">ไม่มีไฟล์</string>
+    <string name="mexerica_mfa_verifying">กำลังตรวจสอบ…</string>
+    <string name="mexerica_mfa_use_authenticator">ใช้แอปยืนยันตัวตน</string>
+    <string name="mexerica_mfa_use_recovery">ใช้รหัสกู้คืน</string>
+    <string name="mexerica_mfa_confirm_title">ยืนยันว่าเป็นคุณ</string>
+    <string name="mexerica_mfa_confirm_body">ป้อนรหัสจากแอปยืนยันตัวตนเพื่อดำเนินการต่อ</string>
+    <string name="mexerica_mfa_continue">ดำเนินการต่อ</string>
     <string name="mexerica_github_account_organization">องค์กร</string>
     <string name="mexerica_github_account_user">ผู้ใช้</string>
 </resources>

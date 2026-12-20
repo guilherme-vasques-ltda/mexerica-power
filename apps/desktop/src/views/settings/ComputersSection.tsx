@@ -19,7 +19,7 @@ export function ComputersSection({ team }: { team: AtlasTeam | undefined }) {
 
   return (
     <SettingsPageFrame
-      title={t('Computers')}
+      title={t('Computers & runtimes')}
       filter={filter}
       onFilterChange={setFilter}
       // The search filters the runtimes listed below the computers; a count beside it read as

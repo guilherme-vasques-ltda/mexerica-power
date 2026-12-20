@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   createTrigger,
   deleteTrigger,
@@ -63,6 +64,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
         triggerType: body.triggerType as TriggerType,
         ...(typeof body.cronExpression === 'string' ? { cronExpression: body.cronExpression } : {}),
         ...(typeof body.timeZone === 'string' ? { timeZone: body.timeZone } : {}),
+        ...(body.precheck !== undefined ? { precheck: body.precheck } : {}),
         ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),
         messageTemplate: body.messageTemplate,
         ...(typeof body.expiresAt === 'string' ? { expiresAt: new Date(body.expiresAt) } : {}),
@@ -72,6 +74,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
           : {}),
         ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
         ...(body.composio !== undefined ? { composio: body.composio } : {}),
+        ...(body.scheduledGate !== undefined ? { scheduledGate: body.scheduledGate } : {}),
       },
       {
         ...actor,
@@ -124,6 +127,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),
       ...(typeof body.cronExpression === 'string' ? { cronExpression: body.cronExpression } : {}),
       ...(typeof body.timeZone === 'string' ? { timeZone: body.timeZone } : {}),
+      ...(body.precheck !== undefined ? { precheck: body.precheck } : {}),
       ...(typeof body.minIntervalSeconds === 'number'
         ? { minIntervalSeconds: body.minIntervalSeconds }
         : {}),
@@ -132,6 +136,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(typeof expiresAt === 'string' ? { expiresAt: new Date(expiresAt) } : {}),
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
       ...(body.composioConfig !== undefined ? { composioConfig: body.composioConfig } : {}),
+      ...(body.scheduledGate !== undefined ? { scheduledGate: body.scheduledGate } : {}),
     })
 
     return c.json(updated)

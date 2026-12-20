@@ -252,6 +252,18 @@
         "readelf": "root/usr/bin/readelf"
       }
     },
+    "ffmpeg": {
+      "version": "7.1",
+      "kind": "apt",
+      "apt": ["ffmpeg"],
+      "env": {
+        "LD_LIBRARY_PATH": "{root}/usr/lib/{triplet}:{root}/usr/lib/{triplet}/blas:{root}/usr/lib/{triplet}/lapack:{root}/usr/lib/{triplet}/pulseaudio"
+      },
+      "commands": {
+        "ffmpeg": "root/usr/bin/ffmpeg",
+        "ffprobe": "root/usr/bin/ffprobe"
+      }
+    },
     "grok": {
       "version": "1.0.46",
       "kind": "binary",
