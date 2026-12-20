@@ -8,7 +8,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTriggerScheduler } from '@/lib/test/doubles/trigger-scheduler'
 
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
 
 const OWNER = new ObjectId().toHexString()
 const VIEWER = new ObjectId().toHexString()
@@ -76,7 +76,7 @@ useTriggerScheduler({
 
 const { registerTriggerItemRoutes } = await import('./items')
 
-const app = new Hono<{ Variables: AuthVariables }>()
+const app = new Hono<{ Variables: AuthVariables & Partial<Pick<TeamAuthVariables, 'teamId'>> }>()
 
 app.use(async (c, next) => {
   c.set('userId', requestUser)
@@ -89,7 +89,10 @@ app.onError((err, c) =>
     ? c.json({ error: err.message, code: err.code }, err.status)
     : c.json({ error: err.message }, 500),
 )
-registerTriggerItemRoutes(app)
+const routes = new Hono<{ Variables: AuthVariables }>()
+
+registerTriggerItemRoutes(routes)
+app.route('/', routes)
 
 const patch = (body: Record<string, unknown>) =>
   app.request(`/${triggerId.toHexString()}`, {
