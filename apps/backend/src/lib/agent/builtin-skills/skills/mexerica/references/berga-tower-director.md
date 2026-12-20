@@ -38,7 +38,7 @@ Extends Stalled Tasks. Modes: **Off**, **Just tell me** (`learning`, **default**
 
 ## Guide for Choosing an AI
 In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only when the server offers it), you tell Berga in plain words which AI to pick for each kind of work when it hands tasks to Bots — for example a lower-cost model for quick research and the strongest model for important reviews.
-- **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; it comes first when it differs from the team guide). Each starts from a translated default and has **Restore default**.
+- **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; when you write one, it applies instead of the team guide). The team guide starts from a translated default with **Restore default**; your guide starts empty, and **Use the team's** removes it.
 - **Only a preference:** Berga reads the guides as plain data when it delegates. They never turn on a Bot or a model that is off, never grant access, and a model that is off stays refused.
 - **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
 

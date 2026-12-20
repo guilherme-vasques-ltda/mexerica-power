@@ -13,7 +13,7 @@ import type { DirectorLimitGuard, DirectorView } from './director-types'
 import type { DirectorChange } from './useDirectorWrites'
 
 /** An editable text with its save and its way back to the server's default (`null`). */
-export function EditableText({
+function EditableText({
   id,
   label,
   value,
@@ -21,7 +21,6 @@ export function EditableText({
   max,
   rows,
   busy,
-  resetLabel,
   onSave,
 }: {
   id: string
@@ -31,7 +30,6 @@ export function EditableText({
   max: number
   rows: number
   busy: boolean
-  resetLabel?: string
   onSave: (value: string | null) => void
 }) {
   const [draft, setDraft] = useState(value)
@@ -64,7 +62,7 @@ export function EditableText({
           {t('Save')}
         </Button>
         <Button size="xs" variant="ghost" disabled={busy || isDefault} onClick={() => onSave(null)}>
-          {resetLabel ?? t('Back to default')}
+          {t('Back to default')}
         </Button>
         <span className="ml-auto text-[11px] tabular-nums text-tertiary">
           {draft.length}/{max}

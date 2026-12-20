@@ -4,72 +4,29 @@ import { useState } from 'react'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { AdminOnlyHint, LoadFailed, SectionHeader } from '../../views/settings/shared'
-import { EditableText } from '../berga/director/DirectorTexts'
+import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { delegationGuideKey, readDelegationGuide, saveDelegationGuide } from './client'
-import { defaultGuide } from './defaultGuide'
+import { GuideBlock } from './GuideBlock'
 
-import type { DelegationGuideView, GuideScope } from './contract'
+import type { GuideScope } from './contract'
 
-function GuideBlock({
-  teamId,
-  scope,
-  view,
-  busy,
-  onSave,
-}: {
-  teamId: string
-  scope: GuideScope
-  view: DelegationGuideView
-  busy: boolean
-  onSave: (scope: GuideScope, text: string | null) => void
-}) {
-  const saved = view[scope]
-  const text = saved?.text ?? defaultGuide()
-  const team = scope === 'team'
-  const label = team ? t('Team guide') : t('Your guide')
-  const id = `delegation-guide-${scope}`
+const SKELETON = 'animate-pulse rounded bg-surface-muted motion-reduce:animate-none'
 
+/** The two guides' shape while they load, so the page does not jump. */
+function GuideSkeleton() {
   return (
-    <section className="space-y-2 rounded-lg border border-line-control bg-surface p-4">
-      <p className="text-[12px] text-secondary">
-        {team
-          ? t('Applies to everyone on the team.')
-          : t('Only for you. It comes first when it differs from the team guide.')}
-      </p>
-      {team && !view.canEditTeam ? (
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <h3 id={id} className="min-w-0 flex-1 text-[12.5px] font-semibold text-primary">
-              {label}
-            </h3>
-            {!saved && <span className="text-[11px] text-tertiary">{t('Default')}</span>}
-          </div>
-          <p
-            aria-labelledby={id}
-            className="whitespace-pre-wrap rounded-md bg-surface-sunken px-3 py-2 text-[12.5px] text-main"
-          >
-            {text}
-          </p>
-          <AdminOnlyHint teamId={teamId} />
+    <div aria-busy="true" aria-label={t('Loading…')} className="space-y-4">
+      {[0, 1].map((i) => (
+        <div key={i} className="space-y-2 rounded-lg border border-line-control bg-surface p-4">
+          <div className={`h-3.5 w-28 ${SKELETON}`} />
+          <div className={`h-3 w-64 ${SKELETON}`} />
+          <div className={`h-28 w-full ${SKELETON}`} />
+          <div className={`h-6 w-40 ${SKELETON}`} />
         </div>
-      ) : (
-        <EditableText
-          key={`${scope}-${saved?.updatedAt ?? 'default'}`}
-          id={id}
-          label={label}
-          value={text}
-          isDefault={!saved}
-          max={view.maxLength}
-          rows={6}
-          busy={busy}
-          resetLabel={t('Restore default')}
-          onSave={(value) => onSave(scope, value)}
-        />
-      )}
-    </section>
+      ))}
+    </div>
   )
 }
 
@@ -91,7 +48,13 @@ export function DelegationGuidePage({
     setBusy(true)
     try {
       queryClient.setQueryData(key, await saveDelegationGuide(teamId, scope, text))
-      toast.success(text === null ? t('Default guide restored') : t('Guide saved'))
+      toast.success(
+        text !== null
+          ? t('Guide saved')
+          : scope === 'team'
+            ? t('Default guide restored')
+            : t('The team guide applies again'),
+      )
     } catch (cause) {
       toast.apiError(t('Could not save the guide'), cause, {
         fallback: t('Try again in a moment.'),
@@ -100,9 +63,20 @@ export function DelegationGuidePage({
       setBusy(false)
     }
   }
+  const block = (scope: GuideScope) =>
+    guide.data && (
+      <GuideBlock
+        key={`${scope}-${guide.data[scope]?.updatedAt ?? 'none'}`}
+        teamId={teamId}
+        scope={scope}
+        view={guide.data}
+        busy={busy}
+        onSave={(which, text) => void save(which, text)}
+      />
+    )
 
   return (
-    <div className="space-y-5" data-testid="delegation-guide-page">
+    <div className="max-w-prose space-y-5" data-testid="delegation-guide-page">
       <PageCrumbs
         home={t('AI for Bots')}
         onHome={onBack}
@@ -114,26 +88,14 @@ export function DelegationGuidePage({
           'Tell Berga in your own words which AI to use for each kind of work when it hands tasks to your Bots. It is only a preference: it never turns on a Bot or a model that is off.',
         )}
       />
-      {guide.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
+      {guide.isPending && <GuideSkeleton />}
       {guide.isError && (
         <LoadFailed message={t('Could not load the guide.')} onRetry={() => void guide.refetch()} />
       )}
       {guide.data && (
         <div className="space-y-4">
-          <GuideBlock
-            teamId={teamId}
-            scope="personal"
-            view={guide.data}
-            busy={busy}
-            onSave={(which, text) => void save(which, text)}
-          />
-          <GuideBlock
-            teamId={teamId}
-            scope="team"
-            view={guide.data}
-            busy={busy}
-            onSave={(which, text) => void save(which, text)}
-          />
+          {block('personal')}
+          {block('team')}
         </div>
       )}
     </div>
