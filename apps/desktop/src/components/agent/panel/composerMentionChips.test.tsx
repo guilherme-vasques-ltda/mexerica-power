@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 
+import { mentionedModelHint, MODEL_HINT_ATTR, modelChip } from '../../../mexerica/mention/modelHint'
 import {
   claimComposerDrafts,
   clearComposerDrafts,
@@ -176,4 +177,49 @@ test('draft restoration preserves distinct IDs for teammates sharing a display n
   assert.deepEqual(mentionedChips(restoredPlain), repeatedOrder)
   assert.equal(restoredPlain.querySelectorAll('[data-mention-user-id]').length, 3)
   clearComposerDrafts(fakeStorage)
+})
+
+test('a model chip reads as @Name, keeps its model in data and removes as one node', () => {
+  const editor = dom.document.createElement('div') as unknown as HTMLDivElement
+  const chip = optionChip(
+    {
+      kind: 'model',
+      model: {
+        value: 'anthropic/claude-sonnet-5',
+        label: 'Claude Sonnet 5',
+        provider: 'Anthropic',
+        runtimeId: 'rt-1',
+      },
+    },
+    'team',
+  )
+
+  assert.equal(chip.textContent, '@Claude Sonnet 5')
+  assert.equal(chip.getAttribute(MODEL_HINT_ATTR), 'anthropic/claude-sonnet-5')
+  editor.replaceChildren(document.createTextNode('Use '), chip, document.createTextNode(' '))
+  assert.equal(readEditorText(editor), 'Use @Claude Sonnet 5 ')
+  assert.deepEqual(mentionedModelHint(editor, 'Use @Claude Sonnet 5 '), {
+    model: 'anthropic/claude-sonnet-5',
+    label: 'Claude Sonnet 5',
+    runtimeId: 'rt-1',
+  })
+  assert.equal(mentionedModelHint(editor, 'Use another model '), undefined)
+  assert.deepEqual(mentionedMembers(editor), [])
+
+  // Backspace removes the contentEditable=false chip in one step.
+  chip.remove()
+  assert.equal(readEditorText(editor), 'Use  ')
+  assert.equal(mentionedModelHint(editor), undefined)
+})
+
+test('a model chip has no runtime or engine word in its visible text', () => {
+  const chip = modelChip({
+    value: 'anthropic/claude-sonnet-5',
+    label: 'Claude Sonnet 5',
+    provider: 'Anthropic',
+    runtimeId: 'rt-1',
+  })
+
+  assert.equal(chip.textContent, '@Claude Sonnet 5')
+  assert.doesNotMatch(chip.textContent ?? '', /runtime|engine/i)
 })

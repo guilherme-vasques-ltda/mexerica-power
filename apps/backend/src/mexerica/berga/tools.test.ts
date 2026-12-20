@@ -59,6 +59,8 @@ test('with full access off, the coordinator MCP offers and handles the thirteen 
     'loop_schedule',
     'mexerica_docs',
     'request_user_decision',
+    'workflow_stage_report',
+    'workflow_start',
   ]
   const own = new Set([...Object.keys(PERSONAL_AREA_TOOLS), 'save_memory', 'memory_get'])
   const handled = Object.keys(tools).sort((a, b) => a.localeCompare(b))

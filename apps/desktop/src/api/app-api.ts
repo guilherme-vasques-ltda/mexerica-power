@@ -2,6 +2,10 @@
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 
 import { teamConnectionApi } from '../mexerica/composio/team-api.ts'
+import {
+  readGithubAccountRules,
+  writeGithubAccountRules,
+} from '../mexerica/github-account-rules/contract.ts'
 
 import type { MapPatch, MapContents } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
@@ -45,6 +49,19 @@ export const appApi = {
   appAskMacPermission: (permission: MacPermission) => window.api.appAskMacPermission(permission),
   appRevealMacApp: () => window.api.appRevealMacApp(),
   appRelaunch: () => window.api.appRelaunch(),
+  windowCaptureGetState: () =>
+    window.api?.windowCaptureGetState?.() ?? Promise.resolve({ enabled: true }),
+  windowCaptureSetEnabled: (enabled: boolean) =>
+    window.api?.windowCaptureSetEnabled?.(enabled) ?? Promise.resolve({ enabled }),
+  windowCaptureStart: () =>
+    window.api?.windowCaptureStart?.() ?? Promise.resolve({ ok: false, picker: false }),
+  windowCaptureList: () =>
+    window.api?.windowCaptureList?.() ?? Promise.resolve({ ok: false, reason: 'failed' as const }),
+  windowCaptureCapture: (id: string) =>
+    window.api?.windowCaptureCapture?.(id) ??
+    Promise.resolve({ ok: false, reason: 'failed' as const }),
+  windowCaptureRequestPermission: () =>
+    window.api?.windowCaptureRequestPermission?.() ?? Promise.resolve({ ok: false }),
   atlasListPersonalCredentials: () => window.api.atlasListPersonalCredentials(),
   atlasGmailAccounts: (teamId: string, botId?: string) =>
     window.api.atlasGmailAccounts(teamId, botId),
@@ -78,6 +95,8 @@ export const appApi = {
   atlasConnectionNames: (target: ConnectionNameTarget) => window.api.atlasConnectionNames(target),
   atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
     window.api.atlasRenameConnection(target, change),
+  atlasGithubAccountRules: readGithubAccountRules,
+  atlasWriteGithubAccountRules: writeGithubAccountRules,
   mexericaQueueCapabilities: () => window.api.mexericaQueueCapabilities(),
   mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
     window.api.mexericaReorderQueue(sessionId, ids, teamId),

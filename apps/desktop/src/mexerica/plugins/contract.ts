@@ -27,7 +27,7 @@ export type Destination = {
   target: Target
   detail: string // verified account or project description
   grants: Record<string, Grant> // botId -> access, omit = no access
-  actions: ('followUp' | 'stop')[]
+  actions: ('followUp' | 'stop' | 'steer')[]
   overview?: string[] // botIds that may read everything running in the project
   mexericaProjectId?: string // the Mexerica project its work shows in (Projects area)
 }

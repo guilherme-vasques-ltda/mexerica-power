@@ -4,9 +4,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { GATE_POLL_MS } from './policy'
+import { GATE_POLL_MS, MAX_OPEN_RUNS_PER_WORKFLOW } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import {
   canDecideOnRun,
@@ -25,6 +26,7 @@ import type { StageDef } from './policy'
 const teamA = new ObjectId().toHexString()
 const teamB = new ObjectId().toHexString()
 const projectA = 'project-a'
+const sessionA = `wf-${teamA}`
 const userA = new ObjectId().toHexString()
 const userB = new ObjectId().toHexString()
 const T0 = new Date('2026-12-20T12:00:00.000Z')
@@ -47,7 +49,13 @@ const approval = (key: string): StageDef => ({
 })
 
 const create = (stages: StageDef[], extra: Record<string, unknown> = {}) =>
-  createWorkflow(teamA, projectA, userA, { name: 'Test workflow', stages, ...extra }, T0)
+  createWorkflow(
+    teamA,
+    projectA,
+    userA,
+    { name: 'Test workflow', sessionId: sessionA, stages, ...extra },
+    T0,
+  )
 
 const start = (workflowId: string, queuedAt = T0) =>
   startRun({ teamId: teamA, projectId: projectA, workflowId, startedBy: userA }, queuedAt)
@@ -66,6 +74,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
   beforeAll(async () => {
     await connectDb()
     await setupWorkflowIndexes()
+    await agentConversations().deleteMany({ sessionId: sessionA })
+    await agentConversations().insertOne({
+      sessionId: sessionA,
+      teamId: teamA,
+      userId: userA,
+      mexericaProjectId: projectA,
+      title: 'workflow',
+      firstMessage: 'hi',
+      messageCount: 0,
+      createdAt: T0,
+      lastActiveAt: T0,
+    } as never)
   })
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
@@ -75,8 +95,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
   afterAll(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
+    await agentConversations().deleteMany({ sessionId: sessionA })
     resetStageRunners()
     await closeDb()
+  })
+
+  test('creating a workflow requires a conversation of this project owned by its creator', async () => {
+    const base = { name: 'Bad session', stages: [agent('step')] }
+
+    expect(
+      (await errorOf(createWorkflow(teamA, projectA, userA, { ...base, sessionId: 'missing' }, T0)))
+        ?.code,
+    ).toBe('invalid_session')
+    expect(
+      (await errorOf(createWorkflow(teamA, projectA, userB, { ...base, sessionId: sessionA }, T0)))
+        ?.code,
+    ).toBe('invalid_session')
   })
 
   test('restart: a reloaded run resumes at stage 2 without re-executing stage 1', async () => {
@@ -152,6 +186,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
 
     expect(running.map((row) => row._id.toHexString())).toEqual([started[1]!, started[2]!])
     expect(queued.map((row) => row._id.toHexString())).toEqual([started[3]!, started[4]!])
+  })
+
+  test('forty parallel starts keep exactly twenty open runs and reject the rest', async () => {
+    const definition = await create([agent('step')])
+    const workflowId = definition._id.toHexString()
+    const results = await Promise.allSettled(
+      Array.from({ length: 40 }, (_, index) => start(workflowId, later(index))),
+    )
+    const started = results.flatMap((result) =>
+      result.status === 'fulfilled' ? [result.value] : [],
+    )
+    const rejected = results.flatMap((result) =>
+      result.status === 'rejected' ? [result.reason as { status?: number; code?: string }] : [],
+    )
+
+    expect(started).toHaveLength(MAX_OPEN_RUNS_PER_WORKFLOW)
+    expect(rejected).toHaveLength(40 - MAX_OPEN_RUNS_PER_WORKFLOW)
+    for (const error of rejected)
+      expect(error).toMatchObject({ status: 409, code: 'too_many_runs' })
+    const rows = await workflowRuns().find({ workflowId: definition._id }).toArray()
+
+    expect(rows).toHaveLength(MAX_OPEN_RUNS_PER_WORKFLOW)
+    expect(rows.map((row) => row.openSlot).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual(
+      Array.from({ length: MAX_OPEN_RUNS_PER_WORKFLOW }, (_, slot) => slot),
+    )
+  })
+
+  test('cancelling a run frees its slot for the next start', async () => {
+    const definition = await create([agent('step')])
+    const workflowId = definition._id.toHexString()
+    const started: Awaited<ReturnType<typeof start>>[] = []
+
+    for (let index = 0; index < MAX_OPEN_RUNS_PER_WORKFLOW; index += 1)
+      started.push(await start(workflowId, later(index)))
+    const cancelled = started[7]!
+    const freed = cancelled.openSlot
+
+    expect(freed).toBeTypeOf('number')
+    await cancelRun(teamA, cancelled._id.toHexString(), later(100))
+    expect((await workflowRuns().findOne({ _id: cancelled._id }))?.openSlot).toBeUndefined()
+    const fresh = await start(workflowId, later(101))
+
+    expect(fresh.openSlot).toBe(freed)
+    expect(
+      await workflowRuns().countDocuments({
+        workflowId: definition._id,
+        status: { $in: ['queued', 'running', 'waiting_approval', 'paused'] },
+      }),
+    ).toBe(MAX_OPEN_RUNS_PER_WORKFLOW)
+  })
+
+  test('a completed run releases its slot', async () => {
+    const definition = await create([agent('step')])
+    const run = await start(definition._id.toHexString())
+
+    expect(run.openSlot).toBe(0)
+    setStageRunners({
+      ...defaultStageRunners,
+      agentStep: () => Promise.resolve({ outcome: 'advance' }),
+    })
+    await sweepWorkflows(later(1))
+    const completed = await workflowRuns().findOne({ _id: run._id })
+
+    expect(completed).toMatchObject({ status: 'completed' })
+    expect(completed?.openSlot).toBeUndefined()
+    const fresh = await start(definition._id.toHexString(), later(2))
+
+    expect(fresh.openSlot).toBe(0)
   })
 
   test('another team cannot decide, pause or cancel this team’s run', async () => {

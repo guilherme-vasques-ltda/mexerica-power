@@ -48758,6 +48758,130 @@
         }
       }
     },
+    "Computer access" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কম্পিউটার অ্যাক্সেস"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computerzugriff"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso a la computadora"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso a computadoras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès à l’ordinateur"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computadora jeike"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कंप्यूटर एक्सेस"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akses komputer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso al computer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンピューターへのアクセス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터 접근"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostęp do komputera"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso ao computador"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso ao computador"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к компьютеру"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเข้าถึงคอมพิวเตอร์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ до комп’ютера"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کمپیوٹر رسائی"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问电脑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存取電腦"
+          }
+        }
+      }
+    },
     "Computer notifications" : {
       "localizations" : {
         "bn" : {
@@ -143287,6 +143411,130 @@
         }
       }
     },
+    "No computers you manage in this team." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই টিমে আপনার পরিচালিত কোনো কম্পিউটার নেই।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Computer, die du in diesem Team verwaltest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No administras ninguna computadora en este equipo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No administrás ninguna computadora en este equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun ordinateur que vous gérez dans cette équipe."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaipóri computadora reñangarekóva ko atýpe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस टीम में आपका कोई कंप्यूटर नहीं है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada komputer yang Anda kelola di tim ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun computer gestito in questo team."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチームで管理しているコンピューターはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 팀에서 관리하는 컴퓨터가 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak komputerów, którymi zarządzasz w tym zespole."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum computador que você gerencia nesta equipe."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum computador que gere nesta equipa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой команде нет компьютеров под вашим управлением."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีคอมพิวเตอร์ที่คุณจัดการในทีมนี้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цій команді немає комп’ютерів під вашим керуванням."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس ٹیم میں آپ کا کوئی کمپیوٹر نہیں ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个团队里没有你管理的电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個團隊裡沒有你管理的電腦。"
+          }
+        }
+      }
+    },
     "No computers in this team." : {
       "localizations" : {
         "bn" : {
@@ -154710,6 +154958,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Відкрити сторінку входу"
+          }
+        }
+      }
+    },
+    "Open and use apps" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অ্যাপগুলি খুলুন এবং ব্যবহার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps öffnen und verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir y usar aplicaciones"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir y usar aplicaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir et utiliser des applications"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eipe’a ha eipuru umi aplicación"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप्स खोलें और उपयोग करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka dan gunakan aplikasi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri e usa le app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを開いて使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 열고 사용하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwieraj i korzystaj z aplikacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir e usar apps"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir e usar apps"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывайте и используйте приложения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดและใช้แอป"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкривайте та використовуйте програми"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایپس کھولیں اور استعمال کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开并使用应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟並使用應用程式"
           }
         }
       }
@@ -182177,6 +182549,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看先前與 %@ 的對話"
+          }
+        }
+      }
+    },
+    "See the screen" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পর্দা দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la pantalla"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir l’écran"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha pe pantalla"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat layar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda lo schermo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面を見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz ekran"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver a tela"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver o ecrã"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смотрите экран"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูหน้าจอ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подивіться на екран"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سکرین دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看屏幕"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看螢幕"
           }
         }
       }
@@ -232887,6 +233383,130 @@
         }
       }
     },
+    "Use the terminal" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "টার্মিনাল ব্যবহার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar la terminal"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar la terminal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser le terminal"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eipuru pe terminal"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टर्मिनल का प्रयोग करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan terminal"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa il terminale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルを使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터미널 사용하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skorzystaj z terminala"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar o terminal"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar o terminal"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Используйте терминал"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้เทอร์มินัล"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовуйте термінал"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ٹرمینل استعمال کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用终端"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用終端機"
+          }
+        }
+      }
+    },
     "Use this iPhone" : {
       "localizations" : {
         "en" : {
@@ -263318,6 +263938,254 @@
         }
       }
     },
+    "What the bot may do on each computer you manage without asking. Off by default." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি যে প্রতিটি কম্পিউটার পরিচালনা করেন সেখানে Bot না জিজ্ঞাসা করে কী করতে পারে। ডিফল্টরূপে বন্ধ।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was der Bot auf jedem Computer, den du verwaltest, ohne Rückfrage tun darf. Standardmäßig deaktiviert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que el bot puede hacer sin preguntar en cada computadora que administras. Desactivado por defecto."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que el bot puede hacer sin preguntar en cada computadora que administrás. Desactivado por defecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que le bot peut faire sans demander sur chaque ordinateur que vous gérez. Désactivé par défaut."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba’épa Bot ikatu ojapo oporandu’ỹre peteĩteĩ computadora reñangarekóva. Oñembogue por defecto."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके द्वारा प्रबंधित हर कंप्यूटर पर Bot बिना पूछे क्या कर सकता है। डिफ़ॉल्ट रूप से बंद।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apa yang bisa dilakukan bot tanpa bertanya di setiap komputer yang Anda kelola. Nonaktif secara default."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa può fare il Bot senza chiedere su ogni computer che gestisci. Disattivato per impostazione predefinita."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理している各コンピューターで、Bot が確認なしでできること。既定ではオフです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리하는 각 컴퓨터에서 봇이 묻지 않고 할 수 있는 일. 기본적으로 꺼져 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co Bot może robić bez pytania na każdym komputerze, którym zarządzasz. Domyślnie wyłączone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que o bot pode fazer em cada computador que você gerencia sem perguntar. Desligado por padrão."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que o bot pode fazer em cada computador que gere sem perguntar. Desligado por predefinição."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что Bot может делать без спроса на каждом компьютере, которым вы управляете. По умолчанию отключено."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่บอททำได้โดยไม่ต้องถามในแต่ละคอมพิวเตอร์ที่คุณจัดการ ปิดไว้เป็นค่าเริ่มต้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що Bot може робити без запиту на кожному комп’ютері, яким ви керуєте. Вимкнено за умовчанням."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے زیر انتظام ہر کمپیوٹر پر Bot بغیر پوچھے کیا کر سکتا ہے۔ بطور ڈیفالٹ آف۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 在你管理的每台电脑上无需询问就能做什么。默认关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 在你管理的每台電腦上不必詢問就能做什麼。預設關閉。"
+          }
+        }
+      }
+    },
+    "What the bot may do without asking" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot না জিজ্ঞাসা করে কী করতে পারে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was der Bot ohne Rückfrage tun darf"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que el bot puede hacer sin preguntar"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que el bot puede hacer sin preguntar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que le bot peut faire sans demander"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba’épa Bot ikatu ojapo oporandu’ỹre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot बिना पूछे क्या कर सकता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apa yang bisa dilakukan bot tanpa bertanya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa può fare il Bot senza chiedere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot が確認なしでできること"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇이 묻지 않고 할 수 있는 일"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co Bot może robić bez pytania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que o bot pode fazer sem perguntar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que o bot pode fazer sem perguntar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что Bot может делать без спроса"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่บอททำได้โดยไม่ต้องถาม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що Bot може робити без запиту"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot بغیر پوچھے کیا کر سکتا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 无需询问就能做什么"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 不必詢問就能做什麼"
+          }
+        }
+      }
+    },
     "What the bot does" : {
       "localizations" : {
         "es" : {
@@ -263686,6 +264554,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅在聊天中被要求時"
+          }
+        }
+      }
+    },
+    "On by default on your own computer, off on a team computer. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer. While you hold a computer's screen from your phone, the bot pauses." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার নিজের কম্পিউটারে ডিফল্টরূপে চালু, একটি টিম কম্পিউটারে বন্ধ। আপনি এখানে যা চালু করেন, আপনি দূরে থাকাকালীন বট নিজেই করে; আড্ডায় প্রথমে আপনাকে কিছু জিজ্ঞাসা করে এবং আপনার উত্তর ছাড়া কিছুই চলে না। ফোন থেকে কম্পিউটার স্ক্রিন ধরলে Bot বিরতি নেয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem eigenen Computer standardmäßig aktiviert, auf einem Teamcomputer deaktiviert. Was du hier einschaltest, erledigt der Bot von selbst, während du weg bist; alles Ausgeschaltete fragt dich zuerst im Chat, und nichts läuft ohne deine Antwort. Während du den Bildschirm eines Computers vom Smartphone aus steuerst, pausiert der Bot."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado por defecto en tu propia computadora y desactivado en una computadora del equipo. Lo que actives aquí, el bot lo hace solo mientras estás fuera; lo que esté desactivado te lo pregunta primero en el chat, y nada se ejecuta sin tu respuesta. Mientras ves la pantalla de una computadora desde tu teléfono, el bot se pausa."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado por defecto en tu propia computadora, desactivado en una computadora del equipo. Lo que activés aquí, el bot lo hace solo mientras no estás; lo que esté desactivado te lo pregunta primero en el chat, y nada se ejecuta sin tu respuesta. Mientras tenés abierta la pantalla de una computadora desde el celular, el bot se pausa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé par défaut sur votre propre ordinateur, désactivé sur un ordinateur d’équipe. Ce que vous activez ici, le bot le fait seul pendant votre absence ; ce qui est désactivé vous le demande d’abord dans le chat, et rien ne s’exécute sans votre réponse. Pendant que vous regardez l’écran d’un ordinateur depuis votre téléphone, le bot se met en pause."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñembogue por defecto ne komputadórape voi, oñembogue peteĩ komputadóra equipo-pe. Mba’épa remboguejy ko’ápe, pe bot ojapo ijehegui reime aja mombyry; oimeraẽ mba’e osẽva oporandu ndéve pe chat-pe raẽ, ha mba’eve ndoikói ne ñembohovái’ỹre. Rejoko aja computadora pantalla ne teléfono-gui, Bot opyta."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके अपने कंप्यूटर पर डिफ़ॉल्ट रूप से चालू, टीम कंप्यूटर पर बंद। आप यहां जो भी चालू करते हैं, वह बॉट आपके दूर रहने पर स्वयं ही करता है; चैट में कोई भी चीज़ आपसे पहले पूछती है, और कोई भी चीज़ आपके उत्तर के बिना नहीं चलती। जब आप फ़ोन से कंप्यूटर स्क्रीन नियंत्रित करते हैं तो Bot रुक जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktif secara default di komputer Anda sendiri, nonaktif di komputer tim. Apa yang Anda aktifkan di sini, bot lakukan sendiri saat Anda pergi; yang nonaktif akan bertanya dulu di chat, dan tidak ada yang berjalan tanpa jawaban Anda. Saat Anda memegang layar komputer dari ponsel, bot akan berhenti sejenak."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivo per impostazione predefinita sul tuo computer, disattivato su un computer del team. Ciò che attivi qui, il bot lo fa da solo mentre sei assente; ciò che è disattivato te lo chiede prima nella chat, e nulla viene eseguito senza la tua risposta. Mentre controlli lo schermo di un computer dal telefono, il Bot va in pausa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のコンピューターでは既定でオン、チームのコンピューターではオフです。ここでオンにしたことは、離席中に Bot が自分で行います。オフのことは先にチャットで確認し、あなたの返事がない限り何も実行しません。 スマートフォンでコンピューターの画面を操作している間、Bot は一時停止します。ターンを止めると、このコンピューターへのアクセスはすぐに切れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 컴퓨터에서는 기본으로 켜져 있고, 팀 컴퓨터에서는 꺼져 있습니다. 여기서 켠 일은 자리를 비운 동안 봇이 알아서 합니다. 꺼 둔 일은 채팅에서 먼저 묻고, 답하지 않으면 아무것도 실행하지 않습니다. 휴대폰으로 컴퓨터 화면을 잡고 있는 동안 봇은 멈춥니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślnie włączone na Twoim komputerze, wyłączone na komputerze zespołu. To, co tu włączysz, bot zrobi sam, gdy Cię nie będzie; wszystko, co wyłączone, najpierw zapyta Cię na czacie, i nic nie zostanie uruchomione bez Twojej odpowiedzi. Gdy sterujesz ekranem komputera z telefonu, Bot pauzuje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligado por padrão no seu próprio computador, desligado num computador de equipe. O que você ligar aqui, o bot faz sozinho enquanto você está fora; o que estiver desligado pergunta primeiro no chat, e nada roda sem a sua resposta. Enquanto você segura a tela de um computador pelo celular, o bot pausa."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligado por predefinição no seu próprio computador, desligado num computador de equipa. O que ativar aqui, o bot faz sozinho enquanto estiver fora; o que estiver desligado pergunta-lhe primeiro no chat, e nada corre sem a sua resposta. Enquanto controla o ecrã de um computador pelo telemóvel, o bot pausa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию включено на вашем компьютере и выключено на компьютере группы. То, что вы включаете здесь, бот делает сам, пока вас нет; все, что отключено, сначала спрашивает вас в чате, и ничего не происходит без вашего ответа. Пока вы управляете экраном компьютера с телефона, Bot ставится на паузу."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดไว้เป็นค่าเริ่มต้นในคอมพิวเตอร์ของคุณเอง และปิดในคอมพิวเตอร์ของทีม สิ่งที่คุณเปิดที่นี่ บอทจะทำเองขณะคุณไม่อยู่ ส่วนที่ปิดไว้จะถามในแชตก่อน และจะไม่มีอะไรทำงานหากไม่มีคำตอบจากคุณ ขณะที่คุณคุมหน้าจอคอมพิวเตอร์จากมือถือ บอทจะหยุดชั่วคราว การหยุดเทิร์นจะตัดการเข้าถึงคอมพิวเตอร์เครื่องนี้ทันที"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнено за умовчанням на вашому власному комп’ютері, вимкнено на комп’ютері групи. Те, що ви тут вмикаєте, бот робить сам, поки вас немає; будь-що спочатку запитує вас у чаті, і нічого не проходить без вашої відповіді. Поки ви керуєте екраном комп’ютера з телефона, Bot ставиться на паузу."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے اپنے کمپیوٹر پر بطور ڈیفالٹ آن، ٹیم کمپیوٹر پر آف۔ آپ یہاں جو کچھ آن کرتے ہیں، بوٹ خود ہی کرتا ہے جب آپ دور ہوتے ہیں۔ بات چیت میں سب سے پہلے آپ سے کچھ بھی پوچھتا ہے، اور آپ کے جواب کے بغیر کچھ نہیں چلتا ہے۔ جب آپ فون سے کمپیوٹر اسکرین چلاتے ہیں تو Bot رک جاتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认在你自己电脑上开启，在团队电脑上关闭。你在这里开启的事项，Bot 会在你不在时自行处理；关闭的事项会先在聊天中询问，没有得到你的回答就不会运行。 当你用手机接管电脑屏幕时，Bot 会暂停。停止一轮对话会立即切断它在这台电脑上的访问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設在你自己電腦上開啟，在團隊電腦上關閉。你在這裡開啟的事項，Bot 會在你不在時自行處理；關閉的事項會先在聊天中詢問，沒有你的回答就不會執行。 當你用手機接管電腦螢幕時，Bot 會暫停。停止一輪對話會立即切斷它在這台電腦上的存取。"
           }
         }
       }
@@ -265310,6 +266302,378 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轉寫影片"
+          }
+        }
+      }
+    },
+    "The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বট এই স্ক্রিনে কী আছে তা দেখতে পারে এবং উইন্ডো পড়তে পারে। স্ক্রিনশট স্ক্রীনে যা আছে তা চ্যাটে ফিরিয়ে আনতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bot kann sehen, was sich auf diesem Bildschirm befindet, und Fenster lesen. Screenshots können das, was auf dem Bildschirm angezeigt wird, zurück in den Chat übertragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot puede ver lo que hay en esta pantalla y leer las ventanas. Las capturas pueden llevar lo que se ve en pantalla de vuelta al chat."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot puede ver lo que hay en esta pantalla y leer las ventanas. Las capturas de pantalla pueden llevar lo que se ve al chat."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bot peut regarder ce qui est à l’écran et lire les fenêtres. Les captures d’écran peuvent renvoyer ce qui est affiché dans le chat."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe bot ikatu omaña mba’épa oĩ ko pantalla-pe ha omoñe’ẽ ventána. Umi pantalla’i ikatu ogueraha jey pe oĩva pantalla-pe pe chat-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बॉट यह देख सकता है कि इस स्क्रीन पर क्या है और विंडोज़ पढ़ सकता है। स्क्रीनशॉट स्क्रीन पर मौजूद चीज़ों को चैट में वापस ले जा सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot bisa melihat isi layar ini dan membaca jendela. Tangkapan layar bisa membawa apa yang tampil di layar kembali ke chat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il bot può guardare cosa c'è su questo schermo e leggere le finestre. Gli screenshot possono riportare ciò che è sullo schermo alla chat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot はこの画面にあるものを見て、ウィンドウを読めます。スクリーンショットで画面の内容がチャットに送られることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇은 이 화면에 있는 것을 보고 창을 읽을 수 있습니다. 스크린샷으로 화면 내용이 다시 채팅으로 전달될 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot może przeglądać to, co jest na tym ekranie, i czytać okna. Zrzuty ekranu mogą przenieść zawartość ekranu z powrotem na czat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot pode olhar o que está na tela e ler as janelas. Capturas podem levar o que está na tela de volta para a conversa."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot pode ver o que está neste ecrã e ler as janelas. Capturas de ecrã podem levar o que está no ecrã de volta para o chat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот может смотреть на то, что находится на этом экране, и читать окна. Скриншоты могут переносить то, что находится на экране, обратно в чат."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอทดูสิ่งที่อยู่บนหน้าจอนี้และอ่านหน้าต่างได้ ภาพหน้าจออาจส่งสิ่งที่แสดงบนหน้าจอกลับไปที่แชต"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот може дивитися, що на цьому екрані, і читати вікна. Знімки екрана можуть перенести те, що на екрані, назад у чат."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بوٹ اس اسکرین پر موجود چیزوں کو دیکھ سکتا ہے اور ونڈوز کو پڑھ سکتا ہے۔ اسکرین شاٹس اسکرین پر موجود چیزوں کو واپس چیٹ میں لے جا سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 可以查看这个屏幕上的内容并读取窗口。截图可能会把屏幕上的内容带回聊天。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 可以查看這個螢幕上的內容並讀取視窗。截圖可能會把螢幕上的內容帶回聊天。"
+          }
+        }
+      }
+    },
+    "The bot can click and type in apps on this computer. It can act in your name in whatever is open." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বট এই কম্পিউটারে অ্যাপে ক্লিক করে টাইপ করতে পারে। এটি খোলা যাই হোক না কেন আপনার নামে কাজ করতে পারে."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bot kann auf diesem Computer Apps anklicken und Eingaben machen. Er kann in deinem Namen in allem handeln, was geöffnet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot puede hacer clic y escribir en aplicaciones de esta computadora. Puede actuar en tu nombre en lo que esté abierto."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot puede hacer clic y escribir en aplicaciones de esta computadora. Puede actuar en tu nombre en lo que esté abierto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bot peut cliquer et taper dans les applications de cet ordinateur. Il peut agir en votre nom dans tout ce qui est ouvert."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe bot ikatu oity ha ohai umi aplicación ko computadora-pe. Ikatu oactua nde rérape oimeraẽ mba’e ojepe’ávape."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बॉट इस कंप्यूटर पर ऐप्स पर क्लिक और टाइप कर सकता है। यह आपके नाम पर जो कुछ भी खुला है उसमें कार्य कर सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot bisa mengklik dan mengetik di aplikasi pada komputer ini. Ia bisa bertindak atas nama Anda di apa pun yang sedang terbuka."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il bot può fare clic e digitare nelle app su questo computer. Può agire a tuo nome in qualunque cosa sia aperta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot はこのコンピューターのアプリをクリックして入力できます。開いているものの中で、あなたの代わりに操作します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇은 이 컴퓨터의 앱에서 클릭하고 입력할 수 있습니다. 열려 있는 것에서 내 이름으로 행동할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot może klikać i pisać w aplikacjach na tym komputerze. Może działać w Twoim imieniu we wszystkim, co jest otwarte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot pode clicar e digitar em apps neste computador. Pode agir em seu nome no que estiver aberto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot pode clicar e escrever em apps neste computador. Pode agir em seu nome no que estiver aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот может нажимать и вводить приложения на этом компьютере. Он может действовать от вашего имени во всем, что открыто."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอทคลิกและพิมพ์ในแอปบนคอมพิวเตอร์เครื่องนี้ได้ และทำแทนคุณในสิ่งที่เปิดอยู่ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот може клацати та вводити додатки на цьому комп’ютері. Він може діяти від вашого імені у всьому, що відкрито."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بوٹ اس کمپیوٹر پر ایپس پر کلک اور ٹائپ کر سکتا ہے۔ یہ جو کچھ بھی کھلا ہے اس میں آپ کے نام سے کام کر سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 可以在这台电脑的应用中点击和输入。它可以在打开的内容中代表你操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 可以在這台電腦的應用程式中點擊和輸入。它可以在開啟的內容中代表你操作。"
+          }
+        }
+      }
+    },
+    "The bot can run commands in a terminal on this computer. A command can read, change or delete files." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বট এই কম্পিউটারে একটি টার্মিনালে কমান্ড চালাতে পারে। একটি কমান্ড ফাইল পড়তে, পরিবর্তন বা মুছে ফেলতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bot kann Befehle in einem Terminal auf diesem Computer ausführen. Ein Befehl kann Dateien lesen, ändern oder löschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot puede ejecutar comandos en una terminal de esta computadora. Un comando puede leer, cambiar o eliminar archivos."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bot puede ejecutar comandos en una terminal de esta computadora. Un comando puede leer, cambiar o eliminar archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bot peut exécuter des commandes dans un terminal sur cet ordinateur. Une commande peut lire, modifier ou supprimer des fichiers."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe bot ikatu omonguꞌe tembiapoukapy peteĩ terminal-pe ko komputadórape. Peteĩ tembiapoukapy ikatu omoñeꞌe, omoambue térã ombogue vorekuéra."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बॉट इस कंप्यूटर पर टर्मिनल में कमांड चला सकता है। एक कमांड फाइलों को पढ़ सकता है, बदल सकता है या हटा सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot bisa menjalankan perintah di terminal pada komputer ini. Sebuah perintah bisa membaca, mengubah, atau menghapus berkas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il bot può eseguire comandi in un terminale su questo computer. Un comando può leggere, modificare o eliminare file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot はこのコンピューターのターミナルでコマンドを実行できます。コマンドはファイルを読んだり、変更したり、削除したりできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇은 이 컴퓨터의 터미널에서 명령을 실행할 수 있습니다. 명령은 파일을 읽거나 바꾸거나 지울 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot może uruchamiać polecenia w terminalu na tym komputerze. Polecenie może czytać, zmieniać lub usuwać pliki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot pode rodar comandos em um terminal neste computador. Um comando pode ler, alterar ou apagar arquivos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bot pode executar comandos num terminal neste computador. Um comando pode ler, alterar ou apagar ficheiros."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот может выполнять команды в терминале на этом компьютере. Команда может читать, изменять или удалять файлы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอทรันคำสั่งในเทอร์มินัลบนคอมพิวเตอร์เครื่องนี้ได้ คำสั่งอาจอ่าน แก้ไข หรือลบไฟล์ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бот може виконувати команди в терміналі на цьому комп’ютері. Команда може читати, змінювати або видаляти файли."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بوٹ اس کمپیوٹر پر ٹرمینل میں کمانڈ چلا سکتا ہے۔ ایک کمانڈ فائلوں کو پڑھ، تبدیل یا حذف کر سکتی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 可以在这台电脑的终端中运行命令。命令可以读取、更改或删除文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 可以在這台電腦的終端機中執行命令。命令可以讀取、變更或刪除檔案。"
           }
         }
       }

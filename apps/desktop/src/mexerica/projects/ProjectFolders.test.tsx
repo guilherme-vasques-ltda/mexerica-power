@@ -481,8 +481,6 @@ test('local folders not on GitHub offer Publish to GitHub, private by default', 
   assert.deepEqual(op, {
     kind: 'publishLocal',
     projectId: project.id,
-    folder: 'Mexerica/loja',
-    repos: ['acme/site', 'acme/api'],
     name: 'localapp',
     owner: 'acme',
     isPublic: false,

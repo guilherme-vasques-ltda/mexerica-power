@@ -37,16 +37,22 @@ export type FolderOperation =
   /** Stops a clone that is still running. */
   | { kind: 'cancelClone'; projectId: string; fullName: string }
   /** Starts a new project folder here, optionally publishing it to GitHub. */
-  | ({
+  | {
       kind: 'startFromScratch'
+      projectId: string
       repoName: string
-      name: string
       github?: { owner: string; isPublic: boolean }
-    } & Local)
+    }
   /** Git folders inside the project folder here that are not on GitHub yet. */
-  | ({ kind: 'localRepos' } & Local)
+  | { kind: 'localRepos'; projectId: string }
   /** Publishes one local Git folder as a new GitHub repository. */
-  | ({ kind: 'publishLocal'; name: string; owner: string; isPublic: boolean } & Local)
+  | {
+      kind: 'publishLocal'
+      projectId: string
+      name: string
+      owner: string
+      isPublic: boolean
+    }
 
 /** Everything the renderer may ask main about projects. */
 export type AnyProjectOperation = ProjectOperation | FolderOperation

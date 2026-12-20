@@ -2,6 +2,7 @@
 import { db } from '@/lib/db'
 
 import { BERGA_TEAM_DATA } from './berga-data'
+import { DELIVERABLE_COMMENTS_TEAM_DATA } from './deliverable-comments-data'
 import { IDLE_COMPACTION_TEAM_DATA } from './idle-compaction-data'
 import { LOOPS_TEAM_DATA } from './loops-data'
 import { DELIVERABLES_TEAM_DATA } from './project-deliverables-data'
@@ -20,6 +21,7 @@ const recents = () => db().collection('mexerica_session_recents')
 
 export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...BERGA_TEAM_DATA,
+  DELIVERABLE_COMMENTS_TEAM_DATA,
   DELIVERABLES_TEAM_DATA,
   PROJECTS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,

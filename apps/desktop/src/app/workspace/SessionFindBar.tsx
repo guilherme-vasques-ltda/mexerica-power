@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -6,6 +7,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { findOffsets } from '../../lib/findOffsets'
 import { isMac } from '../../lib/platform'
+import { isActivityFindActive, setActivityFindQuery } from '../../mexerica/activity-detail/find'
 
 import type { RefObject } from 'react'
 
@@ -101,9 +103,13 @@ function FindBar({
 }) {
   const [query, setQuery] = useState('')
   const [result, setResult] = useState({ index: 0, count: 0, partial: false, folded: false })
+  const latestSearch = useRef<((text: string, step: Step) => void) | null>(null)
 
   const search = useStableCallback((text: string, step: Step) => {
     const root = rootRef.current
+    const wasRevealing = isActivityFindActive()
+
+    setActivityFindQuery(text)
     const ranges = root ? findRanges(root, text) : []
     const last = Math.max(ranges.length - 1, 0)
     let index = Math.min(result.index, last)
@@ -120,12 +126,20 @@ function FindBar({
       partial: onScreen(root, '[data-earlier-messages]'),
       folded: onScreen(root, '[data-collapsed-activity]'),
     })
+    // Hidden activity mounts on the next render; search it once it is in the DOM.
+    if (!wasRevealing && isActivityFindActive())
+      requestAnimationFrame(() => latestSearch.current?.(text, 'refresh'))
   })
+
+  useEffect(() => {
+    latestSearch.current = search
+  }, [search])
 
   useEffect(
     () => () => {
       CSS.highlights.delete(ALL_MATCHES)
       CSS.highlights.delete(CURRENT_MATCH)
+      setActivityFindQuery('')
     },
     [],
   )

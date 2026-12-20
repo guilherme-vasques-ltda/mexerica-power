@@ -16,7 +16,7 @@ export async function applyStart(
   input: { repoName: string; github?: { owner: string; isPublic: boolean } },
 ): Promise<StartOutcome> {
   try {
-    const result = await startFromScratch(teamId, saved, { name: saved.name, ...input })
+    const result = await startFromScratch(teamId, saved, input)
     const final = result.fullName
       ? await updateProject(teamId, saved.id, saved.revision, {
           name: saved.name,

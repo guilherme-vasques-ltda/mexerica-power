@@ -71,22 +71,20 @@ export const loadLocalRepos = async (
   teamId: string,
   project: ServerProject,
 ): Promise<LocalRepo[]> =>
-  parseLocalRepos(await request(teamId, { kind: 'localRepos', ...local(project) }))
+  parseLocalRepos(await request(teamId, { kind: 'localRepos', projectId: project.id }))
 
 /** Starts the project folder here, and its private GitHub repository when asked. */
 export async function startFromScratch(
   teamId: string,
   project: ServerProject,
   input: {
-    name: string
     repoName: string
     github?: { owner: string; isPublic: boolean }
   },
 ): Promise<StartResult> {
   const value = await request(teamId, {
     kind: 'startFromScratch',
-    ...local(project),
-    name: input.name,
+    projectId: project.id,
     repoName: input.repoName,
     ...(input.github ? { github: input.github } : {}),
   })
@@ -107,7 +105,7 @@ export async function publishLocal(
 ): Promise<PublishResult> {
   const value = await request(teamId, {
     kind: 'publishLocal',
-    ...local(project),
+    projectId: project.id,
     name,
     owner,
     isPublic,

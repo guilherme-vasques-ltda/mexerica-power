@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
+import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
@@ -17,6 +18,7 @@ import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
+import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
 import {
@@ -40,6 +42,7 @@ import { pluginComponentChannels } from './plugin-components-electron'
 import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
 import { projectChannels } from './projects'
+import { terminalBrowserChannels } from './terminal-browser-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
 import { vaultPasswordChannels } from './vault-password/channels'
@@ -62,6 +65,7 @@ export const mexericaAppChannels = {
   ...memoryMethodChannels,
   ...projectMemoryChannels,
   ...voiceChannels,
+  ...windowCaptureChannels,
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
@@ -84,6 +88,7 @@ export const mexericaAppChannels = {
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
   ...pluginComponentChannels,
+  ...terminalBrowserChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
@@ -129,6 +134,9 @@ export const mexericaAppChannels = {
     target: ConnectionNameTarget,
     change: ConnectionRenameChange,
   ) => renameConnection(target, change),
+  'atlas:githubAccountRules': (_e: unknown, teamId: string) => readGithubAccountRules(teamId),
+  'atlas:writeGithubAccountRules': (_e: unknown, teamId: string, input: unknown) =>
+    writeGithubAccountRules(teamId, input),
   'mexerica:teamDefaultModel': (_e: unknown, teamId: string) => readTeamDefaultModel(teamId),
   'mexerica:saveTeamDefaultModel': (_e: unknown, teamId: string, value: unknown) =>
     saveTeamDefaultModel(teamId, value),

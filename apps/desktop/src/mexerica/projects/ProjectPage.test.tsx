@@ -416,9 +416,6 @@ test('Start from scratch creates the folder and a private GitHub repository by d
   assert.deepEqual(start, {
     kind: 'startFromScratch',
     projectId: saved.id,
-    folder: saved.folder,
-    repos: [],
-    name: 'Loja nova',
     repoName: 'loja-nova',
     github: { owner: 'acme', isPublic: false },
   })
