@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">Zanim zaczniesz, zapoznaj się i zaakceptuj</string>
+    <string name="mexerica_legal_lead">Aby korzystać z konta Mexerica, zapoznaj się z oboma dokumentami poniżej i zaakceptuj je. Możesz przeczytać każdy z nich tutaj.</string>
+    <string name="mexerica_legal_terms">Warunki korzystania z usługi</string>
+    <string name="mexerica_legal_privacy">Polityka prywatności</string>
+    <string name="mexerica_legal_read">Przeczytaj</string>
+    <string name="mexerica_legal_accepted">Zaakceptowano</string>
+    <string name="mexerica_legal_pending">Oczekujące</string>
+    <string name="mexerica_legal_accept_continue">Zaakceptuj i kontynuuj</string>
+    <string name="mexerica_legal_saving">Zapisuję…</string>
+    <string name="mexerica_legal_check_both_hint">Zaznacz Warunki korzystania z usługi oraz Politykę prywatności, aby kontynuować.</string>
+    <string name="mexerica_legal_try_again">Spróbuj ponownie</string>
+    <string name="mexerica_legal_close">Zamknij</string>
+    <string name="mexerica_legal_open_site">Otwórz na mexerica.app</string>
+    <string name="mexerica_legal_unavailable">Nie udało się teraz wczytać oficjalnego dokumentu. Możesz otworzyć go w przeglądarce.</string>
+    <string name="mexerica_legal_section_title">Warunki i prywatność</string>
+    <string name="mexerica_legal_section_sub">Potwierdzenie akceptacji zapisane na Twoim koncie Mexerica.</string>
+    <string name="mexerica_legal_version_accepted">Wersja %1$s · Zaakceptowano %2$s</string>
+    <string name="mexerica_legal_version_pending">Wersja %1$s · Jeszcze niezaakceptowano</string>
+</resources>

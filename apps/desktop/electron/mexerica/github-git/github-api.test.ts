@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { createPull, findOpenPull } from './github-api.ts'
+import { createPull, createRepository, findOpenPull } from './github-api.ts'
 import { GithubGitError } from './network.ts'
 
 test('finds an open pull request with bearer auth and accepts only GitHub URLs', async () => {
@@ -143,5 +143,108 @@ test('maps network failures and aborts', async () => {
         },
       }),
     (error: unknown) => error instanceof GithubGitError && error.kind === 'cancelled',
+  )
+})
+
+test('creates a repository on an organization or on the user account', async () => {
+  const calls: { url: string; method?: string; body?: unknown }[] = []
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const body = JSON.parse(String(init?.body)) as { name: string }
+
+    calls.push({ url: String(input), method: init?.method, body })
+    const owner = String(input).includes('/orgs/') ? 'acme' : 'ana'
+
+    return new Response(
+      JSON.stringify({
+        full_name: `${owner}/${body.name}`,
+        html_url: `https://github.com/${owner}/${body.name}`,
+      }),
+      { status: 201 },
+    )
+  }
+
+  const org = await createRepository({
+    owner: 'acme',
+    repo: 'app',
+    private: true,
+    accountType: 'Organization',
+    token: 'ghs_secret_network',
+    fetchImpl,
+  })
+
+  assert.deepEqual(org, { fullName: 'acme/app', htmlUrl: 'https://github.com/acme/app' })
+  assert.equal(calls[0].url, 'https://api.github.com/orgs/acme/repos')
+  assert.equal(calls[0].method, 'POST')
+  assert.deepEqual(calls[0].body, { name: 'app', private: true, auto_init: false })
+
+  const user = await createRepository({
+    owner: 'ana',
+    repo: 'site',
+    private: false,
+    accountType: 'User',
+    token: 'ghs_secret_network',
+    fetchImpl,
+  })
+
+  assert.deepEqual(user, { fullName: 'ana/site', htmlUrl: 'https://github.com/ana/site' })
+  assert.equal(calls[1].url, 'https://api.github.com/user/repos')
+  assert.deepEqual(calls[1].body, { name: 'site', private: false, auto_init: false })
+})
+
+test('maps repository creation failures to auth and exists without leaking the answer', async () => {
+  const base = {
+    owner: 'acme',
+    repo: 'app',
+    private: true,
+    accountType: 'Organization' as const,
+    token: 'ghs_secret_network',
+  }
+
+  for (const status of [401, 403])
+    await assert.rejects(
+      () =>
+        createRepository({
+          ...base,
+          fetchImpl: async () => new Response(`{"message":"bad ghs_secret_network"}`, { status }),
+        }),
+      (error: unknown) => {
+        assert.ok(error instanceof GithubGitError)
+        assert.equal(error.kind, 'auth')
+        assert.equal(
+          error.message,
+          "Your GitHub account can't create repositories here. Create it on GitHub and use Clone by link.",
+        )
+        assert.ok(!error.message.includes('ghs_secret_network'))
+
+        return true
+      },
+    )
+
+  await assert.rejects(
+    () =>
+      createRepository({
+        ...base,
+        fetchImpl: async () => new Response('{"message":"name already exists"}', { status: 422 }),
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof GithubGitError)
+      assert.equal(error.kind, 'exists')
+      assert.equal(error.message, 'A repository with this name already exists.')
+
+      return true
+    },
+  )
+
+  await assert.rejects(
+    () =>
+      createRepository({
+        ...base,
+        fetchImpl: async () =>
+          new Response(
+            JSON.stringify({ full_name: 'other/app', html_url: 'https://github.com/other/app' }),
+            { status: 201 },
+          ),
+      }),
+    (error: unknown) => error instanceof GithubGitError && error.kind === 'unknown',
   )
 })

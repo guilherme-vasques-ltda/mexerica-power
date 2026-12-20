@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
+import { LegalConsentAccountCard } from '../../mexerica/legal-consent/LegalConsentAccountCard'
 
 import { AvatarPicker } from './AvatarPicker'
 import { Field, SectionHeader } from './shared'
@@ -106,6 +107,7 @@ export function ProfileSection({
           {saving ? t('Saving…') : t('Save changes')}
         </Button>
       </form>
+      <LegalConsentAccountCard />
       <div className="mt-6 flex items-center justify-between rounded-lg border border-line-control/70 bg-surface px-4 py-3.5">
         <div className="text-[13px] text-secondary">{t('Log out of Nuphos on this computer.')}</div>
         <Button type="button" size="sm" variant="secondary" onClick={onSignOut} disabled={saving}>

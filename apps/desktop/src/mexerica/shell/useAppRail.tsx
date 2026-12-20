@@ -15,10 +15,12 @@ import { usePersonalNotesEnabled } from '../personal-notes/client'
 import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract'
 import { usePersonalPeopleEnabled } from '../personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from '../personal-people/contract'
-import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
-import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 import { usePersonalTasksEnabled } from '../personal-tasks/client'
 import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract'
+import { RESOURCE_MONITOR_PAGE } from '../resource-monitor/contract'
+import { useMonitorOffer } from '../resource-monitor/useResourceMonitor'
+import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
+import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
 import { AppRail } from './AppRail'
 import { ListTop } from './AreaTitle'
@@ -91,6 +93,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const sharedTaskCapability = useSharedTaskCapability(sharedTaskScope)
   const bergaEnabled = useBergaEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
+  const resourceMonitor = useMonitorOffer(teamId ? userId : '')
   const personalTasks = usePersonalTasksEnabled(teamId, userId)
   const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
   const notesEnabled = usePersonalNotesEnabled(teamId ?? '', userId)
@@ -163,6 +166,14 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
       plugins={
         teamId
           ? { active: active === 'team.plugins', onOpen: () => onSelect('team.plugins') }
+          : undefined
+      }
+      resourceMonitor={
+        teamId && resourceMonitor.data
+          ? {
+              active: active === RESOURCE_MONITOR_PAGE,
+              onOpen: () => onSelect(RESOURCE_MONITOR_PAGE),
+            }
           : undefined
       }
       connectors={{

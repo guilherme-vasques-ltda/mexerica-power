@@ -168,7 +168,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
-          "version": "repo-file-v1:sha256:0e4ff6a4ce16719d03b37085ce9540bb0afb276da3a864f7d64508ac1d9958cc"
+          "version": "repo-file-v1:sha256:43de213c5714814ead576201dc1d3825e7ca8e812affad55369f27d5a8192fb6"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
@@ -394,7 +394,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
-          "version": "repo-file-v1:sha256:0e4ff6a4ce16719d03b37085ce9540bb0afb276da3a864f7d64508ac1d9958cc"
+          "version": "repo-file-v1:sha256:43de213c5714814ead576201dc1d3825e7ca8e812affad55369f27d5a8192fb6"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",

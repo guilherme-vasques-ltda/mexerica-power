@@ -11,6 +11,7 @@ import type {
   TeamBilling,
   TeamBillingSummary,
 } from '@/lib/identity/types'
+import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
 import type { Collection, ObjectId } from 'mongodb'
 
 export type NuphosUserDoc = {
@@ -21,6 +22,7 @@ export type NuphosUserDoc = {
   avatarURL: string
   language: string
   aiConsent?: { version: string; accepted: boolean; updatedAt: Date }
+  legalConsent?: StoredLegalConsent
   taskCompletion?: TaskCompletionSetting
   passwordHash?: string
   sessionsInvalidBefore?: number

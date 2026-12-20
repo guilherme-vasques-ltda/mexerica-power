@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.AccountApi
+import ai.nuphos.android.mexerica.legal.LegalConsentApi
+import ai.nuphos.android.mexerica.legal.LegalConsentStatus
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.NuphosWeb
 import ai.nuphos.android.data.DisposableEmailException
@@ -162,6 +164,19 @@ class AuthSession(
         private set
     var consentBusy by mutableStateOf(false)
         private set
+    var legalConsentStatus: LegalConsentStatus? by mutableStateOf(null)
+        private set
+    var legalConsentSupported by mutableStateOf(true)
+        private set
+    var legalConsentLoaded by mutableStateOf(false)
+        private set
+    var legalConsentBusy by mutableStateOf(false)
+        private set
+    var legalConsentError: String? by mutableStateOf(null)
+        private set
+    val legalConsentAccepted: Boolean
+        get() = !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
+    private var legalConsentRequest = 0L
     var consentError: String? by mutableStateOf(null)
         private set
     var profileError: String? by mutableStateOf(null)
@@ -203,6 +218,12 @@ class AuthSession(
         consentVersion = null
         consentError = null
         consentBusy = false
+        legalConsentRequest++
+        legalConsentStatus = null
+        legalConsentSupported = true
+        legalConsentLoaded = false
+        legalConsentBusy = false
+        legalConsentError = null
         profileError = null
         unverified = false
         launchGrant = null
@@ -261,6 +282,67 @@ class AuthSession(
                 }
             } finally {
                 if (generation == expected && request == consentRequest) consentBusy = false
+            }
+        }
+    }
+
+    fun loadLegalConsent() {
+        val current = token ?: return
+        val expected = generation
+        val request = ++legalConsentRequest
+        legalConsentBusy = true
+        legalConsentError = null
+        scope.launch {
+            try {
+                val result = LegalConsentApi(current).read()
+                if (!matches(expected, current) || request != legalConsentRequest) return@launch
+                if (result == null) {
+                    legalConsentSupported = false
+                    legalConsentStatus = null
+                } else {
+                    legalConsentSupported = true
+                    legalConsentStatus = result
+                }
+                legalConsentLoaded = true
+            } catch (_: NuphosApi.Failure.Unauthorized) {
+                if (matches(expected, current) && request == legalConsentRequest) signOut(NuphosApi.Failure.Unauthorized.message)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (!matches(expected, current) || request != legalConsentRequest) return@launch
+                legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
+            } finally {
+                if (generation == expected && request == legalConsentRequest) legalConsentBusy = false
+            }
+        }
+    }
+
+    fun acceptLegalConsent(termsVersion: String, privacyVersion: String) {
+        val current = token ?: return
+        if (legalConsentBusy) return
+        val expected = generation
+        val request = ++legalConsentRequest
+        legalConsentBusy = true
+        legalConsentError = null
+        scope.launch {
+            try {
+                val result = LegalConsentApi(current).save(
+                    termsVersion = termsVersion,
+                    termsAccepted = true,
+                    privacyVersion = privacyVersion,
+                    privacyAccepted = true,
+                )
+                if (!matches(expected, current) || request != legalConsentRequest) return@launch
+                legalConsentSupported = true
+                legalConsentStatus = result
+                legalConsentLoaded = true
+            } catch (_: NuphosApi.Failure.Unauthorized) {
+                if (matches(expected, current) && request == legalConsentRequest) signOut(NuphosApi.Failure.Unauthorized.message)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (!matches(expected, current) || request != legalConsentRequest) return@launch
+                legalConsentError = app.getString(R.string.shell_auth_consent_save_failed)
+            } finally {
+                if (generation == expected && request == legalConsentRequest) legalConsentBusy = false
             }
         }
     }
@@ -411,6 +493,7 @@ class AuthSession(
                 unverified = false
                 state = State.SignedIn(confirmed)
                 loadAIConsent()
+                loadLegalConsent()
             } catch (_: NuphosApi.Failure.Unauthorized) {
                 if (!matches(expected, saved)) return@launch
                 // As before Home opened early: the refused token is dropped, and its account asks to sign in again.
@@ -421,7 +504,12 @@ class AuthSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // Offline: the Home opened from the saved account stays, and the next resume checks again.
-                if (matches(expected, saved)) unverified = true
+                if (matches(expected, saved)) {
+                    unverified = true
+                    if (!legalConsentLoaded) {
+                        legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
+                    }
+                }
             }
         }
     }
@@ -608,7 +696,10 @@ class AuthSession(
         val current = token
         val signedIn = user
         if (unverified && current != null && signedIn != null) verify(generation, current, signedIn.id)
-        else if (state is State.SignedIn && !consentBusy) loadAIConsent()
+        else if (state is State.SignedIn && !consentBusy) {
+            loadAIConsent()
+            if (!legalConsentBusy && !legalConsentLoaded) loadLegalConsent()
+        }
         if (state is State.SigningIn && loginAttempt?.receivedCallback == true) loginResumed?.complete(Unit)
         if (state is State.SigningIn && customTabsOpen && loginAttempt?.receivedCallback != true) {
             cancelLogin()
@@ -652,6 +743,7 @@ class AuthSession(
         composerDrafts.onIdentity(user.id)
         state = State.SignedIn(user)
         loadAIConsent()
+        loadLegalConsent()
         syncPickedLanguage(user, received)
     }
 

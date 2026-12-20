@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { LEGAL_CONSENT_SUPPORT } from '../../shared/mexerica/legal-consent.ts'
 import { accountFailure, accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { assertSafeRequestRoute } from '../atlas/request-path.ts'
@@ -65,6 +66,7 @@ export async function callJson<T>(
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    ...(accountSource === requestContext && LEGAL_CONSENT_SUPPORT),
   }
   const requestId = tagRequest(headers)
   const get = beginGet(account, method, route, headers)

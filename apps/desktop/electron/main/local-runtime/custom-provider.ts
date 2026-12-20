@@ -19,6 +19,7 @@ import {
   providerAccount,
   requireOpenCodeBridge,
   storeProviderKey,
+  typedCompatibleKey,
   typedKey,
 } from '../mexerica/compatible-connection.ts'
 import { allowedGoogleCloud } from '../mexerica/antigravity-google-cloud.ts'
@@ -166,7 +167,7 @@ export async function checkCustomProvider(
   if (isGoogleCloud(parsed)) throw new Error('A Google Cloud project has no key to test.')
   requireOpenCodeBridge(provider, parsed, typedKey(value))
   const key = isCompatibleConnection(parsed)
-    ? typedKey(value) || (await compatibleStore(store, userDir).read(parsed))
+    ? typedCompatibleKey(value) || (await compatibleStore(store, userDir).read(parsed))
     : provider === 'opencode'
       ? ''
       : await keyFor(store, userDir, provider, value)

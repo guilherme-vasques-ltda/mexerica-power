@@ -31,6 +31,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { legalConsentChannels } from './legal-consent'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -74,6 +75,7 @@ export const mexericaAppChannels = {
   ...pluginChannels,
   ...botBridgeChannels,
   ...homeChannels,
+  ...legalConsentChannels,
   ...mcpIconChannels,
   ...projectChannels,
   ...deliverablesExportChannels,

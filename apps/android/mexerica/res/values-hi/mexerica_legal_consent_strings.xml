@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">शुरू करने से पहले, समीक्षा करें और स्वीकार करें</string>
+    <string name="mexerica_legal_lead">अपना Mexerica खाता उपयोग करने के लिए नीचे दिए दोनों दस्तावेज़ों की समीक्षा करें और स्वीकार करें। आप प्रत्येक को यहीं पढ़ सकते हैं।</string>
+    <string name="mexerica_legal_terms">सेवा की शर्तें</string>
+    <string name="mexerica_legal_privacy">गोपनीयता नीति</string>
+    <string name="mexerica_legal_read">पढ़ें</string>
+    <string name="mexerica_legal_accepted">स्वीकृत</string>
+    <string name="mexerica_legal_pending">लंबित</string>
+    <string name="mexerica_legal_accept_continue">स्वीकार करें और जारी रखें</string>
+    <string name="mexerica_legal_saving">सहेजा जा रहा है...</string>
+    <string name="mexerica_legal_check_both_hint">जारी रखने के लिए सेवा की शर्तें और गोपनीयता नीति दोनों को चुनें।</string>
+    <string name="mexerica_legal_try_again">पुनः प्रयास करें</string>
+    <string name="mexerica_legal_close">बंद करें</string>
+    <string name="mexerica_legal_open_site">mexerica.app पर खोलें</string>
+    <string name="mexerica_legal_unavailable">अभी आधिकारिक दस्तावेज़ लोड नहीं हो सका। आप इसे अपने ब्राउज़र में खोल सकते हैं।</string>
+    <string name="mexerica_legal_section_title">शर्तें और गोपनीयता</string>
+    <string name="mexerica_legal_section_sub">आपके Mexerica खाते में सहमति का रिकॉर्ड सहेजा गया है।</string>
+    <string name="mexerica_legal_version_accepted">संस्करण %1$s · %2$s को स्वीकार किया गया</string>
+    <string name="mexerica_legal_version_pending">संस्करण %1$s · अभी स्वीकार नहीं किया गया</string>
+</resources>

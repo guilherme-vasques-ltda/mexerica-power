@@ -228,6 +228,7 @@ extension NuphosAPI {
         request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        request.setValue("1", forHTTPHeaderField: "x-mexerica-legal-consent")
         request.timeoutInterval = timeout
 
         let (data, response) = try await URLSession.shared.data(for: request)

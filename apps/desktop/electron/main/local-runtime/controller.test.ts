@@ -4,8 +4,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { readAgentUsage } from './agent-cli-usage.ts'
+import { USAGE_SAMPLE_MS } from './controller-types.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { writeOwnAgents } from './own-agents.ts'
+import { writeVaultRef } from './vault-token.ts'
 
 import type { AgentCliStatus, LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeControllerDeps } from './controller-types.ts'
@@ -487,6 +490,134 @@ test('a provider that will not answer leaves the last reading in place', async (
   })
   assert.equal(status()?.agents['claude-code']?.usageAt, first)
   await controller.shutdown()
+})
+
+for (const source of ['account', 'one-year token', 'Vault token'] as const) {
+  test(`Claude usage at start, refresh and crash recovery: ${source}`, async (t) => {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() })
+    const usageHome = mkdtempSync(path.join(os.tmpdir(), 'claude-usage-trigger-'))
+    const config = path.join(usageHome, '.claude')
+    const dir = path.join(DATA, 'users', 'alice')
+    const reading = { seven_day: { utilization: 12 } }
+    const requests: string[] = []
+    const pending: Promise<unknown>[] = []
+    let statusCode = 200
+
+    t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+      requests.push(`${init?.method ?? 'GET'} ${url}`)
+
+      return Response.json(reading, { status: statusCode })
+    })
+    mkdirSync(config)
+    writeFileSync(
+      path.join(config, '.credentials.json'),
+      JSON.stringify({ claudeAiOauth: { accessToken: 'test-account' } }),
+    )
+    if (source === 'one-year token')
+      writeFileSync(
+        path.join(config, '.nuphos-oauth-token.json'),
+        JSON.stringify({
+          token: 'test-setup',
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        }),
+      )
+    if (source === 'Vault token') writeVaultRef(dir, { owner: 'test-owner', item: 'claude' })
+
+    const host = harness({ codex: { installed: false } }, true, {}, undefined, {
+      readUsage: (provider) => {
+        const result = readAgentUsage(provider, { HOME: usageHome })
+
+        pending.push(result)
+
+        return result
+      },
+      vault: {
+        list: async () => ({ vaults: [], items: [] }),
+        read: async () => 'sk-ant-oat01-fictional',
+      },
+    })
+
+    t.after(async () => {
+      await host.controller.shutdown()
+      writeVaultRef(dir, null)
+      rmSync(usageHome, { recursive: true, force: true })
+    })
+
+    const expectReads = (count: number) =>
+      assert.deepEqual(
+        requests,
+        source === 'account'
+          ? Array<string>(count).fill('GET https://api.anthropic.com/api/oauth/usage')
+          : [],
+      )
+    const state = () => host.status()?.agents['claude-code']
+    const settle = async () => {
+      await new Promise((resolve) => setImmediate(resolve))
+      await Promise.all(pending)
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+
+    await host.controller.setUser('alice')
+    await settle()
+    expectReads(1)
+    assert.deepEqual(
+      state()?.usage,
+      source === 'account' ? reading : { usageUnavailable: 'unsupported-credential' },
+    )
+
+    const usageAt = state()?.usageAt
+
+    statusCode = 429
+    t.mock.timers.tick(USAGE_SAMPLE_MS)
+    await host.controller.refresh(false, ['claude-code'])
+    await settle()
+    expectReads(2)
+    if (source === 'account') assert.equal(state()?.usageAt, usageAt)
+
+    t.mock.timers.tick(USAGE_SAMPLE_MS)
+    for (const exit of host.exits) exit(1)
+    t.mock.timers.tick(1_000)
+    await settle()
+    expectReads(3)
+    if (source === 'account') assert.equal(state()?.usageAt, usageAt)
+  })
+}
+
+test('changing the credential drops the old Claude reading inside the sampling floor', async (t) => {
+  const dir = path.join(DATA, 'users', 'alice')
+  const reading = { seven_day: { utilization: 17 } }
+  const readUsage = t.mock.fn(async () => reading)
+  const { controller, status } = harness({ codex: { installed: false } }, true, {}, undefined, {
+    readUsage,
+    vault: {
+      list: async () => ({ vaults: [], items: [] }),
+      read: async () => 'sk-ant-oat01-fictional',
+    },
+  })
+
+  t.after(async () => {
+    await controller.shutdown()
+    writeVaultRef(dir, null)
+  })
+
+  const state = () => status()?.agents['claude-code']?.usage
+  const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+  await controller.setUser('alice')
+  await settle()
+  assert.deepEqual(state(), reading)
+
+  writeVaultRef(dir, { owner: 'test-owner', item: 'claude' })
+  await controller.refresh(true, ['claude-code'], true)
+  await settle()
+  assert.deepEqual(state(), { usageUnavailable: 'unsupported-credential' })
+  assert.equal(readUsage.mock.callCount(), 1)
+
+  writeVaultRef(dir, null)
+  await controller.refresh(true, ['claude-code'], true)
+  await settle()
+  assert.deepEqual(state(), reading)
+  assert.equal(readUsage.mock.callCount(), 2)
 })
 
 test('a restart loop cannot ask the provider on every backoff tick', async () => {

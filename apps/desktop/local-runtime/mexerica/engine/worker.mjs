@@ -251,7 +251,20 @@ async function turn({ model, protocol, origin, tools }) {
   const initial = createInitialSystemMessage(systemPrompt, agent.state.tools.map(toToolDeclaration))
   const previous = (history ?? []).filter((entry) => entry.role !== 'system')
   agent.state.messages = initial ? [initial, ...previous] : previous
-  process.on('message', ({ name, result }) => {
+  process.on('message', ({ name, result, resourceUsage }) => {
+    if (Number.isSafeInteger(resourceUsage)) {
+      const { user, system } = process.cpuUsage()
+
+      send({
+        kind: 'resourceUsage',
+        id: resourceUsage,
+        cpu: (user + system) / 1000,
+        elapsed: performance.now(),
+        memory: process.memoryUsage.rss(),
+      })
+
+      return
+    }
     pending.get(name)?.(result)
     pending.delete(name)
   })
