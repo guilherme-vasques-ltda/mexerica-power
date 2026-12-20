@@ -8,7 +8,6 @@ import { pipeline } from 'node:stream/promises'
 import { isRetiredAnthropicChat } from './compatible-model-retirement.ts'
 import { checkedProviderResponse, providerReason } from './compatible-provider-response.ts'
 import { anthropicCallUsage } from './engine/anthropic-call-usage.ts'
-import { exceedsAnthropicContext } from './engine/anthropic-context.ts'
 import { rejectedResponsesImage } from './engine/responses-image-rejection.ts'
 import {
   containsResponsesMedia,
@@ -190,8 +189,6 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     if (responses && !count) connection.responsesInput?.(body)
     const abort = new AbortController()
     const payload = JSON.stringify(body)
-
-    if (directAnthropicChat && exceedsAnthropicContext(body, payload)) return fail(response, 413)
 
     response.once('close', () => abort.abort())
     const modelCall = responses && !count ? randomUUID() : undefined

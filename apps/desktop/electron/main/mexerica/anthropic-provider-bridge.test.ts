@@ -30,12 +30,18 @@ const start = frame({
   type: 'message_start',
   message: { ...message, stop_reason: null, usage: { ...usage, output_tokens: 1 } },
 })
-const delta = (output: number) =>
+const delta = (output: number, extra: Record<string, unknown> = {}) =>
   frame({
     type: 'message_delta',
     delta: { stop_reason: 'end_turn' },
-    usage: { output_tokens: output },
+    usage: { output_tokens: output, ...extra },
   })
+const nullCache = {
+  cache_read_input_tokens: null,
+  cache_creation_input_tokens: null,
+  cache_creation: null,
+}
+const nullSplit = { ephemeral_5m_input_tokens: null, ephemeral_1h_input_tokens: null }
 const stop = frame({ type: 'message_stop' })
 const payload = {
   model,
@@ -69,7 +75,11 @@ test('official Anthropic records one receipt per POST from JSON and cumulative S
     onModelCall: (call) => calls.push(call),
   })
   const send = post(bridge)
-  const stream = start + delta(600) + delta(1_000) + stop
+  const stream =
+    start +
+    delta(600, { cache_creation: nullSplit }) +
+    delta(1_000, { input_tokens: null, ...nullCache }) +
+    stop
   const dispatched: number[] = []
 
   t.after(() => bridge.close())
@@ -119,9 +129,111 @@ test('official Anthropic records one receipt per POST from JSON and cumulative S
     assert.ok(dispatchedAt >= before && dispatchedAt <= (observed ?? 0))
     assert.deepEqual(call, expected)
   }
-  assert.equal((await send({ ...payload, system: 'ç'.repeat(450_000) })).status, 413)
-  assert.equal(dispatched.length, 2)
-  assert.equal(calls.length, 2)
+})
+
+test('JSON and SSE record observed totals when Anthropic omits cache counters or returns null', async (t) => {
+  const calls: ModelCallUsage[] = []
+  const bridge = await startCompatibleProviderBridge({
+    ...connection,
+    onModelCall: (call) => calls.push(call),
+  })
+  const send = post(bridge)
+  const small = { ...message, usage: { input_tokens: 25, output_tokens: 15 } }
+  const begin = frame({
+    type: 'message_start',
+    message: { ...small, stop_reason: null, usage: { input_tokens: 25, output_tokens: 1 } },
+  })
+  const stream = (events: string) =>
+    new Response(begin + events + stop, { headers: { 'content-type': 'text/event-stream' } })
+  const valid = [
+    Response.json(small),
+    Response.json({ ...small, usage: { ...small.usage, ...nullCache } }),
+    Response.json({ ...small, usage: { ...small.usage, cache_creation: nullSplit } }),
+    stream(delta(15)),
+    stream(delta(15) + delta(15, { output_tokens: null, input_tokens: null, ...nullCache })),
+  ]
+  const responses = [
+    ...valid,
+    Response.json({
+      ...small,
+      usage: {
+        ...small.usage,
+        cache_read_input_tokens: -1,
+        cache_creation_input_tokens: '0',
+      },
+    }),
+    Response.json({
+      ...small,
+      usage: {
+        ...small.usage,
+        cache_creation: { ephemeral_5m_input_tokens: -1, ephemeral_1h_input_tokens: 0 },
+      },
+    }),
+  ]
+  const attempts = responses.length
+
+  t.after(() => bridge.close())
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+
+  for (let i = 0; i < attempts; i++) {
+    const reply = await send({ ...payload, service_tier: 'standard_only' })
+
+    assert.equal(reply.status, 200)
+    await reply.text()
+  }
+  await setImmediate()
+
+  const measured = {
+    inputTokens: 25,
+    newInputTokens: 25,
+    outputTokens: 15,
+    totalTokens: 40,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    cacheWrite5mTokens: 0,
+    cacheWrite1hTokens: 0,
+    pricingContext: 'anthropic-standard-local-tools',
+  }
+
+  assert.equal(calls.length, attempts)
+  for (const call of calls.slice(0, valid.length)) assert.partialDeepStrictEqual(call, measured)
+  for (const call of calls.slice(valid.length)) {
+    assert.equal(call.inputTokens, undefined)
+    assert.equal(call.cacheWriteTokens, undefined)
+    assert.equal(call.totalTokens, undefined)
+    assert.ok(!('pricingContext' in call))
+  }
+  assert.equal(calls[valid.length]?.cacheReadTokens, undefined)
+})
+
+test('a long Anthropic request reaches the provider with decisions and sources intact', async (t) => {
+  const olderHaiku = 'claude-haiku-4-5-20251001'
+  const bridge = await startCompatibleProviderBridge({ ...connection, models: [olderHaiku] })
+  const send = post(bridge)
+  const body = { ...payload, model: olderHaiku, max_tokens: 8_192 }
+  const bytes = 180_097
+  const padding = 'x'.repeat(bytes - Buffer.byteLength(JSON.stringify(body)))
+  const original = { ...body, system: body.system + padding }
+  let dispatched = 0
+
+  t.after(() => bridge.close())
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (url: Parameters<typeof fetch>[0], options?: RequestInit) => {
+      dispatched++
+      assert.equal(url, `${baseUrl}/messages`)
+      assert.equal(options?.body, JSON.stringify(original))
+
+      return Response.json({ ...message, model: olderHaiku })
+    },
+  )
+  assert.equal(Buffer.byteLength(JSON.stringify(original)), bytes)
+  const reply = await send(original)
+
+  assert.equal(reply.status, 200)
+  assert.deepEqual(await reply.json(), { ...message, model: olderHaiku })
+  assert.equal(dispatched, 1)
 })
 
 test('proxy and tool probes do not create Anthropic conversation receipts', async (t) => {

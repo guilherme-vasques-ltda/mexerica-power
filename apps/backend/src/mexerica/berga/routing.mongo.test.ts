@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { agentTokenUsage } from '@/lib/agent/token-usage'
+import { writeRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { queryTeamUsage } from '@/lib/agent/usage-query'
 
 import {
@@ -129,6 +130,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
       unmeasuredTurns: 1,
     })
     await agentTokenUsage().deleteMany({ teamId })
+  })
+
+  test('Anthropic no-cache receipts roll up their full tokens and standard cost once', async () => {
+    const { sessionId } = await bot()
+    const call = {
+      id: randomUUID(),
+      route: 'anthropic-messages',
+      modelId: 'claude-haiku-5-5',
+      dispatchedAt: Date.UTC(2026, 11, 20),
+      outcome: 'completed',
+      inputTokens: 25,
+      newInputTokens: 25,
+      outputTokens: 15,
+      totalTokens: 40,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheWrite5mTokens: 0,
+      cacheWrite1hTokens: 0,
+      pricingContext: 'anthropic-standard-local-tools',
+    }
+    const from = new Date()
+    const turn = {
+      sessionId,
+      teamId,
+      userId,
+      provider: 'anthropic',
+      usage: { modelCalls: [call], inputTokens: 5_000, outputTokens: 1_000 },
+    }
+
+    await writeRuntimeTurnUsage(turn)
+    await writeRuntimeTurnUsage(turn)
+    const rows = await queryTeamUsage(teamId, {
+      viewerId: userId,
+      from,
+      to: new Date(Date.now() + 1),
+      groupBy: ['model'],
+      filters: { task: [sessionId] },
+    })
+
+    expect(rows).toEqual([
+      expect.objectContaining({
+        keys: { model: call.modelId },
+        inputTokens: 25,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+        outputTokens: 15,
+        totalTokens: 40,
+      }),
+    ])
+    expect(rows[0]?.costUsd).toBeCloseTo(0.00001, 12)
   })
 
   test.each([

@@ -22,6 +22,31 @@ function sum(...values: (number | undefined)[]) {
   return count(values.reduce<number>((total, value) => total + (value ?? 0), 0))
 }
 
+function reportedFields(value: unknown): Fields {
+  return Object.fromEntries(Object.entries(record(value)).filter(([, field]) => field != null))
+}
+
+function cacheUsage(usage: Fields, newInputTokens: number | undefined) {
+  const absent = newInputTokens === undefined ? undefined : 0
+  const cacheReadTokens = count(usage.cache_read_input_tokens ?? absent)
+  const writes = usage.cache_creation_input_tokens
+  const detail = usage.cache_creation
+  const split = record(detail)
+  const knownSplit =
+    detail == null ||
+    (detail === split &&
+      Object.keys(split).every(
+        (key) => key === 'ephemeral_5m_input_tokens' || key === 'ephemeral_1h_input_tokens',
+      ))
+  const absentSplit = knownSplit && (writes ?? absent) === 0 ? 0 : undefined
+  const cacheWrite5mTokens = count(split.ephemeral_5m_input_tokens ?? absentSplit)
+  const cacheWrite1hTokens = count(split.ephemeral_1h_input_tokens ?? absentSplit)
+  const cacheWriteTokens =
+    writes == null ? sum(cacheWrite5mTokens, cacheWrite1hTokens) : count(writes)
+
+  return { cacheReadTokens, cacheWriteTokens, cacheWrite5mTokens, cacheWrite1hTokens }
+}
+
 function standardText(body: Fields) {
   const tools = body.tools ?? []
 
@@ -93,14 +118,9 @@ export function anthropicCallUsage(
     signal.removeEventListener('abort', interrupt)
     if (!model || starts !== 1) return
     const newInputTokens = count(usage.input_tokens)
-    const cacheReadTokens = count(usage.cache_read_input_tokens)
-    const cacheWriteTokens = count(usage.cache_creation_input_tokens)
-    const inputTokens = sum(newInputTokens, cacheReadTokens, cacheWriteTokens)
+    const cache = cacheUsage(usage, newInputTokens)
+    const inputTokens = sum(newInputTokens, cache.cacheReadTokens, cache.cacheWriteTokens)
     const totalTokens = sum(inputTokens, outputTokens)
-    const split = record(usage.cache_creation)
-    const emptyCache = cacheWriteTokens === 0 && usage.cache_creation == null ? 0 : undefined
-    const cacheWrite5mTokens = count(split.ephemeral_5m_input_tokens) ?? emptyCache
-    const cacheWrite1hTokens = count(split.ephemeral_1h_input_tokens) ?? emptyCache
     let outcome: ObservedCall['outcome'] = 'failed'
 
     if (!errored) {
@@ -109,6 +129,7 @@ export function anthropicCallUsage(
     }
     const priceAllowed =
       (outcome === 'completed' || outcome === 'incomplete') &&
+      inputTokens !== undefined &&
       outputTokens !== undefined &&
       standardRate(body, usage)
 
@@ -120,12 +141,9 @@ export function anthropicCallUsage(
       outcome,
       newInputTokens,
       inputTokens,
-      cacheReadTokens,
-      cacheWriteTokens,
+      ...cache,
       outputTokens,
       totalTokens,
-      cacheWrite5mTokens,
-      cacheWrite1hTokens,
       ...(priceAllowed && { pricingContext: 'anthropic-standard-local-tools' as const }),
     }
 
@@ -147,8 +165,11 @@ export function anthropicCallUsage(
       terminal = event.type === 'message'
       if (terminal) outputTokens = count(usage.output_tokens)
     } else if (event.type === 'message_delta' && starts === 1 && !terminal) {
-      const delta = record(event.usage)
+      const delta = reportedFields(event.usage)
+      const split = delta.cache_creation
 
+      if (split === record(split))
+        delta.cache_creation = { ...record(usage.cache_creation), ...reportedFields(split) }
       usage = { ...usage, ...delta }
       if ('output_tokens' in delta) outputTokens = count(delta.output_tokens)
       reason = record(event.delta).stop_reason ?? reason
