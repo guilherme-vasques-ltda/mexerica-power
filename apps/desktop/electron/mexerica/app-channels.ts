@@ -5,6 +5,7 @@ import { windowCaptureChannels } from '../main/mexerica/window-capture/bridge.ts
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
 import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
@@ -67,6 +68,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
   ...clockChannels,
+  ...approvalDefaultChannels,
   ...equivalentModelChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,

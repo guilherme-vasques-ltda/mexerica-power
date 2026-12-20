@@ -17,10 +17,22 @@ export function readDefaultPermissionMode(storage: ModeStorage): PermissionMode 
   }
 }
 
+const written = new Set<() => void>()
+
+/** Every open composer and Settings follow a pick made anywhere in this window. */
+export function onDefaultPermissionModeWritten(listener: () => void): () => void {
+  written.add(listener)
+
+  return () => {
+    written.delete(listener)
+  }
+}
+
 export function writeDefaultPermissionMode(storage: ModeStorage, mode: PermissionMode): void {
   try {
     storage.setItem(PERMISSION_MODE_KEY, mode)
   } catch {
     // Best-effort; the in-memory choice still applies this session.
   }
+  for (const listener of written) listener()
 }
