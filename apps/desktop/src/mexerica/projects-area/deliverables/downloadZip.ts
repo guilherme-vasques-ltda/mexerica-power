@@ -59,7 +59,7 @@ export async function downloadDeliverablesZip({
           ]
         : [],
     )
-    const built = buildDeliverablesZip(items)
+    const built = buildDeliverablesZip(items, { untitled: t('Untitled') })
 
     if (!built.ok) {
       fail(

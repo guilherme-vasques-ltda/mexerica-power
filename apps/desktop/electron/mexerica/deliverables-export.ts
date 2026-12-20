@@ -1,34 +1,31 @@
 // Saving a project's deliverables as a ZIP (MEP-1298): the same native save dialog the app uses
-// for text exports and downloads, writing the ZIP bytes the page built.
+// for downloads. Only the dialog picks the path; main checks the bytes are one ZIP within the limit.
 import { writeFile } from 'node:fs/promises'
 
 import { BrowserWindow, dialog } from 'electron'
 
+import {
+  ZIP_LIMITS,
+  safeFileName,
+} from '../../src/mexerica/projects-area/deliverables/exportZip.ts'
+
 import type { IpcMainInvokeEvent } from 'electron'
 
-const MAX_ZIP_BYTES = 60 * 1024 * 1024
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04]
 
 /** The filename offered in the save dialog: one safe segment ending in `.zip`. */
-function stripTrailingDotsAndSpaces(value: string): string {
-  let end = value.length
+export const suggestedZipName = (value: unknown): string =>
+  safeFileName(typeof value === 'string' ? value : '', '.zip', 'deliverables')
 
-  while (end > 0 && (value[end - 1] === '.' || value[end - 1] === ' ')) end -= 1
-
-  return value.slice(0, end)
-}
-
-export function suggestedZipName(value: unknown): string {
-  const raw = typeof value === 'string' ? value : ''
-  const clean = stripTrailingDotsAndSpaces(
-    raw
-      .replace(/[<>:"/\\|?*\p{Cc}]/gu, '')
-      .trim()
-      .slice(0, 120),
+function zipBytes(value: unknown): Uint8Array {
+  if (
+    !(value instanceof Uint8Array) ||
+    value.length > ZIP_LIMITS.maxBytes ||
+    !ZIP_SIGNATURE.every((byte, index) => value[index] === byte)
   )
+    throw new Error('Invalid ZIP')
 
-  if (!clean) return 'deliverables.zip'
-
-  return clean.toLowerCase().endsWith('.zip') ? clean : `${clean}.zip`
+  return value
 }
 
 export const deliverablesExportChannels = {
@@ -37,8 +34,7 @@ export const deliverablesExportChannels = {
     defaultPath: unknown,
     bytes: unknown,
   ): Promise<{ saved: boolean; path?: string }> => {
-    if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > MAX_ZIP_BYTES)
-      throw new Error('Invalid ZIP')
+    const zip = zipBytes(bytes)
     const parent = BrowserWindow.fromWebContents(event.sender)
     const options = {
       defaultPath: suggestedZipName(defaultPath),
@@ -50,7 +46,7 @@ export const deliverablesExportChannels = {
         : await dialog.showSaveDialog(options)
 
     if (chosen.canceled || !chosen.filePath) return { saved: false }
-    await writeFile(chosen.filePath, bytes)
+    await writeFile(chosen.filePath, zip)
 
     return { saved: true, path: chosen.filePath }
   },
