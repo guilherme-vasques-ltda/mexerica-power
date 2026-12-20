@@ -8,7 +8,7 @@ import {
 import {
   isWorkflowsOperation,
   workflowsRequest,
-} from '../../src/mexerica/projects-area/workflows/contract.ts'
+} from '../../shared/mexerica/project-workflows/request.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
