@@ -48,11 +48,17 @@ export function grokBridgeScopes(
   }
 }
 
+/** The private connector address is on unless `MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS=false`. */
+export const privateAddressOn = (value?: string) => value !== 'false'
+
 export function botBridgeConfig(core: PilotCore) {
-  return grokBridgeScopes(
-    core,
-    optional('MEXERICA_GROK_BRIDGE_ENABLED'),
-    optional('MEXERICA_GROK_BRIDGE_ALLOWLIST'),
-    optional('MEXERICA_GROK_BRIDGE_DISABLED_TEAMS'),
-  )
+  return {
+    ...grokBridgeScopes(
+      core,
+      optional('MEXERICA_GROK_BRIDGE_ENABLED'),
+      optional('MEXERICA_GROK_BRIDGE_ALLOWLIST'),
+      optional('MEXERICA_GROK_BRIDGE_DISABLED_TEAMS'),
+    ),
+    privateAddress: privateAddressOn(optional('MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS')),
+  }
 }

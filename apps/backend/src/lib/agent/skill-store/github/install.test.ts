@@ -392,4 +392,40 @@ describe('GitHub skill install', () => {
 
     await expect(attempt).rejects.toMatchObject({ code: 'source_changed' })
   })
+
+  test('preview and install surface non-blocking readiness warnings on installable skills only', async () => {
+    const warnMd = `---\nname: helper\ndescription: ${'d'.repeat(101)}\n---\n\nRun scripts/missing.sh\n`
+    const leakyMd = `---\nname: leaky\ndescription: ${'d'.repeat(101)}\n---\n\nAKIAIOSFODNN7EXAMPLF\n`
+    const archive = repoTarball(
+      [
+        { path: 'skills/source-folder/SKILL.md', content: warnMd },
+        { path: 'skills/leaky/SKILL.md', content: leakyMd },
+      ],
+      { commitSha: sha },
+    )
+    const load = () =>
+      Promise.resolve(
+        readRepoTarball(archive) as ReturnType<typeof readRepoTarball> & { commitSha: string },
+      )
+    const preview = await previewGithubSkills(scope, 'o/r', load)
+    const helper = preview.skills.find((s) => s.name === 'helper')
+    const refused = preview.skills.find((s) => s.problem)
+
+    // Installed under `skills/helper/`, so a different source folder does not trigger name_mismatch.
+    expect(helper?.problem).toBeNull()
+    expect(helper?.warnings?.map((w) => w.code)).toEqual(['description_too_long', 'missing_script'])
+    expect(refused?.warnings).toEqual([])
+
+    const installed = await installGithubSkills(
+      scope,
+      { source: 'o/r', commitSha: sha, names: ['helper'] },
+      context,
+      load,
+    )
+
+    expect(installed[0]?.warnings?.map((w) => w.code)).toEqual([
+      'description_too_long',
+      'missing_script',
+    ])
+  })
 })
