@@ -535,6 +535,43 @@ describe('relay routes', () => {
     expect((await h.openCall()).res.status).toBe(200)
   })
 
+  test('a provider PCM message larger than 64 KiB travels intact over the relay socket', async () => {
+    const audio = new Uint8Array(96 * 1024).fill(7)
+    const transcription = 'synthetic spoken words'
+    const h = harness(on, undefined, (sent) =>
+      sent.type === 'session.input_audio.append'
+        ? [
+            { type: 'session.input_transcript.delta', delta: transcription, end_ms: 20 },
+            { type: 'session.output_audio.delta', delta: Buffer.from(audio).toString('base64') },
+          ]
+        : gptLiveEcho(sent),
+    )
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send(new Uint8Array(1920).fill(7))
+    await until(() => got.binary.length === 1)
+    expect(got.binary[0]).toEqual(audio)
+    expect(got.texts.find((text) => text.type === 'audio')).toEqual({ type: 'audio', seq: 1 })
+    socket.send('{"type":"played","seq":2,"ms":1}')
+    socket.send('{"type":"played","seq":1,"ms":2048}')
+    socket.send('{"type":"played","seq":1,"ms":2048}')
+    socket.send('{"type":"hangup"}')
+    await got.closed
+    await until(() => h.logs.length === 1)
+    expect(h.logs[0]).toMatchObject({
+      inputFrames: 1,
+      outputFrames: 1,
+      playedAcks: 1,
+      hasPersonTranscript: true,
+    })
+    expect(JSON.stringify(h.logs)).not.toContain(transcription)
+    expect(h.metered[0]?.summary).not.toHaveProperty('inputFrames')
+  })
+
   test('a message outside the allowlist ends the call with protocol', async () => {
     const h = harness()
 
