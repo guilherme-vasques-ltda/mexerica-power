@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_notify_on_completion">Сповіщати, коли відповідь готова</string>
+    <string name="mexerica_notify_on_completion_help">Вимкніть, щоб отримувати сповіщення лише тоді, коли розмова потребує вас: підтвердження, запитання, плани та помилки.</string>
+</resources>

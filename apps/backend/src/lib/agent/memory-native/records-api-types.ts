@@ -13,6 +13,8 @@ export type MemoryListItem = {
     feedback: 'useful' | 'wrong' | null
     confidence: 'unrated' | 'confirmed' | 'contested'
     expired: boolean
+    stale?: boolean
+    staleAfterDays?: number | null
   }
   recallMode?: 'off' | 'profile' | 'relevant'
   type: 'fact' | 'artifact' | 'episode'

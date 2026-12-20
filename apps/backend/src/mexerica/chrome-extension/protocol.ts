@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { neutralizeControlTokens } from '@/lib/agent/untrusted-content'
 import { stripInvisibleChars } from '@/mexerica/invisible-chars'
 
 export const EXTENSION_DRIVER_MODES = ['ask', 'auto', 'read-only'] as const
@@ -148,9 +149,11 @@ function stripControlChars(input: string): string {
 
 /** Neutralizes control/invisible chars and forged envelope markers from web pages. */
 export function neutralizeUntrustedText(input: string, maxLen = 40_000): string {
-  const cleaned = stripInvisibleChars(stripControlChars(input))
-    .replace(ENVELOPE_TAG_RE, '[redacted-tag]')
-    .trim()
+  // Keep neutralizeControlTokens outermost: it inserts U+200B, so any invisible-char
+  // or Default_Ignorable stripper must run before it, never after.
+  const cleaned = neutralizeControlTokens(
+    stripInvisibleChars(stripControlChars(input)).replace(ENVELOPE_TAG_RE, '[redacted-tag]'),
+  ).trim()
 
   return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen)}…` : cleaned
 }

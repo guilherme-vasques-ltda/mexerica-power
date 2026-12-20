@@ -10,6 +10,11 @@ const PLATFORMS = [
   ['Linux', 'Linux'],
 ]
 
+/** A pull request title as plain text, so Markdown, HTML and MDX never read it as markup. */
+export function plainTitle(title) {
+  return title.replace(/[<>{}]/gu, (c) => `&#${c.codePointAt(0)};`)
+}
+
 /** The entry for the Mintlify changelog page, in the docs repository. */
 export function renderChangelog({ version, summary, date, downloads = [] }) {
   const tags = PLATFORMS.filter(([prefix]) =>

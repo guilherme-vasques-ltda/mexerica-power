@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
@@ -52,8 +53,8 @@ useDb({
 
       return {
         findOne: () => Promise.resolve(stored),
-        updateOne: () => {
-          held.pop()
+        updateOne: (_filter: unknown, update?: Record<string, unknown>) => {
+          if (update && '$pop' in update) held.pop()
 
           return Promise.resolve({})
         },

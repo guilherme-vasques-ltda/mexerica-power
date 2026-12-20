@@ -4,6 +4,7 @@ import { withTranscriptWriteLock } from './transcript-write-lock'
 import type { AgentMessage } from './shared'
 
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/codex-turn-failure'
+import { scheduleSessionMessagesDelete } from '@/mexerica/search/indexer'
 
 export type RetractOutcome = 'retracted' | 'not_found' | 'not_sender' | 'answered'
 
@@ -81,10 +82,17 @@ export async function retractTrailingUserMessage(args: {
     const verdict = retractableAt(stored, args.messageId, args.actorUserId, ownerUserId)
 
     if (verdict.outcome !== 'retracted' || args.dryRun) return verdict.outcome
+    const retractedMessageIds = stored.slice(verdict.index).map((message) => message.messageId)
+
     await agentMessages().deleteMany({
       sessionId,
       userId: ownerUserId,
-      messageId: { $in: stored.slice(verdict.index).map((message) => message.messageId) },
+      messageId: { $in: retractedMessageIds },
+    })
+    scheduleSessionMessagesDelete({
+      sessionId,
+      teamId: args.teamId,
+      messageIds: retractedMessageIds,
     })
     await agentConversations().updateOne(
       withTeamScope({ sessionId, userId: ownerUserId }, args.teamId),
@@ -127,6 +135,11 @@ export async function unstoreRequeuedMessages(args: {
     })
 
     if (deletedCount === 0) return
+    scheduleSessionMessagesDelete({
+      sessionId,
+      teamId: args.teamId,
+      messageIds: args.messageIds,
+    })
     await agentConversations().updateOne(
       withTeamScope({ sessionId, userId: ownerUserId }, args.teamId),
       { $inc: { messageCount: -deletedCount }, $set: { transcriptUpdatedAt: new Date() } },

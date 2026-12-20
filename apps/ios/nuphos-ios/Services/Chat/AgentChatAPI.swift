@@ -120,14 +120,18 @@ enum AgentChatAPI {
         var bundleId: String
         var liveActivityStartToken: String?
         var computerAlerts: Bool
+        var notifyOnCompletion: Bool
         /// The picked app icon, which the Live Activity shows.
         var appIcon: String
         var platform = "ios"
     }
 
-    /// `PUT /push/devices` — idempotent per (user, device).
-    static func registerPushDevice(token: String, device: PushDevice) async throws {
-        try await send("PUT", "push/devices", token: token, body: device, timeout: 15)
+    /// `PUT /push/devices` — idempotent per (user, device). Returns whether the
+    /// server announced the "Notify when a reply is ready" preference.
+    static func registerPushDevice(token: String, device: PushDevice) async throws -> Bool {
+        let data = try await send("PUT", "push/devices", token: token, body: device, timeout: 15)
+        let response = try? JSONDecoder().decode(JSONValue.self, from: data)
+        return NotifyOnCompletion.supports(in: response)
     }
 
     struct LiveActivityToken: Encodable {

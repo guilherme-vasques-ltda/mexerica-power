@@ -1,5 +1,7 @@
+/* eslint-disable max-lines -- the carried files consent and notices (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { FolderInput } from 'lucide-react'
+import { createElement, useCallback, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { decideErrorToast } from '../../../api/errors'
@@ -10,6 +12,9 @@ import {
   destinationNotice,
   destinationRefusal,
 } from '../../../mexerica/conversation-move/destination'
+import { carryFilesPlan, fileMoveFailure } from '../../../mexerica/conversation-move/files'
+import { readCarryFilesSetting } from '../../../mexerica/conversation-move/preference'
+import { useCarriedFilesStatus } from '../../../mexerica/conversation-move/useCarriedFilesStatus'
 import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
@@ -64,6 +69,13 @@ type SessionRuntimeContext = Pick<
   update: (patch: Partial<RuntimeTab>) => void
 }
 
+function confirmMoveLabel(carryFiles: boolean, withoutFiles: boolean): string {
+  if (carryFiles) return t('Move with files')
+  if (withoutFiles) return t('Move without files')
+
+  return t('Move')
+}
+
 /** Shared move flow for a Task and its Bot chat, including host-trust confirmation. */
 export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeControl | undefined {
   const {
@@ -90,9 +102,11 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
   const moving = Boolean(tab?.movingTo)
   const moveInFlight = useRef(false)
   const checkInFlight = useRef(false)
+  const runtimeLabel = tab?.runtimeLabel
+  const { start: startCarriedFiles } = useCarriedFilesStatus()
 
   const move = useCallback(
-    async (runtimeId: string, grantComputerUse?: boolean) => {
+    async (runtimeId: string, grantComputerUse?: boolean, carryFiles?: boolean) => {
       const target = runtimeInstances.find((instance) => instance.id === runtimeId)
       const bot = Boolean(sessionId && agentAvatarPick(sessionId))
 
@@ -122,6 +136,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
           teamId,
           runtimeId,
           grantComputerUse,
+          carryFiles === true ? true : undefined,
         )
 
         // Read the event back now rather than on the next catch-up poll.
@@ -138,10 +153,26 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         })
         window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
         void refreshHistory()
+        if (result.files)
+          startCarriedFiles({
+            sessionId,
+            teamId,
+            targetName: target.label,
+            move: result.files,
+          })
       } catch (cause) {
         setTab({ movingTo: undefined })
         console.warn('[agent] conversation move failed', cause)
-        if (decideErrorToast(cause).action === 'show') {
+        const stayedOn =
+          current?.local?.deviceLabel ?? current?.label ?? runtimeLabel ?? target.label
+        const filesFailure = fileMoveFailure(cause, { label: stayedOn }, target)
+
+        if (filesFailure) {
+          toast.error(
+            bot ? t('Could not move this Bot') : t('Could not move this task'),
+            filesFailure,
+          )
+        } else if (decideErrorToast(cause).action === 'show') {
           toast.apiError(bot ? t('Could not move this Bot') : t('Could not move this task'), cause)
         } else {
           toast.error(
@@ -153,7 +184,19 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         moveInFlight.current = false
       }
     },
-    [embedded, moving, refreshHistory, runtimeInstances, sessionId, setTab, tabId, teamId],
+    [
+      current,
+      embedded,
+      moving,
+      refreshHistory,
+      runtimeInstances,
+      runtimeLabel,
+      sessionId,
+      setTab,
+      startCarriedFiles,
+      tabId,
+      teamId,
+    ],
   )
 
   // Explain host trust, and who would lose reply, before a move.
@@ -162,6 +205,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     notice: string
     docs: boolean
     grant: boolean
+    carryFiles: boolean
+    withoutFiles: boolean
   } | null>(null)
 
   const runtimeControl = useMemo<RuntimeControl | undefined>(() => {
@@ -220,21 +265,31 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
 
               return
             }
+            const filesPlan = carryFilesPlan(
+              check ? { ...check, label: target.label } : null,
+              readCarryFilesSetting(),
+            )
             const notice =
-              [moveNotice(target, hostTrust, check), destinationNotice(target, check)]
+              [
+                moveNotice(target, hostTrust, check),
+                destinationNotice(target, check),
+                filesPlan.notice,
+              ]
                 .filter(Boolean)
                 .join(' ') || undefined
 
-            if (!notice) {
+            if (!notice && !filesPlan.carry) {
               await move(runtimeId)
 
               return
             }
             setPendingMove({
               target,
-              notice,
+              notice: notice ?? '',
               docs: hostTrust !== undefined,
               grant: Boolean(check?.canGrant && check.losing.length > 0),
+              carryFiles: filesPlan.carry,
+              withoutFiles: filesPlan.withoutFiles,
             })
           } finally {
             checkInFlight.current = false
@@ -254,10 +309,13 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
               title: t('Move to {name}?', { name: pendingMove.target.label }),
               description: pendingMove.notice,
               sharedComputerDocs: pendingMove.docs,
-              confirmLabel: t('Move'),
+              confirmLabel: confirmMoveLabel(pendingMove.carryFiles, pendingMove.withoutFiles),
+              ...(pendingMove.carryFiles
+                ? { icon: createElement(FolderInput, { className: 'h-4 w-4', strokeWidth: 2 }) }
+                : {}),
               onConfirm: () => {
                 setPendingMove(null)
-                void move(pendingMove.target.id, pendingMove.grant)
+                void move(pendingMove.target.id, pendingMove.grant, pendingMove.carryFiles)
               },
               onCancel: () => setPendingMove(null),
             },

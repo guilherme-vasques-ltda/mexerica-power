@@ -24,15 +24,18 @@ import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
+import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { LINEAR_TEAM_DATA } from './linear-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
+import { MCP_EXTRAS_DATA } from './mcp-extras-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { SEARCH_TEAM_DATA } from './search-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -46,30 +49,16 @@ import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+import { WORKFLOWS_TEAM_DATA } from './workflows-data'
 import { X_BOT_TEAM_DATA } from './x-bot-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 import type { ClientSession } from 'mongodb'
 
-export type TeamDataEntry = {
-  collection: string
-  holds: string
-  /** The ZIP format is fixed for compatibility with the previous server. */
-  exported: false
-  why: string
-  /** Lines added to the ZIP's reconnect checklist, for what the person must set up again. */
-  reconnect?: (teamId: string, session: ClientSession) => Promise<Exclusion[]>
-  /** Erases the team's rows once a deleted team's 30 days are over. */
-  eraseTeam?: (teamId: string) => Promise<unknown>
-  /** Erases the person's rows once their account deletion is due. */
-  eraseAccount?: (userId: string) => Promise<unknown>
-  /** Rows a Mongo TTL index removes on its own, within this time. */
-  expiresWithin?: string
-  /** Why rows stay after a deletion, when they must. */
-  keptBecause?: string
-  /** Recheck late rows after receipts. Teams deleted before the cutoff are past 30 days. */
-  sweep?: (deletedBefore: Date) => Promise<unknown>
-}
+import type { TeamDataEntry } from './types'
+
+export type { TeamDataEntry }
+
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
@@ -94,6 +83,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...OTTO_TEAM_DATA,
   ...LINEAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
+  ...CONVERSATION_FILE_MOVES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   {
@@ -284,6 +274,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...VOICE_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
+  ...WORKFLOWS_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
   ...MEMORY_DATA,
   ...FEATURE_TEAM_DATA,
@@ -291,6 +282,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...GOOGLE_LINK_TEAM_DATA,
   ...ADMIN_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
+  ...SEARCH_TEAM_DATA,
+  ...MCP_EXTRAS_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

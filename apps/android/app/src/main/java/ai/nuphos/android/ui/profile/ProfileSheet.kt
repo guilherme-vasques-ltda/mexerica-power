@@ -62,6 +62,11 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     val canManageAccess = !teamId.isNullOrBlank() && subscriptionToken != null
     val canSubscribe = teamId != null && subscriptionToken != null && auth.aiAllowed &&
         ai.nuphos.android.data.BackendOrigin.supportsCloudPush()
+    val pushPrefs = remember(context) {
+        context.getSharedPreferences(ai.nuphos.android.mexerica.notifications.MexericaPushPreferences.FILE, android.content.Context.MODE_PRIVATE)
+    }
+    val notifyOnCompletionSupported = ai.nuphos.android.mexerica.notifications.MexericaPushPreferences
+        .supportsNotifyOnCompletion(pushPrefs)
     var showingConnectors by remember(auth.generation) { mutableStateOf(false) }
     var choosingWorkspace by remember(auth.generation) { mutableStateOf(false) }
     var showingMembers by remember(auth.generation, teamId) { mutableStateOf(false) }
@@ -93,6 +98,9 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 },
                 onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
                 onComputerAccess = if (canManageAccess) ({ computerAccess = true }) else null,
+                notifyOnCompletion = if (notifyOnCompletionSupported) ({
+                    ai.nuphos.android.mexerica.notifications.MexericaNotifyOnCompletionRow()
+                }) else null,
                 integrations = if (showIntegrations && auth.aiAllowed) ({
                     ProfileAction(stringResource(R.string.account_connectors), disclosure = true, icon = R.drawable.account_connectors,
                         onClick = { showingConnectors = true })
@@ -111,6 +119,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                     }
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
                 },
+                swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
                 workspaceSettings = if (onWorkspace != null || workspacePicker != null || membersPage != null) ({
                     if (onWorkspace != null || workspacePicker != null) {
                         ProfileAction(stringResource(R.string.profile_workspace), subtitle = workspaceName, disclosure = true,
@@ -188,8 +197,10 @@ internal fun ProfileContent(
     workspaceSettings: (@Composable () -> Unit)? = null,
     onComputerNotifications: (() -> Unit)? = null,
     onComputerAccess: (() -> Unit)? = null,
+    notifyOnCompletion: (@Composable () -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
+    swipeSettings: (@Composable () -> Unit)? = null,
     integrations: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -225,8 +236,17 @@ internal fun ProfileContent(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { voiceSettings() }
             }
+            if (notifyOnCompletion != null) {
+                ProfileGroup(
+                    stringResource(R.string.account_notifications),
+                    footer = stringResource(R.string.mexerica_notify_on_completion_help),
+                ) { notifyOnCompletion() }
+            }
             if (onComputerNotifications != null || onComputerAccess != null) {
-                ProfileGroup(stringResource(R.string.account_notifications), footer = stringResource(R.string.computer_notifications_help)) {
+                ProfileGroup(
+                    title = if (notifyOnCompletion == null) stringResource(R.string.account_notifications) else null,
+                    footer = stringResource(R.string.computer_notifications_help),
+                ) {
                     if (onComputerNotifications != null) {
                         ProfileAction(stringResource(R.string.account_computer_alerts), disclosure = true,
                             onClick = onComputerNotifications)
@@ -245,6 +265,10 @@ internal fun ProfileContent(
                 }
                 ProfileAction(stringResource(R.string.profile_group_app_icon), disclosure = true, onClick = onAppIcon)
             }
+            if (swipeSettings != null) ProfileGroup(
+                stringResource(R.string.mexerica_swipe_actions),
+                footer = stringResource(R.string.mexerica_swipe_full_help),
+            ) { swipeSettings() }
             ProfileGroup(
                 stringResource(R.string.profile_group_privacy),
                 footer = if (privacySettings != null) stringResource(R.string.profile_usage_data_help) else null,
@@ -285,9 +309,9 @@ internal fun ProfileContent(
 }
 
 @Composable
-private fun ProfileGroup(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun ProfileGroup(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(
+        if (title != null) Text(
             title,
             // SwiftUI inset-grouped section headers have a 40pt cell at the default text size.
             modifier = Modifier.testTag("profile-header-$title").fillMaxWidth().heightIn(min = 40.dp).wrapContentHeight()
@@ -295,7 +319,11 @@ private fun ProfileGroup(title: String, footer: String? = null, content: @Compos
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Surface(modifier = Modifier.testTag("profile-group-$title"), shape = CardShape, color = MaterialTheme.colorScheme.surface) {
+        Surface(
+            modifier = Modifier.then(if (title != null) Modifier.testTag("profile-group-$title") else Modifier),
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.surface,
+        ) {
             Column(Modifier.fillMaxWidth(), content = content)
         }
         if (footer != null) Text(

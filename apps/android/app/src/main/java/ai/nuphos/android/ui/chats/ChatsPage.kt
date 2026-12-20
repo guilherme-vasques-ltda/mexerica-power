@@ -17,6 +17,10 @@ import ai.nuphos.android.ui.theme.LocalDarkTheme
 import ai.nuphos.android.ui.theme.LocalMuted
 import ai.nuphos.android.ui.theme.RaisedDark
 import ai.nuphos.android.ui.theme.RaisedLight
+import ai.nuphos.android.mexerica.ConversationSwipeCommand
+import ai.nuphos.android.mexerica.ConversationSwipePreference
+import ai.nuphos.android.mexerica.ConversationSwipeRow
+import ai.nuphos.android.mexerica.resolveConversationSwipe
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,6 +46,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,6 +80,9 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     active: Boolean = true) {
     val store = LocalAgentStore.current
     val team = store.selectedTeam?.id
+    val context = LocalContext.current
+    val swipePreference = remember { ConversationSwipePreference.shared(context) }
+    val swipeSettings = swipePreference.settings
     val scope = rememberCoroutineScope()
     ai.nuphos.android.mexerica.projects.BotProjectSheet(ai.nuphos.android.mexerica.home.LocalMexericaHome.current) { scope.launch { store.reload() } }
     // Refreshed with the list while it is on screen, like the iOS list poll. Only while the
@@ -232,12 +240,19 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         val pinned = store.isPinned(row)
                         val pinLabel = pinActionLabel(row, pinned)
                         val archive = rowActions.firstOrNull { it.id == "archive" }
+                        val swipeRow = ConversationSwipeRow(canPin = true, canArchive = archive != null, isBot = bot != null)
+                        fun swipeAction(command: ConversationSwipeCommand?): BotSwipeAction? = when (command) {
+                            ConversationSwipeCommand.Pin -> BotSwipeAction("pin", pinLabel, if (pinned) pinOff else pinOn, !store.savingPins) { pin(row, !pinned) }
+                            is ConversationSwipeCommand.Archive -> archive?.let { BotSwipeAction("archive", it.label, archiveIcon, it.enabled, invoke = it.invoke) }
+                            null -> null
+                        }
                         BotRowSwipe(row.sessionId,
-                            leading = BotSwipeAction("pin", pinLabel, if (pinned) pinOff else pinOn, !store.savingPins) { pin(row, !pinned) },
-                            trailing = archive?.let { BotSwipeAction("archive", it.label, archiveIcon, it.enabled, invoke = it.invoke) },
+                            leading = swipeAction(resolveConversationSwipe(swipeSettings.leading, swipeRow)),
+                            trailing = swipeAction(resolveConversationSwipe(swipeSettings.trailing, swipeRow)),
                             interactions = swipes,
                             accessibilityActions = listOf<Pair<String, () -> Unit>>(pinLabel to { pin(row, !pinned) }) +
-                                rowActions.filter { it.enabled }.map { it.label to it.invoke }) {
+                                rowActions.filter { it.enabled }.map { it.label to it.invoke },
+                            fullSwipe = swipeSettings.fullSwipe) {
                             ChatRow(row, typing = row.botTyping(store::typingIn), selected = row.sessionId == selectedSessionId, opening = store.openingBotId == row.sessionId,
                                 pinned = pinned, pinEnabled = !store.savingPins, onPin = { pin(row, !pinned) }, actions = rowActions) {
                                 // A tap on any row first closes an open swipe, as on iOS.

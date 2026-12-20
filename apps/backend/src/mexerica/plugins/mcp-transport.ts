@@ -4,9 +4,17 @@ import dns from 'node:dns/promises'
 import { z } from 'zod'
 
 import { isBlockedAddress, pinnedRequest } from '../../lib/net/safe-outbound'
+import {
+  extractOAuthErrorCode,
+  extractOAuthErrorDescription,
+  extractWwwAuthenticateErrorCode,
+  extractWwwAuthenticateErrorDescription,
+  isRevokedRefreshError,
+} from '../oauth-refresh-errors'
 
 import { Rejected } from './adapter'
 
+import type { RejectionReason } from './adapter'
 import type { HostLookup } from '../../lib/net/safe-outbound'
 
 export type McpTransport = (
@@ -50,6 +58,53 @@ const resultSchema = z.object({
 })
 const versions = new Set(['2025-11-25', '2025-06-18', '2025-03-26'])
 const byteLimit = 1024 * 1024
+const errorInspectByteLimit = 4096
+
+function reasonForCode(code?: string, description?: string): RejectionReason | undefined {
+  if (code === 'insufficient_scope') return 'insufficient_scope'
+
+  return isRevokedRefreshError(code, description) ? 'credential_rejected' : undefined
+}
+
+/** Inspect bounded error metadata without retaining or exposing upstream headers, URLs or bodies. */
+async function classifyMcpRejection(response: Response): Promise<RejectionReason | undefined> {
+  const wwwAuth = response.headers.get('www-authenticate')
+  const headerReason = reasonForCode(
+    extractWwwAuthenticateErrorCode(wwwAuth),
+    extractWwwAuthenticateErrorDescription(wwwAuth),
+  )
+
+  if (headerReason) {
+    await response.body?.cancel().catch(() => {})
+
+    return headerReason
+  }
+  const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader()
+
+  if (!reader) return undefined
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+
+  try {
+    while (size < errorInspectByteLimit) {
+      const part = await reader.read()
+
+      if (part.done) break
+      const slice = part.value.subarray(0, errorInspectByteLimit - size)
+
+      size += slice.byteLength
+      text += decoder.decode(slice, { stream: true })
+    }
+    text += decoder.decode()
+  } catch {
+    return undefined
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+
+  return reasonForCode(extractOAuthErrorCode(text), extractOAuthErrorDescription(text))
+}
 
 async function readReply(response: Response, id: number): Promise<unknown> {
   const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader()
@@ -145,9 +200,24 @@ export class McpClient {
       })
 
       if (!response.ok) {
+        if (response.status === 401) {
+          await response.body?.cancel().catch(() => {})
+          throw new Rejected('MCP request denied', 401, true, 'credential_rejected')
+        }
+        if (response.status === 403 || response.status === 400) {
+          const reason =
+            (await classifyMcpRejection(response)) ??
+            (response.status === 403 ? 'insufficient_scope' : undefined)
+
+          throw new Rejected(
+            reason === 'insufficient_scope' ? 'MCP permission denied' : 'MCP request denied',
+            response.status,
+            reason === 'credential_rejected',
+            reason,
+          )
+        }
         await response.body?.cancel().catch(() => {})
-        if ([400, 401, 403, 404].includes(response.status))
-          throw new Rejected('MCP request denied', response.status)
+        if (response.status === 404) throw new Rejected('MCP request denied', response.status)
         throw new Error('MCP transport failed')
       }
       const session = response.headers.get('Mcp-Session-Id')
@@ -168,7 +238,13 @@ export class McpClient {
     try {
       return await Promise.race([operation(), timeout])
     } catch (error) {
-      if (error instanceof Rejected) throw new Rejected('MCP request denied', error.status)
+      if (error instanceof Rejected)
+        throw new Rejected(
+          error.reason === 'insufficient_scope' ? 'MCP permission denied' : 'MCP request denied',
+          error.status,
+          error.reauthorizationRequired,
+          error.reason,
+        )
       // eslint-disable-next-line preserve-caught-error -- Transport causes can contain credentials.
       throw new Error('MCP request failed; outcome may be unknown')
     } finally {

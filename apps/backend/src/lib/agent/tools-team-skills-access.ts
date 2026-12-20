@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { heldForApproval } from '@/mexerica/skill-approval/edits'
 import { putSkillObjects } from '@/mexerica/skill-packs/agent-writes'
 
 import { skillFileEncodingInput } from './skill-file-content'
@@ -94,19 +95,22 @@ export async function requireScopeAccess(args: {
   return { ok: true, scope: teamSkillsScope(teamId) }
 }
 
-/** Saves skill objects and returns any non-blocking readiness warnings from the scan. */
+/**
+ * Saves skill objects and returns any non-blocking readiness warnings from the scan, and
+ * whether the change waits for an administrator's approval instead (Mexerica).
+ */
 export async function saveSkillObjects(
   scope: string,
   writes: SkillObjectWrite[],
   context: SkillMutationContext,
-): Promise<SkillReadinessWarning[]> {
+): Promise<{ warnings: SkillReadinessWarning[]; held: boolean }> {
   let warnings: SkillReadinessWarning[] = []
 
-  await putSkillObjects(scope, writes, context, {
+  const saved = await putSkillObjects(scope, writes, context, {
     onReadiness: (found) => {
       warnings = found
     },
   })
 
-  return warnings
+  return { warnings, held: heldForApproval(saved) }
 }

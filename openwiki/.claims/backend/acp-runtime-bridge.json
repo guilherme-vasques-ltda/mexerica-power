@@ -27,8 +27,8 @@
       "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L208-L264",
-          "version": "repo-lines-v1:sha256:bb4d311b8d870dd814f7c1fc862debe8b9c26c01fbb4998787f6925ac13ccbef:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ZDJkYTk4NTczM2EwNjNmNTBmYmQ3MjU4YWU2NWM4MmIzY2NmOGJhY2ExMmQ4MjVlMzI5ZGU1YWNiNWEyZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMjQ3NTA2NjdhODg3ZGFiNGNkNTJhZDdiMTA1MDU2N2NmNGM1Mzg1MGEzYzYyYzA0MGQzMDE3OTEyYjhiZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5NzJmYzI2YWMyYTUxNDM4NGViYTM5NTU1NzcyYWNiYmNlNWUyMDFhMTQ2YzEyYzU5NmE1ODYxNzUwOTAxNzkifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L322-L345",
+          "version": "repo-lines-v1:sha256:30e4c204a48706b82eb3631ec0aeeeeb67a5287808fb7add8bd2b19ce4afa43e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZDYyMTUxNjVkMDY4OGU4MTRiZGNiMzQ2NGRmZTc2NTE0YWU2YWRhNzkwMWZmNDY1MTg2ZWFlNzY5NGMzYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkMjEwNzgwZDIyMTEyYzc1MmQ3NTkyYjYwMzk2NDQ0YmMyMDZjZGQwNzBlY2E4Yzc2ZDdlNTk0ODdmZTVlOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YTg2NjJjMmI4OTk3MmVmOTE0OTYwMGUzZWE1YTc4ZWE0ZTEyODBlMWRkNTE5ZDExNWVkNmQzMTU3OTQ1NmMifQ"
         }
       ]
     },
@@ -41,7 +41,7 @@
           "version": "repo-lines-v1:sha256:ea98c624ecc1f583babd18593eab740ec50f919373f3adb883ffcbb25d7b3a65:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzc1MWY4MDg2MDZhZWZhYmViNmU0NzM3MDRjMDQxM2ExZDQzOTg0NzUxM2VhOWJiODk2MWIwMGUxY2EzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMmJhMDJlYTczMDM0NzQxZjdhYzJjM2MyMzkyNDAxNTE0NDVhZDUyODBhMGJiNzk3MWM1MTgwNmMxMDNhMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MGE5ZjdjMGEyZDAzMjg3OWU5NzZmZmY1YTlhOTlkZmMxOTYyMmZhZWNlMDRjNWY0YjBhOTkxODg1ZTA3MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYmQ5MDY0M2NlNzQwZTAyZjgyY2VlY2Q4MGRhMjJlOWY2MGQ3MDI1Yjk5NDcwZjFmYjE5NTVlMTVmY2ZlOWYifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L367-L375",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L371-L379",
           "version": "repo-lines-v1:sha256:15c35402941bf348b74323214a01c7d94baf19c5ba104552f12f044947762fc0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJmYTAxYmMxYjg4YjUyZWY5Mjg0MGJkNGM0MGM4ZDlhYWY0ODQ3OGI1ODU2Zjc0MzM2MmZkZDdhM2IyNzNjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUyYTRiNDE1OTk4NjM0YzUyMWVmNWU1ZDNjMWVlZDRiMWM3NjlhZmQzODRhZDgxYmIxMmY5OTNjMDRhZmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU1MWU5YmQ2ZGQ1NzgyMzgxNTFiMWM2NDJlOTEzOWY0Nzc4OTMxYTQ2YWNhODkzMmYwNmUzODE3NzliNDQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2UzNmU4MzcxMzdlNmYzM2FmMDRlZTBkYjY5MGVjNWQxMmVhMzMyY2UyMTVhZWFlOTg1NDcyNTYyMTNjNmQ2OCJ9"
         }
       ]
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:a02235cd9075cb1ce1e7b206cf27b24f15b0f8362ecf67963b5d583818f63beb"
+          "version": "repo-file-v1:sha256:55fba1d30ba0fcdcee4e1f76c2574b74fe921b919d5760a0cdbf8e53ed9f691c"
         }
       ]
     },
@@ -522,7 +522,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:a02235cd9075cb1ce1e7b206cf27b24f15b0f8362ecf67963b5d583818f63beb"
+          "version": "repo-file-v1:sha256:55fba1d30ba0fcdcee4e1f76c2574b74fe921b919d5760a0cdbf8e53ed9f691c"
         }
       ]
     },
@@ -555,8 +555,8 @@
       "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L208-L264",
-          "version": "repo-lines-v1:sha256:bb4d311b8d870dd814f7c1fc862debe8b9c26c01fbb4998787f6925ac13ccbef:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ZDJkYTk4NTczM2EwNjNmNTBmYmQ3MjU4YWU2NWM4MmIzY2NmOGJhY2ExMmQ4MjVlMzI5ZGU1YWNiNWEyZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMjQ3NTA2NjdhODg3ZGFiNGNkNTJhZDdiMTA1MDU2N2NmNGM1Mzg1MGEzYzYyYzA0MGQzMDE3OTEyYjhiZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5NzJmYzI2YWMyYTUxNDM4NGViYTM5NTU1NzcyYWNiYmNlNWUyMDFhMTQ2YzEyYzU5NmE1ODYxNzUwOTAxNzkifQ"
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L322-L345",
+          "version": "repo-lines-v1:sha256:30e4c204a48706b82eb3631ec0aeeeeb67a5287808fb7add8bd2b19ce4afa43e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZDYyMTUxNjVkMDY4OGU4MTRiZGNiMzQ2NGRmZTc2NTE0YWU2YWRhNzkwMWZmNDY1MTg2ZWFlNzY5NGMzYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkMjEwNzgwZDIyMTEyYzc1MmQ3NTkyYjYwMzk2NDQ0YmMyMDZjZGQwNzBlY2E4Yzc2ZDdlNTk0ODdmZTVlOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YTg2NjJjMmI4OTk3MmVmOTE0OTYwMGUzZWE1YTc4ZWE0ZTEyODBlMWRkNTE5ZDExNWVkNmQzMTU3OTQ1NmMifQ"
         }
       ]
     },
@@ -569,7 +569,7 @@
           "version": "repo-lines-v1:sha256:ea98c624ecc1f583babd18593eab740ec50f919373f3adb883ffcbb25d7b3a65:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzc1MWY4MDg2MDZhZWZhYmViNmU0NzM3MDRjMDQxM2ExZDQzOTg0NzUxM2VhOWJiODk2MWIwMGUxY2EzMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxMmJhMDJlYTczMDM0NzQxZjdhYzJjM2MyMzkyNDAxNTE0NDVhZDUyODBhMGJiNzk3MWM1MTgwNmMxMDNhMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MGE5ZjdjMGEyZDAzMjg3OWU5NzZmZmY1YTlhOTlkZmMxOTYyMmZhZWNlMDRjNWY0YjBhOTkxODg1ZTA3MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhYmQ5MDY0M2NlNzQwZTAyZjgyY2VlY2Q4MGRhMjJlOWY2MGQ3MDI1Yjk5NDcwZjFmYjE5NTVlMTVmY2ZlOWYifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L367-L375",
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L371-L379",
           "version": "repo-lines-v1:sha256:15c35402941bf348b74323214a01c7d94baf19c5ba104552f12f044947762fc0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJmYTAxYmMxYjg4YjUyZWY5Mjg0MGJkNGM0MGM4ZDlhYWY0ODQ3OGI1ODU2Zjc0MzM2MmZkZDdhM2IyNzNjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUyYTRiNDE1OTk4NjM0YzUyMWVmNWU1ZDNjMWVlZDRiMWM3NjlhZmQzODRhZDgxYmIxMmY5OTNjMDRhZmNhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU1MWU5YmQ2ZGQ1NzgyMzgxNTFiMWM2NDJlOTEzOWY0Nzc4OTMxYTQ2YWNhODkzMmYwNmUzODE3NzliNDQ5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2UzNmU4MzcxMzdlNmYzM2FmMDRlZTBkYjY5MGVjNWQxMmVhMzMyY2UyMTVhZWFlOTg1NDcyNTYyMTNjNmQ2OCJ9"
         }
       ]

@@ -28,6 +28,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
@@ -45,6 +46,7 @@ import { vaultPasswordChannels } from './vault-password/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
+import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -72,6 +74,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...searchChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
@@ -100,6 +103,7 @@ export const mexericaAppChannels = {
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
   ...gmailReviewChannels,
+  ...mcpExtrasChannels,
   ...attachmentUploadChannels,
   ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),

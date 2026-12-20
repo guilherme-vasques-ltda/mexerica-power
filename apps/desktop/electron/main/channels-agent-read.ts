@@ -20,6 +20,10 @@ export const agentReadChannels = {
     teamId: string,
     resourceId: string,
   ) => agent.unlinkSessionResource(sessionId, teamId, resourceId),
+  'agent:setSessionResourceWatch': (
+    _e: unknown,
+    ...args: Parameters<typeof agent.setSessionResourceWatch>
+  ) => agent.setSessionResourceWatch(...args),
   'agent:recordFork': (_e: unknown, ...args: Parameters<typeof agent.recordFork>) =>
     agent.recordFork(...args),
   'agent:recordEditFork': (
@@ -36,6 +40,8 @@ export const agentReadChannels = {
     teamId: string,
     runtimeId: string,
   ) => agent.checkConversationMove(sessionId, teamId, runtimeId),
+  'agent:getConversationMoveFiles': (_e: unknown, sessionId: string, teamId: string) =>
+    agent.getConversationMoveFiles(sessionId, teamId),
   'agent:getConversationParticipants': (_e: unknown, sessionId: string, teamId?: string) =>
     agent.getConversationParticipants(sessionId, teamId),
   'agent:inviteConversationParticipants': (

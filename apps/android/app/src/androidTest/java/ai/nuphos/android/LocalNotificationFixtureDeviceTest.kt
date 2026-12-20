@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.Manifest
@@ -74,12 +75,12 @@ class LocalNotificationFixtureDeviceTest {
             consent = false
             assertFalse("Denied consent posted", local.post(target))
             assertTrue(local.accept(intent))
-            assertNull(local.pending.take("different-account", target.teamId, true))
+            assertNull(local.pending.take("different-account", setOf(target.teamId), true))
             assertTrue(local.accept(intent))
-            assertNull(local.pending.take(target.accountId, target.teamId, false))
+            assertNull(local.pending.take(target.accountId, setOf(target.teamId), false))
             consent = true
             assertTrue(local.accept(intent))
-            assertEquals(target, local.pending.take(target.accountId, target.teamId, true))
+            assertEquals(target, local.pending.take(target.accountId, setOf(target.teamId), true))
             assertTrue(local.accept(intent))
             account = null
             local.onIdentity(null, true)

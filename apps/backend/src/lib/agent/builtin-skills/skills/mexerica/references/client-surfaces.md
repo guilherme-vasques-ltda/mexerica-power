@@ -6,10 +6,14 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 ### Main workspace areas
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Tasks**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
 
+### Analyze an image
+In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture (up to 25 MB) to an image model from **AI for Bots** and inserts the answer into your draft. Large pictures are reduced automatically to fit 1568 px and 5 MB; turn off **Reduce large images** in the dialog to send long screenshots at their original size, up to 5 MB. A picture over 5 MB is refused with the switch off: turn it on again or choose a smaller image.
+
 ### New Tab & Split Panes beside a chat
 Opening a **New tab** alongside a Bot or Task chat gives access to:
 - **Projects** (when enabled on the server)
 - **Browser** (*Navegador*): embedded web browser with page-level **pin comments** and extension support.
+  - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
 - **Files** (*Arquivos*): Bot storage browser, trash (files in trash still count toward quota), permanent delete (up to 100 files per request).
 - **Local terminal** (*Terminal local*): interactive shell on your own machine.
 - **AI terminal** (*Terminal da IA*): terminal where the active conversation's AI works (requires an open conversation).
@@ -20,10 +24,14 @@ Opening a **New tab** alongside a Bot or Task chat gives access to:
 ### Code & GitHub PR integration
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 
+### When a panel fails
+If one part of the window cannot be shown (a chat, a side panel, the sidebar, the top bar or a dialog), only that part is replaced by a short notice, **This panel could not be displayed.**, and the rest of the window keeps working. **Try again** redraws the panel and **Reload** reloads the window; a dialog notice also has **Close**. When the panel failed because the app was just updated in the background, the window reloads by itself once to pick up the new version; if that happens again within the hour, the notice says **A newer version is available, so this panel could not load. Reload to update.** instead. Switching to another conversation or view also clears the notice.
+
 ## Mobile (iOS & Android)
 - **How to connect:** install the Mexerica app on iPhone/iPad or Android and **sign in with the same account** (Google, Apple on iOS, e-mail code, password + 2FA, or self-hosted HTTPS server). Your teams, Berga, Bots, Tasks, Inbox, Projects, Vault, terminal, and remote desktop viewer (RFB/VNC) sync automatically.
 - **Important limit:** Bots **do not run on phones**. You chat, approve Inbox cards, manage computers/Boxes, and control computer access permissions (`screen`, `apps`, `terminal`) from mobile. Holding a computer's screen on mobile pauses the Bot.
 - **Attachments in a chat:** the composer has **Take photo** (opens the camera; on iPhone it asks for camera access the first time), **Photos**, **Files** and **Paste**. The photo is sent with your message and the Bot sees it, in a new or an existing conversation. If a photo or file can't be used in that conversation, the app says so in your language: attach it again there and send.
+- **Notifications per phone:** in the account sheet you can turn **Notify when a reply is ready** on or off on each phone. With it off, the phone still alerts you only when a conversation needs you: approvals, questions, plans, errors and reminders. The unread badge keeps updating either way. The switch appears only when the server supports it.
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** does not have Device apps.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
 

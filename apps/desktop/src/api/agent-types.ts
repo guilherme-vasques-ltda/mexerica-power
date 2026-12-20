@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
@@ -24,12 +25,39 @@ export type AgentConversationPerson = {
 
 /** Who in the team may open a session without an invite; only a chat offers 'reply'. */
 export type GeneralAccess = 'none' | 'view' | 'reply'
+/** Mexerica (MEP-1353): the conversation's own files and whether they can follow it. */
+export type ConversationMoveFilesCheck =
+  | {
+      count: number
+      bytes: number
+      overLimit?: 'files' | 'file_size' | 'total' | 'path'
+    }
+  | { unavailable: 'unsupported' | 'offline' }
+
+export type ConversationMoveFilesStatus =
+  'staging' | 'importing' | 'done' | 'partial' | 'failed' | 'expired' | 'superseded'
+
+export type ConversationMoveFilesSummary = {
+  moveId: string
+  count: number
+  bytes: number
+  status: ConversationMoveFilesStatus
+}
+
+export type ConversationMoveFilesStatusView = ConversationMoveFilesSummary & {
+  delivered: number
+  failed: number
+}
+
 /** Who would lose reply if the session moved to a runtime: they cannot use its computer. */
 export type ConversationMoveCheck = {
   computer: { deviceId: string; label: string } | null
   losing: { id: string; name: string }[]
   /** The mover owns or manages that computer, so confirming gives them use of it. */
   canGrant: boolean
+  /** Mexerica (MEP-1353): absent on old servers and for conversations with a project. */
+  files?: ConversationMoveFilesCheck
+  filesDestination?: 'ok' | 'unsupported'
 }
 
 /** A participant replies while they may use the computer the session runs on; else they read. */

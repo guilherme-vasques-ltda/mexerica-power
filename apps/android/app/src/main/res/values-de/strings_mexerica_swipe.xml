@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_swipe_actions">Wischaktionen</string>
+    <string name="mexerica_swipe_right">Nach rechts wischen</string>
+    <string name="mexerica_swipe_left">Nach links wischen</string>
+    <string name="mexerica_swipe_full">Vollständig wischen</string>
+    <string name="mexerica_swipe_full_help">Wischen Sie in der Bots-Liste ganz durch, um ohne Tippen auf die Schaltfläche zu handeln. Beim Archivieren eines Bots wird weiterhin zuerst nachgefragt.</string>
+    <string name="mexerica_swipe_none">Keine</string>
+</resources>

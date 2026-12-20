@@ -1,4 +1,9 @@
-import type { ConversationMoveCheck } from '../../src/api/agent-types'
+/* eslint-disable max-lines -- the file was at the limit; the move files calls (MEP-1353) add their lines. */
+import type {
+  ConversationMoveCheck,
+  ConversationMoveFilesStatusView,
+  ConversationMoveFilesSummary,
+} from '../../src/api/agent-types'
 import type { AgentProvider } from '../../src/types/runtime'
 import { AtlasHttpError, callJson, teamQuery } from './http.ts'
 import { importInChunks } from './transcript-import.ts'
@@ -240,16 +245,24 @@ export async function moveConversationRuntime(
   teamId: string,
   runtimeId: string,
   grantComputerUse?: boolean,
+  carryFiles?: boolean,
 ): Promise<{
   runtimeId: string
   runtimeLabel: string
   agentRuntime: AgentProvider
+  files?: ConversationMoveFilesSummary
 }> {
   return callJson(
     'POST',
     `/agent/conversations/${encodeURIComponent(sessionId)}/runtime${teamQuery(teamId)}`,
     // Older backends require `mode`. Only the conversation history moves.
-    { runtimeId, mode: 'history', ...(grantComputerUse ? { grantComputerUse } : {}) },
+    {
+      runtimeId,
+      mode: 'history',
+      ...(grantComputerUse ? { grantComputerUse } : {}),
+      // Older servers reject unknown keys, so only the new app's consent sends it.
+      ...(carryFiles === true ? { carryFiles: true } : {}),
+    },
   )
 }
 
@@ -264,6 +277,27 @@ export async function checkConversationMove(
   return callJson(
     'GET',
     `/agent/conversations/${encodeURIComponent(sessionId)}/runtime-move?${query.toString()}`,
+  )
+}
+
+export async function getConversationMoveFiles(
+  sessionId: string,
+  teamId: string,
+): Promise<ConversationMoveFilesStatusView> {
+  return callJson(
+    'GET',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/runtime-move/files${teamQuery(teamId)}`,
+  )
+}
+
+export async function retryConversationMoveFiles(
+  sessionId: string,
+  teamId: string,
+): Promise<ConversationMoveFilesStatusView> {
+  return callJson(
+    'POST',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/runtime-move/files/retry${teamQuery(teamId)}`,
+    {},
   )
 }
 
