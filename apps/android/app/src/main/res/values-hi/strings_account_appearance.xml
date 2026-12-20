@@ -2,7 +2,7 @@
 <resources>
     <string name="account_appearance">दिखावट</string>
     <string name="account_bot_avatars">Bot अवतार</string>
-    <string name="account_bot_avatars_help">Bots को कैरेक्टर अवतार दें। AI इंजन आइकन दिखाने के लिए इसे बंद करें।</string>
+    <string name="account_bot_avatars_help">Bots को कैरेक्टर अवतार दें। उनके AI का आइकन दिखाने के लिए इसे बंद करें।</string>
     <string name="account_integrations">एकीकरण</string>
     <string name="account_connectors">कनेक्टर्स</string>
     <string name="account_signed_in_accounts">साइन-इन किए गए खाते</string>

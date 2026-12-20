@@ -137,7 +137,7 @@
     <string name="chat_upload_cancel">Cancelar envio</string>
     <string name="chat_upload_retry">Tentar mensagem com anexo de novo</string>
     <string name="chat_upload_remove">Remover mensagem com anexo</string>
-    <string name="chat_computers_and_runtimes">Computadores e IAs</string>
+    <string name="chat_computers_and_runtimes">Computadores e IA</string>
     <string name="chat_agent_fallback_title">Tarefa</string>
     <string name="chat_memory_updated">Memória atualizada</string>
     <string name="chat_reasoning_thinking">Pensando…</string>

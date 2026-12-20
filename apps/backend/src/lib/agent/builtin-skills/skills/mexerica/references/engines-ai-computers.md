@@ -18,7 +18,7 @@ Connect and manage all AI sources in one screen:
 
 **Conversation usage (Desktop):** after a reply, the small ring at the right of the message box shows how much of the conversation space is used. Click it, or focus it and press Enter (touch works too), to open the detail; Esc closes it. It shows the share used, how much is left, **Total used**, and, only when the AI provider reports them, **Read for the first time** (new text the AI read in the last reply), **Reread from the conversation** (earlier text it read again at a lower cost), **Saved for the next reply** (text kept to be reused in the next reply) and **Written in the last reply** (what the AI wrote). When the provider reports only some of these, a short note says it does not report the others; a provider or an older server that reports none shows only the total. Desktop only for now (iOS, Android and CLI do not show the ring).
 
-## Computers (`Settings → Computers`)
+## Computers (`Settings → Computers & AI`)
 
 ### This Computer (`Settings → This computer`)
 - Rename your machine and inspect live Bot activity.
@@ -49,12 +49,12 @@ When the server administrator turns it on, grants private Bots controlled per-Bo
 - Messages, Mail, Home, Alarms, Finder, and Shortcuts are **not** available. Approval cards expire in **2 min** and can only be answered by the authenticated human owner.
 
 ### Connecting Another Computer or Phone (Mac, Windows, Linux, iOS, Android)
-- **Another computer (Mac, Windows, Linux):** simply **download Mexerica Desktop** on that computer and **sign in with the same account** (Google, Apple, or e-mail). It connects automatically to your teams and appears under **Settings → Computers** so Bots can run on it too.
+- **Another computer (Mac, Windows, Linux):** simply **download Mexerica Desktop** on that computer and **sign in with the same account** (Google, Apple, or e-mail). It connects automatically to your teams and appears under **Settings → Computers & AI** so Bots can run on it too.
 - **Phone (iPhone, iPad, Android):** simply **download the mobile app and sign in with the same account**. Your Berga, Bots, Inbox, and computers appear immediately. Phones manage and approve work — Bots do not run on phones.
 
 ### Connecting a Private Linux Server / VPS (24/7)
 - **Coming soon:** in current Desktop builds, the **"Your own computer"** option (SSH / one-time join command) and running the built-in AI on a VPS are marked **Coming soon** until the official CLI installer is published. Check the live server flags before promising it.
-- **When it is turned on:** go to **Settings → Computers → Add computer → Your own computer** and connect via your local SSH (if the `mexerica` CLI is installed) or run the one-time join command (`mexerica agent --join -`, valid once for 1 h in UI) on a Linux x64/ARM64 server with glibc ≥ 2.36, Node 22+, and an unlocked Secret Service session. Then approve the server's fingerprint in **Settings → Vault** and share with it the Vault item the setup asks for.
+- **When it is turned on:** go to **Settings → Computers & AI → Add computer → Your own computer** and connect via your local SSH (if the `mexerica` CLI is installed) or run the one-time join command (`mexerica agent --join -`, valid once for 1 h in UI) on a Linux x64/ARM64 server with glibc ≥ 2.36, Node 22+, and an unlocked Secret Service session. Then approve the server's fingerprint in **Settings → Vault** and share with it the Vault item the setup asks for.
 - **Immediate alternative while VPS pairing is disabled:** install **Mexerica Desktop** on a second always-on Mac/Windows/Linux computer and sign in with the same account, or use a **Rented Box** if available on your server.
 
 ### Rented Computers (Boxes / instabox)

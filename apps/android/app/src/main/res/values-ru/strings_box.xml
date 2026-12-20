@@ -27,7 +27,7 @@
     <string name="box_create_failed">Не удалось создать компьютер</string>
     <string name="box_refresh_failed">Не удалось обновить компьютеры. Попробуйте ещё раз.</string>
     <string name="box_resume_failed">Не удалось возобновить компьютер. Попробуйте ещё раз.</string>
-    <string name="box_uncertain">Запрос мог выполниться. Проверьте Компьютеры и движки ИИ перед созданием нового.</string>
+    <string name="box_uncertain">Запрос мог выполниться. Проверьте «Компьютеры и ИИ» перед созданием нового.</string>
     <string name="box_visit">Открыть Mexerica</string>
     <string name="box_name">Имя</string>
     <string name="box_not_available">Создание компьютера Mexerica больше недоступно для этой команды.</string>

@@ -20863,7 +20863,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conto"
+            "value" : "Account"
           }
         },
         "ja" : {
@@ -49135,13 +49135,19 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ইঞ্জিন এবং কম্পিউটার"
+            "value" : "কম্পিউটার এবং AI"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computer und Engines"
+            "value" : "Computer und KI"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computers & AI"
           }
         },
         "es" : {
@@ -49153,103 +49159,103 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Motores y equipos"
+            "value" : "Equipos e IA"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ordinateurs et runtimes"
+            "value" : "Ordinateurs et IA"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadoras & tembipuru AI rehegua"
+            "value" : "Computadoras ha AI"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इंजन और कंप्यूटर"
+            "value" : "कंप्यूटर और AI"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer & runtime"
+            "value" : "Komputer & AI"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computer e strumento AI"
+            "value" : "Computer e IA"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピューターとランタイム"
+            "value" : "コンピューターと AI"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터 및 런타임"
+            "value" : "컴퓨터 및 AI"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputery i narzędzia AI"
+            "value" : "Komputery i AI"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores e IAs"
+            "value" : "Computadores e IA"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Motores e computadores"
+            "value" : "Computadores e IA"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Компьютеры и инструменты искусственного интеллекта"
+            "value" : "Компьютеры и ИИ"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์และรันไทม์"
+            "value" : "คอมพิวเตอร์และ AI"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Комп’ютери та інструменти ШІ"
+            "value" : "Комп’ютери та ШІ"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "انجن اور کمپیوٹر"
+            "value" : "کمپیوٹر اور AI"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "计算机与运行时"
+            "value" : "电脑与 AI"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "電腦與執行環境"
+            "value" : "電腦與 AI"
           }
         }
       }
@@ -116546,13 +116552,19 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots-কে একটি চরিত্র অবতার দিন। AI ইঞ্জিন আইকন দেখাতে বন্ধ করুন।"
+            "value" : "Bots-কে একটি চরিত্র অবতার দিন। তাদের AI-এর আইকন দেখাতে বন্ধ করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib Bots einen Charakter-Avatar. Ausschalten, um KI-Engine-Symbole anzuzeigen."
+            "value" : "Gib Bots einen Charakter-Avatar. Ausschalten, um das Symbol ihrer KI anzuzeigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give Bots a character avatar. Turn off to show the icon of their AI."
           }
         },
         "es" : {
@@ -116564,55 +116576,55 @@
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra un avatar de personaje para los Bots. Desactívalo para mostrar el icono de la IA."
+            "value" : "Muestra un avatar de personaje para los Bots. Desactivalo para mostrar el ícono de la IA."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Donner aux Bots un avatar de personnage. Désactivez pour afficher les icônes des Runtimes."
+            "value" : "Donnez un avatar de personnage aux Bots. Désactivez pour afficher l’icône de leur IA."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eme’ẽ Bots-pe peteĩ ra’anga. Embogue ehechauka hag̃ua motor IA ta’anga’i."
+            "value" : "Eme’ẽ Bots-pe peteĩ ra’anga. Embogue ehechauka hag̃ua AI ta’anga’i."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots को कैरेक्टर अवतार दें। AI इंजन आइकन दिखाने के लिए इसे बंद करें।"
+            "value" : "Bots को कैरेक्टर अवतार दें। उनके AI का आइकन दिखाने के लिए इसे बंद करें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beri Bot avatar karakter. Matikan untuk menampilkan ikon Runtime."
+            "value" : "Beri Bot avatar karakter. Matikan untuk menampilkan ikon AI-nya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assegna un avatar personaggio ai Bot. Disattiva per mostrare le icone del motore IA."
+            "value" : "Assegna un avatar personaggio ai Bot. Disattiva per mostrare l’icona della loro IA."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot にキャラクターのアバターを表示します。オフにするとランタイムのアイコンを表示します。"
+            "value" : "Bot にキャラクターのアバターを表示します。オフにすると AI のアイコンを表示します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot에 캐릭터 아바타를 표시합니다. 끄면 런타임 아이콘을 표시합니다."
+            "value" : "Bot에 캐릭터 아바타를 표시합니다. 끄면 AI 아이콘을 표시합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nadaj Botom awatar postaci. Wyłącz, aby pokazywać ikony silników AI."
+            "value" : "Nadaj Botom awatar postaci. Wyłącz, aby pokazywać ikonę ich AI."
           }
         },
         "pt-BR" : {
@@ -116630,37 +116642,37 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Задайте Bot аватар персонажа. Выключите, чтобы показывать значки движков ИИ."
+            "value" : "Задайте Bot аватар персонажа. Выключите, чтобы показывать значок их ИИ."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ให้บอตมีรูปโปรไฟล์ตัวละคร ปิดเพื่อแสดงไอคอนรันไทม์"
+            "value" : "ให้บอตมีรูปโปรไฟล์ตัวละคร ปิดเพื่อแสดงไอคอนของ AI"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надайте Bot аватар персонажа. Вимкніть, щоб показувати значки рушіїв ШІ."
+            "value" : "Надайте Bot аватар персонажа. Вимкніть, щоб показувати значок їхнього ШІ."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots کو کریکٹر اوتار دیں۔ AI انجن آئیکن دکھانے کے لیے اسے بند کریں۔"
+            "value" : "Bots کو کریکٹر اوتار دیں۔ ان کے AI کا آئیکن دکھانے کے لیے اسے بند کریں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为 Bot 使用角色头像。关闭后改为显示运行环境图标。"
+            "value" : "为 Bot 使用角色头像。关闭后改为显示 AI 图标。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為 Bot 使用角色頭像。關閉後改為顯示執行環境圖示。"
+            "value" : "為 Bot 使用角色頭像。關閉後改為顯示 AI 圖示。"
           }
         }
       }
@@ -130485,121 +130497,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ইঞ্জিন এবং কম্পিউটার পরিচালনা করুন"
+            "value" : "কম্পিউটার এবং AI পরিচালনা করুন"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwalte Computer und Engines"
+            "value" : "Computer und KI verwalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage computers and AI"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrar computadoras y entornos de ejecución"
+            "value" : "Administrar equipos e IA"
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrar motores y equipos"
+            "value" : "Administrar equipos e IA"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gérer les ordinateurs et les environnements d’exécution"
+            "value" : "Gérer les ordinateurs et l’IA"
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Emohenda komputadóra ha tembipuru AI rehegua"
+            "value" : "Emohenda computadoras ha AI"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इंजन और कंप्यूटर प्रबंधित करें"
+            "value" : "कंप्यूटर और AI प्रबंधित करें"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kelola komputer dan runtime"
+            "value" : "Kelola Komputer & AI"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestire computer e strumento AI"
+            "value" : "Gestisci computer e IA"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピュータとランタイムを管理"
+            "value" : "コンピューターと AI を管理"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터 및 런타임 관리"
+            "value" : "컴퓨터 및 AI 관리"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zarządzaj komputerami i narzędziami AI"
+            "value" : "Zarządzaj komputerami i AI"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerenciar computadores e IAs"
+            "value" : "Gerenciar computadores e IA"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerir motores e computadores"
+            "value" : "Gerir computadores e IA"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Управляйте компьютерами и инструментами искусственного интеллекта"
+            "value" : "Управлять компьютерами и ИИ"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "จัดการคอมพิวเตอร์และรันไทม์"
+            "value" : "จัดการคอมพิวเตอร์และ AI"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Керуйте комп’ютерами та інструментами ШІ"
+            "value" : "Керувати комп’ютерами та ШІ"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "انجن اور کمپیوٹرز کا نظم کریں"
+            "value" : "کمپیوٹر اور AI کا نظم کریں"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理电脑和运行环境"
+            "value" : "管理电脑与 AI"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理電腦與執行環境"
+            "value" : "管理電腦與 AI"
           }
         }
       }
@@ -152214,121 +152232,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুধুমাত্র আপনি শেয়ার করার জন্য অনুমোদিত তথ্য শেয়ার করুন. আপনি প্রত্যাখ্যান করতে পারেন এবং এখনও আপনার অ্যাকাউন্ট পরিচালনা করতে পারেন বা এটি মুছে ফেলার অনুরোধ করতে পারেন৷ আপনি অ্যাকাউন্ট → AI ডেটা শেয়ারিং-এ অনুমতি প্রত্যাহার করতে পারেন। প্রত্যাহার এই অ্যাপ থেকে নতুন এআই ব্যবহার বন্ধ করে দেয়; এটি অন্য ডিভাইসে বা নির্ধারিত এজেন্টদের দ্বারা শুরু করা কাজ সহ সম্পূর্ণ স্থানান্তর পূর্বাবস্থায় ফিরিয়ে আনে না বা ইতিমধ্যে চলমান কাজ বন্ধ করে না।"
+            "value" : "শুধু সেই তথ্য শেয়ার করুন যা শেয়ার করার অনুমতি আপনার আছে। আপনি অস্বীকার করেও আপনার অ্যাকাউন্ট পরিচালনা করতে বা সেটি মুছে ফেলার অনুরোধ করতে পারেন। আপনি যেকোনো সময় হিসাব → গোপনীয়তা থেকে অনুমতি প্রত্যাহার করতে পারেন। অনুমতি প্রত্যাহার করলে এই অ্যাপ থেকে AI-এর নতুন ব্যবহার বন্ধ হয়; এতে আগে সম্পন্ন হওয়া স্থানান্তর ফিরিয়ে আনা হয় না এবং ইতিমধ্যে চলমান কাজ থামে না, অন্য ডিভাইসে বা নির্ধারিত এজেন্টের মাধ্যমে শুরু হওয়া কাজসহ।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt sind. Du kannst ablehnen und dein Konto weiterhin verwalten oder dessen Löschung beantragen. Du kannst die Erlaubnis unter Konto → KI-Datenfreigabe widerrufen. Durch den Widerruf wird die Nutzung neuer KI aus dieser App gestoppt; abgeschlossene Übertragungen werden dadurch nicht rückgängig gemacht und bereits laufende Arbeiten werden nicht angehalten, einschließlich Arbeiten, die auf anderen Geräten oder von geplanten Agenten begonnen wurden."
+            "value" : "Gib nur Informationen weiter, zu deren Weitergabe du berechtigt bist. Du kannst ablehnen und dein Konto trotzdem verwalten oder seine Löschung beantragen. Du kannst die Erlaubnis jederzeit unter Konto → Privatsphäre widerrufen. Der Widerruf stoppt neue KI-Nutzung aus dieser App; er macht abgeschlossene Übertragungen nicht rückgängig und hält bereits laufende Arbeit nicht an, auch nicht solche, die auf anderen Geräten oder von geplanten Agenten gestartet wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission at any time in Account → Privacy. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso en Cuenta → Uso compartido de datos con IA. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso en Cuenta → Uso compartido de datos con IA. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+            "value" : "Compartí solo información que tengas autorización para compartir. Podés rechazarlo y seguir gestionando tu cuenta o solicitar su eliminación. Podés retirar el permiso cuando quieras en Cuenta → Privacidad. Retirarlo detiene el nuevo uso de IA desde esta app; no deshace las transferencias completadas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation dans Compte → Partage de données avec l’IA. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
+            "value" : "Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Compte → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ekomparti marandu añoite reñeautorisáva rekomparti haĝua. Ikatu rembotove ha remboguata gueteri ne kundaha térã rejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso Cuenta → AI dato ñembohasa-pe. Pe retiro ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi ñembohasa oñembotýmava térã ndojokói tembiapo oñemboguatáva, umíva apytépe tembiapo oñepyrũva ambue tembipuru’ípe térã umi agente programado rupive."
+            "value" : "Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Cuenta rehegua → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने के लिए आप अधिकृत हैं। आप अस्वीकार कर सकते हैं और फिर भी अपना खाता प्रबंधित कर सकते हैं या इसे हटाने का अनुरोध कर सकते हैं। आप अकाउंट → AI डेटा शेयरिंग में अनुमति वापस ले सकते हैं। निकासी से इस ऐप से नए AI का उपयोग बंद हो जाता है; यह पूर्ण किए गए स्थानांतरण को पूर्ववत नहीं करता है या पहले से चल रहे कार्य को नहीं रोकता है, जिसमें अन्य उपकरणों पर या निर्धारित एजेंटों द्वारा शुरू किया गया कार्य भी शामिल है।"
+            "value" : "केवल वही जानकारी साझा करें जिसे साझा करने की आपको अनुमति है। आप मना कर सकते हैं और फिर भी अपना खाता संभाल सकते हैं या उसे हटाने का अनुरोध कर सकते हैं। आप कभी भी खाता → गोपनीयता में अनुमति वापस ले सकते हैं। अनुमति वापस लेने से इस ऐप से AI का नया उपयोग बंद हो जाता है; इससे पूरे हो चुके ट्रांसफ़र वापस नहीं होते और पहले से चल रहा काम नहीं रुकता, जिसमें दूसरे डिवाइस पर या शेड्यूल किए गए एजेंटों द्वारा शुरू किया गया काम भी शामिल है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin di Akun → Berbagi data AI. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
+            "value" : "Bagikan hanya informasi yang boleh Anda bagikan. Anda dapat menolak dan tetap mengelola akun atau meminta penghapusannya. Anda dapat menarik izin kapan saja di Akun → Privasi. Penarikan menghentikan penggunaan AI baru dari aplikasi ini; tidak membatalkan pengiriman yang sudah selesai atau menghentikan pekerjaan yang sedang berjalan, termasuk yang dimulai di perangkat lain atau oleh agen terjadwal."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o richiederne l'eliminazione. Puoi revocare l'autorizzazione in Account → Condivisione dati AI. Il ritiro interrompe il nuovo utilizzo dell'IA da questa app; non annulla i trasferimenti completati né interrompe il lavoro già in esecuzione, incluso il lavoro avviato su altri dispositivi o da agenti pianificati."
+            "value" : "Condividi solo le informazioni che sei autorizzato a condividere. Puoi rifiutare e continuare a gestire il tuo account o chiederne l’eliminazione. Puoi revocare l'autorizzazione in qualsiasi momento in Account → Privacy. La revoca blocca i nuovi usi dell’IA da questa app; non annulla i trasferimenti già completati né ferma il lavoro già in corso, compreso quello avviato su altri dispositivi o da agenti programmati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意は「アカウント → AI データ共有」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
+            "value" : "共有する権限のある情報だけを共有してください。同意しなくても、アカウントの管理や削除の申請はできます。同意はいつでも「アカウント → プライバシー」で取り消せます。取り消すとこのアプリからの新しい AI の利用は止まりますが、完了した送信は元に戻らず、他のデバイスやスケジュールされたエージェントが始めたものを含め、すでに実行中の作業も止まりません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 계정 → AI 데이터 공유에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
+            "value" : "공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 계정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz wycofać zgodę w Koncie → Udostępnianie danych AI. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
+            "value" : "Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Konto → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão em Conta → Compartilhamento de dados com IA. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
+            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão quando quiser em Conta → Privacidade. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partilhe apenas informações que tem autorização para partilhar. Pode recusar e continuar a gerir sua conta ou pedir a eliminação dela. Pode retirar a permissão em Conta → Partilha de dados com IA. Retirar a permissão interrompe novos usos de IA a partir deste app; não desfaz transferências já concluídas nem interrompe trabalho em andamento, incluindo o iniciado em outros dispositivos ou por agentes agendados."
+            "value" : "Partilhe apenas informação que esteja autorizado a partilhar. Pode recusar e continuar a gerir a sua conta ou pedir a eliminação da mesma. Pode retirar a permissão a qualquer momento em Conta → Privacidade. Retirar a permissão impede novas utilizações de IA a partir desta app; não anula transferências já concluídas nem interrompe trabalho em curso, incluindo o iniciado noutros dispositivos ou por agentes agendados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Делитесь только той информацией, на которую вы имеете право делиться. Вы можете отклонить и по-прежнему управлять своей учетной записью или запросить ее удаление. Вы можете отозвать разрешение в разделе «Учетная запись» → «Обмен данными AI». При выходе из приложения прекращается новое использование ИИ; он не отменяет завершенные передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
+            "value" : "Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ที่ บัญชี → การแชร์ข้อมูล AI การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
+            "value" : "แชร์เฉพาะข้อมูลที่คุณได้รับอนุญาตให้แชร์ คุณปฏิเสธได้และยังจัดการบัญชีหรือขอลบบัญชีได้ คุณถอนความยินยอมได้ทุกเมื่อที่ บัญชี → ความเป็นส่วนตัว การถอนจะหยุดการใช้ AI ใหม่จากแอปนี้ แต่ไม่ย้อนการส่งข้อมูลที่เสร็จแล้ว และไม่หยุดงานที่กำลังทำอยู่ รวมถึงงานที่เริ่มจากอุปกรณ์อื่นหรือเอเจนต์ที่ตั้งเวลาไว้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Діліться лише інформацією, на яку ви маєте право ділитися. Ви можете відмовитися і продовжувати керувати своїм обліковим записом або подати запит на його видалення. Ви можете скасувати дозвіл в обліковому записі → Обмін даними AI. Вилучення зупиняє нове використання ШІ з цієї програми; він не скасовує завершені передачі та не зупиняє роботу, яка вже виконується, включаючи роботу, розпочату на інших пристроях або запланованими агентами."
+            "value" : "Діліться лише тією інформацією, якою ви маєте право ділитися. Ви можете відмовитися й надалі керувати своїм обліковим записом або попросити його видалити. Ви можете будь-коли скасувати дозвіл у розділі «Обліковий запис» → «Конфіденційність». Скасування дозволу зупиняє нове використання ШІ з цього застосунку; воно не скасовує завершені передачі й не зупиняє роботу, що вже виконується, зокрема розпочату на інших пристроях або запланованими агентами."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صرف ان معلومات کا اشتراک کریں جن کے آپ اشتراک کرنے کے مجاز ہیں۔ آپ انکار کر سکتے ہیں اور پھر بھی اپنے اکاؤنٹ کا نظم کر سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ اکاؤنٹ → AI ڈیٹا شیئرنگ میں اجازت واپس لے سکتے ہیں۔ واپسی اس ایپ سے نئے AI استعمال کو روکتی ہے۔ یہ مکمل شدہ منتقلی کو کالعدم نہیں کرتا ہے یا پہلے سے چل رہے کام کو نہیں روکتا ہے، بشمول دیگر آلات پر یا طے شدہ ایجنٹوں کے ذریعے شروع کیا گیا کام۔"
+            "value" : "صرف وہی معلومات شیئر کریں جنہیں شیئر کرنے کی آپ کو اجازت ہے۔ آپ انکار کر کے بھی اپنا اکاؤنٹ سنبھال سکتے ہیں یا اسے حذف کرنے کی درخواست کر سکتے ہیں۔ آپ کسی بھی وقت اکاؤنٹ → رازداری میں اجازت واپس لے سکتے ہیں۔ اجازت واپس لینے سے اس ایپ سے AI کا نیا استعمال رک جاتا ہے؛ اس سے مکمل ہو چکی منتقلیاں واپس نہیں ہوتیں اور پہلے سے جاری کام نہیں رکتا، بشمول دوسرے آلات پر یا شیڈول کیے گئے ایجنٹس کے ذریعے شروع کیا گیا کام۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以在“账号 → AI 数据分享”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Agent 启动的工作。"
+            "value" : "请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“账号 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以在「帳號 → AI 資料分享」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Agent 啟動的工作。"
+            "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以隨時在「帳號 → 隱私權」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Bot 啟動的工作。"
           }
         }
       }
@@ -235490,7 +235514,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du einen Agenten verwenden, werden dein prompts, dein Gesprächsverlauf, hochgeladene Bilder und Dateien sowie relevante Ergebnisse von verbundenen Tools an die Anbieter gesendet, die zur Bearbeitung deiner Anfrage erforderlich sind."
+            "value" : "Wenn du einen Agenten verwendest, werden deine Prompts, dein Gesprächsverlauf, hochgeladene Bilder und Dateien sowie relevante Ergebnisse verbundener Tools an die Anbieter gesendet, die für deine Anfrage nötig sind."
           }
         },
         "es" : {
@@ -235520,7 +235544,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "एक एजेंट का उपयोग करने से आपका prompts, वार्तालाप इतिहास, अपलोड की गई छवियां और फ़ाइलें, और आपके अनुरोध को पूरा करने के लिए आवश्यक प्रदाताओं को कनेक्टेड टूल से प्रासंगिक परिणाम भेजता है।"
+            "value" : "एजेंट का उपयोग करने पर आपके prompt, बातचीत का इतिहास, अपलोड की गई इमेज और फ़ाइलें, और जुड़े हुए टूल के ज़रूरी नतीजे उन प्रदाताओं को भेजे जाते हैं जो आपका अनुरोध पूरा करने के लिए ज़रूरी हैं।"
           }
         },
         "id" : {
@@ -235532,7 +235556,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'utilizzo di un agente invia il tuo prompts, la cronologia delle conversazioni, le immagini e i file caricati e i risultati pertinenti dagli strumenti collegati ai fornitori necessari per soddisfare la tua richiesta."
+            "value" : "Usare un agente invia i tuoi prompt, la cronologia delle conversazioni, le immagini e i file caricati e i risultati utili degli strumenti collegati ai fornitori necessari per eseguire la tua richiesta."
           }
         },
         "ja" : {
@@ -235550,7 +235574,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Korzystanie z agenta powoduje wysłanie Twojego prompts, historii rozmów, przesłanych obrazów i plików oraz odpowiednich wyników z połączonych narzędzi do dostawców niezbędnych do realizacji Twojego żądania."
+            "value" : "Korzystanie z agenta wysyła Twoje prompty, historię rozmów, przesłane obrazy i pliki oraz istotne wyniki z połączonych narzędzi do dostawców potrzebnych do wykonania Twojej prośby."
           }
         },
         "pt-BR" : {
@@ -235562,13 +235586,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar um agente envia seus prompts, o histórico de conversas, imagens e ficheiros enviados e os resultados relevantes de ferramentas ligadas aos provedores necessários para atender ao seu pedido."
+            "value" : "Usar um agente envia os seus prompts, o histórico de conversas, as imagens e ficheiros carregados e os resultados relevantes das ferramentas ligadas aos fornecedores necessários para responder ao seu pedido."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С помощью агента ваш prompts, история разговоров, загруженные изображения и файлы, а также соответствующие результаты подключенных инструментов отправляются поставщикам, необходимым для выполнения вашего запроса."
+            "value" : "При использовании агента ваши промпты, история разговоров, загруженные изображения и файлы, а также нужные результаты подключённых инструментов отправляются поставщикам, которые нужны для выполнения вашего запроса."
           }
         },
         "th" : {
@@ -235580,7 +235604,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Використання агента надсилає ваш prompts, історію розмов, завантажені зображення та файли, а також відповідні результати з підключених інструментів до постачальників, необхідних для виконання вашого запиту."
+            "value" : "Використання агента надсилає ваші промпти, історію розмов, завантажені зображення й файли та потрібні результати з під’єднаних інструментів постачальникам, які потрібні для виконання вашого запиту."
           }
         },
         "ur" : {
@@ -283632,121 +283656,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনার ইঞ্জিন ও মডেলের ওপর নির্ভর করে এতে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), Mexerica ইঞ্জিনের ব্যবহৃত মডেল প্রোভাইডার (সাইন ইন না থাকলে Mexerica নিজে) বা Amazon Web Services অন্তর্ভুক্ত। ট্রেসিং চালু থাকলে Mexerica রোগনির্ণয় ও সেবা উন্নয়নের জন্য AI চালানোর লগ সংরক্ষণ করে, যাতে কথোপকথন ও টুলের বিষয়বস্তু থাকতে পারে।"
+            "value" : "আপনি যে AI ও মডেল ব্যবহার করেন তার উপর নির্ভর করে এতে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, বিল্ট-ইন AI যে মডেল প্রদানকারী ব্যবহার করে (কোনোটির সাথে সংযুক্ত না থাকলে OpenCode Zen), অথবা Amazon Web Services অন্তর্ভুক্ত। ট্রেসিং চালু থাকলে Mexerica সমস্যা নির্ণয় ও পরিষেবা উন্নত করতে AI-এর কাজের রেকর্ড রাখে, যাতে কথোপকথন ও টুলের বিষয়বস্তু থাকতে পারে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je nach Motor und Modell umfasst das Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), den Modellanbieter eines Mexerica-Motors (Mexerica selbst, wenn keiner angemeldet ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica KI-Ausführungsprotokolle, die Gesprächs- und Tool-Inhalte enthalten können, zur Diagnose und Verbesserung des Dienstes."
+            "value" : "Je nach KI und Modell, die du nutzt, gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, der Modellanbieter der integrierten KI (OpenCode Zen, wenn sie mit keinem verbunden ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica Aufzeichnungen der KI-Arbeit, die Gesprächs- und Tool-Inhalte enthalten können, um Probleme zu finden und den Dienst zu verbessern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depending on the AI and model you use, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, the model provider the built-in AI uses (OpenCode Zen when it is not connected to one), or Amazon Web Services. When tracing is on, Mexerica keeps records of AI work, which can include conversation and tool content, to diagnose problems and improve the service."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de Mexerica Engine (Mexerica Engine cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+            "value" : "Según la IA y el modelo que uses, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Según tu motor y modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un motor de Mexerica (el propio Mexerica cuando no tiene sesión iniciada en uno) o Amazon Web Services. Cuando el registro está activo, Mexerica guarda registros de ejecución de IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+            "value" : "Según la IA y el modelo que usés, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), le fournisseur de modèle utilisé par l’IA incluse (Mexerica lui-même lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces d’exécution de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour le diagnostic et l’amélioration du service."
+            "value" : "Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par l’IA incluse (OpenCode Zen lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour diagnostiquer les problèmes et améliorer le service."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne motór ha modelo rupi kóva oguereko Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), modelo proveedor Mexerica motór oiporúva (Mexerica ijehegui ndoikéiramo peteĩme) térã Amazon Web Services. Trazabilidad omyandy vove, Mexerica oñongatu IA ñemongu'e registro, ikatúva oguereko ñomongeta ha herramienta contenido, oñemyatyrõ ha oñemoporãve hag̃ua servicio."
+            "value" : "AI ha modelo reipurúva rehegua, ko’ápe oĩ Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, modelo me’ẽhára AI oĩmbáva oipurúva (OpenCode Zen noñembojoajúiramo avavéndi), térã Amazon Web Services. Rastreo oñemyendýramo, Mexerica oñongatu AI rembiapo kuatia, ikatúva oguereko ñomongeta ha tembipuru rehegua, oñeikuaa hag̃ua apañuãi ha oñemyatyrõ hag̃ua servicio."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपके इंजन और मॉडल के आधार पर इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), Mexerica इंजन द्वारा उपयोग किया जाने वाला मॉडल प्रदाता (साइन इन न होने पर स्वयं Mexerica) या Amazon Web Services शामिल हैं। जब ट्रेसिंग चालू होती है, तो Mexerica निदान और सेवा सुधार के लिए AI निष्पादन लॉग सहेजता है, जिनमें बातचीत और टूल की सामग्री हो सकती है।"
+            "value" : "आप जिस AI और मॉडल का उपयोग करते हैं, उसके अनुसार इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, बिल्ट-इन AI जिस मॉडल प्रदाता का उपयोग करता है (किसी से जुड़ा न होने पर OpenCode Zen), या Amazon Web Services शामिल हैं। ट्रेसिंग चालू होने पर Mexerica समस्याओं का पता लगाने और सेवा बेहतर करने के लिए AI के काम का रिकॉर्ड रखता है, जिसमें बातचीत और टूल की सामग्री हो सकती है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), penyedia model yang digunakan AI bawaan (Mexerica sendiri jika belum terhubung ke penyedia) atau Amazon Web Services. Jika pelacakan aktif, Mexerica menyimpan jejak eksekusi AI, yang dapat mencakup isi percakapan dan alat, untuk diagnosis dan peningkatan layanan."
+            "value" : "Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, penyedia model yang digunakan AI bawaan (OpenCode Zen jika tidak terhubung ke penyedia mana pun), atau Amazon Web Services. Saat pelacakan aktif, Mexerica menyimpan catatan kerja AI, yang dapat mencakup isi percakapan dan alat, untuk mendiagnosis masalah dan meningkatkan layanan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A seconda del tuo motore e modello, questo include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), il provider di modelli usato da un motore di Mexerica (lo stesso Mexerica quando non è collegato a uno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica memorizza log di esecuzione IA, che possono includere contenuti di conversazioni e strumenti, per diagnosi e miglioramento del servizio."
+            "value" : "A seconda dell’IA e del modello che usi, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore di modelli usato dall’IA inclusa (OpenCode Zen quando non è collegata a nessuno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva registri del lavoro dell’IA, che possono includere contenuti di conversazioni e strumenti, per diagnosticare problemi e migliorare il servizio."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、内蔵 AI が使うモデル提供元（どこにも接続していない場合は Mexerica 自身）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は診断とサービス改善のために、会話やツールの内容を含むことがある AI の実行トレースを保存します。"
+            "value" : "使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内蔵 AI が使うモデル提供元（どこにも接続していない場合は OpenCode Zen）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は問題の診断とサービス改善のために、会話やツールの内容を含むことがある AI の作業記録を保存します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek(DeepSeek Harness), 기본 제공 AI가 사용하는 모델 제공업체(어디에도 연결되지 않은 경우 Mexerica 자체) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 진단과 서비스 개선을 위해 대화와 도구 내용을 포함할 수 있는 AI 실행 추적을 저장합니다."
+            "value" : "사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, 내장 AI가 사용하는 모델 제공업체(아무 곳에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 문제를 진단하고 서비스를 개선하기 위해 대화와 도구 내용이 포함될 수 있는 AI 작업 기록을 보관합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W zależności od silnika i modelu obejmuje to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), dostawcę modeli używanego przez silnik Mexerica (samą Mexerica, gdy nie jest zalogowany) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica zapisuje dzienniki wykonania AI, które mogą zawierać treść rozmów i narzędzi, do diagnostyki i ulepszania usługi."
+            "value" : "W zależności od AI i modelu, z których korzystasz, są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawca modeli wbudowanej AI (OpenCode Zen, gdy nie jest połączona z żadnym) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać treść rozmów i narzędzi, aby diagnozować problemy i ulepszać usługę."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que a IA incluída usa (o próprio Mexerica, quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o provedor de modelo que a IA incluída usa (OpenCode Zen quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda registros do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo do teu motor e modelo, isto inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o fornecedor de modelos usado por um motor do Mexerica (o próprio Mexerica quando não está ligado a nenhum) ou Amazon Web Services. Quando o registo de execução está ativado, o Mexerica guarda registos de execução de IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Consoante a IA e o modelo que utiliza, isto inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o fornecedor de modelo que a IA incluída utiliza (OpenCode Zen quando não está ligada a nenhum) ou Amazon Web Services. Quando o rastreio está ativo, o Mexerica guarda registos do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В зависимости от движка и модели это включает Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), провайдера моделей, которого использует движок Mexerica (саму Mexerica, если вход не выполнен), или Amazon Web Services. Когда трассировка включена, Mexerica сохраняет журналы выполнения ИИ, которые могут содержать содержимое переписки и инструментов, для диагностики и улучшения сервиса."
+            "value" : "В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (Mexerica เองเมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บร่องรอยการทำงานของ AI ซึ่งอาจมีเนื้อหาของบทสนทนาและเครื่องมือ เพื่อการวินิจฉัยและปรับปรุงบริการ"
+            "value" : "ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีเนื้อหาการสนทนาและเครื่องมือ เพื่อวินิจฉัยปัญหาและปรับปรุงบริการ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Залежно від рушія та моделі це включає Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), провайдера моделей, якого використовує рушій Mexerica (саму Mexerica, якщо вхід не виконано), або Amazon Web Services. Коли трасування увімкнено, Mexerica зберігає журнали виконання ШІ, які можуть містити вміст листування та інструментів, для діагностики й покращення сервісу."
+            "value" : "Залежно від ШІ та моделі, якими ви користуєтеся, це Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, постачальник моделей вбудованого ШІ (OpenCode Zen, якщо його ні до чого не під’єднано) або Amazon Web Services. Коли трасування ввімкнено, Mexerica зберігає записи роботи ШІ, які можуть містити вміст розмов та інструментів, щоб знаходити проблеми й покращувати сервіс."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کے انجن اور ماڈل کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek (DeepSeek Harness)، Mexerica انجن کا استعمال کردہ ماڈل فراہم کنندہ (سائن ان نہ ہونے پر خود Mexerica) یا Amazon Web Services شامل ہیں۔ جب ٹریسنگ آن ہوتی ہے تو Mexerica تشخیص اور سروس کی بہتری کے لیے AI چلانے کے لاگز محفوظ کرتا ہے، جن میں گفتگو اور ٹول مواد شامل ہو سکتا ہے۔"
+            "value" : "آپ جو AI اور ماڈل استعمال کرتے ہیں اس کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek، بلٹ اِن AI کا ماڈل فراہم کنندہ (کسی سے منسلک نہ ہونے پر OpenCode Zen)، یا Amazon Web Services شامل ہیں۔ ٹریسنگ آن ہونے پر Mexerica مسائل کی تشخیص اور سروس بہتر بنانے کے لیے AI کے کام کا ریکارڈ رکھتا ہے، جس میں گفتگو اور ٹول کا مواد شامل ہو سکتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、Mexerica Engine 运行环境所使用的模型提供商（未登录任何提供商时为 Mexerica Engine），或 Amazon Web Services。启用追踪时，Mexerica 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。"
+            "value" : "根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、Mexerica Engine 執行環境所使用的模型供應商（未登入任何供應商時為 Mexerica Engine），或 Amazon Web Services。啟用追蹤時，Mexerica 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
+            "value" : "依你使用的 AI 和模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、內建 AI 使用的模型供應商（未連接任何供應商時為 OpenCode Zen）或 Amazon Web Services。開啟追蹤時，Mexerica 會保存 AI 工作紀錄（可能包含對話和工具內容），用於診斷問題和改善服務。"
           }
         }
       }
@@ -283757,121 +283787,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনার AI ইঞ্জিন ও মডেলের ওপর নির্ভর করে এর মধ্যে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, OpenCode প্রদানকারী বা Amazon Web Services রয়েছে।"
+            "value" : "আপনি যে AI ও মডেল ব্যবহার করেন তার উপর নির্ভর করে এতে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, বিল্ট-ইন AI যে মডেল প্রদানকারী ব্যবহার করে (কোনোটির সাথে সংযুক্ত না থাকলে OpenCode Zen), অথবা Amazon Web Services অন্তর্ভুক্ত। ট্রেসিং চালু থাকলে Mexerica সমস্যা নির্ণয় ও পরিষেবা উন্নত করতে AI-এর কাজের রেকর্ড রাখে, যাতে কথোপকথন ও টুলের বিষয়বস্তু থাকতে পারে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je nach KI-Engine und Modell umfasst dies Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, den Modellanbieter von OpenCode (OpenCode Zen, wenn nicht angemeldet) oder Amazon Web Services. Bei aktivierter Nachverfolgung speichert Mexerica KI-Ausführungsdaten zur Diagnose und Verbesserung."
+            "value" : "Je nach KI und Modell, die du nutzt, gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, der Modellanbieter der integrierten KI (OpenCode Zen, wenn sie mit keinem verbunden ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica Aufzeichnungen der KI-Arbeit, die Gesprächs- und Tool-Inhalte enthalten können, um Probleme zu finden und den Dienst zu verbessern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depending on the AI and model you use, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, the model provider the built-in AI uses (OpenCode Zen when it is not connected to one), or Amazon Web Services. When tracing is on, Mexerica keeps records of AI work, which can include conversation and tool content, to diagnose problems and improve the service."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de OpenCode (OpenCode Zen cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+            "value" : "Según la IA y el modelo que uses, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Según tu motor de IA y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa un motor de IA de OpenCode (OpenCode Zen cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guardá los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+            "value" : "Según la IA y el modelo que usés, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), le fournisseur de modèle utilisé par OpenCode (OpenCode Zen lorsqu’il n’est connecté à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces d’exécution de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour le diagnostic et l’amélioration du service."
+            "value" : "Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par l’IA incluse (OpenCode Zen lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour diagnostiquer les problèmes et améliorer le service."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nde motor IA ha modelo rupi, oike Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, OpenCode proveedor térã Amazon Web Services."
+            "value" : "AI ha modelo reipurúva rehegua, ko’ápe oĩ Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, modelo me’ẽhára AI oĩmbáva oipurúva (OpenCode Zen noñembojoajúiramo avavéndi), térã Amazon Web Services. Rastreo oñemyendýramo, Mexerica oñongatu AI rembiapo kuatia, ikatúva oguereko ñomongeta ha tembipuru rehegua, oñeikuaa hag̃ua apañuãi ha oñemyatyrõ hag̃ua servicio."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपके AI इंजन और मॉडल के आधार पर, इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, OpenCode प्रदाता या Amazon Web Services शामिल हैं।"
+            "value" : "आप जिस AI और मॉडल का उपयोग करते हैं, उसके अनुसार इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, बिल्ट-इन AI जिस मॉडल प्रदाता का उपयोग करता है (किसी से जुड़ा न होने पर OpenCode Zen), या Amazon Web Services शामिल हैं। ट्रेसिंग चालू होने पर Mexerica समस्याओं का पता लगाने और सेवा बेहतर करने के लिए AI के काम का रिकॉर्ड रखता है, जिसमें बातचीत और टूल की सामग्री हो सकती है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), penyedia model yang digunakan OpenCode (OpenCode Zen jika belum terhubung ke penyedia) atau Amazon Web Services. Jika pelacakan aktif, Mexerica menyimpan jejak eksekusi AI, yang dapat mencakup isi percakapan dan alat, untuk diagnosis dan peningkatan layanan."
+            "value" : "Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, penyedia model yang digunakan AI bawaan (OpenCode Zen jika tidak terhubung ke penyedia mana pun), atau Amazon Web Services. Saat pelacakan aktif, Mexerica menyimpan catatan kerja AI, yang dapat mencakup isi percakapan dan alat, untuk mendiagnosis masalah dan meningkatkan layanan."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A seconda del motore IA e del modello, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore usato da OpenCode (OpenCode Zen se non connesso) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva tracce IA per diagnostica e miglioramento."
+            "value" : "A seconda dell’IA e del modello che usi, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore di modelli usato dall’IA inclusa (OpenCode Zen quando non è collegata a nessuno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva registri del lavoro dell’IA, che possono includere contenuti di conversazioni e strumenti, per diagnosticare problemi e migliorare il servizio."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode が使うモデル提供元（どこにも接続していない場合は OpenCode Zen）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は診断とサービス改善のために、会話やツールの内容を含むことがある AI の実行トレースを保存します。"
+            "value" : "使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内蔵 AI が使うモデル提供元（どこにも接続していない場合は OpenCode Zen）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は問題の診断とサービス改善のために、会話やツールの内容を含むことがある AI の作業記録を保存します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek(DeepSeek Harness), OpenCode가 사용하는 모델 제공업체(어디에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 진단과 서비스 개선을 위해 대화와 도구 내용을 포함할 수 있는 AI 실행 추적을 저장합니다."
+            "value" : "사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, 내장 AI가 사용하는 모델 제공업체(아무 곳에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 문제를 진단하고 서비스를 개선하기 위해 대화와 도구 내용이 포함될 수 있는 AI 작업 기록을 보관합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W zależności od silnika AI i modelu obejmuje to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawcę modelu używanego przez OpenCode (OpenCode Zen bez logowania) lub Amazon Web Services. Przy włączonym śledzeniu Mexerica zapisuje ślady wykonania AI do diagnostyki."
+            "value" : "W zależności od AI i modelu, z których korzystasz, są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawca modeli wbudowanej AI (OpenCode Zen, gdy nie jest połączona z żadnym) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać treść rozmów i narzędzi, aby diagnozować problemy i ulepszać usługę."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que o OpenCode usa (OpenCode Zen quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o provedor de modelo que a IA incluída usa (OpenCode Zen quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda registros do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo do seu motor de IA e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o provedor de modelo que um motor de IA OpenCode usa (OpenCode Zen quando ele não está ligado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Consoante a IA e o modelo que utiliza, isto inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o fornecedor de modelo que a IA incluída utiliza (OpenCode Zen quando não está ligada a nenhum) ou Amazon Web Services. Quando o rastreio está ativo, o Mexerica guarda registos do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В зависимости от движка ИИ и модели это включает Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, провайдера OpenCode (OpenCode Zen без входа) или Amazon Web Services. При включённой трассировке Mexerica хранит следы работы ИИ для диагностики."
+            "value" : "В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), ผู้ให้บริการโมเดลที่ OpenCode ใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บร่องรอยการทำงานของ AI ซึ่งอาจมีเนื้อหาของบทสนทนาและเครื่องมือ เพื่อการวินิจฉัยและปรับปรุงบริการ"
+            "value" : "ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีเนื้อหาการสนทนาและเครื่องมือ เพื่อวินิจฉัยปัญหาและปรับปรุงบริการ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Залежно від рушія ШІ та моделі це включає Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, постачальника OpenCode (OpenCode Zen без входу) або Amazon Web Services. При увімкненому відстеженні Mexerica зберігає дані ШІ для діагностики."
+            "value" : "Залежно від ШІ та моделі, якими ви користуєтеся, це Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, постачальник моделей вбудованого ШІ (OpenCode Zen, якщо його ні до чого не під’єднано) або Amazon Web Services. Коли трасування ввімкнено, Mexerica зберігає записи роботи ШІ, які можуть містити вміст розмов та інструментів, щоб знаходити проблеми й покращувати сервіс."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کے AI انجن اور ماڈل کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek، OpenCode فراہم کنندہ یا Amazon Web Services شامل ہیں۔"
+            "value" : "آپ جو AI اور ماڈل استعمال کرتے ہیں اس کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek، بلٹ اِن AI کا ماڈل فراہم کنندہ (کسی سے منسلک نہ ہونے پر OpenCode Zen)، یا Amazon Web Services شامل ہیں۔ ٹریسنگ آن ہونے پر Mexerica مسائل کی تشخیص اور سروس بہتر بنانے کے لیے AI کے کام کا ریکارڈ رکھتا ہے، جس میں گفتگو اور ٹول کا مواد شامل ہو سکتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 运行环境所使用的模型提供商（未登录任何提供商时为 OpenCode Zen），或 Amazon Web Services。启用追踪时，Mexerica 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。"
+            "value" : "根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 執行環境所使用的模型供應商（未登入任何供應商時為 OpenCode Zen），或 Amazon Web Services。啟用追蹤時，Mexerica 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
+            "value" : "依你使用的 AI 和模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、內建 AI 使用的模型供應商（未連接任何供應商時為 OpenCode Zen）或 Amazon Web Services。開啟追蹤時，Mexerica 會保存 AI 工作紀錄（可能包含對話和工具內容），用於診斷問題和改善服務。"
           }
         }
       }

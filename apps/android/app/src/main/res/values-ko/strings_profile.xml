@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">AI 에이전트를 사용하기 전에</string>
     <string name="profile_consent_recipients_title">이 데이터를 받는 곳</string>
-    <string name="profile_consent_recipients_body_opencode">사용하는 AI 엔진과 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, OpenCode가 사용하는 모델 제공업체(미로그인 시 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 활성화된 경우 Mexerica는 진단 및 서비스 개선을 위해 대화 및 도구 내용이 포함될 수 있는 AI 실행 기록을 저장합니다.</string>
+    <string name="profile_consent_recipients_body_opencode">사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, 내장 AI가 사용하는 모델 제공업체(아무 곳에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 문제를 진단하고 서비스를 개선하기 위해 대화와 도구 내용이 포함될 수 있는 AI 작업 기록을 보관합니다.</string>
     <string name="profile_consent_choice_title">사용자의 선택</string>
     <string name="profile_consent_read_privacy_policy">개인정보 처리방침 읽기</string>
     <string name="profile_consent_agree">동의하고 계속</string>
@@ -127,4 +127,7 @@
     <string name="profile_usage_data">사용 데이터 보내기</string>
     <string name="profile_usage_data_help">이 설정은 이 기기에 저장됩니다. Android용 Mexerica는 아직 사용 데이터를 보내지 않습니다.</string>
     <string name="profile_two_factor_unavailable">이 서버에서는 2단계 인증을 사용할 수 없습니다. 관리자에게 알려 주세요.</string>
+    <string name="profile_consent_recipients_body">사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, 내장 AI가 사용하는 모델 제공업체(아무 곳에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 문제를 진단하고 서비스를 개선하기 위해 대화와 도구 내용이 포함될 수 있는 AI 작업 기록을 보관합니다.</string>
+    <string name="profile_consent_choice_body">공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 언제든지 계정 → 개인정보 보호에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다.</string>
+    <string name="profile_consent_intro">에이전트를 사용하면 프롬프트, 대화 기록, 업로드한 이미지와 파일, 연결된 도구의 관련 결과가 요청을 처리하는 데 필요한 제공업체로 전송됩니다.</string>
 </resources>

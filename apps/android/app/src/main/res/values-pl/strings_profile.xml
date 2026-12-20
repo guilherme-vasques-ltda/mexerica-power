@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">Zanim użyjesz agentów AI</string>
     <string name="profile_consent_recipients_title">Kto otrzymuje te dane</string>
-    <string name="profile_consent_recipients_body_opencode">W zależności od silnika AI i modelu obejmuje to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawcę modelu używanego przez OpenCode (OpenCode Zen bez logowania) lub Amazon Web Services. Przy włączonym śledzeniu Mexerica zapisuje ślady wykonania AI do diagnostyki.</string>
+    <string name="profile_consent_recipients_body_opencode">W zależności od AI i modelu, z których korzystasz, są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawca modeli wbudowanej AI (OpenCode Zen, gdy nie jest połączona z żadnym) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać treść rozmów i narzędzi, aby diagnozować problemy i ulepszać usługę.</string>
     <string name="profile_consent_choice_title">Twój wybór</string>
     <string name="profile_consent_read_privacy_policy">Przeczytaj politykę prywatności</string>
     <string name="profile_consent_agree">Zgadzam się i kontynuuj</string>
@@ -131,4 +131,7 @@
     <string name="profile_usage_data">Wysyłaj dane użycia</string>
     <string name="profile_usage_data_help">Zapisano na tym urządzeniu. Mexerica dla Androida nie wysyła jeszcze danych użycia.</string>
     <string name="profile_two_factor_unavailable">Uwierzytelnianie dwuskładnikowe nie jest dostępne na tym serwerze. Powiedz temu, kto tym zarządza.</string>
+    <string name="profile_consent_recipients_body">W zależności od AI i modelu, z których korzystasz, są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawca modeli wbudowanej AI (OpenCode Zen, gdy nie jest połączona z żadnym) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać treść rozmów i narzędzi, aby diagnozować problemy i ulepszać usługę.</string>
+    <string name="profile_consent_choice_body">Udostępniaj tylko te informacje, do których udostępniania jesteś upoważniony. Możesz odmówić i nadal zarządzać swoim kontem lub poprosić o jego usunięcie. Możesz w każdej chwili wycofać zgodę w Konto → Prywatność. Wycofanie zatrzymuje nowe korzystanie z AI w tej aplikacji; nie cofa wykonanych transferów ani nie przerywa prac już uruchomionych, w tym prac rozpoczętych na innych urządzeniach lub przez zaplanowanych agentów.</string>
+    <string name="profile_consent_intro">Korzystanie z agenta wysyła Twoje prompty, historię rozmów, przesłane obrazy i pliki oraz istotne wyniki z połączonych narzędzi do dostawców potrzebnych do wykonania Twojej prośby.</string>
 </resources>

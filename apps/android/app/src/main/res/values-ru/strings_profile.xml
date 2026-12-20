@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">Прежде чем использовать агенты ИИ</string>
     <string name="profile_consent_recipients_title">Кто получает эти данные</string>
-    <string name="profile_consent_recipients_body_opencode">В зависимости от движка ИИ и модели это включает Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, провайдера OpenCode (OpenCode Zen без входа) или Amazon Web Services. При включённой трассировке Mexerica хранит следы работы ИИ для диагностики.</string>
+    <string name="profile_consent_recipients_body_opencode">В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис.</string>
     <string name="profile_consent_choice_title">Ваш выбор</string>
     <string name="profile_consent_read_privacy_policy">Прочтите политику конфиденциальности</string>
     <string name="profile_consent_agree">Согласитесь и продолжайте</string>
@@ -131,4 +131,7 @@
     <string name="profile_usage_data">Отправлять данные использования</string>
     <string name="profile_usage_data_help">Сохранено на этом устройстве. Mexerica для Android пока не отправляет данные.</string>
     <string name="profile_two_factor_unavailable">Двухфакторная аутентификация недоступна на этом сервере. Расскажи тому, кто этим управляет.</string>
+    <string name="profile_consent_recipients_body">В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис.</string>
+    <string name="profile_consent_choice_body">Делитесь только той информацией, которой вы вправе делиться. Вы можете отказаться и при этом управлять своим аккаунтом или запросить его удаление. Вы можете в любой момент отозвать разрешение в разделе «Аккаунт» → «Конфиденциальность». Отзыв разрешения прекращает новое использование ИИ из этого приложения; он не отменяет завершённые передачи и не останавливает уже запущенную работу, включая работу, начатую на других устройствах или запланированными агентами.</string>
+    <string name="profile_consent_intro">При использовании агента ваши промпты, история разговоров, загруженные изображения и файлы, а также нужные результаты подключённых инструментов отправляются поставщикам, которые нужны для выполнения вашего запроса.</string>
 </resources>

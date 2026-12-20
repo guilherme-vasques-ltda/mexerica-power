@@ -2,7 +2,7 @@
 <resources>
     <string name="account_appearance">Внешний вид</string>
     <string name="account_bot_avatars">Аватары Bot</string>
-    <string name="account_bot_avatars_help">Задайте Bot аватар персонажа. Выключите, чтобы показывать значки движков ИИ.</string>
+    <string name="account_bot_avatars_help">Задайте Bot аватар персонажа. Выключите, чтобы показывать значок их ИИ.</string>
     <string name="account_integrations">Интеграции</string>
     <string name="account_connectors">Разъемы</string>
     <string name="account_signed_in_accounts">Подключённые аккаунты</string>

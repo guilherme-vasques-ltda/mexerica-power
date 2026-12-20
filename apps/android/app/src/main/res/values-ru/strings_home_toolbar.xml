@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_toolbar_runtimes">Компьютеры и инструменты искусственного интеллекта</string>
+    <string name="home_toolbar_runtimes">Компьютеры и ИИ</string>
     <string name="home_toolbar_switch_team">Сменить команду</string>
     <string name="home_toolbar_choose_team">Выбрать команду</string>
     <string name="home_toolbar_create">Создать</string>

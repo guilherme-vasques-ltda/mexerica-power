@@ -2,7 +2,7 @@
 <resources>
     <string name="account_appearance">Wygląd</string>
     <string name="account_bot_avatars">Awatary Bot</string>
-    <string name="account_bot_avatars_help">Nadaj Botom awatar postaci. Wyłącz, aby pokazywać ikony silników AI.</string>
+    <string name="account_bot_avatars_help">Nadaj Botom awatar postaci. Wyłącz, aby pokazywać ikonę ich AI.</string>
     <string name="account_integrations">Integracje</string>
     <string name="account_connectors">Złącza</string>
     <string name="account_signed_in_accounts">Zalogowane konta</string>

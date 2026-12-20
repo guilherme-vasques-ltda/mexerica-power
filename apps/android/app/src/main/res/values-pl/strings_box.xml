@@ -27,7 +27,7 @@
     <string name="box_create_failed">Nie można utworzyć komputera</string>
     <string name="box_refresh_failed">Nie udało się odświeżyć komputerów. Spróbuj ponownie.</string>
     <string name="box_resume_failed">Nie udało się wznowić komputera. Spróbuj ponownie.</string>
-    <string name="box_uncertain">Żądanie mogło się powieść. Sprawdź Komputery i silniki AI przed utworzeniem kolejnego.</string>
+    <string name="box_uncertain">Żądanie mogło się powieść. Sprawdź Komputery i AI przed utworzeniem kolejnego.</string>
     <string name="box_visit">Odwiedź Mexerica</string>
     <string name="box_name">Imię</string>
     <string name="box_not_available">Tworzenie komputera Mexerica nie jest już dostępne dla tego zespołu.</string>

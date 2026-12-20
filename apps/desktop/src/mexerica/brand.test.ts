@@ -12,6 +12,7 @@ Object.assign(globalThis, {
 const MESSAGES = loadAllLocalesForTest()
 const { sourceText, t } = await import('../i18n/index.ts')
 const { BRAND_NAME, brandText } = await import('./brand.ts')
+const { englishText } = await import('../i18n/languages.ts')
 
 test('the product word becomes the brand name', () => {
   assert.equal(BRAND_NAME, 'Mexerica')
@@ -79,5 +80,32 @@ test('the own-server login offers the Mexerica cloud in every language', () => {
 
     assert.match(shown, /Mexerica Cloud/)
     assert.doesNotMatch(shown, /Nuphos/)
+  }
+})
+
+test('a hyphen a translation joins to the product word does not keep it', () => {
+  assert.equal(brandText('Lade zuerst den Nuphos-Bot ein.'), 'Lade zuerst den Mexerica-Bot ein.')
+  assert.equal(brandText('Nuphos-এ ফিরে যান'), 'Mexerica-এ ফিরে যান')
+  assert.equal(brandText('Oñemoĩve Nuphos-pe.'), 'Oñemoĩve Mexerica-pe.')
+  assert.equal(brandText('Nuphos-Setup.exe'), 'Nuphos-Setup.exe')
+  assert.equal(brandText('X-Nuphos-Device-Id'), 'X-Nuphos-Device-Id')
+})
+
+// Names a person types or a program reads: the Discord slash command, the dashboard script
+// global and the sign-in host the settings screen swaps for the server's own.
+const WIRE_NAMES = /\/nuphos\b|\{nuphos\}|nuphos\.ai/gu
+
+test('no screen text shows the upstream product or plugin vendor name, in any language', () => {
+  for (const key of Object.keys(MESSAGES['pt-BR'])) {
+    for (const [lang, text] of [
+      ['en', englishText(key)],
+      ...Object.entries(MESSAGES).map(([l, m]) => [l, m[key] ?? '']),
+    ]) {
+      assert.doesNotMatch(
+        brandText(text).replace(WIRE_NAMES, ''),
+        /nuphos|composio/iu,
+        `${lang}: ${key}`,
+      )
+    }
   }
 })

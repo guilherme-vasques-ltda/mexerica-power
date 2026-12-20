@@ -2,7 +2,7 @@
 <resources>
     <string name="account_appearance">Apariencia rehegua</string>
     <string name="account_bot_avatars">Bot ra’anga</string>
-    <string name="account_bot_avatars_help">Eme’ẽ Bots-pe peteĩ ra’anga. Embogue ehechauka hag̃ua motor IA ta’anga’i.</string>
+    <string name="account_bot_avatars_help">Eme’ẽ Bots-pe peteĩ ra’anga. Embogue ehechauka hag̃ua AI ta’anga’i.</string>
     <string name="account_integrations">Integraciones rehegua</string>
     <string name="account_connectors">Conectores rehegua</string>
     <string name="account_signed_in_accounts">Cuenta oñemoingeva’ekue</string>

@@ -27,7 +27,7 @@
     <string name="box_create_failed">Не вдалося створити комп’ютер</string>
     <string name="box_refresh_failed">Не вдалося оновити комп’ютери. Спробуйте ще раз.</string>
     <string name="box_resume_failed">Не вдалося відновити комп’ютер. Спробуйте ще раз.</string>
-    <string name="box_uncertain">Запит міг виконатися. Перевірте Комп’ютери й рушії ШІ перед створенням нового.</string>
+    <string name="box_uncertain">Запит міг виконатися. Перевірте «Комп’ютери та ШІ» перед створенням нового.</string>
     <string name="box_visit">Відкрити Mexerica</string>
     <string name="box_name">Ім\'я</string>
     <string name="box_not_available">Створення комп’ютера Mexerica більше недоступне для цієї команди.</string>

@@ -160,7 +160,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     'OpenCode',
   ],
   'account.voice': [t('Audio and video transcription'), t('Live voice')],
-  'device.localExec': [t('Local exec'), t('Computer name')],
+  'device.localExec': [t('Local exec'), 'Local exec', t('Computer name')],
   'workspace.computers': [
     t('Computer settings'),
     t('See the screen'),

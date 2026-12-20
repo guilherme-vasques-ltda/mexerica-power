@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">Eipuru mboyve umi agente AI rehegua</string>
     <string name="profile_consent_recipients_title">Mávapa ohupyty ko dato</string>
-    <string name="profile_consent_recipients_body_opencode">Nde motor IA ha modelo rupi, oike Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, OpenCode proveedor térã Amazon Web Services.</string>
+    <string name="profile_consent_recipients_body_opencode">AI ha modelo reipurúva rehegua, ko’ápe oĩ Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, modelo me’ẽhára AI oĩmbáva oipurúva (OpenCode Zen noñembojoajúiramo avavéndi), térã Amazon Web Services. Rastreo oñemyendýramo, Mexerica oñongatu AI rembiapo kuatia, ikatúva oguereko ñomongeta ha tembipuru rehegua, oñeikuaa hag̃ua apañuãi ha oñemyatyrõ hag̃ua servicio.</string>
     <string name="profile_consent_choice_title">Nde reiporavóva</string>
     <string name="profile_consent_read_privacy_policy">Emoñe’ẽ pe política de privacidad rehegua</string>
     <string name="profile_consent_agree">Peñemoĩ peteĩ ñe’ẽme ha pesegi</string>
@@ -129,4 +129,7 @@
     <string name="profile_usage_data">Emondo jeporu datos</string>
     <string name="profile_usage_data_help">Oñeñongatu ko tembiporúpe. Mexerica Android-pe nomondói gueteri datos.</string>
     <string name="profile_two_factor_unavailable">Mokõi factor jekuaauka ndojeguerekói ko servidor-pe. Emombe’u mávapa omaneháva.</string>
+    <string name="profile_consent_recipients_body">AI ha modelo reipurúva rehegua, ko’ápe oĩ Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, modelo me’ẽhára AI oĩmbáva oipurúva (OpenCode Zen noñembojoajúiramo avavéndi), térã Amazon Web Services. Rastreo oñemyendýramo, Mexerica oñongatu AI rembiapo kuatia, ikatúva oguereko ñomongeta ha tembipuru rehegua, oñeikuaa hag̃ua apañuãi ha oñemyatyrõ hag̃ua servicio.</string>
+    <string name="profile_consent_choice_body">Emoherakuã umi marandu ikatúva añoite emoherakuã. Ikatu nde ndereipotái ha upéicharamo jepe esambyhy nde cuenta térã ejerure oñembogue hag̃ua. Ikatu reguenohẽ permiso oimeraẽ árape Cuenta rehegua → Privacidad rehegua-pe. Permiso jeguenohẽ ojoko AI jepuru pyahu ko app-gui; ndoipe’ái umi marandu oñemondo vaekue ha ndojokói tembiapo oikóma, avei umi oñepyrũva ambue dispositivo-pe térã agente oñembohorário vaekue rupive.</string>
+    <string name="profile_consent_intro">Peteĩ agente jepuru omondo ne prompt kuéra, ñomongeta rembiasakue, ta’ãngamýi ha vore ojegueraháva, ha umi resultado iñimportánteva tembipuru oñembojoajúvagui umi proveedor oñeikotevẽvape ojejapo hag̃ua ne mba’ejerure.</string>
 </resources>

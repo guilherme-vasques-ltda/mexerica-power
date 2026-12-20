@@ -2,7 +2,7 @@
 <resources>
     <string name="profile_consent_title">Avant d’utiliser des agents IA</string>
     <string name="profile_consent_recipients_title">Qui reçoit ces données</string>
-    <string name="profile_consent_recipients_body_opencode">Selon votre moteur IA et votre modèle, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par OpenCode (OpenCode Zen lorsqu’aucun compte n’est connecté) ou Amazon Web Services. Lorsque le suivi est activé, Mexerica conserve des traces d’exécution de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour le diagnostic et l’amélioration du service.</string>
+    <string name="profile_consent_recipients_body_opencode">Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par l’IA incluse (OpenCode Zen lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour diagnostiquer les problèmes et améliorer le service.</string>
     <string name="profile_consent_choice_title">À vous de choisir</string>
     <string name="profile_consent_read_privacy_policy">Lire la politique de confidentialité</string>
     <string name="profile_consent_agree">Accepter et continuer</string>
@@ -131,4 +131,7 @@
     <string name="profile_usage_data">Envoyer les données d’utilisation</string>
     <string name="profile_usage_data_help">Ce réglage est enregistré sur cet appareil. Mexerica pour Android n’envoie pas encore de données d’utilisation.</string>
     <string name="profile_two_factor_unavailable">L’authentification à deux facteurs n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.</string>
+    <string name="profile_consent_recipients_body">Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par l’IA incluse (OpenCode Zen lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour diagnostiquer les problèmes et améliorer le service.</string>
+    <string name="profile_consent_choice_body">Ne partagez que les informations que vous êtes autorisé à partager. Vous pouvez refuser et continuer à gérer votre compte ou demander sa suppression. Vous pouvez retirer votre autorisation à tout moment dans Compte → Confidentialité. Le retrait met fin à toute nouvelle utilisation de l’IA depuis cette app ; il n’annule pas les transferts déjà effectués et n’arrête pas le travail en cours, y compris celui lancé sur d’autres appareils ou par des agents planifiés.</string>
+    <string name="profile_consent_intro">Utiliser un agent envoie vos prompts, l’historique de la conversation, les images et fichiers envoyés ainsi que les résultats pertinents des outils connectés aux fournisseurs nécessaires pour traiter votre demande.</string>
 </resources>

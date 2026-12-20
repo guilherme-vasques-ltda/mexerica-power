@@ -27,7 +27,7 @@
     <string name="box_create_failed">کمپیوٹر نہیں بنا سکا</string>
     <string name="box_refresh_failed">کمپیوٹر تازہ نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
     <string name="box_resume_failed">کمپیوٹر دوبارہ شروع نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="box_uncertain">درخواست کامیاب ہوئی ہو سکتی ہے۔ نیا کمپیوٹر بنانے سے پہلے کمپیوٹر اور AI انجن چیک کریں۔</string>
+    <string name="box_uncertain">درخواست کامیاب ہوئی ہو سکتی ہے۔ نیا کمپیوٹر بنانے سے پہلے کمپیوٹر اور AI چیک کریں۔</string>
     <string name="box_visit">Mexerica دیکھیں</string>
     <string name="box_name">نام</string>
     <string name="box_not_available">اس ٹیم کے لیے Mexerica کمپیوٹر بنانا اب دستیاب نہیں۔</string>

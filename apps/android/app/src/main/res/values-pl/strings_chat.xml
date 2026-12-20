@@ -137,7 +137,7 @@
     <string name="chat_upload_cancel">Anuluj przesyłanie</string>
     <string name="chat_upload_retry">Ponów wiadomość z załącznikiem</string>
     <string name="chat_upload_remove">Usuń wiadomość z załącznikiem</string>
-    <string name="chat_computers_and_runtimes">Komputery i silniki AI</string>
+    <string name="chat_computers_and_runtimes">Komputery i AI</string>
     <string name="chat_agent_fallback_title">Zadanie</string>
     <string name="chat_memory_updated">Pamięć zaktualizowana</string>
     <string name="chat_reasoning_thinking">Myślenie…</string>

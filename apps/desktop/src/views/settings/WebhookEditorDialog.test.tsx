@@ -187,8 +187,7 @@ test('a valid webhook is submitted with its events and headers, then closes', as
   await form.unmount()
 })
 
-// Skipped (MEP-1337): the form still shows Nuphos in its description and URL placeholder.
-test.skip('the new webhook form shows no Nuphos or internal tool names', async () => {
+test('the new webhook form shows no Nuphos or internal tool names', async () => {
   const form = await open()
   const text = `${form.container.textContent ?? ''} ${[...form.container.querySelectorAll('input')]
     .map((input) => input.getAttribute('placeholder') ?? '')
