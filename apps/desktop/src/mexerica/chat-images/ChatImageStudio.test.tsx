@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import { notifyManager } from '@tanstack/react-query'
 import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, useEffect, useState } from 'react'
+import { act, isValidElement, useEffect, useState } from 'react'
 
-import type { AppSelectOption } from '../../components/ui/select'
+import type {
+  ChatImageAdvancedDraft,
+  ChatImageProgressEvent,
+} from '../../../shared/mexerica/chat-image-advanced'
 import type {
   ChatImageCatalog,
   ChatImageDraft,
@@ -13,6 +16,7 @@ import type {
   ChatImageResult,
   ChatImageScope,
 } from '../../../shared/mexerica/chat-images'
+import type { AppSelectOption } from '../../components/ui/select'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -38,12 +42,14 @@ mock.module('../../components/ui/toast', () => ({
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: {
     ariaLabel: string
+    id?: string
     value: string
     options: AppSelectOption[]
     onValueChange: (value: string) => void
     disabled?: boolean
   }) => (
     <select
+      id={props.id}
       aria-label={props.ariaLabel}
       value={props.value}
       disabled={props.disabled}
@@ -52,7 +58,7 @@ mock.module('../../components/ui/select', () => ({
       <option value="" />
       {props.options.map(({ value, label }) => (
         <option key={value} value={value}>
-          {label}
+          {isValidElement<{ children?: string }>(label) ? label.props.children : label}
         </option>
       ))}
     </select>
@@ -194,6 +200,12 @@ afterEach(async () => {
   prepared = async () => ({ ok: true, approvalId: 'approval-1' })
   ran = async () => ({ ok: true, attachment: { id: 'img-new', createdAt: Date.now() } })
   removed = true
+  for (const key of [
+    'imageStudioAdvancedPrepare',
+    'imageStudioChooseFiles',
+    'onImageStudioProgress',
+  ])
+    Reflect.deleteProperty((dom as unknown as Window & { api: Window['api'] }).api, key)
 })
 prepared = async () => ({ ok: true, approvalId: 'approval-1' })
 ran = async () => ({ ok: true, attachment: { id: 'img-new', createdAt: Date.now() } })
@@ -220,7 +232,8 @@ async function openImage(number: number) {
 }
 
 async function pick(label: string, value: string) {
-  const field = body.querySelector(`select[aria-label="${label}"]`)
+  const labelled = [...body.querySelectorAll('label')].find((item) => item.textContent === label)
+  const field = labelled?.control ?? body.querySelector(`select[aria-label="${label}"]`)
 
   assert.ok(field instanceof dom.HTMLSelectElement)
   await act(async () => {
@@ -228,6 +241,134 @@ async function pick(label: string, value: string) {
     field.dispatchEvent(new dom.Event('change', { bubbles: true }))
   })
 }
+
+test('advanced form applies the provider limit and exact order, confirms the cost facts, then discards preview on cancel', async () => {
+  const selectModel = 'gpt-image-2.6-sunburst'
+  const advanced = catalogWith(1)
+  const sizes = [
+    { aspectRatio: '1:1', resolution: '1K', width: 1024, height: 1024 },
+    { aspectRatio: '16:9', resolution: '4K', width: 3840, height: 2160 },
+  ] as const
+  const approvals: ChatImageAdvancedDraft[] = []
+  let receive: ((event: ChatImageProgressEvent) => void) | undefined
+  let subscribed = false
+  let finish!: (value: ChatImageResult) => void
+
+  advanced.providers[0].capabilities = {
+    [selectModel]: [
+      { operation: 'create', maxReferences: 0, sizes, supportsPartialStream: true },
+      { operation: 'edit', maxReferences: 16, sizes, supportsPartialStream: true },
+    ],
+  }
+  Object.assign((dom as unknown as Window & { api: Window['api'] }).api, {
+    imageStudioChooseFiles: async (input: ChatImageScope, remaining: number) => {
+      assert.deepEqual(input, scope)
+      assert.equal(remaining, 15)
+
+      return {
+        ok: true,
+        files: Array.from({ length: 15 }, (_, index) => ({
+          id: `file-${index + 1}`,
+          name: `File ${index + 1}.png`,
+        })),
+      }
+    },
+    imageStudioAdvancedPrepare: async (input: ChatImageScope, value: ChatImageAdvancedDraft) => {
+      assert.deepEqual(input, scope)
+      approvals.push(value)
+
+      return {
+        ok: true,
+        approvalId: 'advanced-1',
+        quote: {
+          ...sizes[1],
+          preview: true,
+          operation: 'edit',
+          providerId: 'openai',
+          model: selectModel,
+          referenceCount: value.references.length,
+        },
+      }
+    },
+    onImageStudioProgress: (subscriber: typeof receive) => {
+      receive = subscriber
+      subscribed = true
+
+      return () => {
+        subscribed = false
+      }
+    },
+  })
+  ran = () =>
+    new Promise((resolve) => {
+      assert.equal(subscribed, true)
+      finish = resolve
+    })
+  await show(advanced)
+  await fillNewImage()
+  await click('Choose from conversation')
+  await click('Image 1')
+  await click('Choose from computer')
+  assert.match(body.textContent ?? '', /16 of 16 images/)
+  assert.equal(button('Choose from computer')?.disabled, true)
+  const move = body.querySelector('button[aria-label="Move Image 1 down"]')
+  const remove = body.querySelector('button[aria-label="Remove File 15.png"]')
+
+  assert.ok(move instanceof dom.HTMLButtonElement && remove instanceof dom.HTMLButtonElement)
+  await act(async () => move.click())
+  await act(async () => remove.click())
+  await settle()
+  assert.match(body.textContent ?? '', /15 of 16 images/)
+  await pick('Aspect ratio', '16:9')
+  await pick('Resolution', '4K')
+  const toggle = body.querySelector('[role="switch"]')
+
+  assert.ok(toggle instanceof dom.HTMLElement)
+  await act(async () => toggle.click())
+  await click('Review cost')
+  assert.deepEqual(calls.prepare, [])
+  assert.deepEqual(calls.run, [])
+  assert.deepEqual(approvals[0], {
+    providerId: 'openai',
+    model: selectModel,
+    prompt: 'An orange cat',
+    output: { aspectRatio: '16:9', resolution: '4K', preview: true },
+    references: [
+      { kind: 'file', id: 'file-1' },
+      { kind: 'gallery', id: 'img-1' },
+      ...Array.from({ length: 13 }, (_, index) => ({ kind: 'file', id: `file-${index + 2}` })),
+    ],
+  })
+  assert.match(body.textContent ?? '', /3840×2160/)
+  assert.match(body.textContent ?? '', /More references and larger images may cost more/)
+  assert.match(body.textContent ?? '', /A preview during generation may cost extra/)
+  await click('Accept the charge and send')
+  const partial = {
+    approvalId: 'advanced-1',
+    stage: 'rendering_preview',
+    elapsedMs: 2500,
+    partialImageBytes: png,
+  } as const
+
+  await act(async () => receive?.({ ...partial, approvalId: 'another-window' }))
+  assert.doesNotMatch(body.textContent ?? '', /Partial image preview/)
+  await act(async () => receive?.(partial))
+  const blob = urls.made.at(-1)
+
+  assert.ok(blob)
+  assert.ok(body.querySelector('img[alt="Partial image preview"]'))
+  assert.match(body.textContent ?? '', /Elapsed time: 2 sec/)
+  await click('Cancel')
+  assert.equal(subscribed, false)
+  assert.ok(urls.revoked.includes(blob))
+  assert.deepEqual(calls.cancel, ['advanced-1'])
+  await act(async () => {
+    receive?.(partial)
+    finish({ ok: true, attachment: { id: 'too-late', createdAt: 10 } })
+  })
+  assert.equal(body.querySelector('img[alt="Partial image preview"]'), null)
+  assert.deepEqual(calls.read, [])
+})
 
 async function write(text: string) {
   const field = body.querySelector('textarea')

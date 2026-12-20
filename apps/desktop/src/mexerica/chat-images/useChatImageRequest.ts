@@ -5,7 +5,9 @@ import { t } from '../../i18n'
 
 import { chatImageFailureText } from './chatImageCopy'
 import { CHAT_IMAGE_PROVIDER_NAMES, chatImageQuote } from './chatImageDirect'
+import { useChatImageProgress } from './useChatImageProgress'
 
+import type { ChatImageAdvancedQuote } from '../../../shared/mexerica/chat-image-advanced'
 import type {
   ChatImageFailure,
   ChatImagePrepared,
@@ -30,7 +32,14 @@ const unavailable: ChatImageFailure = { ok: false, reason: 'unavailable' }
 async function prepareRequest(
   scope: ChatImageScope,
   request: ChatImageRequest,
-): Promise<{ approvalId: string; quote?: ChatImageQuote } | ChatImageFailure> {
+): Promise<
+  | {
+      approvalId: string
+      quote?: ChatImageQuote
+      advancedQuote?: ChatImageAdvancedQuote
+    }
+  | ChatImageFailure
+> {
   if (request.kind === 'openai') {
     const prepared: ChatImagePrepared = await window.api.imageStudioPrepare(scope, request.draft)
 
@@ -38,6 +47,32 @@ async function prepareRequest(
   }
   const api = window.api
 
+  if (request.kind === 'advanced') {
+    if (typeof api.imageStudioAdvancedPrepare !== 'function') return unavailable
+    const prepared = await api.imageStudioAdvancedPrepare(scope, request.draft)
+
+    if (!prepared.ok) return prepared
+    const expected = request.expected
+    const quote = prepared.quote
+
+    if (
+      quote?.providerId !== expected.providerId ||
+      quote.model !== expected.model ||
+      quote.operation !== expected.operation ||
+      quote.referenceCount !== expected.referenceCount ||
+      quote.preview !== expected.preview ||
+      quote.width !== expected.width ||
+      quote.height !== expected.height ||
+      quote.aspectRatio !== expected.aspectRatio ||
+      quote.resolution !== expected.resolution
+    ) {
+      forget(prepared.approvalId)
+
+      return unavailable
+    }
+
+    return { approvalId: prepared.approvalId, advancedQuote: quote }
+  }
   if (typeof api.imageStudioDirectPrepare !== 'function') return unavailable
   const prepared = await api.imageStudioDirectPrepare(scope, request.draft)
 
@@ -58,28 +93,37 @@ async function prepareRequest(
 }
 
 export function useChatImageRequest(scope: ChatImageScope) {
+  const { teamId, sessionId } = scope
   const [phase, setPhase] = useState<ChatImagePhase>('idle')
   const [quote, setQuote] = useState<ChatImageQuote>()
+  const [advancedQuote, setAdvancedQuote] = useState<ChatImageAdvancedQuote>()
+  const [progressId, setProgressId] = useState<string>()
   const live = useRef<{ round: number; approvalId?: string; busy?: boolean; provider?: string }>({
     round: 0,
   })
+  const progress = useChatImageProgress(progressId, window.api.onImageStudioProgress)
 
   useEffect(() => {
     const current = live.current
 
     return () => {
       current.round++
+      current.busy = false
       forget(current.approvalId)
       current.approvalId = undefined
+      void window.api.imageStudioAbandon?.({ teamId, sessionId }).catch(() => {})
     }
-  }, [])
+  }, [teamId, sessionId])
 
   function discard() {
     live.current.round++
     live.current.busy = false
+    if (phase === 'preparing') void window.api.imageStudioAbandon?.(scope).catch(() => {})
     forget(live.current.approvalId)
     live.current.approvalId = undefined
     setQuote(undefined)
+    setAdvancedQuote(undefined)
+    setProgressId(undefined)
     setPhase('idle')
   }
 
@@ -110,6 +154,8 @@ export function useChatImageRequest(scope: ChatImageScope) {
       }
       live.current.approvalId = prepared.approvalId
       setQuote(prepared.quote)
+      setAdvancedQuote(prepared.advancedQuote)
+      setProgressId(prepared.approvalId)
       setPhase('ready')
 
       return true
@@ -139,6 +185,8 @@ export function useChatImageRequest(scope: ChatImageScope) {
       live.current.approvalId = undefined
       live.current.busy = false
       setQuote(undefined)
+      setAdvancedQuote(undefined)
+      setProgressId(undefined)
       setPhase('idle')
       if (!result.ok) {
         const text = chatImageFailureText(result.reason, live.current.provider)
@@ -155,6 +203,8 @@ export function useChatImageRequest(scope: ChatImageScope) {
       live.current.approvalId = undefined
       live.current.busy = false
       setQuote(undefined)
+      setAdvancedQuote(undefined)
+      setProgressId(undefined)
       setPhase('idle')
       toast.apiError(t('Could not create the image.'), error)
 
@@ -162,5 +212,5 @@ export function useChatImageRequest(scope: ChatImageScope) {
     }
   }
 
-  return { phase, quote, prepare, run, discard }
+  return { phase, quote, advancedQuote, progress, prepare, run, discard }
 }

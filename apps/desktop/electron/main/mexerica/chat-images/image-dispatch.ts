@@ -1,3 +1,4 @@
+import { sameAdvancedKey } from './advanced-image-work.ts'
 import { directOfferBinding, directOfferFor } from './direct-offers.ts'
 import { directImageAdapters } from './direct-providers.ts'
 import { abortable, discoverChatImageModels } from './models.ts'
@@ -11,7 +12,9 @@ import type {
 } from '../../../../shared/mexerica/chat-images.ts'
 import type { VisionCard } from '../vision/cards.ts'
 import type { ChatImageAccess } from './access.ts'
+import type { createAdvancedImageWork } from './advanced-image-work.ts'
 import type { createDirectImageOptions } from './direct-image-options.ts'
+import type { ImageProgress } from './provider-contract.ts'
 import type { ChatImageServiceOptions, ImageScope, ImageWork } from './service.ts'
 
 const unavailable = { ok: false, reason: 'unavailable' } as const
@@ -27,6 +30,7 @@ type Options = Pick<ChatImageServiceOptions, 'authorize' | 'discover' | 'store'>
     draft: Pick<ChatImageDraft, 'providerId'>,
   ) => VisionCard | undefined
   direct: ReturnType<typeof createDirectImageOptions>
+  advanced: ReturnType<typeof createAdvancedImageWork>
 }
 
 function sourceFor(
@@ -51,6 +55,7 @@ export function createImageDispatch({
   current,
   find,
   direct,
+  advanced,
 }: Options) {
   function saveAttachment(
     conversation: string,
@@ -74,6 +79,7 @@ export function createImageDispatch({
   async function saveDirect(
     job: ImageWork & { binding: string },
     signal: AbortSignal,
+    progress?: ImageProgress,
   ): Promise<ChatImageResult> {
     const { owner, scope, draft, conversation, binding } = job
 
@@ -95,25 +101,30 @@ export function createImageDispatch({
     if (draft.sourceId && !store.list(conversation).some(({ id }) => id === draft.sourceId))
       return invalid
     const { access, payer, quote } = route
-    const reply = await abortable(
-      directImageAdapters[access.provider](
-        {
-          key: route.key,
-          model: draft.model,
-          prompt: draft.prompt,
-          source: input.source,
-          signal,
-          evidence: { access, payer, quote, consent: { ...quote, payerId: payer.id } },
-        },
-        send,
-      ),
-      signal,
+
+    progress?.('uploading')
+    signal.throwIfAborted()
+    const sending = directImageAdapters[access.provider](
+      {
+        key: route.key,
+        model: draft.model,
+        prompt: draft.prompt,
+        source: input.source,
+        signal,
+        evidence: { access, payer, quote, consent: { ...quote, payerId: payer.id } },
+      },
+      send,
     )
+
+    progress?.('generating')
+    const reply = await abortable(sending, signal)
 
     if (!reply.ok) return reply
     const allowed = await abortable(authorize(owner, scope), signal)
 
     if (allowed === 'denied' || !(await verifiedRoute())) return unavailable
+
+    progress?.('saving')
 
     return saveAttachment(conversation, reply.bytes, allowed, signal, {
       provider: access.provider,
@@ -123,8 +134,9 @@ export function createImageDispatch({
   }
 
   async function saveOpenAi(
-    job: ImageWork & { draft: ChatImageDraft },
+    job: Extract<ImageWork, { binding?: undefined }>,
     signal: AbortSignal,
+    progress?: ImageProgress,
   ): Promise<ChatImageResult> {
     const { owner, scope, draft, conversation } = job
     const card = find(owner, draft)
@@ -141,7 +153,8 @@ export function createImageDispatch({
     if (!input.ok) return input
     const key = await abortable(card.readKey(), signal)
 
-    if (!key || !eligible()) return unavailable
+    if (!key || !eligible() || (job.advanced && !sameAdvancedKey(key, job.advanced)))
+      return unavailable
     const discovery = AbortSignal.any([signal, AbortSignal.timeout(10_000)])
     const models = await abortable(
       discoverChatImageModels(discover, card.baseUrl, key, discovery),
@@ -162,6 +175,23 @@ export function createImageDispatch({
       return unavailable
     if (draft.sourceId && !store.list(conversation).some(({ id }) => id === draft.sourceId))
       return invalid
+    const references = job.advanced ? await advanced.read(job, job.advanced, signal) : null
+
+    if (job.advanced && !references) return invalid
+    if (
+      job.advanced &&
+      ((await abortable(authorize(owner, scope), signal)) !== 'allowed' ||
+        (await abortable(card.readKey(), signal)) !== key ||
+        !eligible())
+    )
+      return unavailable
+    const galleryReferences = job.advanced?.references.filter(({ kind }) => kind === 'gallery')
+
+    if (galleryReferences?.length) {
+      const present = new Set(store.list(conversation).map(({ id }) => id))
+
+      if (!galleryReferences.every(({ id }) => present.has(id))) return invalid
+    }
     const reply = await abortable(
       requestChatImage(
         {
@@ -171,6 +201,19 @@ export function createImageDispatch({
           prompt: draft.prompt,
           source: input.source,
           signal,
+          progress,
+          advanced:
+            job.advanced && references
+              ? {
+                  size: job.advanced.output,
+                  preview: job.advanced.output.preview,
+                  references,
+                  allowPreview: async () =>
+                    eligible() &&
+                    (await abortable(authorize(owner, scope), signal)) === 'allowed' &&
+                    eligible(),
+                }
+              : undefined,
         },
         send,
       ),
@@ -184,9 +227,16 @@ export function createImageDispatch({
     if (access === 'denied' || (await abortable(card.readKey(), signal)) !== key || !eligible())
       return unavailable
 
+    progress?.('saving')
+
     return saveAttachment(conversation, reply.bytes, access, signal)
   }
 
-  return (job: ImageWork, signal: AbortSignal) =>
-    job.binding !== undefined ? saveDirect(job, signal) : saveOpenAi(job, signal)
+  return (job: ImageWork, signal: AbortSignal, progress?: ImageProgress) => {
+    progress?.('preparing_references')
+
+    return job.binding !== undefined
+      ? saveDirect(job, signal, progress)
+      : saveOpenAi(job, signal, progress)
+  }
 }

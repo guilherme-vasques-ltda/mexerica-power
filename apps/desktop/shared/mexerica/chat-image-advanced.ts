@@ -24,6 +24,26 @@ export type ChatImageAdvancedOptions = Pick<ChatImageSize, 'aspectRatio' | 'reso
 
 export type ChatImageReference = { kind: 'gallery' | 'file'; id: string }
 
+export type ChatImageFile = { id: string; name: string }
+
+export type ChatImageAdvancedDraft = {
+  providerId: string
+  model: string
+  prompt: string
+  references: readonly ChatImageReference[]
+  output: ChatImageAdvancedOptions
+}
+
+export type ChatImageAdvancedQuote = ChatImageSize & {
+  providerId: string
+  model: string
+  operation: ChatImageCapabilities['operation']
+  referenceCount: number
+  preview: boolean
+}
+
+export const CHAT_IMAGE_PROGRESS_CHANNEL = 'mexerica:imageStudioProgress'
+
 export type ChatImageProgressEvent = {
   approvalId: string
   elapsedMs: number

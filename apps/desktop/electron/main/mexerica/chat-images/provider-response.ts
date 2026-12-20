@@ -16,8 +16,8 @@ function imageMime(bytes: Buffer) {
   return null
 }
 
-export function cleanChatImage(bytes: Buffer, claimedMime?: unknown) {
-  if (bytes.length > MAX_CHAT_IMAGE_BYTES) return null
+export function cleanChatImage(bytes: Buffer, claimedMime?: unknown, limit = MAX_CHAT_IMAGE_BYTES) {
+  if (bytes.length > limit) return null
   const mime = imageMime(bytes)
 
   if (!mime || (claimedMime !== undefined && mime !== claimedMime)) return null
@@ -33,7 +33,11 @@ export function inlineDirectImage(data: unknown, claimedMime?: unknown) {
   return bytes.toString('base64') === data ? cleanChatImage(bytes, claimedMime)?.bytes : null
 }
 
-export async function readImageJson<T>(response: Response, limit = maxJson): Promise<T | null> {
+export async function readImageJson<T>(
+  response: Response,
+  limit = maxJson,
+  signal?: AbortSignal,
+): Promise<T | null> {
   if (
     !response.body ||
     !/^application\/json(?:\s*;|$)/iu.test(response.headers.get('content-type') ?? '')
@@ -45,11 +49,15 @@ export async function readImageJson<T>(response: Response, limit = maxJson): Pro
   const reader = (response.body as ReadableStream<Uint8Array>).getReader()
   const chunks: Uint8Array[] = []
   let size = 0
+  const cancel = () => void reader.cancel().catch(() => {})
 
+  signal?.addEventListener('abort', cancel, { once: true })
   try {
     for (;;) {
+      signal?.throwIfAborted()
       const part = await reader.read()
 
+      signal?.throwIfAborted()
       if (part.done) return JSON.parse(Buffer.concat(chunks).toString('utf8')) as T
       size += part.value.byteLength
       if (size > limit) {
@@ -62,6 +70,8 @@ export async function readImageJson<T>(response: Response, limit = maxJson): Pro
   } catch {
     return null
   } finally {
+    signal?.removeEventListener('abort', cancel)
+    if (signal?.aborted) cancel()
     reader.releaseLock()
   }
 }

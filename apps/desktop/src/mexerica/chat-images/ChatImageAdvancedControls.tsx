@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Image, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 
 import { CHAT_IMAGE_REFERENCE_LIMIT } from '../../../shared/mexerica/chat-image-advanced'
@@ -9,12 +9,14 @@ import { Switch } from '../../components/ui/Switch'
 import { locale, t } from '../../i18n'
 
 import { imageReferenceKey, imageSizesForAspect, moveImageReference } from './advanced-image-form'
+import { ChatImageReferenceThumb } from './ChatImageReferencePicker'
 
 import type {
   ChatImageAdvancedOptions,
   ChatImageCapabilities,
   ChatImageReference,
 } from '../../../shared/mexerica/chat-image-advanced'
+import type { ChatImageScope } from '../../../shared/mexerica/chat-images'
 
 export type ChatImageReferenceItem = ChatImageReference & { label: string; previewUrl?: string }
 export type ChatImageOutputDraft = Partial<ChatImageAdvancedOptions>
@@ -23,18 +25,22 @@ const numbers = new Intl.NumberFormat(locale)
 
 export function ChatImageReferenceControls({
   references,
+  scope,
   maxReferences,
   disabled,
   onChange,
   onChooseGallery,
   onChooseFiles,
+  galleryExpanded,
 }: {
   references: readonly ChatImageReferenceItem[]
+  scope?: ChatImageScope
   maxReferences: number
   disabled: boolean
   onChange: (references: readonly ChatImageReferenceItem[]) => void
   onChooseGallery?: () => void
   onChooseFiles?: () => void
+  galleryExpanded?: boolean
 }) {
   const heading = useId()
   const add = useRef<HTMLButtonElement>(null)
@@ -89,13 +95,7 @@ export function ChatImageReferenceControls({
               >
                 {numbers.format(index + 1)}
               </span>
-              <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-surface-muted text-tertiary">
-                {image.previewUrl ? (
-                  <img className="size-full object-cover" src={image.previewUrl} alt="" />
-                ) : (
-                  <Image className="size-3.5" aria-hidden />
-                )}
-              </span>
+              <ChatImageReferenceThumb scope={scope} reference={image} />
               <span className="min-w-0 flex-1 truncate text-[12px] text-main">{image.label}</span>
               <IconButton
                 size="sm"
@@ -147,7 +147,8 @@ export function ChatImageReferenceControls({
               ref={add}
               size="sm"
               variant="secondary"
-              disabled={disabled || full}
+              disabled={disabled || (full && !galleryExpanded)}
+              aria-expanded={galleryExpanded}
               onClick={onChooseGallery}
             >
               {t('Choose from conversation')}

@@ -1,3 +1,11 @@
+import type {
+  ChatImageAdvancedDraft,
+  ChatImageAdvancedQuote,
+  ChatImageCapabilities,
+  ChatImageFile,
+  ChatImageProgressEvent,
+  ChatImageReference,
+} from './chat-image-advanced.ts'
 import type { MetaImageConnectionApi } from './meta-image-access.ts'
 
 export const CHAT_IMAGE_MODELS = ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'] as const
@@ -6,7 +14,12 @@ export const CHAT_IMAGE_PRICING = 'https://developers.openai.com/api/docs/pricin
 
 export type ChatImageModel = (typeof CHAT_IMAGE_MODELS)[number]
 export type ChatImageScope = { teamId: string; sessionId: string }
-export type ChatImageProvider = { id: string; name: string; models: ChatImageModel[] }
+export type ChatImageProvider = {
+  id: string
+  name: string
+  models: ChatImageModel[]
+  capabilities?: Partial<Record<ChatImageModel, readonly ChatImageCapabilities[]>>
+}
 export type ChatImageAttachment = { id: string; createdAt: number; origin?: ChatImageOrigin }
 export type ChatImageCatalog = {
   providers: ChatImageProvider[]
@@ -40,6 +53,8 @@ export type ChatImageFailure = {
     | 'failed'
 }
 export type ChatImagePrepared = { ok: true; approvalId: string } | ChatImageFailure
+export type ChatImageAdvancedPrepared =
+  { ok: true; approvalId: string; quote: ChatImageAdvancedQuote } | ChatImageFailure
 export type ChatImageResult = { ok: true; attachment: ChatImageAttachment } | ChatImageFailure
 
 export type ChatImageDirectDraft = Omit<ChatImageDraft, 'model'> & { model: string }
@@ -75,4 +90,20 @@ export type ChatImageWindowApi = MetaImageConnectionApi & {
     scope: ChatImageScope,
     draft: ChatImageDirectDraft,
   ): Promise<ChatImageDirectPrepared>
+  imageStudioAdvancedPrepare?(
+    scope: ChatImageScope,
+    draft: ChatImageAdvancedDraft,
+  ): Promise<ChatImageAdvancedPrepared>
+  imageStudioChooseFiles?(
+    scope: ChatImageScope,
+    remaining: number,
+  ): Promise<{ ok: true; files: ChatImageFile[] } | ChatImageFailure>
+  imageStudioReferencePreview?(
+    this: void,
+    scope: ChatImageScope,
+    reference: ChatImageReference,
+  ): Promise<{ bytes: Uint8Array<ArrayBuffer>; mime: string } | null>
+  imageStudioReleaseFiles?(scope: ChatImageScope, ids: readonly string[]): Promise<void>
+  imageStudioAbandon?(scope: ChatImageScope): Promise<void>
+  onImageStudioProgress?(this: void, receive: (event: ChatImageProgressEvent) => void): () => void
 }

@@ -7,6 +7,7 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { chatImageModelLabel } from './chatImageCopy'
 
+import type { ChatImageAdvancedQuote } from '../../../shared/mexerica/chat-image-advanced'
 import type { ChatImageProvider } from '../../../shared/mexerica/chat-images'
 import type { ChatImageFormValue } from './chatImageDraft'
 
@@ -15,6 +16,7 @@ export function ChatImageConsent({
   provider,
   form,
   editing,
+  advanced,
   running,
   onBack,
   onStop,
@@ -23,16 +25,27 @@ export function ChatImageConsent({
   provider: ChatImageProvider | undefined
   form: ChatImageFormValue
   editing: boolean
+  advanced?: ChatImageAdvancedQuote
   running: boolean
   onBack: () => void
   onStop: () => void
   onSend: () => void
 }) {
   const facts = [
-    editing
-      ? t('Sent to OpenAI: your text and only the chosen image.')
-      : t('Sent to OpenAI: your text.'),
-    t('Size 1024×1024, low quality.'),
+    ...(advanced
+      ? [
+          advanced.referenceCount
+            ? t('OpenAI receives your text and the selected reference images.')
+            : t('Sent to OpenAI: your text.'),
+          t('More references and larger images may cost more.'),
+          ...(advanced.preview ? [t('A preview during generation may cost extra.')] : []),
+        ]
+      : [
+          editing
+            ? t('Sent to OpenAI: your text and only the chosen image.')
+            : t('Sent to OpenAI: your text.'),
+          t('Size 1024×1024, low quality.'),
+        ]),
     t('If you stop after sending, you may still be charged.'),
     editing
       ? t('The new image stays only on this computer and does not sync. The original is kept.')
@@ -60,6 +73,24 @@ export function ChatImageConsent({
             <li key={fact}>{fact}</li>
           ))}
         </ul>
+        {advanced && (
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] text-secondary">
+            <dt>{t('Reference images')}</dt>
+            <dd className="tabular-nums">{advanced.referenceCount}</dd>
+            <dt>{t('Aspect ratio')}</dt>
+            <dd>
+              <bdi>{advanced.aspectRatio}</bdi>
+            </dd>
+            <dt>{t('Resolution')}</dt>
+            <dd>
+              <bdi>
+                {advanced.resolution} · {advanced.width}×{advanced.height}
+              </bdi>
+            </dd>
+            <dt>{t('Show preview during generation')}</dt>
+            <dd>{advanced.preview ? t('Yes') : t('No')}</dd>
+          </dl>
+        )}
         <div className="space-y-1 rounded-lg bg-surface-sunken p-3">
           <p className="text-[12px] text-tertiary">
             {provider?.name}
