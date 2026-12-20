@@ -32,15 +32,17 @@ nonisolated struct NoticeClock: Decodable {
     let before: String?
     let zone: String
     let language: String?
-    let prefix: String
+    let time: String
 
     static func body(
         _ raw: String?,
+        original: String,
         format: ClockFormat = .read(ClockFormat.deviceDefaults),
         systemCycle: Locale.HourCycle = Locale.autoupdatingCurrent.hourCycle
     ) -> String? {
         guard let raw, raw.utf8.count <= 700,
-              let notice = try? JSONDecoder().decode(Self.self, from: Data(raw.utf8)) else { return nil }
+              let notice = try? JSONDecoder().decode(Self.self, from: Data(raw.utf8)),
+              !notice.time.isEmpty, original.hasSuffix(notice.time) else { return nil }
 
         let zone = TimeZone(identifier: notice.zone) ?? TimeZone(secondsFromGMT: 0)!
         let locale = format.locale(Locale(identifier: notice.language ?? "en"), systemCycle: systemCycle)
@@ -54,6 +56,6 @@ nonisolated struct NoticeClock: Decodable {
             guard let previous = iso.date(from: before) else { return nil }
             time = "\(style.format(previous)) → \(time)"
         }
-        return [notice.prefix, time].filter { !$0.isEmpty }.joined(separator: " · ")
+        return String(original.dropLast(notice.time.count)) + time
     }
 }

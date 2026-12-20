@@ -10,7 +10,8 @@ import { returnTime, snoozeTimes } from '../../views/inbox/snooze.ts'
 import {
   datetimeLocalValue,
   parseSnoozeLocalTime,
-  snoozeTimeOptions,
+  SNOOZE_MINUTES,
+  snoozeHourOptions,
 } from '../conversation-lifecycle/snooze.ts'
 
 const midnight = '2026-12-20T00:00:00.000Z'
@@ -72,20 +73,26 @@ test('nonexistent or malformed local input cannot silently select a different ti
   assert.equal(parseSnoozeLocalTime('2026-03-08T03:30')?.toISOString(), '2026-03-08T07:30:00.000Z')
 })
 
-test('a snooze picker can change its labels without changing the chosen hour', () => {
-  const twelve = snoozeTimeOptions('12h')
-  const twentyFour = snoozeTimeOptions('24h')
+test('a snooze picker can change its labels without changing the chosen hour or minute', () => {
+  const twelve = snoozeHourOptions('12h')
+  const twentyFour = snoozeHourOptions('24h')
 
   assert.deepEqual(
     twelve.map((choice) => choice.value),
     twentyFour.map((choice) => choice.value),
   )
-  assert.equal(twelve.length, 96)
-  assert.equal(twelve[0].value, '00:00')
-  assert.equal(twelve[49].value, '12:15')
-  assert.match(twelve[0].label, /^12:00\sAM$/)
-  assert.match(twelve[48].label, /^12:00\sPM$/)
-  assert.equal(twentyFour[0].label, '00:00')
-  assert.equal(twentyFour[48].label, '12:00')
-  assert.equal(parseSnoozeLocalTime(`2026-03-08T${twelve[57].value}`)?.getHours(), 14)
+  assert.equal(twelve.length, 24)
+  assert.match(twelve[0].label, /^12\sAM$/)
+  assert.match(twelve[12].label, /^12\sPM$/)
+  assert.match(twelve[14].label, /^2\sPM$/)
+  assert.equal(twentyFour[0].label, '00')
+  assert.equal(twentyFour[14].label, '14')
+  assert.equal(SNOOZE_MINUTES.length, 60)
+  assert.equal(SNOOZE_MINUTES[37].value, '37')
+  assert.equal(
+    parseSnoozeLocalTime(
+      `2026-03-08T${twelve[14].value}:${SNOOZE_MINUTES[37].value}`,
+    )?.getMinutes(),
+    37,
+  )
 })

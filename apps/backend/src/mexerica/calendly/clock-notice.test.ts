@@ -30,12 +30,15 @@ describe('Calendly clock notice compatibility', () => {
     const alert = notice.alert('pt-BR')
     const extra = notice.clock?.('pt-BR')
 
+    expect(extra).not.toContain('Example')
+    expect(extra).not.toContain('Meeting')
+    expect(alert.body.endsWith(JSON.parse(extra ?? '{}').time)).toBe(true)
     expect(JSON.parse(extra ?? '{}')).toEqual({
       start: '2026-12-20T12:00:00.000Z',
       before: '2026-12-20T00:00:00.000Z',
       zone: 'America/Sao_Paulo',
       language: 'pt-BR',
-      prefix: 'Example · Meeting',
+      time: alert.body.replace('Example · Meeting · ', ''),
     })
     const ios = noticeApnsPayload('person', 'team', alert, extra)
     const android = noticeFcmMessage('fixture', 'person', notice, alert, extra)
@@ -56,6 +59,6 @@ describe('Calendly clock notice compatibility', () => {
       'mexericaClock',
     )
     expect(phoneNotice({ ...source, previousStart: 'invalid' }).clock?.(null)).toBeUndefined()
-    expect(phoneNotice({ ...source, eventName: 'é'.repeat(400) }).clock?.(null)).toBeUndefined()
+    expect(phoneNotice({ ...source, timezone: 'é'.repeat(400) }).clock?.(null)).toBeUndefined()
   })
 })

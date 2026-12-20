@@ -49,16 +49,20 @@ const TITLE: Record<CalendlyNoticeKind, string> = {
   rescheduled: 'calendlyRescheduled',
 }
 
-/** The phone notice's title and line, worded in `language`. */
-export function noticeAlert(notice: CalendlyNotice, language: string | null) {
+function noticeWhen(notice: CalendlyNotice, language: string | null) {
   const when = noticeTime(notice.start, language, notice.timezone)
-  const moved = notice.previousStart
+  return notice.previousStart
     ? `${noticeTime(notice.previousStart, language, notice.timezone)} → ${when}`
     : when
+}
 
+/** The phone notice's title and line, worded in `language`. */
+export function noticeAlert(notice: CalendlyNotice, language: string | null) {
   return {
     title: pushTemplate(language, TITLE[notice.kind]),
-    body: [notice.guest, notice.eventName, moved].filter(Boolean).join(' · '),
+    body: [notice.guest, notice.eventName, noticeWhen(notice, language)]
+      .filter(Boolean)
+      .join(' · '),
   }
 }
 
@@ -78,7 +82,7 @@ export function phoneNotice(notice: CalendlyNotice): PhoneNotice {
         before: before?.toISOString() ?? null,
         zone: notice.timezone ?? 'UTC',
         language,
-        prefix: [notice.guest, notice.eventName].filter(Boolean).join(' · '),
+        time: noticeWhen(notice, language),
       })
 
       if (Buffer.byteLength(clock) <= 700) return clock

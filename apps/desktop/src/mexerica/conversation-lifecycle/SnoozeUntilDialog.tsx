@@ -10,7 +10,8 @@ import { useClockPresentation } from '../clock-format/preference'
 import {
   datetimeLocalValue,
   parseSnoozeLocalTime,
-  snoozeTimeOptions,
+  SNOOZE_MINUTES,
+  snoozeHourOptions,
   snoozeUntilProblem,
 } from './snooze'
 
@@ -24,7 +25,8 @@ export function SnoozeUntilDialog({
 }) {
   const { format } = useClockPresentation()
   const [day, setDay] = useState('')
-  const [time, setTime] = useState('09:00')
+  const [hour, setHour] = useState('09')
+  const [minute, setMinute] = useState('00')
   const [problem, setProblem] = useState<string | null>(null)
   const now = new Date()
   const max = new Date(now)
@@ -32,7 +34,7 @@ export function SnoozeUntilDialog({
   max.setFullYear(max.getFullYear() + 1)
 
   const submit = () => {
-    const until = parseSnoozeLocalTime(`${day}T${time}`)
+    const until = parseSnoozeLocalTime(`${day}T${hour}:${minute}`)
 
     if (!until || snoozeUntilProblem(until, new Date())) {
       setProblem(t('Choose a date in the future, up to one year ahead.'))
@@ -51,35 +53,45 @@ export function SnoozeUntilDialog({
           submit()
         }}
       >
-        <div className="grid grid-cols-[1fr_9rem] gap-2">
-          <label className="block text-[12.5px] text-secondary">
-            {t('Date')}
-            <input
-              type="date"
-              value={day}
-              min={datetimeLocalValue(now).slice(0, 10)}
-              max={datetimeLocalValue(max).slice(0, 10)}
-              onChange={(event) => {
-                setDay(event.target.value)
+        <label className="block text-[12.5px] text-secondary">
+          {t('Date')}
+          <input
+            type="date"
+            value={day}
+            min={datetimeLocalValue(now).slice(0, 10)}
+            max={datetimeLocalValue(max).slice(0, 10)}
+            onChange={(event) => {
+              setDay(event.target.value)
+              setProblem(null)
+            }}
+            className={`${inputClasses} mt-1`}
+          />
+        </label>
+        <fieldset className="text-[12.5px] text-secondary">
+          <legend>{t('Time')}</legend>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            <AppSelect
+              value={hour}
+              options={snoozeHourOptions(format)}
+              ariaLabel={t('Hour')}
+              positionerClassName="!z-step-up"
+              onValueChange={(next) => {
+                setHour(next)
                 setProblem(null)
               }}
-              className={`${inputClasses} mt-1`}
             />
-          </label>
-          <div className="text-[12.5px] text-secondary">
-            {t('Time')}
             <AppSelect
-              className="mt-1"
-              value={time}
-              options={snoozeTimeOptions(format)}
-              ariaLabel={t('Time')}
+              value={minute}
+              options={SNOOZE_MINUTES}
+              ariaLabel={t('Minute')}
+              positionerClassName="!z-step-up"
               onValueChange={(next) => {
-                setTime(next)
+                setMinute(next)
                 setProblem(null)
               }}
             />
           </div>
-        </div>
+        </fieldset>
         {problem && (
           <p role="alert" className="text-[12.5px] text-error">
             {problem}

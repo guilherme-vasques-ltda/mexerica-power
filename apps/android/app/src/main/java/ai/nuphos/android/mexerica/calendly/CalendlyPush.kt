@@ -37,13 +37,13 @@ object CalendlyPush {
         if (data["kind"] != KIND) return null
         val title = data["title"]?.takeIf { it.isNotBlank() && it.length <= 200 } ?: return null
         val body = data["body"]?.takeIf { it.length <= 500 } ?: return null
-        return title to (clockBody(data["mexericaClock"], clock) ?: body)
+        return title to (clockBody(data["mexericaClock"], body, clock) ?: body)
     }
 
-    private fun clockBody(raw: String?, clock: (Instant, ZoneId, Locale) -> String): String? {
+    private fun clockBody(raw: String?, body: String, clock: (Instant, ZoneId, Locale) -> String): String? {
         if (raw == null || raw.toByteArray().size > 700) return null
         val fields = JsonValue.parse(raw) ?: return null
-        val prefix = fields["prefix"]?.stringValue ?: return null
+        val sent = fields["time"]?.stringValue?.takeIf { it.isNotEmpty() && body.endsWith(it) } ?: return null
         val start = fields["start"]?.stringValue ?: return null
         val zone = runCatching { ZoneId.of(fields["zone"]?.stringValue ?: "") }.getOrDefault(ZoneOffset.UTC)
         val locale = fields["language"]?.stringValue?.let(Locale::forLanguageTag) ?: Locale.ENGLISH
@@ -51,7 +51,7 @@ object CalendlyPush {
             val current = clock(Instant.parse(start), zone, locale)
             val before = fields["before"]?.stringValue?.let { clock(Instant.parse(it), zone, locale) }
             val time = if (before == null) current else "$before → $current"
-            listOf(prefix, time).filter(String::isNotEmpty).joinToString(" · ").takeIf { it.length <= 500 }
+            (body.dropLast(sent.length) + time).takeIf { it.length <= 500 }
         }.getOrNull()
     }
 

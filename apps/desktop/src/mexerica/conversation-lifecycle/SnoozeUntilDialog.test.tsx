@@ -29,9 +29,14 @@ mock.module('../../components/ui/select', () => ({
   AppSelect: (props: {
     value: string
     options: AppSelectOption[]
+    ariaLabel: string
     onValueChange: (value: string) => void
   }) => (
-    <select value={props.value} onChange={(event) => props.onValueChange(event.target.value)}>
+    <select
+      aria-label={props.ariaLabel}
+      value={props.value}
+      onChange={(event) => props.onValueChange(event.target.value)}
+    >
       {props.options.map(({ value, label }) => (
         <option key={value} value={value}>
           {label}
@@ -91,19 +96,32 @@ test('the time list follows the clock format and the snooze keeps the chosen loc
       <SnoozeUntilDialog onSnooze={(until) => sent.push(until)} onClose={() => undefined} />,
     ),
   )
-  const select = container.querySelector('select') as unknown as HTMLSelectElement
+  const hour = container.querySelector('select[aria-label="Hour"]') as unknown as HTMLSelectElement
+  const minute = container.querySelector(
+    'select[aria-label="Minute"]',
+  ) as unknown as HTMLSelectElement
   const submit = container.querySelector('button[type="submit"]') as unknown as HTMLButtonElement
+  const snoozeAt = async (h: string, m: string) => {
+    await act(async () => change(hour as unknown as Element, h))
+    await act(async () => change(minute as unknown as Element, m))
+    await act(async () => submit.click())
+  }
 
   assert.equal(submit.disabled, true)
-  assert.match(select.selectedOptions[0]?.textContent ?? '', /^9:00\sAM$/)
+  assert.match(hour.selectedOptions[0]?.textContent ?? '', /^9\sAM$/)
+  assert.equal(minute.value, '00')
+  assert.match(hour.options[0]?.textContent ?? '', /^12\sAM$/)
   await act(async () => listeners.forEach((listener) => listener('24h')))
-  assert.equal(select.selectedOptions[0]?.textContent, '09:00')
+  assert.equal(hour.selectedOptions[0]?.textContent, '09')
+  assert.equal(hour.options[0]?.textContent, '00')
   await act(async () => change(container.querySelector('input[type="date"]') as Element, date))
-  await act(async () => change(select as unknown as Element, '14:30'))
   assert.equal(submit.disabled, false)
-  await act(async () => submit.click())
-  assert.equal(sent.length, 1)
-  assert.equal(datetimeLocalValue(sent[0] as Date), `${date}T14:30`)
+  await snoozeAt('14', '37')
+  await snoozeAt('00', '01')
+  assert.deepEqual(
+    sent.map((until) => datetimeLocalValue(until)),
+    [`${date}T14:37`, `${date}T00:01`],
+  )
   await act(async () => root.unmount())
   stop?.()
 })

@@ -38,13 +38,15 @@ struct ClockFormatTests {
         precondition(label(presets[1].until, .twentyFourHour, zone: calendar.timeZone) == "09:00")
         precondition(label(presets[1].until, .twelveHour, zone: calendar.timeZone).hasSuffix("AM"))
 
-        let raw = #"{"start":"2026-12-20T12:00:00.000Z","before":"2026-12-20T00:00:00.000Z","zone":"America/Sao_Paulo","language":"en","prefix":"Example"}"#
-        let body = NoticeClock.body(raw, format: .twentyFourHour)
-        precondition(body?.hasPrefix("Example · ") == true && body?.contains("21:00 → ") == true)
+        let raw = #"{"start":"2026-12-20T12:00:00.000Z","before":"2026-12-20T00:00:00.000Z","zone":"America/Sao_Paulo","language":"en","time":"Dec 19, 9:00 PM → Dec 20, 9:00 AM"}"#
+        let original = "Example · Meeting · Dec 19, 9:00 PM → Dec 20, 9:00 AM"
+        let body = NoticeClock.body(raw, original: original, format: .twentyFourHour)
+        precondition(body?.hasPrefix("Example · Meeting · ") == true && body?.contains("21:00 → ") == true)
         precondition(body?.hasSuffix("09:00") == true)
-        precondition(NoticeClock.body(nil, format: .twelveHour) == nil)
-        precondition(NoticeClock.body("{}", format: .twelveHour) == nil)
-        precondition(NoticeClock.body(raw.replacingOccurrences(of: "2026-12-20", with: "bad"), format: .twelveHour) == nil)
+        precondition(NoticeClock.body(nil, original: original, format: .twelveHour) == nil)
+        precondition(NoticeClock.body("{}", original: original, format: .twelveHour) == nil)
+        precondition(NoticeClock.body(raw.replacingOccurrences(of: "2026-12-20", with: "bad"), original: original, format: .twelveHour) == nil)
+        precondition(NoticeClock.body(raw, original: "Other", format: .twelveHour) == nil)
 
         print("ClockFormatTests passed")
     }

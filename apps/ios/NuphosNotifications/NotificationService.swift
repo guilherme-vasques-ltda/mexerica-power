@@ -12,7 +12,7 @@ final class NotificationService: UNNotificationServiceExtension {
         if let sessionId = request.content.userInfo["sessionId"] as? String, !request.content.body.isEmpty {
             BotWidgetSnapshot.received(sessionId: sessionId, text: request.content.body)
         }
-        if let body = NoticeClock.body(request.content.userInfo["mexericaClock"] as? String),
+        if let body = NoticeClock.body(request.content.userInfo["mexericaClock"] as? String, original: request.content.body),
            let notice = request.content.mutableCopy() as? UNMutableNotificationContent {
             notice.body = body
             contentHandler(notice)
