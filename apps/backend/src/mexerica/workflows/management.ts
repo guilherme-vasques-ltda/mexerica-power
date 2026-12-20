@@ -117,5 +117,5 @@ export function canDecideOnRun(
   userId: string,
   role: NuphosTeamRole,
 ): boolean {
-  return canSeeProject(project, userId) && role !== 'VIEWER'
+  return (role === 'ADMINISTRATOR' || role === 'EDITOR') && canSeeProject(project, userId)
 }
