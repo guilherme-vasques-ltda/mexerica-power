@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Media turns share the existing conversation adapters. */
 import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 
@@ -52,7 +53,7 @@ export class EngineHost {
   readonly attachmentIngress = attachmentIngress(
     () => this.options.responsesAttachments,
     (id, model, conversation = '', revision) =>
-      this.ready(id, { model, conversation, revision, prompt: '', text: () => undefined }),
+      this.ready(id, { model, conversation, revision, prompt: '', text: () => {} }),
     () => this.originalPdf,
     () => this.options.nativeProviders,
   )
@@ -259,7 +260,7 @@ export class EngineHost {
 
     if (!source?.record) return 'route'
     const { instanceId, model, conversation } = request
-    const turn = { model, conversation, prompt: '', text: () => undefined }
+    const turn = { model, conversation, prompt: '', text: () => {} }
     const ready = await this.ready(instanceId, turn)
 
     return nativeTrial(source, ready, request, () => readBinding(this.options.keys, ready.account))
@@ -284,16 +285,9 @@ export class EngineHost {
 
     return adapter ||
       (turn.attachments && attachments?.isOriginal(turn.attachments)) ||
-      (videoVia && videoVia !== 'gemini')
+      videoVia === 'responses'
       ? run(turn, adapter)
-      : runNativeConversation(
-          id,
-          turn,
-          ready,
-          this.options.nativeProviders,
-          run,
-          videoVia === 'gemini',
-        )
+      : runNativeConversation(id, turn, ready, this.options.nativeProviders, run, Boolean(videoVia))
   }
 
   close() {

@@ -109,8 +109,7 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
       },
       scope,
     )
-  const { receipt } = await stage()
-  const send = async (turn = turnId) =>
+  const send = async (meta?: unknown, text = ask) =>
     prompt({
       host,
       instanceId: id,
@@ -118,9 +117,9 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
       session,
       requestId: 1,
       params: {
-        prompt: [{ type: 'text', text: ask }],
+        prompt: [{ type: 'text', text }],
         _meta: {
-          [responsesAttachmentMeta]: { version: 1, receipt, turnId: turn },
+          ...(meta ? { [responsesAttachmentMeta]: meta } : {}),
           'dev.openab/sessionMeta': {
             'dev.openab/credentials': { NUPHOS_TOKEN: 'fake-chat-session' },
             'ai.nuphos/session': { env: { NUPHOS_TEAM_ID: 'team', NUPHOS_SESSION_ID: 'chat' } },
@@ -130,9 +129,17 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
       notify: () => {},
     })
 
-  await assert.rejects(send(randomUUID()))
+  await send(undefined, 'Prior conversation context')
+  await assert.rejects(
+    host.attachmentIngress.stage(id, request, async () => null, scope),
+    { code: 'consent_required' },
+  )
+  const { receipt } = await stage()
+  const intent = { version: 1, receipt, turnId }
+
+  await assert.rejects(send({ ...intent, turnId: randomUUID() }))
   assert.equal(posts.length, 0)
-  const reply = await send()
+  const reply = await send(intent)
 
   assert.deepEqual(reply, {
     stopReason: 'end_turn',
@@ -154,8 +161,9 @@ test('video reaches the scoped worker once as timestamped frames, not as the ori
   assert.equal(posts.length, 2)
   assert.equal(posts[0].match(/input_image/gu)?.length, 3)
   assert.match(posts[0], /Frame at 00:01\.500/u)
+  assert.match(posts[0], /Prior conversation context/u)
   assert.doesNotMatch(posts[0], /video\/webm|input_video|fixture\.webm/u)
   assert.doesNotMatch(posts[1], /input_image|base64/u)
-  await assert.rejects(send())
+  await assert.rejects(send(intent))
   assert.equal(posts.length, 2)
 })

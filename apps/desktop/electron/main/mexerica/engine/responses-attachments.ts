@@ -5,7 +5,7 @@ import {
   attachmentPart,
   nonnegative,
   responsesAttachmentLimits,
-  validateRange,
+  canonicalRange,
 } from './responses-attachment-bytes.ts'
 import { attachmentCoverage } from './responses-attachment-coverage.ts'
 
@@ -276,27 +276,6 @@ export function validateAttachmentSelections(selections: readonly Selection[]) {
     names.add(selection.id)
     const { range, id, version } = selection
 
-    validateRange(range)
-
-    return {
-      id,
-      version,
-      range:
-        range.kind === 'pdf'
-          ? {
-              kind: 'pdf',
-              firstPage: range.firstPage,
-              lastPage: range.lastPage,
-              pageCount: range.pageCount,
-            }
-          : range.kind === 'audio'
-            ? {
-                kind: 'audio',
-                startMs: range.startMs,
-                endMs: range.endMs,
-                durationMs: range.durationMs,
-              }
-            : { kind: 'video', mime: range.mime, size: range.size, durationMs: range.durationMs },
-    }
+    return { id, version, range: canonicalRange(range) }
   })
 }

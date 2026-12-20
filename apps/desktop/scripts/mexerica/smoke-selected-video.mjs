@@ -42,11 +42,23 @@ void app
       durationMs: 3000,
       frames: [],
     })
+    const noDuration = Buffer.from(bytes)
+    const offset = noDuration.indexOf(Buffer.from('44898840a7700000000000', 'hex'))
+
+    assert.ok(offset >= 0)
+    Buffer.from('ec89000000000000000000', 'hex').copy(noDuration, offset)
+    const streamed = await decodeSelectedVideo({ mime, bytes: noDuration }, 'frames', signal)
+
+    assert.ok(streamed.durationMs >= 2750 && streamed.durationMs <= 3000)
+    assert.equal(
+      new Set(streamed.frames.map((frame) => frame.bytes.toString('base64'))).size,
+      streamed.frames.length,
+    )
     await assert.rejects(decodeSelectedVideo({ mime, bytes: Buffer.alloc(50) }, 'native', signal), {
       code: 'invalid_media',
     })
     console.log(
-      'Synthetic WebM: 3 distinct frames at 0.5/1.5/2.5s; omit and corrupt-clip checks passed.',
+      'Synthetic WebM: 3 distinct frames at 0.5/1.5/2.5s; missing metadata, omit and corrupt-clip checks passed.',
     )
     app.exit(0)
   })

@@ -68,6 +68,7 @@ export async function runNativeConversation<T>(
   const messages = previous?.messages ?? []
   const text: string[] = []
   let bytes = 0
+  let dispatched = false
   const request = {
     ...turn,
     access,
@@ -77,6 +78,11 @@ export async function runNativeConversation<T>(
       turn.text(part)
     },
     history: messages,
+    ...(selectedVideo && {
+      selectedVideoDispatched: () => {
+        dispatched = true
+      },
+    }),
   }
 
   if (native && previous.scope !== scope) throw unavailable()
@@ -108,7 +114,17 @@ export async function runNativeConversation<T>(
   const tracking: NativeTranscript = { scope, mode: selected ? 'blocked' : 'unsafe', messages: [] }
 
   nativeTurns.set(conversation, tracking)
-  const result = await run(request, selected)
+  let result: T
+
+  try {
+    result = await run(request, selected)
+  } catch (error) {
+    if (selectedVideo && !dispatched && nativeTurns.get(conversation) === tracking) {
+      if (previous) nativeTurns.set(conversation, previous)
+      else nativeTurns.delete(conversation)
+    }
+    throw error
+  }
 
   if (nativeTurns.get(conversation) !== tracking) return result
   const posted = request.postedText?.()

@@ -1,23 +1,24 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The attachment consent dialog and the coverage card, with fictitious files:
-// ?theme=light|dark and ?view=dialog|mixed|coverage|claude|google.
 import { createRoot } from 'react-dom/client'
 
 import { frameTimes } from '../../shared/mexerica/video-attachments'
+import { saveStyle } from '../../src/mexerica/theme/style'
 
-import type { Coverage } from '../../src/mexerica/responses-attachments/contract'
 import type { Offer } from '../../src/mexerica/responses-attachments/consent-flow'
+import type { Coverage } from '../../src/mexerica/responses-attachments/contract'
 
 const params = new URLSearchParams(location.search)
 
 localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', params.get('theme') ?? 'dark')
+saveStyle(params.get('style') === 'classic' ? 'classic' : 'mexerica')
 
 Object.assign(window, {
   api: {
     appGetAppIcon: () => Promise.resolve('padrao'),
     appSetAppIcon: () => Promise.resolve(),
     appSetNativeTheme: () => Promise.resolve(),
+    mexericaLocalVideoAction: () => Promise.resolve('cancelled'),
   },
 })
 
@@ -103,7 +104,7 @@ const original: Record<string, { offer: Offer; provider: string; model: string }
 const shown = (view && original[view]) || {
   offer: view?.startsWith('video-') ? video : openai,
   provider: 'OpenAI',
-  model: 'Modelo de exemplo',
+  model: mode === 'native' ? 'Gemini de exemplo' : 'Modelo de exemplo',
 }
 const coverage: Coverage[] = [
   {
@@ -127,25 +128,36 @@ const { AttachmentConsentDialog } =
 const { AttachmentCoverage } =
   await import('../../src/mexerica/responses-attachments/AttachmentCoverage')
 const { VideoAttachmentDetails } = await import('../../src/mexerica/video-attachments/details')
+const { LocalVideo } = await import('../../src/mexerica/video-attachments/history')
 
 await import('../../src/index.css')
 
 const root = document.getElementById('root')
-const noop = () => undefined
+const noop = () => {}
 
 if (root)
   createRoot(root).render(
     <ThemeProvider>
       <main className="min-h-screen bg-appBg p-8 text-primary">
-        {view === 'video-coverage' ? (
+        {view === 'video-history' && (
+          <div className="mx-auto max-w-[640px]">
+            <LocalVideo
+              scope={{ team: 'sample', conversation: 'sample', owner: 'sample' }}
+              id="sample"
+            />
+          </div>
+        )}
+        {view === 'video-coverage' && (
           <div className="mx-auto max-w-[640px] rounded-[14px] surface-raised px-3 py-2.5">
             <VideoAttachmentDetails name="gravacao.webm" review={review} afterSend />
           </div>
-        ) : view === 'coverage' ? (
+        )}
+        {view === 'coverage' && (
           <div className="mx-auto max-w-[640px] rounded-[14px] surface-raised px-3 py-2.5">
             <AttachmentCoverage coverage={coverage} names={names} />
           </div>
-        ) : (
+        )}
+        {!['video-history', 'video-coverage', 'coverage'].includes(view ?? '') && (
           <AttachmentConsentDialog
             offer={shown.offer}
             provider={shown.provider}

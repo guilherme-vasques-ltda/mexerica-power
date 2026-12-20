@@ -26,7 +26,7 @@ export const responsesAttachmentApi = {
     if (path) {
       const remember = invoke('mexerica:rememberResponsesAttachmentPick', path)
 
-      selected = Promise.allSettled([selected, remember]).then(() => undefined)
+      selected = Promise.allSettled([selected, remember]).then(() => {})
     }
 
     return path

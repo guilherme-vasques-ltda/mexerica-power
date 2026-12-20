@@ -1,46 +1,12 @@
 import { Film } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { windowApi } from '../responses-attachments/contract.ts'
 
 import type { LocalVideoScope } from '../responses-attachments/contract.ts'
-
-export function useLocalVideos(team: string | undefined, conversation: string, streaming: boolean) {
-  const owner = useCurrentUser()?.id
-  const scope = useMemo(
-    () => (team && owner ? { team, conversation, owner } : null),
-    [team, conversation, owner],
-  )
-  const [snapshot, setSnapshot] = useState<{ scope: LocalVideoScope; ids: Set<string> } | null>(
-    null,
-  )
-
-  useEffect(() => {
-    let current = true
-
-    if (scope)
-      void windowApi()
-        ?.mexericaListLocalVideos?.(scope)
-        .then((ids) => {
-          if (!current) return
-          setSnapshot({
-            scope,
-            ids: new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []),
-          })
-        })
-        .catch(() => undefined)
-
-    return () => {
-      current = false
-    }
-  }, [scope, streaming])
-
-  return { scope, ids: snapshot?.scope === scope ? snapshot?.ids : undefined }
-}
 
 export function LocalVideo({ scope, id }: { scope: LocalVideoScope; id: string }) {
   const [removed, setRemoved] = useState(false)

@@ -14,11 +14,16 @@ import {
   withResponsesAttachments,
 } from './responses-attachments.ts'
 import { containsResponsesMedia } from './responses-request.ts'
-import { selectedVideoPolicy, selectedVideoReviews } from './selected-video-policy.ts'
+import {
+  nativeVideoAvailable,
+  selectedVideoPolicy,
+  selectedVideoReviews,
+} from './selected-video-policy.ts'
 import { runTurn } from './turn.ts'
 
 import type { VideoReview } from '../../../../shared/mexerica/video-attachments.ts'
 import type { NativeProviderSource } from './native-provider-selection.ts'
+import type { bindingSession } from './bindings.ts'
 import type {
   OriginalPdfContext,
   OriginalPdfDestination,
@@ -47,6 +52,7 @@ export type StageAttachmentRequest = {
 }
 type Original = { engine: OriginalPdfEngine; context: OriginalPdfContext }
 type Video = { context: OriginalPdfContext; source?: NativeProviderSource }
+type VideoReady = Ready & { session: ReturnType<typeof bindingSession> }
 type Pending = {
   scope: AttachmentScope
   selections: readonly Selection[]
@@ -110,7 +116,7 @@ export class ResponsesAttachmentHost {
       : null
   }
 
-  async videoCapability(profile: Ready, video: Video) {
+  async videoCapability(profile: VideoReady, video: Video) {
     const policy = await selectedVideoPolicy(
       profile,
       video.context,
@@ -118,7 +124,8 @@ export class ResponsesAttachmentHost {
       video.source,
     )
 
-    if (!policy) return null
+    if (!policy || (policy.via === 'gemini' && !nativeVideoAvailable(profile, video.context)))
+      return null
 
     return {
       version: 1 as const,
@@ -128,13 +135,9 @@ export class ResponsesAttachmentHost {
     }
   }
 
-  private async videoStage(profile: Ready, request: StageAttachmentRequest, video?: Video) {
+  private async videoStage(profile: VideoReady, request: StageAttachmentRequest, video?: Video) {
     if (request.videoVersion !== 1) return
-    if (
-      !video ||
-      video.context.team !== request.teamId ||
-      video.context.chat !== request.conversationId
-    )
+    if (video?.context.team !== request.teamId || video.context.chat !== request.conversationId)
       throw attachmentError('unsupported')
     const policy = await selectedVideoPolicy(
       profile,
@@ -143,7 +146,8 @@ export class ResponsesAttachmentHost {
       video.source,
     )
 
-    if (!policy) throw attachmentError('unsupported')
+    if (!policy || (policy.via === 'gemini' && !nativeVideoAvailable(profile, video.context)))
+      throw attachmentError('unsupported')
 
     return {
       context: video.context,
@@ -153,7 +157,7 @@ export class ResponsesAttachmentHost {
   }
 
   async stage(
-    profile: Ready,
+    profile: VideoReady,
     request: StageAttachmentRequest,
     authorize: AuthorizeResponsesAttachment,
     original?: Original,
@@ -164,11 +168,11 @@ export class ResponsesAttachmentHost {
     const selectedRoute =
       request.videoVersion === undefined &&
       !openAi &&
-      original &&
-      original.context.team === teamId &&
+      original?.context.team === teamId &&
       original.context.chat === conversationId
         ? await original.engine.eligible(profile, original.context)
         : undefined
+
     if ((request.capabilityVersion === 2) !== Boolean(selectedRoute))
       throw attachmentError('unsupported')
     if (typeof authorize !== 'function') throw attachmentError('consent_required')
@@ -200,10 +204,8 @@ export class ResponsesAttachmentHost {
 
     if (selectedRoute && !acceptsOriginalPdf(selected, selectedRoute.offer.limits.pages))
       throw attachmentError('unsupported')
-    const now = Date.now()
-
     for (const [receipt, entry] of this.pending)
-      if (entry.expires <= now) this.pending.delete(receipt)
+      if (entry.expires <= Date.now()) this.pending.delete(receipt)
     if (this.pending.size >= maxReceipts) throw attachmentError('limit')
     const receipt = randomUUID()
     const scope = attachmentScope(
@@ -213,13 +215,43 @@ export class ResponsesAttachmentHost {
       conversationId,
       turnId,
     )
+    let approve = authorize
+
+    if (videoSelected) {
+      const policy = videoSelected.policy
+      const signal = AbortSignal.timeout(ttlMs)
+      const check = () => {
+        signal.throwIfAborted()
+        profile.check()
+      }
+      const resolve = await authorize({
+        prompt,
+        selections: selected,
+        signal,
+        check,
+        video: videoSelected.reviews,
+        videoProvider:
+          policy.via === 'text'
+            ? undefined
+            : {
+                provider: policy.via === 'responses' ? 'openai' : 'google',
+                model: route.model,
+              },
+      })
+
+      check()
+      if (!resolve) throw attachmentError('consent_required')
+      if (this.pending.size >= maxReceipts) throw attachmentError('limit')
+      approve = async () => resolve
+    }
+    const now = Date.now()
 
     this.pending.set(receipt, {
       scope,
       selections: selected,
       route,
       prompt,
-      authorize,
+      authorize: approve,
       video: videoSelected,
       ...(selectedRoute &&
         original && {
@@ -278,14 +310,6 @@ export class ResponsesAttachmentHost {
       prompt,
       selections: entry.selections,
       destination: entry.destination,
-      video: entry.video?.reviews,
-      videoProvider:
-        entry.video && entry.video.policy.via !== 'text'
-          ? {
-              provider: entry.video.policy.via === 'responses' ? 'openai' : 'google',
-              model: route.model,
-            }
-          : undefined,
       signal: consentSignal,
       check,
     })
@@ -318,7 +342,7 @@ export class ResponsesAttachmentHost {
   }
 
   async claimVideo(
-    profile: Ready,
+    profile: VideoReady,
     turn: Turn,
     context: Pick<Context, 'signal' | 'check'>,
     source?: NativeProviderSource,
@@ -371,7 +395,7 @@ export class ResponsesAttachmentHost {
     if (!isDeepStrictEqual(original, current)) throw attachmentError('consent_required')
     const selected = await engine.eligible(profile, current)
 
-    if (!selected || selected.proof !== entry.proof) throw attachmentError('unsupported')
+    if (selected?.proof !== entry.proof) throw attachmentError('unsupported')
     const options = await this.claim(profile, turn, context, selected.route, current)
     const result = await engine.run(profile, current, options, context.key, entry.proof)
 
@@ -410,3 +434,4 @@ export class ResponsesAttachmentHost {
     this.pending.clear()
   }
 }
+/* eslint-disable max-lines -- PDF, WAV and video share the same issue and claim path. */

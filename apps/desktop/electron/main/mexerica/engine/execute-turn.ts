@@ -4,6 +4,7 @@ import { checkedTools } from './policy.ts'
 import { attachmentError } from './responses-attachment-bytes.ts'
 import { attachmentCoverage, attachmentReferences } from './responses-attachment-coverage.ts'
 import { responsesAttachmentInput } from './responses-attachment-input.ts'
+import { turnHistory } from './responses-history.ts'
 import { containsResponsesMedia } from './responses-request.ts'
 import {
   admitSelectedVideo,
@@ -11,7 +12,6 @@ import {
   videoInstructions,
 } from './selected-video-admission.ts'
 import { runTurn } from './turn.ts'
-import { turnHistory } from './responses-history.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
 import type { Binding, bindingSession } from './bindings.ts'
@@ -56,6 +56,10 @@ async function executeSelectedVideo(
   const host = hooks.responsesAttachments
 
   if (!host) throw attachmentError('unsupported')
+  const via = turn.attachments && host.videoVia(turn.attachments)
+
+  if (via === 'gemini' && hooks.adapter?.id !== 'google-generate-content')
+    throw attachmentError('unsupported')
   const { options, policy, reviews } = await host.claimVideo(
     ready,
     turn,
@@ -70,9 +74,12 @@ async function executeSelectedVideo(
     reviews,
     ready.identity,
     async (media) => {
-      if (policy.via === 'gemini') {
-        if (adapter?.id !== 'google-generate-content' || adapter.tools.length > 0)
+      if (adapter) {
+        if (adapter.tools.length > 0 || policy.via === 'responses')
           throw attachmentError('unsupported')
+        const nativeVideo = adapter.id === 'google-generate-content'
+
+        if (!nativeVideo) turn.selectedVideoDispatched?.()
         await runNativeToolTurn(
           adapter,
           {
@@ -83,13 +90,23 @@ async function executeSelectedVideo(
             baseUrl: connection.baseUrl,
             ...context,
           },
-          { ...turn, selectedVideo: media.gemini },
+          {
+            ...turn,
+            ...(nativeVideo
+              ? {
+                  selectedVideo: () => ({
+                    ...media.gemini(),
+                    dispatched: turn.selectedVideoDispatched,
+                  }),
+                }
+              : { prompt: selectedVideoText(turn.prompt).dispatch }),
+          },
         )
 
         return { usage: undefined, legacy: [] }
       }
       const tools: readonly EngineTool[] = []
-      const history = turnHistory(ready, turn, tools)
+      const history = turnHistory(ready, turn, turn.tools ? checkedTools(turn.tools) : ready.tools)
       const outbound =
         policy.via === 'responses'
           ? responsesAttachmentInput(

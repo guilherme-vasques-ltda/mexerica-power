@@ -12,7 +12,7 @@ import { AttachmentRangeRow } from './AttachmentRangeRow'
 import { consentCopy, destinationCopy, inspectIssueText, totalIssueText } from './copy.ts'
 import { rangeIssue, sentBytes, totalIssue } from './selection.ts'
 
-import type { Offer } from './consent-flow.ts'
+import type { Offer, SkipIssue } from './consent-flow.ts'
 import type { Picked } from './selection.ts'
 
 /** Who receives the PDF and whose account pays, for the selected Claude or Google connection. */
@@ -63,6 +63,25 @@ export function AttachmentConsentDialog({
     picked.some((item) => item.range.kind !== 'video' && rangeIssue(item.range, limits) !== null)
   const used = picked.reduce((sum, item) => sum + sentBytes(item), 0)
   const size = (bytes: number) => formatSize(bytes, locale)
+  const send = video ? t('Send message') : copy.send
+  const unreadable = video ? t('Remove the files that cannot be read.') : copy.unreadable
+  const alert = total
+    ? totalIssueText(total, { count: limits.count, size: size(limits.bytes) })
+    : skipped.length > 0 && unreadable
+  const status = alert ? (
+    <span role="alert" className="text-status-danger">
+      {alert}
+    </span>
+  ) : (
+    !video && <span className="tabular-nums">{copy.used(size(used), size(limits.bytes))}</span>
+  )
+
+  function skippedText(issue: SkipIssue) {
+    if (!video) return inspectIssueText(issue)
+    if (issue === 'limit') return t('Choose a video of up to 16 MB and 60 seconds.')
+
+    return t('An attachment cannot be read. Remove it and try again.')
+  }
 
   async function confirm() {
     setBusy(true)
@@ -81,21 +100,7 @@ export function AttachmentConsentDialog({
       description={video ? undefined : copy.description(shownProvider, model)}
       width={520}
       footer={
-        <ModalFooter
-          status={
-            total ? (
-              <span role="alert" className="text-status-danger">
-                {totalIssueText(total, { count: limits.count, size: size(limits.bytes) })}
-              </span>
-            ) : skipped.length > 0 ? (
-              <span role="alert" className="text-status-danger">
-                {video ? t('Remove the files that cannot be read.') : copy.unreadable}
-              </span>
-            ) : video ? undefined : (
-              <span className="tabular-nums">{copy.used(size(used), size(limits.bytes))}</span>
-            )
-          }
-        >
+        <ModalFooter status={status}>
           <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={onCancel}>
             {copy.cancel}
           </Button>
@@ -111,28 +116,24 @@ export function AttachmentConsentDialog({
             </Button>
           )}
           <Button size="sm" type="button" disabled={busy || blocked} onClick={() => void confirm()}>
-            {busy ? copy.preparing : video ? t('Send message') : copy.send}
+            {busy ? copy.preparing : send}
           </Button>
         </ModalFooter>
       }
     >
       <ModalBody>
-        {video ? (
-          video.provider &&
-          video.review &&
-          video.review.mode !== 'omitted' && (
-            <DestinationSummary provider={video.provider} model={model} />
-          )
-        ) : destination && selected ? (
+        {video?.provider && video.review && video.review.mode !== 'omitted' && (
+          <DestinationSummary provider={video.provider} model={model} />
+        )}
+        {!video && selected && (
           <>
             <DestinationSummary provider={selected.provider} model={model} />
             <p className="text-[12px] text-secondary">
               {selected.coverage} {selected.citations}
             </p>
           </>
-        ) : (
-          <p className="text-[12px] text-secondary">{copy.coverage}</p>
         )}
+        {!video && !selected && <p className="text-[12px] text-secondary">{copy.coverage}</p>}
         <ul className="divide-y divide-line-control">
           {picked.map((item, index) =>
             item.range.kind === 'video' ? (
@@ -161,13 +162,7 @@ export function AttachmentConsentDialog({
               <FileX aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-tertiary" />
               <div className="min-w-0">
                 <p className="truncate text-[13px] text-main">{item.name}</p>
-                <p className="text-[12px] text-tertiary">
-                  {video && item.issue === 'limit'
-                    ? t('Choose a video of up to 16 MB and 60 seconds.')
-                    : video
-                      ? t('An attachment cannot be read. Remove it and try again.')
-                      : inspectIssueText(item.issue)}
-                </p>
+                <p className="text-[12px] text-tertiary">{skippedText(item.issue)}</p>
               </div>
             </li>
           ))}

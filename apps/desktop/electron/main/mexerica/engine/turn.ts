@@ -1,5 +1,4 @@
-import type { SelectedVideoCallback } from './selected-video-admission.ts'
-
+/* eslint-disable max-lines -- Native video gets a single-use source in the existing turn contract. */
 import { spawn } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
@@ -18,6 +17,7 @@ import type { NativeMessage } from './native-transcript.ts'
 import type { AttachmentIntent } from './responses-attachment-host.ts'
 import type { ResponsesHistory } from './responses-history.ts'
 import type { ModelCallUsage } from './responses-turn-usage.ts'
+import type { SelectedVideoCallback } from './selected-video-admission.ts'
 
 export type EngineTool = {
   name: string
@@ -42,6 +42,7 @@ export type Turn = {
   grant?: ManagedGrant
   attachments?: AttachmentIntent
   selectedVideo?: SelectedVideoCallback
+  selectedVideoDispatched?: () => void
   access?: {
     team: string
     chat: string

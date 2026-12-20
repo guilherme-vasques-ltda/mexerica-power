@@ -7,6 +7,7 @@ import { attachmentError } from './responses-attachment-bytes.ts'
 
 import type { Modality } from '../../../../shared/mexerica/model-profile/types.ts'
 import type { VideoReview, VideoTransport } from '../../../../shared/mexerica/video-attachments.ts'
+import type { bindingSession } from './bindings.ts'
 import type { NativeProviderSource } from './native-provider-selection.ts'
 import type { OriginalPdfContext, Ready } from './original-pdf-profile.ts'
 import type { AttachmentRoute, Selection } from './responses-attachments.ts'
@@ -29,10 +30,20 @@ export type SelectedVideoPolicy = {
   authorization?: { project: string; terms: string }
 }
 
+type VideoReady = Ready & { session: ReturnType<typeof bindingSession> }
+
+export function nativeVideoAvailable(ready: VideoReady, ctx: OriginalPdfContext) {
+  const previous = ready.session.nativeTurns.get(ctx.conversation)
+
+  if (previous) return previous.mode === 'native' || previous.mode === 'compatible'
+
+  return !ready.session.histories.has(JSON.stringify([ready.binding.revision, ctx.conversation]))
+}
+
 async function googlePolicy(ready: Ready, ctx: OriginalPdfContext, source?: NativeProviderSource) {
   const { connection, binding, identity, check } = ready
 
-  if (!source || !documentedGeminiVideo.has(connection.model)) return
+  if (!source || binding.kind !== undefined || !documentedGeminiVideo.has(connection.model)) return
   const native = nativeProvider(source, { id: ctx.instanceId, connection })
 
   if (native?.provider !== 'google') return
@@ -43,6 +54,7 @@ async function googlePolicy(ready: Ready, ctx: OriginalPdfContext, source?: Nati
     model: connection.model,
     operation: 'chat',
   })
+
   if (!observed) return
   const grant = await source.googleAuthority?.(
     { owner: identity.owner, server: identity.server, teamId: ctx.team, guard: check },

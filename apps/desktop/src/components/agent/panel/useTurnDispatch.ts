@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { videoPath } from '../../../../shared/mexerica/video-attachments.ts'
-
 import { useCallback } from 'react'
 
+import { videoPath } from '../../../../shared/mexerica/video-attachments.ts'
 import { api } from '../../../api.ts'
 import { useCurrentUser } from '../../../hooks/useCurrentUser.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'

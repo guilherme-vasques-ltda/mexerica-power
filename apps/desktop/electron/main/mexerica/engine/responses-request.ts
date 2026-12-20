@@ -31,7 +31,7 @@ export function containsResponsesMedia(input: unknown, includeImages = false) {
       fields.type === 'input_file' ||
       fields.type === 'input_audio' ||
       fields.type === 'input_video' ||
-      (includeImages && fields.type === 'input_image') ||
+      (includeImages && (fields.type === 'input_image' || fields.type === 'image')) ||
       'file_data' in fields ||
       'audio_url' in fields
     )

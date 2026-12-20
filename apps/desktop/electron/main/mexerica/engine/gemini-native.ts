@@ -177,7 +177,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
       try {
         if (used || connection.model !== model) throw geminiFailure()
         used = true
-        systemInstruction = Boolean(request.systemPrompt)
+        systemInstruction = Boolean(request.systemPrompt || request.selectedVideo)
         check()
         const url = target(model, connection.baseUrl)
         const key = await connection.key()
@@ -226,6 +226,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
             check,
             dispatched: () => {
               approved?.check()
+              approved?.dispatched?.()
               sent = true
             },
           })

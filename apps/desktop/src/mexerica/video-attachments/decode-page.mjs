@@ -1,4 +1,31 @@
-export async function loadClip(mime, encoded) {
+export function seekClip(video, seconds) {
+  if (video.currentTime === seconds) return Promise.resolve()
+
+  return new Promise((resolve, reject) => {
+    const listeners = new AbortController()
+    const options = { once: true, signal: listeners.signal }
+
+    video.addEventListener(
+      'seeked',
+      () => {
+        listeners.abort()
+        resolve()
+      },
+      options,
+    )
+    video.addEventListener(
+      'error',
+      () => {
+        listeners.abort()
+        reject(new Error('invalid_media'))
+      },
+      options,
+    )
+    video.currentTime = seconds
+  })
+}
+
+export async function loadClip(mime, encoded, maxSeconds, seek) {
   const bytes = Uint8Array.fromBase64(encoded)
   const url = URL.createObjectURL(new Blob([bytes], { type: mime }))
   const video = document.createElement('video')
@@ -13,7 +40,11 @@ export async function loadClip(mime, encoded) {
       video.src = url
     })
 
-    return video.videoWidth && video.videoHeight ? video.duration : null
+    if (!video.videoWidth || !video.videoHeight) return null
+    if (mime !== 'video/webm' || video.duration !== Infinity) return video.duration
+    await seek(video, maxSeconds + 0.001)
+
+    return Number.isFinite(video.duration) ? video.duration : video.currentTime
   } catch {
     URL.revokeObjectURL(url)
 
@@ -21,7 +52,7 @@ export async function loadClip(mime, encoded) {
   }
 }
 
-export async function sampleClip(times, maxEdge) {
+export async function sampleClip(times, maxEdge, seek) {
   const video = document.querySelector('video')
 
   if (!video || !video.videoWidth || !video.videoHeight) return null
@@ -37,30 +68,7 @@ export async function sampleClip(times, maxEdge) {
 
   try {
     for (const atMs of times) {
-      if (video.currentTime !== atMs / 1000) {
-        await new Promise((resolve, reject) => {
-          const listeners = new AbortController()
-          const options = { once: true, signal: listeners.signal }
-
-          video.addEventListener(
-            'seeked',
-            () => {
-              listeners.abort()
-              resolve()
-            },
-            options,
-          )
-          video.addEventListener(
-            'error',
-            () => {
-              listeners.abort()
-              reject(new Error('invalid_media'))
-            },
-            options,
-          )
-          video.currentTime = atMs / 1000
-        })
-      }
+      await seek(video, atMs / 1000)
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
       frames.push(canvas.toDataURL('image/jpeg', 0.72))

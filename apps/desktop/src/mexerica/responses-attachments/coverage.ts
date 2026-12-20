@@ -3,8 +3,8 @@ import { VIDEO_LIMITS } from '../../../shared/mexerica/video-attachments.ts'
 import { record, whole } from './contract.ts'
 import { isPartial } from './selection.ts'
 
-import type { AttachmentRange, Coverage, Evidence } from './contract.ts'
 import type { VideoReview } from '../../../shared/mexerica/video-attachments.ts'
+import type { AttachmentRange, Coverage, Evidence } from './contract.ts'
 
 export function parseVideoCoverage(value: unknown): { id: string; review: VideoReview }[] {
   if (!Array.isArray(value)) return []

@@ -19,6 +19,7 @@ import {
 } from './contract.ts'
 import { defaultRange, isCandidatePath, toSelections } from './selection.ts'
 
+import type { VideoReview, VideoTransport } from '../../../shared/mexerica/video-attachments.ts'
 import type {
   Capability,
   Destination,
@@ -30,7 +31,6 @@ import type {
   SendMeta,
 } from './contract.ts'
 import type { Picked } from './selection.ts'
-import type { VideoReview, VideoTransport } from '../../../shared/mexerica/video-attachments.ts'
 
 /** Where the reply goes; the host checks every field again before it keeps a grant. */
 export type ConsentContext = {

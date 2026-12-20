@@ -21,5 +21,8 @@ export const selectedVideoStorageAvailable = () => cipher() !== null
 
 let archive: ReturnType<typeof videoArchive> | undefined
 
-export const selectedVideoArchive = () =>
-  (archive ??= videoArchive(join(app.getPath('userData'), 'selected-video-v1'), cipher))
+export function selectedVideoArchive() {
+  archive ??= videoArchive(join(app.getPath('userData'), 'selected-video-v1'), cipher)
+
+  return archive
+}

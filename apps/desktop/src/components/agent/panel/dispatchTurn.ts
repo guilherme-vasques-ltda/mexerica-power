@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- Selected media uses the same dispatch and queue as other messages. */
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
@@ -8,8 +9,8 @@ import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
-import { prepareAttachmentTurn } from './prepareAttachmentTurn.ts'
 import { supersedePendingApprovals, finalizeIncompleteTools } from './clientTools.ts'
+import { prepareAttachmentTurn } from './prepareAttachmentTurn.ts'
 import {
   failQueued,
   rememberDispatchedDraft,
@@ -20,14 +21,14 @@ import { INTERRUPTED_TOOL_MESSAGE, newAgentStreamId } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
 
-import type { PanelCtx } from './ctx'
-import type { TransferUploadPart } from './parts'
-import type { Message } from './model'
 import type {
   AgentMessageMention,
   AgentMessageModelHint,
   AgentMessageReply,
 } from '../../../api/agent-types'
+import type { PanelCtx } from './ctx'
+import type { Message } from './model'
+import type { TransferUploadPart } from './parts'
 
 // Each tab's latest fork history import, which a message sent meanwhile waits for.
 const forkImports = new Map<string, Promise<void>>()

@@ -50,7 +50,7 @@ const videoCoverage = z
     return mode === 'frames'
       ? status === 'partial' &&
           atMs.length > 0 &&
-          atMs.every((ms, index) => ms < durationMs && (index === 0 || ms > atMs[index - 1]))
+          atMs.every((ms, index) => ms < durationMs && ms > (atMs[index - 1] ?? -1))
       : atMs.length === 0 && status === (mode === 'native' ? 'unknown' : 'partial')
   })
 const coverageFrame = z.object({

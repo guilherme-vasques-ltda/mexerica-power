@@ -1,4 +1,5 @@
 import { isVideoMime, validVideoRange } from '../../../shared/mexerica/video-attachments.ts'
+
 import type { VideoRange, VideoMime } from '../../../shared/mexerica/video-attachments.ts'
 
 /**

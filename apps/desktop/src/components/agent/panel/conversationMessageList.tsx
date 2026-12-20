@@ -1,13 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- Keep the local attachment alongside its existing message. */
 import { AlarmClock, Loader2 } from 'lucide-react'
 import { Fragment, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
-import { LocalVideo, useLocalVideos } from '../../../mexerica/video-attachments/history'
+import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { LocalVideo } from '../../../mexerica/video-attachments/history'
+import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {

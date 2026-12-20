@@ -1,4 +1,5 @@
 import { validVideoRange } from '../../../../shared/mexerica/video-attachments.ts'
+
 import type { VideoRange } from '../../../../shared/mexerica/video-attachments.ts'
 
 export type PdfRange = { kind: 'pdf'; firstPage: number; lastPage: number; pageCount: number }
@@ -169,4 +170,20 @@ export async function attachmentPart(
   } finally {
     bytes.fill(0)
   }
+}
+export function canonicalRange(range: Selection['range']): Selection['range'] {
+  validateRange(range)
+  if (range.kind === 'pdf') {
+    const { firstPage, lastPage, pageCount } = range
+
+    return { kind: 'pdf', firstPage, lastPage, pageCount }
+  }
+  if (range.kind === 'audio') {
+    const { startMs, endMs, durationMs } = range
+
+    return { kind: 'audio', startMs, endMs, durationMs }
+  }
+  const { mime, size, durationMs } = range
+
+  return { kind: 'video', mime, size, durationMs }
 }

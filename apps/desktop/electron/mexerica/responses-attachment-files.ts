@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Picked files share the inspection and consent guards. */
 import { randomUUID } from 'node:crypto'
 import { lstatSync } from 'node:fs'
 import path from 'node:path'
@@ -17,12 +18,12 @@ import { clipAudio, sameFile, verifiedBytes } from './responses-attachment-local
 import { videoHeader } from './video-attachments/header.ts'
 
 import type { VideoMime, VideoReview } from '../../shared/mexerica/video-attachments.ts'
-import type { BigIntStats } from 'node:fs'
 import type {
   AuthorizeResponsesAttachment,
   StageAttachmentRequest,
 } from '../main/mexerica/engine/responses-attachment-host.ts'
 import type { AttachmentSource, Selection } from '../main/mexerica/engine/responses-attachments.ts'
+import type { BigIntStats } from 'node:fs'
 
 const maxPicks = 32
 const expiresMs = 5 * 60_000
@@ -253,8 +254,7 @@ export class ResponsesAttachmentFiles {
       )
 
       if (
-        !candidate ||
-        candidate.pick.signal !== account ||
+        candidate?.pick.signal !== account ||
         candidate.pick.until <= Date.now() ||
         !sameFile(candidate.pick.stat, stat(candidate.file))
       )

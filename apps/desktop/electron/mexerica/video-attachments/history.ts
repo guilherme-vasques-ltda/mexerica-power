@@ -27,7 +27,7 @@ async function openArchive(event: IpcMainInvokeEvent, context: HistoryScope) {
     !id.test(context.team) ||
     !id.test(context.conversation)
   )
-    throw new Error()
+    throw new Error('Local video is unavailable.')
   const { selectedVideoArchive } = await import('./archive-electron.ts')
   const signal = AbortSignal.any([page, account.signal])
   const check = () => {

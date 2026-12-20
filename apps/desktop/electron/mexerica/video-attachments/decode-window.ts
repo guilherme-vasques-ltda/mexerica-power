@@ -1,6 +1,11 @@
 import { BrowserWindow } from 'electron'
 
-import { loadClip, sampleClip } from '../../../src/mexerica/video-attachments/decode-page.mjs'
+import { VIDEO_LIMITS } from '../../../shared/mexerica/video-attachments.ts'
+import {
+  loadClip,
+  sampleClip,
+  seekClip,
+} from '../../../src/mexerica/video-attachments/decode-page.mjs'
 
 import { decodeVideo, videoError } from './decode.ts'
 
@@ -53,10 +58,12 @@ export async function decodeSelectedVideo(
       {
         inspect: ({ mime, bytes }) =>
           contents.executeJavaScript(
-            `(${loadClip})(${JSON.stringify(mime)},"${bytes.toString('base64')}")`,
+            `(${loadClip.toString()})(${JSON.stringify(mime)},"${bytes.toString('base64')}",${String(VIDEO_LIMITS.durationMs / 1000)},${seekClip.toString()})`,
           ),
         sample: (times) =>
-          contents.executeJavaScript(`(${sampleClip})(${JSON.stringify(times)},${maxEdge})`),
+          contents.executeJavaScript(
+            `(${sampleClip.toString()})(${JSON.stringify(times)},${String(maxEdge)},${seekClip.toString()})`,
+          ),
       },
       signal,
     )
