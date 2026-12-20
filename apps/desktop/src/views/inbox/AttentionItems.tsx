@@ -1,35 +1,66 @@
-import { CircleMinus, CirclePause, CircleX } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { CircleMinus, CirclePause, CircleX, UserCheck } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
 import {
   attentionDetail,
   attentionHeadline,
   attentionOpenLabel,
 } from '../../mexerica/berga/attention'
+import { bergaKeys } from '../../mexerica/berga/queries'
+import { decideWorkflowRun } from '../../mexerica/projects-area/workflows/client'
+import { notifyWorkflowError } from '../../mexerica/projects-area/workflows/errors'
+import { openWorkflowsPage } from '../../mexerica/projects-area/workflows/navigation'
+import { refreshWorkflows } from '../../mexerica/projects-area/workflows/queries'
 
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
 
 function iconFor(kind: BergaAttentionItem['kind']) {
   if (kind === 'task_failed') return CircleX
   if (kind === 'step_blocked') return CircleMinus
+  if (kind === 'workflow_waiting') return UserCheck
 
   return CirclePause
 }
 
 /**
- * Tasks that failed and routines the server paused: they wait on the person like a question,
- * and the button opens the conversation that holds the case. "Dismiss" sets one aside on this device.
+ * Tasks that failed, routines the server paused and workflows waiting for approval: they wait on
+ * the person like a question. "Dismiss" sets one aside on this device.
  */
 export function AttentionItems({
+  teamId,
   items,
   onOpen,
   onDismiss,
 }: {
+  teamId: string
   items: readonly BergaAttentionItem[]
   onOpen: (sessionId: string) => void
   onDismiss: (item: BergaAttentionItem) => void
 }) {
+  const userId = useCurrentUser()?.id ?? ''
+  const approve = useMutation(
+    {
+      mutationFn: (item: BergaAttentionItem) => {
+        if (!item.projectId || !item.runId) throw new Error('Missing workflow reference')
+
+        return decideWorkflowRun(teamId, item.projectId, item.runId, 'approve')
+      },
+      onSuccess: async (_run, item) => {
+        if (!item.projectId) return
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: bergaKeys.attention(teamId, userId) }),
+          refreshWorkflows(teamId, userId, item.projectId),
+        ])
+      },
+      onError: (error: unknown) => notifyWorkflowError(error, t('Could not approve the run')),
+    },
+    queryClient,
+  )
+
   if (items.length === 0) return null
 
   return (
@@ -43,20 +74,50 @@ export function AttentionItems({
       <ul>
         {items.map((item) => {
           const detail = attentionDetail(item)
-          const { sessionId } = item
+          const { projectId, runId, sessionId } = item
+          const workflowWaiting = item.kind === 'workflow_waiting'
           const Icon = iconFor(item.kind)
 
           return (
             <li key={item.key} className="flex items-start gap-2.5 px-4 py-2.5 text-[12.5px]">
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-tertiary" strokeWidth={1.75} />
+              <Icon
+                className={`mt-0.5 h-5 w-5 shrink-0 ${
+                  workflowWaiting ? 'text-status-attention' : 'text-tertiary'
+                }`}
+                strokeWidth={1.75}
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-main">{attentionHeadline(item)}</span>
                 {detail && <span className="block truncate text-tertiary">{detail}</span>}
               </span>
-              {sessionId && (
-                <Button size="xs" variant="secondary" onClick={() => onOpen(sessionId)}>
-                  {attentionOpenLabel(item.kind)}
-                </Button>
+              {workflowWaiting ? (
+                <>
+                  {projectId && runId && (
+                    <Button
+                      size="xs"
+                      variant="primary"
+                      disabled={approve.isPending}
+                      onClick={() => approve.mutate(item)}
+                    >
+                      {t('Approve')}
+                    </Button>
+                  )}
+                  {projectId && (
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      onClick={() => openWorkflowsPage(teamId, projectId)}
+                    >
+                      {attentionOpenLabel(item.kind)}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                sessionId && (
+                  <Button size="xs" variant="secondary" onClick={() => onOpen(sessionId)}>
+                    {attentionOpenLabel(item.kind)}
+                  </Button>
+                )
               )}
               <Button size="xs" variant="ghost" onClick={() => onDismiss(item)}>
                 {t('Dismiss')}

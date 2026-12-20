@@ -120,6 +120,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
         }
       />
       <AttentionItems
+        teamId={teamId}
         items={attention.items ?? []}
         onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
         onDismiss={attention.dismiss}
