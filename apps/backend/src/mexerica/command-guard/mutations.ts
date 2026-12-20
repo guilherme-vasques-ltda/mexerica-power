@@ -39,9 +39,18 @@ function operands(args: string[]): string[] {
   return [...before.filter((arg) => !arg.startsWith('-')), ...(end < 0 ? [] : args.slice(end + 1))]
 }
 
+function editsInPlace(args: string[]): boolean {
+  for (const arg of args) {
+    if (arg === '--') break
+    if (/^--in-place(?:=|$)|^-[abElnrsuz]*i/u.test(arg)) return true
+  }
+
+  return false
+}
+
 export function redirectsToCredentials(words: string[], cwd: string): boolean {
   return credentialTarget(
-    words.filter((_, i) => words[i - 1] === '>'),
+    words.filter((_, i) => words[i - 1] === '>' || words[i - 1] === '>&'),
     cwd,
   )
 }
@@ -75,8 +84,7 @@ export function mutatesCredentials(words: string[], at: number, cwd: string): bo
 
     return paths.length > 1 && credentialTarget(paths.slice(-1), cwd)
   }
-  if (name === 'sed' && args.some((arg) => arg.startsWith('--in-place') || shortOption(arg, 'i')))
-    return credentialTarget(paths, cwd)
+  if (name === 'sed' && editsInPlace(args)) return credentialTarget(paths, cwd)
 
   return false
 }
