@@ -188,6 +188,7 @@ export function responsesSessions(file) {
       const compact = { type: 'compaction', id: 'cmp_fixture', encrypted_content: 'opaque-fixture' }
       const call = functionCall()
       const longResult = 'synthetic project row; '.repeat(25000)
+      const recorded = []
       let deny = false
       const { sent, counted, chunks, connect, newAccount, turn } = setup(
         t,
@@ -226,7 +227,18 @@ export function responsesSessions(file) {
             : Response.json({ object: 'response.input_tokens', input_tokens: 220000 }),
       )
       await connect()
-      await turn(decision)
+      const before = Date.now()
+
+      await turn(decision, { onModelCall: (call) => recorded.push(call) })
+      assert.equal(recorded.length, 2)
+      assert.notEqual(recorded[0].id, recorded[1].id)
+      for (const call of recorded) {
+        assert.match(call.id, /^[0-9a-f-]{36}$/)
+        assert.equal(call.route, 'openai-responses')
+        assert.equal(call.outcome, 'completed')
+        assert.equal(call.totalTokens, 15)
+        assert.ok(call.dispatchedAt >= before && call.dispatchedAt <= Date.now())
+      }
       assert.deepEqual(counted[0].input, sent[1].input)
       assert.deepEqual(counted[0].tools, sent[1].tools)
       deny = true
@@ -475,6 +487,7 @@ export function responsesSessions(file) {
         [...itemEvents(call), finish([call])],
       ]
       let calls = 0
+      const metered = []
       const { sent, connect, turn, usage } = setup(
         t,
         file,
@@ -496,9 +509,19 @@ export function responsesSessions(file) {
         assert.equal(sent.length, index)
         assert.equal(calls, 0)
       }
-      await assert.rejects(turn('fails after dispatch'), /complete/)
+      await assert.rejects(
+        turn('fails after dispatch', { onModelCall: (call) => metered.push(call) }),
+        /complete/,
+      )
       assert.equal(sent.length, 6)
       assert.equal(calls, 1)
+      assert.deepEqual(
+        metered.map(({ outcome, totalTokens }) => [outcome, totalTokens]),
+        [
+          ['completed', 15],
+          ['failed', null],
+        ],
+      )
       await assert.rejects(turn('provider repeats the same call id'), /complete/)
       assert.equal(sent.length, 7)
       assert.equal(calls, 1)

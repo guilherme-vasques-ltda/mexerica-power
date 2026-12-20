@@ -20,17 +20,43 @@ export function responseUsage(response, started, firstText, ended) {
   }
 }
 
-export function responsesUsage(now = () => performance.now()) {
+export function responsesUsage(now = () => performance.now(), report = () => {}) {
   const records = []
   let started
   let firstText
-  let terminal
+  let dispatch
+
+  const finish = (response) => {
+    if (started === undefined) return
+    const metrics = responseUsage(response, started, firstText, now())
+    const returnedModel = response?.model
+    const call = dispatch
+      ? {
+          ...dispatch,
+          modelId:
+            typeof returnedModel === 'string' &&
+            /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/u.test(returnedModel)
+              ? returnedModel
+              : dispatch.modelId,
+          ...metrics,
+        }
+      : undefined
+
+    started = undefined
+    dispatch = undefined
+    records.push(metrics)
+    if (call) report(call)
+  }
 
   return {
     start() {
       started = now()
       firstText = undefined
-      terminal = undefined
+      dispatch = undefined
+    },
+    dispatched(id, time, modelId) {
+      if (id && time && started !== undefined)
+        dispatch = { id, route: 'openai-responses', dispatchedAt: Number(time), modelId }
     },
     observe({ type, response, delta }) {
       if (started === undefined) return
@@ -43,21 +69,13 @@ export function responsesUsage(now = () => performance.now()) {
       if (
         type === 'response.completed' ||
         type === 'response.incomplete' ||
-        type === 'response.failed'
+        type === 'response.failed' ||
+        type === 'response.cancelled'
       )
-        terminal = response
+        finish(response)
     },
     finish(stopReason) {
-      if (started === undefined) return
-      records.push(
-        responseUsage(
-          terminal ?? (stopReason === 'aborted' ? { status: 'cancelled' } : undefined),
-          started,
-          firstText,
-          now(),
-        ),
-      )
-      started = undefined
+      finish(stopReason === 'aborted' ? { status: 'cancelled' } : undefined)
     },
     records: () => records,
   }

@@ -11,6 +11,7 @@ import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
 import { WindowCapturePreference } from '../window-capture/WindowCapturePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
+import { BotFixPreference } from './BotFixPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
@@ -83,6 +84,7 @@ export function AppearanceWithParts({
         <TurnChangesPreference />
         <ActivityDetailPreference />
         <WindowCapturePreference />
+        <BotFixPreference />
         <PromptLinkPreference />
       </div>
       {teamId && berga && (

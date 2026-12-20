@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { syncBrandWordmarks } from './icons'
 import { DEFAULT_X_HANDLES_SETTING, migrateXHandlesSetting } from './x-mentions'
+import { readComposerSendKeyMode } from '../mexerica/composer-send'
 
+import type { ComposerSendKeyMode } from '../mexerica/composer-send'
 import type { BackgroundMode, DriverMode } from './protocol'
 
 export const SUPPORTED_LOCALES = [
@@ -49,6 +51,7 @@ export type ExtensionSettings = {
   theme: ThemePref
   language: LanguagePref
   notifications: boolean
+  composerSendKeyMode: ComposerSendKeyMode
   xMentionsEnabled: boolean
   xMentionsHandles: string
   xMentionsBotSessionId?: string
@@ -67,6 +70,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   theme: 'system',
   language: 'auto',
   notifications: false,
+  composerSendKeyMode: 'enter-to-send',
   xMentionsEnabled: true,
   xMentionsHandles: DEFAULT_X_HANDLES_SETTING,
 }
@@ -85,6 +89,7 @@ export async function loadSettings(): Promise<ExtensionSettings> {
 
   return {
     ...settings,
+    composerSendKeyMode: readComposerSendKeyMode(settings.composerSendKeyMode),
     xMentionsHandles:
       migrateXHandlesSetting(settings.xMentionsHandles) ?? DEFAULT_X_HANDLES_SETTING,
   }

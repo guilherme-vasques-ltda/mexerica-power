@@ -6,6 +6,7 @@ import { chatTurn } from './chat-turn.ts'
 
 import type { Runtime } from './chat-turn.ts'
 import type { EngineHost } from './host.ts'
+import type { ModelCallUsage } from './responses-turn-usage.ts'
 
 type Fields = Record<string, unknown>
 export type Session = {
@@ -82,22 +83,42 @@ export async function prompt({
 
   session.active = turn
   session.lastOutcome = undefined
+  const modelCalls: ModelCallUsage[] = []
+  let usage: Fields | undefined
+  let stopReason = 'error'
+
   try {
     if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
       notify('_openab/session/prompt_accepted', { sessionId, requestId })
     pushState()
-    const usage = await host.turn(instanceId, { ...turn.request, text })
+    usage = await host.turn(instanceId, {
+      ...turn.request,
+      text,
+      onModelCall: (call) => {
+        modelCalls.push(call)
+      },
+    })
 
-    if (usage) send({ sessionUpdate: 'turn_usage', usage, stopReason: 'end_turn' })
+    stopReason = 'end_turn'
 
-    return finish('end_turn')
+    return finish(stopReason)
   } catch {
-    if (turn.request.signal.aborted) return finish('cancelled')
+    if (turn.request.signal.aborted) {
+      stopReason = 'cancelled'
+
+      return finish(stopReason)
+    }
     session.lastOutcome = { error: { message: 'Request failed' } }
     throw unavailable()
   } finally {
     turn.cancel()
     if (session.active === turn) session.active = undefined
+    if (usage || modelCalls.length)
+      send({
+        sessionUpdate: 'turn_usage',
+        usage: { ...usage, ...(modelCalls.length > 0 && { modelCalls }) },
+        stopReason,
+      })
     pushState()
   }
 }

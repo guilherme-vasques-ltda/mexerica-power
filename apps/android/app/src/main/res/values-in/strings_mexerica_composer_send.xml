@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_composer_send_newline">Enter membuat baris baru</string>
+    <string name="mexerica_composer_send_newline_help">Di keyboard fisik, kirim dengan Ctrl+Enter. Selama balasan berlangsung, pesan menunggu gilirannya.</string>
+</resources>

@@ -1,3 +1,5 @@
+import { isComposingKey } from '../../../mexerica/composer-send/mode.ts'
+
 import type { ComposerEditor } from './composerControls'
 
 type EditorEvents = Pick<
@@ -6,7 +8,10 @@ type EditorEvents = Pick<
 >
 
 export function editorEvents(
-  state: Pick<EditorEvents, 'onCompositionStart' | 'onCompositionEnd'> & { syncEmpty: () => void },
+  state: Pick<EditorEvents, 'onCompositionStart' | 'onCompositionEnd'> & {
+    syncEmpty: () => void
+    composingRef: { current: boolean }
+  },
   mentions: {
     onInput: () => void
     onKeyDown: (event: Parameters<NonNullable<EditorEvents['onKeyDown']>>[0]) => boolean
@@ -21,6 +26,9 @@ export function editorEvents(
       slash.onInput()
     },
     onKeyDown: (event) => {
+      if (event.defaultPrevented || isComposingKey(event.nativeEvent, state.composingRef.current))
+        return
+      if (event.key === 'Enter' && event.repeat) return actions.onKeyDown(event)
       if (!slash.onKeyDown(event) && !mentions.onKeyDown(event)) actions.onKeyDown(event)
     },
     onPaste: actions.onPaste,
