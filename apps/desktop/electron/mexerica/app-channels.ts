@@ -21,6 +21,7 @@ import { readConnectionPolicies, writeConnectionPolicy } from './connection-poli
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { equivalentModelChannels } from './equivalent-models'
+import { autoCompactionChannels } from './auto-compaction'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -70,6 +71,7 @@ export const mexericaAppChannels = {
   ...clockChannels,
   ...approvalDefaultChannels,
   ...equivalentModelChannels,
+  ...autoCompactionChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,

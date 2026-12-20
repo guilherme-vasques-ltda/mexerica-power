@@ -14,6 +14,7 @@ import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
 import { createFallbackSettingsRoutes } from '@/mexerica/ai-fallback/routes'
+import { createAutoCompactionRoutes } from '@/mexerica/auto-compaction/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
@@ -262,6 +263,7 @@ teamScoped.post(
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)
 teamScoped.route('/runtime-fallbacks', runtimeFallbackRoutes)
+teamScoped.route('/auto-compaction', createAutoCompactionRoutes(requireTeamRole('ADMINISTRATOR')))
 teamScoped.route(
   '/equivalent-models',
   createFallbackSettingsRoutes(requireTeamRole('ADMINISTRATOR')),
