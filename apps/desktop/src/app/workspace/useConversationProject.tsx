@@ -33,6 +33,8 @@ export function useConversationProject({
     selectedSessionReadOnly,
     workspaceActions,
     setAgentSidebarPendingFork,
+    chatPromptNonceRef,
+    enqueueChatPrompt,
   } = ws
   const opened = useOpenedConversation(selectedSessionId ?? '')
   const computer = useThisComputer()
@@ -119,6 +121,17 @@ export function useConversationProject({
       )
   }
 
+  const askBotToFix = (prompt: string) => {
+    chatPromptNonceRef.current += 1
+    workspaceActions.setSessionReadOnly(false)
+    enqueueChatPrompt({
+      text: prompt,
+      mode: 'text',
+      autoSend: true,
+      nonce: chatPromptNonceRef.current,
+    })
+  }
+
   const badge = worktree && (
     <ConversationWorktree
       key={worktree.id}
@@ -130,6 +143,7 @@ export function useConversationProject({
       onNew={startIsolated}
       onTerminal={openWorktreeTerminal}
       suggestedMessage={opened?.title}
+      onAskBot={askBotToFix}
     />
   )
   const canIsolate =
@@ -140,7 +154,7 @@ export function useConversationProject({
   const menu = (
     <>
       {canIsolate && (
-        <MenuItem onClick={startIsolated}>{t('New conversation in worktree')}</MenuItem>
+        <MenuItem onClick={startIsolated}>{t('New conversation in isolated copy')}</MenuItem>
       )}
       {canIsolate && (
         <MenuItem
@@ -148,11 +162,11 @@ export function useConversationProject({
             setAgentSidebarPendingFork({ sessionId: selectedSessionId, isolated: true })
           }
         >
-          {t('Fork into an isolated worktree')}
+          {t('Continue in an isolated copy')}
         </MenuItem>
       )}
       {worktree && (
-        <MenuItem onClick={() => setManaging(worktree.id)}>{t('Manage worktree')}</MenuItem>
+        <MenuItem onClick={() => setManaging(worktree.id)}>{t('Manage isolated copy')}</MenuItem>
       )}
       {projectId && localProject && (!worktree || openWorkspaceId) && (
         <MenuItem onClick={() => launchCommands({ projectId, workspaceId: openWorkspaceId })}>

@@ -56,6 +56,7 @@ export async function renderUi<T>(
   const values = {
     window: Object.assign(dom, { api }),
     document: dom.document,
+    localStorage: dom.localStorage,
     navigator: dom.navigator,
     HTMLElement: dom.HTMLElement,
     HTMLInputElement: dom.HTMLInputElement,

@@ -25,22 +25,39 @@ import { pickPaths } from './dialogs.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
 
-import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
+import type {
+  WorktreeRecord,
+  WorktreeStatus,
+} from '../../src/mexerica/project-workspaces/contract.ts'
 import type { worktreesFor } from '../project-workspaces/service.ts'
 
 const reconciled = new WeakMap<ReturnType<typeof worktreesFor>, Promise<void>>()
 
 function actionTitles() {
   return {
-    'delete-branch': t('Delete integrated worktree branch?'),
-    discard: t('Discard worktree and local files?'),
-    complete: t('Remove integrated worktree?'),
-    close: t('Detach worktree from this conversation?'),
-    merge: t('Merge worktree into its base branch?'),
-    rebase: t('Rebase worktree onto its base branch?'),
-    abort: t('Abort the rebase?'),
-    continue: t('Continue the rebase?'),
+    'delete-branch': t('Delete the finished branch?'),
+    discard: t('Discard the isolated copy and its files?'),
+    complete: t('Finish the isolated copy?'),
+    close: t('Unlink the isolated copy from this conversation?'),
+    merge: t('Add this copy to the main project?'),
+    rebase: t('Update this copy from the main project?'),
+    abort: t('Cancel the update?'),
+    continue: t('Continue the update?'),
   }
+}
+
+function changedSummary(status: WorktreeStatus): string {
+  const count = status.staged + status.modified + status.untracked
+
+  return count === 1 ? t('1 file changed') : t('{count} files changed', { count })
+}
+
+function aheadSummary(ahead: number | null): string {
+  if (ahead === null) return t('Could not count the changes waiting to be added')
+
+  return ahead === 1
+    ? t('1 change ready to add to the main project')
+    : t('{count} changes ready to add to the main project', { count: ahead })
 }
 const plainProject = (
   project: { id: string; projectKey: string; path: string; baseBranch: string | null } | null,
@@ -75,7 +92,7 @@ export const projectWorkspaceChannels = {
         !(await confirm(
           event,
           t('Authorize project folder'),
-          t('Allow Git worktrees and explicitly approved project commands in {path}.', {
+          t('Allow isolated copies and the project commands you approve in {path}.', {
             path: picked,
           }),
           t('Authorize'),
@@ -142,7 +159,7 @@ export const projectWorkspaceChannels = {
         : await store.findProject(source.workspace.path)
 
       if (!project?.baseBranch) throw new Error('Source project needs an authorized Git branch')
-      if (!(await confirm(event, t('Fork into an isolated worktree?'), project.path, t('Fork'))))
+      if (!(await confirm(event, t('Continue in an isolated copy?'), project.path, t('Continue'))))
         return null
       guard()
 
@@ -258,15 +275,8 @@ export const projectWorkspaceChannels = {
           `${branch} → ${current.baseBranch}`,
           current.worktreeRoot,
           ...(destination ? [destination] : []),
-          t('{staged} staged · {modified} modified · {untracked} untracked · {ignored} ignored', {
-            staged: status.staged,
-            modified: status.modified,
-            untracked: status.untracked,
-            ignored: status.ignored,
-          }),
-          status.ahead === null
-            ? t('Unmerged commit count unavailable')
-            : t('{count} unmerged commits', { count: status.ahead }),
+          changedSummary(status),
+          aheadSummary(status.ahead),
         ].join('\n')
         const title = titles[action]
 
