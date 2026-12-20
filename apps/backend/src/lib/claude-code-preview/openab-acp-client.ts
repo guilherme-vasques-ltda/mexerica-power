@@ -16,7 +16,10 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
+
+import type { SessionResumeFence } from '@/mexerica/handoff-admission'
 
 import type { OpenAbAcpConnection } from './openab-acp-connect.ts'
 import type {
@@ -49,6 +52,10 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     Set<(update: OpenAbSessionUpdate) => void>
   >()
   private readonly cancelledSessions = new Set<string>()
+  private readonly sessionResumeGenerations = new Map<
+    string,
+    { generation: number; handoffEpoch: number }
+  >()
   private disconnected = false
   private socketCloseRequested = false
   private retireTimer: ReturnType<typeof setTimeout> | undefined
@@ -90,25 +97,62 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
    * Creates the session. Its settings come up once the agent's own session
    * opens, as a `config_option_update` (see `createdSession`).
    */
+  private attachResumeFenceMeta(
+    systemPrompt: string | undefined,
+    runtime: OpenAbSessionRuntime | undefined,
+    fence?: SessionResumeFence,
+  ): Record<string, unknown> {
+    const baseMeta = sessionMeta(systemPrompt, runtime)
+
+    if (
+      fence?.generation === undefined &&
+      fence?.handoffEpoch === undefined &&
+      !fence?.reservationToken
+    )
+      return baseMeta
+
+    return {
+      _meta: {
+        ...(baseMeta._meta as Record<string, unknown>),
+        'dev.openab/resumeFence': {
+          ...(fence.generation !== undefined ? { generation: fence.generation } : {}),
+          ...(fence.handoffEpoch !== undefined ? { handoffEpoch: fence.handoffEpoch } : {}),
+          ...(fence.reservationToken ? { reservationToken: fence.reservationToken } : {}),
+        },
+      },
+    }
+  }
   async createSession(
     cwd: string,
     mcpServers: AcpHttpMcpServer[] = [],
     systemPrompt?: string,
     runtime?: OpenAbSessionRuntime,
+    fence?: SessionResumeFence,
   ): Promise<CreatedSession> {
+    if (fence?.signal?.aborted) {
+      throw new StaleHandoffAbortError('Reservation lost before session/new')
+    }
     const result = await this.call(
       'session/new',
       {
         cwd,
         mcpServers,
-        ...sessionMeta(systemPrompt, runtime),
+        ...this.attachResumeFenceMeta(systemPrompt, runtime, fence),
       },
-      {},
+      { ...(fence?.signal ? { abortSignal: fence.signal } : {}) },
       this.callTimeoutMs,
       true,
     )
+    const created = createdSession(result)
 
-    return createdSession(result)
+    if (fence?.generation !== undefined) {
+      this.sessionResumeGenerations.set(created.sessionId, {
+        generation: fence.generation,
+        handoffEpoch: fence.handoffEpoch ?? 0,
+      })
+    }
+
+    return created
   }
   async loadSession(
     sessionId: string,
@@ -116,13 +160,35 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     mcpServers: AcpHttpMcpServer[] = [],
     systemPrompt?: string,
     runtime?: OpenAbSessionRuntime,
+    fence?: SessionResumeFence,
   ): Promise<{ alive: boolean }> {
+    if (fence?.signal?.aborted) {
+      throw new StaleHandoffAbortError('Reservation lost before session/resume')
+    }
+    if (fence?.generation !== undefined) {
+      const prev = this.sessionResumeGenerations.get(sessionId)
+      const epoch = fence.handoffEpoch ?? 0
+
+      if (
+        prev !== undefined &&
+        (fence.generation < prev.generation ||
+          (fence.generation === prev.generation && epoch < prev.handoffEpoch))
+      ) {
+        throw new StaleHandoffAbortError('Superseded session/resume generation')
+      }
+      this.sessionResumeGenerations.set(sessionId, {
+        generation: fence.generation,
+        handoffEpoch: epoch,
+      })
+    }
+    const meta = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
+
     return {
       alive: resumeSessionAlive(
         await this.call(
           'session/resume',
-          { sessionId, cwd, mcpServers, ...sessionMeta(systemPrompt, runtime) },
-          { sessionId },
+          { sessionId, cwd, mcpServers, ...meta },
+          { sessionId, ...(fence?.signal ? { abortSignal: fence.signal } : {}) },
         ),
       ),
     }
@@ -187,31 +253,66 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   protected call(
     method: string,
     params: Record<string, unknown>,
-    context: PendingCallContext = {},
+    context: PendingCallContext & { abortSignal?: AbortSignal } = {},
     timeoutMs = this.callTimeoutMs,
     closeOnTimeout = false,
     progressWindowMs = 0,
     firstOutputMs = 0,
   ): Promise<JsonRpcResult> {
+    const { abortSignal, ...pendingContext } = context
+
+    if (abortSignal?.aborted) {
+      return Promise.reject(new StaleHandoffAbortError(`Reservation lost before ${method}`))
+    }
     const id = this.nextId++
 
     return new Promise<JsonRpcResult>((resolve, reject) => {
+      const cleanup = () => {
+        abortSignal?.removeEventListener('abort', onAbort)
+      }
+      const onAbort = () => {
+        const entry = this.pending.get(id)
+
+        if (!entry) return
+        clearTimeout(entry.timer)
+        this.pending.delete(id)
+        reject(new StaleHandoffAbortError(`Reservation lost during ${method}`))
+      }
       const onTimeout = () => {
         // A person deciding or a tool still running is not a stuck turn.
         if (holdsTurn(this.pending.get(id))) return
         const owned = this.pending.get(id)?.accepted !== false
 
+        cleanup()
         this.pending.delete(id)
-        reject(timer.timeoutError(method, Boolean(context.sessionId)))
-        if (context.sessionId && owned) {
-          this.cancel(context.sessionId)
+        reject(timer.timeoutError(method, Boolean(pendingContext.sessionId)))
+        if (pendingContext.sessionId && owned) {
+          this.cancel(pendingContext.sessionId)
           // A stall still had live frames; only silence implicates the shared socket.
           if (!timer.stalled()) this.retireTransport()
         } else if (closeOnTimeout) this.closeSocket()
       }
       const timer = createCallTimer(onTimeout, timeoutMs, progressWindowMs, firstOutputMs)
 
-      this.pending.set(id, { resolve, reject, timer: timer.arm(), arm: timer.arm, ...context })
+      abortSignal?.addEventListener('abort', onAbort, { once: true })
+      this.pending.set(id, {
+        resolve: (value) => {
+          cleanup()
+          resolve(value)
+        },
+        reject: (err) => {
+          cleanup()
+          reject(err)
+        },
+        timer: timer.arm(),
+        arm: timer.arm,
+        ...pendingContext,
+      })
+      if (abortSignal?.aborted) {
+        onAbort()
+
+        return
+      }
       this.socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }))
     })
   }

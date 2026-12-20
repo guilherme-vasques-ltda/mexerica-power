@@ -29,7 +29,7 @@ import {
 import { defaultConversationRuntimeId } from '@/lib/claude-code-preview/runtime-routing'
 
 import { requireEmbedded } from './choice'
-import { ENGINE, externalVersion } from './report'
+import { ENGINE, engineCapabilities, externalVersion } from './report'
 import { useEnabledEngine } from './test-enabled'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
@@ -73,6 +73,18 @@ let status: LocalRuntimeStatus
 useEnabledEngine()
 beforeEach(() => {
   status = localRuntimeStatusSchema.parse({ ...externalHost, mexericaEngine: report })
+})
+
+test('the negotiated runtime catalogue only lists enabled models and supports an empty list', async () => {
+  for (const models of [['alternate'], []]) {
+    const filtered = localRuntimeStatusSchema.parse({
+      ...externalHost,
+      mexericaEngine: { ...report, profiles: [{ ...profile, models }] },
+    })
+    const result = await localRuntimeModels(id, undefined, fixture(filtered))
+
+    expect(result.models.map((row) => row.id)).toEqual(models)
+  }
 })
 
 function fixture(live: LocalRuntimeStatus | undefined = status, platform = 'darwin') {
@@ -329,4 +341,28 @@ test('only private Linux hosts can offer a dedicated VPS connection', async () =
   })
 
   expect(paired.mexericaEngine).toBeUndefined()
+})
+
+test('the server can take Impossibl or Concentrate AI out of the Engine cards, on by default', () => {
+  expect(config.mexericaEngineImpossibl).toBe(true)
+  expect(config.mexericaEngineConcentrate).toBe(true)
+  expect(engineCapabilities()).not.toHaveProperty('mexericaEngineCardsOff')
+  config.mexericaEngineImpossibl = false
+  try {
+    expect(engineCapabilities()).toMatchObject({
+      mexericaEngine: 1,
+      mexericaEngineCardsOff: ['impossibl'],
+    })
+    config.mexericaEngineConcentrate = false
+    expect(engineCapabilities()).toMatchObject({
+      mexericaEngineCardsOff: ['impossibl', 'concentrate'],
+    })
+    config.mexericaEngineImpossibl = true
+    expect(engineCapabilities()).toMatchObject({ mexericaEngineCardsOff: ['concentrate'] })
+    config.mexericaEngineEnabled = false
+    expect(engineCapabilities()).toEqual({})
+  } finally {
+    config.mexericaEngineImpossibl = true
+    config.mexericaEngineConcentrate = true
+  }
 })

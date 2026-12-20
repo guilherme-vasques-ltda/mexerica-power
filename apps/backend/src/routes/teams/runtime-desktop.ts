@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
 
@@ -14,6 +15,8 @@ import { runtimeDesktopEvents } from '@/lib/claude-code-preview/runtime-desktop-
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { addComputerToVault } from '@/lib/vault-computer'
+import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
+import { setComputerMemoryLimit } from '@/mexerica/machine-memory/routes'
 
 import type { DesktopOwner } from '@/lib/claude-code-preview/runtime-desktop'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -88,6 +91,8 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
           screen: z.boolean().optional(),
           apps: z.boolean().optional(),
           terminal: z.boolean().optional(),
+          // A phone may pause every bot on the computer (MEP-1077); the owner may resume (MEP-1241).
+          paused: z.boolean().optional(),
         })
         .strict(),
     ),
@@ -115,6 +120,18 @@ export function registerRuntimeDesktopRoutes(teamScoped: Hono<{ Variables: TeamA
           c.req.valid('json'),
         ),
       ),
+  )
+
+  // Mexerica (MEP-997): whoever manages a machine sets its RAM limit for new sessions.
+  teamScoped.put('/computers/:deviceId/memory-limit', zv('json', memoryLimitSchema), async (c) =>
+    c.json(
+      await setComputerMemoryLimit(
+        c.get('teamId'),
+        c.get('userId'),
+        c.req.param('deviceId'),
+        c.req.valid('json'),
+      ),
+    ),
   )
 
   // Whoever manages a Box frees its disk of the caches its tools rebuild.

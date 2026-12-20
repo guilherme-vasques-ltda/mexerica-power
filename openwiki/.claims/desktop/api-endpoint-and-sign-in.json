@@ -59,7 +59,7 @@
           "version": "repo-lines-v1:sha256:b1d540ce95991cbb45b84a2941ea1576ea5e50c3dced380590f5f0ebe241a035:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZmZkZjE0MjZlYTMyNWRlYzRhZWZmMjVkNTZmYjc3NTM4MjJlNWE2MTMyNzU5ODY5OWM3MTM0OWY1Y2RiOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMjY3ZTk4ODFmM2ZkNTE4MTg3NWJhZDg3M2I1MTIxOTAzMWI1NDJmZTA5NDU3MWE4YTQ5OGRjYWViNzM5NDAifQ"
         },
         {
-          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L129-L129",
+          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L136-L136",
           "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc3NTdmN2ExNDQ0NDgzNTVmNmMxY2Q2YzVkOGU4YzkzNDc1ZTcwOGFiMzlmNzA0ZjhkY2Y4OGUxMjRlMzkxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
         }
       ]
@@ -114,7 +114,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/views/settings/TwoFactorSection.tsx",
-          "version": "repo-file-v1:sha256:e54865547912bf8ff0b0d97b8d6a3a098fa28c8e1d0ebdd106e3f09ddec0af45"
+          "version": "repo-file-v1:sha256:420e9527cd222a65188c80f121b7d8a142786f4753991277d907f787cae668ac"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
-          "version": "repo-file-v1:sha256:3f40d8913a3e4a33cf282cc21cb035961d7b2dd03f9fa84f970d0bf1c25a1a57"
+          "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
         },
         {
           "resource": "repo://apps/desktop/src/components/MfaCodeForm.tsx",
@@ -142,11 +142,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",
-          "version": "repo-lines-v1:sha256:71f88261c89a32ffd4a7c4bdbdbfae29c84f6779672fc7423fb48d5acbf8a28f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
+          "version": "repo-lines-v1:sha256:d90094928a64a094c93068f3a21bee7c259de9656b53437d587e98e212ad6aaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey-page.test.ts",
-          "version": "repo-file-v1:sha256:42ea2499ab565abb657fbc269ef772f3c7bfaf357b64ebd09a60f43aee0a6191"
+          "version": "repo-file-v1:sha256:72a25aa73a175d88cbab2bf046dfcb6859072bb904d0124006145848a94197b3"
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey-ceremony.test.ts",
@@ -201,6 +201,20 @@
         {
           "resource": "repo://apps/desktop/electron/backend-socket.test.ts",
           "version": "repo-file-v1:sha256:2a16e773bb3f9fb4770c7d341ce63c9b8a475fb9dc47cf70f720ffd07d242e9a"
+        }
+      ]
+    },
+    {
+      "id": "claim_f18eceb5eb178fcf3cf7cb6e15c5b73e",
+      "statement": "The renderer changes backends via the app:setApiEndpoint IPC channel, which calls changeBackend; a different backend parks the current account rather than sending its token to the new server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth.ts#L162-L175",
+          "version": "repo-lines-v1:sha256:b1d540ce95991cbb45b84a2941ea1576ea5e50c3dced380590f5f0ebe241a035:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZmZkZjE0MjZlYTMyNWRlYzRhZWZmMjVkNTZmYjc3NTM4MjJlNWE2MTMyNzU5ODY5OWM3MTM0OWY1Y2RiOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMjY3ZTk4ODFmM2ZkNTE4MTg3NWJhZDg3M2I1MTIxOTAzMWI1NDJmZTA5NDU3MWE4YTQ5OGRjYWViNzM5NDAifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L136-L136",
+          "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc3NTdmN2ExNDQ0NDgzNTVmNmMxY2Q2YzVkOGU4YzkzNDc1ZTcwOGFiMzlmNzA0ZjhkY2Y4OGUxMjRlMzkxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
         }
       ]
     }

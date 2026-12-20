@@ -2,10 +2,12 @@ import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
 import { nearestBot } from '../../lib/nearestBot.ts'
 import { eventDotClasses } from '../../views/triggers/calendar/model.ts'
 
+import { PERSONAL_SOURCE } from './calendarPersonal.ts'
+
 import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
 import type { AgentConversation } from '../../api/agent-types.ts'
 
-export type CalendarSourceKind = 'bot' | 'place' | 'other'
+export type CalendarSourceKind = 'bot' | 'personal' | 'google' | 'feed' | 'place' | 'other'
 
 /** Where an automation belongs in the filters: the Bot that runs it, or the channel or group it posts in. */
 export type CalendarSource = {
@@ -20,6 +22,9 @@ export type CalendarSource = {
 
 export const OTHER_SOURCE = 'other'
 
+/** What the filters need of an automation, or of a loop filed under its conversation. */
+type SourceItem = Pick<AgentTrigger, 'id' | 'targetSessionId'>
+
 type Conversation = Pick<
   AgentConversation,
   'sessionId' | 'title' | 'kind' | 'group' | 'parentSessionId'
@@ -31,9 +36,11 @@ type Conversation = Pick<
  * A task delivers under the Bot above it, as the sidebar files it.
  */
 export function calendarSources(
-  triggers: AgentTrigger[],
+  triggers: readonly SourceItem[],
   conversations: ReadonlyMap<string, Conversation>,
   isBot: (conversation: Conversation) => boolean,
+  /** How many of the person's own items (personal tasks) the "Personal" source holds. */
+  personal = 0,
 ) {
   const byTrigger = new Map<string, string>()
   const sources = new Map<string, CalendarSource>()
@@ -72,7 +79,23 @@ export function calendarSources(
     sources.set(key, source)
     byTrigger.set(trigger.id, key)
   }
-  const order: Record<CalendarSourceKind, number> = { bot: 0, place: 1, other: 2 }
+  if (personal) byTrigger.set(PERSONAL_SOURCE, PERSONAL_SOURCE)
+  if (personal)
+    sources.set(PERSONAL_SOURCE, {
+      key: PERSONAL_SOURCE,
+      kind: 'personal',
+      name: '',
+      count: personal,
+      color: PERSONAL_SOURCE,
+    })
+  const order: Record<CalendarSourceKind, number> = {
+    bot: 0,
+    personal: 1,
+    google: 2,
+    feed: 3,
+    place: 4,
+    other: 5,
+  }
   const listed = [...sources.values()].sort(
     (a, b) =>
       order[a.kind] - order[b.kind] || a.name.localeCompare(b.name) || a.key.localeCompare(b.key),
@@ -85,8 +108,8 @@ export function calendarSources(
   }
 
   return {
-    sourceOf: (trigger: AgentTrigger) => byTrigger.get(trigger.id) ?? OTHER_SOURCE,
-    colorOf: (trigger: AgentTrigger) =>
+    sourceOf: (trigger: Pick<SourceItem, 'id'>) => byTrigger.get(trigger.id) ?? OTHER_SOURCE,
+    colorOf: (trigger: Pick<SourceItem, 'id'>) =>
       sources.get(byTrigger.get(trigger.id) ?? OTHER_SOURCE)?.color ?? trigger.id,
     sources: listed,
   }
@@ -107,23 +130,53 @@ function distinctColor(key: string, used: ReadonlySet<string>) {
 
 const hiddenKey = (teamId: string) => `mexerica.automationCalendar.hidden.${teamId}`
 const panelKey = 'mexerica.automationCalendar.filtersHidden'
+const layersKey = (teamId: string) => `mexerica.automationCalendar.hiddenLayers.${teamId}`
 
-/** The sources unticked in this team's filters, kept on this device; a new source shows. */
-export function readHiddenSources(teamId: string): Set<string> {
+/** The kinds of event the grid can show, each a box in the filters, all on by default. */
+export const CALENDAR_LAYERS = [
+  'automations',
+  'loops',
+  'reminders',
+  'tasks',
+  'google',
+  'posts',
+] as const
+export type CalendarLayer = (typeof CALENDAR_LAYERS)[number]
+
+/** The kinds unticked in this team's filters, kept on this device; an unknown one is dropped. */
+export function readHiddenLayers(teamId: string): Set<CalendarLayer> {
+  return new Set(
+    [...readKeys(layersKey(teamId))].filter((key): key is CalendarLayer =>
+      (CALENDAR_LAYERS as readonly string[]).includes(key),
+    ),
+  )
+}
+
+export function writeHiddenLayers(teamId: string, hidden: ReadonlySet<CalendarLayer>) {
+  writeKeys(layersKey(teamId), hidden)
+}
+
+function readKeys(key: string): Set<string> {
   try {
-    const saved: unknown = JSON.parse(readLocalStorage(hiddenKey(teamId)) ?? '[]')
+    const saved: unknown = JSON.parse(readLocalStorage(key) ?? '[]')
 
-    return new Set(Array.isArray(saved) ? saved.filter((key) => typeof key === 'string') : [])
+    return new Set(Array.isArray(saved) ? saved.filter((item) => typeof item === 'string') : [])
   } catch {
     return new Set()
   }
 }
 
+function writeKeys(key: string, keys: ReadonlySet<string>) {
+  writeLocalStorage(key, JSON.stringify([...keys].sort((a, b) => a.localeCompare(b))))
+}
+
+/** The sources unticked in this team's filters, kept on this device; a new source shows. */
+export function readHiddenSources(teamId: string): Set<string> {
+  return readKeys(hiddenKey(teamId))
+}
+
 export function writeHiddenSources(teamId: string, hidden: ReadonlySet<string>) {
-  writeLocalStorage(
-    hiddenKey(teamId),
-    JSON.stringify([...hidden].sort((a, b) => a.localeCompare(b))),
-  )
+  writeKeys(hiddenKey(teamId), hidden)
 }
 
 export const readPanelHidden = () => readLocalStorage(panelKey) === '1'

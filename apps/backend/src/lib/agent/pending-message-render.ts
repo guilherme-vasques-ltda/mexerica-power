@@ -1,4 +1,5 @@
-import { renderAttributedMessage } from './message-metadata'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { renderStoredMessage } from '@/mexerica/stored-message-text'
 
 import type { PendingUserMessage } from './pending-messages'
 
@@ -7,7 +8,7 @@ import type { PendingUserMessage } from './pending-messages'
 export function renderInjectedUserMessages(messages: PendingUserMessage[]): string {
   return messages
     .map((message) =>
-      renderAttributedMessage(message.id, message.renderedText.trim(), message.metadata),
+      renderStoredMessage(message.id, message.renderedText, message.metadata, { trim: true }),
     )
     .filter(Boolean)
     .join('\n\n---\n\n')

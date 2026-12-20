@@ -1,6 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Follow-ups to request_user_decision: the agent lists, corrects or withdraws
 // the questions it asked while they are still open in the user's Inbox.
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
@@ -18,6 +18,7 @@ import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
 import { decisionFilesEnabled } from '@/mexerica/decision-files'
 import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
+import { refreshSlackDecisionCards } from '@/mexerica/slack-decision-cards'
 import { fileTransferItems } from '@/models/diagrams'
 
 import { owner } from './channel-members'
@@ -70,12 +71,21 @@ const requestFollowUps = {
     if (Object.keys(patch).length === 0)
       return toolError('Pass question, body, options, multiSelect or questions to change.')
 
-    return (
-      (await closedNotice(ctx, requestId)) ??
-      ((await updateInputRequest(ctx.sessionId, requestOwner(ctx), requestId, patch))
-        ? toolResult({ ok: true, requestId, status: 'updated' })
-        : toolError(NOT_OPEN))
-    )
+    const closed = await closedNotice(ctx, requestId)
+
+    if (closed) return closed
+    const ownerUserId = requestOwner(ctx)
+    const updated = await updateInputRequest(ctx.sessionId, ownerUserId, requestId, patch)
+
+    if (!updated) return toolError(NOT_OPEN)
+    void refreshSlackDecisionCards({
+      sessionId: ctx.sessionId,
+      ownerUserId,
+      teamId: ctx.teamId,
+      requestId,
+    })
+
+    return toolResult({ ok: true, requestId, status: 'updated' })
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
     (await closedNotice(ctx, requestId)) ??

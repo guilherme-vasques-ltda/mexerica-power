@@ -17,6 +17,7 @@ import { AutopilotProposalList } from './AutopilotProposalList'
 import { AutopilotRulesPanel } from './AutopilotRulesPanel'
 import { AutopilotScheduleSettings } from './AutopilotScheduleSettings'
 import { runAutopilotDiagnose, saveAutopilotSettings } from './client'
+import { DirectorEntry } from './director/DirectorEntry'
 import {
   autopilotAuditQuery,
   autopilotProposalsQuery,
@@ -244,6 +245,7 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
         checking={diagnose.isPending}
         onToggleDrawer={toggleDrawer}
         onDiagnose={() => diagnose.mutate()}
+        director={<DirectorEntry teamId={teamId} onOpenSession={onOpenSession} />}
       />
       <AutopilotSummaryBar
         summaryLine={summaryLine}

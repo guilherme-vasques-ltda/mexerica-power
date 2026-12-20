@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_task_title">Tembiaporã Pyahu</string>
+    <string name="new_task_cancel">Ombogue</string>
+    <string name="new_task_welcome">Mba\'épa oikóta upe rire?</string>
+    <string name="new_task_welcome_name">Mba\'épa oiko upe rire, %1$s?</string>
+</resources>

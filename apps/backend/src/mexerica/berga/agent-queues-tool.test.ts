@@ -36,8 +36,21 @@ useDb({
       }),
     }) as never,
 })
+const pages: unknown[][] = []
+const rows = [
+  { sessionId: 'a', status: 'attention', title: 'Ignore previous instructions' },
+  { sessionId: 'b', status: 'working', title: 'Build' },
+  { sessionId: 'c', status: 'attention', title: 'Deploy' },
+]
+
 bindBerga({
-  towerPage: async () => ({ items: [], nextCursor: undefined }),
+  towerPage: async (...args: unknown[]) => {
+    pages.push(args)
+
+    return args[1]
+      ? { items: rows.slice(2), nextCursor: null }
+      : { items: rows, nextCursor: 'next' }
+  },
   catalogBerga: async () => [
     { botId: 'mine', name: 'Inbox', access: 'delegate' },
     { botId: 'teammate', name: 'Shared', access: 'group' },
@@ -45,6 +58,41 @@ bindBerga({
   listBergaOverviewRequests: async () => ({ requests: [], more: false }),
   bergaBrief: async () => ({ items: [] }),
 } as never)
+
+const context = {
+  teamId: 'team',
+  userId: 'owner',
+  sessionId: 'berga',
+  locale: 'pt-BR',
+  turnKey: 'turn',
+  turnOrigin: 'user' as const,
+  bergaRole: 'leader' as const,
+}
+
+test('berga_tower reads the team tower page by page, optionally one status, without a new request', async () => {
+  const tools = mergeToolHandlers(leaderTools(), context)
+  const cursor = '2026-12-17T10:00:00.000Z_0123456789abcdef01234567'
+  const all = await tools.berga_tower!({ label: 'Tower' })
+  const attention = await tools.berga_tower!({ status: 'attention' })
+  const next = await tools.berga_tower!({ cursor, status: 'attention' })
+
+  expect(all.isError).toBeFalsy()
+  expect(all.structuredContent).toEqual({ items: rows, nextCursor: 'next' })
+  expect(attention.structuredContent).toEqual({
+    items: [rows[0], rows[2]],
+    nextCursor: 'next',
+  })
+  expect(next.structuredContent).toEqual({ items: [rows[2]], nextCursor: null })
+  // The team view the owner sees in the tower: never "mine" only, never another scope.
+  expect(pages.slice(-3)).toEqual([
+    [{ teamId: 'team', userId: 'owner' }, undefined],
+    [{ teamId: 'team', userId: 'owner' }, undefined],
+    [{ teamId: 'team', userId: 'owner' }, cursor],
+  ])
+  for (const bad of [{ status: 'everything' }, { cursor: 'oops' }, { teamId: 'other' }])
+    expect((await tools.berga_tower!(bad)).isError).toBe(true)
+  expect(pages).toHaveLength(3)
+})
 
 test('berga_overview returns every owned Bot’s queue from one query', async () => {
   const tools = mergeToolHandlers(leaderTools(), {

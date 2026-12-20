@@ -86,6 +86,7 @@ function setup(
       return false
     },
     grantConversation: async () => {},
+    stopMark: async () => undefined,
     connect: () => {
       const computer = new OldComputer()
 

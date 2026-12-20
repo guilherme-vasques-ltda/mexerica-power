@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Статус Bot. Показує потрібного Bot або виберіть одного.</string>
+    <string name="widget_bots_description">Статус ваших Bot — спершу ті, кому ви потрібні.</string>
+    <string name="widget_signed_out_message">Ваші Bot і їхній статус з’являться тут.</string>
+</resources>

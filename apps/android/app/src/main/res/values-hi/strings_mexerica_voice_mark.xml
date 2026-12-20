@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">आवाज़ से भेजा गया</string>
+    <string name="mexerica_voice_mark_delegated">स्रोत: कॉल</string>
+    <string name="mexerica_voice_suspended">ध्वनि अनुरोध द्वारा पूर्ण पहुंच निलंबित कर दी गई है।</string>
+    <string name="mexerica_voice_suspended_type">ध्वनि अनुरोध द्वारा पूर्ण पहुंच निलंबित कर दी गई है। फिर से शुरू करने के लिए एक नया अनुरोध टाइप करें।</string>
+    <string name="mexerica_voice_suspended_type_waiting">वॉइस अनुरोध से पूर्ण एक्सेस रुका है। समाप्त होने पर नया अनुरोध लिखें।</string>
+    <string name="mexerica_voice_not_run">यह ध्वनि अनुरोध नहीं चलाया गया. ऐप में रिक्वेस्ट टाइप करें।</string>
+</resources>

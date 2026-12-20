@@ -6,6 +6,8 @@ import {
   RUNTIME_FILE_PROGRAM,
 } from '../../../../backend/src/lib/claude-code-preview/runtime-file-program.ts'
 
+import { moveFolderReply } from '../mexerica/conversation-move/folder.ts'
+
 import type { LocalRuntimeState } from './controller-types.ts'
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -70,6 +72,15 @@ export class LocalFileStream implements SocketLike {
     } catch {
       return this.close()
     }
+    // Mexerica (MEP-1018, MEP-1314): the folder a conversation moving in works in here.
+    const moving = moveFolderReply(request)
+
+    if (moving)
+      return void moving.then((data) => {
+        if (this.readyState !== 1) return
+        this.emit('message', { data })
+        this.close()
+      })
     const child = spawn(process.execPath, ['--input-type=module', '-e', RUNTIME_FILE_PROGRAM], {
       env: {
         ELECTRON_RUN_AS_NODE: '1',

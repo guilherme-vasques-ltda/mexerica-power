@@ -119,6 +119,35 @@ class MexericaToolLabelsTest {
             tool("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read").displayLabel)
     }
 
+    @Test fun nativeLinearToolsHaveLabels() {
+        val cases = mapOf(
+            "linear_accounts" to R.string.mexerica_tool_linear_accounts,
+            "linear_search_issues" to R.string.mexerica_tool_linear_search_issues,
+            "linear_get_issue" to R.string.mexerica_tool_linear_get_issue,
+            "linear_list_comments" to R.string.mexerica_tool_linear_list_comments,
+            "linear_my_issues" to R.string.mexerica_tool_linear_my_issues,
+            "linear_team_context" to R.string.mexerica_tool_linear_team_context,
+            "linear_list_projects" to R.string.mexerica_tool_linear_list_projects,
+            "linear_get_project" to R.string.mexerica_tool_linear_get_project,
+            "linear_list_cycles" to R.string.mexerica_tool_linear_list_cycles,
+            "linear_create_issue" to R.string.mexerica_tool_linear_create_issue,
+            "linear_create_label" to R.string.mexerica_tool_linear_create_label,
+            "linear_project_update" to R.string.mexerica_tool_linear_project_update,
+            "linear_comment" to R.string.mexerica_tool_linear_comment,
+            "linear_update_issue" to R.string.mexerica_tool_linear_update_issue,
+            "linear_set_status" to R.string.mexerica_tool_linear_set_status,
+            "linear_set_labels" to R.string.mexerica_tool_linear_set_labels,
+            "linear_set_cycle_project" to R.string.mexerica_tool_linear_set_cycle_project,
+            "linear_link_pr" to R.string.mexerica_tool_linear_link_pr,
+            "linear_relate_issues" to R.string.mexerica_tool_linear_relate_issues,
+            "linear_link_conversation" to R.string.mexerica_tool_linear_link_conversation,
+        )
+        for ((tool, res) in cases) {
+            assertEquals(res, MexericaToolLabels.labelRes("mcp__nuphos-tools__$tool"))
+            assertEquals(res, ToolLabels.knownResources("mcp__nuphos-tools__$tool")?.single())
+        }
+    }
+
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")

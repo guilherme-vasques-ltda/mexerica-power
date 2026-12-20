@@ -69,7 +69,7 @@ fun SetupEmptyState(title: String, message: String, action: String, onAction: ()
         Button(onClick = onAction, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp).testTag("$tag.action"),
             shape = NuphosRadius.button, contentPadding = PaddingValues(horizontal = 16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = LocalChatCanvas.current)) {
+                contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text(action, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
     }
@@ -85,6 +85,6 @@ private fun EmptyColumn(modifier: Modifier, content: @Composable () -> Unit) {
 
 @Composable
 private fun EmptyLines(title: String, message: String) {
-    Text(title, style = EmptyTitle, color = MaterialTheme.colorScheme.primary)
+    Text(title, style = EmptyTitle, color = MaterialTheme.colorScheme.onSurface)
     Text(message, style = EmptyMessage, color = MaterialTheme.colorScheme.secondary)
 }

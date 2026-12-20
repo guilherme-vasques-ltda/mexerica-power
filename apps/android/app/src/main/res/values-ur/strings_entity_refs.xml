@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">ٹوڈو</string>
+    <string name="entity_schedule">شیڈول</string>
+    <string name="entity_inbox">انباکس</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">کام</string>
+    <string name="entity_done">ہو گیا</string>
+    <string name="entity_overdue">زائد المیعاد</string>
+    <string name="entity_active">فعال</string>
+    <string name="entity_paused">روک دیا گیا</string>
+    <string name="entity_ended">ختم ہوا</string>
+    <string name="entity_needs_reply">آپ کے جواب کی ضرورت ہے</string>
+    <string name="entity_answered">جواب دیا</string>
+    <string name="entity_snoozed">اسنوز کیا گیا</string>
+    <string name="entity_withdrawn">نکال لیا گیا</string>
+    <string name="entity_running">چل رہا ہے</string>
+    <string name="entity_waiting">آپ کا انتظار ہے</string>
+    <string name="entity_archived">محفوظ شدہ</string>
+    <string name="entity_due_today">آج کی تاریخ، %1$s</string>
+    <string name="entity_unavailable_title">آئٹم دستیاب نہیں ہے</string>
+    <string name="entity_unavailable_detail">ہٹایا گیا یا آپ کے ساتھ شیئر نہیں کیا گیا</string>
+    <string name="entity_unavailable">دستیاب نہیں</string>
+    <string name="entity_open_task">ٹاسک کھولیں</string>
+    <string name="entity_items">اشیاء</string>
+    <string name="entity_more">+%1$d مزید</string>
+</resources>

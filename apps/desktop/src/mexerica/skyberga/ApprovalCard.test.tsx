@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 /** A card on a clock the test moves by hand, beside a text field standing in for another app. */
-async function mount() {
+async function mount(lock?: 'password' | 'vault' | 'payment') {
   const container = dom.document.createElement('div')
   const elsewhere = dom.document.createElement('input')
   const decisions: string[] = []
@@ -45,7 +45,7 @@ async function mount() {
   await act(() =>
     root.render(
       createElement(ApprovalCard, {
-        approval,
+        approval: lock ? { ...approval, lock } : approval,
         target: overlay,
         now: () => clock.now,
         handle,
@@ -321,4 +321,20 @@ test('the key cap on the filled button takes the label’s own colour, so it rea
   assert.doesNotMatch(cap.className, /border-white|text-inverse/)
   // On the paper button beside it the cap keeps its usual quiet colour.
   assert.doesNotMatch(button('Decline').querySelector('kbd')?.className ?? '', /!text-inherit/)
+})
+
+test('at the fixed lock the card says why main asked, and on an ordinary target it says nothing', async () => {
+  const plain = await mount()
+
+  assert.doesNotMatch(plain.container.textContent, /Why|Payment/)
+  dom.document.body.innerHTML = ''
+  for (const [lock, reason] of [
+    ['password', 'Password field'],
+    ['payment', 'Payment'],
+    ['vault', 'Vault'],
+  ] as const) {
+    const card = await mount(lock)
+
+    assert.match(card.container.textContent, new RegExp(`Why${reason}`))
+  }
 })

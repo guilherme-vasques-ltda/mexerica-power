@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Не подтверждено на этом устройстве</string>
+    <string name="vault_confirm">Подтвердить</string>
+    <string name="vault_confirm_title">Подтвердите %1$s</string>
+    <string name="vault_confirm_body">Откройте Сейф на %1$s и проверьте этот код:\n\n%2$s\n\nПодтверждайте, только если они совпадают.</string>
+    <string name="vault_confirm_match">Они соответствуют</string>
+    <string name="vault_remove_elsewhere">Другие ваши устройства перестают ему доверять, когда открывают Хранилище. Если он был утерян или украден, также завершите его сеансы.</string>
+    <string name="vault_removed_session_ended">%1$s покинул Сейф, и его сессия завершена.</string>
+    <string name="vault_removed_session_kept">%1$s покинул Хранилище, но его сеанс не завершился. Если он был утерян или украден, завершите его сеанс на устройствах, на которых выполнен вход.</string>
+    <string name="vault_removed_this_device">Это устройство покинуло Убежище. Вы все еще вошли в этот аккаунт.</string>
+    <string name="vault_error_approver_required">Сделайте это с другого устройства в Сейфе.</string>
+    <string name="vault_error_proof_failed">Не удалось подтвердить это устройство.</string>
+    <string name="vault_error_proof_limit">Слишком много попыток. Попробуйте через несколько минут.</string>
+    <string name="vault_error_last_enrolled">Это последнее устройство в Сейфе; оно остаётся.</string>
+    <string name="vault_error_session_required">Войдите на этом устройстве.</string>
+</resources>

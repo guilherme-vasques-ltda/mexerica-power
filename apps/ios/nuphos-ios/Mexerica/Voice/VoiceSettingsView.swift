@@ -54,6 +54,22 @@ struct VoiceSettingsView: View {
 
     var body: some View {
         List {
+            if voice.settingsV2 { blocks } else { earlierScreen }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.canvas)
+        .navigationTitle("Voice")
+        .task { if !voice.keys.isEmpty { await reload() } }
+        .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+
+    /// The screen before the blocks, kept for servers that do not announce them.
+    @ViewBuilder
+    private var earlierScreen: some View {
             Section {
                 Text("Calls end after \(max(1, voice.maxCallSeconds / 60)) min, or after \(voice.silenceSeconds) s of silence.")
                     .foregroundStyle(.secondary)
@@ -112,22 +128,104 @@ struct VoiceSettingsView: View {
                 TranscriptionSettingsSection(offer: transcription)
             }
             SavedTranscriptionKeySection()
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.canvas)
-        .navigationTitle("Voice")
-        .task { if !voice.keys.isEmpty { await reload() } }
-        .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(failure ?? "")
-        }
     }
 
+    /// Five blocks, each tied to a button the person knows and each working with nothing to set up,
+    /// then the accounts whose keys serve them.
     @ViewBuilder
-    private func keySection(_ provider: String, saved: VoiceKey?) -> some View {
+    private var blocks: some View {
+        let account = VoiceToText.account(session.user?.id, token: session.token)
+        let transcription = VoiceOffer.shared.transcription(for: session.token)
+        let live = voice.relay?.providers ?? []
+        Section {} footer: {
+            Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+        }
+        if voice.insecureServer {
+            Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
+                .foregroundStyle(.secondary)
+                .listRowBackground(Theme.surface)
+        }
+
+        VoiceBlockSection(title: "Dictation (microphone)", description: "You speak on the microphone button and the text appears in the message box.") {
+            VoiceOptionLines(standard: ("Standard dictation", "Included"), providers: voice.stt, keys: keys)
+        }
+        VoiceToTextPicker(voice: voice, keys: keys ?? [], account: account)
+            .listRowBackground(Theme.surface)
+
+        VoiceBlockSection(title: "Bot voice (read aloud)", description: "The listen button under each reply: the Bot reads what it wrote.") {
+            VoiceOptionLines(standard: ("This phone’s voice", "Free"), providers: voice.tts, keys: keys)
+        }
+        ReadAloudPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
+            .listRowBackground(Theme.surface)
+
+        VoiceBlockSection(title: "Live conversation", tag: VoiceTag(text: "costs more", tone: Theme.attention),
+                          description: "A call with the Bot: you talk and it answers out loud right away.") {
+            if live.isEmpty {
+                Text("Live conversation is not available on this server right now.").foregroundStyle(.secondary)
+            } else {
+                VoiceOptionLines(standard: nil, providers: live, keys: keys)
+                Text("Calls end after \(max(1, voice.maxCallSeconds / 60)) min, or after \(voice.silenceSeconds) s of silence.")
+                    .foregroundStyle(.secondary)
+                Text("In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if let keys, !live.isEmpty {
+            LiveCallSettingsSection(voice: voice, keys: keys, titled: false)
+        }
+
+        if let transcription {
+            TranscriptionSettingsSection(offer: transcription, part: .block)
+        } else {
+            VoiceBlockSection(title: "Transcribe audio and video", description: "Your Bots can turn the audio and video messages they receive into text.") {
+                Text("Transcribing audio and video is not available on this server.").foregroundStyle(.secondary)
+            }
+        }
+
+        VoiceBlockSection(title: "Audio tools for Bots", tag: VoiceTag(text: "Coming soon", tone: Theme.muted),
+                          description: "Soon your Bots will be able to create audio, like narration and voices, with a service you connect.") {
+            Text("Nothing to set up yet. Nothing here is used or billed.").foregroundStyle(.secondary)
+        }
+
+        if !voice.keys.isEmpty || transcription?.personalKey == true {
+            Section {} header: {
+                Text("Connected accounts")
+            } footer: {
+                Text("One key per provider serves everything that provider does. It is stored encrypted and never shown again.")
+            }
+        }
+        if voice.keys.isEmpty {
+            SavedVoiceKeysSection()
+        } else {
+            if keysFailed {
+                Section {
+                    Text("Could not load your saved keys.").foregroundStyle(Theme.attention)
+                    Button("Try again") { Task { await reload() } }
+                }
+                .listRowBackground(Theme.surface)
+            }
+            if let keys {
+                ForEach(voice.keys, id: \.self) { provider in
+                    keySection(provider, saved: keys.first { $0.provider == provider }, uses: VoiceKey.uses(of: provider, in: voice))
+                }
+            } else if !keysFailed {
+                Text("Loading your saved keys…")
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Theme.surface)
+            }
+        }
+        if let transcription, transcription.personalKey {
+            TranscriptionSettingsSection(offer: transcription, part: .account)
+        }
+        SavedTranscriptionKeySection()
+    }
+
+    /// One account's section; on the blocks screen it also says which blocks its key serves.
+    @ViewBuilder
+    private func keySection(_ provider: String, saved: VoiceKey?, uses: [VoiceUse]? = nil) -> some View {
         let name = VoiceKey.names[provider] ?? provider
         Section {
+            if let uses { VoiceUsesLine(uses: uses) }
             VoiceKeyRows(
                 saved: saved, tested: tested[provider], testing: testing == provider, busy: busy,
                 draft: Binding(get: { drafts[provider] ?? "" }, set: { drafts[provider] = $0.isEmpty ? nil : $0 }),
@@ -140,7 +238,7 @@ struct VoiceSettingsView: View {
         } header: {
             Text(name)
         } footer: {
-            if provider == voice.keys.last {
+            if uses == nil, provider == voice.keys.last {
                 Text("Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.")
             }
         }
@@ -250,6 +348,93 @@ struct SavedVoiceKeysSection: View {
             defer { busy = false }
             do { try await VoiceAPI.removeKey(provider: provider, token: token) } catch { failure = error.localizedDescription }
             await VoiceOffer.shared.refreshSaved(token: token)
+        }
+    }
+}
+
+/// A block of the Voice screen: its title, an optional tag, what it does, then what it offers.
+struct VoiceBlockSection<Content: View>: View {
+    let title: LocalizedStringKey
+    var tag: VoiceTag? = nil
+    let description: LocalizedStringKey
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Section {
+            content
+        } header: {
+            HStack(spacing: 6) {
+                Text(title)
+                if let tag { tag }
+            }
+        } footer: {
+            Text(description)
+        }
+        .listRowBackground(Theme.surface)
+    }
+}
+
+/// A short word on what an option costs or needs, never a number.
+struct VoiceTag: View {
+    let text: LocalizedStringKey
+    let tone: Color
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.medium))
+            .textCase(nil)
+            .foregroundStyle(tone)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(tone.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// What a block can use, one line each: the default that needs nothing, then each provider with
+/// whether the person's key pays for it or the account still needs connecting.
+struct VoiceOptionLines: View {
+    let standard: (name: LocalizedStringKey, tag: LocalizedStringKey)?
+    let providers: [String]
+    let keys: [VoiceKey]?
+
+    var body: some View {
+        if let standard {
+            LabeledContent { VoiceTag(text: standard.tag, tone: Theme.success) } label: { Text(standard.name) }
+        }
+        ForEach(providers, id: \.self) { provider in
+            LabeledContent {
+                if VoiceKey.works(provider, in: keys ?? []) {
+                    VoiceTag(text: "Paid to the provider, with your key", tone: Theme.muted)
+                } else {
+                    VoiceTag(text: "Needs connecting", tone: Theme.attention)
+                }
+            } label: {
+                Text(VoiceKey.names[provider] ?? provider)
+            }
+        }
+    }
+}
+
+/// "Used for: Dictation, Bot voice", or that nothing on this server uses the key yet.
+struct VoiceUsesLine: View {
+    let uses: [VoiceUse]
+
+    var body: some View {
+        if uses.isEmpty {
+            Text("Nothing on this server uses it yet.").foregroundStyle(.secondary)
+        } else {
+            Text("Used for: \(uses.map { String(localized: $0.title) }.joined(separator: ", "))").foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension VoiceUse {
+    var title: LocalizedStringResource {
+        switch self {
+        case .dictation: "Dictation"
+        case .botVoice: "Bot voice"
+        case .liveConversation: "Live conversation"
+        case .transcription: "Transcribe audio and video"
         }
     }
 }

@@ -5,12 +5,13 @@ import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
-import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 import { assertNotHeldChat } from './chat-held-message'
+import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
+import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
@@ -214,11 +215,12 @@ agent.post('/chat', async (c) => {
       requestId,
       streamId,
       userId,
-      nuphosToken: c.get('cliToken') ? c.get('authToken') : signNuphosToken(userId, 8 * 60 * 60),
       locale,
       currentUrl: header('X-Atlas-Url') ?? header('referer') ?? header('origin') ?? null,
       localToolsEnabled,
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
+      chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
+      uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
       kubeContext,
       canvasContext: c.req.header('X-Atlas-Canvas'),
       diagramId: c.req.header('X-Atlas-Diagram-Id')?.trim() || undefined,

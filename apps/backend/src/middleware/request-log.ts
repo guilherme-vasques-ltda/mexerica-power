@@ -1,11 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { responseErrorCode } from '@/lib/errors'
 import { trackInFlight } from '@/lib/event-loop-stall'
 import { logEvent } from '@/lib/observability'
+import { isSharedTaskPath } from '@/mexerica/shared-tasks/privacy'
 
 import type { MiddlewareHandler } from 'hono'
 
 export function requestLog(log: typeof logEvent = logEvent): MiddlewareHandler {
   return async (c, next) => {
+    if (isSharedTaskPath(c.req.path)) {
+      await next()
+
+      return
+    }
     const startedAt = Date.now()
     const served = trackInFlight(c.req.method, c.req.path)
 

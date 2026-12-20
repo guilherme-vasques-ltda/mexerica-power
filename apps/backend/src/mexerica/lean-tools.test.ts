@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 
+import { config } from '@/config'
 import { createTeamMemoryTools } from '@/lib/agent/memory-native/tools'
 import { createTodoTools } from '@/lib/agent/todos'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
-import { nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { nuphosToolsSurface, toolsHash } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
@@ -14,7 +15,9 @@ import { kubeconfigToolModule } from '@/lib/claude-code-preview/preview-tools/ku
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
 import { toolResult } from '@/lib/mcp/protocol'
 
-import { EAGER_TOOLS } from './lean-tools'
+import { BERGA_ALWAYS_LOADED } from './berga/always-loaded'
+import { leaderTools } from './berga/tools'
+import { EAGER_TOOLS, LEAN_TOOLS_EPOCH, isLeanRuntime, leanToolModules } from './lean-tools'
 
 import type {
   PreviewToolContext,
@@ -89,7 +92,7 @@ describe('lean tools on OpenCode', () => {
   test('leave every other runtime as it was', () => {
     const all = names(declared())
 
-    for (const runtime of [undefined, 'claude-code', 'codex', 'grok', 'hermes'])
+    for (const runtime of [undefined, 'claude-code', 'grok', 'hermes'])
       expect(names(declared(runtime))).toEqual(all)
     expect(names(declared('antigravity'))).toEqual([DISPATCH_TOOL])
   })
@@ -108,5 +111,181 @@ describe('lean tools on OpenCode', () => {
     expect(await dispatch({ tool: 'no_such_tool' })).toMatchObject({ isError: true })
     expect(typeof handlers.request_user_decision).toBe('function')
     expect(typeof handlers.todos).toBe('function')
+  })
+})
+
+const leader = [
+  'berga_overview',
+  'berga_delegate',
+  'berga_director_lessons',
+  'berga_director_settings',
+  'berga_propose_bot',
+  'berga_stop',
+  'berga_tower',
+  'mexerica_docs',
+]
+const bergaModules = () => [...modules(), ...leaderTools()]
+const bergaDeclared = (runtime?: string) =>
+  nuphosToolsSurface(toolModulesForRuntime(bergaModules(), runtime, true), runtime).toolDefinitions
+
+describe('lean tools for the Berga with full access (MEP-983)', () => {
+  test('on every runtime but Antigravity, only the eager and leader tools are declared in full', () => {
+    const all = names(nuphosToolsSurface(toolModulesForRuntime(bergaModules())).toolDefinitions)
+    const full = all.filter((name) => EAGER_TOOLS.has(name) || leader.includes(name))
+
+    expect(full).toEqual(expect.arrayContaining(leader))
+    for (const runtime of [undefined, 'claude-code', 'codex', 'opencode']) {
+      const lean = bergaDeclared(runtime)
+
+      expect(names(lean)).toEqual([...full, DISPATCH_TOOL])
+      expect([...full, ...enumOf(lean.at(-1))].sort(byName)).toEqual([...all].sort(byName))
+    }
+    expect(names(bergaDeclared('antigravity'))).toEqual([DISPATCH_TOOL])
+  })
+
+  test('the same definitions every time, and a deferred tool still runs', async () => {
+    expect(bergaDeclared('claude-code')).toEqual(bergaDeclared('claude-code'))
+    const handlers = mergeToolHandlers(
+      toolModulesForRuntime(bergaModules(), 'claude-code', true),
+      ctx,
+    )
+
+    expect(
+      await handlers[DISPATCH_TOOL]!({ tool: 'probe', arguments: { word: 'pong' } }),
+    ).toMatchObject({ structuredContent: { echoed: 'pong' } })
+    expect(typeof handlers.berga_delegate).toBe('function')
+  })
+})
+
+const upFront = (definitions: readonly unknown[]) =>
+  names(
+    definitions.filter(
+      (definition) =>
+        (definition as { _meta?: Record<string, unknown> })._meta?.['anthropic/alwaysLoad'],
+    ),
+  ).sort(byName)
+
+describe('Berga with full access loads its coordination tools up front (MEP-1020)', () => {
+  const previous = config.mexericaBergaAlwaysLoaded
+
+  afterEach(() => {
+    config.mexericaBergaAlwaysLoaded = previous
+  })
+
+  test('every name marked is one of its real coordination tools', () => {
+    const real = new Set(names(leaderTools().flatMap((module) => module.definitions)))
+
+    expect([...BERGA_ALWAYS_LOADED].filter((name) => !real.has(name))).toEqual([])
+  })
+
+  test('on by default: the coordination tools and the dispatcher, with the same tools to call', () => {
+    expect(previous).toBe(true)
+    const on = bergaDeclared('claude-code')
+
+    expect(upFront(on)).toEqual(
+      [...BERGA_ALWAYS_LOADED, DISPATCH_TOOL, 'request_user_decision', 'todos'].sort(byName),
+    )
+    config.mexericaBergaAlwaysLoaded = false
+    const off = bergaDeclared('claude-code')
+
+    expect(upFront(off)).toEqual(['request_user_decision', 'todos'])
+    expect(names(off)).toEqual(names(on))
+    expect(enumOf(off.at(-1))).toEqual(enumOf(on.at(-1)))
+  })
+
+  test('a Bot is never marked by it', () => {
+    expect(upFront(declared('claude-code'))).toEqual(['request_user_decision', 'todos'])
+    expect(upFront(declared('codex'))).toEqual(['request_user_decision', 'todos'])
+  })
+})
+
+const leanHash = (runtime: string | undefined, epoch?: number, codex?: boolean) =>
+  toolsHash(
+    nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch, codex), runtime)
+      .toolDefinitions,
+  )
+
+describe('lean tools on Codex', () => {
+  const codex = config.mexericaLeanToolsCodex
+
+  afterEach(() => {
+    config.mexericaLeanToolsCodex = codex
+  })
+
+  test('are on by default and declare what OpenCode declares', () => {
+    expect(codex).toBe(true)
+    expect(isLeanRuntime('codex')).toBe(true)
+    expect(declared('codex')).toEqual(declared('opencode'))
+    expect(leanHash('codex')).toBe(leanHash('opencode'))
+    expect(leanHash('codex')).not.toBe(toolsHash(declared()))
+  })
+
+  test('switched off, declare every tool exactly as before', () => {
+    config.mexericaLeanToolsCodex = false
+    const full = nuphosToolsSurface(modules(), 'codex')
+
+    expect(isLeanRuntime('codex')).toBe(false)
+    expect(
+      JSON.stringify(nuphosToolsSurface(toolModulesForRuntime(modules(), 'codex'), 'codex')),
+    ).toBe(JSON.stringify(full))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH, false)).toBe(toolsHash(full.toolDefinitions))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH + 1, false)).toBe(
+      leanHash('codex', LEAN_TOOLS_EPOCH, false),
+    )
+  })
+
+  test("never change OpenCode's surface or hash", () => {
+    const on = JSON.stringify(declared('opencode'))
+    const hash = leanHash('opencode')
+
+    config.mexericaLeanToolsCodex = false
+    expect(JSON.stringify(declared('opencode'))).toBe(on)
+    expect(leanHash('opencode')).toBe(hash)
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH, false)).toBe(hash)
+  })
+
+  test('log each dispatched call by tool name and step alone', async () => {
+    const lines: string[] = []
+    const log = spyOn(console, 'log').mockImplementation((line: unknown) => {
+      lines.push(String(line))
+    })
+
+    try {
+      const dispatch = mergeToolHandlers(toolModulesForRuntime(modules(), 'codex'), ctx)[
+        DISPATCH_TOOL
+      ]!
+
+      await dispatch({ query: 'secret query' })
+      await dispatch({ tool: 'probe' })
+      await dispatch({ tool: 'probe', arguments: { word: 'private-word' } })
+      await dispatch({ tool: 'private-name', arguments: {} })
+    } finally {
+      log.mockRestore()
+    }
+    const events = lines
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .filter((event) => event.event === 'mexerica.lean_tools.dispatched')
+      .map(({ ts: _ts, level: _level, event: _event, ...rest }) => rest)
+
+    expect(events).toEqual([
+      { runtime: 'codex', step: 'search', tool: 'unlisted' },
+      { runtime: 'codex', step: 'describe', tool: 'probe' },
+      { runtime: 'codex', step: 'run', tool: 'probe' },
+      { runtime: 'codex', step: 'run', tool: 'unlisted' },
+    ])
+    expect(lines.join('\n')).not.toMatch(/secret query|private-word|private-name/)
+  })
+})
+
+describe('the lean tools epoch', () => {
+  test('changes the tools hash of a lean runtime', () => {
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH + 1)).not.toBe(leanHash('opencode'))
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH)).toBe(leanHash('opencode'))
+    expect(leanHash('opencode')).toBe(toolsHash(declared('opencode')))
+  })
+  test("leaves every other runtime's hash as it was", () => {
+    for (const runtime of [undefined, 'claude-code', 'antigravity'])
+      expect(leanHash(runtime, LEAN_TOOLS_EPOCH + 1)).toBe(leanHash(runtime))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH + 1)).not.toBe(leanHash('codex'))
   })
 })

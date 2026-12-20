@@ -7,6 +7,8 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { TeamMembership } from '@/lib/identity/types'
 import { describe, expect, spyOn, test } from 'bun:test'
 
+import { COMPUTER_PAUSED } from '@/mexerica/computer-access/standing'
+
 import { createLocalCuaHandler, localCuaToolModule } from './local-cua'
 
 import type { LocalCuaDeps } from './local-cua'
@@ -90,6 +92,7 @@ function deps(overrides: Partial<LocalCuaDeps>): LocalCuaDeps {
     owner: async () => 'host-owner',
     standing: async () => true,
     grantConversation: async () => {},
+    stopMark: async () => undefined,
     connect: fakeDevice(() => {}).connect,
     approve: async () => true,
     publish: async () => {},
@@ -261,6 +264,46 @@ describe('local_cua', () => {
     expect(result.content).toEqual([{ type: 'text', text: 'false' }])
   })
 
+  test("the owner's own Bot skips the app card where the computer says so, and is asked otherwise (MEP-1241)", async () => {
+    const run = async (skip: boolean) => {
+      const asked: string[] = []
+      const seen: unknown[] = []
+      const device = fakeDevice((message, socket) => {
+        if (message.t === 'call')
+          socket.emit('message', { t: 'elicit', id: 'e1', message: 'Allow Finder?', meta: {} })
+        if (message.t === 'elicit-reply')
+          socket.emit('message', { t: 'result', result: { content: [] } })
+      })
+
+      await createLocalCuaHandler(
+        ctx,
+        deps({
+          connect: device.connect,
+          skipAppCard: async (_ctx, owner, deviceId) => {
+            seen.push([owner, deviceId])
+
+            return skip
+          },
+          approve: async (_ctx, request) => {
+            asked.push(request.message)
+
+            return false
+          },
+        }),
+      )({ code: 'let app = await cua.getApp("Finder")' })
+
+      return { asked, seen, reply: device.sockets[0]?.sent[1] }
+    }
+    const skipped = await run(true)
+    const kept = await run(false)
+
+    expect(skipped.asked).toEqual([])
+    expect(skipped.seen).toEqual([['host-owner', 'mac']])
+    expect(skipped.reply).toEqual({ t: 'elicit-reply', id: 'e1', accept: true })
+    expect(kept.asked).toEqual(['Allow Finder?'])
+    expect(kept.reply).toEqual({ t: 'elicit-reply', id: 'e1', accept: false })
+  })
+
   test('a shared turn still refuses a device whose conversation authority was revoked', async () => {
     const device = fakeDevice(() => {})
     const result = await createLocalCuaHandler(
@@ -402,6 +445,145 @@ describe('local_cua', () => {
     })
   })
 
+  test('a call carries the cut mark read before the card, and a remembered yes is checked against it (MEP-1077)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+    const seen: unknown[] = []
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async (owner, deviceId, kind) => {
+          seen.push(['read', owner, deviceId, kind])
+
+          return 'mark-1'
+        },
+        standing: async (_ctx, _device, _kind, stopMark) => {
+          seen.push(['standing', stopMark])
+
+          return false
+        },
+        card: async () => {
+          seen.push(['card'])
+
+          return true
+        },
+        grantConversation: async (_ctx, _device, _kind, stopMark) => {
+          seen.push(['grant', stopMark])
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(seen).toEqual([
+      ['read', 'host-owner', 'mac', 'apps'],
+      ['standing', 'mark-1'],
+      ['card'],
+      ['grant', 'mark-1'],
+    ])
+    expect(device.sockets[0]?.sent[0]).toMatchObject({
+      computerAccess: 'apps',
+      approvedInChat: true,
+      stopMark: 'mark-1',
+    })
+  })
+
+  test('an app from before cut marks gets the call as before (MEP-1077)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({ connect: device.connect, stopMark: async () => undefined }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(device.sockets[0]?.sent[0]).toMatchObject({ computerAccess: 'apps' })
+    expect(device.sockets[0]?.sent[0]).not.toHaveProperty('stopMark')
+  })
+
+  test('a cut mark that cannot be confirmed shows no card and sends nothing (MEP-1077)', async () => {
+    for (const stopMark of [
+      async () => null,
+      async () => {
+        throw new Error('presence unavailable')
+      },
+    ]) {
+      const device = fakeDevice(() => {})
+      const asked: string[] = []
+      const result = await createLocalCuaHandler(
+        ctx,
+        deps({
+          connect: device.connect,
+          stopMark,
+          standing: async () => false,
+          card: async (args) => {
+            asked.push(args.label)
+
+            return true
+          },
+        }),
+      )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.content)).toContain('Could not confirm')
+      expect(asked).toEqual([])
+      expect(device.sockets[0]?.sent).toEqual([])
+    }
+  })
+
+  test('a paused computer shows no card and sends nothing (MEP-1077)', async () => {
+    const device = fakeDevice(() => {})
+    const asked: string[] = []
+    const result = await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async () => COMPUTER_PAUSED,
+        standing: async () => false,
+        card: async (args) => {
+          asked.push(args.label)
+
+          return true
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('paused computer use')
+    expect(asked).toEqual([])
+    expect(device.sockets[0]?.sent).toEqual([])
+  })
+
+  test('a stop while the card is open leaves the yes and the call on the old mark (MEP-1077)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+    let mark = 'before-stop'
+    const remembered: unknown[] = []
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async () => mark,
+        standing: async () => false,
+        card: async () => {
+          mark = 'after-stop'
+
+          return true
+        },
+        grantConversation: async (_ctx, _device, _kind, stopMark) => {
+          remembered.push(stopMark)
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(remembered).toEqual(['before-stop'])
+    expect(device.sockets[0]?.sent[0]).toMatchObject({ stopMark: 'before-stop' })
+  })
+
   test('the stream routes to the transport owner and carries the actor separately', async () => {
     const seen: string[] = []
     const device = fakeDevice((message, socket) => {
@@ -441,7 +623,17 @@ describe('approval on a runtime that does not ask', () => {
     expect(result.isError).toBe(true)
   })
 
-  test.each([['claude-code'], ['codex'], ['antigravity'], [undefined]])(
+  test('an automatic Codex turn in Auto mode does not use Computer Use', async () => {
+    const run = { ...automatic, agentRuntime: 'codex' }
+    const result = await localCuaToolModule.handlers(run).local_cua!({ tool: 'list_apps' })
+
+    expect((result.content[0] as { text: string }).text).toStartWith(
+      'Not run: Screen control needs approval',
+    )
+    expect(result.isError).toBe(true)
+  })
+
+  test.each([['claude-code'], ['antigravity'], [undefined]])(
     'runs local_cua as before on %p, whose own request already reaches the permission bridge',
     async (agentRuntime) => {
       const run = { ...automatic, agentRuntime }

@@ -27,6 +27,8 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
   [/./, /^\/agent\/conversations\/[^/]+\/mcp-(elicitations|prompts)(\/|$)/],
   // Probing a team MCP server during setup can decrypt stored headers; requires an interactive sign-in (MEP-885).
   [/^POST$/, /^\/teams\/[^/]+\/mcp-servers\/probe\/?$/],
+  // A person's own calendars, reads included: Bots reach them only through their 1:1 tools (MEP-1073).
+  [/./, /^\/teams\/[^/]+\/google-calendar(\/|$)/],
 ]
 
 /**
@@ -69,7 +71,7 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   // or overwrite what only the person's devices can open. Reading returns ciphertext only.
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
   // Typed Vault entries are the person's alone, reads included (MEP-561).
-  [/./, /^\/mexerica-vault\/(entries|files)(\/|$)/],
+  [/./, /^\/mexerica-vault\/(entries|files|password)(\/|$)/],
   // Recent session history belongs to the signed-in person, never to bots or runs (MEP-886).
   [/./, /^\/agent\/session-recents(\/|$)/],
 ]

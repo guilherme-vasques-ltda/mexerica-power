@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -51,6 +52,19 @@ pub struct JsonRpcMessage {
     pub result: Option<Value>,
     pub error: Option<JsonRpcError>,
     pub params: Option<Value>,
+    /// RAII token tracking an active `session/request_permission` approval for
+    /// this message. Dropping the message (whether handled, rejected, cancelled,
+    /// or evicted unread from a dropped channel) releases the approval count.
+    #[serde(skip)]
+    pub(crate) approval_token: Option<crate::acp::connection::PendingApprovalToken>,
+}
+
+impl JsonRpcMessage {
+    pub(crate) fn release_approval_token(&mut self) {
+        if let Some(token) = self.approval_token.take() {
+            token.release();
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

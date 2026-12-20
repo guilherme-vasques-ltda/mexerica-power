@@ -12,6 +12,7 @@ import { useRuntimeLogin } from './useRuntimeLogin'
 import type { SignInMethod } from './ApiKeyEntry'
 import type { RuntimeLogin } from './useRuntimeLogin'
 import type { RuntimeInstance } from '../../types/runtime'
+import type { ComponentProps, ComponentType } from 'react'
 
 /** A sign-in's footer actions, for this dialog and for a flow that signs in as a step. */
 export function RuntimeLoginActions({
@@ -48,6 +49,7 @@ export function RuntimeLoginDialog({
   apiKey,
   signedIn,
   onClose,
+  frame: Frame = Modal,
 }: {
   teamId: string
   instance: RuntimeInstance
@@ -59,6 +61,8 @@ export function RuntimeLoginDialog({
   signedIn?: boolean
   /** `connected` is true when the sign-in succeeded. */
   onClose: (connected: boolean) => void
+  /** Shows it in place of the dialog, as on a page of its own. */
+  frame?: ComponentType<ComponentProps<typeof Modal>>
 }) {
   const account = agentProvider(instance.provider).account
   const [current, setCurrent] = useState<SignInMethod | undefined>(() => {
@@ -100,7 +104,7 @@ export function RuntimeLoginDialog({
   }
 
   return (
-    <Modal
+    <Frame
       open
       onClose={() => void close()}
       title={t('Sign in with {account}', { account })}
@@ -135,6 +139,6 @@ export function RuntimeLoginDialog({
           }}
         />
       </div>
-    </Modal>
+    </Frame>
   )
 }

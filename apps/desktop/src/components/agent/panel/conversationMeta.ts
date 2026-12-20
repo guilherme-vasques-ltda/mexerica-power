@@ -1,4 +1,5 @@
 import { t } from '../../../i18n/index.ts'
+import { removedPersonName } from '../../../mexerica/removed-person/removedPerson.ts'
 
 import type { AgentConversation } from '../../../api'
 
@@ -41,5 +42,7 @@ export function formatHistoryTime(value: string): string {
 }
 
 export function conversationOwnerName(conversation: AgentConversation): string {
+  if (conversation.owner?.removed) return removedPersonName()
+
   return conversation.owner?.name || conversation.owner?.email || t('User')
 }

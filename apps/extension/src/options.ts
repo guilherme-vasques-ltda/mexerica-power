@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MexericaClient } from './api/mexerica-client'
 import { mountMexericaAuthView } from './shared/auth-view'
-import { currentLocale, setLocale, t } from './shared/i18n'
+import { currentLocale, LOCALE_OPTIONS, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
 import { normalizeServerUrl, STATUS_PORT_NAME } from './shared/protocol'
 import {
@@ -12,6 +12,7 @@ import {
   saveAuth,
   saveSettings,
 } from './shared/storage'
+import { DEFAULT_X_HANDLES_SETTING } from './shared/x-mentions'
 
 import type { BackgroundMode, DiagnosticsSnapshot, DriverMode } from './shared/protocol'
 import type { LanguagePref, StoredAuth, ThemePref } from './shared/storage'
@@ -271,11 +272,7 @@ async function render(): Promise<void> {
   const langSel = document.createElement('select')
 
   langSel.className = 'opts-select'
-  for (const [val, label] of [
-    ['auto', 'Auto'],
-    ['pt-BR', 'Português (Brasil)'],
-    ['en', 'English'],
-  ] as const) {
+  for (const [val, label] of [['auto', 'Auto'], ...LOCALE_OPTIONS] as const) {
     const opt = document.createElement('option')
 
     opt.value = val
@@ -398,14 +395,16 @@ async function render(): Promise<void> {
   xHandlesInput.type = 'text'
   xHandlesInput.className = 'mx-input mx-input-sm'
   xHandlesInput.placeholder = t('xMentionsHandlesHint')
-  xHandlesInput.value = settings.xMentionsHandles || 'mexerica, mexericaapp'
+  xHandlesInput.value = settings.xMentionsHandles || DEFAULT_X_HANDLES_SETTING
   const xHandlesSave = document.createElement('button')
 
   xHandlesSave.type = 'button'
   xHandlesSave.className = 'mx-btn mx-btn-secondary mx-btn-sm'
   xHandlesSave.textContent = t('save')
   xHandlesSave.addEventListener('click', async () => {
-    await saveSettings({ xMentionsHandles: xHandlesInput.value.trim() || 'mexerica, mexericaapp' })
+    await saveSettings({
+      xMentionsHandles: xHandlesInput.value.trim() || DEFAULT_X_HANDLES_SETTING,
+    })
     flashSaved()
   })
   xHandlesRow.append(xHandlesInput, xHandlesSave)
@@ -492,7 +491,74 @@ async function render(): Promise<void> {
     })()
   }
 
-  xSection.append(xTitle, xSwitchRow, xHandlesField, xBotField)
+  const xLinkField = document.createElement('div')
+
+  xLinkField.className = 'opts-field'
+  const xLinkLbl = document.createElement('label')
+
+  xLinkLbl.className = 'mx-field-label'
+  xLinkLbl.textContent = t('xLinkLabel')
+  const xLinkDesc = document.createElement('span')
+
+  xLinkDesc.className = 'opts-switch-desc'
+  xLinkDesc.textContent = t('xLinkDesc')
+  const xLinkRow = document.createElement('div')
+
+  xLinkRow.className = 'opts-server-row'
+  const xLinkStatus = document.createElement('span')
+
+  xLinkStatus.className = 'opts-switch-desc'
+  const xLinkBtn = document.createElement('button')
+
+  xLinkBtn.type = 'button'
+  xLinkBtn.className = 'mx-btn mx-btn-secondary mx-btn-sm'
+  xLinkBtn.hidden = true
+  xLinkRow.append(xLinkStatus, xLinkBtn)
+  xLinkField.append(xLinkLbl, xLinkDesc, xLinkRow)
+
+  if (auth) {
+    const api = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
+    let linked = false
+    const showLink = async () => {
+      try {
+        if (!(await api.xBotAcksAvailable())) {
+          xLinkStatus.textContent = t('xLinkUnavailable')
+          xLinkBtn.hidden = true
+
+          return
+        }
+        const link = await api.xAccountLink()
+
+        linked = link.linked
+        xLinkStatus.textContent =
+          link.linked && link.username
+            ? t('xLinkLinked', { username: link.username })
+            : t('xLinkNone')
+        xLinkBtn.textContent = link.linked ? t('xLinkDisconnect') : t('xLinkConnect')
+        xLinkBtn.hidden = false
+      } catch {
+        xLinkStatus.textContent = t('xLinkUnavailable')
+        xLinkBtn.hidden = true
+      }
+    }
+
+    xLinkBtn.addEventListener('click', async () => {
+      try {
+        if (linked) {
+          await api.unlinkXAccount()
+          await showLink()
+        } else {
+          await chrome.tabs.create({ url: await api.startXAccountLink() })
+        }
+      } catch {
+        await showLink()
+      }
+    })
+    window.addEventListener('focus', () => void showLink())
+    void showLink()
+  }
+
+  xSection.append(xTitle, xSwitchRow, xHandlesField, xBotField, xLinkField)
   shell.appendChild(xSection)
 
   // Tucked-away Self-host Server disclosure (hidden unless expanded)

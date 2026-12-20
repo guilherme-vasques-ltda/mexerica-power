@@ -1,11 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the machine RAM meter adds its lines */
 import clsx from 'clsx'
 import { useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
+import { withEngine } from '../../../mexerica/chat/chatEngine'
+import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
+import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
+import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
+import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
+import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
+import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
@@ -42,6 +53,7 @@ export function Composer({
   variant = 'compact',
   newChat = false,
   onSend,
+  onSendFirstQueued,
   outbox,
   onStop,
   canStop,
@@ -63,6 +75,9 @@ export function Composer({
   sidebar = false,
   dropRegisterRef,
   draftKey,
+  conversationLabel,
+  voiceVisible,
+  onOpenConversation,
   onImportSession,
   mentionScope,
   placeholder,
@@ -76,6 +91,8 @@ export function Composer({
   variant?: 'compact' | 'hero'
   newChat?: boolean // a new chat fixes an unusable agent by picking another
   onSend: ComposerSend
+  /** Sends the first eligible queued message when Cmd/Ctrl+Enter is pressed on an empty composer. */
+  onSendFirstQueued?: () => void
   outbox?: OfflineComposer
   onStop: () => void
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
@@ -105,6 +122,9 @@ export function Composer({
   dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
   /** Where this composer's unsent text is kept; see composerDraftKey. */
   draftKey?: string
+  conversationLabel?: string
+  voiceVisible?: boolean
+  onOpenConversation?: () => void
   /** Continue a local Claude Code / Codex session on the selected agent. Only
    *  the new-conversation composer has one; elsewhere the session list keeps
    *  attaching the log as a file. */
@@ -130,14 +150,14 @@ export function Composer({
   const hero = variant === 'hero'
   const agentSendBlock = runtimeControlSendBlock(runtimeControl)
   const steersOnSend = useSteersOnSend(runtimeState)
+  const canSendNow = runtimeAllows(runtimeState, 'steer') && !runtimeAllows(runtimeState, 'reply')
+  const hasNextPending = useHasNextPendingConversation()
   const ownAgentMenu = useState(false)
   const [agentMenuOpen, setAgentMenuOpen] = agentMenu ?? ownAgentMenu
   const switchAgent =
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
       ? () => setAgentMenuOpen(true)
       : undefined
-  const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock) || modelControl.saving || outbox?.isOffline === true
   const state = useComposerState({
     hero,
     readOnly,
@@ -147,6 +167,19 @@ export function Composer({
     promptSuggestion,
     placeholder,
   })
+  const { filePaths, isEmpty } = state
+  const { machine, memoryHold, pressureHandoff } = useMachineNotices({
+    runtimeControl,
+    newChat,
+    readOnly,
+    hasUnsyncedLocalFiles: filePaths.length > 0,
+    submit: () => actions.submit(),
+    chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
+  })
+  const sendBlocked =
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    modelControl.saving ||
+    outbox?.isOffline === true
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
@@ -167,32 +200,43 @@ export function Composer({
       readOnly,
     },
   )
+  const activeDraftKey = readOnly ? undefined : draftKey
+  const citations = useDraftCitations(activeDraftKey)
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
-    draftKey: readOnly ? undefined : draftKey,
+    draftKey: activeDraftKey,
     sendBlocked,
+    canSendNow,
+    hasNextPending,
     readOnly,
     streaming,
+    composeOutgoing:
+      citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
+    onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
+    onSendFirstQueued,
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
     recall,
   })
-  const { filePaths, isEmpty } = state
+  const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
   const picker = modelSession ? modelControl : newConversationModelControl
-  const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
+  const sendDisabled = sendBlocked || !hasPayload || readOnly
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
       <div className="relative w-full">
         {queued}
+        {memoryHold.notice}
+        {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
-            {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
+            {...{ outbox, actions, filePaths, control: runtimeControl }}
+            isEmpty={isEmpty && citations.length === 0}
             waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
           />
         )}
@@ -203,7 +247,7 @@ export function Composer({
         <div
           className={clsx(
             'relative surface-raised composer-surface bg-composer',
-            hero ? 'rounded-[18px] py-2.5 pl-4 pr-2.5' : 'py-2 pl-3 pr-2',
+            hero ? 'rounded-[18px] px-3 pb-2.5 pt-3.5' : 'px-2.5 pb-2 pt-3',
             !hero && (sidebar ? 'rounded-lg [corner-shape:round]' : 'rounded-[14px]'),
           )}
         >
@@ -211,6 +255,8 @@ export function Composer({
           {mentions.ui}
           {slash.ui}
           {sources.dialog}
+          {!readOnly && <CitationChipsList draftKey={activeDraftKey} citations={citations} />}
+          {actions.secretChips}
           {filePaths.length > 0 && (
             <AttachmentChips
               filePaths={filePaths}
@@ -219,29 +265,32 @@ export function Composer({
               deferredPreviewPaths={state.deferredPreviewPaths}
               onPreview={(path) => state.allowAttachmentPreviews([path])}
               onRemove={state.removeAttachment}
+              onReplaceImage={state.replaceImageAttachment}
             />
           )}
-          <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
-            {readOnly ? (
-              <ReadOnlyConversationNotice
-                activitySource={activitySource}
-                slackThread={slackThread}
-                action={readOnlyNotice?.action}
-                secondary={readOnlyNotice?.secondary}
-              />
-            ) : (
-              <ComposerEditor
-                hero={hero}
-                streaming={streaming}
-                hasEditorContent={state.hasEditorContent}
-                canCompleteSuggestion={state.canCompleteSuggestion}
-                displayedPlaceholder={state.displayedPlaceholder}
-                placeholderRef={state.placeholderRef}
-                editorRef={state.ref}
-                {...editorEvents(state, mentions, slash, actions)}
-              />
-            )}
-            <div className="ml-auto flex shrink-0 items-center gap-1">
+          <ComposerCard
+            editor={
+              readOnly ? (
+                <ReadOnlyConversationNotice
+                  activitySource={activitySource}
+                  slackThread={slackThread}
+                  action={readOnlyNotice?.action}
+                  secondary={readOnlyNotice?.secondary}
+                />
+              ) : (
+                <ComposerEditor
+                  hero={hero}
+                  streaming={streaming}
+                  hasEditorContent={state.hasEditorContent}
+                  canCompleteSuggestion={state.canCompleteSuggestion}
+                  displayedPlaceholder={state.displayedPlaceholder}
+                  placeholderRef={state.placeholderRef}
+                  editorRef={state.ref}
+                  {...editorEvents(state, mentions, slash, actions)}
+                />
+              )
+            }
+            attach={
               <ComposerAttachmentMenu
                 extraItems={sources.items}
                 open={state.attachmentMenuOpen}
@@ -255,43 +304,72 @@ export function Composer({
                 onSelectAttachment={actions.selectAttachment}
                 onSelectFolderAttachment={actions.selectFolderAttachment}
               />
+            }
+            tools={
+              <>
+                {picker && (
+                  <ModelSelector
+                    control={withEngine(picker, runtimeControl, setAgentMenuOpen)}
+                    provider={runtimeControl?.value?.provider}
+                    disabled={readOnly}
+                    inComposer
+                  />
+                )}
+                {runtimeControl && (
+                  <ComposerPlan
+                    {...{ control: runtimeControl, picker, open: agentMenuOpen }}
+                    onOpen={() => setAgentMenuOpen(true)}
+                  />
+                )}
+                <ComposerSecondaryControls
+                  {...{ credentialSelector, bypassControl, runtimeControl }}
+                  agentMenuOpen={agentMenuOpen}
+                  setAgentMenuOpen={setAgentMenuOpen}
+                />
+                <MachineRamStatus {...machine} />
+                {modelSession && !readOnly && (
+                  <ComposerContext {...{ runtimeState, modelControl }} />
+                )}
+              </>
+            }
+            send={
               <ComposerSendControls
                 runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
+                canSendNow={canSendNow}
                 {...{ executing, hero, readOnly, slackThread }}
-                hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
+                hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
-                sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
+                sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
+                onSendNow={actions.submitNow}
                 onQueue={() => actions.submit('queue')}
                 onStop={onStop}
-                voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
+                voice={{
+                  editor: state.ref,
+                  teamId: mentionScope?.teamId,
+                  draftKey: readOnly ? undefined : draftKey,
+                  conversationLabel,
+                  visible: voiceVisible,
+                  onOpenConversation,
+                  supportsNativeAudio: modelSupportsNativeAudio(picker?.data),
+                  onAttachFile: (path) =>
+                    state.setFilePaths((prev) => (prev.includes(path) ? prev : [...prev, path])),
+                }}
+                quickSend={
+                  <QuickSendKeycaps
+                    canSendNow={canSendNow}
+                    hasNextPending={hasNextPending}
+                    sendDisabled={sendDisabled}
+                    hasPayload={!(isEmpty && filePaths.length === 0)}
+                    onSendNow={actions.submitNow}
+                    onSendAndNext={actions.submitAndNext}
+                  />
+                }
               />
-            </div>
-          </div>
-        </div>
-        <div className="@container flex min-w-0 items-center gap-1 px-1 pt-1 text-xs text-secondary empty:hidden">
-          {picker && (
-            <ModelSelector
-              control={picker}
-              provider={runtimeControl?.value?.provider}
-              disabled={readOnly}
-              inComposer
-            />
-          )}
-          {runtimeControl && (
-            <ComposerPlan
-              {...{ control: runtimeControl, picker, open: agentMenuOpen }}
-              onOpen={() => setAgentMenuOpen(true)}
-            />
-          )}
-          <ComposerSecondaryControls
-            {...{ credentialSelector, bypassControl, runtimeControl }}
-            agentMenuOpen={agentMenuOpen}
-            setAgentMenuOpen={setAgentMenuOpen}
+            }
           />
-          {modelSession && !readOnly && <ComposerContext {...{ runtimeState, modelControl }} />}
         </div>
         {actions.secretDialog}
       </div>

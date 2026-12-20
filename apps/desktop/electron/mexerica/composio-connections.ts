@@ -1,4 +1,3 @@
-import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
 import {
   catalogProject,
   catalogSlug,
@@ -9,6 +8,7 @@ import {
 import { parseAtlasError } from '../../src/api/errors.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { appCallbackUrl } from './app-callback.ts'
 import { readCatalogCapabilities, teamPath } from './composio-catalog-reads.ts'
 
 import type { SignedIn } from '../account-request.ts'
@@ -175,9 +175,7 @@ export function removeCatalogConnection(teamId: string, id: string): Promise<voi
 }
 
 function parse(rawUrl: string): URL | null {
-  const url = URL.parse(rawUrl)
-
-  return url?.protocol === publicProtocol && url.hostname === HOST ? url : null
+  return appCallbackUrl(rawUrl, HOST)
 }
 
 export function isCatalogConnectionUrl(rawUrl: string): boolean {

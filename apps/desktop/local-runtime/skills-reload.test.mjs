@@ -170,7 +170,7 @@ test('retries a busy reload after a turn until it is served', async () => {
   assert.equal(plugin.revision, 'r2')
 })
 
-test('the Claude adapter re-syncs the skills after every turn, as well as before it', () => {
+test('the Claude adapter re-syncs skills before and after ordinary turns, but never for voice', () => {
   const source = [
     "      args: ['/opt/nuphos-runtime/mcp-http-bridge.mjs', server.url],",
     "      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",
@@ -193,10 +193,10 @@ test('the Claude adapter re-syncs the skills after every turn, as well as before
     assert.match(patched, new RegExp(`async function ${helper}\\(`, 'u'))
   assert.match(
     patched,
-    /return await this\.nuphos_promptTurn\(params\);\n\s+\} finally \{\n\s+void globalThis\.nuphosRefreshSkills\?\.\(this, params, true\);/u,
+    /return await this\.nuphos_promptTurn\(params\);\n\s+\} finally \{\n\s+if \(!globalThis\.mexericaVoiceTurnSessions\?\.has\(params\.sessionId\)\) void globalThis\.nuphosRefreshSkills\?\.\(this, params, true\);/u,
   )
   assert.match(
     patched,
-    /async nuphos_promptTurn\(params\) \{\n\s+await globalThis\.nuphosRefreshSkills\?\.\(this, params\);\n\s+return run\(params\)/u,
+    /async nuphos_promptTurn\(params\) \{\n\s+if \(!globalThis\.mexericaVoiceTurnSessions\?\.has\(params\.sessionId\)\) await globalThis\.nuphosRefreshSkills\?\.\(this, params\);\n\s+return run\(params\)/u,
   )
 })

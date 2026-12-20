@@ -42,6 +42,7 @@ test('the attention list keeps contract fields only and drops what cannot be sho
         at: 'x',
         extra: 1,
       },
+      { key: 'step:r1:1', kind: 'step_blocked', title: 'Bloqueada', at: 'x' },
       { key: 'routine:t1:2', kind: 'routine_paused', title: 'Resumo', reasonCode: 'bogus' },
       { key: 'no-kind', title: 'x' },
       { kind: 'task_failed', title: 'no key' },
@@ -59,6 +60,7 @@ test('the attention list keeps contract fields only and drops what cannot be sho
       sessionId: 's1',
       at: 'x',
     },
+    { key: 'step:r1:1', kind: 'step_blocked', title: 'Bloqueada', at: 'x' },
     { key: 'routine:t1:2', kind: 'routine_paused', title: 'Resumo', at: '' },
   ])
   assert.throws(() => parseAttention(null))
@@ -71,7 +73,12 @@ test('an item names its case, its button and, when the app knows the reason, say
     'Automation paused: Resumo',
   )
   assert.equal(attentionOpenLabel('task_failed'), 'Open task')
+  assert.equal(attentionOpenLabel('step_blocked'), 'Open task')
   assert.equal(attentionOpenLabel('routine_paused'), 'Open automation')
+  assert.equal(
+    attentionHeadline(item('c', { kind: 'step_blocked', title: 'Conferir' })),
+    'Step blocked: Conferir',
+  )
   assert.equal(attentionDetail({ detail: 'Server text' }), 'Server text')
   assert.equal(
     attentionDetail({ detail: 'Server text', reasonCode: 'stalled_after_retry' }),

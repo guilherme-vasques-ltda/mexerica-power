@@ -201,6 +201,8 @@ export type PromptSessionContext = {
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
   computerWaitDelivery?: { id: string; expiresAtMs: number }
+  /** Stable execution id (`activeTurnKey`) bound on OpenAB for execution-bound steering (MEP-900). */
+  executionId?: string
   /** Mexerica: registers the active turn's watchdog while `session/prompt` runs. */
   onWatchdog?: (watchdog: TurnWatchdog) => () => void
 }
@@ -215,6 +217,7 @@ export function promptMeta(
     ...(acknowledge ? { 'ai.nuphos/acknowledgePrompt': true } : {}),
     ...(context
       ? {
+          ...(context.executionId ? { 'ai.mexerica/executionId': context.executionId } : {}),
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
           ...(context.computerWaitDelivery
             ? {

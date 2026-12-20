@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">অডিও এবং ভিডিও প্রতিলিপি</string>
+    <string name="mexerica_transcription_usage">এই মাসে %2$s-এর %1$s ব্যবহার করা হয়েছে</string>
+    <string name="mexerica_translation_usage">অনুবাদ: %2$s অক্ষরের %1$s</string>
+    <string name="mexerica_translation_quota_exceeded">আপনি এই মাসের অনুবাদ অক্ষর ব্যবহার করেছেন।</string>
+    <string name="mexerica_transcription_quota_exceeded">এই মাসে %1$s ফ্রি ট্রান্সক্রিপশন ব্যবহার করেছেন। নিজের কী ব্যবহার করুন।</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">%1$s ফ্রি ট্রান্সক্রিপশন ব্যবহার করেছেন। নিজের কী ব্যবহার করুন বা আরও কিনুন।</string>
+    <string name="mexerica_transcription_key_title">আপনার ট্রান্সক্রিপশন কী</string>
+    <string name="mexerica_transcription_key_privacy">Mamute অডিও এবং টেক্সট 7 দিনের জন্য রাখে এবং তারপর সেগুলি নিজেই মুছে দেয়; তারা তাড়াতাড়ি মুছে ফেলা যাবে না.</string>
+    <string name="mexerica_transcription_key_unreachable">ট্রান্সক্রিপশন প্রদানকারীর কাছে পৌঁছানো যায়নি। আবার চেষ্টা করুন</string>
+    <string name="mexerica_transcription_hours">%1$d h</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d মিনিট</string>
+    <string name="mexerica_transcription_minutes">%1$d মিনিট</string>
+    <string name="mexerica_transcription_usage_failed">এই মাসের ব্যবহার লোড করা যায়নি।</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">এই মাসে %1$s ফ্রি ট্রান্সক্রিপশন ব্যবহার করেছেন।</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">%1$s ফ্রি ট্রান্সক্রিপশন ব্যবহার করেছেন। আরও কিনুন।</string>
+    <string name="mexerica_transcription_key_off">নিজস্ব কী দিয়ে ট্রান্সক্রিপশন বন্ধ। তবে আপনি কী সরাতে পারেন।</string>
+</resources>

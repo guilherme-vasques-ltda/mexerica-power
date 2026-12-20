@@ -6,10 +6,11 @@ import yaml from 'js-yaml'
 import { checkedConfigPath, CLI_CONFIG_PATH } from '../../cli-config-path.ts'
 import { signIns } from '../../mexerica/unnamed-sign-in.ts'
 
-import { LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
+import { LOCAL_AGENT_PROVIDERS, probeFailure } from './agent-cli.ts'
 import { LOCAL_AGENT_NAMES as NAMES } from './providers.ts'
 
-import type { LocalRuntimeState } from './controller-types.ts'
+import type { LocalAgentProvider } from './agent-cli.ts'
+import type { LocalAgentState, LocalRuntimeState } from './controller-types.ts'
 import type { SignInFile } from '../../mexerica/unnamed-sign-in.ts'
 
 /**
@@ -93,4 +94,25 @@ export function formatRuntimeSummary(agents: LocalRuntimeState['agents']): strin
       return `  ${NAMES[provider]}: ${detail}`
     })
     .join('\n')
+}
+
+const needsRecheck = ({ available, adopted, online, cli }: LocalAgentState) =>
+  (online && cli?.installed === true && !cli.loggedIn) ||
+  (available && adopted && Boolean(probeFailure(cli)))
+
+/**
+ * Providers and instances `nuphos agent` re-probes periodically: signed-out installed CLIs
+ * (waiting for a terminal login) and probe failures such as an outdated CLI (waiting for an
+ * upgrade), never CLIs that are simply absent from this host.
+ */
+export function watchRefreshTargets(state: Pick<LocalRuntimeState, 'agents' | 'instances'>): {
+  providers: LocalAgentProvider[]
+  instanceIds: string[]
+} {
+  const providers = LOCAL_AGENT_PROVIDERS.filter((p) => needsRecheck(state.agents[p]))
+  const instanceIds = (state.instances ?? [])
+    .filter(needsRecheck)
+    .map(({ instanceId }) => instanceId)
+
+  return { providers, instanceIds }
 }

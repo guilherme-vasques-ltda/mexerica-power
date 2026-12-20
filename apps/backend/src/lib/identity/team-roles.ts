@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId as MongoObjectId } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { getTeamMembers } from '@/lib/identity/teams'
+import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 
 import type { NuphosTeamMember, NuphosTeamRole } from '@/lib/identity/types'
 
@@ -64,27 +67,39 @@ export async function updateTeamMemberRole(
     return { kind: 'last_admin' }
   }
 
-  const result = await teams().updateOne(
-    {
-      _id: teamObjectId,
-      deletedAt: { $exists: false },
-      ownerID: { $ne: userObjectId },
-      members: {
-        $elemMatch: {
-          userId: userObjectId,
-          deletedAt: { $exists: false },
+  let changed = false
+
+  await withTransaction(async (session) => {
+    const at = new Date()
+    const result = await teams().updateOne(
+      {
+        _id: teamObjectId,
+        deletedAt: { $exists: false },
+        ownerID: { $ne: userObjectId },
+        members: {
+          $elemMatch: {
+            userId: userObjectId,
+            joinedAt: target.joinedAt,
+            role: target.role,
+            deletedAt: { $exists: false },
+          },
         },
       },
-    },
-    {
-      $set: {
-        'members.$.role': role,
-        updatedAt: new Date(),
+      {
+        $set: {
+          'members.$.role': role,
+          updatedAt: at,
+        },
       },
-    },
-  )
+      { session },
+    )
 
-  if (result.modifiedCount === 0) return { kind: 'member_not_found' }
+    changed = result.modifiedCount > 0
+    if (changed && role === 'VIEWER')
+      await revokeSharedTaskMembership(teamObjectId, target, at, session)
+  })
+
+  if (!changed) return { kind: 'member_not_found' }
   const [member] = await getTeamMembers(teamId).then((members) =>
     members.filter((item) => item.id === userId),
   )

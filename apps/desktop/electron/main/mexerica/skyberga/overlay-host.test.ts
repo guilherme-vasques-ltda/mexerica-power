@@ -177,7 +177,7 @@ function clickRunner(f: ReturnType<typeof fixture>) {
         displayId: target.displayId,
         scale: target.scale,
         appName: 'Fixture',
-        windowTitle: 'Fixture',
+        windowTitle: 'PayPal Checkout',
         nodes: [
           {
             index: 0,
@@ -605,6 +605,52 @@ test('native annotations keep absolute deadlines across replay and an offset hel
     const native = f.sent.filter((value) => value.op === 'annotations').at(-1)
 
     assert.deepEqual(native?.annotations, [])
+  } finally {
+    f.close()
+  }
+})
+
+test('overlay host sends ink batches, confirms inkAck and clears ink on clearInk and hide', async () => {
+  const f = fixture()
+
+  try {
+    f.ready()
+    const drawPromise = f.overlay.ink(
+      [
+        {
+          op: 'arrow',
+          id: 'a1',
+          x1: 10,
+          y1: 20,
+          x2: 110,
+          y2: 80,
+          width: 3,
+          straight: false,
+          color: 'orange',
+          keep: true,
+          ttlMs: 6000,
+        },
+      ],
+      '1',
+    )
+    const sentInk = f.sent.find((cmd) => cmd.op === 'ink')
+
+    assert.ok(sentInk && typeof sentInk.inkId === 'number')
+    f.emit({ inkAck: sentInk.inkId, ok: true, drawnIds: ['a1'], erased: 0, cleared: 0 })
+    const drawRes = await drawPromise
+
+    assert.equal(drawRes.ok, true)
+    assert.deepEqual(drawRes.drawnIds, ['a1'])
+
+    const clearPromise = f.overlay.clearInk('user')
+    const sentClear = f.sent.find((cmd) => cmd.op === 'clearInk' && cmd.reason === 'user')
+
+    assert.ok(sentClear)
+    f.emit({ inkCleared: 1, reason: 'user' })
+    assert.deepEqual(await clearPromise, { cleared: 1 })
+
+    f.overlay.hide()
+    assert.ok(f.sent.some((cmd) => cmd.op === 'clearInk' && cmd.reason === 'stop'))
   } finally {
     f.close()
   }

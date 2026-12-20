@@ -22,6 +22,12 @@ export type StorageWindowApi = {
     fileId: string,
     name: string,
   ): Promise<boolean>
+  /** Picks a file on this computer and sends it into \`folder\`; null when the picker was closed. */
+  mexericaBotStorageUpload(
+    teamId: string | undefined,
+    sessionId: string,
+    folder: string,
+  ): Promise<string | null>
   /** A media's bytes to show it in the app; null when it is too large and only downloads. */
   mexericaBotStorageBytes(
     teamId: string | undefined,

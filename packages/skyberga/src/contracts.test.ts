@@ -313,6 +313,16 @@ test('one approval buys one reobservation and at most one matching dispatch', ()
   expect(slot.consume(response.ticketId, fresh)).toBe('approval_invalid')
 })
 
+test('the fixed lock reaches the card only as its class', () => {
+  const { slot } = setup()
+  const locked = slot.issue(fresh, 'Clicar em Pagar', 'payment')
+  expect(isApprovalChallenge(locked)).toBe(true)
+  expect(locked.lock).toBe('payment')
+  expect('lock' in slot.issue(fresh, 'Clicar em Salvar')).toBe(false)
+  expect(isApprovalChallenge({ ...locked, lock: 'card number 4111' })).toBe(false)
+  expect(isApprovalChallenge({ ...locked, lock: null })).toBe(false)
+})
+
 test('ticket hashes are local to the controller and reissuing revokes the previous ticket', () => {
   const { slot, challenge, response } = setup(web)
   expect(challenge.argsHash).not.toBe(setup(web).challenge.argsHash)
@@ -812,7 +822,9 @@ test('each Jev origin accepts exactly its own model and consent', () => {
   expect(isJevSource('auto')).toBe(false)
   expect(isJevModel('jev-latest')).toBe(false)
   for (const source of JEV_SOURCES) {
-    const model = source === 'openrouter' ? 'typesafe/jev-1.14' : 'jev-1.14.0'
+    const model = { openrouter: 'typesafe/jev-1.14', byok: 'jev-1.16.0', cloud: 'jev-1.14.0' }[
+      source
+    ]
     expect(JEV_MODELS[source]).toBe(model)
     expect(isJevSource(source)).toBe(true)
     expect(isSessionCommand({ ...scope, type: 'configureDecision', source, consent: true })).toBe(
@@ -831,7 +843,7 @@ test('each Jev origin accepts exactly its own model and consent', () => {
         source === other ? 'allow' : 'deny',
       )
     }
-    for (const name of ['typesafe/jev-1.14', 'jev-1.14.0', 'auto', null]) {
+    for (const name of ['typesafe/jev-1.14', 'jev-1.14.0', 'jev-1.16.0', 'auto', null]) {
       expect(isJevModelFor(source, name)).toBe(model === name)
       expect(isDecisionConfig({ ...decision, model: name })).toBe(model === name)
       expect(isDecisionResult({ ...answer, model: name })).toBe(model === name)

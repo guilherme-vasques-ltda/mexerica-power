@@ -4,9 +4,12 @@ import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
 import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
+import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
 import { sessionRecentsChannels } from './session-recents'
+import { sharedTaskChannels } from './shared-tasks'
+import { supportChannels } from './support'
 import { taskPlanChannels } from './task-plan'
 import { visionChannels } from './vision'
 
@@ -14,9 +17,12 @@ import { visionChannels } from './vision'
 export const mexericaAgentChannels = {
   ...visionChannels,
   ...messageQueueChannels,
+  ...machineMemoryChannels,
   ...taskPlanChannels,
+  ...sharedTaskChannels,
   ...adminChannels,
   ...reactionChannels,
+  ...supportChannels,
   ...sessionRecentsChannels,
   ...connectAiChannels,
   ...engineChannels,

@@ -85,6 +85,37 @@ test('the version 1 offer carries the limits and only the parts that are on', as
   })
 })
 
+test('the screen in blocks is announced only with its switch on, as one more optional field', async () => {
+  const before = (await read(on)).body as { voice: Record<string, unknown> }
+  const { body } = (await read({ ...on, settingsV2: true })) as {
+    body: { voice: Record<string, unknown> }
+  }
+
+  expect(body.voice.settingsV2).toBe(true)
+  expect((await read({ ...on, settingsV2: false })).body).toEqual(before)
+  expect((await read({ ...off, settingsV2: true })).body).toEqual({})
+  // An app before it reads version 1 and drops what it does not know: the rest is unchanged.
+  const { settingsV2: _, ...rest } = body.voice
+
+  expect(rest).toEqual(before.voice)
+  expect(rest.version).toBe(1)
+})
+
+test('the voice per Bot is announced only with its switch on, as one more optional field', async () => {
+  const before = (await read(on)).body as { voice: Record<string, unknown> }
+  const { body } = (await read({ ...on, botVoice: true })) as {
+    body: { voice: Record<string, unknown> }
+  }
+
+  expect(body.voice.botVoice).toBe(1)
+  expect((await read({ ...on, botVoice: false })).body).toEqual(before)
+  expect((await read({ ...off, botVoice: true })).body).toEqual({})
+  const { botVoice: _, ...rest } = body.voice
+
+  expect(rest).toEqual(before.voice)
+  expect(rest.version).toBe(1)
+})
+
 test('a part switch announces only what this build implements', () => {
   const implemented = {
     call: ['speech', 'realtime'] as const,

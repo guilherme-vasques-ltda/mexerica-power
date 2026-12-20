@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { useSuspendTitlebarDrag } from '../hooks/useSuspendTitlebarDrag'
 import { t } from '../i18n'
 import { cssDurationMs } from '../lib/motion'
+import { useMoreBelow } from '../mexerica/dialog/useMoreBelow'
 
 import { useModalFocus } from './modalFocus'
 import { ModalScrollFade } from './modalScroll'
@@ -114,6 +115,7 @@ export function Modal({
   const { panelRef, bodyRef, titleId } = useModalFocus(open, focusFirstControl)
 
   const { bodyScrolled, onScrollCapture } = useModalScroll(open, scrollResetKey, bodyRef)
+  const moreBelow = useMoreBelow(shown, bodyRef)
 
   useEffect(() => {
     if (open) {
@@ -218,7 +220,7 @@ export function Modal({
                   ? 'text-xl font-semibold tracking-tight'
                   : headerCompact
                     ? 'text-[12.5px] font-medium'
-                    : 'text-[14px] font-semibold',
+                    : 'text-[15px] font-semibold',
                 headerCompact ? 'text-secondary' : 'text-main',
               )}
             >
@@ -278,9 +280,10 @@ export function Modal({
         {footer && (
           <div
             className={clsx(
-              // shrink-0 pins the footer below the scrollable body.
+              // shrink-0 pins the footer below the scrollable body; its line shows
+              // only while content scrolls under it.
               'relative z-20 shrink-0 border-t',
-              'border-line-control',
+              moreBelow ? 'border-line-control' : 'border-transparent',
             )}
           >
             {footer}

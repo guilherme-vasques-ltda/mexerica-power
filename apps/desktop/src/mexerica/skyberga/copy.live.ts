@@ -1,3 +1,29 @@
+import type { Locale } from '../../i18n/languages.ts'
+
+export const LIVE_AVAILABILITY = {
+  en: { setup: 'Available · setup required', off: 'Skyberga is off' },
+  'pt-BR': { setup: 'Disponível · falta configurar', off: 'Skyberga desligado' },
+  es: { setup: 'Disponible · falta configurar', off: 'Skyberga desactivado' },
+  fr: { setup: 'Disponible · à configurer', off: 'Skyberga est désactivé' },
+  'zh-TW': { setup: '可用 · 尚待設定', off: 'Skyberga 已關閉' },
+  'zh-CN': { setup: '可用 · 尚待设置', off: 'Skyberga 已关闭' },
+  ja: { setup: '利用可能 · 設定が必要です', off: 'Skyberga はオフです' },
+  ko: { setup: '사용 가능 · 설정 필요', off: 'Skyberga 꺼짐' },
+  th: { setup: 'พร้อมใช้งาน · ต้องตั้งค่า', off: 'ปิด Skyberga อยู่' },
+  id: { setup: 'Tersedia · perlu dikonfigurasi', off: 'Skyberga dinonaktifkan' },
+  'es-AR': { setup: 'Disponible · falta configurar', off: 'Skyberga desactivado' },
+  'pt-PT': { setup: 'Disponível · falta configurar', off: 'Skyberga desativado' },
+  hi: { setup: 'उपलब्ध · सेटअप ज़रूरी है', off: 'Skyberga बंद है' },
+  it: { setup: 'Disponibile · configurazione richiesta', off: 'Skyberga è disattivato' },
+  bn: { setup: 'উপলব্ধ · সেটআপ প্রয়োজন', off: 'Skyberga বন্ধ আছে' },
+  ru: { setup: 'Доступно · нужна настройка', off: 'Skyberga выключен' },
+  ur: { setup: 'دستیاب · سیٹ اپ درکار ہے', off: 'Skyberga بند ہے' },
+  gn: { setup: 'Oĩma · tekotevẽ oñemohenda', off: 'Skyberga ogue' },
+  de: { setup: 'Verfügbar · Einrichtung nötig', off: 'Skyberga ist aus' },
+  pl: { setup: 'Dostępne · wymaga konfiguracji', off: 'Skyberga wyłączony' },
+  uk: { setup: 'Доступно · потрібне налаштування', off: 'Skyberga вимкнено' },
+} satisfies Record<Locale, { setup: string; off: string }>
+
 // Skyberga's texts for Live mode, contract 1.4 (English key, pt-BR beside it): the microphone
 // and the screen sent live to one provider the person chose, and every way that can pause or
 // fail. See `copy.hud.ts`.
@@ -5,7 +31,7 @@ export const LIVE_PT_BR = {
   'Live mode': 'Modo Live',
   Live: 'Live',
   'Gemini Live': 'Gemini Live',
-  'OpenAI Realtime': 'OpenAI Realtime',
+  'OpenAI Realtime': 'OpenAI',
   'Mexerica Cloud|live': 'Mexerica Cloud',
   'Own key|live': 'Chave própria',
   'through Mexerica Cloud': 'pelo Mexerica Cloud',
@@ -49,7 +75,7 @@ export const LIVE_PT_BR = {
     'Escolha o provedor e o que vai ao vivo em Configurações › Skyberga.',
   'Live mode needs your permission': 'O Modo Live precisa da sua permissão',
   'Give the Live mode permission in Settings › Skyberga. The permission for Jev does not count here.':
-    'Dê a permissão do Modo Live em Configurações › Skyberga. A permissão do Jev não vale aqui.',
+    'Dê a permissão do Modo Live em Configurações › Skyberga.',
   'Microphone and screen are paused. Nothing is being sent.':
     'Microfone e tela estão pausados. Nada está sendo enviado.',
   'Live does not come back on its own.': 'O Live não volta sozinho.',
@@ -82,14 +108,14 @@ export const LIVE_PT_BR = {
   'Got it': 'Entendi',
   'I did not switch providers or keys: that choice is yours alone.':
     'Não troquei de provedor nem de chave: essa escolha é só sua.',
-  'Gemini Live has no key': 'O Gemini Live está sem chave',
-  'OpenAI Realtime has no key': 'O OpenAI Realtime está sem chave',
+  'Gemini Live has no key': 'Falta a chave do Google',
+  'OpenAI Realtime has no key': 'Falta a chave da OpenAI',
   'Add the key in Settings, or choose Mexerica Cloud there.':
     'Adicione a chave em Configurações, ou escolha o Mexerica Cloud lá.',
   'Google refused the Gemini Live key': 'O Google recusou a chave do Gemini Live',
-  'OpenAI refused the Realtime key': 'A OpenAI recusou a chave do Realtime',
+  'OpenAI refused the Realtime key': 'A OpenAI recusou a chave',
   'Gemini Live disconnected': 'O Gemini Live desconectou',
-  'OpenAI Realtime disconnected': 'O OpenAI Realtime desconectou',
+  'OpenAI Realtime disconnected': 'A OpenAI desconectou',
   'Live stopped. The microphone and the screen are not being sent.':
     'O Live parou. O microfone e a tela não estão sendo enviados.',
   'macOS did not allow the microphone': 'O macOS não liberou o microfone',
@@ -117,9 +143,9 @@ export const LIVE_PT_BR = {
   'Ready: {provider} {source}, with {media}.': 'Pronto: {provider} {source}, com {media}.',
   'Chosen, without permission: {provider} {source}, with {media}.':
     'Escolhido, sem permissão: {provider} {source}, com {media}.',
-  'Not set up yet. Missing: {missing}.': 'Ainda não configurado. Falta: {missing}.',
+  'Missing: {missing}.': 'Falta: {missing}.',
   'the provider': 'o provedor',
-  'where the credential comes from': 'de onde vem a credencial',
+  'where the credential comes from': 'de onde vem a chave',
   'voice or screen': 'voz ou tela',
   'microphone and screen': 'microfone e tela',
   'microphone only': 'só microfone',
@@ -129,18 +155,14 @@ export const LIVE_PT_BR = {
     'Conversa por voz do Google, com a tela a até 1 quadro por segundo.',
   'Voice conversation by OpenAI, with the screen at up to 1 frame per second.':
     'Conversa por voz da OpenAI, com a tela a até 1 quadro por segundo.',
-  'Live credential': 'Credencial do Live',
+  'Live credential': 'Chave usada',
   'Mexerica Cloud issues a temporary credential. You need no key.':
-    'O Mexerica Cloud emite uma credencial temporária. Você não precisa de chave.',
+    'Incluído no Mexerica Cloud. Você não precisa de chave.',
   'Your own key for the chosen provider, kept in the macOS Keychain. The provider bills you.':
     'A sua chave do provedor escolhido, guardada nas Chaves do macOS. O provedor cobra de você.',
   'Choose the provider to see its key.': 'Escolha o provedor para ver a chave dele.',
-  'This key is saved separately from the Gemini Decisions key.':
-    'Esta chave é salva separadamente da chave do Gemini Decisions.',
-  'This key is saved separately from the OpenAI Decisions key.':
-    'Esta chave é salva separadamente da chave do OpenAI Decisions.',
   'The key is missing. Live does not start without it, and no other credential is used.':
-    'Falta a chave. O Live não começa sem ela, e nenhuma outra credencial é usada.',
+    'Falta a chave. Adicione uma para usar o Modo Live.',
   'Voice|live': 'Voz',
   'Your microphone goes live while Live mode is on, and the answer is spoken.':
     'O seu microfone vai ao vivo enquanto o Modo Live estiver ligado, e a resposta vem falada.',
@@ -150,14 +172,14 @@ export const LIVE_PT_BR = {
   'At least one of the two stays on.': 'Pelo menos um dos dois fica ligado.',
   'Allow Live mode': 'Permitir o Modo Live',
   'It covers only what is chosen above. If you change the provider, the credential or what goes live, I ask again. The permission for Jev does not count here.':
-    'Vale só para o que está escolhido acima. Se você mudar o provedor, a credencial ou o que vai ao vivo, eu peço de novo. A permissão do Jev não vale aqui.',
+    'Vale só para o que está escolhido acima. Se algo mudar, eu peço de novo.',
   'Choose the provider, the credential and what goes live first.':
-    'Escolha antes o provedor, a credencial e o que vai ao vivo.',
+    'Escolha antes o provedor, a chave e o que vai ao vivo.',
   'Allow sending live to {provider}?': 'Permitir enviar ao vivo para o {provider}?',
   'Goes live: {media}. To: {provider}, {source}.':
     'Vai ao vivo: {media}. Para: {provider}, {source}.',
   'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.':
-    'Se o provedor escolhido falhar, o Live para e avisa. O Skyberga nunca troca de provedor nem de credencial por conta própria, e nunca usa login de assinatura.',
+    'Se o provedor falhar, o Live para e avisa. O Skyberga nunca troca de provedor nem de chave sozinho.',
   'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.':
     'Voz e tela em tempo real, com um provedor que você escolhe. Apps protegidos e campos de senha pausam tudo.',
 } as const

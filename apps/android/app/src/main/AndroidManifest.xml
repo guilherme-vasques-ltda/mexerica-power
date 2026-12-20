@@ -96,6 +96,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${mexericaScheme}" android:host="personal-credential" />
                 <data android:scheme="${mexericaScheme}" android:host="composio-connection" />
+                <data android:scheme="${mexericaScheme}" android:host="official-mcp-callback" />
             </intent-filter>
         </activity>
         <!-- The launcher entry, one per app icon (Account > App icon); exactly one is enabled. -->
@@ -329,6 +330,13 @@
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/image_export_paths" />
+        </provider>
+        <provider
+            android:name=".mexerica.camera.CameraShotProvider"
+            android:authorities="${applicationId}.camerashot"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/mexerica_camera_paths" />
         </provider>
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <receiver android:name=".notifications.NotificationReplyReceiver" android:exported="false" />

@@ -11,14 +11,17 @@ struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
     let avatarURL: String
     /// The account's saved language (MEP-402); older backends omit it.
     let language: String
+    /// A removed person (MEP-1272): the app's label and a neutral face.
+    var removed = false
 
-    init(id: String, email: String, name: String, username: String, avatarURL: String, language: String = "") {
+    init(id: String, email: String, name: String, username: String, avatarURL: String, language: String = "", removed: Bool = false) {
         self.id = id
         self.email = email
         self.name = name
         self.username = username
         self.avatarURL = avatarURL
         self.language = language
+        self.removed = removed
     }
 
     init(from decoder: Decoder) throws {
@@ -34,13 +37,14 @@ struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
     /// What to call the user when a name is missing — same fallback order
     /// as the web profile menu.
     var displayName: String {
+        if removed { return String(localized: "Removed person") }
         if !name.isEmpty { return name }
         if !username.isEmpty { return username }
         return email
     }
 
     var avatar: URL? {
-        guard !avatarURL.isEmpty else { return nil }
+        guard !removed, !avatarURL.isEmpty else { return nil }
         return URL(string: avatarURL)
     }
 
