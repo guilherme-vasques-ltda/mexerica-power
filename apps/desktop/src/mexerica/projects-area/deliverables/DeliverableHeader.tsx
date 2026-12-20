@@ -19,6 +19,7 @@ export function DeliverableHeader({
   author,
   when,
   busy,
+  trash = false,
   onChangeStatus,
   onEdit,
   onRemove,
@@ -29,6 +30,8 @@ export function DeliverableHeader({
   author: string
   when: string
   busy: boolean
+  /** The server keeps a trash, so a deletion can be undone there. */
+  trash?: boolean
   onChangeStatus: (status: DeliverableStatus) => void
   onEdit: () => void
   onRemove: () => void
@@ -134,6 +137,7 @@ export function DeliverableHeader({
         <DeleteConfirm
           title={item.title}
           busy={busy}
+          trash={trash}
           onCancel={() => setConfirmingDelete(false)}
           onRemove={onRemove}
         />
@@ -145,11 +149,13 @@ export function DeliverableHeader({
 function DeleteConfirm({
   title,
   busy,
+  trash,
   onCancel,
   onRemove,
 }: {
   title: string
   busy: boolean
+  trash: boolean
   onCancel: () => void
   onRemove: () => void
 }) {
@@ -170,9 +176,15 @@ function DeleteConfirm({
         {t('Delete this deliverable?')}
       </p>
       <p className="mt-1 text-[12.5px] text-secondary">
-        {t('“{title}” will be deleted for everyone who sees this project. This cannot be undone.', {
-          title,
-        })}
+        {trash
+          ? t(
+              '“{title}” goes to the project trash, with its comments and versions. It can be restored there for 30 days.',
+              { title },
+            )
+          : t(
+              '“{title}” will be deleted for everyone who sees this project. This cannot be undone.',
+              { title },
+            )}
       </p>
       <div className="mt-3 flex justify-end gap-2">
         <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>

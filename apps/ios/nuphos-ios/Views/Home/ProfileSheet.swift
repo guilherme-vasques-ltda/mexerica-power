@@ -120,6 +120,10 @@ struct ProfileSheet: View {
 
                 ComposerSendKeySettingsSection()
 
+                #if !NUPHOS_SHARE_EXTENSION
+                LegalConsentAccountSection()
+                #endif
+
                 Section {
                     Toggle("Send usage data", isOn: $sendUsageData)
                         .accessibilityIdentifier("privacy.usageData")

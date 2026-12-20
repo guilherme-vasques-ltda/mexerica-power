@@ -3,7 +3,24 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { engineProtocol } from './policy.ts'
 import { config, setup } from './test-host.ts'
+
+test('the OpenAI API key route does not replace other stored provider protocols', () => {
+  const official = { ...config, baseUrl: 'https://api.openai.com/v1' }
+
+  assert.equal(engineProtocol(official, false), 'openai-responses')
+  assert.equal(engineProtocol(official, true), 'openai-chat')
+  assert.equal(engineProtocol(config, false), 'openai-chat')
+  assert.equal(
+    engineProtocol({ ...config, baseUrl: 'https://resource.openai.azure.com/openai/v1' }, false),
+    'openai-chat',
+  )
+  assert.equal(
+    engineProtocol({ ...official, protocol: 'anthropic-messages' }, false),
+    'anthropic-messages',
+  )
+})
 
 const turn = { conversation: 'demo', prompt: 'test', text: () => assert.fail() }
 

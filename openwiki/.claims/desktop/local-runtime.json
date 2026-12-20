@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:a24bdd8694ac6963692f98b0fd3d07ae9740c86b62847e0577a65344b00ad2aa"
+          "version": "repo-file-v1:sha256:122219868f631b8db8889ec076016c929c44ce3452cc7a2ea5a87340c73253e4"
         }
       ]
     },
@@ -534,7 +534,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:a24bdd8694ac6963692f98b0fd3d07ae9740c86b62847e0577a65344b00ad2aa"
+          "version": "repo-file-v1:sha256:122219868f631b8db8889ec076016c929c44ce3452cc7a2ea5a87340c73253e4"
         }
       ]
     },

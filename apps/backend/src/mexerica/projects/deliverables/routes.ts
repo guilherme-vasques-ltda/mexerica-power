@@ -1,7 +1,7 @@
 // Project deliverables (MEP-1296), mounted at /teams/:teamId/mexerica-project-deliverables. Its
 // own router: a deliverable holds up to 200 KB of text, past the projects router's 64 KB limit.
 // People only, like projects; with MEXERICA_PROJECT_DELIVERABLES off every route answers 404.
-// Their comments (MEP-1306) ride on the same router.
+// Their comments (MEP-1306), versions and trash (MEP-1307) ride on the same router.
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
@@ -14,6 +14,7 @@ import { PROJECT_ID } from '../schema'
 import { mongoProjectStore } from '../store'
 
 import { createCommentRoutes } from './comments/routes'
+import { createHistoryRoutes } from './history-routes'
 import { mongoCommentStore } from './comments/store'
 
 import {
@@ -96,6 +97,7 @@ export function createDeliverableRoutes(
     }),
   )
 
+  app.route('/', createHistoryRoutes(live))
   app.get('/:projectId', project, zv('query', listDeliverablesSchema), async (c) =>
     c.json({
       items: await listDeliverables(

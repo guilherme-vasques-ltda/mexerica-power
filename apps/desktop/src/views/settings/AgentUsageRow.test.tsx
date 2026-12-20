@@ -162,3 +162,53 @@ test('a runtime on a Vault token says its usage is not reported', async () => {
     vault = null
   }
 })
+
+test('a long-lived Claude sign-in reads Not reported, with why in the hint', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const unsupported: RuntimeQuota = {
+    ...quota,
+    available: false,
+    windows: [],
+    reason: 'No usage windows reported',
+    usageUnavailable: 'unsupported-credential',
+  }
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(AgentUsageRow, {
+          teamId: 't',
+          instance,
+          quota: unsupported,
+          peak: undefined,
+          selected: false,
+          onSelect: () => null,
+        }),
+      ),
+    )
+    const note = [...container.querySelectorAll('span[title]')].find(
+      (span) => span.textContent === 'Not reported',
+    )
+
+    assert.ok(note)
+    assert.match(note.getAttribute('title') ?? '', /long-lived access code or an API key/u)
+    assert.doesNotMatch(container.textContent ?? '', /No usage windows reported|%/u)
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
+test('an older server without the marker still shows no raw reason', async () => {
+  const { text } = await row({
+    ...quota,
+    available: false,
+    windows: [],
+    reason: 'No usage windows reported',
+  })
+
+  assert.match(text, /Not reported/u)
+  assert.doesNotMatch(text, /No usage windows reported/u)
+})

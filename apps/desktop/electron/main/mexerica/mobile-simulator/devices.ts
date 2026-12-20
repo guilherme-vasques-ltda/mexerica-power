@@ -11,23 +11,17 @@ export async function listDevices(
   tools: ResolvedTools,
   exec: Runner,
 ): Promise<MobileSimulatorDevice[]> {
-  const [ios, android, avds] = await Promise.all([
+  // One command at a time: the module keeps a global cap of four child processes.
+  const ios =
     tools.diagnosis.ios === 'ready' && tools.xcrun
-      ? exec(iosListCommand(tools.xcrun)).then((result) =>
-          parseSimctlDevices(result.stdout.toString('utf8')),
-        )
-      : Promise.resolve([]),
-    tools.adb
-      ? exec(androidListCommand(tools.adb)).then((result) =>
-          parseAdbDevices(result.stdout.toString('utf8')),
-        )
-      : Promise.resolve([]),
-    tools.emulator
-      ? exec(avdListCommand(tools.emulator)).then((result) =>
-          parseAvdNames(result.stdout.toString('utf8')),
-        )
-      : Promise.resolve([]),
-  ])
+      ? parseSimctlDevices((await exec(iosListCommand(tools.xcrun))).stdout.toString('utf8'))
+      : []
+  const android = tools.adb
+    ? parseAdbDevices((await exec(androidListCommand(tools.adb))).stdout.toString('utf8'))
+    : []
+  const avds = tools.emulator
+    ? parseAvdNames((await exec(avdListCommand(tools.emulator))).stdout.toString('utf8'))
+    : []
 
   return toDevices({ ios, android, avds })
 }

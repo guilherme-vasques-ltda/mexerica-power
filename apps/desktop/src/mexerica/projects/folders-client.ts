@@ -1,8 +1,21 @@
-import { request } from './client.ts'
+import { parseCloneStates } from '../../../shared/mexerica/project-clone.ts'
 import { parseComputers, parseThisComputer } from '../../../shared/mexerica/project-folders.ts'
+import {
+  parseLocalRepos,
+  parsePublishResult,
+  parseStartResult,
+} from '../../../shared/mexerica/project-start.ts'
 
-import type { ServerProject } from './contract.ts'
+import { ProjectError, request } from './client.ts'
+
+import type { RepoCloneState } from '../../../shared/mexerica/project-clone.ts'
 import type { ThisComputer } from '../../../shared/mexerica/project-folders.ts'
+import type {
+  LocalRepo,
+  PublishResult,
+  StartResult,
+} from '../../../shared/mexerica/project-start.ts'
+import type { ServerProject } from './contract.ts'
 
 const local = (project: ServerProject) => ({
   projectId: project.id,
@@ -37,4 +50,69 @@ export const useDefaultFolder = (teamId: string, project: ServerProject) =>
 /** Forgets a computer the person no longer uses for the project. */
 export async function forgetComputer(teamId: string, projectId: string, device: string) {
   await request(teamId, { kind: 'forgetComputer', projectId, device })
+}
+
+/** The background clones of the project on this computer. */
+export const loadClones = async (teamId: string, projectId: string): Promise<RepoCloneState[]> =>
+  parseCloneStates(await request(teamId, { kind: 'clones', projectId }))
+
+/** Starts cloning a repository of the project into its folder here. */
+export async function cloneRepository(teamId: string, projectId: string, fullName: string) {
+  await request(teamId, { kind: 'cloneRepo', projectId, fullName })
+}
+
+/** Stops a clone that is still running on this computer. */
+export async function cancelRepositoryClone(teamId: string, projectId: string, fullName: string) {
+  await request(teamId, { kind: 'cancelClone', projectId, fullName })
+}
+
+/** The Git folders inside the project folder here that are not on GitHub yet. */
+export const loadLocalRepos = async (
+  teamId: string,
+  project: ServerProject,
+): Promise<LocalRepo[]> =>
+  parseLocalRepos(await request(teamId, { kind: 'localRepos', projectId: project.id }))
+
+/** Starts the project folder here, and its private GitHub repository when asked. */
+export async function startFromScratch(
+  teamId: string,
+  project: ServerProject,
+  input: {
+    repoName: string
+    github?: { owner: string; isPublic: boolean }
+  },
+): Promise<StartResult> {
+  const value = await request(teamId, {
+    kind: 'startFromScratch',
+    projectId: project.id,
+    repoName: input.repoName,
+    ...(input.github ? { github: input.github } : {}),
+  })
+  const parsed = parseStartResult(value)
+
+  if (!parsed) throw new ProjectError('Unexpected start answer', 0)
+
+  return parsed
+}
+
+/** Publishes one local Git folder as a new GitHub repository of the project. */
+export async function publishLocal(
+  teamId: string,
+  project: ServerProject,
+  name: string,
+  owner: string,
+  isPublic: boolean,
+): Promise<PublishResult> {
+  const value = await request(teamId, {
+    kind: 'publishLocal',
+    projectId: project.id,
+    name,
+    owner,
+    isPublic,
+  })
+  const parsed = parsePublishResult(value)
+
+  if (!parsed) throw new ProjectError('Unexpected publish answer', 0)
+
+  return parsed
 }

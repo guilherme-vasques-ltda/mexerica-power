@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Mobile simulator panel with a fake bridge and made-up devices:
-// ?state=ready|android|missing|empty and ?theme=light|dark.
+// ?state=ready|android|android-on|missing|empty and ?theme=light|dark.
 import '@fontsource-variable/nunito'
 
 const params = new URLSearchParams(location.search)
@@ -59,6 +59,16 @@ const devices =
         state: 'shutdown',
       },
     ],
+    'android-on': [
+      {
+        id: 'android:emulator-5554',
+        platform: 'android',
+        kind: 'emulator',
+        name: 'Pixel 9',
+        runtime: null,
+        state: 'device',
+      },
+    ],
     missing: [],
     empty: [],
   }[state] ?? []
@@ -66,6 +76,7 @@ const devices =
 const diagnosis = {
   ready: { ios: 'ready', android: 'ready' },
   android: { ios: 'unsupported-platform', android: 'ready' },
+  'android-on': { ios: 'ready', android: 'ready' },
   missing: { ios: 'xcode-missing', android: 'sdk-missing' },
   empty: { ios: 'ready', android: 'ready' },
 }[state]
@@ -139,6 +150,7 @@ async function fakeScreen(dark: boolean): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 let appearance = theme
+let lastInput: unknown = null
 
 Object.assign(window, {
   api: {
@@ -146,7 +158,7 @@ Object.assign(window, {
     mobileSimulator: async (
       channel: string,
       _team: string,
-      input: { appearance?: 'light' | 'dark' },
+      input: { appearance?: 'light' | 'dark'; input?: unknown },
     ) => {
       if (channel === 'mobile-simulator:diagnose') return { ok: true, value: diagnosis }
       if (channel === 'mobile-simulator:list') return { ok: true, value: devices }
@@ -154,10 +166,12 @@ Object.assign(window, {
         return { ok: true, value: await fakeScreen(appearance === 'dark') }
       if (channel === 'mobile-simulator:appearance' && input.appearance)
         appearance = input.appearance
+      if (channel === 'mobile-simulator:input') lastInput = input.input
 
       return { ok: true, value: true }
     },
   },
+  mobileSimulatorLastInput: () => lastInput,
 })
 
 await import('../../src/index.css')

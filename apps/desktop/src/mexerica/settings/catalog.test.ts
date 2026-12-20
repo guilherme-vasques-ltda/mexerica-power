@@ -113,6 +113,7 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('terminal').includes('workspace.computers'))
   assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
   assert.ok(found('emoji').includes(APPEARANCE_SECTION))
+  assert.ok(found('what the bot changed').includes(APPEARANCE_SECTION))
   assert.ok(found('claude code').includes('device.connectAi'))
   assert.ok(found('engines').includes('device.connectAi'))
   assert.ok(found('connect your ai').includes('device.connectAi'))

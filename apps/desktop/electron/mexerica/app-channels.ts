@@ -18,6 +18,7 @@ import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
+import { equivalentModelChannels } from './equivalent-models'
 import { readGithubAccountRules, writeGithubAccountRules } from './github-account-rules'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -30,6 +31,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { legalConsentChannels } from './legal-consent'
 import { mcpExtrasChannels } from './mcp-extras'
 import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
@@ -61,6 +63,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...equivalentModelChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
   ...projectMemoryChannels,
@@ -71,6 +74,7 @@ export const mexericaAppChannels = {
   ...pluginChannels,
   ...botBridgeChannels,
   ...homeChannels,
+  ...legalConsentChannels,
   ...mcpIconChannels,
   ...projectChannels,
   ...deliverablesExportChannels,
