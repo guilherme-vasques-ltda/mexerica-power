@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-
 import { api } from '../../api'
 import { usePaneSummary } from '../../app/workspace/usePaneSummary'
 import { t } from '../../i18n'
@@ -77,7 +76,7 @@ export function SessionHeaderMenu({
   onClosePane,
   summaryInMenu = false,
 }: Props) {
-  const { archiving, archive } = useArchiveSession({ sessionId, teamId, title })
+  const { archiving, archive, dialog } = useArchiveSession({ sessionId, teamId, title })
   const { open: summaryOpen, toggle: toggleSummary } = usePaneSummary()
   const isBot = Boolean(useAgentAvatarPick(sessionId))
   // A sub-task stays a Task (as a Bot it shows twice); one that is a Bot can still turn back.
@@ -295,6 +294,7 @@ export function SessionHeaderMenu({
           </>
         )}
       </MenuContent>
+      {dialog}
     </Menu>
   )
 }

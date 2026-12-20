@@ -30,11 +30,45 @@ export type FolderOperation =
   | ({ kind: 'defaultFolder' } & Local)
   /** Where a task here works: the chosen folder, or the default one. Refused while it moved. */
   | { kind: 'localFolder'; folder: string; projectId?: string }
+  /** Clones one repository of the project into its folder here, in the background. */
+  | { kind: 'cloneRepo'; projectId: string; fullName: string }
+  /** The background clones of the project on this computer. */
+  | { kind: 'clones'; projectId: string }
+  /** Stops a clone that is still running. */
+  | { kind: 'cancelClone'; projectId: string; fullName: string }
+  /** Starts a new project folder here, optionally publishing it to GitHub. */
+  | {
+      kind: 'startFromScratch'
+      projectId: string
+      repoName: string
+      github?: { owner: string; isPublic: boolean }
+    }
+  /** Git folders inside the project folder here that are not on GitHub yet. */
+  | { kind: 'localRepos'; projectId: string }
+  /** Publishes one local Git folder as a new GitHub repository. */
+  | {
+      kind: 'publishLocal'
+      projectId: string
+      name: string
+      owner: string
+      isPublic: boolean
+    }
 
 /** Everything the renderer may ask main about projects. */
 export type AnyProjectOperation = ProjectOperation | FolderOperation
 
-const LOCAL_FOLDER_KINDS = new Set(['thisComputer', 'chooseFolder', 'defaultFolder', 'localFolder'])
+const LOCAL_FOLDER_KINDS = new Set([
+  'thisComputer',
+  'chooseFolder',
+  'defaultFolder',
+  'localFolder',
+  'cloneRepo',
+  'clones',
+  'cancelClone',
+  'startFromScratch',
+  'localRepos',
+  'publishLocal',
+])
 
 const FOLDER_KINDS = new Set(['folders', 'forgetComputer', ...LOCAL_FOLDER_KINDS])
 

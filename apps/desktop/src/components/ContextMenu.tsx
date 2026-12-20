@@ -1,10 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { t } from '../i18n'
 
 import { AppAlertDialog } from './ui/alert-dialog'
-import { Menu, MenuContent, MenuItem, MenuSeparator } from './ui/menu'
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuSubmenu,
+  MenuSubmenuTrigger,
+} from './ui/menu'
 
 import type { ComponentType, ReactNode } from 'react'
 
@@ -22,6 +30,8 @@ export type ContextMenuAction = {
   disabled?: boolean
   // Optional sublabel rendered grey on the right (e.g. "soon", a <Kbd> shortcut).
   hint?: ReactNode
+  /** Nested actions opened beside this item, e.g. the snooze presets. */
+  submenu?: ContextMenuItem[]
   onSelect: () => void | Promise<void>
 }
 
@@ -88,6 +98,58 @@ export function ContextMenu({ x, y, items, onClose: dismiss, positionerClassName
     // Base UI closes the menu (closeOnClick) → onOpenChange → onClose.
   }
 
+  function renderItem(item: ContextMenuItem): ReactNode {
+    if ('separator' in item) {
+      return <MenuSeparator key={item.key} />
+    }
+    if ('header' in item) {
+      // A plain, non-interactive label. Base UI's MenuGroupLabel needs a
+      // <Menu.Group> parent context we don't set up in this flat list, so
+      // render the same styling directly instead.
+      return (
+        <div
+          key={item.key}
+          className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-tertiary select-none"
+        >
+          {item.label}
+        </div>
+      )
+    }
+    const Icon = item.icon
+    const icon = Icon ? <Icon className="h-3.5 w-3.5" strokeWidth={1.8} /> : undefined
+
+    if (item.submenu) {
+      return (
+        <MenuSubmenu key={item.key}>
+          <MenuSubmenuTrigger
+            icon={icon}
+            disabled={item.disabled}
+            chevron={<ChevronRight className="h-3 w-3" />}
+          >
+            {item.label}
+          </MenuSubmenuTrigger>
+          <MenuContent align="start" className="w-max min-w-[180px]">
+            {item.submenu.map(renderItem)}
+          </MenuContent>
+        </MenuSubmenu>
+      )
+    }
+
+    return (
+      <MenuItem
+        key={item.key}
+        icon={icon}
+        hint={item.hint}
+        destructive={item.destructive}
+        disabled={item.disabled}
+        closeOnClick={!item.confirm}
+        onClick={() => pick(item)}
+      >
+        {item.label}
+      </MenuItem>
+    )
+  }
+
   if (confirmAction) {
     return (
       <AppAlertDialog
@@ -138,40 +200,7 @@ export function ContextMenu({ x, y, items, onClose: dismiss, positionerClassName
         // right-click menu sits on the lighter elevated surface.
         className="titlebar-no-drag min-w-[200px] py-1 text-[12.5px] !bg-elevated"
       >
-        {items.map((item) => {
-          if ('separator' in item) {
-            return <MenuSeparator key={item.key} />
-          }
-          if ('header' in item) {
-            // A plain, non-interactive label. Base UI's MenuGroupLabel needs a
-            // <Menu.Group> parent context we don't set up in this flat list, so
-            // render the same styling directly instead.
-            return (
-              <div
-                key={item.key}
-                className="px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-tertiary select-none"
-              >
-                {item.label}
-              </div>
-            )
-          }
-          const Icon = item.icon
-          const icon = Icon ? <Icon className="h-3.5 w-3.5" strokeWidth={1.8} /> : undefined
-
-          return (
-            <MenuItem
-              key={item.key}
-              icon={icon}
-              hint={item.hint}
-              destructive={item.destructive}
-              disabled={item.disabled}
-              closeOnClick={!item.confirm}
-              onClick={() => pick(item)}
-            >
-              {item.label}
-            </MenuItem>
-          )
-        })}
+        {items.map(renderItem)}
       </MenuContent>
     </Menu>
   )

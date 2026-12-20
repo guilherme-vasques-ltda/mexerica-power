@@ -160,6 +160,8 @@ export const ENGINE_SOURCES = [
   'mexerica/engine/mac.mjs',
   'mexerica/engine/prepare.mjs',
   'mexerica/engine/query.mjs',
+  'mexerica/engine/responses-context.mjs',
+  'mexerica/engine/responses-usage.mjs',
   'mexerica/engine/worker.mjs',
 ]
 

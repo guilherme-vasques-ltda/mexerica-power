@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ConversationLifecycle } from '../../shared/mexerica/conversation-lifecycle.ts'
 import type { AgentProvider } from '../../src/types/runtime.ts'
 export type Conversation = {
   agentRuntime?: AgentProvider
@@ -32,6 +34,8 @@ export type Conversation = {
   lastActiveAt: string
   activitySeq?: number
   readSeq?: number
+  /** Per-viewer lifecycle, present only from a server that announces MEP-1385. */
+  lifecycle?: ConversationLifecycle
 }
 
 export type AgentCredentialSelection = {

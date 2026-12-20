@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
   AgentAuditConversationsPage,
   AgentAuditEventsPage,
@@ -117,6 +118,7 @@ export type WindowAgentApi = AgentDecisionApi & {
       ownerId?: string
       search?: string
       archived?: 'exclude' | 'only'
+      lifecycle?: 'active' | 'settled' | 'snoozed'
       sort?: 'activity' | 'created' | 'archived'
       pendingDecision?: boolean
       includeOnboarding?: boolean

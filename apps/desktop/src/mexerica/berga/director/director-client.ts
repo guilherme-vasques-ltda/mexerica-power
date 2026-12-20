@@ -7,7 +7,11 @@ import {
   parseDirectorView,
 } from './parse-director.ts'
 
-import type { DirectorLessonInput, DirectorSettingsPatch } from './director-types.ts'
+import type {
+  DirectorLessonInput,
+  DirectorLessonPatch,
+  DirectorSettingsPatch,
+} from './director-types.ts'
 
 export const readDirector = async (teamId: string) =>
   parseDirectorView(await request(teamId, { kind: 'director' }))
@@ -33,11 +37,8 @@ export const readDirectorLessons = async (teamId: string) =>
 export const addDirectorLesson = async (teamId: string, lesson: DirectorLessonInput) =>
   parseDirectorLessonAnswer(await request(teamId, { kind: 'directorAddLesson', lesson }))
 
-export const editDirectorLesson = async (
-  teamId: string,
-  id: string,
-  lesson: Partial<DirectorLessonInput>,
-) => parseDirectorLessonAnswer(await request(teamId, { kind: 'directorEditLesson', id, lesson }))
+export const editDirectorLesson = async (teamId: string, id: string, lesson: DirectorLessonPatch) =>
+  parseDirectorLessonAnswer(await request(teamId, { kind: 'directorEditLesson', id, lesson }))
 
 export const removeDirectorLesson = (teamId: string, id: string) =>
   request(teamId, { kind: 'directorRemoveLesson', id })
