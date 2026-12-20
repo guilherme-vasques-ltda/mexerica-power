@@ -1,10 +1,5 @@
 import { useState } from 'react'
 
-import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
-
 import {
   appName,
   hasFix,
@@ -15,6 +10,11 @@ import {
   supportReady,
   supportRedactionReady,
 } from '../../../shared/mexerica/support'
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+
 import { ScreenshotPicker } from './ScreenshotPicker'
 import { screenshotBudget } from './screenshots'
 import { CardHeading, MaskedText, SupportReportFields } from './SupportReportParts'
@@ -124,8 +124,7 @@ export function SupportReportCard({
     .filter(Boolean)
     .join(' · ')
   const kind = report.kind === 'feature' ? t('Request|support report') : t('Defect|support report')
-  const shown = editing ? draft : server
-  const hidden = hiddenCount(`${shown.title}\n${shown.description}\n${shown.steps}`)
+  const hidden = hiddenCount(`${server.title}\n${server.description}\n${server.steps}`)
   const edits: SupportEdits = {
     title: draft.title.trim(),
     description: draft.description.trim(),
@@ -137,11 +136,13 @@ export function SupportReportCard({
     edits.steps !== (report.steps ?? '')
   const titleOk = edits.title.length >= 5
   const descriptionOk = edits.description.length >= 20
-  let reason: string | null = null
-
-  if (editing && !titleOk) reason = t('The title needs at least 5 characters.|support report')
-  else if (editing && !descriptionOk)
-    reason = t('The description needs at least 20 characters.|support report')
+  const titleProblem =
+    editing && !titleOk ? t('Write at least 5 characters in the title.|support report') : null
+  const descriptionProblem =
+    editing && !descriptionOk
+      ? t('Write at least 20 characters in the description.|support report')
+      : null
+  const invalid = titleProblem !== null || descriptionProblem !== null
 
   const decide = async (decision: 'send' | 'dismiss') => {
     const marked =
@@ -150,12 +151,12 @@ export function SupportReportCard({
 
     setBusy(true)
     try {
-      const images = marked.length > 0 ? marked : undefined
+      const picked = marked.length > 0 ? marked : undefined
       let result: SupportReport
 
       if (changedEdits)
-        result = await window.api.mexericaSupportDecide(report.id, decision, images, changedEdits)
-      else if (images) result = await window.api.mexericaSupportDecide(report.id, decision, images)
+        result = await window.api.mexericaSupportDecide(report.id, decision, picked, changedEdits)
+      else if (picked) result = await window.api.mexericaSupportDecide(report.id, decision, picked)
       else result = await window.api.mexericaSupportDecide(report.id, decision)
       queryClient.setQueryData(reportKey(report.id), result)
       if (decision === 'send') setEditing(false)
@@ -169,22 +170,24 @@ export function SupportReportCard({
 
   return (
     <div className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <CardHeading cleaned={cleaned} />
-      {hidden > 0 && (
+      <CardHeading cleaned={cleaned} editing={editing} hasHidden={hidden > 0} />
+      {!editing && hidden > 0 && (
         <p className="text-[12.5px] text-secondary">
           {hidden === 1
-            ? t('1 item was hidden.|support report')
-            : t('{count} items were hidden.|support report', { count: hidden })}
+            ? t('1 hidden part is marked in the text.|support report')
+            : t('{count} hidden parts are marked in the text.|support report', { count: hidden })}
         </p>
       )}
       {editing ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-main px-3 py-2.5">
-          <div className="text-[11.5px] text-tertiary">{kind}</div>
-          <SupportReportFields draft={draft} onChange={setDraft} />
-        </div>
+        <SupportReportFields
+          draft={draft}
+          onChange={setDraft}
+          titleProblem={titleProblem}
+          descriptionProblem={descriptionProblem}
+        />
       ) : (
         <div className="rounded-lg border border-main px-3 py-2.5">
-          <div className="text-[11.5px] text-tertiary">{kind}</div>
+          <div className="text-[12px] text-tertiary">{kind}</div>
           <div className="text-[14px] font-medium text-main">
             <MaskedText text={report.title} />
           </div>
@@ -193,7 +196,7 @@ export function SupportReportCard({
           </p>
           {report.steps && (
             <>
-              <div className="mt-2 text-[11.5px] font-medium text-tertiary">
+              <div className="mt-2 text-[12px] font-medium text-tertiary">
                 {t('Steps|support report')}
               </div>
               <p className={PRE}>
@@ -224,21 +227,11 @@ export function SupportReportCard({
       {settled ? (
         <p className="text-[13px] text-main">{settled}</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {editing && (
-            <p className="text-[12px] text-secondary">
-              {t('What you change is cleaned again before it leaves.|support report')}
-            </p>
-          )}
-          {reason && (
-            <p className="text-[12px] text-tertiary" role="status">
-              {reason}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            {editing ? (
+        <div className="flex justify-end gap-2">
+          {editing ? (
+            <>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 disabled={busy}
                 onClick={() => {
@@ -246,10 +239,23 @@ export function SupportReportCard({
                   setEditing(false)
                 }}
               >
-                {t('Cancel|support report')}
+                {t('Cancel editing|support report')}
               </Button>
-            ) : (
-              editable && (
+              <Button size="sm" disabled={busy || invalid} onClick={() => void decide('send')}>
+                {t('Send report|support report')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={() => void decide('dismiss')}
+              >
+                {t("Don't send|support report")}
+              </Button>
+              {editable && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -261,24 +267,12 @@ export function SupportReportCard({
                 >
                   {t('Edit|support report')}
                 </Button>
-              )
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => void decide('dismiss')}
-            >
-              {t('Dismiss|support report')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={busy || reason !== null}
-              onClick={() => void decide('send')}
-            >
-              {t('Send|support report')}
-            </Button>
-          </div>
+              )}
+              <Button size="sm" disabled={busy} onClick={() => void decide('send')}>
+                {t('Send report|support report')}
+              </Button>
+            </>
+          )}
         </div>
       )}
     </div>
