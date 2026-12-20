@@ -88,6 +88,8 @@ swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailabi
 "$test_dir/mexerica-two-factor-availability-tests"
 # Swipe actions on Bots rows: defaults, saved values, RTL and unavailable actions (MEP-1354).
 swiftc -parse-as-library nuphos-ios/Mexerica/Swipe/ConversationSwipePreference.swift tests/ConversationSwipePreferenceTests.swift -o "$test_dir/conversation-swipe-preference-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift nuphos-ios/Mexerica/NextPrompt/NextPromptPreference.swift tests/NextPromptTests.swift -o "$test_dir/next-prompt-tests"
+"$test_dir/next-prompt-tests"
 "$test_dir/conversation-swipe-preference-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
@@ -198,6 +200,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/MarkdownImages.swift \
   nuphos-ios/Services/Chat/Visualize.swift \
   nuphos-ios/Models/AgentConversation.swift \
+  nuphos-ios/Mexerica/NextPrompt/NextPrompt.swift \
   nuphos-ios/Services/ConversationNesting.swift \
   nuphos-ios/Services/Chat/BotQuestions.swift \
   nuphos-ios/Models/CredentialCatalog.swift \
@@ -271,6 +274,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   BotAvatars/BotWidgetSnapshot.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Services/Chat/ChatSession.swift \
+  nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \
   nuphos-ios/Services/Chat/RuntimeTranscript.swift \

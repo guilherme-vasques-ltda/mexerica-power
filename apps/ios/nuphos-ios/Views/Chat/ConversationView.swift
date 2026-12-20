@@ -427,10 +427,6 @@ struct ConversationView: View {
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
         VStack(spacing: 0) {
-            if let suggestion = session.promptSuggestion, draft.isEmpty, !session.isStreaming,
-               session.canSubmit, session.failedSubmission == nil {
-                SuggestionChip(text: suggestion) { draft = suggestion }
-            }
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
                     items: session.queued.enumerated().map { .init(id: "local.\($0.offset)", text: $0.element, steering: false) }
@@ -458,6 +454,9 @@ struct ConversationView: View {
                 canSteer: session.steersOnSend,
                 allowsAttachments: !session.steersOnSend,
                 editRequest: $session.editingSubmission,
+                nextPromptScope: "\(session.teamId):\(session.sessionId)",
+                nextPrompt: { session.nextPromptOffer },
+                dismissNextPrompt: session.dismissNextPrompt,
                 mentions: MentionSource(
                     teamId: session.teamId,
                     // Only someone who may change the session's devices can bring one in,

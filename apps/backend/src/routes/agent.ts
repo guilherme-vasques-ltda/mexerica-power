@@ -39,6 +39,7 @@ import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { createConversationLifecycleRoutes } from '@/mexerica/conversation-lifecycle/routes'
+import { createNextPromptRoutes } from '@/mexerica/next-prompt/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
@@ -67,6 +68,7 @@ agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createChatUiRoutes())
+agent.route('/', createNextPromptRoutes())
 agent.route(
   '/',
   createConversationLifecycleRoutes((c, teamId) =>

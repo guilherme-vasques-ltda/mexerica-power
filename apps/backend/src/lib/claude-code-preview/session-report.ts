@@ -12,12 +12,22 @@ export type SessionReport =
 /** Keeps what a session reports about itself: the next prompt's suggestion, and the
  *  settings it runs, which are the agent's own doing (#3789). */
 export async function storeSessionReport(
-  session: Pick<TeamSession, 'conversationId' | 'teamId' | 'openabSessionId'>,
+  session: Pick<
+    TeamSession,
+    'conversationId' | 'teamId' | 'openabSessionId' | 'nextPromptExecutionId'
+  >,
   report: SessionReport,
 ) {
-  if (report.kind === 'prompt-suggestion')
-    await setConversationPromptSuggestion(session.conversationId, session.teamId, report.suggestion)
-  else
+  if (report.kind === 'prompt-suggestion') {
+    if (session.nextPromptExecutionId)
+      await setConversationPromptSuggestion(
+        session.conversationId,
+        session.teamId,
+        session.nextPromptExecutionId,
+        report.suggestion,
+        session.openabSessionId,
+      )
+  } else
     await storeSessionConfig(
       session.conversationId,
       session.teamId,

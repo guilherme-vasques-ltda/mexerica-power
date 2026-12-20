@@ -90,6 +90,7 @@ export type TeamSession = {
   reattaching?: TeamPreviewClient
   reattached?: Promise<boolean>
   turnKey?: string
+  nextPromptExecutionId?: string
   turnOrigin?: AgentSessionOrigin
   handoffAdoptionId?: string
   activeTurn?: {

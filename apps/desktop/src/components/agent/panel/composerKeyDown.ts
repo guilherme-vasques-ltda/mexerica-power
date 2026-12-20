@@ -16,24 +16,41 @@ export function handleComposerKeyDown(
     submit: () => void
     onQuickSendKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
     onSendFirstQueued?: () => void
+    onNextPrompt?: (insert: boolean) => boolean
   },
 ): void {
   const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
-
-  if (opts.recallsOnKeyDown(e)) return
+  const composing = state.composingRef.current || native.isComposing || native.keyCode === 229
 
   // Tab drops the whole suggestion in. It is an example prompt rather than a
   // prefix of what you were typing, so there is nothing to complete word by
   // word — and only while the box is still empty, or Tab would stop being the
   // key that leaves the composer.
-  if (state.canCompleteSuggestion && e.key === 'Tab' && !e.shiftKey) {
-    e.preventDefault()
-    opts.insertText(state.suggestedPrompt, { appendToEnd: true })
+  const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat
+  if (!e.defaultPrevented && !composing && plain && state.canCompleteSuggestion) {
+    const insert = e.key === 'Tab'
+    const dismiss = e.key === 'Escape'
+
+    if (state.nextPrompt && (insert || dismiss) && opts.onNextPrompt?.(insert)) {
+      e.preventDefault()
+      if (dismiss) e.stopPropagation()
+
+      return
+    }
+    if (!state.nextPrompt && insert && state.readText() === '') {
+      e.preventDefault()
+      opts.insertText(state.suggestedPrompt, { appendToEnd: true })
+
+      return
+    }
+  }
+  if (e.key === 'Escape' && e.repeat && !composing) {
+    e.stopPropagation()
 
     return
   }
+  if (opts.recallsOnKeyDown(e)) return
   if (opts.onQuickSendKeyDown?.(e)) return
-  const composing = state.composingRef.current || native.isComposing || native.keyCode === 229
 
   if (
     trySendFirstQueued(

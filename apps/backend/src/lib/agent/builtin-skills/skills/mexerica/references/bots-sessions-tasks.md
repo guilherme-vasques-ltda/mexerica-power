@@ -45,6 +45,12 @@
 - **Limits:** the chat renews by itself while used and ends after 30 days without use; external chats (Grok, Muse, Dots, Capy, Devin) count together, up to 12 per person.
 - **Disconnect:** on the chat's page, **Disconnect** stops that chat (the conversation stays in Capy or Devin). **Disconnect Capy** (or Devin) in the + dialog deletes the key and stops all those chats; delete the key in Capy or Devin too if you no longer use it.
 
+## Next-message suggestions
+- In compatible Tasks, a suggestion may appear after the reply ends, while the message box is empty. It is different from the examples shown before starting a conversation.
+- Click or tap the suggestion, or press **Tab** while writing, to put it in the box. You can edit it; only sending the message yourself passes it to the AI. Press **Esc** or choose **Dismiss** to remove the suggestion. A new message makes the previous suggestion obsolete.
+- **Show next-message suggestions** controls what you see for your account on this device. In a shared Task, hiding suggestions does not affect other people or reduce AI use.
+- Where available, only the Task owner can turn off **Generate next-message suggestions** for that Task, for everyone. This applies to future replies, not an answer already in progress. Older servers do not offer this control. Bots and Tasks using an AI that does not support next-message suggestions do not show them.
+
 ## Mentions and choosing a model in a request
 - **Models in `@`:** in a Task or Project composer, type `@` and part of a model name to see **Models** from the team's active, connected providers. Picking one inserts a clean `@Model name` chip; the conversation's own model stays the same.
 - **Only for that request:** when you send, the Bot or Berga reads that choice for the subtasks it delegates for this request. It takes precedence over the normal delegation guide, and still obeys the team's permissions: a model that is unavailable or not allowed is refused, and the Bot falls back to the normal guide and tells you.

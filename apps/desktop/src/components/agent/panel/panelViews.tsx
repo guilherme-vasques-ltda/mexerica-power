@@ -486,9 +486,12 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       onStop={stopActive}
                       onSendFirstQueued={sendFirstQueued}
                       promptSuggestion={
-                        shown.streaming || runtimeIsExecuting(shown.runtimeState)
+                        shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
                           ? null
                           : shown.promptSuggestion
+                      }
+                      promptSuggestionId={
+                        shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id
                       }
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}

@@ -5,6 +5,7 @@ import { useCallback, useEffect } from 'react'
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
+import { canInsertNextPrompt, useNextPromptActions } from '../../../mexerica/next-prompt/offer'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
@@ -212,6 +213,8 @@ export function useComposerActions(
       recallsOnKeyDown: recalls.onKeyDown,
       insertText,
       submit,
+      onNextPrompt: (insert) =>
+        state.nextPrompt ? actOnNextPrompt(state.nextPrompt, insert) : false,
       onQuickSendKeyDown: (event) =>
         handleQuickSendKeyDown(event, {
           composing: state.composingRef.current,
@@ -225,6 +228,22 @@ export function useComposerActions(
         }),
       onSendFirstQueued,
     })
+  }
+  const applyNextPrompt = useNextPromptActions(state.nextPrompt, () =>
+    canInsertNextPrompt(
+      state.readText(),
+      state.filePaths.length,
+      !state.canCompleteSuggestion ||
+        state.ref.current === null ||
+        sendBlocked ||
+        Boolean(composeOutgoing) ||
+        Boolean(pendingSeed) ||
+        secretGuard.hasSecretDraft,
+      state.composingRef.current,
+    ),
+  )
+  function actOnNextPrompt(offer: NonNullable<typeof state.nextPrompt>, insert: boolean) {
+    return applyNextPrompt(offer, insert ? insertText : undefined)
   }
   function attachPaths(paths: string[]) {
     if (paths.length === 0) return
@@ -322,6 +341,8 @@ export function useComposerActions(
     submitOffline,
     secretDialog: secretGuard.dialog,
     secretChips: secretGuard.chips,
+    hasSecretDraft: secretGuard.hasSecretDraft,
+    actOnNextPrompt,
     selectAttachment,
     selectFolderAttachment,
     attachSession,

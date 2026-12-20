@@ -28,6 +28,7 @@ import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
+import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 
 import { serializeTimelineEvents, timelineEventUserIds } from './conversation-timeline'
@@ -283,7 +284,12 @@ agent.get('/conversations/:sessionId', async (c) => {
         : []),
     ].sort((a, b) => a.at.localeCompare(b.at)),
     runtimeState,
-    promptSuggestion: result.conversation.claudeCodePreviewContext?.promptSuggestion || null,
+    ...nextPromptDetail(
+      result.conversation,
+      viewer.id,
+      !slackThreadLookupFailed && !conversationForViewer.readOnly,
+      Boolean(activeRun),
+    ),
     // Absolute index of messages[0] in the stored transcript. 0 unless a
     // `tail` cut off earlier messages; then it doubles as the "there are
     // earlier messages" signal and the `before` cursor for the messages route.

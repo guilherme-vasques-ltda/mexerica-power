@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withTransaction } from '@/lib/db'
+import { clearNextPromptFields } from '@/mexerica/next-prompt/store'
 import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/indexer'
 
 import { fallbackTitle } from '../title-fallback'
@@ -73,6 +74,7 @@ async function recordTranscript(
   // An append's messages may be a recent window, whose first is not the conversation's.
   setFirstMessage = true,
   session?: ClientSession,
+  endsInUser = data.messages.at(-1)?.role === 'user',
 ) {
   const set: Record<string, unknown> = {
     ...(setFirstMessage ? { firstMessage: data.firstMessage.slice(0, 500) } : {}),
@@ -88,7 +90,7 @@ async function recordTranscript(
 
   await agentConversations().updateOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    { $set: set },
+    { $set: set, ...(endsInUser ? { $unset: clearNextPromptFields } : {}) },
     { session },
   )
 }
@@ -285,7 +287,14 @@ async function appendMessages(data: ConversationTranscriptSync, session?: Client
   // By count, like getConversationMessagesHead: racing persists can leave index holes.
   const count = before + added.messages.length
 
-  await recordTranscript(data, count, now, before === 0, session)
+  await recordTranscript(
+    data,
+    count,
+    now,
+    before === 0,
+    session,
+    added.messages.at(-1)?.role === 'user',
+  )
 
   // The newest index this append knows: a later message, even a racing one, lands above it.
   return { count, lastIndex: offset + added.messages.length - 1 }

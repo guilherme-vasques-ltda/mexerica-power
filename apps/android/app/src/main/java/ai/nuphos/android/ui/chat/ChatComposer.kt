@@ -3,6 +3,9 @@ package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.camera.CameraShot
+import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
+import ai.nuphos.android.mexerica.nextprompt.NextPromptPreference
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
@@ -203,6 +206,8 @@ fun ChatComposer(
     draftingEnabled: Boolean = true,
     rejectedSubmission: ComposerSubmission? = null,
     promptSuggestion: () -> String? = { null },
+    nextPromptOffer: (() -> NextPromptOffer?)? = null,
+    dismissNextPrompt: (NextPromptOffer) -> Boolean = { false },
     onRejectedRestored: () -> Unit = {},
     /** A share sent here: taken in once, above any draft, as iOS does. */
     sharedSubmission: ComposerSubmission? = null,
@@ -681,12 +686,30 @@ fun ChatComposer(
         ai.nuphos.android.session.AiAccess.revision == voiceConsentRevision &&
         ai.nuphos.android.session.AiAccess.allows(voiceToken) &&
         (draft == null || draft.key.accountId == voiceAccount)
-    fun canFillPrompt() = effectiveDraftingEnabled && latestSendAllowed && !isStreaming &&
-        fieldState.text.isEmpty() && attachments.isEmpty() && recalledFiles.isEmpty() &&
-        !savingSend && !picking && !voice.active && voice.pendingText == null && voice.error == null &&
-        rejectedSubmission == null && storageError == null && pickerError == null && ownsPromptDraft()
-    val suggestion = promptSuggestion()?.takeIf {
-        it.isNotBlank() && it.length <= ai.nuphos.android.data.IncomingShareIntents.MAX_TEXT && canFillPrompt()
+    fun canFillPrompt() = NextPrompt.canInsert(
+        fieldState.text, attachments.size + recalledFiles.size,
+        !effectiveDraftingEnabled || !latestSendAllowed || isStreaming || runtimeTurnActive ||
+            savingSend || picking || voice.active || voice.pendingText != null || voice.error != null ||
+            rejectedSubmission != null || sharedSubmission != null || storageError != null ||
+            pickerError != null || !ownsPromptDraft() || !NextPromptPreference.shows(context, voiceAccount),
+        fieldState.composition != null,
+    )
+    fun liveOffer() = if (nextPromptOffer != null) nextPromptOffer() else
+        NextPrompt.offer("$voiceTeam:$selectionScope", null, promptSuggestion(), null)
+    val suggestion = liveOffer()?.takeIf { canFillPrompt() }
+    fun actOnNextPrompt(offer: NextPromptOffer, insert: Boolean): Boolean {
+        if (!canFillPrompt() || liveOffer() != offer) return false
+        if (!insert) return dismissNextPrompt(offer)
+        return try {
+            updateText(offer.text)
+            if (fieldState.text.toString() != offer.text) return false
+            dismissNextPrompt(offer)
+            fieldFocus.requestFocus()
+            true
+        } catch (_: Exception) {
+            pickerError = resources.getString(R.string.composer_draft_save_failed)
+            false
+        }
     }
     val suggestedNextLabel = stringResource(R.string.composer_suggested_next)
     // What the corner does with a draft; Stop keeps its own button beside it, as on iOS.
@@ -701,13 +724,7 @@ fun ChatComposer(
     if (suggestion != null) {
         // iOS `SuggestionChip` (ConversationView.swift:1245-1269): start-aligned pill, sunken fill, 12x7 padding.
         Surface(
-            onClick = {
-                // Check the live session and ownership again; tapping a stale chip never submits anything.
-                if (canFillPrompt() && promptSuggestion() == suggestion) {
-                    try { updateText(suggestion) }
-                    catch (_: Exception) { pickerError = resources.getString(R.string.composer_draft_save_failed) }
-                }
-            },
+            onClick = { actOnNextPrompt(suggestion, insert = true) },
             shape = CircleShape,
             color = colors.surfaceContainerHigh,
             modifier = Modifier
@@ -726,7 +743,7 @@ fun ChatComposer(
                     tint = colors.secondary,
                 )
                 Text(
-                    suggestion,
+                    suggestion.text,
                     style = IosText.footnote,
                     color = colors.secondary,
                     maxLines = 1,
@@ -929,6 +946,11 @@ fun ChatComposer(
                         // the on-screen keyboard keeps its own Return.
                         .onPreviewKeyEvent { event ->
                             val hardware = event.nativeKeyEvent.device?.isVirtual == false
+                            if (hardware && event.type == KeyEventType.KeyDown &&
+                                event.nativeKeyEvent.repeatCount == 0 && event.nativeKeyEvent.hasNoModifiers() &&
+                                (event.key == Key.Tab || event.key == Key.Escape) &&
+                                liveOffer()?.let { actOnNextPrompt(it, insert = event.key == Key.Tab) } == true
+                            ) return@onPreviewKeyEvent true
                             if (!composerReturnSends(event.key, event.isShiftPressed, hardware, fieldState.composition != null)) false
                             else {
                                 // A held Return sends once, not once per key repeat.

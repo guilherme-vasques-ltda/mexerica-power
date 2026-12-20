@@ -6,6 +6,7 @@ import { t } from '../../../i18n/index.ts'
 import { composerTextState } from '../../../lib/composerTextState'
 import { cssDurationMs } from '../../../lib/motion'
 import { useImageThumbUrls } from '../../../mexerica/image-annotation/useImageThumbUrls'
+import { useNextPromptOffer } from '../../../mexerica/next-prompt/offer'
 import { useComposerAttachmentPaths } from '../../../mexerica/useComposerAttachmentPaths'
 
 import { isImageAttachmentPath } from './attachments'
@@ -24,6 +25,7 @@ export function useComposerState({
   autoFocus,
   focusKey,
   promptSuggestion,
+  promptSuggestionId,
   placeholder,
 }: {
   hero: boolean
@@ -34,21 +36,21 @@ export function useComposerState({
   /** The conversation shown; switching to another one takes the caret even mid-reply or with a draft. */
   focusKey?: string
   promptSuggestion?: string | null
+  promptSuggestionId?: string
   /** The idle text, e.g. a channel's "Message #name"; offers no Tab completion. */
   placeholder?: string
 }) {
-  // One suggestion per composer mount, picked at random.
   const placeholderPool = AGENT_PLACEHOLDER_PROMPTS
   const [placeholderIndex] = useState(
     () => crypto.getRandomValues(new Uint32Array(1))[0] % placeholderPool.length,
   )
-  const suggestedPrompt =
-    promptSuggestion || placeholderPool[placeholderIndex % placeholderPool.length]
-  // A conversation offers the runtime's own guess; the hero offers an example.
-  const offersSuggestion = hero || Boolean(promptSuggestion)
-  const idlePlaceholder = offersSuggestion
-    ? suggestedPrompt
-    : (placeholder ?? AGENT_COMPACT_PLACEHOLDER)
+  const example = placeholderPool[placeholderIndex % placeholderPool.length]
+  const nextPrompt = useNextPromptOffer(
+    focusKey,
+    promptSuggestionId,
+    hero ? null : promptSuggestion,
+  )
+  const idlePlaceholder = hero ? example : (placeholder ?? AGENT_COMPACT_PLACEHOLDER)
   const attachments = useComposerAttachmentPaths()
   const { filePaths, deferredPreviewPaths, setFilePaths, setFolderPaths } = attachments
   // Data-URL previews for image attachments so the composer shows a thumbnail
@@ -97,7 +99,14 @@ export function useComposerState({
   const [hasEditorContent, setHasEditorContent] = useState(false)
   const [isEmpty, setIsEmpty] = useState(true)
 
-  const canCompleteSuggestion = offersSuggestion && !hasEditorContent && !readOnly && !streaming
+  const [composing, setComposing] = useState(false)
+  const canCompleteSuggestion =
+    (hero || Boolean(nextPrompt)) &&
+    !hasEditorContent &&
+    filePaths.length === 0 &&
+    !readOnly &&
+    !streaming &&
+    !composing
   const ref = useRef<HTMLDivElement>(null)
   const composingRef = useRef(false)
   const editListenerRef = useRef<(() => void) | null>(null)
@@ -171,10 +180,12 @@ export function useComposerState({
 
   function onCompositionStart() {
     composingRef.current = true
+    setComposing(true)
   }
 
   function onCompositionEnd() {
     composingRef.current = false
+    setComposing(false)
     syncEmpty()
   }
 
@@ -268,7 +279,8 @@ export function useComposerState({
   }, [idlePlaceholder, readOnly, readOnlyPlaceholder, streaming, swapPlaceholder])
 
   return {
-    suggestedPrompt,
+    nextPrompt,
+    suggestedPrompt: nextPrompt?.text ?? example,
     ...attachments,
     imageThumbs,
     setImageThumbs,

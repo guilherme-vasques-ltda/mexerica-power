@@ -301,6 +301,7 @@ export type AgentConversationDetail = AgentConversation & {
   timelineEvents?: import('./agent-timeline-types').AgentTimelineEvent[]
   /** The runtime's guess at the next prompt, offered in the composer. */
   promptSuggestion?: string | null
+  nextPrompt?: import('../../shared/mexerica/next-prompt').NextPromptCapability
   /** A chat the backend asks this Bot's questions in, for its owner: they show here. */
   questionsBotId?: string
 }

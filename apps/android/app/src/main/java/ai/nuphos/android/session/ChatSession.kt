@@ -26,6 +26,10 @@ import ai.nuphos.android.model.Reactor
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.chatui.MexericaUiCatalog
+import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.nextprompt.NextPromptCapability
+import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
+import ai.nuphos.android.mexerica.nextprompt.updateNextPromptGeneration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,8 +74,27 @@ class ChatSession(
         if (hasAiAccess && currentLocalSender() != null) localSenders.sender(id, localSenderKey) else null
 
     private var suggestedPrompt by mutableStateOf<String?>(null)
+    var nextPrompt by mutableStateOf<NextPromptCapability?>(null)
+        private set
+    private var dismissedNextPrompt by mutableStateOf<NextPromptOffer?>(null)
+    private var nextPromptChangedAt = 0.0
+    val nextPromptOffer: NextPromptOffer? get() = NextPrompt.offer(
+        "$teamId:$sessionId", messages.lastOrNull()?.id, promptSuggestion, nextPrompt, dismissedNextPrompt,
+    )
+    fun dismissNextPrompt(expected: NextPromptOffer): Boolean {
+        if (nextPromptOffer != expected) return false
+        dismissedNextPrompt = expected
+        return true
+    }
+    suspend fun setNextPromptGeneration(enabled: Boolean): Boolean {
+        if (!updateNextPromptGeneration(token, teamId, sessionId, nextPrompt, enabled)) return false
+        nextPromptChangedAt = RuntimeObservation.now()
+        nextPrompt = nextPrompt?.copy(generationEnabled = enabled, suggestionId = null)
+        suggestedPrompt = null
+        return true
+    }
     val promptSuggestion: String? get() = suggestedPrompt?.takeIf {
-        hasAiAccess && loaded && loadError == null && !readOnly && !isArchived &&
+        hasAiAccess && loaded && loadError == null && !readOnly && !isArchived && !isBot &&
             !isStreaming && !hasActiveRun && !steeringPending && !submissionPending && canSubmit &&
             runtimeObservation?.let { !it.fresh(RuntimeObservation.now()) || it.phase in setOf("idle", "dormant", "cancelled") } != false &&
             retrySubmission == null &&
@@ -1071,8 +1094,9 @@ class ChatSession(
     private fun refreshMetadata(detail: AgentConversationDetail, observedAt: Double, watchReadRevision: Long) {
         isBot = detail.avatar != null && !detail.isChannel
         shareable = detail.shareable ?: !isBot
-        suggestedPrompt = detail.promptSuggestion?.takeIf {
-            it.isNotBlank() && it.length <= ai.nuphos.android.data.IncomingShareIntents.MAX_TEXT
+        if (observedAt >= nextPromptChangedAt) {
+            nextPrompt = detail.nextPrompt
+            suggestedPrompt = NextPrompt.offer(sessionId, null, detail.promptSuggestion, nextPrompt)?.text
         }
         if (watchReadRevision == watchRevision) watching = detail.watching
         isArchived = detail.archivedAt != null

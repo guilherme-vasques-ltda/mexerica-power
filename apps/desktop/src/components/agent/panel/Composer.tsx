@@ -82,6 +82,7 @@ export function Composer({
   mentionScope,
   placeholder,
   promptSuggestion,
+  promptSuggestionId,
   recall,
   agentMenu,
   workspaceControl,
@@ -134,6 +135,7 @@ export function Composer({
   mentionScope?: Parameters<typeof useComposerMentions>[2]
   placeholder?: string
   promptSuggestion?: string | null
+  promptSuggestionId?: string
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
@@ -164,7 +166,8 @@ export function Composer({
     streaming,
     autoFocus,
     focusKey: draftKey,
-    promptSuggestion,
+    promptSuggestion: pendingSeed || aboveStatus || outbox?.isOffline ? null : promptSuggestion,
+    promptSuggestionId,
     placeholder,
   })
   const { filePaths, isEmpty } = state
@@ -226,6 +229,9 @@ export function Composer({
   const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
   const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || !hasPayload || readOnly
+  const canCompleteSuggestion =
+    state.canCompleteSuggestion &&
+    (hero || (!sendBlocked && citations.length === 0 && !actions.hasSecretDraft))
 
   return (
     <div className={clsx(hero && 'pt-5', !hero && (sidebar ? 'pb-2' : 'pb-3'))}>
@@ -282,8 +288,10 @@ export function Composer({
                   hero={hero}
                   streaming={streaming}
                   hasEditorContent={state.hasEditorContent}
-                  canCompleteSuggestion={state.canCompleteSuggestion}
-                  displayedPlaceholder={state.displayedPlaceholder}
+                  canCompleteSuggestion={canCompleteSuggestion}
+                  displayedPlaceholder={
+                    (canCompleteSuggestion && state.nextPrompt?.text) || state.displayedPlaceholder
+                  }
                   placeholderRef={state.placeholderRef}
                   editorRef={state.ref}
                   {...editorEvents(state, mentions, slash, actions)}
