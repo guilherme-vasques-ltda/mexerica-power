@@ -170,3 +170,69 @@ test('with no query the Inbox is not listed, and while it loads nothing is', asy
   assert.equal(loading.container.textContent?.includes('Posso enviar'), false)
   await loading.unmount()
 })
+
+test('searches messages via IPC, degrades silently on 404, and reveals selected hit', async () => {
+  const originalApi = (globalThis as { window: { api?: unknown } }).window.api
+  let callStatus: 'ok' | '404' = 'ok'
+
+  ;(globalThis as { window: { api?: unknown } }).window.api = {
+    mexericaSearchMessages: async () =>
+      callStatus === '404'
+        ? { ok: false, status: 404, message: 'Not Found' }
+        : {
+            ok: true,
+            value: {
+              hits: [
+                {
+                  sessionId: 'sess-msg-1',
+                  conversationTitle: 'Billing Sync',
+                  conversationKind: 'agent',
+                  isBot: false,
+                  messageId: 'msg-88',
+                  messageIndex: 8,
+                  role: 'assistant',
+                  createdAt: '2026-12-10T10:00:00Z',
+                  matchSource: 'message',
+                  snippet: 'Aurora invoice paid',
+                  matchRanges: [{ start: 0, end: 6 }],
+                },
+              ],
+              nextCursor: null,
+              hasMore: false,
+              indexingPending: false,
+            },
+          },
+  }
+
+  let view!: Awaited<ReturnType<typeof render>>
+
+  await act(async () => {
+    view = await render('aurora', 'messages')
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+  assert.ok(view.container.textContent?.includes('Billing Sync'))
+  const msgOption = [...view.container.querySelectorAll('[role="option"]')].find((node) =>
+    node.textContent?.includes('Billing Sync'),
+  ) as unknown as HTMLElement
+
+  await act(async () => msgOption.click())
+  assert.ok(opened.includes('session:sess-msg-1'))
+  await view.unmount()
+
+  callStatus = '404'
+  let fallbackView!: Awaited<ReturnType<typeof render>>
+
+  await act(async () => {
+    fallbackView = await render('aurora', 'all')
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+  assert.equal(
+    fallbackView.container.textContent?.includes('Some results could not be loaded'),
+    false,
+  )
+  await fallbackView.unmount()
+
+  ;(globalThis as { window: { api?: unknown } }).window.api = originalApi
+})

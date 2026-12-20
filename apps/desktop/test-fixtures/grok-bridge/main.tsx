@@ -4,7 +4,8 @@
 // and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | bell-off | failed | rung | missed | missed-chat;
 // Capy and Devin: capy-key | capy-refused | capy-pick | devin-key (the dialog), capy-page | capy-failed
 // (the page) | capy-chat | capy-stopped-chat (the chat) | capy-stopped (the page); Muse: muse-setup | muse-seen (the page) | muse-chat |
-// muse-link (by link); Dots: dots-setup | dots-seen | dots-new (asks for a new address) | dots-chat; ?style=classic for the Classic style.
+// muse-link (by link); Dots: dots-setup | dots-seen | dots-new (asks for a new address) | dots-chat |
+// dots-missed (did not come at a check-in time); ?style=classic for the Classic style.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -76,7 +77,7 @@ const dotsLink: BridgeLink = {
   account: 'Dots',
   provider: 'Dots',
   providerId: 'dots',
-  seenAt: state === 'dots-setup' ? null : minutesAgo(6),
+  seenAt: state === 'dots-setup' ? null : minutesAgo(state === 'dots-missed' ? 130 : 6),
   conversations: [{ channel, kind: 'direct' as const, waiting: state === 'dots-chat' }],
 }
 const agentLink: BridgeLink = {
@@ -121,6 +122,7 @@ const bridge = async (_team: string, op: { kind: string }) => {
       ],
       agents: [],
       privateAddress: state === 'muse-link' || state.startsWith('dots-') ? ['muse', 'dots'] : [],
+      schedule: true,
     }
   if (op.kind === 'rotate') return { credential: 'y'.repeat(43) }
 

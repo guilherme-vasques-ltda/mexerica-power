@@ -1,7 +1,7 @@
 /** What the unified search lists: everything it finds, or one kind of it. */
-export type SearchFilter = 'all' | 'bots' | 'tasks' | 'inbox'
+export type SearchFilter = 'all' | 'bots' | 'tasks' | 'messages' | 'inbox'
 
-export const SEARCH_FILTERS: readonly SearchFilter[] = ['all', 'bots', 'tasks', 'inbox']
+export const SEARCH_FILTERS: readonly SearchFilter[] = ['all', 'bots', 'tasks', 'messages', 'inbox']
 
 /** Whether a kind of result shows under the filter chosen. */
 export const filterShows = (filter: SearchFilter, kind: Exclude<SearchFilter, 'all'>) =>

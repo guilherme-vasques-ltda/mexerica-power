@@ -13,7 +13,7 @@ import { expandPromptForScope, listPromptsForScope } from './routes-prompts'
 
 import type { ElicitationStore } from './elicitation-store'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 import type { ObjectId } from 'mongodb'
 

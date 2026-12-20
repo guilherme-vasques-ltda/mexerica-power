@@ -19,12 +19,15 @@ export function PrivateAddress({
   teamId,
   channel,
   id,
+  bot,
   service,
   credential: initial,
 }: {
   teamId: string
   channel: string
   id: string
+  /** The Bot's name in this app ("Dots"). */
+  bot: string
   /** The app the address is pasted in, as the person knows it ("ChatGPT", "Muse"). */
   service: string
   credential?: string
@@ -42,25 +45,30 @@ export function PrivateAddress({
           />
           <p className="text-[12px] text-tertiary">
             {t(
-              'It is shown only now. Whoever has this address talks to the Bot in this conversation, so paste it only in {service}, never in a chat.',
-              { service },
+              'Copy it now: it will not be shown again. This address works like a password: whoever has it can read and answer the messages in this conversation in place of {bot}. Paste it only in {service}, never in a message, an email or a screenshot.',
+              { bot, service },
             )}
           </p>
         </>
       ) : (
-        <p className="text-[12px] text-tertiary">
-          {t('The address was shown only when you connected. Make a new one to copy it again.')}
-        </p>
+        <>
+          <p className="text-[12px] text-tertiary">
+            {t(
+              'The address is already in {service} and is not shown again. Make a new one only if you lost it or think someone saw it: the current one stops working at once.',
+              { service },
+            )}
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setAsking(true)}>
+            {t('Make a new address')}
+          </Button>
+        </>
       )}
-      <Button type="button" variant="ghost" size="sm" onClick={() => setAsking(true)}>
-        {t('Make a new address')}
-      </Button>
       <ConfirmDialog
         open={asking}
         title={t('Make a new address?')}
         description={t(
-          'The current address stops working at once. Paste the new one in {service}.',
-          { service },
+          'The current address stops working at once, and {bot} only answers again after you replace the address in {service}.',
+          { bot, service },
         )}
         confirmLabel={t('Make a new address')}
         icon={null}
@@ -72,6 +80,7 @@ export function PrivateAddress({
             keepFreshCredential(channel, next.credential)
             setCredential(next.credential)
             setAsking(false)
+            toast.success(t('New address ready. Copy it in the step above.'))
           } catch (error) {
             toast.apiError(t('Could not make a new address'), error)
           }

@@ -47,6 +47,7 @@ import { vaultPasswordChannels } from './vault-password/channels'
 import { vaultRestartChannels } from './vault-restart'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
+import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -75,6 +76,7 @@ export const mexericaAppChannels = {
   ...personalPeopleChannels,
   ...personalNotesChannels,
   ...areaPreferenceChannels,
+  ...searchChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),

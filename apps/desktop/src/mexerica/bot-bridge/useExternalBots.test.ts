@@ -59,6 +59,7 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
     providers: [{ id: 'grok', wake: 'bell' }],
     agents: [],
     privateAddress: [],
+    schedule: false,
   })
   assert.deepEqual(
     readCapabilities({
@@ -77,6 +78,7 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
       ],
       agents: ['capy', 'devin'],
       privateAddress: [],
+      schedule: false,
     },
   )
   assert.equal(linkProviderId({}), 'grok')
@@ -187,4 +189,14 @@ test('the private address is offered only for an announced provider, and rotate 
     bridgeRequest(team, { kind: 'invite', name: 'Dots', account: 'Dots', provider: 'dots' }).body,
     { kind: 'invite', name: 'Dots', account: 'Dots', provider: 'dots' },
   )
+})
+
+test('check-in times carry whole hours and a plain time zone only', () => {
+  const hours = { kind: 'schedule', id, from: 9, to: 17, timeZone: 'America/Sao_Paulo' }
+
+  assert.deepEqual(bridgeRequest(team, { ...hours, extra: 1 }).body, hours)
+  assert.throws(() => bridgeRequest(team, { ...hours, from: 9.5 }))
+  assert.throws(() => bridgeRequest(team, { ...hours, to: 24 }))
+  assert.throws(() => bridgeRequest(team, { ...hours, timeZone: '../x' }))
+  assert.equal(readCapabilities({ providers: [], agents: [], schedule: true }).schedule, true)
 })

@@ -10,6 +10,7 @@ const LABELS: Record<SearchFilter, () => string> = {
   all: () => t('All'),
   bots: () => t('Bots'),
   tasks: () => t('Tasks'),
+  messages: () => t('Messages'),
   inbox: () => t('Inbox'),
 }
 
