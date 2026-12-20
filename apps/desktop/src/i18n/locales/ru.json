@@ -513,6 +513,7 @@
   "Advanced: custom address": "Дополнительно: индивидуальный адрес",
   "Affiliate": "Партнер",
   "After a pause, you can resume the bots on this computer from your phone too.": "После паузы вы также можете возобновить работу ботов на этом компьютере со своего телефона.",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "После ответа совместимый ИИ может подвести итог длинной беседы, не удаляя сообщения. Модели с меньшим объёмом используют собственные лимиты.",
   "After adding it, approve it from a device already in your vault.": "После добавления подтвердите его с устройства, которое уже находится в вашем хранилище.",
   "After changing the times, copy the message again and paste it in your chat with Dots.": "После изменения времени скопируйте сообщение снова и вставьте его в свой чат с Dots.",
   "After each message, Mexerica reads the answers for a few hours. What runs in {service} uses your {service} account.": "После каждого сообщения Mexerica несколько часов читает ответы. То, что работает в {service}, использует ваш аккаунт {service}.",
@@ -959,6 +960,7 @@
   "Automatic checks are paused.": "Автоматические проверки приостановлены.",
   "Automatic checks on · {used} of {limit} today": "Автоматические проверки · {used} из {limit} сегодня",
   "Automatic continuation paused: output connection lost": "Автоматическое продолжение приостановлено: выходное соединение потеряно",
+  "Automatic conversation summaries": "Автоматическое резюме беседы",
   "Automatic recall in private tasks": "Автоматический вызов в личных задачах",
   "Automatic restarts suspended": "Автоматические перезапуски приостановлены",
   "Automation": "Автоматизация",
@@ -2013,6 +2015,7 @@
   "Conversation ({count})": "Разговор ({count})",
   "Conversation not found.": "Разговор не найден.",
   "Conversation restarted": "Разговор возобновлён.",
+  "Conversation space limit": "Лимит места для беседы",
   "Conversation tone": "Тон разговора",
   "Conversation turns": "Разговор поворачивается",
   "Conversation usage": "Использование беседы",
@@ -7489,6 +7492,7 @@
   "Restaurant": "Ресторан",
   "Restore": "Восстановить",
   "Restore default": "Вернуть по умолчанию",
+  "Restore default ({value})": "Вернуть значение по умолчанию ({value})",
   "Restore document?": "Восстановить документ?",
   "Restore from archive": "Восстановить из архива",
   "Restore inherited settings": "Восстановить настройки по умолчанию",
@@ -11867,9 +11871,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ по крайней мере",
   "≥ {pct}% of Limit": "≥ {pct}% от предела",
-  "✓ used": "✓ использованный",
-  "Automatic conversation summaries": "Автоматическое резюме беседы",
-  "Conversation space limit": "Лимит места для беседы",
-  "Restore default ({value})": "Вернуть значение по умолчанию ({value})",
-  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "После ответа совместимый ИИ может подвести итог длинной беседы, не удаляя сообщения. Модели с меньшим объёмом используют собственные лимиты."
+  "✓ used": "✓ использованный"
 }

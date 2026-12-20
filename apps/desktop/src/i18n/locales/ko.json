@@ -513,6 +513,7 @@
   "Advanced: custom address": "고급: 사용자 지정 주소",
   "Affiliate": "제휴 마케팅",
   "After a pause, you can resume the bots on this computer from your phone too.": "일시 정지한 후 이 컴퓨터의 봇을 휴대폰에서도 다시 시작할 수 있습니다.",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "지원되는 AI는 답변 후 메시지를 삭제하지 않고 긴 대화를 요약할 수 있습니다. 공간이 더 작은 모델에는 자체 한도가 적용됩니다.",
   "After adding it, approve it from a device already in your vault.": "추가한 뒤 보관함에 이미 등록된 기기에서 승인하세요.",
   "After changing the times, copy the message again and paste it in your chat with Dots.": "시간을 바꾼 뒤에는 메시지를 다시 복사해서 Dots와의 채팅에 붙여 넣으세요.",
   "After each message, Mexerica reads the answers for a few hours. What runs in {service} uses your {service} account.": "메시지를 보낼 때마다 Mexerica는 몇 시간 동안 답변을 읽습니다. {service}에서 실행되는 작업은 회원님의 {service} 계정을 사용합니다.",
@@ -959,6 +960,7 @@
   "Automatic checks are paused.": "자동 확인이 일시 중지되었습니다.",
   "Automatic checks on · {used} of {limit} today": "자동 확인 켜짐 · 오늘 {used}/{limit}회",
   "Automatic continuation paused: output connection lost": "자동 이어하기 일시 중지: 출력 연결이 끊겼습니다",
+  "Automatic conversation summaries": "자동 대화 요약",
   "Automatic recall in private tasks": "비공개 작업에서 메모리 자동 불러오기",
   "Automatic restarts suspended": "자동 재시작이 중단됨",
   "Automation": "자동화",
@@ -2013,6 +2015,7 @@
   "Conversation ({count})": "대화 ({count})",
   "Conversation not found.": "대화를 찾을 수 없습니다.",
   "Conversation restarted": "대화 다시 시작됨",
+  "Conversation space limit": "대화 공간 한도",
   "Conversation tone": "대화 톤",
   "Conversation turns": "대화 턴",
   "Conversation usage": "대화 사용량",
@@ -7489,6 +7492,7 @@
   "Restaurant": "음식점",
   "Restore": "복원",
   "Restore default": "기본값으로 복원",
+  "Restore default ({value})": "기본값으로 복원 ({value})",
   "Restore document?": "문서를 복원할까요?",
   "Restore from archive": "보관에서 복원",
   "Restore inherited settings": "기본 설정으로 되돌리기",
@@ -11867,9 +11871,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨",
-  "Automatic conversation summaries": "자동 대화 요약",
-  "Conversation space limit": "대화 공간 한도",
-  "Restore default ({value})": "기본값으로 복원 ({value})",
-  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "지원되는 AI는 답변 후 메시지를 삭제하지 않고 긴 대화를 요약할 수 있습니다. 공간이 더 작은 모델에는 자체 한도가 적용됩니다."
+  "✓ used": "✓ 사용됨"
 }

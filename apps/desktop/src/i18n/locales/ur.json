@@ -513,6 +513,7 @@
   "Advanced: custom address": "اعلی درجے کی: حسب ضرورت پتہ",
   "Affiliate": "ملحق",
   "After a pause, you can resume the bots on this computer from your phone too.": "ایک وقفے کے بعد، آپ اپنے فون سے بھی اس کمپیوٹر پر بوٹس کو دوبارہ شروع کر سکتے ہیں۔",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "جواب کے بعد، معاونت رکھنے والی اے آئی پیغامات حذف کیے بغیر طویل گفتگو کا خلاصہ بنا سکتی ہے۔ کم گنجائش والے ماڈل اپنی حد پر عمل کرتے ہیں۔",
   "After adding it, approve it from a device already in your vault.": "اسے شامل کرنے کے بعد، اپنے والٹ میں پہلے سے موجود ڈیوائس سے اسے منظور کریں۔",
   "After changing the times, copy the message again and paste it in your chat with Dots.": "اوقات بدلنے کے بعد پیغام دوبارہ کاپی کریں اور Dots کے ساتھ اپنی چیٹ میں چسپاں کریں۔",
   "After each message, Mexerica reads the answers for a few hours. What runs in {service} uses your {service} account.": "ہر پیغام کے بعد Mexerica کئی گھنٹوں تک جوابات پڑھتا ہے۔ {service} میں جو چلتا ہے وہ آپ کا {service} اکاؤنٹ استعمال کرتا ہے۔",
@@ -959,6 +960,7 @@
   "Automatic checks are paused.": "خودکار جانچ روک دی گئی ہے۔",
   "Automatic checks on · {used} of {limit} today": "آج {limit} کا {used} پر خودکار چیک",
   "Automatic continuation paused: output connection lost": "خودکار تسلسل روک دیا گیا: آؤٹ پٹ کنکشن ختم ہو گیا",
+  "Automatic conversation summaries": "گفتگو کا خودکار خلاصہ",
   "Automatic recall in private tasks": "نجی کاموں میں خودکار یاد",
   "Automatic restarts suspended": "خودکار دوبارہ شروع ہونے کو معطل کر دیا گیا",
   "Automation": "آٹومیشن",
@@ -2013,6 +2015,7 @@
   "Conversation ({count})": "بات چیت ({count})",
   "Conversation not found.": "بات چیت نہیں ملی۔",
   "Conversation restarted": "بات چیت دوبارہ شروع ہوئی",
+  "Conversation space limit": "گفتگو کی گنجائش کی حد",
   "Conversation tone": "گفتگو کا لہجہ",
   "Conversation turns": "گفتگو کا رخ موڑتا ہے",
   "Conversation usage": "گفتگو کا استعمال",
@@ -7489,6 +7492,7 @@
   "Restaurant": "ریستوراں",
   "Restore": "بحال کریں",
   "Restore default": "طے شدہ بحال کریں",
+  "Restore default ({value})": "طے شدہ حد بحال کریں ({value})",
   "Restore document?": "دستاویز کو بحال کریں؟",
   "Restore from archive": "محفوظ شدہ دستاویزات سے بحال کریں",
   "Restore inherited settings": "ڈیفالٹ ترتیبات بحال کریں",
@@ -11867,9 +11871,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ کم از کم",
   "≥ {pct}% of Limit": "≥ حد کا {pct}%",
-  "✓ used": "استعمال",
-  "Automatic conversation summaries": "گفتگو کا خودکار خلاصہ",
-  "Conversation space limit": "گفتگو کی گنجائش کی حد",
-  "Restore default ({value})": "طے شدہ حد بحال کریں ({value})",
-  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "جواب کے بعد، معاونت رکھنے والی اے آئی پیغامات حذف کیے بغیر طویل گفتگو کا خلاصہ بنا سکتی ہے۔ کم گنجائش والے ماڈل اپنی حد پر عمل کرتے ہیں۔"
+  "✓ used": "استعمال"
 }

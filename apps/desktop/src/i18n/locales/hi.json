@@ -513,6 +513,7 @@
   "Advanced: custom address": "उन्नत: कस्टम पता",
   "Affiliate": "सहबद्ध",
   "After a pause, you can resume the bots on this computer from your phone too.": "एक विराम के बाद, आप अपने फ़ोन से भी इस कंप्यूटर पर बॉट्स को फिर से शुरू कर सकते हैं।",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "जवाब देने के बाद, समर्थित एआई संदेश मिटाए बिना लंबी बातचीत का सारांश बना सकती है। कम जगह वाले मॉडल अपनी सीमा का पालन करते हैं।",
   "After adding it, approve it from a device already in your vault.": "इसे जोड़ने के बाद, इसे अपने वॉल्ट में पहले से मौजूद डिवाइस से स्वीकृत करें।",
   "After changing the times, copy the message again and paste it in your chat with Dots.": "समय बदलने के बाद संदेश फिर से कॉपी करें और Dots के साथ अपनी चैट में चिपकाएँ।",
   "After each message, Mexerica reads the answers for a few hours. What runs in {service} uses your {service} account.": "हर संदेश के बाद Mexerica कुछ घंटों तक जवाब पढ़ता है। {service} में जो चलता है, वह आपके {service} खाते का उपयोग करता है।",
@@ -959,6 +960,7 @@
   "Automatic checks are paused.": "स्वचालित जाँचें रोक दी गई हैं.",
   "Automatic checks on · {used} of {limit} today": "आज {limit} के · {used} पर स्वचालित जाँच",
   "Automatic continuation paused: output connection lost": "स्वचालित निरंतरता रोक दी गई: आउटपुट कनेक्शन खो गया",
+  "Automatic conversation summaries": "बातचीत का अपने-आप सारांश",
   "Automatic recall in private tasks": "निजी कार्यों में स्वचालित स्मरण",
   "Automatic restarts suspended": "स्वचालित पुनरारंभ निलंबित कर दिया गया",
   "Automation": "स्वचालन",
@@ -2013,6 +2015,7 @@
   "Conversation ({count})": "वार्तालाप ({count})",
   "Conversation not found.": "बातचीत नहीं मिली.",
   "Conversation restarted": "बातचीत फिर शुरू हुई",
+  "Conversation space limit": "बातचीत की जगह की सीमा",
   "Conversation tone": "बातचीत का लहजा",
   "Conversation turns": "बातचीत का रुख बदल जाता है",
   "Conversation usage": "बातचीत का उपयोग",
@@ -7489,6 +7492,7 @@
   "Restaurant": "भोजनालय",
   "Restore": "पुनर्स्थापित करें",
   "Restore default": "डिफ़ॉल्ट बहाल करें",
+  "Restore default ({value})": "डिफ़ॉल्ट वापस लाएँ ({value})",
   "Restore document?": "दस्तावेज़ पुनर्स्थापित करें?",
   "Restore from archive": "संग्रह से पुनर्स्थापित करें",
   "Restore inherited settings": "डिफ़ॉल्ट सेटिंग वापस लाएँ",
@@ -11867,9 +11871,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया",
-  "Automatic conversation summaries": "बातचीत का अपने-आप सारांश",
-  "Conversation space limit": "बातचीत की जगह की सीमा",
-  "Restore default ({value})": "डिफ़ॉल्ट वापस लाएँ ({value})",
-  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "जवाब देने के बाद, समर्थित एआई संदेश मिटाए बिना लंबी बातचीत का सारांश बना सकती है। कम जगह वाले मॉडल अपनी सीमा का पालन करते हैं।"
+  "✓ used": "✓ प्रयोग किया गया"
 }

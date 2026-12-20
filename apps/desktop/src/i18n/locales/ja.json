@@ -513,6 +513,7 @@
   "Advanced: custom address": "詳細: カスタムアドレス",
   "Affiliate": "アフィリエイト",
   "After a pause, you can resume the bots on this computer from your phone too.": "一時停止したあと、このコンピュータのボットをスマートフォンからも再開できます。",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "対応するAIは、返信後に長い会話をメッセージを削除せずに要約できます。使えるスペースが少ないモデルでは、そのモデルの上限が優先されます。",
   "After adding it, approve it from a device already in your vault.": "追加後、ボールトに登録済みのデバイスで承認してください。",
   "After changing the times, copy the message again and paste it in your chat with Dots.": "時刻を変更したら、メッセージをもう一度コピーして Dots とのチャットに貼り付けてください。",
   "After each message, Mexerica reads the answers for a few hours. What runs in {service} uses your {service} account.": "メッセージを送るたびに、Mexerica は数時間の間返信を読み取ります。{service} で実行される内容は、あなたの {service} アカウントを使います。",
@@ -959,6 +960,7 @@
   "Automatic checks are paused.": "自動チェックは一時停止中です。",
   "Automatic checks on · {used} of {limit} today": "自動チェックオン · 本日 {used}/{limit} 回",
   "Automatic continuation paused: output connection lost": "自動再開を一時停止しました: 出力の接続が切れました",
+  "Automatic conversation summaries": "会話の自動要約",
   "Automatic recall in private tasks": "非公開タスクでメモリを自動取得",
   "Automatic restarts suspended": "自動再起動を停止しました",
   "Automation": "自動化",
@@ -2013,6 +2015,7 @@
   "Conversation ({count})": "会話 ({count})",
   "Conversation not found.": "会話が見つかりません。",
   "Conversation restarted": "会話をやり直しました",
+  "Conversation space limit": "会話スペースの上限",
   "Conversation tone": "会話のトーン",
   "Conversation turns": "会話のターン",
   "Conversation usage": "会話の使用量",
@@ -7489,6 +7492,7 @@
   "Restaurant": "飲食店",
   "Restore": "復元",
   "Restore default": "デフォルトに戻す",
+  "Restore default ({value})": "既定値に戻す（{value}）",
   "Restore document?": "ドキュメントを復元しますか？",
   "Restore from archive": "アーカイブから戻す",
   "Restore inherited settings": "既定の設定に戻す",
@@ -11867,9 +11871,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み",
-  "Automatic conversation summaries": "会話の自動要約",
-  "Conversation space limit": "会話スペースの上限",
-  "Restore default ({value})": "既定値に戻す（{value}）",
-  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "対応するAIは、返信後に長い会話をメッセージを削除せずに要約できます。使えるスペースが少ないモデルでは、そのモデルの上限が優先されます。"
+  "✓ used": "✓ 使用済み"
 }

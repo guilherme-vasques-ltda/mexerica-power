@@ -513,6 +513,7 @@
   "Advanced: custom address": "Avancé : adresse personnalisée",
   "Affiliate": "Affiliation",
   "After a pause, you can resume the bots on this computer from your phone too.": "Après une pause, vous pouvez aussi reprendre les bots de cet ordinateur depuis votre téléphone.",
+  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "Après une réponse, les IA compatibles peuvent résumer les longues conversations sans effacer les messages. Les modèles qui disposent de moins d’espace suivent leurs propres limites.",
   "After adding it, approve it from a device already in your vault.": "Après l’avoir ajouté, approuvez-le depuis un appareil déjà présent dans votre Vault.",
   "After changing the times, copy the message again and paste it in your chat with Dots.": "Après avoir changé les heures, copiez à nouveau le message et collez-le dans votre conversation avec Dots.",
   "After each message, Mexerica reads the answers for a few hours. What runs in {service} uses your {service} account.": "Après chaque message, Mexerica lit les réponses pendant quelques heures. Ce qui tourne dans {service} utilise votre compte {service}.",
@@ -959,6 +960,7 @@
   "Automatic checks are paused.": "Les vérifications automatiques sont en pause.",
   "Automatic checks on · {used} of {limit} today": "Vérifications automatiques actives · {used} sur {limit} aujourd’hui",
   "Automatic continuation paused: output connection lost": "Reprise automatique en pause : connexion de sortie perdue",
+  "Automatic conversation summaries": "Résumés automatiques de la conversation",
   "Automatic recall in private tasks": "Rappel automatique des mémoires dans les tâches privées",
   "Automatic restarts suspended": "Redémarrages automatiques suspendus",
   "Automation": "Automatisation",
@@ -2013,6 +2015,7 @@
   "Conversation ({count})": "Conversation ({count})",
   "Conversation not found.": "Conversation introuvable.",
   "Conversation restarted": "Conversation recommencée",
+  "Conversation space limit": "Limite d’espace de la conversation",
   "Conversation tone": "Ton de la conversation",
   "Conversation turns": "Échanges de la conversation",
   "Conversation usage": "Utilisation de la conversation",
@@ -7489,6 +7492,7 @@
   "Restaurant": "Restaurant",
   "Restore": "Restaurer",
   "Restore default": "Rétablir par défaut",
+  "Restore default ({value})": "Rétablir la valeur par défaut ({value})",
   "Restore document?": "Restaurer le document ?",
   "Restore from archive": "Restaurer de l’archive",
   "Restore inherited settings": "Rétablir les réglages par défaut",
@@ -11867,9 +11871,5 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ au moins",
   "≥ {pct}% of Limit": "≥ {pct} % de la limite",
-  "✓ used": "✓ utilisée",
-  "Automatic conversation summaries": "Résumés automatiques de la conversation",
-  "Conversation space limit": "Limite d’espace de la conversation",
-  "Restore default ({value})": "Rétablir la valeur par défaut ({value})",
-  "After a reply, compatible AI can summarize long conversations without deleting messages. Models with less space follow their own limits.": "Après une réponse, les IA compatibles peuvent résumer les longues conversations sans effacer les messages. Les modèles qui disposent de moins d’espace suivent leurs propres limites."
+  "✓ used": "✓ utilisée"
 }
