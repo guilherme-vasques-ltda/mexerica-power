@@ -28,6 +28,8 @@ export type ConnectAiProvider = {
   /** A key may be restricted to a subset, so the proof route answers 403 to it. */
   keyProofScoped?: true
   keyProofOrigin?: string
+  /** Keys carry permissions: a valid key without the one to list models gets 403, not 401. */
+  keyPermissions?: true
   modelFormat?: 'opencode' | 'google' | 'bedrock' | 'impossibl' | 'concentrate'
   /** A gateway that forwards the conversation to other companies' models. */
   gateway?: true

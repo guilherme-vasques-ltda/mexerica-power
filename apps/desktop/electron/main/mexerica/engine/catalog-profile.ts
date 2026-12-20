@@ -1,6 +1,7 @@
 import { CONNECT_AI_PROVIDERS } from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { t } from '../../i18n.ts'
 
+import { isClaudeCodeSignIn } from '../claude-credential.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { readBinding, unavailable } from './bindings.ts'
@@ -230,6 +231,7 @@ export function bindConnection(
   if (source) return host.connectCard(instanceId, source, model)
   if (
     !value?.apiKey ||
+    isClaudeCodeSignIn(value.apiKey) ||
     !value.models.includes(model) ||
     (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
     (profile.customLabel && containsProviderKey(profile.customLabel, value.apiKey))

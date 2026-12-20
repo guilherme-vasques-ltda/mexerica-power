@@ -126,6 +126,7 @@ export const ADDITIONAL_API_PROVIDERS = [
     baseUrl: 'https://api.openai.com/v1',
     protocol: 'openai-chat',
     keysUrl: 'https://platform.openai.com/api-keys',
+    keyPermissions: true,
     models: [],
   },
   {
@@ -281,14 +282,7 @@ export const ADDITIONAL_API_PROVIDERS = [
     keyProofMissing: true,
     modelFormat: 'concentrate',
     gateway: true,
-    fallbackModels: [
-      'claude-sonnet-5-5',
-      'gpt-6-sol',
-      'gemini-4-argon',
-      'glm-5.4',
-      'qwen3.8-max',
-      'gpt-oss-120b',
-    ],
+    fallbackModels: ['claude-sonnet-5-5', 'gpt-6-sol', 'glm-5.4', 'qwen3.8-max', 'gpt-oss-120b'],
     models: [],
   },
 ] as const

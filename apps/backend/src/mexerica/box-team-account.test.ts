@@ -11,6 +11,7 @@ import {
 } from '@/lib/agent/devices/box-instabox-client'
 import { createBox } from '@/lib/agent/devices/box-instabox-create'
 import { AppError } from '@/lib/errors'
+import { INSTABOX_PROVIDER } from '@/mexerica/box-drivers/providers'
 import { boxListFlags, requireTeamAccount } from '@/mexerica/box-team-account'
 
 const ENV = [
@@ -113,10 +114,18 @@ describe('Boxes only on team instabox accounts', () => {
 
   test('the device list keeps old clients off the plan and tells new ones to use team accounts', () => {
     onlyTeamAccounts(false)
-    expect(boxListFlags(true)).toEqual({ boxAvailable: true })
-    expect(boxListFlags(false)).toEqual({ boxAvailable: false })
+    expect(boxListFlags(true)).toEqual({ boxAvailable: true, boxProviders: [INSTABOX_PROVIDER] })
+    expect(boxListFlags(false)).toEqual({ boxAvailable: false, boxProviders: [] })
     onlyTeamAccounts(true)
-    expect(boxListFlags(true)).toEqual({ boxAvailable: false, boxTeamAccountOnly: true })
-    expect(boxListFlags(false)).toEqual({ boxAvailable: false, boxTeamAccountOnly: false })
+    expect(boxListFlags(true)).toEqual({
+      boxAvailable: false,
+      boxTeamAccountOnly: true,
+      boxProviders: [INSTABOX_PROVIDER],
+    })
+    expect(boxListFlags(false)).toEqual({
+      boxAvailable: false,
+      boxTeamAccountOnly: false,
+      boxProviders: [],
+    })
   })
 })
