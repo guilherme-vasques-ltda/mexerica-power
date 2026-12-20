@@ -1647,5 +1647,11 @@
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/decide": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/pause": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/resume": "member",
-  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel": "member"
+  "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel": "member",
+  "DELETE /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member"
 }

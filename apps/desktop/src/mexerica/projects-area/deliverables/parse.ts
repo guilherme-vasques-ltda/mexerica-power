@@ -4,7 +4,7 @@ import { isDeliverableKind, isDeliverableStatus, isWebLink } from './contract.ts
 
 import type { Deliverable, DeliverableSource, DeliverableSummary } from './contract.ts'
 
-function parseSource(value: unknown): DeliverableSource | null {
+export function parseSource(value: unknown): DeliverableSource | null {
   const source = value as Partial<DeliverableSource> | null
 
   if (!source || (source.by !== 'person' && source.by !== 'bot')) return null
@@ -19,7 +19,7 @@ function parseSource(value: unknown): DeliverableSource | null {
 }
 
 /** A summary as the server sent it, or null when it does not fit. Unknown fields are dropped. */
-function parseSummary(value: unknown): DeliverableSummary | null {
+export function parseSummary(value: unknown): DeliverableSummary | null {
   const d = value as Partial<DeliverableSummary> | null
   const source = parseSource(d?.source)
 
