@@ -5,6 +5,8 @@ import path from 'node:path'
 import * as electron from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
+import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
+import { createGoogleAccess } from '../mexerica/google-access.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
@@ -339,6 +341,15 @@ export const engineCatalog =
         notify: () => tunnel?.sendStatus(),
       })
     : undefined
+export const googleAccess = createGoogleAccess({
+  store: providerKeys,
+  currentConnection: directGoogleAccess({
+    keys: engineKeys,
+    root: dataDir(),
+    identity: engineIdentity,
+    catalog: () => engineCatalog?.current(),
+  }),
+})
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
 
 function closeEngine() {
