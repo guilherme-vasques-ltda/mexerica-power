@@ -1,6 +1,7 @@
 import { locale } from '../../i18n'
 
 import { ja, ko, th, zhCN, zhTW } from './copy-locales-east'
+import { bn, de, esAR, gn, hi, it, pl, ptPT, ru, uk, ur } from './copy-locales-more'
 import { es, fr, id, ptBR } from './copy-locales-west'
 
 import type { Locale } from '../../i18n'
@@ -70,6 +71,17 @@ const copyByLocale: Record<Locale, McpExtrasCopy> = {
   th,
   'zh-CN': zhCN,
   'zh-TW': zhTW,
+  'es-AR': esAR,
+  'pt-PT': ptPT,
+  de,
+  it,
+  pl,
+  ru,
+  uk,
+  hi,
+  bn,
+  ur,
+  gn,
 }
 
 export const mcpExtrasCopy = (): McpExtrasCopy => copyByLocale[locale]
