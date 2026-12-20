@@ -30,6 +30,8 @@ export type AgentView = {
   /** Capy only: the Captain this chat talks to. */
   remote?: string
   failed?: 'unauthorized' | 'unavailable' | 'rejected'
+  /** The Captain or the Devin session itself stopped with an error; absent on older servers. */
+  stopped?: boolean
 }
 
 /** What the server says it accepts; an older server answers nothing and offers only Grok. */

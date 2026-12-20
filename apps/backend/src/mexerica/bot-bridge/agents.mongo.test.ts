@@ -11,6 +11,7 @@ import {
   agentAccounts,
   agentDue,
   agentStatus,
+  agentView,
   connectAgent,
   disconnectAgent,
   openAgent,
@@ -43,6 +44,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const calls: { method: string; url: string; auth: string | null; body?: string }[] = []
     let answers = [{ id: 'old', source: 'assistant', text: 'history stays out' }]
     let refuse = false
+    let captainStatus = 'running'
 
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input.toString()
@@ -55,13 +57,15 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         ...(typeof init?.body === 'string' ? { body: init.body } : {}),
       })
       if (refuse) return new Response('{}', { status: 401 })
-      const body = url.endsWith('/captains?limit=100')
-        ? { items: [{ id: 'cap-1', name: 'Mexerica Powers' }], cursor: null }
-        : method === 'POST'
-          ? { id: 'sent-1', deduped: false }
-          : url.includes('limit=200')
-            ? { items: answers, cursor: null }
-            : { items: answers, cursor: answers.at(-1)?.id ?? null }
+      const body = url.endsWith('/threads/cap-1')
+        ? { status: captainStatus }
+        : url.endsWith('/captains?limit=100')
+          ? { items: [{ id: 'cap-1', name: 'Mexerica Powers' }], cursor: null }
+          : method === 'POST'
+            ? { id: 'sent-1', deduped: false }
+            : url.includes('limit=200')
+              ? { items: answers, cursor: null }
+              : { items: answers, cursor: answers.at(-1)?.id ?? null }
 
       return new Response(JSON.stringify(body), { status: 200 })
     }) as typeof fetch
@@ -142,7 +146,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         text: 'Status of the release?',
         delivery: 'queue',
       })
-      expect(calls.at(-1)?.url).toBe(
+      expect(calls.filter((call) => call.url.includes('/messages')).at(-1)?.url).toBe(
         'https://api.capy.ai/api/v1/threads/cap-1/messages?limit=200&after=sent-1',
       )
       const replies = await agentMessages().find({ sessionId: chat }).toArray()
@@ -162,6 +166,18 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentDue(id)
       await serveDueAgents()
       expect(await agentMessages().countDocuments({ sessionId: chat })).toBe(replies.length)
+
+      // A Captain that stopped with an error is shown, and the notice goes once it works again.
+      captainStatus = 'failed'
+      await agentDue(id)
+      await serveDueAgents()
+      expect(agentView((await bridgeLinks().findOne({ _id: id }))!)).toMatchObject({
+        stopped: true,
+      })
+      captainStatus = 'running'
+      await agentDue(id)
+      await serveDueAgents()
+      expect(agentView((await bridgeLinks().findOne({ _id: id }))!)).not.toHaveProperty('stopped')
 
       await disconnectAgent(scope, 'capy')
       expect(await agentAccounts().countDocuments({ ...scope })).toBe(0)

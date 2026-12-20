@@ -80,7 +80,7 @@ export async function serveAgent(link: Due) {
         },
       )
     }
-    const { items, cursor } = await client.read(saved, { remoteId, cursor: start })
+    const { items, cursor, stopped } = await client.read(saved, { remoteId, cursor: start })
 
     if (items.length) {
       const guard = await channelGuard(scope, grant.channel)
@@ -109,13 +109,18 @@ export async function serveAgent(link: Due) {
     await bridgeLinks().updateOne(mine, {
       $set: {
         ...(cursor ? { 'agent.cursor': cursor } : {}),
+        ...(stopped ? { 'agent.stopped': true } : {}),
         'agent.idle': idle,
         ...(watching
           ? { 'agent.nextAt': new Date(now.getTime() + (idle > 30 ? SLOW_MS : FAST_MS)) }
           : {}),
         seenAt: now,
       },
-      $unset: { ...release, ...(watching ? {} : { 'agent.nextAt': '' }) },
+      $unset: {
+        ...release,
+        ...(watching ? {} : { 'agent.nextAt': '' }),
+        ...(stopped ? {} : { 'agent.stopped': '' }),
+      },
     })
   } catch (error) {
     const kind =
