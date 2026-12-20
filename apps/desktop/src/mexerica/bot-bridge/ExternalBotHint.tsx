@@ -4,7 +4,7 @@ import { t } from '../../i18n'
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { agentHint, agentStateText } from './agentState'
-import { checkInWords, linkHours } from './dotsState'
+import { checkInWords, linkHours, missedCheckIn, missedCheckInHelp } from './dotsState'
 import { MUSE_EVERY_MINUTES } from './museState'
 import { bridgeState } from './connectionState'
 import { useNow } from './stateText'
@@ -24,14 +24,20 @@ export function ExternalBotHint({
   const state = bot && channel ? bridgeState(bot, channel, now) : undefined
   const notified = bot?.bell?.configured && bot.bell.on
 
-  if (bot?.providerId === 'dots')
+  if (bot?.providerId === 'dots') {
+    const words = checkInWords(linkHours(bot))
+
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {t('Dots reads it at its next check-in ({when}) and answers in this conversation.', {
-          when: checkInWords(linkHours(bot)).text,
-        })}
+        {missedCheckIn(bot, now) === undefined
+          ? t(
+              'Dots reads it at its next check-in (every hour, from {from} to {to}) and answers in this conversation.',
+              { from: words.from, to: words.to },
+            )
+          : missedCheckInHelp()}
       </p>
     )
+  }
   if (bot?.providerId === 'muse')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">

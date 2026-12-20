@@ -72,6 +72,8 @@ export function checkInWords(hours: CheckInHours) {
     )
 
   return {
+    from: at(hours.from),
+    to: at(hours.to),
     text: t('every hour, from {from} to {to} ({zone}), every day', {
       from: at(hours.from),
       to: at(hours.to),
@@ -136,3 +138,9 @@ export function dotsSetupMessage(connector: string, hours: CheckInHours = DEFAUL
     ),
   ].join('\n\n')
 }
+
+/** What to do when Dots did not come at a check-in time. */
+export const missedCheckInHelp = () =>
+  t(
+    'Open your chat with Dots in ChatGPT and ask: “check in on Mexerica now”. If it still does not come by, paste the message again (step 6).',
+  )

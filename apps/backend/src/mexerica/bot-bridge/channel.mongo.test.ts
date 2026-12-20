@@ -213,7 +213,13 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ).credential
 
       expect((await byAddress(dotsKey)).status).toBe(200)
-      const hours = { kind: 'schedule', id: dots.id, from: 9, to: 17, timeZone: 'America/Sao_Paulo' }
+      const hours = {
+        kind: 'schedule',
+        id: dots.id,
+        from: 9,
+        to: 17,
+        timeZone: 'America/Sao_Paulo',
+      }
 
       expect((await mutate({ ...hours, from: 18 })).status).toBe(400)
       expect((await mutate({ ...hours, to: 24 })).status).toBe(400)

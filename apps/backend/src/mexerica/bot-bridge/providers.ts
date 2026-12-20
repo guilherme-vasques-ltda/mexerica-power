@@ -57,9 +57,7 @@ export function bridgeCapabilities(off: readonly BridgeProvider[] = [], privateA
     providers: on.map((id) => ({ id, wake: externalBotProviders[id].wake })),
     quota: 'connection' as const,
     /** Providers whose connector may carry its secret in the address; `rotate` swaps it. */
-    privateAddress: privateAddress
-      ? privateAddressProviderIds.filter((id) => on.includes(id))
-      : [],
+    privateAddress: privateAddress ? privateAddressProviderIds.filter((id) => on.includes(id)) : [],
     /** Owners may store when a Bot that comes by on its own checks in. */
     schedule: true as const,
     agents: Object.entries(externalBotProviders)

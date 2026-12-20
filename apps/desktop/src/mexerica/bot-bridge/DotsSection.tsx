@@ -10,6 +10,7 @@ import {
   dotsStateText,
   linkHours,
   missedCheckIn,
+  missedCheckInHelp,
   privateConnectorName,
 } from './dotsState'
 import { PrivateAddress } from './PrivateAddress'
@@ -41,6 +42,10 @@ export function DotsSection({
   const text = dotsStateText(state, now, missed)
   const name = privateConnectorName(bot)
   const hours = linkHours(bot)
+  const seen = typeof bot.seenAt === 'string'
+  const message = (
+    <CopyButton value={dotsSetupMessage(name, hours)} label={t('Copy message for Dots')} />
+  )
   const steps = (
     <ol className="space-y-4 text-[13px] text-main">
       <Step n={1}>
@@ -85,7 +90,7 @@ export function DotsSection({
             'Paste this message in your chat with Dots. It checks in once now and then at the times shown at the top of this page:',
           )}
         </p>
-        <CopyButton value={dotsSetupMessage(name, hours)} label={t('Copy message for Dots')} />
+        {message}
         <p className="text-[12px] text-tertiary">
           {t(
             'If Dots cannot find the plugin, in ChatGPT open Dots’s profile, go to “Customize › Plugins” and turn “{name}” on.',
@@ -96,6 +101,20 @@ export function DotsSection({
     </ol>
   )
 
+  const hoursForm = editHours && (
+    <div className="space-y-3">
+      <h2 className="text-[16px] font-semibold text-main">{t('Check-in times')}</h2>
+      <CheckInHoursForm
+        key={`${String(hours.from)}-${String(hours.to)}-${hours.timeZone}`}
+        teamId={teamId}
+        id={bot.id}
+        hours={hours}
+        refresh={refresh}
+        copy={seen ? message : undefined}
+      />
+    </div>
+  )
+
   return (
     <div className="space-y-6">
       <header className="space-y-2">
@@ -104,6 +123,7 @@ export function DotsSection({
           <StatusDot tone={missed === undefined ? stateTone(state) : 'warning'} label={text} />
           {text}
         </p>
+        {missed !== undefined && <p className="text-[13px] text-main">{missedCheckInHelp()}</p>}
         <p className="text-[13px] text-secondary">
           {t('Dots keeps running in ChatGPT; Mexerica only carries the conversation to it.')}
         </p>
@@ -114,20 +134,9 @@ export function DotsSection({
           )}
         </p>
       </header>
-      {editHours && (
-        <div className="space-y-3">
-          <h2 className="text-[16px] font-semibold text-main">{t('Check-in times')}</h2>
-          <CheckInHoursForm
-            key={`${String(hours.from)}-${String(hours.to)}-${hours.timeZone}`}
-            teamId={teamId}
-            id={bot.id}
-            hours={hours}
-            refresh={refresh}
-          />
-        </div>
-      )}
-      {typeof bot.seenAt === 'string' ? (
-        <details className="text-[13px]">
+      {seen && hoursForm}
+      {seen ? (
+        <details className="text-[13px]" open={missed !== undefined}>
           <summary className="cursor-pointer text-main">{t('See the connection steps')}</summary>
           <div className="mt-3">{steps}</div>
         </details>
@@ -137,6 +146,7 @@ export function DotsSection({
           {steps}
         </div>
       )}
+      {!seen && hoursForm}
     </div>
   )
 }

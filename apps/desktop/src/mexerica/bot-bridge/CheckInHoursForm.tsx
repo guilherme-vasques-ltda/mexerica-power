@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
@@ -26,11 +27,13 @@ export function CheckInHoursForm({
   id,
   hours,
   refresh,
+  copy,
 }: {
   teamId: string
   id: string
   hours: CheckInHours
   refresh: () => Promise<unknown>
+  copy?: ReactNode
 }) {
   const [draft, setDraft] = useState(hours)
   const [busy, setBusy] = useState(false)
@@ -88,13 +91,14 @@ export function CheckInHoursForm({
         />
         {changed && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>
-            {t('Save')}
+            {t('Save times')}
           </Button>
         )}
       </div>
       <p className="text-[12px] text-tertiary">
         {t('After changing the times, copy the message again and paste it in your chat with Dots.')}
       </p>
+      {copy}
     </div>
   )
 }
