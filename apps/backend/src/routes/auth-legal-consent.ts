@@ -2,9 +2,9 @@
 import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
-import { requireAuth } from '@/middleware/auth'
 import { fetchLegalDocument } from '@/mexerica/legal-consent/documents'
 import { readLegalConsent, saveLegalConsent } from '@/mexerica/legal-consent/store'
+import { requireAuth } from '@/middleware/auth'
 
 import type { AuthVariables } from '@/middleware/auth'
 
