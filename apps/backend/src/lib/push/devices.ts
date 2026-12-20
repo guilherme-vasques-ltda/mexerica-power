@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import type { ApnsEnvironment } from './apns'
@@ -19,6 +20,8 @@ export type PushDevice = {
   liveActivityPending?: PendingLiveActivityRow[]
   /** Legacy phone flag, retained for older clients. Explicit account subscriptions govern delivery. */
   computerAlerts?: boolean
+  /** Whether this phone gets an alert when a Bot finishes a reply without a plan. Absent means true. */
+  notifyOnCompletion?: boolean
   /** The app icon the person picked (`AppIconPicker`), which the Live Activity shows (iOS). */
   appIcon?: string
   createdAt: Date
@@ -37,6 +40,7 @@ export type PushDeviceRegistration = Pick<
   | 'projectId'
   | 'liveActivityStartToken'
   | 'computerAlerts'
+  | 'notifyOnCompletion'
   | 'appIcon'
 >
 
