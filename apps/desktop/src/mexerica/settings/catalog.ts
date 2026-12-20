@@ -185,7 +185,14 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Check for updates'),
     t('Download installer'),
   ],
-  [HELP_SECTION]: [t('Keyboard shortcuts'), t("What's new"), t('Full changelog')],
+  [HELP_SECTION]: [
+    t('Keyboard shortcuts'),
+    t("What's new"),
+    t('Full changelog'),
+    t('About Mexerica'),
+    t('Version'),
+    t('Privacy policy'),
+  ],
 }
 
 /** Each word as written and, when it has accents, without them: "preferencias" finds it too. */

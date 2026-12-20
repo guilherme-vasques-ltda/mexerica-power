@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MexericaClient } from './api/mexerica-client'
+import { createAboutSection } from './shared/about-view'
 import { mountMexericaAuthView } from './shared/auth-view'
 import { currentLocale, LOCALE_OPTIONS, setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
@@ -642,6 +643,7 @@ async function render(): Promise<void> {
   diagBody.append(pre, copyBtn)
   diagDisc.append(diagSum, diagBody)
   shell.appendChild(diagDisc)
+  shell.appendChild(createAboutSection())
 
   root.appendChild(shell)
   renderDiagnostics()
