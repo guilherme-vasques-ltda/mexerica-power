@@ -9,7 +9,20 @@ import type {
 } from '../../src/mexerica/projects-area/deliverables/contract'
 import type { ProjectOperation } from '../../src/mexerica/projects/contract'
 
-import { FILE_ID, PLAN_ID, PROJECT_ID, SPEC_ID, TEAM, author, items } from './entregaveis-data'
+import {
+  FILE_ID,
+  GROUP_ID,
+  PLAN_ID,
+  PROJECT_ID,
+  REVIEW_ID,
+  SPEC_ID,
+  TEAM,
+  WALKTHROUGH_ID,
+  area,
+  author,
+  conversations,
+  items,
+} from './entregaveis-data'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
@@ -17,6 +30,7 @@ const screen = params.get('screen') ?? 'list'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
+localStorage.setItem('mexerica.projects.view', params.get('view') ?? 'list')
 document.documentElement.classList.add(theme)
 
 const project = {
@@ -53,6 +67,7 @@ const api = {
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
+    if (raw.kind === 'area') return { ok: true, value: area }
     const op = raw as DeliverablesOperation
 
     if (op.kind === 'deliverables') {
@@ -126,6 +141,9 @@ const api = {
 
     return { ok: true, value: {} }
   },
+  mexericaPlugins: async () => ({ destinations: [], plans: [], providers: [], features: [] }),
+  agentListConversations: async () => ({ conversations, nextCursor: null }),
+  agentStart: () => (params.has('asking') ? new Promise(() => undefined) : Promise.resolve()),
   atlasListTeamMembers: async () => [
     { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' },
     { id: 'bia', name: 'Bia', username: 'bia', email: 'bia@example.invalid' },
@@ -140,20 +158,26 @@ const { DeliverablesPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablesPage')
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
+const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 
 await import('@fontsource-variable/nunito')
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
-const DETAIL: Record<string, string> = { readonly: SPEC_ID, file: FILE_ID }
+const DETAIL: Record<string, string> = {
+  readonly: SPEC_ID,
+  file: FILE_ID,
+  walkthrough: WALKTHROUGH_ID,
+  review: REVIEW_ID,
+}
 const LIST = ['list', 'empty', 'loading', 'error', 'denied', 'noserver', 'group']
 
 if (screen === 'group')
   (await import('../../src/mexerica/projects-area/deliverables/navigation')).openGroupDeliverables(
     TEAM,
     PROJECT_ID,
-    ['demo-lume'],
-    'Lançamento',
+    ['demo-task-guia', 'demo-task-sem-guia'],
+    'Entrega da vitrine',
   )
 
 export function Demo() {
@@ -163,7 +187,15 @@ export function Demo() {
         style={{ height: 'calc(100vh - 1rem)' }}
         className="m-2 flex flex-1 flex-col overflow-hidden rounded-2xl border border-main bg-main"
       >
-        {LIST.includes(screen) ? (
+        {screen === 'task' ? (
+          <ProjectsPage
+            teamId={TEAM}
+            filter={`${PROJECT_ID}/${GROUP_ID}`}
+            onFilterChange={() => undefined}
+            onOpenConversation={() => undefined}
+            onOpenAgentChat={() => undefined}
+          />
+        ) : LIST.includes(screen) ? (
           <DeliverablesPage teamId={TEAM} projectId={PROJECT_ID} />
         ) : (
           <DeliverablePage

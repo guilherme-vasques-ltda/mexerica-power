@@ -4,6 +4,7 @@ import { KIND_ICONS, authorName, folderLabel, kindLabel, updatedLabel } from './
 import { StatusBadge } from './StatusBadge'
 
 import type { DeliverableSummary } from './contract'
+import type { ReactNode } from 'react'
 import type { TeamMember } from '../../../types/team'
 
 function byFolder(items: DeliverableSummary[]) {
@@ -30,11 +31,14 @@ export function DeliverableTree({
   currentUserId,
   members,
   onOpen,
+  actionFor,
 }: {
   items: DeliverableSummary[]
   currentUserId: string
   members: TeamMember[]
   onOpen: (id: string) => void
+  /** A secondary action beside the row, when its conversation offers a delivery summary. */
+  actionFor?: (item: DeliverableSummary) => ReactNode
 }) {
   return (
     <div className="space-y-6">
@@ -50,36 +54,42 @@ export function DeliverableTree({
               const Icon = KIND_ICONS[item.kind]
               const author = authorName(item.source, currentUserId, members)
               const when = updatedLabel(item.updatedAt)
+              const action = actionFor?.(item)
 
               return (
                 <li
                   key={item.id}
                   className={index > 0 ? 'border-t border-line-control/60' : undefined}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpen(item.id)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-visible:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
-                  >
-                    <Icon className="size-4 shrink-0 text-secondary" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium text-main">
-                        {item.title}
+                  <div className="relative flex items-center gap-2 pr-4 transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-within:bg-state-hover">
+                    <button
+                      type="button"
+                      onClick={() => onOpen(item.id)}
+                      className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-line-focus"
+                    >
+                      <Icon className="size-4 shrink-0 text-secondary" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium text-main">
+                          {item.title}
+                        </span>
+                        <span className="mt-1 flex min-w-0 items-center gap-x-2 whitespace-nowrap text-[12px] text-tertiary">
+                          <span className="shrink-0">{kindLabel(item.kind)}</span>
+                          <span className="shrink-0">
+                            <StatusBadge status={item.status} />
+                          </span>
+                          <span className="max-w-48 shrink-0 truncate">{author}</span>
+                          {when && (
+                            <span className="min-w-0 truncate">
+                              <span aria-hidden>· </span>
+                              {when}
+                            </span>
+                          )}
+                        </span>
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-tertiary">
-                        <span>{kindLabel(item.kind)}</span>
-                        <StatusBadge status={item.status} />
-                        <span>{author}</span>
-                        {when && (
-                          <>
-                            <span aria-hidden>·</span>
-                            <span>{when}</span>
-                          </>
-                        )}
-                      </span>
-                    </span>
+                    </button>
+                    <span className="relative z-10 shrink-0 empty:hidden">{action}</span>
                     <ChevronRight className="size-4 shrink-0 text-tertiary" aria-hidden />
-                  </button>
+                  </div>
                 </li>
               )
             })}

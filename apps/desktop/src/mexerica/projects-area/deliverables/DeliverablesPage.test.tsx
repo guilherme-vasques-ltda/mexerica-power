@@ -29,6 +29,38 @@ const bia = 'bia'
 const opened: string[] = []
 const messages: string[] = []
 const ops: DeliverablesOperation[] = []
+const at = '2026-12-19T18:00:00.000Z'
+const started: {
+  sessionId: string
+  teamId?: string
+  messages: { parts?: { text?: string }[] }[]
+}[] = []
+const conversations = [
+  {
+    sessionId: 's1',
+    title: 'Ana',
+    mexericaProjectId: projectId,
+    agentRuntime: 'claude-code',
+    lastActiveAt: at,
+    createdAt: at,
+  },
+  {
+    sessionId: 's2',
+    title: 'Bia',
+    mexericaProjectId: projectId,
+    agentRuntime: 'codex',
+    lastActiveAt: at,
+    createdAt: at,
+  },
+  {
+    sessionId: 's3',
+    title: 'Bot incluído',
+    mexericaProjectId: projectId,
+    agentRuntime: 'mexerica-engine',
+    lastActiveAt: at,
+    createdAt: at,
+  },
+]
 const project = {
   id: projectId,
   name: 'Loja',
@@ -41,7 +73,6 @@ const project = {
   canEdit: true,
   revision: 1,
 }
-const at = '2026-12-19T18:00:00.000Z'
 let items: Deliverable[] = []
 let nextId = '00000000-0000-4000-8000-000000000003'
 let listFailure: { status: number; code: string; message: string } | null = null
@@ -128,6 +159,10 @@ const filterItems = (op: Extract<DeliverablesOperation, { kind: 'deliverables' }
 
 Object.assign(dom, {
   api: {
+    agentListConversations: async () => ({ conversations, nextCursor: null }),
+    agentStart: async (args: (typeof started)[number]) => {
+      started.push(args)
+    },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities') return { ok: true, value: capabilities }
       if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -274,6 +309,7 @@ afterEach(() => {
   opened.length = 0
   messages.length = 0
   ops.length = 0
+  started.length = 0
   clearGroupDeliverablesFilter()
 })
 
@@ -387,7 +423,7 @@ test('a list that failed says so and loads again when asked', async () => {
       () => (view.container.textContent ?? '').includes('Plano da vitrine'),
       'the retried list',
     )
-    assert.equal(ops.filter((op) => op.kind === 'deliverables').length, 2)
+    assert.equal(ops.filter((op) => op.kind === 'deliverables' && !op.filter?.kind).length, 2)
   } finally {
     await view.close()
   }
@@ -440,6 +476,50 @@ test('a group link narrows the list to its conversations and can be widened agai
       (view.container.textContent ?? '').includes('Mostrando entregáveis de Front end'),
       false,
     )
+  } finally {
+    await view.close()
+  }
+})
+
+test('each deliverable offers the delivery summary of its conversation, and hides it for the included AI', async () => {
+  items = seed()
+  const view = await mount()
+
+  try {
+    await settle(() => button(view, 'Ver guia do que mudou') !== undefined, 'the summary action')
+    assert.ok(button(view, 'Pedir guia do que mudou'))
+    const rows = [...view.container.querySelectorAll('li')]
+    const rowOf = (title: string) => rows.find((row) => row.textContent?.includes(title))
+    const summaryButtons = (title: string) =>
+      [...(rowOf(title)?.querySelectorAll('button') ?? [])].filter((entry) =>
+        /(Ver|Pedir) guia do que mudou/u.test(entry.textContent ?? ''),
+      )
+
+    assert.equal(
+      summaryButtons('Página de vendas')[0]?.textContent?.trim(),
+      'Ver guia do que mudou',
+    )
+    assert.equal(
+      summaryButtons('Plano da vitrine')[0]?.textContent?.trim(),
+      'Pedir guia do que mudou',
+    )
+    assert.equal(summaryButtons('Revisão de dezembro').length, 0)
+    assert.equal(summaryButtons('Guia do que mudou').length, 0)
+
+    await act(async () => button(view, 'Ver guia do que mudou').click())
+    assert.match(
+      opened[0] ?? '',
+      new RegExp(`/projects/${projectId}/deliverables/10000000-0000-4000-8000-000000000005$`),
+    )
+    await act(async () => button(view, 'Pedir guia do que mudou').click())
+    await settle(() => started.length === 1, 'the request to the Bot')
+    assert.equal(started[0]?.sessionId, 's1')
+    assert.equal(started[0]?.teamId, team)
+    assert.equal(
+      started[0]?.messages[0]?.parts?.[0]?.text,
+      'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
+    )
+    assert.deepEqual(messages, ['Guia do que mudou pedido ao Bot.'])
   } finally {
     await view.close()
   }

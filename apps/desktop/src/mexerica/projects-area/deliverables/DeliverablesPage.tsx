@@ -18,6 +18,7 @@ import { useServerProject } from '../../projects/queries'
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
 import { DeliverableTree } from './DeliverableTree'
+import { DeliverableSummaryAction } from './DeliverySummary'
 import { kindOptions, statusOptions } from './labels'
 import {
   clearGroupDeliverablesFilter,
@@ -208,6 +209,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           currentUserId={userId}
           members={members}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
+          actionFor={(item) => <DeliverableSummaryAction teamId={teamId} item={item} />}
         />
       )}
     </ProjectPageFrame>
