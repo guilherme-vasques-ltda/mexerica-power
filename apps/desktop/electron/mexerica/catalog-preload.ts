@@ -8,6 +8,10 @@ import type {
   GoogleCalendarEventRef,
 } from '../../shared/mexerica/google-calendar'
 import type { LinearVerb } from '../../shared/mexerica/linear'
+import type {
+  LinearTaskConfirmInput,
+  LinearTaskPreviewInput,
+} from '../../shared/mexerica/linear-task'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -130,6 +134,10 @@ export const catalogPreloadApi = {
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
   mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
+  mexericaLinearTaskPreview: (teamId: string, input: LinearTaskPreviewInput) =>
+    ipcRenderer.invoke('mexerica:linearTaskPreview', teamId, input),
+  mexericaLinearTaskConfirm: (teamId: string, input: LinearTaskConfirmInput) =>
+    ipcRenderer.invoke('mexerica:linearTaskConfirm', teamId, input),
   mexericaLinearConnectKey: (teamId: string, key: string) =>
     ipcRenderer.invoke('mexerica:linearConnectKey', teamId, key),
   mexericaLinearRenameKey: (teamId: string, keyId: string, name: string | null) =>

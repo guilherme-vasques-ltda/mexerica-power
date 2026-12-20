@@ -52,6 +52,11 @@ export async function postChatAttempt(
   if (url) headers['x-atlas-url'] = url
   if (kubeContext) headers['x-atlas-kube-context'] = kubeContext
   if (canvasContext) headers['x-atlas-canvas'] = canvasContext
+  if (!shouldResume && !args.computerWait && args.responsesAttachments) {
+    const { version, receipt, turnId } = args.responsesAttachments
+
+    headers['x-mexerica-responses-attachments'] = JSON.stringify({ version, receipt, turnId })
+  }
   if (!shouldResume && catalogDevelopment(account.api)) headers['x-mexerica-mcp-approval'] = '1'
   const requestId = tagRequest(headers)
 

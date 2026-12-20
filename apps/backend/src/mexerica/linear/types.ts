@@ -33,6 +33,7 @@ export type LinearCapabilities = {
   tools: boolean
   projectLinks: false
   links: boolean
+  linkedTask?: 1
 }
 
 export type LinearStatus = {

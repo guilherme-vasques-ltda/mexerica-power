@@ -81,6 +81,12 @@ async function loadMessages(code: Locale): Promise<Messages> {
 
 const activeMessages: Messages = await loadMessages(locale)
 
+export async function textInLocale(text: string, language: Locale): Promise<string> {
+  const messages = language === locale ? activeMessages : await loadMessages(language)
+
+  return brandText(messages[text] ?? englishText(text))
+}
+
 // Shown text back to the English an English user would see, so error reports
 // match across locales.
 const sources = new Map<string, string>()

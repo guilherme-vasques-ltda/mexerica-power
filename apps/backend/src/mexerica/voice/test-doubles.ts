@@ -2,6 +2,7 @@ import { AUDIO_CHOICE_OFF } from './audio-tools/choice'
 import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
 
 import { bergaDriveLive } from './relay/berga-drive'
+import { memoryBotVoiceStore } from './test-bot-voice-store'
 
 import type { BergaDrive, BergaDriveStore } from './relay/berga-drive'
 import type { AudioToolsChoice } from './audio-tools/choice'
@@ -53,23 +54,7 @@ export function memoryDeps(
       },
     },
     botStorage: () => true,
-    bots: {
-      saved: (botIds) =>
-        Promise.resolve(
-          new Map(
-            botIds.flatMap((botId) => {
-              const saved = botVoices.get(botId)
-
-              return saved ? [[botId, saved.choice] as const] : []
-            }),
-          ),
-        ),
-      save: ({ botId, teamId, userId }, choice) => {
-        botVoices.set(botId, { teamId, userId, choice })
-
-        return Promise.resolve()
-      },
-    },
+    bots: memoryBotVoiceStore(botVoices),
     ownedBot: () => Promise.resolve(null),
     choices: {
       saved: (userId) => Promise.resolve({ ...chosen.get(userId) }),

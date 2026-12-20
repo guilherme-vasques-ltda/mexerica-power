@@ -102,7 +102,7 @@ export function VoiceCostCard({ userId, cost }: { userId: string; cost: VoiceCos
   )
 }
 
-function CapStatus({ cost }: { cost: VoiceCost }) {
+export function CapStatus({ cost }: { cost: VoiceCost }) {
   const { usd, state } = cost.cap
   const spent = approxUsd(cost.estimateUsd ?? 0)
 

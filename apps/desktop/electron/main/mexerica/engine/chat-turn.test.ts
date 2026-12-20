@@ -80,7 +80,7 @@ test('a Responses turn sends one usage frame in both the old and new formats', a
     const host = {
       turn: async (_: string, args: Parameters<EngineHost['turn']>[1]) => {
         args.onModelCall?.(modelCall)
-        if (outcome === 'done') return legacy
+        if (outcome === 'done') return { usage: legacy, coverage: undefined }
         if (outcome === 'cancelled') session.active?.cancel()
         throw new Error('Fake upstream failure')
       },

@@ -66,6 +66,61 @@ test('the attention list keeps contract fields only and drops what cannot be sho
   assert.throws(() => parseAttention(null))
 })
 
+test('the attention list accepts a workflow waiting item and still drops unknown kinds', () => {
+  const projectId = '00000000-0000-4000-8000-000000000001'
+  const runId = 'a'.repeat(24)
+  const items = parseAttention({
+    items: [
+      {
+        key: `workflow:${runId}:1:2`,
+        kind: 'workflow_waiting',
+        title: 'Corrigir PR',
+        detail: 'Aprovar o deploy?',
+        sessionId: 'bot-chat',
+        projectId,
+        runId,
+        at: '2026-12-20T12:00:00Z',
+      },
+      { key: 'workflow:no-ids', kind: 'workflow_waiting', title: 'Sem ids', at: 'x' },
+      {
+        key: 'workflow:bad-project',
+        kind: 'workflow_waiting',
+        title: 'Projeto inválido',
+        projectId: 'x',
+        runId,
+        at: 'x',
+      },
+      {
+        key: 'workflow:bad-run',
+        kind: 'workflow_waiting',
+        title: 'Run inválida',
+        projectId,
+        runId: 'x',
+        at: 'x',
+      },
+      { key: 'future:1', kind: 'future_kind', title: 'Desconhecido', at: 'x' },
+    ],
+  })
+
+  assert.deepEqual(items, [
+    {
+      key: `workflow:${runId}:1:2`,
+      kind: 'workflow_waiting',
+      title: 'Corrigir PR',
+      detail: 'Aprovar o deploy?',
+      sessionId: 'bot-chat',
+      projectId,
+      runId,
+      at: '2026-12-20T12:00:00Z',
+    },
+  ])
+  assert.equal(
+    attentionHeadline({ kind: 'workflow_waiting', title: 'Corrigir PR' }),
+    'Waiting for your approval: Corrigir PR',
+  )
+  assert.equal(attentionOpenLabel('workflow_waiting'), 'Open workflow')
+})
+
 test('an item names its case, its button and, when the app knows the reason, says it itself', () => {
   assert.equal(attentionHeadline(item('a')), 'Task failed: Conferir contrato')
   assert.equal(
