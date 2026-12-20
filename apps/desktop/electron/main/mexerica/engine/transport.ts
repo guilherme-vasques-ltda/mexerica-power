@@ -182,15 +182,14 @@ class EngineSocket extends EventEmitter implements SocketLike {
     if (method === '_openab/session/config_options') return config(runtime, session?.model)
     if (method === 'session/set_config_option') {
       if (
-        !session ||
-        session.active ||
-        (purpose !== 'control' && session.owner !== this.owner) ||
+        session?.active ||
+        (session && purpose !== 'control' && session.owner !== this.owner) ||
         params.configId !== 'model' ||
         typeof params.value !== 'string'
       )
         throw unavailable()
       runtime.checkChatModel(params.value)
-      if (!runtime.readModels().visible.includes(params.value)) throw unavailable()
+      if (!session || !runtime.readModels().visible.includes(params.value)) throw unavailable()
       session.model = params.value
 
       return config(runtime, session.model)

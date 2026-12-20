@@ -129,6 +129,17 @@ test('an old saved choice is refused before a prompt is accepted, and chat histo
   const before = readFileSync(file)
   const binding = store.get(profile.account)
   const client = await connect(transport, id)
+
+  assert.deepEqual(
+    (
+      await client.call('session/set_config_option', {
+        sessionId: 'not-loaded',
+        configId: 'model',
+        value: specialist,
+      })
+    ).error,
+    { code: -32003, message: CHAT_MODEL_INCOMPATIBLE },
+  )
   const { sessionId } = await client.get('session/new', { _meta: defaults(specialist) })
 
   assert.equal(typeof sessionId, 'string')
