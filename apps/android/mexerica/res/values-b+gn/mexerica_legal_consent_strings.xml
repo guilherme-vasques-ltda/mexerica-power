@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">Eñepyrũ mboyve, ehecha ha emoneĩ</string>
+    <string name="mexerica_legal_lead">Eipuru hag̃ua ne Mexerica mba’ete, ehecha ha emoneĩ ko’ã mokõi kuatia. Emoñe’ẽkuaa mokõive ko’ápe voi.</string>
+    <string name="mexerica_legal_terms">Jekupytyha Jeypuru</string>
+    <string name="mexerica_legal_privacy">Ñemigua Rekopy</string>
+    <string name="mexerica_legal_read">Emoñe’ẽ</string>
+    <string name="mexerica_legal_accepted">Ojeacepta</string>
+    <string name="mexerica_legal_pending">Pendiente</string>
+    <string name="mexerica_legal_accept_continue">Emoneĩ ha eho tenonde</string>
+    <string name="mexerica_legal_saving">Oñongatúvo...</string>
+    <string name="mexerica_legal_check_both_hint">Eiporavo mokõive kuatia eho hag̃ua tenonde.</string>
+    <string name="mexerica_legal_try_again">Eñeha’ã jey</string>
+    <string name="mexerica_legal_close">Oñemboty</string>
+    <string name="mexerica_legal_open_site">Eipe’a mexerica.app-pe</string>
+    <string name="mexerica_legal_unavailable">Ndaikatúi ojehupi ko kuatia ko’ág̃a. Eikekuaa ne kundahárape ehecha hag̃ua.</string>
+    <string name="mexerica_legal_section_title">Jekupytyha ha Ñemigua</string>
+    <string name="mexerica_legal_section_sub">Moneĩha ñongatupyre ne Mexerica mba’etepe.</string>
+    <string name="mexerica_legal_version_accepted">Jejapo %1$s · Oñemoneĩ %2$s</string>
+    <string name="mexerica_legal_version_pending">Jejapo %1$s · Ne’ĩra oñemoneĩ</string>
+</resources>

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { DeliverableMentionTarget } from '../../mexerica/projects-area/deliverables/mention.ts'
 import type { KubernetesClusterProvider } from '../kubernetesClusterRoutes'
 
 // ---------------------------------------------------------------------------
@@ -131,3 +133,4 @@ export type MentionTarget =
   | { type: 'design'; teamId: string; id: string; approval?: string }
   | { type: 'plan'; teamId: string; planId: string }
   | { type: 'agent-session'; teamId: string; sessionId: string }
+  | DeliverableMentionTarget

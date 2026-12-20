@@ -41,4 +41,5 @@
     <string name="reply_failed_opencode_config">Mexerica na tym komputerze jest nieaktualna. Zaktualizuj aplikację.</string>
     <string name="reply_failed_no_model">Nie wybrano modelu. Połącz AI lub wybierz model dla tego Bota.</string>
     <string name="reply_failed_unknown">Bot nie mógł odpowiedzieć.</string>
+    <string name="reply_failed_chat_model_incompatible">Ten model nie obsługuje rozmów. Wybierz inny model.</string>
 </resources>

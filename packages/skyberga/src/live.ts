@@ -29,6 +29,7 @@ export const LIVE_PAUSE_REASONS = Object.freeze([
   'provider_disconnected',
   'consent_revoked',
   'cost_cap',
+  'usage_unavailable',
 ] as const)
 export const LIVE_PROVIDERS = Object.freeze([
   'gemini_live',
@@ -226,6 +227,7 @@ export const LIVE_ERRORS = Object.freeze([
   'live_policy_denied',
   'live_comm_error',
   'live_cost_cap',
+  'live_usage_unavailable',
 ] as const)
 export const isLiveError = literal(...LIVE_ERRORS)
 export type LiveError = Infer<typeof isLiveError>
@@ -238,6 +240,7 @@ export const LIVE_PAUSE_ERRORS: Readonly<Partial<Record<LivePauseReason, LiveErr
     consent_revoked: 'live_consent_revoked',
     screen_permission: 'live_screen_unavailable',
     cost_cap: 'live_cost_cap',
+    usage_unavailable: 'live_usage_unavailable',
   })
 
 export function isLiveErrorFor(config: unknown, error: unknown): error is LiveError {

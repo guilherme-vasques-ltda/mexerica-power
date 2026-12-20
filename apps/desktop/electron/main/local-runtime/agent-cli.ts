@@ -136,7 +136,13 @@ async function loginOf(
 async function claudeLogin(
   env: NodeJS.ProcessEnv,
 ): Promise<Partial<AgentCliStatus> & { loggedIn: boolean | null }> {
-  const oauth = (await readClaudeCredential(homeOf(env), env))?.claudeAiOauth as
+  const home = homeOf(env)
+  const dir = env.CLAUDE_CONFIG_DIR ?? path.join(home, '.claude')
+
+  if (env.CLAUDE_CONFIG_DIR && (await hasClaudeApiKey(dir))) return { loggedIn: true, apiKey: true }
+  if (await hasClaudeLongLivedToken(dir)) return { loggedIn: true }
+
+  const oauth = (await readClaudeCredential(home, env))?.claudeAiOauth as
     | {
         accessToken?: unknown
         refreshToken?: unknown
@@ -146,18 +152,28 @@ async function claudeLogin(
     ? await readJson(path.join(env.CLAUDE_CONFIG_DIR, '.claude.json'))
     : null
   const email = (config?.oauthAccount as { emailAddress?: unknown } | undefined)?.emailAddress
-  // A key in its own settings outranks the account sign-in (claude-login.mjs puts it there).
-  const settings = env.CLAUDE_CONFIG_DIR
-    ? await readJson(path.join(env.CLAUDE_CONFIG_DIR, 'settings.json'))
-    : null
-  const key = (settings?.env as { ANTHROPIC_API_KEY?: unknown } | undefined)?.ANTHROPIC_API_KEY
-
-  if (typeof key === 'string' && key) return { loggedIn: true, apiKey: true }
 
   return {
     loggedIn: Boolean(oauth?.accessToken || oauth?.refreshToken),
     ...(typeof email === 'string' ? { account: email } : {}),
   }
+}
+
+export async function hasClaudeLongLivedToken(dir: string): Promise<boolean> {
+  const record = await readJson(path.join(dir, '.nuphos-oauth-token.json'))
+
+  return (
+    typeof record?.token === 'string' &&
+    record.token.length > 0 &&
+    Date.parse(String(record.expiresAt)) > Date.now()
+  )
+}
+
+export async function hasClaudeApiKey(dir: string): Promise<boolean> {
+  const settings = await readJson(path.join(dir, 'settings.json'))
+  const key = (settings?.env as { ANTHROPIC_API_KEY?: unknown } | undefined)?.ANTHROPIC_API_KEY
+
+  return typeof key === 'string' && key.length > 0
 }
 
 export async function readJson(file: string): Promise<Record<string, unknown> | null> {

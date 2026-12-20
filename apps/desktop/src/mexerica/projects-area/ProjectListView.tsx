@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueries } from '@tanstack/react-query'
-import { ChevronRight, FolderGit2, Settings2 } from 'lucide-react'
+import { ChevronRight, FolderGit2, Plus, Settings2 } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { loadArea } from '../projects/client'
+import { openProjectPage } from '../projects/project-page'
 
 import { countText } from './labels'
 import { countStates } from './model'
@@ -64,7 +65,13 @@ export function ProjectListView({
         </span>
       </header>
       {projects.length === 0 && (
-        <p className="projects-empty">{t('No projects yet. Create one in Tasks.')}</p>
+        <div className="projects-empty space-y-2">
+          <p>{t('No projects yet.')}</p>
+          <Button size="sm" variant="secondary" onClick={() => openProjectPage(teamId)}>
+            <Plus className="size-3.5" aria-hidden />
+            {t('New project')}
+          </Button>
+        </div>
       )}
       <div className="projects-card">
         {projects.map((item, index) => {

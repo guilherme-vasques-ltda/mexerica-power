@@ -172,7 +172,7 @@ test('the log keeps what each wake looked at, hides a task the person cannot ope
   assert.throws(() => parseDirectorLog(null))
 })
 
-test('lessons need an id and a known scope', () => {
+test('lessons need an id and a known scope, and parse optional grounding metadata safely', () => {
   const lessons = parseDirectorLessons({
     lessons: [
       {
@@ -181,16 +181,34 @@ test('lessons need an id and a known scope', () => {
         projectId: 'p1',
         words: 'subir',
         meaning: 'publicar',
+        evidence: `  ${'e'.repeat(600)}  `,
+        confidence: 'medium',
+        confounded: true,
         via: 'chat',
+      },
+      {
+        id: 'legacy',
+        scope: 'general',
+        words: 'antiga',
+        meaning: 'sem metadados',
+        evidence: '   ',
+        confidence: 'very_high',
+        confounded: 'yes',
       },
       { id: 'b', scope: 'galaxy', words: 'x', meaning: 'y' },
       { scope: 'general', words: 'x', meaning: 'y' },
     ],
   })
 
-  assert.equal(lessons.length, 1)
+  assert.equal(lessons.length, 2)
   assert.equal(lessons[0].projectId, 'p1')
   assert.equal(lessons[0].via, 'chat')
+  assert.equal(lessons[0].evidence?.length, 500)
+  assert.equal(lessons[0].confidence, 'medium')
+  assert.equal(lessons[0].confounded, true)
+  assert.equal(lessons[1].evidence, undefined)
+  assert.equal(lessons[1].confidence, undefined)
+  assert.equal(lessons[1].confounded, undefined)
   assert.equal(
     parseDirectorLessonAnswer({ lesson: { id: 'c', scope: 'general', words: 'a', meaning: 'b' } })
       .via,

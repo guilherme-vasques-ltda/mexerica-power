@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:f720edc84d9c80c2227393bd82423cca657aaff9842bf72856c5b8cef5465e7e"
+          "version": "repo-file-v1:sha256:18090a76f71f7f0f55fc0a63ec05044aad83cb8bf66590385afb9f9f690e3264"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:2fbe30383d0ab20fd5eee489751b054e85ae282d3ff19bebfe9ddb2edcc5eb7c"
+          "version": "repo-file-v1:sha256:e3663edff5bccddad901a2688b424b00eb3f96291155d395759ad37a3caa836e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -610,7 +610,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
-          "version": "repo-file-v1:sha256:c010fc5de8785c6a213d8b56a9ea974d812c109c58e87cf00f9599afe7172e5d"
+          "version": "repo-file-v1:sha256:ea8897d488948d18b3570ceef4027a1b07af2b6519945931589a3359884fb081"
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:f720edc84d9c80c2227393bd82423cca657aaff9842bf72856c5b8cef5465e7e"
+          "version": "repo-file-v1:sha256:18090a76f71f7f0f55fc0a63ec05044aad83cb8bf66590385afb9f9f690e3264"
         }
       ]
     },
@@ -780,7 +780,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:2fbe30383d0ab20fd5eee489751b054e85ae282d3ff19bebfe9ddb2edcc5eb7c"
+          "version": "repo-file-v1:sha256:e3663edff5bccddad901a2688b424b00eb3f96291155d395759ad37a3caa836e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -1120,7 +1120,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
-          "version": "repo-file-v1:sha256:c010fc5de8785c6a213d8b56a9ea974d812c109c58e87cf00f9599afe7172e5d"
+          "version": "repo-file-v1:sha256:ea8897d488948d18b3570ceef4027a1b07af2b6519945931589a3359884fb081"
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",

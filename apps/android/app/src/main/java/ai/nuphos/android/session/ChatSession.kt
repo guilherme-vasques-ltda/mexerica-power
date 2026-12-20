@@ -671,9 +671,10 @@ class ChatSession(
         observationClock = RuntimeObservation.now()
         val trimmed = submission.text.trim()
         val attachments = submission.attachments
-        if ((trimmed.isEmpty() && attachments.isEmpty()) || !canSubmit) return false
+        if ((trimmed.isEmpty() && attachments.isEmpty()) || !canSubmit ||
+            (submission.queueOnly && submissionPending && !queuesBehindOwnTurn)) return false
         suggestedPrompt = null
-        if (isNative && canEnqueueSteering) {
+        if (isNative && canEnqueueSteering && !submission.queueOnly) {
             if (attachments.isNotEmpty()) { error = Words(R.string.convtext_steering_text_only); return false }
             queued = queued + trimmed
             submitSteering()
@@ -697,7 +698,8 @@ class ChatSession(
         }
         val message = retryUserMessage?.takeIf { retrySubmission == submission } ?: ChatMessage(role = ChatMessage.Role.User, parts = parts)
         submissionAccepted = false
-        scope.launch { dispatch(message, if (trimmed.isEmpty()) Words(R.string.convtext_photo_title) else trimmed, reply) }
+        val waitsForTurn = submission.queueOnly && isNative && !reply && (runtimeTurnActive || sendQueues)
+        scope.launch { dispatch(message, if (trimmed.isEmpty()) Words(R.string.convtext_photo_title) else trimmed, reply, waitsForTurn) }
         return true
     }
 
@@ -733,11 +735,11 @@ class ChatSession(
         if (queued.isEmpty()) { steeringRetryRequired = false; if (!steeringUnconfirmed) error = null }
     }
 
-    private suspend fun dispatch(message: ChatMessage, titleText: String, reply: Boolean = false) {
+    private suspend fun dispatch(message: ChatMessage, titleText: String, reply: Boolean = false, waitsForTurn: Boolean = false) {
         if (!permissions.writable) { rejectedSubmission = pendingSubmission; pendingSubmission = null; submissionPending = false; return }
         val wasEmpty = messages.isEmpty()
         val lastAssistant = messages.indexOfLast { it.role == ChatMessage.Role.Assistant }
-        if (lastAssistant >= 0 && !sendQueues) {
+        if (lastAssistant >= 0 && !sendQueues && !waitsForTurn) {
             val updated = messages.toMutableList()
             updated[lastAssistant] = updated[lastAssistant].supersedePendingApprovals().finalizeIncompleteTools()
             messages = updated
@@ -1446,8 +1448,10 @@ class ChatSession(
                             if (code == "stream_unresumable" && (sawTurnComplete || isNative)) return@collect
                             // Another turn took the runtime mid-start; the server put the message back at the head of the queue.
                             if (code == "message_queued") { queuedByServer = true; throw Terminal() }
-                            lastErrorText = frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
-                            runtimeCannotRun = code == "runtime_auth_required" || code == "runtime_usage_exhausted"
+                            val incompatible = code == "chat_model_incompatible"
+                            lastErrorText = if (incompatible) Words(R.string.reply_failed_chat_model_incompatible)
+                                else frame["errorText"]?.stringValue ?: Words(R.string.convtext_agent_error)
+                            runtimeCannotRun = incompatible || code == "runtime_auth_required" || code == "runtime_usage_exhausted"
                             needsFreshRetry = true
                             return@collect
                         }

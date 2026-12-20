@@ -129,6 +129,8 @@ export const DE: Record<MessageKey, string> = {
   bgModeLabel: 'Hintergrund-Tabs',
   notifyLabel: 'Benachrichtigen, wenn Freigabe nötig ist',
   notifyDesc: 'Zeigt eine Systemmeldung, wenn die Seitenleiste im Hintergrund ist.',
+  composerNewlineLabel: 'Enter beginnt eine neue Zeile',
+  composerNewlineDesc: 'Mit {keys} senden. Das Tastaturkürzel stoppt nie eine laufende Antwort.',
   openSettings: 'Einstellungen',
   emptyChatTitle: 'Wie kann ich auf diesem Tab helfen?',
   emptyChatBody:

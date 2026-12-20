@@ -75,12 +75,13 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
     /// The newest heard or flushed seq not yet said.
     private(set) var owed: Int?
     private var reportedAt = -Int.max / 2
+    private var rejected = false
 
     mutating func announce(_ seq: Int) { announced = seq }
 
     /// The seq of a binary frame that should play, or nil for one without an `audio` or already flushed.
     mutating func frame() -> Int? {
-        guard let seq = announced else { return nil }
+        guard !rejected, let seq = announced else { return nil }
         announced = nil
         guard seq > flushed else { return nil }
         queued += 1
@@ -97,7 +98,7 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
 
     /// One frame finished playing; the `played` to send, if it is time.
     mutating func heard(seq: Int, ms: Int, nowMs: Int) -> String? {
-        guard seq > flushed else { return nil }
+        guard !rejected, seq > flushed else { return nil }
         queued = max(0, queued - 1)
         heardMs += ms
         owe(seq)
@@ -114,6 +115,13 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
     }
 
     var playing: Bool { queued > 0 }
+
+    mutating func reject() {
+        rejected = true
+        announced = nil
+        queued = 0
+        owed = nil
+    }
 
     private mutating func owe(_ seq: Int) {
         if seq > max(reported, owed ?? 0) { owed = seq }
@@ -215,6 +223,11 @@ nonisolated struct LiveCallState: Sendable {
     /// Ends the call from this side with the words to show, such as when the server never says `ready`
     /// or the audio fails.
     mutating func fail(_ why: String?) -> [Effect] { end(why, hangUp: true) }
+
+    mutating func rejectPlayback() -> [Effect] {
+        playback.reject()
+        return fail(LiveCallWords.ended("audio"))
+    }
 
     /// The socket closed without an `ended`: the call was cut off.
     mutating func dropped() -> [Effect] { end(LiveCallWords.ended("dropped"), hangUp: false) }

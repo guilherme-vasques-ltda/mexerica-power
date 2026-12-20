@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+          "version": "repo-file-v1:sha256:e1d9d33f4b899cfcb641b2a266eda5c7106eacbda7ea6b51d34a479f4b0a2a32"
         }
       ]
     },
@@ -592,11 +592,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/next-action.test.tsx",
-          "version": "repo-file-v1:sha256:6b89e4c63afb5639e2e2774b3aa9fe10fe967232a6efa1eafae0d84dbe40df4c"
+          "version": "repo-file-v1:sha256:e68da9a0fe9e3b38f48692816d1c9c55094fcdf79db458f14f638bfd09510c05"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/GroupView.tsx",
-          "version": "repo-file-v1:sha256:1d3890185b09d116cb989c1a32aa41835f3c100bb76958a67318007c4152bdfd"
+          "version": "repo-file-v1:sha256:0c60cc0b75cbee6a0968078513136935ee036464389a7384e76a529edbf804a5"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
@@ -704,7 +704,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.tsx",
-          "version": "repo-file-v1:sha256:f03a0d636e77f02e9796a4c837b89bd615df8d75b3db1655f293d48ac888d36f"
+          "version": "repo-file-v1:sha256:cfb1fc7677ca07ce270640602d46037fe2abaa75903c02d98ebad5aa3d7e599a"
         }
       ]
     },
@@ -740,7 +740,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/themeContrast.test.ts",
-          "version": "repo-file-v1:sha256:c9cb4b06d3c4b6407e6a3d0176eea2c8d53f527e2165298e0f89dce4cff8f1b8"
+          "version": "repo-file-v1:sha256:6334cb401de49628bcd5ab3301652d82f36b3765ac5585db34db246512e29a6b"
         }
       ]
     },
@@ -750,15 +750,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:cb18085b3118bfff76eac9a9ef9dae7d9a2dcfa49632f3a32c5ad72a5c2d6f2c"
+          "version": "repo-file-v1:sha256:1dab0cce180722292e0a0c19e3ed01ec536d6d7fb575680f7423a50265e14b4e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:9dd439a2ef03f52f95534c9de8aa92f4645bdad87ebc5cbc44b9094b654fac32"
+          "version": "repo-file-v1:sha256:d6225778449e5823330ba382791df522abcff4e8660466186a53f9368a957ee2"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:e9a0faa7a77b3ded42daa51fee413b673055c80bb41e769f726a2701c872aeb1"
+          "version": "repo-file-v1:sha256:cf4ce3e4c326a90fad8c9d3264c85792187ef34dfccb382c886948cdd920c089"
         }
       ]
     },
@@ -914,7 +914,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:0819ecee3d0858b7abf810aa2f14f03b037e712d7326f5134fbff0d705f6f3ff"
+          "version": "repo-file-v1:sha256:e1d9d33f4b899cfcb641b2a266eda5c7106eacbda7ea6b51d34a479f4b0a2a32"
         }
       ]
     },

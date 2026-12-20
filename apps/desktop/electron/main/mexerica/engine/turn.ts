@@ -4,12 +4,16 @@ import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
+import { watchWorker } from '../resource-monitor/worker.ts'
 
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
 import type { ProviderProtocol } from '../compatible-provider-bridge.ts'
+import type { UsageEvent } from '../resource-monitor/worker.ts'
 import type { ManagedGrant } from './managed.ts'
+import type { ResponsesHistory } from './responses-history.ts'
+import type { ModelCallUsage } from './responses-turn-usage.ts'
 
 export type EngineTool = {
   name: string
@@ -26,7 +30,9 @@ export type Turn = {
   systemPrompt?: string
   prompt: string
   text: (part: string) => void
+  onModelCall?: (call: ModelCallUsage) => void
   signal?: AbortSignal
+  monitorStop?: () => void
   grant?: ManagedGrant
   access?: {
     team: string
@@ -41,21 +47,25 @@ type Launch = {
   home: string
   bytes: Buffer
   signal: AbortSignal
+  monitorAccount?: AbortSignal
   protocol: ProviderProtocol
   model: string
   history?: unknown[]
+  responses?: Pick<ResponsesHistory, 'key' | 'checkpoint'>
   claimToolCall?: (callId: string) => boolean
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
 }
 
-type Reply = { history: unknown[]; tokens: number }
+type Reply = { history: unknown[]; tokens: number; checkpoint?: unknown; operations?: unknown[] }
 type WorkerEvent =
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
+  | { kind: 'modelCallUsage'; call: ModelCallUsage }
   | { kind: 'tool'; name: string; args: unknown; id?: string }
+  | UsageEvent
   | ({ kind: 'done' } & Reply)
   | { kind: 'error' }
 
@@ -87,13 +97,14 @@ type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge>>
 
 /** Use the exact verified bytes. A probe stops after inspecting the initialized agent. */
 function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
-  const { home, signal, tools, check, model, protocol } = launch
+  const { home, signal, tools, check, model, protocol, monitorAccount } = launch
   const { origin } = bridge
   const expected = expectedSettings(origin, protocol, model, tools)
 
   check()
   const child = startWorker(launch)
   let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
+  let monitor: ReturnType<typeof watchWorker>
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
   const result = new Promise<Reply>((resolve, reject) => {
@@ -112,6 +123,9 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         case 'text':
           if (typeof message.text !== 'string') return fail()
           request.text(message.text)
+          break
+        case 'modelCallUsage':
+          if (protocol === 'openai-responses') request.onModelCall?.(message.call)
           break
         case 'tool': {
           check()
@@ -144,11 +158,13 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             message.tokens < 0
           )
             return fail()
+          if (protocol === 'openai-responses' && !Array.isArray(message.operations)) return fail()
           stage = 'closed'
           resolve(message)
           break
         case 'ready':
         case 'settings':
+        case 'resourceUsage':
         case 'error':
           fail()
       }
@@ -198,17 +214,29 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             return resolve({ history: [], tokens: 0 })
           }
           stage = 'active'
+          if (monitorAccount && turn.access && turn.monitorStop)
+            monitor = watchWorker(
+              child,
+              { account: monitorAccount, team: turn.access.team, chat: turn.access.chat, signal },
+              turn.monitorStop,
+            )
           activity()
           child.send({
             ticket: bridge.localSession(),
             prompt: turn.prompt,
             systemPrompt: turn.systemPrompt,
             history: launch.history,
+            responses: launch.responses,
           })
 
           return
         }
         if (stage !== 'active' || !turn) return fail()
+        if (message.kind === 'resourceUsage') {
+          monitor?.receive(message)
+
+          return
+        }
         activity()
         receive(message, turn)
       } catch {
@@ -219,9 +247,10 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   })
 
   return result.finally(() => {
+    monitor?.close()
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
-    child.kill()
+    if (child.exitCode === null && child.signalCode === null) child.kill()
   })
 }
 

@@ -39,7 +39,18 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
     - `openai_live` (**BYOK only**, voice only)
   - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
+  - For Gemini Live Duplex, the estimate counts billed audio and screen time (including silence), plus background reasoning. The elapsed time on screen is not the provider's billed time. Live can stop early to leave room for usage not yet reported (the notice says **close to the cost cap** and shows the estimate; raise the cap in Settings › Skyberga to go on), or pause if usage updates stop arriving (the notice says the provider **stopped reporting usage**; this is not a dropped connection, and **Continue Live** starts a fresh, metered stream). The cap is an estimate, not a guarantee of the final bill.
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
+
+## Quick decisions (Desktop)
+**Settings → Skyberga → Quick decisions** helps Skyberga choose between similar buttons on the screen. You pick one provider and use your own key; nothing is sent until you add that provider's key and turn on **Send screen labels** (switching providers turns it off, so you allow it again for the new one).
+- **TypeSafe** (Jev): recommended and chosen by default.
+- **Gemini** (Google's Decisions API, Gemini Decision 2). A key from Google's free tier may let Google use the labels to improve its products; the permission asks you to confirm.
+- **OpenAI** (OpenAI's Decisions API).
+- **OpenRouter**: one key, with only decision models listed (Jev by TypeSafe or Gemini Decision 2). OpenRouter passes the labels to the maker of the chosen model.
+- Only filtered names of buttons and fields are sent, with personal data and secrets covered; never what you typed. Each provider bills you at its own rates.
+- The key window says which provider the key is for, links to the page where you create it, tests it and saves it only in the Keychain on this Mac. A saved key shows only its last four characters and can be replaced or removed.
+- If the chosen provider fails, Skyberga says so and decides only with what the Mac resolves; it never switches provider on its own.
 
 ## Window capture (Desktop)
 **Capture window** in the composer attachment menu and the ⌘⇧2 shortcut share Skyberga's protected-apps lock: Mexerica windows, payment and bank apps or pages (checked on the app and on the window title), password managers, System Settings and your protected apps are never captured. On macOS it captures the front window (the one behind Mexerica when you start from the menu) and reads its on-screen text locally, which arrives as a removable chip with secrets replaced by `[redacted]`. It never sends anything by itself, and the feature can be turned off in **Settings → Appearance → Window capture**.

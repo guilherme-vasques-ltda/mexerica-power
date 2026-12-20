@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
+          "version": "repo-file-v1:sha256:c0c701c0248f600b7fab1971b0103bb5d0c8e265cef05b1b5429a5c58455df9d"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -145,7 +145,7 @@
       "statement": "Desktop loads Workspace lazily and preloads it after startup authentication confirms a session. A test checks the static import graph.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/App.tsx#L31-L42",
+          "resource": "repo://apps/desktop/src/App.tsx#L32-L43",
           "version": "repo-lines-v1:sha256:16a7e3295a41ec883262258e3548d7f9f01ee66cea6b35862b11777818df4c43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzU2OTJhYzc0YjE0NGM0YTQ1MTM2ZjNjM2E3NjlhMzgyMzVjYThjMjhjOTBiMGZjOWFkZThmMmVlNDEzYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlOWQ4YTRmOTc1MThlYTVhMzJhY2YwODcwN2JkZDM4OGViNjVhY2MyOTc0ZjNhNWYzMmViMDEwYzIxOGNjY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMTEwNDExMDMwNzYzYzMxNGQ2NmMzMzIwMDBmMzBjOTVlYTE3MzIzNzk5ZjQ2MTY3YjBiYzExOGY4NGU5ZTYifQ"
         },
         {
@@ -182,7 +182,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/vision/service.test.ts",
-          "version": "repo-file-v1:sha256:b3845feb7735d134563f074813566eca1279f81d478d57eb079937c6e51c38b2"
+          "version": "repo-file-v1:sha256:3e064f692b3b7f7684ca1fb180ec0eab5b01a8ca6604bfac37bbf51449ed4687"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts",
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
+          "version": "repo-file-v1:sha256:c0c701c0248f600b7fab1971b0103bb5d0c8e265cef05b1b5429a5c58455df9d"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
@@ -424,7 +424,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
-          "version": "repo-file-v1:sha256:7cbb92a8a6bcb98d5acebd062b3806308a67baf8bf3df42f6923211f51f18ae9"
+          "version": "repo-file-v1:sha256:5c1605f30a700b5fdc1fe30a62040f8263f54f9c1343c081ce0c69444d1beee2"
         }
       ]
     },
@@ -438,11 +438,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
-          "version": "repo-file-v1:sha256:6229ea3b7a11dd6aeb9a96e6943366b4a771dea1dc7d2889fa0227c8a69c5478"
+          "version": "repo-file-v1:sha256:926d8e029f1e80028fc5d336c8695f6590b42b16f64398f61ac3f8802186e1ee"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
-          "version": "repo-file-v1:sha256:3c453b02136ba0680b3ccb5d57755d4b62c6420e84bfcb8ee664810990f7c6e6"
+          "version": "repo-file-v1:sha256:ecb52eaeff8b92ce2c7157dff0d7b33a64f402f48d4614cf54d88b312772e553"
         },
         {
           "resource": "repo://packages/skyberga/src/providers.test.ts",
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c49031ed3227f40c0476e85ae7b987835d7ec8a68a4876124a420c6532260fcc"
+          "version": "repo-file-v1:sha256:ecb9d093c1b441b76974b1c682c6e59e36118f94a6f2840c92cf916078c0833b"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5b20793cc1c54e49880796935016a37b7beac838b21141bdff957439b0914ba2"
+          "version": "repo-file-v1:sha256:d6e32dbd6f60efbf7774a019114b055323ec15cca6afd1634208a19fb0251c76"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -494,7 +494,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -504,7 +504,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -514,7 +514,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:b84c7d345ee96f978593a0b0888e485616fa6b398cec8b3d87ae48cc6c66c1f0"
+          "version": "repo-file-v1:sha256:ba9b663d0dc561dd42c3c88e70ae7991964df31bf593de2da733d2c2813253c2"
         }
       ]
     },
@@ -524,7 +524,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
+          "version": "repo-file-v1:sha256:c0c701c0248f600b7fab1971b0103bb5d0c8e265cef05b1b5429a5c58455df9d"
         }
       ]
     },
@@ -534,7 +534,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:dffe118db75c71314bfba771589e7eb45bc4838c983c40d2e04285070cec7373"
+          "version": "repo-file-v1:sha256:c0c701c0248f600b7fab1971b0103bb5d0c8e265cef05b1b5429a5c58455df9d"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",

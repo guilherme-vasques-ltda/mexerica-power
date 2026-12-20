@@ -130,7 +130,7 @@ export function createDesktopSession(state: PanelState) {
     connected() &&
     values().enabled &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
-  const decision = (): DecisionConfig => ownDecision(values().decision, desktopFeatures.jev)
+  const decision = (): DecisionConfig => ownDecision(values(), desktopFeatures.jev)
 
   async function available(b: Binding) {
     const response = await cloudRequest(b, connected())

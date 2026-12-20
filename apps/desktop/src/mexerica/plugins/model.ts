@@ -9,7 +9,22 @@ export const providerNames = {
   cursor: 'Cursor',
   paradev: 'Paradev',
   t3: 'T3 Code',
+  cloudroom: 'Cloudroom',
 } as const
+
+/** The services this server accepts and this app knows; an older server only sends `providers`. */
+export const offeredServices = (snapshot: Pick<Snapshot, 'providers' | 'services'>) =>
+  (snapshot.services ?? snapshot.providers).filter((provider) =>
+    Object.hasOwn(providerNames, provider),
+  )
+
+/** Cloudroom's note on a new connection is fixed, so it is shown in the app's language. */
+export const detailText = (destination: Pick<Destination, 'detail' | 'target'>) =>
+  destination.target.provider === 'cloudroom'
+    ? t(
+        'Cloudroom: the key works. The workspace and the execution provider are checked when work is sent.',
+      )
+    : destination.detail
 
 /** A service's own id (like project_01…) means nothing to a person, so it is never shown. */
 export const isRawId = (value: string) => /^[a-z]+_[0-9a-z]{16,}$/iu.test(value.trim())

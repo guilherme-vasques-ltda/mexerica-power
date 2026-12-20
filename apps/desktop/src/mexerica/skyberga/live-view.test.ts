@@ -131,8 +131,8 @@ test('listening and speaking show the microphone and the screen exactly as main 
   assert.equal(screenOnly.micButton, null)
 })
 
-test('each of the nine pauses has its own words, and never shows anything as live', () => {
-  assert.equal(LIVE_PAUSE_REASONS.length, 9)
+test('each of the ten pauses has its own words, and never shows anything as live', () => {
+  assert.equal(LIVE_PAUSE_REASONS.length, 10)
   assert.deepEqual(Object.keys(LIVE_PAUSE_COPY).sort(), [...LIVE_PAUSE_REASONS].sort())
   const titles = new Set<string>()
 
@@ -156,8 +156,8 @@ test('each of the nine pauses has its own words, and never shows anything as liv
       assert.equal(view.pause.actions.at(-1), 'end')
       titles.add(view.pause.title)
     }
-  // Nine reasons, and the disconnection named once per provider.
-  assert.equal(titles.size, 10)
+  // Ten reasons, and the disconnection and the missing usage named once per provider.
+  assert.equal(titles.size, 12)
   assert.deepEqual(liveView(paused('screen_permission'), false, pt).pause?.actions, [
     'openScreenSettings',
     'end',
@@ -176,6 +176,81 @@ test('each of the nine pauses has its own words, and never shows anything as liv
   )
 })
 
+const duplex = {
+  ...configs.gemini,
+  provider: 'gemini_duplex' as const,
+  credentialSource: 'byok' as const,
+}
+const costPaused = (reason: string, spentMicroUsd: number, config = duplex): LiveSnapshot => {
+  const base = paused(reason, config)
+
+  return {
+    ...base,
+    broadcast: { ...base.broadcast, liveMs: 90_000, spentMicroUsd, capMicroUsd: 1_000_000 },
+  } as LiveSnapshot
+}
+
+test('missing usage is its own pause, never a dropped connection, and Live can go on', () => {
+  const view = liveView(costPaused('usage_unavailable', 400_000), false, pt).pause
+
+  assert.equal(view?.reason, 'usage_unavailable')
+  assert.equal(view?.title, 'Live pausado: Conversa natural (beta) parou de informar o uso')
+  assert.match(view?.line ?? '', /não consigo manter o custo abaixo do teto/)
+  assert.doesNotMatch(`${view?.title} ${view?.line}`, /caiu|desconect|teto de custo atingido/i)
+  assert.deepEqual(view?.actions, ['continue', 'end'])
+  // A real drop still says so.
+  const dropped = liveView(costPaused('provider_disconnected', 400_000), false, pt).pause
+
+  assert.match(dropped?.title ?? '', /desconectou/)
+  assert.notEqual(dropped?.title, view?.title)
+  // A start or unmute refused for missing usage says the same, never a safety rule.
+  const error = LIVE_ERROR_COPY.live_usage_unavailable
+  const said = [error.title, ...error.lines].map((key) => pt(key)).join(' ')
+
+  assert.equal(liveErrorFor(duplex, 'live_usage_unavailable'), 'live_usage_unavailable')
+  assert.match(said, /^Os números de uso pararam de chegar .*o Live continua pausado/)
+  assert.doesNotMatch(said, /regra de segurança|Nada foi enviado|caiu|desconect/i)
+  assert.equal(error.settings, false)
+})
+
+test('a dropped Natural conversation agrees with its name, and Gemini Live keeps its words', () => {
+  const drop = liveView(costPaused('provider_disconnected', 0), false, pt).pause
+
+  assert.equal(drop?.title, 'Live pausado: a Conversa natural (beta) desconectou')
+  assert.equal(drop?.line, 'A conexão com a Conversa natural (beta) caiu. Não troquei de provedor.')
+  assert.deepEqual(drop?.actions, ['continue', 'end'])
+  assert.doesNotMatch(`${drop?.title} ${drop?.line}`, /\bo Conversa|com o Conversa/)
+  assert.equal(
+    liveView(paused('provider_disconnected'), false, pt).pause?.line,
+    'A conexão com o Gemini Live caiu. Não troquei de provedor.',
+  )
+  assert.equal(
+    liveView(costPaused('provider_disconnected', 0), false, en).pause?.title,
+    'Live paused: Natural conversation (beta) disconnected',
+  )
+})
+
+test('a cost pause short of the cap is the margin, and only a spent cap says it was reached', () => {
+  const margin = liveView(costPaused('cost_cap', 990_000), false, pt).pause
+  const reached = liveView(costPaused('cost_cap', 1_000_000), false, pt).pause
+  const over = liveView(costPaused('cost_cap', 1_200_000), false, pt).pause
+
+  assert.equal(margin?.reason, 'cost_cap')
+  assert.equal(margin?.title, 'Live pausado: perto do teto de custo')
+  assert.match(margin?.line ?? '', /^Pausei em cerca de .*0[.,]99 de .*1[.,]00 \(estimativa\)/)
+  assert.doesNotMatch(`${margin?.title} ${margin?.line}`, /atingido|chegou ao teto/)
+  assert.deepEqual(margin?.actions, ['openSettings', 'end'])
+  for (const view of [reached, over]) {
+    assert.equal(view?.title, 'Live pausado: teto de custo atingido')
+    assert.match(view?.line ?? '', /chegou ao teto de .*1[.,]00/)
+    assert.deepEqual(view?.actions, ['openSettings', 'end'])
+  }
+  // An older snapshot without the meter keeps the words it always had.
+  assert.equal(liveView(paused('cost_cap'), false, pt).pause?.title, reached?.title)
+  for (const view of [margin, liveView(costPaused('usage_unavailable', 0), false, en).pause])
+    assert.doesNotMatch(`${view?.title} ${view?.line}`, /[{}]/)
+})
+
 test('a state this page cannot read shows nothing as live and nothing as safely off', () => {
   for (const snapshot of [null, snapshots.off, snapshots.listening, snapshots.speaking]) {
     const view = liveView(snapshot, true, pt)
@@ -187,8 +262,8 @@ test('a state this page cannot read shows nothing as live and nothing as safely 
   }
 })
 
-test('each of the twenty-one closed errors has honest words in both languages', () => {
-  assert.equal(LIVE_ERRORS.length, 21)
+test('each of the twenty-two closed errors has honest words in both languages', () => {
+  assert.equal(LIVE_ERRORS.length, 22)
   assert.deepEqual(Object.keys(LIVE_ERROR_COPY).sort(), [...LIVE_ERRORS].sort())
   const titles = new Set<string>()
 
@@ -209,7 +284,7 @@ test('each of the twenty-one closed errors has honest words in both languages', 
     )
     assert.doesNotMatch(english, /falling back|fallback|switched to|trying another|instead/i, error)
   }
-  assert.equal(titles.size, 21)
+  assert.equal(titles.size, 22)
   for (const provider of LIVE_PROVIDERS)
     for (const kind of ['missing_key', 'invalid_key', 'disconnected'] as const) {
       const copy = LIVE_ERROR_COPY[`${provider}_${kind}`]

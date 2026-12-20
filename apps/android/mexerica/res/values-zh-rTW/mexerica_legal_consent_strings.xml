@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_legal_title">開始前，請檢閱並同意</string>
+    <string name="mexerica_legal_lead">若要使用您的 Mexerica 帳號，請檢閱並同意以下兩份文件。您可以直接在此閱讀每份文件。</string>
+    <string name="mexerica_legal_terms">服務條款</string>
+    <string name="mexerica_legal_privacy">隱私權政策</string>
+    <string name="mexerica_legal_read">讀取</string>
+    <string name="mexerica_legal_accepted">已接受</string>
+    <string name="mexerica_legal_pending">等待中</string>
+    <string name="mexerica_legal_accept_continue">同意並繼續</string>
+    <string name="mexerica_legal_saving">正在儲存…</string>
+    <string name="mexerica_legal_check_both_hint">請同時勾選服務條款與隱私權政策以繼續。</string>
+    <string name="mexerica_legal_try_again">再試一次</string>
+    <string name="mexerica_legal_close">關閉</string>
+    <string name="mexerica_legal_open_site">在 mexerica.app 開啟</string>
+    <string name="mexerica_legal_unavailable">目前無法載入官方文件。您可以在瀏覽器中開啟檢視。</string>
+    <string name="mexerica_legal_section_title">條款與隱私</string>
+    <string name="mexerica_legal_section_sub">儲存在您 Mexerica 帳號中的同意紀錄。</string>
+    <string name="mexerica_legal_version_accepted">版本 %1$s · 已於 %2$s 同意</string>
+    <string name="mexerica_legal_version_pending">版本 %1$s · 尚未同意</string>
+</resources>

@@ -4,6 +4,7 @@ import type {
   LiveError,
   LiveTool,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { DuplexUsage } from './duplex-usage.ts'
 
 export const pcmRate = 16_000
 export const playbackRate = 24_000
@@ -44,6 +45,7 @@ export type Events = {
   tool(call: ToolCall): Promise<ToolOutcome>
   /** The line so far of what the person said or what the model answered, when transcribed. */
   caption?(speaker: Speaker, text: string): void
+  duplexUsage?(usage: DuplexUsage, final: boolean): void
 }
 export type LiveTransport = {
   audio(bytes: Uint8Array): boolean

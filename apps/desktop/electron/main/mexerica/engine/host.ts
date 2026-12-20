@@ -5,7 +5,6 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import {
   bindingSession,
-  claimToolCall,
   encode,
   isManaged,
   readBinding,
@@ -13,13 +12,15 @@ import {
   runtimeBinding,
   unavailable,
 } from './bindings.ts'
+import { executeTurn } from './execute-turn.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { inspectWorker, runTurn } from './turn.ts'
+import { inspectWorker } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
+import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
@@ -27,6 +28,7 @@ type Options = Sources & {
   root: string
   file: string
   identity: () => Identity | null
+  monitorAccount?: () => AbortSignal
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
 }
@@ -37,7 +39,6 @@ export class EngineHost {
   private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
   private epoch = 0
-
   constructor(options: Options) {
     this.options = options
   }
@@ -111,7 +112,7 @@ export class EngineHost {
   }
 
   async runtime(id: string) {
-    return runtimeBinding(await this.context(id), this.options.modelList)
+    return runtimeBinding(await this.context(id), this.options)
   }
 
   private async ready(id: string, turn?: Turn) {
@@ -220,75 +221,30 @@ export class EngineHost {
     try {
       const permission = grant?.claim(this.options.identity(), id, turn.conversation)
 
-      await this.execute(id, { ...request, grant: permission })
+      return await this.execute(id, { ...request, grant: permission })
     } finally {
       grant?.revoke()
     }
   }
 
-  private async execute(id: string, turn: Turn) {
+  async turnWithToolExchange(
+    id: string,
+    turn: Omit<Turn, 'grant' | 'tools'>,
+    adapter: NativeToolAdapter,
+  ) {
+    await this.execute(id, turn, adapter)
+  }
+
+  private async execute(id: string, turn: Turn, adapter?: NativeToolAdapter) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const { account, home, bytes, connection, binding, check, session, tools } = await this.ready(
-      id,
-      turn,
-    )
+    const ready = await this.ready(id, turn)
 
-    const slot = turn.revision ? turn.conversation : ''
-
-    if (session.active.has(slot)) throw unavailable()
-    const controller = new AbortController()
-    const signals = [controller.signal]
-
-    if (turn.signal) signals.push(turn.signal)
-    if (turn.grant) signals.push(turn.grant.signal)
-    const signal = AbortSignal.any(signals)
-    const current = () => {
-      signal.throwIfAborted()
-      check()
-    }
-    const key = async () => {
-      current()
-      const saved = await readBinding(this.options.keys, account)
-
-      current()
-      if (saved.revision !== binding.revision) return null
-      const value = await connection.key()
-
-      current()
-
-      return value
-    }
-    const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories, toolCalls } = session
-
-    session.active.set(slot, controller)
-    try {
-      current()
-      const reply = await runTurn(
-        {
-          protocol: connection.protocol,
-          model: connection.model,
-          home,
-          bytes,
-          signal,
-          key,
-          tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: histories.get(historyId),
-          claimToolCall: (callId) => claimToolCall(toolCalls, historyId, callId),
-          check: current,
-        },
-        connection.baseUrl,
-        turn,
-      )
-
-      current()
-      histories.set(historyId, reply.history)
-      session.tokens += reply.tokens
-    } finally {
-      session.active.delete(slot)
-      controller.abort()
-    }
+    return executeTurn(ready, turn, {
+      adapter,
+      currentBinding: () => readBinding(this.options.keys, ready.account),
+      monitorAccount: () => this.options.monitorAccount?.(),
+    })
   }
 
   close() {

@@ -341,8 +341,6 @@
   "Whose sessions": "Whose conversations",
   "With 1 side session": "With 1 side conversation",
   "With {count} side sessions": "With {count} side conversations",
-  "Worktree action failed. Check the branch, local changes and active processes.": "Could not finish this on the work copy. Check for unsaved changes or programs still open in it.",
-  "Worktree branch name": "Work copy branch name",
   "You can also add runtimes to it, rename it and choose who uses it.": "You can also add AIs to it, rename it and choose who uses it.",
   "You can connect more runtimes later on the Runtimes page.": "You can connect more AIs later on the AIs page.",
   "You can manage runtimes any time on the Runtimes page.": "You can manage AIs any time on the AIs page.",

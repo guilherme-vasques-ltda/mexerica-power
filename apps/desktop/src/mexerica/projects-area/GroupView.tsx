@@ -6,6 +6,9 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
 import { BergaFace } from '../berga/Welcome'
+import { useConversationLifecycleEnabled } from '../conversation-lifecycle/preference'
+import { LifecycleFilterSwitch } from '../conversation-lifecycle/LifecycleFilterSwitch'
+import { matchesLifecycle } from '../conversation-lifecycle/contract'
 import { renameGroup } from '../projects/client'
 import { projectFolderForTask } from '../projects/task-folder'
 
@@ -20,6 +23,7 @@ import { StateBoard, TaskCards, ViewSwitch } from './views'
 import type { AreaGroupView, AreaTask } from './model'
 import type { AreaView } from './view-state'
 import type { ServerProject } from '../projects/contract'
+import type { ConversationLifecycleFilter } from '../conversation-lifecycle/contract'
 
 /** One group: what waits for the person first, one action per task, and a field to ask for more. */
 export function GroupView({
@@ -52,10 +56,20 @@ export function GroupView({
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const [ask, setAsk] = useState('')
   const [onlyWaiting, setOnlyWaiting] = useState(false)
+  const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
+  const lifecyclePref = useConversationLifecycleEnabled()
   const waitingRef = useRef<HTMLButtonElement>(null)
   const restoreRef = useRef<(() => void) | null>(null)
-  const tasks = onlyWaiting ? group.tasks.filter((task) => task.state === 'waiting') : group.tasks
+  const lifecycleOn = lifecyclePref && group.tasks.some((task) => task.lifecycle !== undefined)
+  const baseTasks = lifecycleOn
+    ? group.tasks.filter((task) => matchesLifecycle(task.lifecycle, lifecycleFilter))
+    : group.tasks
+  const tasks = onlyWaiting ? baseTasks.filter((task) => task.state === 'waiting') : baseTasks
   const act = onAct
+  let emptyMessage = t('No tasks in this group yet.')
+
+  if (lifecycleOn) emptyMessage = t('No tasks to show.')
+  if (onlyWaiting) emptyMessage = t('Nothing waits for you in this group.')
 
   useLayoutEffect(() => {
     if (onlyWaiting || !restoreRef.current) return
@@ -107,11 +121,11 @@ export function GroupView({
               </Button>
             </>
           )}
-          <span className="text-sm text-tertiary">{tasksText(group.tasks.length)}</span>
+          <span className="text-sm text-tertiary">{tasksText(baseTasks.length)}</span>
         </span>
       </header>
       <StateSummary
-        counts={countStates(group.tasks)}
+        counts={countStates(baseTasks)}
         waitingFilter={{ active: onlyWaiting, onToggle: toggleWaiting, ref: waitingRef }}
       />
       {onlyWaiting && (
@@ -122,7 +136,12 @@ export function GroupView({
           </button>
         </p>
       )}
-      <ViewSwitch view={view} onChange={onView} />
+      <div className="projects-toolbar">
+        <ViewSwitch view={view} onChange={onView} />
+        {lifecycleOn && (
+          <LifecycleFilterSwitch value={lifecycleFilter} onChange={setLifecycleFilter} />
+        )}
+      </div>
       <form
         className="projects-ask"
         onSubmit={(event) => {
@@ -145,11 +164,7 @@ export function GroupView({
         </button>
       </form>
       {tasks.length === 0 ? (
-        <p className="projects-empty">
-          {onlyWaiting
-            ? t('Nothing waits for you in this group.')
-            : t('No tasks in this group yet.')}
-        </p>
+        <p className="projects-empty">{emptyMessage}</p>
       ) : view === 'cards' ? (
         <TaskCards
           tasks={tasks}
@@ -157,6 +172,7 @@ export function GroupView({
           onAct={act}
           move={{ groups: views, current: group.id, onMove }}
           summary={{ teamId, projectId: project.id }}
+          showLifecycle={lifecycleOn}
         />
       ) : view === 'board' ? (
         <StateBoard
@@ -164,6 +180,7 @@ export function GroupView({
           now={now}
           onAct={act}
           summary={{ teamId, projectId: project.id }}
+          showLifecycle={lifecycleOn}
         />
       ) : (
         <ol className="projects-card projects-tasks">
@@ -177,6 +194,7 @@ export function GroupView({
               onMove={onMove}
               now={now}
               summary={{ teamId, projectId: project.id }}
+              showLifecycle={lifecycleOn}
             />
           ))}
         </ol>

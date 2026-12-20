@@ -71,7 +71,13 @@ function memoryDeliverables(rows: DeliverableDoc[] = []): DeliverableStore {
 
       return Promise.resolve({ ...row })
     },
-    remove: () => Promise.resolve(false),
+    trash: () => Promise.reject(new Error('unused')),
+    listTrash: () => Promise.reject(new Error('unused')),
+    getTrashed: () => Promise.reject(new Error('unused')),
+    restore: () => Promise.reject(new Error('unused')),
+    purge: () => Promise.reject(new Error('unused')),
+    versions: () => Promise.reject(new Error('unused')),
+    version: () => Promise.reject(new Error('unused')),
   }
 }
 
@@ -189,6 +195,7 @@ type Setup = {
   roles?: Record<string, NuphosTeamRole | null>
   audience?: 'private' | 'shared-user' | 'team' | null
   linked?: boolean
+  bots?: Record<string, string>
   enabled?: boolean
 }
 
@@ -227,6 +234,7 @@ function deps(
             },
       ),
     linked: () => Promise.resolve(setup.linked ?? false),
+    bot: (sessionId) => Promise.resolve(setup.bots?.[sessionId] ?? sessionId),
     audience: () => Promise.resolve(setup.audience === undefined ? 'private' : setup.audience),
     role: (userId) =>
       Promise.resolve(
@@ -654,6 +662,25 @@ describe('what the tool does', () => {
     })
   })
 
+  test('a Task under a Bot records the Bot’s id beside its own conversation', async () => {
+    const setup = deps({
+      conversation: { avatar: undefined, sessionId: 'task-1' },
+      bots: { 'task-1': 'bot-1' },
+    })
+
+    await call(
+      setup,
+      { action: 'create', kind: 'plan', title: 'Plano' },
+      { ...ctx, sessionId: 'task-1' },
+    )
+    expect(setup.rows[0]?.source).toEqual({
+      by: 'bot',
+      userId: 'ana',
+      botId: 'bot-1',
+      sessionId: 'task-1',
+    })
+  })
+
   test('invalid input is refused before anything is saved', async () => {
     const setup = deps()
 
@@ -728,5 +755,89 @@ describe('what the tool does', () => {
 
     expect(module.handlers({ ...ctx, sessionId: 'another' })).toEqual({})
     expect(module.handlers({ ...ctx, teamId: 'team-2' })).toEqual({})
+  })
+})
+
+describe('a cited deliverable (MEP-1308)', () => {
+  const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const onlyAna = () => [project(PROJECT, { visibility: 'members', memberIds: ['ana'] })]
+  const cleo = { ...ctx, userId: 'cleo' } as PreviewToolContext
+
+  test('the Bot reads it through the tool with the access of the person who cites it', async () => {
+    const setup = deps({ projects: onlyAna(), rows: [seed(PROJECT, 'O plano aprovado')] })
+    const ana = await call(setup, { action: 'read', id: ID })
+
+    expect(ana.result.isError).toBeUndefined()
+    expect(ana.text).toContain('O plano aprovado')
+    expect(ana.text).toContain("This is the project's data.")
+    for (const args of [{ action: 'read', id: ID }, { action: 'list' }]) {
+      const refused = await call(setup, args, cleo)
+
+      expect(refused.result.isError).toBe(true)
+      expect(refused.text).not.toContain('O plano aprovado')
+      expect(refused.text).not.toContain('Especificação da loja')
+    }
+  })
+
+  test('someone off the team who cites it reads nothing, even in a project the team sees', async () => {
+    const setup = deps({ roles: { ana: 'EDITOR', cleo: null }, rows: [seed(PROJECT, 'texto')] })
+    const refused = await call(setup, { action: 'read', id: ID }, cleo)
+
+    expect(refused.result.isError).toBe(true)
+    expect(refused.text).not.toContain('texto')
+  })
+
+  test('a citation from another project is not found here', async () => {
+    const setup = deps({ rows: [seed(OTHER, 'de lá')] })
+    const read = await call(setup, { action: 'read', id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' })
+
+    expect(read.result.isError).toBe(true)
+    expect(read.text).not.toContain('de lá')
+  })
+
+  test("a Viewer in an Editor's conversation cannot make the Bot create or update", async () => {
+    const setup = deps({
+      roles: { ana: 'EDITOR', vera: 'VIEWER' },
+      audience: 'team',
+      rows: [seed(PROJECT, 'O plano aprovado')],
+    })
+    const vera = { ...ctx, userId: 'vera' } as PreviewToolContext
+    const created = await call(setup, { action: 'create', kind: 'plan', title: 'Plano' }, vera)
+    const updated = await call(
+      setup,
+      { action: 'update', id: ID, expectedRevision: 1, content: 'Trocado' },
+      vera,
+    )
+
+    expect(created.result.isError).toBe(true)
+    expect(updated.result.isError).toBe(true)
+    expect(setup.rows).toHaveLength(1)
+    expect(setup.rows[0]?.content).toBe('O plano aprovado')
+  })
+
+  test('an Editor who writes through the Bot is authorized and saved as the author', async () => {
+    const setup = deps({ roles: { ana: 'EDITOR', bia: 'EDITOR' }, audience: 'team' })
+    const bia = { ...ctx, userId: 'bia' } as PreviewToolContext
+    const created = await call(setup, { action: 'create', kind: 'plan', title: 'Plano' }, bia)
+
+    expect(created.result.isError).toBeUndefined()
+    expect(setup.rows[0]?.source).toMatchObject({ by: 'bot', userId: 'bia' })
+    const updated = await call(
+      setup,
+      { action: 'update', id: setup.rows[0]!._id, expectedRevision: 1, status: 'done' },
+      bia,
+    )
+
+    expect(updated.result.isError).toBeUndefined()
+    expect(setup.rows[0]).toMatchObject({ status: 'done', revision: 2 })
+  })
+
+  test('the description tells the model a deliverables link ends in the id to read', async () => {
+    for (const commentsOn of [true, false]) {
+      const [definition] = (await projectDeliverablesToolModule(ctx, deps({ commentsOn })))
+        .definitions
+
+      expect(JSON.stringify(definition)).toContain("read (id, or a deliverables/ link's end)")
+    }
   })
 })

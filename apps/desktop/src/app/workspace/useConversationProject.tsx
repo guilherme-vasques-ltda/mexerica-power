@@ -9,7 +9,10 @@ import { useOpenedConversation } from '../../lib/openedConversation'
 import { startNextTaskIn } from '../../lib/taskProjects.ts'
 import { openMobileSimulator } from '../../mexerica/mobile-simulator/simulator-dock.ts'
 import { useMobileSimulatorEnabled } from '../../mexerica/mobile-simulator/preference.ts'
-import { openProjectCommands } from '../../mexerica/project-workspaces/commands-dock.ts'
+import {
+  openProjectCommands,
+  openTurnChanges,
+} from '../../mexerica/project-workspaces/commands-dock.ts'
 import { ConversationWorktree } from '../../mexerica/project-workspaces/ConversationWorktree.tsx'
 import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
 import { workspaceRequest } from '../../mexerica/project-workspaces/projectWorkspaceClient.ts'
@@ -35,6 +38,8 @@ export function useConversationProject({
     selectedSessionReadOnly,
     workspaceActions,
     setAgentSidebarPendingFork,
+    chatPromptNonceRef,
+    enqueueChatPrompt,
   } = ws
   const opened = useOpenedConversation(selectedSessionId ?? '')
   const computer = useThisComputer()
@@ -121,6 +126,23 @@ export function useConversationProject({
         { openDock: true },
       )
   }
+  const openWorktreeChanges = () => {
+    if (worktree && selectedSessionId)
+      openTurnChanges(workspaceActions, teamId, { worktreeId: worktree.id }, selectedSessionId)
+
+    return Promise.resolve()
+  }
+
+  const askBotToFix = (prompt: string) => {
+    chatPromptNonceRef.current += 1
+    workspaceActions.setSessionReadOnly(false)
+    enqueueChatPrompt({
+      text: prompt,
+      mode: 'text',
+      autoSend: true,
+      nonce: chatPromptNonceRef.current,
+    })
+  }
 
   const badge = worktree && (
     <ConversationWorktree
@@ -132,7 +154,9 @@ export function useConversationProject({
       onManage={(open) => setManaging(open ? worktree.id : null)}
       onNew={startIsolated}
       onTerminal={openWorktreeTerminal}
+      onChanges={openWorktreeChanges}
       suggestedMessage={opened?.title}
+      onAskBot={askBotToFix}
     />
   )
   const canIsolate =
@@ -143,7 +167,7 @@ export function useConversationProject({
   const menu = (
     <>
       {canIsolate && (
-        <MenuItem onClick={startIsolated}>{t('New conversation in worktree')}</MenuItem>
+        <MenuItem onClick={startIsolated}>{t('New conversation in isolated copy')}</MenuItem>
       )}
       {canIsolate && (
         <MenuItem
@@ -151,11 +175,11 @@ export function useConversationProject({
             setAgentSidebarPendingFork({ sessionId: selectedSessionId, isolated: true })
           }
         >
-          {t('Fork into an isolated worktree')}
+          {t('Continue in an isolated copy')}
         </MenuItem>
       )}
       {worktree && (
-        <MenuItem onClick={() => setManaging(worktree.id)}>{t('Manage worktree')}</MenuItem>
+        <MenuItem onClick={() => setManaging(worktree.id)}>{t('Manage isolated copy')}</MenuItem>
       )}
       {projectId && localProject && (!worktree || openWorkspaceId) && (
         <MenuItem onClick={() => launchCommands({ projectId, workspaceId: openWorkspaceId })}>

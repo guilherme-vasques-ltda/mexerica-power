@@ -86,6 +86,60 @@ nonisolated enum CarPlayGate {
     }
 }
 
+nonisolated struct CarPlayAudioRoute<Port: Equatable & Sendable>: Equatable, Sendable {
+    enum Readiness { case ready, wait, unavailable }
+    enum Action { case keep, resume, route, format, configuration }
+
+    let inputs: [Port]
+    let outputs: [Port]
+
+    func waitForOutputBeforeSelection(car: Port, inputOffered: Bool) -> Bool {
+        !inputOffered && !outputs.contains(car)
+    }
+
+    func shouldPreferInput(car: Port, inputOffered: Bool) -> Bool {
+        inputOffered && !inputs.contains(car)
+    }
+
+    func canStart(car: Port, requiresCarInput: Bool) -> Bool {
+        outputs.contains(car) && (requiresCarInput ? inputs.contains(car) : !inputs.isEmpty)
+    }
+
+    static func readiness(matches: Bool, beforeDeadline: Bool) -> Readiness {
+        if matches { return .ready }
+        return beforeDeadline ? .wait : .unavailable
+    }
+
+    func action(on current: Self, engineRunning: Bool, sameInputFormat: Bool, mayResume: Bool, voiceQueued: Bool) -> Action {
+        if current != self { return .route }
+        if !sameInputFormat { return .format }
+        if engineRunning { return .keep }
+        return mayResume && !voiceQueued ? .resume : .configuration
+    }
+}
+
+nonisolated struct CarPlayAudioValidity {
+    private(set) var running = false
+    private(set) var valid = true
+
+    mutating func start() -> Bool {
+        guard valid, !running else { return false }
+        running = true
+        return true
+    }
+
+    mutating func invalidate() -> Bool {
+        guard valid else { return false }
+        valid = false
+        return true
+    }
+
+    mutating func stop() {
+        running = false
+        valid = false
+    }
+}
+
 /// The five states of the car's voice screen. The phone's call has six: an approval that waits is
 /// shown as the Bot at work, and the call's own voice says that something waits.
 nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {
@@ -105,11 +159,12 @@ nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {
 /// Why a call could not start or went on, in the few words the car shows. None asks the driver to
 /// pick up the iPhone, and none names a setting, a provider or a key.
 nonisolated enum CarPlayFailure: Equatable, Sendable {
-    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer
+    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer, provider
 
     /// From the code a call ended with: a refusal of the server, the reason it sent, or what failed
     /// on this side. nil for an end that is not a failure (a hang up, a goodbye, silence, the limit).
-    init?(code: String?) {
+    init?(code: String?, status: Int? = nil) {
+        if status == 401 { self = .signedOut; return }
         switch code {
         case nil, "hangup", "goodbye", "silence", "limit", "connection": return nil
         case "voice_key_missing", "voice_key_invalid", "key", "voice_no_realtime_model",
@@ -117,11 +172,11 @@ nonisolated enum CarPlayFailure: Equatable, Sendable {
         case "microphone", "audio": self = .microphone
         case "voice_call_active": self = .callActive
         case "voice_relay_busy", "busy", "server", "voice_calls_limited", "voice_provider_limited": self = .busy
-        case "not_found", "voice_insecure_server", "voice_relay_upgrade", "upgrade_required",
-             "voice_engine_closed": self = .unavailable
+        case "provider", "voice_provider_unreachable", "voice_provider_refused": self = .provider
         case "ai_consent_required", "consent", "account_deletion_pending", "voice_gemini_terms_required",
              "voice_gemini_terms_changed", "voice_gemini_terms_unknown": self = .consent
-        default: self = .offline
+        case "unreachable", "dropped": self = .offline
+        default: self = .unavailable
         }
     }
 
@@ -136,6 +191,7 @@ nonisolated enum CarPlayFailure: Equatable, Sendable {
         case .unavailable: String(localized: "Live voice is not available.")
         case .consent: String(localized: "Your account is missing an agreement.")
         case .noComputer: String(localized: "Berga is not available now.")
+        case .provider: String(localized: "The call was cut off.")
         }
     }
 }

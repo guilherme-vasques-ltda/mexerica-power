@@ -3,6 +3,7 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
   assignAttachmentTags,
@@ -1396,10 +1397,16 @@ function bindShellEvents(): void {
   }
 
   input.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && !ev.shiftKey) {
-      ev.preventDefault()
-      void handleSendOrStop()
-    }
+    const action = composerKeyAction(
+      ev,
+      readComposerSendKeyMode(settings.composerSendKeyMode),
+      navigator.userAgent.includes('Macintosh'),
+      activeRun !== null,
+    )
+
+    if (action === 'native') return
+    ev.preventDefault()
+    if (action === 'send') void handleSendOrStop()
   })
   sendBtn.addEventListener('click', () => void handleSendOrStop())
 }
