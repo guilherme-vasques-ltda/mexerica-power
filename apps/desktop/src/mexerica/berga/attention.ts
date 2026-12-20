@@ -40,13 +40,19 @@ export const visibleAttention = (
 export function attentionHeadline(item: Pick<BergaAttentionItem, 'kind' | 'title'>): string {
   if (item.kind === 'task_failed') return t('Task failed: {title}', { title: item.title })
   if (item.kind === 'step_blocked') return t('Step blocked: {title}', { title: item.title })
+  if (item.kind === 'workflow_waiting')
+    return t('Waiting for your approval: {title}', { title: item.title })
 
   return t('Automation paused: {title}', { title: item.title })
 }
 
 /** The button that leads straight to the case. */
-export const attentionOpenLabel = (kind: BergaAttentionItem['kind']) =>
-  kind === 'routine_paused' ? t('Open automation') : t('Open task')
+export const attentionOpenLabel = (kind: BergaAttentionItem['kind']) => {
+  if (kind === 'routine_paused') return t('Open automation')
+  if (kind === 'workflow_waiting') return t('Open workflow')
+
+  return t('Open task')
+}
 
 /** Why it stopped, as the app says it when it knows the reason, else as the server wrote it. */
 export const attentionDetail = (item: Pick<BergaAttentionItem, 'detail' | 'reasonCode'>) =>
